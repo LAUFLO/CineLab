@@ -11,6 +11,7 @@ import {
   modelOperations,
   type MediaInput,
   type ModelDef,
+  type ModelFeature,
   type ParamDef,
   type ParamOption
 } from '@shared/provider-schema'
@@ -47,6 +48,7 @@ export interface ModelConfigValue {
   inputs: MediaInput[]
   operations: VideoOperationId[]
   modes: ModelModeConfig[]
+  features: ModelFeature[]
   extraBody?: Record<string, unknown>
   omitBody?: string[]
   template?: HttpTemplate
@@ -222,6 +224,7 @@ export function ModelConfigDialog({
   const [inputs, setInputs] = useState<MediaInput[]>([])
   const [operations, setOperations] = useState<VideoOperationId[]>([])
   const [modes, setModes] = useState<ModelModeConfig[]>([])
+  const [features, setFeatures] = useState<ModelFeature[]>([])
   const purpose: VideoPurpose = operations.some((operation) =>
     operation.startsWith('subject-')
   )
@@ -248,6 +251,7 @@ export function ModelConfigDialog({
       setInputs([])
       setOperations([])
       setModes([])
+      setFeatures([])
       setExtraBodyText('')
       setExtraBodyMode('rows')
       setExtraBodyRows([])
@@ -263,6 +267,7 @@ export function ModelConfigDialog({
     setInputs(withVideoInput(modelInputs(model), initialOperations))
     setOperations(initialOperations)
     setModes(modelModeConfigs(model))
+    setFeatures(model.features ?? [])
     setTemplatesOpen(true)
     setOpenRow(null)
     setAdvancedOpen(false)
@@ -320,6 +325,7 @@ export function ModelConfigDialog({
     setInputs(withVideoInput(modelInputs(preset), presetOperations))
     setOperations(presetOperations)
     setModes(modelModeConfigs(preset))
+    setFeatures(preset.features ?? [])
     setTemplatesOpen(true)
     setOpenRow(null)
     setExtraBodyText(
@@ -472,6 +478,10 @@ export function ModelConfigDialog({
       : [...modes, { id: modeId }]
     setModes(next)
 
+    if (exists && modeId === 'i2i') {
+      setFeatures((current) => current.filter((item) => item !== 'mask'))
+    }
+
     const nextInputs = inferModelInputs({
       capability: model.capability,
       remoteModel: model.remoteModel,
@@ -480,6 +490,15 @@ export function ModelConfigDialog({
       modes: next
     })
     setInputs(withVideoInput(nextInputs, operations))
+  }
+
+  const toggleMask = (): void => {
+    setError(null)
+    setFeatures((current) =>
+      current.includes('mask')
+        ? current.filter((item) => item !== 'mask')
+        : [...current, 'mask']
+    )
   }
 
   const applyPurpose = (next: VideoPurpose): void => {
@@ -812,7 +831,20 @@ export function ModelConfigDialog({
       return
     }
 
-    onSave({ params, inputs, operations, modes, extraBody, omitBody, template })
+    const nextFeatures = features.filter(
+      (feature) =>
+        feature !== 'mask' || modes.some((mode) => mode.id === 'i2i')
+    )
+    onSave({
+      params,
+      inputs,
+      operations,
+      modes,
+      features: nextFeatures,
+      extraBody,
+      omitBody,
+      template
+    })
   }
 
   return (
@@ -919,14 +951,18 @@ export function ModelConfigDialog({
                 const definition = getModelModeDefinition(mode.id)
                 const slots = definition?.slots ?? []
                 return (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="none"
-                    className="!block w-full rounded-card border border-link bg-[color-mix(in_srgb,var(--link)_10%,transparent)] px-2.5 py-2 text-left hover:!bg-[color-mix(in_srgb,var(--link)_10%,transparent)]"
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    className="block w-full cursor-pointer rounded-card border border-link bg-[color-mix(in_srgb,var(--link)_10%,transparent)] px-2.5 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
                     key={mode.id}
                     title="点击取消这个模式"
                     onClick={() => toggleMode(mode.id)}
+                    onKeyDown={(event) => {
+                      if (event.key !== 'Enter' && event.key !== ' ') return
+                      event.preventDefault()
+                      toggleMode(mode.id)
+                    }}
                   >
                     <span className="flex items-center justify-between gap-2">
                       <span className="text-xs font-semibold text-fg">
@@ -938,17 +974,58 @@ export function ModelConfigDialog({
                       </span>
                     </span>
                     <span className="mt-1.5 flex flex-wrap gap-1">
-                      {slots.map((slot) => (
-                        <span
-                          className="rounded-full bg-surface px-1.5 py-px text-[10px] leading-4 text-fg-muted"
-                          key={slot.id}
-                        >
-                          {slot.label}
-                          {slot.required ? ' 必填' : ' 可选'}
-                        </span>
-                      ))}
+                      {slots.map((slot) => {
+                        if (mode.id !== 'i2i' || slot.id !== 'mask') {
+                          return (
+                            <span
+                              className="rounded-full bg-surface px-1.5 py-px text-[10px] leading-4 text-fg-muted"
+                              key={slot.id}
+                            >
+                              {slot.label}
+                              {slot.required ? ' 必填' : ' 可选'}
+                            </span>
+                          )
+                        }
+                        const checked = features.includes('mask')
+                        return (
+                          <Button
+                            key={slot.id}
+                            type="button"
+                            unstyled
+                            role="checkbox"
+                            aria-checked={checked}
+                            title={
+                              checked ? '取消蒙版支持' : '声明支持蒙版输入'
+                            }
+                            className={cn(
+                              'inline-flex items-center gap-1 rounded-full border px-1.5 py-px text-[10px] leading-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60',
+                              checked
+                                ? 'border-link bg-[color-mix(in_srgb,var(--link)_16%,transparent)] text-fg'
+                                : 'border-border bg-surface text-fg-muted hover:border-link hover:text-fg'
+                            )}
+                            onClick={(event) => {
+                              event.stopPropagation()
+                              toggleMask()
+                            }}
+                            onKeyDown={(event) => event.stopPropagation()}
+                          >
+                            <span
+                              aria-hidden
+                              className={cn(
+                                'grid size-3 place-items-center rounded-[3px] border text-[8px] leading-none',
+                                checked
+                                  ? 'border-link bg-link text-surface-raised'
+                                  : 'border-border'
+                              )}
+                            >
+                              {checked ? '✓' : ''}
+                            </span>
+                            蒙版
+                          </Button>
+                        )
+                      })}
                     </span>
-                  </Button>
+                  </div>
                 )
               })}
             </div>

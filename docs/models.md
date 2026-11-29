@@ -73,7 +73,7 @@
 | `omitBody` | 否 | 从默认请求体删除的顶层字段，例如 `["n"]` |
 | `params` | 否 | 节点 PromptBar 里显示的参数，结构同 `ParamDef`；设置页模型卡片的「模型配置」可编辑 |
 | `modes` | 否 | 能力模式，见「能力模式」 |
-| `features` | 否 | 输出特性：`sequential` / `layer` / `ocr` / `rgba` / `audio` / `last-frame` / `multi-shot` / `mask` |
+| `features` | 否 | 特性声明：`mask` / `last-frame` 为输入侧，`layer` / `ocr` / `rgba` / `sequential` / `audio` / `multi-shot` 为输出侧；`mask` 可在「模型配置 → 图生图」卡片勾选 |
 | `family` | 否 | 同系列变体分组，仅用于 UI |
 | `protocol` | 否 | 协议模板 ID，例如 `ark-video` |
 | `source` | 否 | 能力来源：`kind` / `url` / `retrievedAt` / `confidence` |
@@ -108,7 +108,8 @@
 | `layer` | 图层拆分 | 源图 |
 
 - 旧配置不写 `modes` 时，从 `capability` + `inputs` + `operations` 推断。
-- 组图、蒙版、多镜头是 `features`，不是模式。
+- 组图、多镜头是 `features`，不是模式。
+- 蒙版是图生图的可选输入：在「模型配置 → 图生图」卡片里勾选「蒙版」，保存后写入 `features: ['mask']`；取消勾选会移除。
 - 设置页「模型配置」可以勾选/取消模式。
 - Prompt Bar 会按当前节点已连的素材判断模型是否兼容。
 - 素材数量不在本地建模：能收几张由供应商 API 决定。超量时照常发送，接口错误直接显示在节点上，用户删减素材后重新生成即可。

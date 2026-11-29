@@ -2,7 +2,7 @@
 name: cinelab-model-config
 description: 帮用户在 CineLab 中配置模型供应商和模型能力。当用户说「配置 CineLab 模型」「接入 Seedream / Seedance / 可灵 / Vidu / MiniMax / Veo / 万相」「models.json 怎么写」「这个模型支持什么」「补充模型能力」时使用。根据官方文档或模型名称，生成 CineLab 的 models.pending.json，标注来源与置信度；CineLab 会自动校验并应用。
 version: 2.3.0
-model-config-fingerprint: sha256:6d8fbb2f20227c33f2ec1e65a50be95ad3e4c1f4f9a9a9a7757b61c6c4cb5253
+model-config-fingerprint: sha256:0fa27cca4b57a721f82317e5e42a30c31de28308ba00fdd893daee2d40c71df4
 ---
 
 # CineLab 模型配置
@@ -241,7 +241,7 @@ model-config-fingerprint: sha256:6d8fbb2f20227c33f2ec1e65a50be95ad3e4c1f4f9a9a9a
 - 对象形式只支持 `id` 和 `operations`；**没有 `slots` 字段**，不要写 `slots` 覆盖。
 - 素材数量不在本地建模：能收几张由供应商 API 决定，超量时接口错误直接显示在节点上。
 - 组图是 `features: ["sequential"]`，不是模式。
-- 蒙版是 `i2i` 的槽位，不是模式。
+- 蒙版是 `i2i` 的槽位，不是模式；只有 `features: ["mask"]` 的模型才会走局部重绘。设置页「模型配置 → 图生图」卡片里有「蒙版」勾选开关，勾选后保存会自动写入该 feature。
 - 主体参考并入 `reference`，不单独开模式。
 - 首帧/首尾帧与参考生视频通常互斥；不要把两组槽位混在一个模式里。
 - 只声明文档明确支持的模式。宁可不写，也不要猜。

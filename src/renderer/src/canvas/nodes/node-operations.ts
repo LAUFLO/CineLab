@@ -407,6 +407,17 @@ export const NODE_OPERATIONS: NodeOperation[] = [
       '提升人像质感，保持人物身份、五官、发型、服装、姿势、构图和场景不变；不要文字、水印或标志。'
   },
   {
+    id: 'emotion',
+    label: '表情调整',
+    icon: 'target',
+    kinds: ['image'],
+    implemented: true,
+    section: 'edit',
+    hint: '5×5 情绪',
+    prompt:
+      '调整人物表情，保持人物身份、五官、发型、服装、姿势、构图和场景不变；不要文字、水印或标志。'
+  },
+  {
     id: 'outpaint',
     label: '扩图',
     icon: 'expand',

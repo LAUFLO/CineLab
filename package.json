@@ -39,6 +39,7 @@
   "dependencies": {
     "@earendil-works/pi-ai": "1.5.2",
     "@earendil-works/pi-coding-agent": "1.5.2",
+    "@mediapipe/tasks-vision": "^1.2.3",
     "@milkdown/core": "7.23.0",
     "@milkdown/plugin-history": "7.23.0",
     "@milkdown/plugin-listener": "7.23.0",

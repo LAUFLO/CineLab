@@ -30,6 +30,7 @@ import { DepthCaptureDialog } from './DepthCaptureDialog'
 import { LayerSplitOverlay } from './LayerSplitOverlay'
 import { NodeInlineEditorHost } from './NodeInlineEditorHost'
 import { PortraitOverlay } from '../portrait/PortraitOverlay'
+import { EmotionOverlay } from '../emotion/EmotionOverlay'
 import {
   OPERATION_SECTIONS,
   buildOperationPrompt,
@@ -145,6 +146,11 @@ export function NodeToolbar({
     height: number
   } | null>(null)
   const [portraitDialog, setPortraitDialog] = useState<{
+    src: string
+    width: number
+    height: number
+  } | null>(null)
+  const [emotionDialog, setEmotionDialog] = useState<{
     src: string
     width: number
     height: number
@@ -988,6 +994,15 @@ export function NodeToolbar({
       return
     }
 
+    if (op.id === 'emotion') {
+      setEmotionDialog({
+        src: assetUrl(current.path, current.scope),
+        width: current.width ?? 1024,
+        height: current.height ?? 1024
+      })
+      return
+    }
+
     if (op.id === 'clip-trim') {
       useUIStore.getState().openInlineEditor({
         nodeId,
@@ -1625,6 +1640,15 @@ export function NodeToolbar({
         cardRef={cardRef}
         initialSettings={portraitSettings}
         onClose={() => setPortraitDialog(null)}
+      />
+
+      <EmotionOverlay
+        open={Boolean(emotionDialog)}
+        nodeId={nodeId}
+        current={current}
+        src={emotionDialog?.src ?? ''}
+        cardRef={cardRef}
+        onClose={() => setEmotionDialog(null)}
       />
 
       <NodeInlineEditorHost

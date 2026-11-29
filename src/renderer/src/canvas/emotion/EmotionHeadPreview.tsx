@@ -1,0 +1,177 @@
+import { useEffect, useRef } from 'react'
+import {
+  AmbientLight,
+  Box3,
+  Color,
+  DirectionalLight,
+  Mesh,
+  MeshStandardMaterial,
+  PerspectiveCamera,
+  Scene,
+  Vector3,
+  WebGLRenderer
+} from 'three'
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import type { CanvasEmotionPreset } from './emotion-presets'
+
+interface EmotionHeadPreviewProps {
+  preset: CanvasEmotionPreset
+}
+
+type BlendshapeMap = Record<string, number>
+
+export function EmotionHeadPreview({ preset }: EmotionHeadPreviewProps) {
+  const hostRef = useRef<HTMLDivElement>(null)
+  const rendererRef = useRef<{
+    renderer: WebGLRenderer
+    scene: Scene
+    camera: PerspectiveCamera
+    meshes: Mesh[]
+  } | null>(null)
+
+  useEffect(() => {
+    const host = hostRef.current
+    if (!host) return
+    const scene = new Scene()
+    const camera = new PerspectiveCamera(38, 1, 0.1, 20)
+    camera.position.set(0, 0, 4.15)
+    const renderer = new WebGLRenderer({ antialias: true, alpha: false })
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5))
+    renderer.setSize(200, 200)
+    renderer.setClearColor(new Color('#26272a'), 1)
+    host.appendChild(renderer.domElement)
+
+    scene.add(new AmbientLight(0xffffff, 0.82))
+    const key = new DirectionalLight(0xffffff, 1.45)
+    key.position.set(-2.8, 4, 3)
+    scene.add(key)
+    const fill = new DirectionalLight(0xc9d0dc, 0.5)
+    fill.position.set(3, 1, 2)
+    scene.add(fill)
+
+    let disposed = false
+    const meshes: Mesh[] = []
+    new GLTFLoader().load(
+      '/models/facecap.glb',
+      (gltf) => {
+        if (disposed) return
+        const model = gltf.scene
+        model.traverse((object) => {
+          if (!(object instanceof Mesh)) return
+          object.material = new MeshStandardMaterial({
+            color: new Color('#aaacae'),
+            roughness: 0.9,
+            metalness: 0.01
+          })
+          if (object.morphTargetInfluences) meshes.push(object)
+        })
+        const bounds = new Box3().setFromObject(model)
+        const size = bounds.getSize(new Vector3())
+        model.scale.multiplyScalar(2.35 / Math.max(size.y, 0.001))
+        const normalized = new Box3().setFromObject(model)
+        model.position.sub(normalized.getCenter(new Vector3()))
+        scene.add(model)
+        rendererRef.current = { renderer, scene, camera, meshes }
+        applyPreset(meshes, preset)
+        renderer.render(scene, camera)
+      },
+      undefined,
+      () => {
+        if (!disposed) renderer.render(scene, camera)
+      }
+    )
+
+    return () => {
+      disposed = true
+      rendererRef.current = null
+      renderer.dispose()
+      host.removeChild(renderer.domElement)
+      scene.traverse((object) => {
+        if (object instanceof Mesh) {
+          object.geometry.dispose()
+          const material = object.material
+          if (Array.isArray(material)) material.forEach((item) => item.dispose())
+          else material.dispose()
+        }
+      })
+    }
+  }, [])
+
+  useEffect(() => {
+    const current = rendererRef.current
+    if (!current) return
+    applyPreset(current.meshes, preset)
+    current.renderer.render(current.scene, current.camera)
+  }, [preset])
+
+  return (
+    <div className="relative h-[200px] w-[200px] shrink-0 overflow-hidden rounded-card border border-border bg-surface">
+      <div ref={hostRef} className="h-full w-full" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-black/55 to-transparent" />
+      <span className="pointer-events-none absolute bottom-2 left-2.5 text-[10px] font-medium text-white/72">
+        实时预览 · {preset.label}
+      </span>
+    </div>
+  )
+}
+
+function applyPreset(meshes: Mesh[], preset: CanvasEmotionPreset): void {
+  const targets = blendshapesFor(preset)
+  meshes.forEach((mesh) => {
+    const dictionary = mesh.morphTargetDictionary
+    const influences = mesh.morphTargetInfluences
+    if (!dictionary || !influences) return
+    Object.entries(dictionary).forEach(([name, index]) => {
+      const target = targets[name] ?? 0
+      influences[index] = target
+    })
+    mesh.morphTargetInfluences = influences
+  })
+}
+
+function blendshapesFor(preset: CanvasEmotionPreset): BlendshapeMap {
+  if (preset.intimacy === 0 && preset.arousal === 0) return {}
+  const warmth = Math.max(0, preset.intimacy / 2)
+  const distance = Math.max(0, -preset.intimacy / 2)
+  const activation = Math.max(0, preset.arousal / 2)
+  const calm = Math.max(0, -preset.arousal / 2)
+  const surprise = activation * (1 - Math.abs(preset.intimacy) / 3)
+  const sadness = calm * (0.35 + distance * 0.65)
+  const smile = warmth * (0.24 + activation * 0.48 + calm * 0.12)
+  const tension = distance * (0.16 + activation * 0.46 + calm * 0.22)
+
+  return {
+    browInnerUp: clamp01(surprise * 0.58 + sadness * 0.42),
+    browDown_L: clamp01(tension * 0.7),
+    browDown_R: clamp01(tension * 0.7),
+    browOuterUp_L: clamp01(activation * 0.22 + surprise * 0.32),
+    browOuterUp_R: clamp01(activation * 0.22 + surprise * 0.32),
+    eyeBlink_L: clamp01(calm * 0.28),
+    eyeBlink_R: clamp01(calm * 0.28),
+    eyeSquint_L: clamp01(smile * 0.34 + tension * 0.28),
+    eyeSquint_R: clamp01(smile * 0.34 + tension * 0.28),
+    eyeWide_L: clamp01(activation * (0.16 + surprise * 0.48 + distance * 0.18)),
+    eyeWide_R: clamp01(activation * (0.16 + surprise * 0.48 + distance * 0.18)),
+    cheekSquint_L: clamp01(smile * 0.42),
+    cheekSquint_R: clamp01(smile * 0.42),
+    noseSneer_L: clamp01(tension * activation * 0.35),
+    noseSneer_R: clamp01(tension * activation * 0.35),
+    jawOpen: clamp01(activation * (0.06 + surprise * 0.34)),
+    mouthClose: clamp01(calm * 0.18 + tension * 0.2),
+    mouthSmile_L: clamp01(smile),
+    mouthSmile_R: clamp01(smile),
+    mouthFrown_L: clamp01(sadness * 0.54 + distance * calm * 0.14),
+    mouthFrown_R: clamp01(sadness * 0.54 + distance * calm * 0.14),
+    mouthDimple_L: clamp01(warmth * 0.22),
+    mouthDimple_R: clamp01(warmth * 0.22),
+    mouthShrugUpper: clamp01(sadness * 0.18),
+    mouthPress_L: clamp01(tension * 0.48 + calm * distance * 0.18),
+    mouthPress_R: clamp01(tension * 0.48 + calm * distance * 0.18),
+    mouthStretch_L: clamp01(activation * distance * 0.24),
+    mouthStretch_R: clamp01(activation * distance * 0.24)
+  }
+}
+
+function clamp01(value: number): number {
+  return Math.max(0, Math.min(1, value))
+}

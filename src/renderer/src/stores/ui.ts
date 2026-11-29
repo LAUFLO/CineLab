@@ -122,6 +122,7 @@ interface UIStore {
     | 'timeline'
     | 'sphere'
     | 'box'
+    | 'subject'
     | null
   inlineEditor: InlineEditorState | null
   setActiveNodeEditor: (
@@ -137,6 +138,7 @@ interface UIStore {
       | 'timeline'
       | 'sphere'
       | 'box'
+      | 'subject'
       | null
   ) => void
   openInlineEditor: (state: InlineEditorState) => void

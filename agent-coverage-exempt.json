@@ -1,3 +1,8 @@
 {
-  "exempt": []
+  "exempt": [
+    {
+      "name": "canvas.search",
+      "reason": "画布节点搜索是纯 UI 定位辅助，不改变画布数据；Agent 已有画布读取与查询能力，本次不新增写工具。"
+    }
+  ]
 }

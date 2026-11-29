@@ -42,6 +42,7 @@ The model layer is fully open: providers, models, Base URL, API key, headers and
 ### Infinite canvas
 
 - Free node placement, drag-to-connect, generate from the right-side `+`
+- Current-canvas node search: `Ctrl/Cmd+F` across all nodes and groups, including titles, text, prompts, models, source assets and output filenames
 - Multiple projects and canvases, autosave, crash recovery, project covers
 - Groups, storyboard groups, 2K stitching, version stacks
 - Node toolbar: grid split, multi-angle, relight, portrait, cutout, free crop, 3D lighting

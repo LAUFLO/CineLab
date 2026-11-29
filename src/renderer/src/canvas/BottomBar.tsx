@@ -9,6 +9,7 @@ export function BottomBar() {
   const setTool = useUIStore((state) => state.setTool)
   const requestAddMenu = useUIStore((state) => state.requestAddMenu)
   const openHistory = useUIStore((state) => state.openHistory)
+  const openSearch = useUIStore((state) => state.openSearch)
   const openShortcuts = useUIStore((state) => state.openShortcuts)
   const showToast = useUIStore((state) => state.showToast)
 
@@ -16,6 +17,7 @@ export function BottomBar() {
   const toolWrapRef = useRef<HTMLDivElement>(null)
   const selectShortcut = useShortcutLabel('canvas.tool.select')
   const handShortcut = useShortcutLabel('canvas.tool.hand')
+  const searchShortcut = useShortcutLabel('canvas.search')
 
   const add = (event: MouseEvent<HTMLButtonElement>): void => {
     const rect = event.currentTarget.getBoundingClientRect()
@@ -103,6 +105,16 @@ export function BottomBar() {
 
       <div className="mx-1 h-4 w-px bg-divider" />
 
+      <Button
+        type="button"
+        variant="ghost"
+        size="none"
+        className="h-7 w-7 rounded-md"
+        title={`搜索节点 ${searchShortcut}`}
+        onClick={openSearch}
+      >
+        <Icon name="search" />
+      </Button>
       <Button
         type="button"
         variant="ghost"

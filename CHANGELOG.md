@@ -3,6 +3,17 @@
 本项目的版本记录。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循语义化版本。
 
+## [未发布]
+
+### 新增
+
+- 画布节点搜索增强：当前画布全部节点、分组、标题、类型、正文、提示词、模型、来源素材和输出文件均可搜索；支持类型筛选、关键词高亮、回车选中并居中，底部工具条新增搜索入口。
+- 版本更新内容：CHANGELOG 当前版本段落自动写入 `latest.yml` / `latest-mac.yml` 和 GitHub Release，设置页「关于与更新」以 Markdown 展示更新说明并提供完整日志入口。
+
+### 变更
+
+- 发版脚本新增 `release:notes` / `check:release`；Release workflow 在打包前校验 CHANGELOG 与 README 版本，发布正文改用 CHANGELOG 而非自动生成说明。
+
 ## [0.5.7] - 2026-11-29
 
 ### 新增

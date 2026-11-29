@@ -31,6 +31,8 @@ nsis:
 publish:
   provider: generic
   url: https://github.com/LAUFLO/CineLab/releases/latest/download
+releaseInfo:
+  releaseNotesFile: .tmp/release-notes.md
 extraResources:
   - from: resources/icon.ico
     to: icon.ico

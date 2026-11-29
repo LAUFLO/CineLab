@@ -1,9 +1,9 @@
 # 07 存储、IPC 与安全
 
-日期：2026-11-19
+日期：2026-11-29
 状态：现行
-适用版本：v0.3.0
-最后核对：2026-11-19
+适用版本：v0.5.7
+最后核对：2026-11-29
 
 ## 这个模块负责什么
 
@@ -76,7 +76,8 @@ IPC 模块（`main/ipc/`）：`app`、`project`、`settings`、`generate`、`lib
 ## 更新与组件
 
 - `main/update/service.ts` + `fallback.ts`：应用内更新与回退；
-- `main/components/`：组件清单、下载、安装、ZIP 解压、服务（本地 AI 运行时、视觉、转录、人声分离模型等组件）。
+- `main/components/`：组件清单、下载、安装、ZIP 解压、服务（本地 AI 运行时、视觉、转录、人声分离模型等组件）；
+- 更新内容：`scripts/release-notes.mjs` 从 `CHANGELOG.md` 提取当前版本段落，生成 `.tmp/release-notes.md`；electron-builder 的 `releaseInfo.releaseNotesFile` 写入 `latest.yml` / `latest-mac.yml`；设置页「关于与更新」渲染 `UpdateStatus.releaseNotes`，GitHub Release 正文复用同一份内容。
 
 ## 数据流
 
@@ -99,6 +100,7 @@ Renderer
 | 导出/ZIP | 已实现 | `export/`、`project-export.test.ts` |
 | 安全策略 | 已实现 | `security/`、`external-url.test.ts`、`navigation.test.ts` |
 | 更新/组件 | 已实现 | `update/`、`components/`、`fallback.test.ts` |
+| 版本更新内容 | 已实现 | `scripts/changelog.mjs`、`scripts/release-notes.mjs`、`electron-builder*.yml`、`SettingsPanel.tsx` |
 
 ## 已知限制
 
@@ -106,6 +108,7 @@ Renderer
 - 存储用 JSON/JSONL，不引入 SQLite 或原生模块。
 - 项目目录里的 `.cinelab/agent`、`skills` 是运行时数据，迁移/备份要整目录保留。
 - 组件运行时（深度/视觉/转录）未安装时相关功能不可用。
+- 更新内容来自 `CHANGELOG.md`；当前版本段落缺失或为空时，发版脚本会失败。更新后首次启动提示尚未实现。
 
 ## 常见改动入口
 
@@ -119,6 +122,7 @@ Renderer
 | 导出 | `src/main/export/` |
 | 安全 | `src/main/security/`、`src/main/window.ts` |
 | 更新/组件 | `src/main/update/`、`src/main/components/` |
+| 更新内容 | `scripts/changelog.mjs`、`scripts/release-notes.mjs`、`electron-builder*.yml`、`SettingsPanel.tsx` |
 
 ## 文件与导出（自动生成）
 

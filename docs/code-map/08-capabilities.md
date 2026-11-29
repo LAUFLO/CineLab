@@ -1,9 +1,9 @@
 # 08 能力清单
 
-日期：2026-11-19
+日期：2026-11-29
 状态：现行
-适用版本：v0.3.0
-最后核对：2026-11-19
+适用版本：v0.5.7
+最后核对：2026-11-29
 
 > 只写用户能感知的能力，三档状态：**已实现 / 部分实现 / 仅文档**。
 > 「部分实现」表示功能入口存在但行为不完整，方案里不能当已完成。
@@ -17,6 +17,7 @@
 | 01 | 项目画布打开/保存/多画布 | `src/main/project/`、`src/shared/project-schema.ts` |
 | 01 | 文本节点引用槽位与 @ 提及，文本内容拼入提示词 | `PromptBar.tsx`、`promptbar-model.tsx`、`MentionMenu.tsx` |
 | 01 | 文本节点 Markdown 所见即所得：Milkdown、输入规则、无预览切换和格式工具栏 | `WysiwygMarkdownEditor.tsx`、`TextEditorDialog.tsx`、`text-markdown.ts` |
+| 01 | 当前画布节点搜索：全部节点与分组、标题/类型/正文/提示词/模型/来源素材/输出文件、类型筛选、关键词高亮、选中居中 | `panels/NodeSearch.tsx`、`canvas/node-search.ts` |
 | 01 | 结果/素材节点隐藏 PromptBar，保留 NodeToolbar；旧项目按输出 op/model 兜底 | `PromptBar.tsx`、`node-operation-specs.ts`、`stores/canvas/slices/assets.ts` |
 | 02 | 多供应商模型配置、生成任务、参数预设 | `src/main/providers/`、`src/main/engine/` |
 | 02 | 参考图/视频/音频输入、素材导入 | `src/shared/reference-inputs.ts`、`src/main/assets/` |
@@ -63,6 +64,7 @@
 | 06 | Agent 能力覆盖率校验：工具声明、handler、MCP 元数据 | `scripts/check-agent-coverage.mjs`、`agent-coverage-exempt.json` |
 | 06 | MCP 时间线/导演台/拉片工具复用 CineBot 执行器 | `src/main/mcp/auto-tools.ts`、`src/renderer/src/agent/timelineBridge.ts`、`stageBridge.ts`、`filmBridge.ts` |
 | 07 | IPC、preload、设置、素材库、安全、更新 | `src/main/ipc/`、`src/preload/` |
+| 07 | 版本更新内容：CHANGELOG 当前版本段落写入 `latest*.yml` 和 GitHub Release，设置页 Markdown 展示 | `scripts/changelog.mjs`、`scripts/release-notes.mjs`、`electron-builder*.yml`、`SettingsPanel.tsx` |
 | 07 | 模型配置弹窗保存直接写入 models.json；Agent pending 自动应用 | `SettingsPanel.tsx`、`src/main/settings/models-watch.ts` |
 | 07 | 资产库根目录迁移：预检、复制、校验、切换，旧目录移入回收站，进度与取消 | `src/main/library/migrate-root.ts`、`LibraryMigrateDialog.tsx` |
 | 07 | 生成完成系统通知（主进程 Notification + 品牌图标，点击聚焦窗口） | `src/main/ipc/index.ts`、`src/renderer/src/stores/generation.ts` |

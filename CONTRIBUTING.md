@@ -68,6 +68,14 @@ Completed plans should be marked `状态：历史` instead of being rewritten as
 
 Releases are built from `v*` tags by the `Release` workflow. The tag must match `package.json` version. The current Windows build is unsigned; do not represent it as code-signed.
 
+发版前必须补齐更新内容：
+
+1. 更新 `package.json` 版本号，并确认 tag 与版本一致。
+2. 在 `CHANGELOG.md` 增加对应版本段落，至少包含一条列表内容；如果积累了 `[未发布]`，把它移动到新版本号下。
+3. 更新 `README.md` 与 `README.en.md` 的当前版本、安装包文件名和核心能力。
+4. 运行 `corepack pnpm check:release` 校验版本、CHANGELOG 和 README。
+5. 运行 `corepack pnpm release:notes` 生成 `.tmp/release-notes.md`；打包时 electron-builder 会把它写入 `latest.yml` / `latest-mac.yml`，Release workflow 也会用它作为 GitHub Release 正文。
+
 发布后必须通知飞书群：
 
 - 自动：`Release` workflow 的 `publish` job 末尾执行 `scripts/notify-feishu.mjs`，读取仓库 Secret `FEISHU_WEBHOOK`。通知失败不会阻塞发布（`continue-on-error`）。

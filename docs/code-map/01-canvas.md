@@ -1,9 +1,9 @@
 # 01 画布
 
-日期：2026-11-22
+日期：2026-11-29
 状态：现行
-适用版本：v0.4.4
-最后核对：2026-11-22
+适用版本：v0.5.7
+最后核对：2026-11-29
 
 ## 这个模块负责什么
 
@@ -116,6 +116,7 @@ CineBot
 | 节点、连线、分组、多选、对齐 | 已实现 | `src/shared/canvas-commands.ts`、`canvas-commands.test.ts` |
 | 项目画布打开/保存/多画布 | 已实现 | `src/shared/project-schema.ts`、`src/main/project/` |
 | 节点工具栏与 17 个操作 | 已实现 | `node-operation-specs.ts`、`NodeToolbar.tsx` |
+| 当前画布节点搜索 | 已实现 | `panels/NodeSearch.tsx`、`canvas/node-search.ts`；支持全部节点、分组、类型筛选和内容字段 |
 | 版本栈与上游引用 | 已实现 | `CineNodeData.outputs`、`edge-references.ts` |
 | Agent 操作节点 | 已实现 | `canvas.ts` 工具、`nodeOperationAgentSpec` |
 | 分镜组/宫格 | 已实现 | `StoryboardToolbar.tsx`、`GroupNodeData` |
@@ -123,6 +124,7 @@ CineBot
 ## 已知限制
 
 - 画布节点上限 5000、连线上限 10000；大项目要注意。
+- 节点搜索只覆盖当前画布；跨画布搜索未实现。
 - 撤销上限 60 步。
 - 部分节点操作（蒙版类、需要对话框的）不能无人值守执行，只能走 UI 或生成提案。
 - 生成逻辑不在此模块，节点只负责输入/输出与展示。
@@ -134,6 +136,7 @@ CineBot
 | 节点数据/画布结构 | `src/shared/canvas-schema.ts` |
 | 命令与撤销 | `src/shared/canvas-commands.ts`、`stores/canvas/slices/history.ts` |
 | 节点操作规范 | `src/shared/node-operation-specs.ts` |
+| 节点搜索 | `src/renderer/src/canvas/node-search.ts`、`src/renderer/src/panels/NodeSearch.tsx` |
 | 画布 UI/连线 | `src/renderer/src/canvas/Canvas.tsx`、`edges/FlowEdge.tsx` |
 | 节点工具栏 | `src/renderer/src/canvas/nodes/NodeToolbar.tsx` |
 | 提示词栏 | `src/renderer/src/canvas/PromptBar.tsx`、`promptbar/` |
@@ -146,7 +149,7 @@ CineBot
 |---|---|
 | `src/renderer/src/canvas/AddNodeMenu.tsx` | 260 |
 | `src/renderer/src/canvas/AlignmentGuides.tsx` | 30 |
-| `src/renderer/src/canvas/BottomBar.tsx` | 139 |
+| `src/renderer/src/canvas/BottomBar.tsx` | 151 |
 | `src/renderer/src/canvas/Canvas.tsx` | 782 |
 | `src/renderer/src/canvas/CanvasContextMenu.tsx` | 185 |
 | `src/renderer/src/canvas/EdgeContextMenu.tsx` | 41 |
@@ -166,6 +169,8 @@ CineBot
 | `src/renderer/src/canvas/delete-actions.ts` | 91 |
 | `src/renderer/src/canvas/edges/FlowEdge.tsx` | 84 |
 | `src/renderer/src/canvas/media-size.ts` | 92 |
+| `src/renderer/src/canvas/node-search.test.ts` | 164 |
+| `src/renderer/src/canvas/node-search.ts` | 274 |
 | `src/renderer/src/canvas/nodes/AiOperationDialog.tsx` | 342 |
 | `src/renderer/src/canvas/nodes/AudioActionBar.tsx` | 225 |
 | `src/renderer/src/canvas/nodes/AudioPlayer.tsx` | 379 |
@@ -267,6 +272,7 @@ CineBot
 | `src/renderer/src/canvas/delete-actions.ts` | `requestDeleteSelection` |
 | `src/renderer/src/canvas/edges/FlowEdge.tsx` | `FlowEdge` |
 | `src/renderer/src/canvas/media-size.ts` | `MediaSize`、`probeMediaSize`、`fitNodeToMedia`、`syncNodeSizeToMedia` |
+| `src/renderer/src/canvas/node-search.ts` | `NodeSearchKind`、`NodeSearchField`、`NodeSearchFieldValue`、`NodeSearchEntry`、`NodeSearchRange`、`NodeSearchMatch`、`CanvasNodeSearchOptions`、`buildNodeSearchIndex`、`searchNodeEntries`、`searchCanvasNodes` |
 | `src/renderer/src/canvas/nodes/AiOperationDialog.tsx` | `AiOperationDialog` |
 | `src/renderer/src/canvas/nodes/AudioActionBar.tsx` | `AudioActionMode`、`AudioActionBar` |
 | `src/renderer/src/canvas/nodes/AudioPlayer.tsx` | `timeLabel`、`AudioPlayer` |

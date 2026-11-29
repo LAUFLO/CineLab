@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   CAPABILITY_LABEL,
   MEDIA_INPUT_LABEL,
@@ -45,6 +45,10 @@ import { ShortcutsSettingsSection } from './ShortcutsSettingsSection'
 
 import { ModelConfigDialog } from '../canvas/nodes/ModelConfigDialog'
 import type { ModelConfigValue } from '../canvas/nodes/ModelConfigDialog'
+import {
+  MARKDOWN_CONTENT_CLASS,
+  renderMarkdown
+} from '../canvas/nodes/text-markdown'
 import {
   Button,
   Dialog,
@@ -1492,6 +1496,67 @@ function updateLabel(status: UpdateStatus | null): string {
   }
 }
 
+function releaseNotesUrl(version?: string): string {
+  return version
+    ? `https://github.com/LAUFLO/CineLab/releases/tag/v${version}`
+    : 'https://github.com/LAUFLO/CineLab/releases'
+}
+
+function UpdateNotes({
+  notes,
+  version,
+  releaseDate
+}: {
+  notes?: string
+  version?: string
+  releaseDate?: string
+}) {
+  const html = useMemo(() => (notes ? renderMarkdown(notes) : ''), [notes])
+  const date = releaseDate ? new Date(releaseDate) : null
+  const dateLabel =
+    date && !Number.isNaN(date.getTime()) ? date.toLocaleDateString() : ''
+
+  return (
+    <div className="mt-2.5 rounded-md border border-divider bg-surface p-2.5">
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-[11px] font-medium text-fg">
+          更新内容
+          {version ? (
+            <span className="ml-1 font-normal text-fg-subtle">
+              v{version}
+            </span>
+          ) : null}
+        </span>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={() => {
+            void window.api.app.openExternal(releaseNotesUrl(version))
+          }}
+        >
+          完整日志
+        </Button>
+      </div>
+      {notes?.trim() ? (
+        <div
+          className={`mt-1.5 max-h-[220px] overflow-y-auto text-fg-muted ${MARKDOWN_CONTENT_CLASS}`}
+          dangerouslySetInnerHTML={{ __html: html }}
+        />
+      ) : (
+        <div className="mt-1.5 text-[11px] leading-relaxed text-fg-subtle">
+          本次更新未提供说明。
+        </div>
+      )}
+      {dateLabel ? (
+        <div className="mt-1.5 text-[10px] text-fg-subtle">
+          发布 {dateLabel}
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
 function ModelGapBadge({ model }: { model: ModelDef }) {
   const gaps = effectiveCapabilities(model).gaps
   const [open, setOpen] = useState(false)
@@ -1739,10 +1804,12 @@ function AboutSection() {
             重启并安装
           </Button>
         ) : null}
-        {status?.releaseNotes ? (
-          <div className="mt-2.5 max-h-[120px] overflow-y-auto whitespace-pre-wrap text-[11px] leading-relaxed text-fg-subtle">
-            {status.releaseNotes}
-          </div>
+        {status?.state === 'available' || status?.state === 'downloaded' ? (
+          <UpdateNotes
+            notes={status.releaseNotes}
+            version={status.latestVersion}
+            releaseDate={status.releaseDate}
+          />
         ) : null}
       </div>
     </div>

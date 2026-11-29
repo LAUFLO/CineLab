@@ -60,6 +60,9 @@ jobs:
             throw "Tag ${{ github.ref_name }} does not match package.json version v$version"
           }
 
+      - name: Verify release notes
+        run: node scripts/release-notes.mjs --check
+
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test:coverage
@@ -120,15 +123,25 @@ jobs:
           $lines | Set-Content release/SHA256SUMS.txt -Encoding ascii
           Get-Content release/SHA256SUMS.txt
 
+      - name: Generate release notes
+        run: node scripts/release-notes.mjs
+
       - name: Create or update GitHub Release
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           $tag = "${{ github.ref_name }}"
+          $notes = ".tmp/release-notes.md"
+          if (-not (Test-Path $notes)) {
+            throw "release notes are missing"
+          }
+
           gh release view $tag *> $null
           if ($LASTEXITCODE -ne 0) {
-            gh release create $tag --title "CineLab $tag" --generate-notes
+            gh release create $tag --title "CineLab $tag" --notes-file $notes
+          } else {
+            gh release edit $tag --notes-file $notes
           }
 
           if (-not (Test-Path "release/latest.yml")) {

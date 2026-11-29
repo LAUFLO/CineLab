@@ -1,9 +1,9 @@
 # CineLab 文档索引
 
-日期：2026-11-28
+日期：2026-11-29
 状态：现行
-适用版本：v0.5.6
-最后核对：2026-11-28
+适用版本：v0.5.7
+最后核对：2026-11-29
 
 > 远程仓库只保留稳定契约、参考文档和一份精简的归档。过程记录、截图和批次 evidence 放本地 `.opencode/`，不入库。
 
@@ -34,6 +34,7 @@
 | [agent-full-scope.md](agent-full-scope.md) | Agent 完整范围总表 |
 | [clip-studio-backlog.md](clip-studio-backlog.md) | 剪辑室后续项 |
 | [doc-impact.md](doc-impact.md) | 代码路径 → 文档影响映射 |
+| [canvas-search-release-notes-plan.md](canvas-search-release-notes-plan.md) | 当前画布节点搜索与版本更新内容链路，已实施（本地，未发布） |
 | [studio-node-live-preview-plan.md](studio-node-live-preview-plan.md) | 剪辑室节点实时预览，待实施 |
 | [stem-separation-plan.md](stem-separation-plan.md) | 人声/背景音分离：三项菜单、无声视频 + 音频输出、本地 Demucs 组件、分段流式与任务进度，已实施，真实素材听感待验收 |
 | [result-node-promptbar-plan.md](result-node-promptbar-plan.md) | 结果/素材节点隐藏 PromptBar：操作结果、AI 新建结果、拉片/导演台/剪辑室产出与旧项目兜底 |

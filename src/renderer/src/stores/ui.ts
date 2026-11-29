@@ -110,10 +110,20 @@ interface UIStore {
   searchOpen: boolean
   textEditorNodeId: string | null
   attachTargetNodeId: string | null
-  activeNodeEditor: 'layer-split' | 'portrait' | 'emotion' | null
+  activeNodeEditor:
+    | 'layer-split'
+    | 'portrait'
+    | 'emotion'
+    | 'color-grade'
+    | null
   inlineEditor: InlineEditorState | null
   setActiveNodeEditor: (
-    editor: 'layer-split' | 'portrait' | 'emotion' | null
+    editor:
+      | 'layer-split'
+      | 'portrait'
+      | 'emotion'
+      | 'color-grade'
+      | null
   ) => void
   openInlineEditor: (state: InlineEditorState) => void
   closeInlineEditor: () => void

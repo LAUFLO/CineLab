@@ -21,11 +21,19 @@ export interface NodeEditOverlayRect {
   height: number
 }
 
+export type NodeEditorMode =
+  | 'layer-split'
+  | 'portrait'
+  | 'emotion'
+  | 'color-grade'
+
 interface NodeEditOverlayShellProps {
   open: boolean
   nodeId: string
-  cardRef: RefObject<HTMLDivElement | null>
-  mode: 'layer-split' | 'portrait' | 'emotion'
+  cardRef?: RefObject<HTMLDivElement | null>
+  /** 已有编辑器可直接传屏幕矩形，跳过内部同步。 */
+  rect?: NodeEditOverlayRect
+  mode: NodeEditorMode
   title: string
   icon: IconName
   onClose: () => void
@@ -43,6 +51,7 @@ export function NodeEditOverlayShell({
   open,
   nodeId,
   cardRef,
+  rect,
   mode,
   title,
   icon,
@@ -60,8 +69,11 @@ export function NodeEditOverlayShell({
   const setActiveNodeEditor = useUIStore((state) => state.setActiveNodeEditor)
   const { x: viewX, y: viewY, zoom: viewZoom } = useViewport()
   const { getViewport, setViewport } = useReactFlow()
-  const [rect, setRect] = useState<NodeEditOverlayRect | null>(null)
+  const [syncedRect, setSyncedRect] = useState<NodeEditOverlayRect | null>(
+    null
+  )
   const previousViewportRef = useRef<Viewport | null>(null)
+  const resolvedRect = rect ?? syncedRect
 
   useEffect(() => {
     if (!open) return
@@ -74,12 +86,12 @@ export function NodeEditOverlayShell({
   }, [open, mode, setActiveNodeEditor])
 
   useLayoutEffect(() => {
-    if (!open) return
+    if (!open || rect) return
     const sync = (): void => {
-      const element = cardRef.current
+      const element = cardRef?.current
       if (!element) return
       const bounds = element.getBoundingClientRect()
-      setRect({
+      setSyncedRect({
         left: bounds.left,
         top: bounds.top,
         width: bounds.width,
@@ -87,7 +99,7 @@ export function NodeEditOverlayShell({
       })
     }
     sync()
-    const element = cardRef.current
+    const element = cardRef?.current
     const observer = element ? new ResizeObserver(sync) : null
     if (element) observer?.observe(element)
     window.addEventListener('resize', sync)
@@ -95,18 +107,19 @@ export function NodeEditOverlayShell({
       observer?.disconnect()
       window.removeEventListener('resize', sync)
     }
-  }, [open, cardRef, viewX, viewY, viewZoom])
+  }, [open, cardRef, rect, viewX, viewY, viewZoom])
 
   useEffect(() => {
     if (!open) return
-    const element = cardRef.current
-    if (!element) return
-    const bounds = element.getBoundingClientRect()
+    const bounds =
+      resolvedRect ?? cardRef?.current?.getBoundingClientRect() ?? null
+    if (!bounds) return
+    const bottom = 'bottom' in bounds ? bounds.bottom : bounds.top + bounds.height
     const availableBottom = window.innerHeight - 16
     previousViewportRef.current = getViewport()
-    if (bounds.bottom + panelGap + panelHeight > availableBottom) {
+    if (bottom + panelGap + panelHeight > availableBottom) {
       const delta = Math.min(
-        bounds.bottom + panelGap + panelHeight - availableBottom,
+        bottom + panelGap + panelHeight - availableBottom,
         Math.max(0, bounds.top - 44)
       )
       if (delta > 0) {
@@ -123,7 +136,14 @@ export function NodeEditOverlayShell({
       if (previous) void setViewport(previous, { duration: 160 })
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, nodeId, panelGap, panelHeight])
+  }, [
+    open,
+    nodeId,
+    panelGap,
+    panelHeight,
+    resolvedRect?.top,
+    resolvedRect?.height
+  ])
 
   useEffect(() => {
     if (!open || settingsOpen) return
@@ -137,12 +157,13 @@ export function NodeEditOverlayShell({
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [open, onClose, settingsOpen])
 
-  if (!open || !rect || settingsOpen) return null
+  if (!open || !resolvedRect || settingsOpen) return null
 
-  const toolbarTop = Math.max(44, rect.top - TITLE_HEIGHT - 52)
-  const panelTop = rect.top + rect.height + panelGap
+  const toolbarTop = Math.max(44, resolvedRect.top - TITLE_HEIGHT - 52)
+  const panelTop = resolvedRect.top + resolvedRect.height + panelGap
   const width =
-    panelWidth ?? Math.min(720, Math.max(380, Math.round(rect.width)))
+    panelWidth ??
+    Math.min(720, Math.max(380, Math.round(resolvedRect.width)))
   const maxHeight = Math.max(160, window.innerHeight - panelTop - 16)
 
   return createPortal(
@@ -151,7 +172,10 @@ export function NodeEditOverlayShell({
         role="toolbar"
         data-node-chrome
         className="fixed z-[1091] flex h-9 -translate-x-1/2 items-center gap-0.5 rounded-card border border-border bg-surface-raised px-1 shadow-float"
-        style={{ left: rect.left + rect.width / 2, top: toolbarTop }}
+        style={{
+          left: resolvedRect.left + resolvedRect.width / 2,
+          top: toolbarTop
+        }}
         onPointerDown={(event) => event.stopPropagation()}
       >
         <IconButton label={`退出${title}`} size="md" onClick={onClose}>
@@ -174,14 +198,16 @@ export function NodeEditOverlayShell({
         data-node-chrome
         className={cn('fixed z-[1090]', overlayClassName)}
         style={{
-          left: rect.left,
-          top: rect.top,
-          width: rect.width,
-          height: rect.height
+          left: resolvedRect.left,
+          top: resolvedRect.top,
+          width: resolvedRect.width,
+          height: resolvedRect.height
         }}
         onPointerDown={(event) => event.stopPropagation()}
       >
-        {typeof overlay === 'function' ? overlay(rect) : overlay}
+        {typeof overlay === 'function'
+          ? overlay(resolvedRect)
+          : overlay}
       </div>
 
       <div
@@ -191,14 +217,14 @@ export function NodeEditOverlayShell({
           panelClassName
         )}
         style={{
-          left: rect.left + rect.width / 2,
+          left: resolvedRect.left + resolvedRect.width / 2,
           top: panelTop,
           width,
           maxHeight
         }}
         onPointerDown={(event) => event.stopPropagation()}
       >
-        {typeof panel === 'function' ? panel(rect) : panel}
+        {typeof panel === 'function' ? panel(resolvedRect) : panel}
       </div>
     </>,
     document.body

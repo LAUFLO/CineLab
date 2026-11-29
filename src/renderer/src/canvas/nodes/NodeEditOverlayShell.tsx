@@ -29,6 +29,8 @@ export type NodeEditorMode =
   | 'outpaint'
   | 'grid-split'
   | 'mask'
+  | 'motion'
+  | 'timeline'
 
 interface NodeEditOverlayShellProps {
   open: boolean

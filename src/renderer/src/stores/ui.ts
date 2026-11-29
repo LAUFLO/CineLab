@@ -118,6 +118,8 @@ interface UIStore {
     | 'outpaint'
     | 'grid-split'
     | 'mask'
+    | 'motion'
+    | 'timeline'
     | null
   inlineEditor: InlineEditorState | null
   setActiveNodeEditor: (
@@ -129,6 +131,8 @@ interface UIStore {
       | 'outpaint'
       | 'grid-split'
       | 'mask'
+      | 'motion'
+      | 'timeline'
       | null
   ) => void
   openInlineEditor: (state: InlineEditorState) => void

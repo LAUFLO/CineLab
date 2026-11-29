@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react'
-import { createPortal } from 'react-dom'
 import type { OutputRef } from '@shared/canvas-schema'
 import type { ComponentStatus } from '@shared/components'
-import { Icon } from '../../components/Icon'
-import { Button, IconButton, Select } from '../../components/ui'
+import { Button, Select } from '../../components/ui'
 import { useSettingsStore } from '../../stores/settings'
 import { useUIStore, type InlineEditorState } from '../../stores/ui'
 import { executeNodeOperation } from './node-operation-runner'
+import { NodeEditOverlayShell } from './NodeEditOverlayShell'
 
 interface InlineMotionEditorProps {
   editor: InlineEditorState
@@ -102,142 +101,124 @@ export function InlineMotionEditor({
     }
   }
 
-  const toolbarTop = Math.max(44, rect.top - 28 - 52)
-  const panelTop = rect.top + rect.height + 10
-
-  return createPortal(
-    <>
-      <div
-        data-node-chrome
-        role="toolbar"
-        className="fixed z-[1091] flex h-9 -translate-x-1/2 items-center gap-0.5 rounded-card border border-border bg-surface-raised px-1 shadow-float"
-        style={{ left: rect.left + rect.width / 2, top: toolbarTop }}
-        onPointerDown={(event) => event.stopPropagation()}
-      >
-        <IconButton label="退出深度动作捕捉" size="md" onClick={close}>
-          <Icon name="close" size={16} />
-        </IconButton>
-        <span className="mx-1 h-4 w-px bg-divider" />
-        <span className="flex items-center gap-1.5 px-1 text-[12px] font-medium">
-          <Icon name="video" size={13} />
-          深度动作捕捉
-        </span>
-      </div>
-
-      <div
-        data-node-chrome
-        className="fixed z-[1091] flex -translate-x-1/2 flex-col gap-2.5 rounded-card border border-border bg-surface-raised p-3 shadow-float"
-        style={{
-          left: rect.left + rect.width / 2,
-          top: panelTop,
-          width: Math.min(440, Math.max(360, rect.width)),
-          maxHeight: Math.max(160, window.innerHeight - panelTop - 16)
-        }}
-        onPointerDown={(event) => event.stopPropagation()}
-      >
-        <div className="flex items-center justify-between gap-2">
-          <div className="text-[12px] font-medium">深度动作捕捉</div>
-          <div className="text-[11px] text-fg-subtle">
-            源视频 {duration.toFixed(1)} 秒
-          </div>
-        </div>
-
-        {checking ? (
-          <div className="text-[11px] text-fg-subtle">正在检查组件…</div>
-        ) : installed ? (
-          <div className="rounded-md bg-[color-mix(in_srgb,var(--success)_12%,transparent)] px-2 py-1.5 text-[11px] text-success">
-            深度组件已安装
-          </div>
-        ) : (
-          <div className="flex items-center justify-between gap-2 rounded-md border border-border px-2 py-1.5">
-            <div className="text-[11px] leading-[1.5] text-fg-muted">
-              需要「本地 AI 运行时」和深度模型
+  return (
+    <NodeEditOverlayShell
+      open
+      nodeId={editor.nodeId}
+      rect={rect}
+      mode="motion"
+      title="深度动作捕捉"
+      icon="video"
+      onClose={close}
+      panelWidth={Math.min(440, Math.max(360, rect.width))}
+      panelHeight={320}
+      panelClassName="flex flex-col gap-2.5"
+      overlay={<div className="absolute inset-0" />}
+      panel={
+        <>
+          <div className="flex items-center justify-between gap-2">
+            <div className="text-[12px] font-medium">深度动作捕捉</div>
+            <div className="text-[11px] text-fg-subtle">
+              源视频 {duration.toFixed(1)} 秒
             </div>
-            <Button
-              type="button"
-              variant="primary"
-              size="sm"
-              onClick={() => openSettings('components')}
-            >
-              去安装
-            </Button>
           </div>
-        )}
 
-        <Select
-          size="sm"
-          value={quality}
-          options={QUALITY_OPTIONS}
-          onChange={(value) => setQuality(value as Quality)}
-          className="w-full"
-          menuWidth="trigger"
-          ariaLabel="深度捕捉质量"
-          disabled={running}
-        />
+          {checking ? (
+            <div className="text-[11px] text-fg-subtle">正在检查组件…</div>
+          ) : installed ? (
+            <div className="rounded-md bg-[color-mix(in_srgb,var(--success)_12%,transparent)] px-2 py-1.5 text-[11px] text-success">
+              深度组件已安装
+            </div>
+          ) : (
+            <div className="flex items-center justify-between gap-2 rounded-md border border-border px-2 py-1.5">
+              <div className="text-[11px] leading-[1.5] text-fg-muted">
+                需要「本地 AI 运行时」和深度模型
+              </div>
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                onClick={() => openSettings('components')}
+              >
+                去安装
+              </Button>
+            </div>
+          )}
 
-        <div className="flex items-center gap-1">
-          {(
-            [
-              ['source', '源帧率'],
-              ['24', '24 fps']
-            ] as const
-          ).map(([value, label]) => (
-            <Button
-              key={value}
-              type="button"
-              variant={fpsMode === value ? 'secondary' : 'ghost'}
-              size="none"
-              className="!h-7 !rounded-md !px-2 !text-[11px] !font-normal"
-              disabled={running}
-              onClick={() => setFpsMode(value)}
-            >
-              {label}
-            </Button>
-          ))}
-          <span className="ml-auto text-[10.5px] text-fg-subtle">
-            预计 {estimatedFrames} 帧 · 约 {estimatedMinutes} 分钟
-          </span>
-        </div>
+          <Select
+            size="sm"
+            value={quality}
+            options={QUALITY_OPTIONS}
+            onChange={(value) => setQuality(value as Quality)}
+            className="w-full"
+            menuWidth="trigger"
+            ariaLabel="深度捕捉质量"
+            disabled={running}
+          />
 
-        {tooLong ? (
-          <div className="rounded-md bg-[color-mix(in_srgb,var(--danger)_12%,transparent)] px-2 py-1.5 text-[11px] text-danger">
-            当前质量最多处理 {maxSeconds} 秒，请换「长片」或先截取片段
+          <div className="flex items-center gap-1">
+            {(
+              [
+                ['source', '源帧率'],
+                ['24', '24 fps']
+              ] as const
+            ).map(([value, label]) => (
+              <Button
+                key={value}
+                type="button"
+                variant={fpsMode === value ? 'secondary' : 'ghost'}
+                size="none"
+                className="!h-7 !rounded-md !px-2 !text-[11px] !font-normal"
+                disabled={running}
+                onClick={() => setFpsMode(value)}
+              >
+                {label}
+              </Button>
+            ))}
+            <span className="ml-auto text-[10.5px] text-fg-subtle">
+              预计 {estimatedFrames} 帧 · 约 {estimatedMinutes} 分钟
+            </span>
           </div>
-        ) : null}
 
-        {error ? (
-          <div className="rounded-md bg-[color-mix(in_srgb,var(--danger)_12%,transparent)] px-2 py-1.5 text-[11px] text-danger">
-            {error}
-          </div>
-        ) : null}
+          {tooLong ? (
+            <div className="rounded-md bg-[color-mix(in_srgb,var(--danger)_12%,transparent)] px-2 py-1.5 text-[11px] text-danger">
+              当前质量最多处理 {maxSeconds} 秒，请换「长片」或先截取片段
+            </div>
+          ) : null}
 
-        <div className="flex items-center justify-between gap-2">
-          <div className="text-[10.5px] text-fg-subtle">
-            本地处理，不调用模型
+          {error ? (
+            <div className="rounded-md bg-[color-mix(in_srgb,var(--danger)_12%,transparent)] px-2 py-1.5 text-[11px] text-danger">
+              {error}
+            </div>
+          ) : null}
+
+          <div className="flex items-center justify-between gap-2">
+            <div className="text-[10.5px] text-fg-subtle">
+              本地处理，不调用模型
+            </div>
+            <div className="flex items-center gap-1.5">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={close}
+                disabled={running}
+              >
+                取消
+              </Button>
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                onClick={() => void submit()}
+                disabled={running || checking || !installed || tooLong}
+              >
+                {running ? '启动中…' : '开始捕捉'}
+              </Button>
+            </div>
           </div>
-          <div className="flex items-center gap-1.5">
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={close}
-              disabled={running}
-            >
-              取消
-            </Button>
-            <Button
-              type="button"
-              variant="primary"
-              size="sm"
-              onClick={() => void submit()}
-              disabled={running || checking || !installed || tooLong}
-            >
-              {running ? '启动中…' : '开始捕捉'}
-            </Button>
-          </div>
-        </div>
-      </div>
-    </>,
-    document.body
+        </>
+      }
+    />
   )
 }

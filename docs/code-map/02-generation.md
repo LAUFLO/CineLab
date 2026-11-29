@@ -222,7 +222,7 @@ Prompt Bar / 节点操作
 | `src/shared/prompt-preset.ts` | 74 |
 | `src/shared/protocol-templates.ts` | 1341 |
 | `src/shared/provider-presets.ts` | 314 |
-| `src/shared/provider-schema.ts` | 1421 |
+| `src/shared/provider-schema.ts` | 1423 |
 | `src/shared/reference-inputs.ts` | 146 |
 | `src/shared/style-prompt.ts` | 20 |
 | `src/shared/style-schema.ts` | 74 |

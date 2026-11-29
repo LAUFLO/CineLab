@@ -7,14 +7,12 @@ import {
   type PointerEvent as ReactPointerEvent,
   type RefObject
 } from 'react'
-import { createPortal } from 'react-dom'
-import { useReactFlow, useViewport, type Viewport } from '@xyflow/react'
-import { TITLE_HEIGHT } from '@shared/canvas-schema'
+import { useViewport } from '@xyflow/react'
 import type { VisionRect } from '@shared/media'
 import { modelSupportsMode, type ModelDef } from '@shared/provider-schema'
 import { Icon } from '../../components/Icon'
 import { Button, IconButton, Select, Textarea } from '../../components/ui'
-import { useCanvasStore } from '../../stores/canvas'
+import { NodeEditOverlayShell } from './NodeEditOverlayShell'
 import { useSettingsStore } from '../../stores/settings'
 import { useUIStore } from '../../stores/ui'
 import {
@@ -160,11 +158,8 @@ export function LayerSplitOverlay({
   const providers = useSettingsStore((state) => state.providers)
   const requestConfirm = useUIStore((state) => state.requestConfirm)
   const showToast = useUIStore((state) => state.showToast)
-  const setLayerSplitActive = useUIStore((state) => state.setLayerSplitActive)
   const openSettings = useSettingsStore((state) => state.openPanel)
-  const settingsOpen = useSettingsStore((state) => state.panelOpen)
   const { x: viewX, y: viewY, zoom: viewZoom } = useViewport()
-  const { getViewport, setViewport } = useReactFlow()
 
   const [modelKey, setModelKey] = useState('')
   const [prompt, setPrompt] = useState('')
@@ -182,7 +177,6 @@ export function LayerSplitOverlay({
   const dragRef = useRef<DragState | null>(null)
   const confirmedRef = useRef(new Set<number>())
   const initializedRef = useRef(false)
-  const prevViewportRef = useRef<Viewport | null>(null)
 
   const sourceWidth = Math.max(1, Math.round(imageWidth || 1))
   const sourceHeight = Math.max(1, Math.round(imageHeight || 1))
@@ -273,44 +267,6 @@ export function LayerSplitOverlay({
     )
   }
 
-  useEffect(() => {
-    setLayerSplitActive(open)
-    return () => setLayerSplitActive(false)
-  }, [open, setLayerSplitActive])
-
-  useEffect(() => {
-    if (!open) return
-    const element = cardRef.current
-    if (!element) return
-    const nodes = useCanvasStore.getState().nodes
-    if (!nodes.some((entry) => entry.id === nodeId)) return
-
-    const bounds = element.getBoundingClientRect()
-    const panelHeight = 340
-    const availableBottom = window.innerHeight - 16
-    prevViewportRef.current = getViewport()
-    if (bounds.bottom + 10 + panelHeight > availableBottom) {
-      const delta = Math.min(
-        bounds.bottom + 10 + panelHeight - availableBottom,
-        Math.max(0, bounds.top - 44)
-      )
-      if (delta > 0) {
-        const viewport = getViewport()
-        void setViewport(
-          { ...viewport, y: viewport.y - delta },
-          { duration: 180 }
-        )
-      }
-    }
-
-    return () => {
-      const previous = prevViewportRef.current
-      prevViewportRef.current = null
-      if (previous) void setViewport(previous, { duration: 160 })
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, nodeId])
-
   useLayoutEffect(() => {
     if (!open) return
     const sync = (): void => {
@@ -364,12 +320,8 @@ export function LayerSplitOverlay({
   }, [open])
 
   useEffect(() => {
-    if (!open || settingsOpen) return
+    if (!open) return
     const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') {
-        onClose()
-        return
-      }
       if (event.key === 'Delete' || event.key === 'Backspace') {
         const target = event.target as HTMLElement | null
         if (target?.tagName === 'TEXTAREA' || target?.tagName === 'INPUT')
@@ -386,7 +338,7 @@ export function LayerSplitOverlay({
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, onClose, settingsOpen])
+  }, [open])
 
   useEffect(() => {
     const onMove = (event: PointerEvent): void => {
@@ -446,7 +398,6 @@ export function LayerSplitOverlay({
   }, [sourceWidth, sourceHeight])
 
   if (!open) return null
-  if (settingsOpen) return null
 
   const scale = rect ? rect.width / sourceWidth : 1
 
@@ -586,9 +537,6 @@ export function LayerSplitOverlay({
 
   if (!rect) return null
 
-  const toolbarTop = Math.max(44, rect.top - TITLE_HEIGHT - 52)
-  const hintTop = rect.top + rect.height / 2
-  const panelTop = rect.top + rect.height + 10
   const maskPath = boxes.length
     ? [
         `M0 0H${rect.width}V${rect.height}H0Z`,
@@ -602,311 +550,291 @@ export function LayerSplitOverlay({
       ].join(' ')
     : ''
 
-  const root = (
-    <>
-      <div
-        role="toolbar"
-        data-node-chrome
-        className="fixed z-[1091] flex h-9 -translate-x-1/2 items-center gap-0.5 rounded-card border border-border bg-surface-raised px-1 shadow-float"
-        style={{ left: rect.left + rect.width / 2, top: toolbarTop }}
-        onPointerDown={(event) => event.stopPropagation()}
-      >
-        <IconButton label="退出图层分离" size="md" onClick={onClose}>
-          <Icon name="close" size={16} />
-        </IconButton>
-        <span className="mx-1 h-4 w-px bg-divider" />
-        <span className="flex items-center gap-1.5 px-1 text-[12px] font-medium">
-          <Icon name="layers" size={13} />
-          图层分离
-        </span>
-        <span className="mx-1 h-4 w-px bg-divider" />
-        <IconButton
-          label="撤销框选"
-          size="md"
-          disabled={undoRef.current.length === 0}
-          onClick={undo}
-        >
-          <Icon name="undo" size={14} />
-        </IconButton>
-        <IconButton
-          label="重做框选"
-          size="md"
-          disabled={redoRef.current.length === 0}
-          onClick={redo}
-        >
-          <Icon name="redo" size={14} />
-        </IconButton>
-      </div>
-
-      <div
-        className="fixed z-[1090]"
-        style={{
-          left: rect.left,
-          top: rect.top,
-          width: rect.width,
-          height: rect.height
-        }}
-        onPointerDown={(event) => {
-          if (event.button !== 0) return
-          if (event.target === event.currentTarget) startDraw(event)
-        }}
-      >
-        {boxes.length > 0 ? (
-          <div
-            className="pointer-events-none absolute inset-0 overflow-hidden"
-            style={{ borderRadius: 12 * viewZoom }}
+  return (
+    <NodeEditOverlayShell
+      open={open}
+      nodeId={nodeId}
+      cardRef={cardRef}
+      mode="layer-split"
+      title="图层分离"
+      icon="layers"
+      onClose={onClose}
+      panelHeight={340}
+      panelClassName="flex flex-col gap-2.5"
+      toolbarActions={
+        <>
+          <IconButton
+            label="撤销框选"
+            size="md"
+            disabled={undoRef.current.length === 0}
+            onClick={undo}
           >
-            <svg
-              className="h-full w-full"
-              viewBox={`0 0 ${rect.width} ${rect.height}`}
-              preserveAspectRatio="none"
-            >
-              <path
-                d={maskPath}
-                fill="var(--selection-mask)"
-                fillRule="evenodd"
-              />
-            </svg>
-          </div>
-        ) : null}
-
-        {boxes.map((box, index) => {
-          const selected = box.id === activeId
-          return (
-            <div
-              key={box.id}
-              className={`absolute ${
-                selected ? 'cursor-move' : 'cursor-pointer'
-              }`}
-              style={{
-                left: (box.x / sourceWidth) * rect.width,
-                top: (box.y / sourceHeight) * rect.height,
-                width: (box.width / sourceWidth) * rect.width,
-                height: (box.height / sourceHeight) * rect.height,
-                borderStyle: 'solid',
-                borderColor: 'var(--selection-line)',
-                borderWidth: 1,
-                boxShadow: '0 0 0 1px var(--overlay)'
-              }}
-              onPointerDown={(event) => startMove(box.id, event)}
-            >
-              <span className="pointer-events-none absolute -left-px -top-5 flex h-[18px] min-w-[18px] items-center justify-center rounded-pill bg-surface-raised px-1 text-[10px] font-medium text-fg shadow-float">
-                {index + 1}
-              </span>
-
-              {selected
-                ? HANDLES.map((handle) => (
-                    <div
-                      key={handle.mode}
-                      className="absolute h-2.5 w-2.5 rounded-[2px] border bg-surface"
-                      style={{
-                        borderColor: 'var(--selection-line)',
-                        left: handle.left,
-                        top: handle.top,
-                        transform: 'translate(-50%, -50%)',
-                        cursor: handle.cursor
-                      }}
-                      onPointerDown={(event) =>
-                        startResize(box.id, handle.mode, event)
-                      }
-                    />
-                  ))
-                : null}
-            </div>
-          )
-        })}
-      </div>
-
-      {boxes.length === 0 ? (
-        <div
-          data-node-chrome
-          className="pointer-events-none fixed z-[1090] flex -translate-x-1/2 -translate-y-1/2 items-center rounded-pill bg-black/55 px-4 py-2 text-[13px] text-white shadow-float backdrop-blur-[4px]"
-          style={{ left: rect.left + rect.width / 2, top: hintTop }}
-        >
-          框选你想要拆分的物体
-        </div>
-      ) : null}
-
-      <div
-        data-node-chrome
-        className="fixed z-[1091] flex -translate-x-1/2 flex-col gap-2.5 overflow-y-auto rounded-panel border border-border bg-surface-raised p-4 shadow-float"
-        style={{
-          left: rect.left + rect.width / 2,
-          top: panelTop,
-          width: Math.min(720, Math.max(380, rect.width)),
-          maxHeight: Math.max(160, window.innerHeight - panelTop - 16)
-        }}
-        onPointerDown={(event) => event.stopPropagation()}
-      >
-        <div className="flex items-center justify-between gap-2">
-          <div className="text-[13px] font-semibold">图层分离</div>
-          {models.length === 0 ? null : (
-            <Select
-              size="sm"
-              value={String(autoMax)}
-              options={[2, 3, 4, 5, 6, 7, 8].map((value) => ({
-                value: String(value),
-                label:
-                  mode === 'auto'
-                    ? `自动 · 最多 ${value} 个主体`
-                    : `${Math.max(1, boxes.length)} 个选区`,
-                disabled: mode !== 'auto'
-              }))}
-              onChange={(value) => setAutoMax(clampAutoMax(value))}
-              disabled={mode !== 'auto'}
-              className="w-[116px] shrink-0"
-              ariaLabel="分离数量"
-            />
-          )}
-        </div>
-
-        {models.length === 0 ? (
-          <div className="flex items-center justify-between gap-3 rounded-card border border-border px-3 py-3">
-            <div className="text-xs leading-[1.6] text-fg-muted">
-              没有可用的图层分离模型。请先配置声明 `layer` 模式的模型（推荐
-              Seedream 5.5 / 5.0）。
-            </div>
-            <Button
-              type="button"
-              variant="primary"
-              size="sm"
-              className="shrink-0"
-              onClick={() => {
-                onClose()
-                openSettings('models')
-              }}
-            >
-              去配置
-            </Button>
-          </div>
-        ) : (
-          <>
-            <Select
-              size="sm"
-              value={activeModel?.key ?? ''}
-              options={models.map((item) => ({
-                value: item.key,
-                label: `${item.providerName} · ${item.model.name}`,
-                disabled: item.disabled,
-                hint: item.reason
-              }))}
-              onChange={setModelKey}
-              className="w-full"
-              menuWidth="trigger"
-              ariaLabel="图层分离模型"
-            />
-
+            <Icon name="undo" size={14} />
+          </IconButton>
+          <IconButton
+            label="重做框选"
+            size="md"
+            disabled={redoRef.current.length === 0}
+            onClick={redo}
+          >
+            <Icon name="redo" size={14} />
+          </IconButton>
+        </>
+      }
+      overlay={
+        <>
+          <div
+            className="absolute inset-0"
+            onPointerDown={(event) => {
+              if (event.button !== 0) return
+              if (event.target === event.currentTarget) startDraw(event)
+            }}
+          >
             {boxes.length > 0 ? (
-              <div className="flex flex-wrap items-center gap-1.5">
-                {boxes.map((box, index) => {
-                  const ratio = CHIP_SIZE / Math.max(1, box.width, box.height)
-                  return (
-                    <div
-                      key={box.id}
-                      className={`flex h-8 items-center gap-1.5 rounded-md border py-0.5 pl-0.5 pr-1 ${
-                        box.id === activeId
-                          ? 'border-border-strong bg-surface-hover'
-                          : 'border-border bg-surface'
-                      }`}
-                    >
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="none"
-                        className="flex min-w-0 items-center gap-1.5 !rounded-none !p-0 text-left hover:!bg-transparent"
-                        onClick={() => selectBox(box.id)}
-                      >
-                        <span className="relative block h-6 w-6 shrink-0 overflow-hidden rounded-[2px] bg-canvas">
-                          <img
-                            src={src}
-                            alt=""
-                            draggable={false}
-                            className="absolute max-w-none select-none"
-                            style={{
-                              width: sourceWidth * ratio,
-                              height: sourceHeight * ratio,
-                              left:
-                                (CHIP_SIZE - box.width * ratio) / 2 -
-                                box.x * ratio,
-                              top:
-                                (CHIP_SIZE - box.height * ratio) / 2 -
-                                box.y * ratio
-                            }}
-                          />
-                        </span>
-                        <span className="truncate text-[11px] text-fg">
-                          选区 {index + 1}
-                        </span>
-                      </Button>
-                      <IconButton
-                        label={`删除选区 ${index + 1}`}
-                        size="xs"
-                        onClick={(event) => {
-                          event.stopPropagation()
-                          removeBox(box.id)
-                        }}
-                      >
-                        <Icon name="close" size={10} />
-                      </IconButton>
-                    </div>
-                  )
-                })}
-                {boxes.length < MAX_BOXES ? (
-                  <span className="text-[11px] text-fg-subtle">
-                    可继续框选，最多 {MAX_BOXES} 个
-                  </span>
-                ) : null}
-              </div>
-            ) : null}
-
-            <Textarea
-              value={prompt}
-              onChange={(event) => setPrompt(event.target.value)}
-              placeholder="描述或框选希望拆分的图层，留空将自动识别并拆分"
-              rows={3}
-              className="!min-h-[84px] !resize-none !rounded-card !bg-canvas !text-xs"
-            />
-
-            {mode === 'box-prompt' ? (
-              <div className="text-[11px] text-fg-subtle">
-                提示词用于描述框选主体；bbox 优先。
-              </div>
-            ) : null}
-            {sourceError ? (
-              <div className="text-[11px] text-danger">{sourceError}</div>
-            ) : null}
-            {activeModel?.disabled ? (
-              <div className="text-[11px] text-danger">
-                当前模型未配置 API Key，请先在设置中补全。
-              </div>
-            ) : null}
-
-            <div className="flex items-center gap-2 pt-0.5">
-              <Button
-                type="button"
-                variant="secondary"
-                size="md"
-                className="flex-1"
-                onClick={onClose}
+              <div
+                className="pointer-events-none absolute inset-0 overflow-hidden"
+                style={{ borderRadius: 12 * viewZoom }}
               >
-                取消
-              </Button>
+                <svg
+                  className="h-full w-full"
+                  viewBox={`0 0 ${rect.width} ${rect.height}`}
+                  preserveAspectRatio="none"
+                >
+                  <path
+                    d={maskPath}
+                    fill="var(--selection-mask)"
+                    fillRule="evenodd"
+                  />
+                </svg>
+              </div>
+            ) : null}
+
+            {boxes.map((box, index) => {
+              const selected = box.id === activeId
+              return (
+                <div
+                  key={box.id}
+                  className={`absolute ${
+                    selected ? 'cursor-move' : 'cursor-pointer'
+                  }`}
+                  style={{
+                    left: (box.x / sourceWidth) * rect.width,
+                    top: (box.y / sourceHeight) * rect.height,
+                    width: (box.width / sourceWidth) * rect.width,
+                    height: (box.height / sourceHeight) * rect.height,
+                    borderStyle: 'solid',
+                    borderColor: 'var(--selection-line)',
+                    borderWidth: 1,
+                    boxShadow: '0 0 0 1px var(--overlay)'
+                  }}
+                  onPointerDown={(event) => startMove(box.id, event)}
+                >
+                  <span className="pointer-events-none absolute -left-px -top-5 flex h-[18px] min-w-[18px] items-center justify-center rounded-pill bg-surface-raised px-1 text-[10px] font-medium text-fg shadow-float">
+                    {index + 1}
+                  </span>
+
+                  {selected
+                    ? HANDLES.map((handle) => (
+                        <div
+                          key={handle.mode}
+                          className="absolute h-2.5 w-2.5 rounded-[2px] border bg-surface"
+                          style={{
+                            borderColor: 'var(--selection-line)',
+                            left: handle.left,
+                            top: handle.top,
+                            transform: 'translate(-50%, -50%)',
+                            cursor: handle.cursor
+                          }}
+                          onPointerDown={(event) =>
+                            startResize(box.id, handle.mode, event)
+                          }
+                        />
+                      ))
+                    : null}
+                </div>
+              )
+            })}
+          </div>
+
+          {boxes.length === 0 ? (
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+              <div className="flex items-center rounded-pill bg-[var(--media-control-bg)] px-4 py-2 text-[13px] text-[var(--media-text)] shadow-float backdrop-blur-[4px]">
+                框选你想要拆分的物体
+              </div>
+            </div>
+          ) : null}
+        </>
+      }
+      panel={
+        <div className="flex flex-col gap-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="text-[13px] font-semibold">图层分离</div>
+            {models.length === 0 ? null : (
+              <Select
+                size="sm"
+                value={String(autoMax)}
+                options={[2, 3, 4, 5, 6, 7, 8].map((value) => ({
+                  value: String(value),
+                  label:
+                    mode === 'auto'
+                      ? `自动 · 最多 ${value} 个主体`
+                      : `${Math.max(1, boxes.length)} 个选区`,
+                  disabled: mode !== 'auto'
+                }))}
+                onChange={(value) => setAutoMax(clampAutoMax(value))}
+                disabled={mode !== 'auto'}
+                className="w-[116px] shrink-0"
+                ariaLabel="分离数量"
+              />
+            )}
+          </div>
+
+          {models.length === 0 ? (
+            <div className="flex items-center justify-between gap-3 rounded-card border border-border px-3 py-3">
+              <div className="text-xs leading-[1.6] text-fg-muted">
+                没有可用的图层分离模型。请先配置声明 `layer` 模式的模型（推荐
+                Seedream 5.5 / 5.0）。
+              </div>
               <Button
                 type="button"
                 variant="primary"
-                size="md"
-                className="flex-[1.35]"
-                disabled={!canSubmit}
-                onClick={submit}
+                size="sm"
+                className="shrink-0"
+                onClick={() => {
+                  onClose()
+                  openSettings('models')
+                }}
               >
-                拆分
+                去配置
               </Button>
             </div>
-          </>
-        )}
-      </div>
-    </>
-  )
+          ) : (
+            <>
+              <Select
+                size="sm"
+                value={activeModel?.key ?? ''}
+                options={models.map((item) => ({
+                  value: item.key,
+                  label: `${item.providerName} · ${item.model.name}`,
+                  disabled: item.disabled,
+                  hint: item.reason
+                }))}
+                onChange={setModelKey}
+                className="w-full"
+                menuWidth="trigger"
+                ariaLabel="图层分离模型"
+              />
 
-  return createPortal(root, document.body)
+              {boxes.length > 0 ? (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {boxes.map((box, index) => {
+                    const ratio = CHIP_SIZE / Math.max(1, box.width, box.height)
+                    return (
+                      <div
+                        key={box.id}
+                        className={`flex h-8 items-center gap-1.5 rounded-md border py-0.5 pl-0.5 pr-1 ${
+                          box.id === activeId
+                            ? 'border-border-strong bg-surface-hover'
+                            : 'border-border bg-surface'
+                        }`}
+                      >
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="none"
+                          className="flex min-w-0 items-center gap-1.5 !rounded-none !p-0 text-left hover:!bg-transparent"
+                          onClick={() => selectBox(box.id)}
+                        >
+                          <span className="relative block h-6 w-6 shrink-0 overflow-hidden rounded-[2px] bg-canvas">
+                            <img
+                              src={src}
+                              alt=""
+                              draggable={false}
+                              className="absolute max-w-none select-none"
+                              style={{
+                                width: sourceWidth * ratio,
+                                height: sourceHeight * ratio,
+                                left:
+                                  (CHIP_SIZE - box.width * ratio) / 2 -
+                                  box.x * ratio,
+                                top:
+                                  (CHIP_SIZE - box.height * ratio) / 2 -
+                                  box.y * ratio
+                              }}
+                            />
+                          </span>
+                          <span className="truncate text-[11px] text-fg">
+                            选区 {index + 1}
+                          </span>
+                        </Button>
+                        <IconButton
+                          label={`删除选区 ${index + 1}`}
+                          size="xs"
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            removeBox(box.id)
+                          }}
+                        >
+                          <Icon name="close" size={10} />
+                        </IconButton>
+                      </div>
+                    )
+                  })}
+                  {boxes.length < MAX_BOXES ? (
+                    <span className="text-[11px] text-fg-subtle">
+                      可继续框选，最多 {MAX_BOXES} 个
+                    </span>
+                  ) : null}
+                </div>
+              ) : null}
+
+              <Textarea
+                value={prompt}
+                onChange={(event) => setPrompt(event.target.value)}
+                placeholder="描述或框选希望拆分的图层，留空将自动识别并拆分"
+                rows={3}
+                className="!min-h-[84px] !resize-none !rounded-card !bg-canvas !text-xs"
+              />
+
+              {mode === 'box-prompt' ? (
+                <div className="text-[11px] text-fg-subtle">
+                  提示词用于描述框选主体；bbox 优先。
+                </div>
+              ) : null}
+              {sourceError ? (
+                <div className="text-[11px] text-danger">{sourceError}</div>
+              ) : null}
+              {activeModel?.disabled ? (
+                <div className="text-[11px] text-danger">
+                  当前模型未配置 API Key，请先在设置中补全。
+                </div>
+              ) : null}
+
+              <div className="flex items-center gap-2 pt-0.5">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="md"
+                  className="flex-1"
+                  onClick={onClose}
+                >
+                  取消
+                </Button>
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="md"
+                  className="flex-[1.35]"
+                  disabled={!canSubmit}
+                  onClick={submit}
+                >
+                  拆分
+                </Button>
+              </div>
+            </>
+          )}
+        </div>
+      }
+    />
+  )
 }

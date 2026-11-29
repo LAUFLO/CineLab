@@ -2,7 +2,7 @@
 name: cinelab-model-config
 description: 帮用户在 CineLab 中配置模型供应商和模型能力。当用户说「配置 CineLab 模型」「接入 Seedream / Seedance / 可灵 / Vidu / MiniMax / Veo / 万相」「models.json 怎么写」「这个模型支持什么」「补充模型能力」时使用。根据官方文档或模型名称，生成 CineLab 的 models.pending.json，标注来源与置信度；CineLab 会自动校验并应用。
 version: 2.3.0
-model-config-fingerprint: sha256:0d2d9938c8d0f5e07e3254db18c038f934271f9852810a6e1485e68decfdd9e6
+model-config-fingerprint: sha256:6d8fbb2f20227c33f2ec1e65a50be95ad3e4c1f4f9a9a9a7757b61c6c4cb5253
 ---
 
 # CineLab 模型配置
@@ -194,6 +194,7 @@ model-config-fingerprint: sha256:0d2d9938c8d0f5e07e3254db18c038f934271f9852810a6
 | `adapter` | 可选 | 执行器；缺省按 `remoteModel` 或 provider 推断 |
 | `localAdapter` | 可选 | 本地适配器 ID；`adapter` 为 `local:<id>` 时使用 |
 | `template` | 可选 | `http-template` 执行器的提交/轮询模板 |
+| `maxImages` | 可选 | 最多参考图片数量；`1` 表示只支持单图参考，缺省表示未声明、不限制 |
 | `inputs` | 可选 | 旧字段，媒体类型集合 |
 | `operations` | 可选 | 旧字段，视频操作 ID 集合 |
 | `source` | 推荐 | 能力信息来源与置信度：`kind` / `url` / `retrievedAt` / `confidence` |
@@ -621,6 +622,7 @@ model-config-fingerprint: sha256:0d2d9938c8d0f5e07e3254db18c038f934271f9852810a6
 - [ ] 每个 model 有唯一 `id`；没有 preset 时有 `name`、`capability`、`remoteModel`、`params`。
 - [ ] `modes` 只用「自动枚举 → 模式」中的合法 ID；对象形式只写 `id` 和 `operations`，不写 `slots`。
 - [ ] `features` 只用「自动枚举 → features」中的合法值。
+- [ ] 只支持单图参考的模型声明 `maxImages: 1`；多图参考模型按实际上限声明。
 - [ ] `params` 的 `type` 是 `select` / `number` / `text` / `boolean`；`select` 有非空 `options`。
 - [ ] `extraBody` 是对象；`omitBody` 是非空字符串数组。
 - [ ] 官方模型已对照 `model-contracts.ts` 的字段、传输和模式。

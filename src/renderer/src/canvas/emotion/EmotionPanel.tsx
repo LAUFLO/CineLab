@@ -75,7 +75,11 @@ export function EmotionPanel({
             }`}
             onClick={() => onSelectCharacter(character.id)}
           >
-            <span className="grid size-6 shrink-0 place-items-center rounded-[3px] bg-surface-hover text-fg-subtle">
+            <span
+              className={`grid size-6 shrink-0 place-items-center rounded-[3px] text-fg-subtle ${
+                character.id === activeCharacterId ? 'bg-surface-hover' : ''
+              }`}
+            >
               <Icon name="face" size={14} />
             </span>
             <span className="max-w-[80px] truncate">{character.name}</span>

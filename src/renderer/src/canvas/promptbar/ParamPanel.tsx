@@ -61,6 +61,7 @@ export function ParamPanel({
       onClose={onClose}
       anchorRef={anchorRef}
       width={420}
+      gap={14}
       follow
       className={PANEL}
     >

@@ -130,6 +130,27 @@ export function EmotionOverlay({
   }, [characters, faces])
 
   const addManualFace = (box: CanvasFaceBox): void => {
+    const previousManual = [...characters]
+      .reverse()
+      .find((item) => item.faceBox.source === 'manual')
+    if (previousManual) {
+      setFaces((current) =>
+        current.map((face) =>
+          face.id === previousManual.faceBox.id ? box : face
+        )
+      )
+      setCharacters((current) =>
+        current.map((character) =>
+          character.id === previousManual.id
+            ? { ...character, faceBox: box }
+            : character
+        )
+      )
+      setActiveCharacterId(previousManual.id)
+      setManualMode(false)
+      setError(null)
+      return
+    }
     const character = {
       id: `character-${box.id}`,
       name: `角色${faces.length + 1}`,

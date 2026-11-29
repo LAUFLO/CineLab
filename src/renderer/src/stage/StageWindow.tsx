@@ -62,6 +62,8 @@ const LIST_ITEM_CLASS =
 const VIEW_SWITCH_CLASS =
   '!rounded-none border-0 bg-transparent px-2.5 py-1 text-[11px] !font-normal text-fg-subtle hover:bg-surface-hover hover:text-fg data-[active]:bg-surface-hover data-[active]:text-fg disabled:cursor-default disabled:!opacity-40'
 
+const STAGE_MENU_ITEM_CLASS = '!px-2 !py-1 !text-[11px]'
+
 const TRANSFORM_TOOL_CLASS =
   '!rounded-none border-0 bg-transparent px-2.5 py-[5px] text-[11px] !font-normal text-fg-subtle hover:bg-surface-hover hover:text-fg data-[active]:bg-surface-hover data-[active]:text-fg'
 
@@ -820,7 +822,7 @@ export function StageWindow() {
               placement="auto"
               maxHeight={220}
             >
-              <MenuItem
+              <MenuItem className={STAGE_MENU_ITEM_CLASS}
                 disabled={!doc || importing || generatingScene}
                 onSelect={() => {
                   setImportMenuOpen(false)
@@ -829,7 +831,7 @@ export function StageWindow() {
               >
                 导入参考图
               </MenuItem>
-              <MenuItem
+              <MenuItem className={STAGE_MENU_ITEM_CLASS}
                 disabled={!doc || importing || generatingScene}
                 onSelect={() => {
                   setImportMenuOpen(false)
@@ -888,7 +890,7 @@ export function StageWindow() {
               <div className="px-2 pb-1 pt-1 text-[10px] text-fg-subtle">
                 视觉模型
               </div>
-              <MenuItem
+              <MenuItem className={STAGE_MENU_ITEM_CLASS}
                 active={!sceneModelKey}
                 onSelect={() => {
                   setSceneModelKey('')
@@ -898,7 +900,7 @@ export function StageWindow() {
                 自动
               </MenuItem>
               {sceneModelOptions.map((option) => (
-                <MenuItem
+                <MenuItem className={STAGE_MENU_ITEM_CLASS}
                   key={option.value}
                   active={sceneModelKey === option.value}
                   onSelect={() => {
@@ -942,7 +944,7 @@ export function StageWindow() {
               maxHeight={460}
             >
               <div className="px-2 pb-1 pt-1 text-[10px] text-fg-subtle">场景</div>
-              <MenuItem
+              <MenuItem className={STAGE_MENU_ITEM_CLASS}
                 active={Boolean(lightingPreset)}
                 trailing={
                   STAGE_LIGHTING_PRESETS.find(
@@ -960,7 +962,7 @@ export function StageWindow() {
               >
                 光照预设…
               </MenuItem>
-              <MenuItem
+              <MenuItem className={STAGE_MENU_ITEM_CLASS}
                 onSelect={() => {
                   setMoreMenuOpen(false)
                   setPanoramaMenuPosition({
@@ -981,7 +983,7 @@ export function StageWindow() {
                 { value: 'object', label: '对象路径' },
                 { value: 'follow', label: '跟随路径' }
               ].map((mode) => (
-                <MenuItem
+                <MenuItem className={STAGE_MENU_ITEM_CLASS}
                   key={mode.value}
                   active={drawMode === mode.value}
                   onSelect={() => {
@@ -995,7 +997,7 @@ export function StageWindow() {
 
               <MenuSeparator />
               <div className="px-2 pb-1 pt-1 text-[10px] text-fg-subtle">输出</div>
-              <MenuItem
+              <MenuItem className={STAGE_MENU_ITEM_CLASS}
                 disabled={
                   !doc ||
                   (!exporting &&
@@ -1020,7 +1022,7 @@ export function StageWindow() {
                     ? '导出整片'
                     : '导出预演'}
               </MenuItem>
-              <MenuItem
+              <MenuItem className={STAGE_MENU_ITEM_CLASS}
                 disabled={!doc || capturing}
                 onSelect={() => {
                   setMoreMenuOpen(false)
@@ -1041,7 +1043,7 @@ export function StageWindow() {
               maxHeight={360}
             >
               {STAGE_LIGHTING_PRESETS.map((preset) => (
-                <MenuItem
+                <MenuItem className={STAGE_MENU_ITEM_CLASS}
                   key={preset.id}
                   active={lightingPreset === preset.id}
                   onSelect={() => {
@@ -1065,7 +1067,7 @@ export function StageWindow() {
             >
               {panoramaCandidates().length ? (
                 panoramaCandidates().map((item) => (
-                  <MenuItem
+                  <MenuItem className={STAGE_MENU_ITEM_CLASS}
                     key={item.id}
                     onSelect={() => handlePanoramaBackground(item.url)}
                   >

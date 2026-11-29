@@ -2,7 +2,7 @@
 name: cinelab-model-config
 description: 帮用户在 CineLab 中配置模型供应商和模型能力。当用户说「配置 CineLab 模型」「接入 Seedream / Seedance / 可灵 / Vidu / MiniMax / Veo / 万相」「models.json 怎么写」「这个模型支持什么」「补充模型能力」时使用。根据官方文档或模型名称，生成 CineLab 的 models.pending.json，标注来源与置信度；CineLab 会自动校验并应用。
 version: 2.3.0
-model-config-fingerprint: sha256:0d2d9938c8d0f5e07e3254db18c038f934271f9852810a6e1485e68decfdd9e6
+model-config-fingerprint: sha256:946c4e9c59f3f5904e0e181792eb9d6c393ec0d2447e590c5de1160badbbd380
 ---
 
 # CineLab 模型配置
@@ -194,6 +194,7 @@ model-config-fingerprint: sha256:0d2d9938c8d0f5e07e3254db18c038f934271f9852810a6
 | `adapter` | 可选 | 执行器；缺省按 `remoteModel` 或 provider 推断 |
 | `localAdapter` | 可选 | 本地适配器 ID；`adapter` 为 `local:<id>` 时使用 |
 | `template` | 可选 | `http-template` 执行器的提交/轮询模板 |
+| `maxImages` | 可选 | 最多参考图片数量；`1` 表示只支持单图参考，缺省表示未声明、不限制 |
 | `inputs` | 可选 | 旧字段，媒体类型集合 |
 | `operations` | 可选 | 旧字段，视频操作 ID 集合 |
 | `source` | 推荐 | 能力信息来源与置信度：`kind` / `url` / `retrievedAt` / `confidence` |
@@ -240,7 +241,7 @@ model-config-fingerprint: sha256:0d2d9938c8d0f5e07e3254db18c038f934271f9852810a6
 - 对象形式只支持 `id` 和 `operations`；**没有 `slots` 字段**，不要写 `slots` 覆盖。
 - 素材数量不在本地建模：能收几张由供应商 API 决定，超量时接口错误直接显示在节点上。
 - 组图是 `features: ["sequential"]`，不是模式。
-- 蒙版是 `i2i` 的槽位，不是模式。
+- 蒙版是 `i2i` 的槽位，不是模式；只有 `features: ["mask"]` 的模型才会走局部重绘。设置页「模型配置 → 图生图」卡片里有「蒙版」勾选开关，勾选后保存会自动写入该 feature。
 - 主体参考并入 `reference`，不单独开模式。
 - 首帧/首尾帧与参考生视频通常互斥；不要把两组槽位混在一个模式里。
 - 只声明文档明确支持的模式。宁可不写，也不要猜。
@@ -611,6 +612,13 @@ model-config-fingerprint: sha256:0d2d9938c8d0f5e07e3254db18c038f934271f9852810a6
 
 不要把产品页的宣传能力当成 API 能力。只写 API 文档里能调用的部分。
 
+## 执行器边界
+
+- 能力由 `features` / `modes` 声明；执行器不按模型名判断「支不支持」。
+- 执行器只做协议映射：端点、字段名、编码方式；例如 Agnes 图生图走 `/images/generations` + `extra_body.image`。
+- 参数格式和必填项可以在本地校验；厂商能力限制交给接口，错误原文直接显示，不预先拦截。
+- 不要因为官方文档没列某个字段就写死「不支持」；先原样传参，让接口返回结果或错误。
+
 ## 校验清单
 
 写入 pending 前逐项检查：
@@ -621,6 +629,7 @@ model-config-fingerprint: sha256:0d2d9938c8d0f5e07e3254db18c038f934271f9852810a6
 - [ ] 每个 model 有唯一 `id`；没有 preset 时有 `name`、`capability`、`remoteModel`、`params`。
 - [ ] `modes` 只用「自动枚举 → 模式」中的合法 ID；对象形式只写 `id` 和 `operations`，不写 `slots`。
 - [ ] `features` 只用「自动枚举 → features」中的合法值。
+- [ ] 只支持单图参考的模型声明 `maxImages: 1`；多图参考模型按实际上限声明。
 - [ ] `params` 的 `type` 是 `select` / `number` / `text` / `boolean`；`select` 有非空 `options`。
 - [ ] `extraBody` 是对象；`omitBody` 是非空字符串数组。
 - [ ] 官方模型已对照 `model-contracts.ts` 的字段、传输和模式。

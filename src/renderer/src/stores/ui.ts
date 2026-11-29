@@ -110,9 +110,37 @@ interface UIStore {
   searchOpen: boolean
   textEditorNodeId: string | null
   attachTargetNodeId: string | null
-  layerSplitActive: boolean
+  activeNodeEditor:
+    | 'layer-split'
+    | 'portrait'
+    | 'emotion'
+    | 'color-grade'
+    | 'outpaint'
+    | 'grid-split'
+    | 'mask'
+    | 'motion'
+    | 'timeline'
+    | 'sphere'
+    | 'box'
+    | 'subject'
+    | null
   inlineEditor: InlineEditorState | null
-  setLayerSplitActive: (active: boolean) => void
+  setActiveNodeEditor: (
+    editor:
+      | 'layer-split'
+      | 'portrait'
+      | 'emotion'
+      | 'color-grade'
+      | 'outpaint'
+      | 'grid-split'
+      | 'mask'
+      | 'motion'
+      | 'timeline'
+      | 'sphere'
+      | 'box'
+      | 'subject'
+      | null
+  ) => void
   openInlineEditor: (state: InlineEditorState) => void
   closeInlineEditor: () => void
   setTool: (tool: CanvasTool) => void
@@ -185,7 +213,7 @@ export const useUIStore = create<UIStore>((set) => ({
   searchOpen: false,
   textEditorNodeId: null,
   attachTargetNodeId: null,
-  layerSplitActive: false,
+  activeNodeEditor: null,
   inlineEditor: null,
   setTool: (tool) => set({ tool }),
   requestAddMenu: (anchor) =>
@@ -232,7 +260,7 @@ export const useUIStore = create<UIStore>((set) => ({
   openTextEditor: (nodeId) => set({ textEditorNodeId: nodeId }),
   closeTextEditor: () => set({ textEditorNodeId: null }),
   setAttachTarget: (nodeId) => set({ attachTargetNodeId: nodeId }),
-  setLayerSplitActive: (active) => set({ layerSplitActive: active }),
+  setActiveNodeEditor: (activeNodeEditor) => set({ activeNodeEditor }),
   openInlineEditor: (inlineEditor) =>
     set({
       inlineEditor,

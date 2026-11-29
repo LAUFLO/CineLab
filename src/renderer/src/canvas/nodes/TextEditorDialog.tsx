@@ -115,7 +115,7 @@ export function TextEditorDialog({
         </Suspense>
       </div>
 
-      <footer className="flex h-[52px] shrink-0 items-center justify-end gap-2 border-t border-divider px-4">
+      <footer className="flex h-[52px] shrink-0 items-center justify-end gap-2 px-4">
         <span className="mr-auto text-[11px] text-fg-subtle">
           {draft.length} 字
         </span>

@@ -1,9 +1,9 @@
 # CineLab 文档索引
 
-日期：2026-11-28
+日期：2026-11-29
 状态：现行
-适用版本：v0.5.6
-最后核对：2026-11-28
+适用版本：v0.5.7
+最后核对：2026-11-29
 
 > 远程仓库只保留稳定契约、参考文档和一份精简的归档。过程记录、截图和批次 evidence 放本地 `.opencode/`，不入库。
 
@@ -34,6 +34,7 @@
 | [agent-full-scope.md](agent-full-scope.md) | Agent 完整范围总表 |
 | [clip-studio-backlog.md](clip-studio-backlog.md) | 剪辑室后续项 |
 | [doc-impact.md](doc-impact.md) | 代码路径 → 文档影响映射 |
+| [canvas-search-release-notes-plan.md](canvas-search-release-notes-plan.md) | 当前画布节点搜索与版本更新内容链路，已实施（本地，未发布） |
 | [studio-node-live-preview-plan.md](studio-node-live-preview-plan.md) | 剪辑室节点实时预览，待实施 |
 | [stem-separation-plan.md](stem-separation-plan.md) | 人声/背景音分离：三项菜单、无声视频 + 音频输出、本地 Demucs 组件、分段流式与任务进度，已实施，真实素材听感待验收 |
 | [result-node-promptbar-plan.md](result-node-promptbar-plan.md) | 结果/素材节点隐藏 PromptBar：操作结果、AI 新建结果、拉片/导演台/剪辑室产出与旧项目兜底 |
@@ -54,6 +55,7 @@
 | [outpaint-model-plan.md](outpaint-model-plan.md) | 扩图改为生图模型图生图：删除本地 LaMa、比例只来自菜单、精确优先近似兜底 |
 | [layer-split-plan.md](layer-split-plan.md) | 图层分离改为模型分层 + 本地图层合成（含组件在线更新 P5）：删除本地、四种输入、拖出/拖回、合并写回，方案已确认 |
 | [inline-node-editor-plan.md](inline-node-editor-plan.md) | 节点内联操作编辑器：拖动隐藏浮层、15 个源内容操作全部改为节点内 UI、媒体尺寸自愈，实施中 |
+| [portrait-emotion-editor-plan.md](portrait-emotion-editor-plan.md) | 人像质感调节与表情调整：图层分离式原位覆盖层、五组三档、5×5 情绪、实时 3D 头像与生成链路，方案已确认，全量实施 |
 | [video-crop-custom-plan.md](video-crop-custom-plan.md) | 画面裁切：删除原比例、增加 4:3 / 3:4 / 21:9 与自定义宽高比 |
 | [text-wysiwyg-plan.md](text-wysiwyg-plan.md) | 文本节点 Markdown 所见即所得：Milkdown、删除预览切换与格式工具栏 |
 | [close-background-plan.md](close-background-plan.md) | 关闭确认（后台运行/退出）与系统托盘自绘菜单，已实施 |

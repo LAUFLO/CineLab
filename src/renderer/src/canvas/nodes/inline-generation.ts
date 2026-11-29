@@ -1,6 +1,7 @@
 import type { ModelDef, ProviderConfig } from '@shared/provider-schema'
 import { modelInputs } from '@shared/provider-schema'
-import type { OutputRef } from '@shared/canvas-schema'
+import type { CineNodeData, OutputRef } from '@shared/canvas-schema'
+import type { ReferenceInput } from '@shared/generation'
 import { absolutePosition, nodeSize, useCanvasStore } from '../../stores/canvas'
 import { useGenerationStore } from '../../stores/generation'
 
@@ -88,12 +89,17 @@ export interface RunImageOperationInput {
   model: ModelDef
   mask?: string
   params?: Record<string, unknown>
+  extraRefs?: ReferenceInput[]
+  metadata?: Partial<CineNodeData>
 }
 
 /** 提交一次图片生成操作，返回新建的结果节点 ID。 */
 export function runImageOperation(input: RunImageOperationInput): string | null {
   const targetId = createOperationNode(input.nodeId, input.label)
   if (!targetId) return null
+  if (input.metadata) {
+    useCanvasStore.getState().patchNodeData(targetId, input.metadata)
+  }
   useGenerationStore.getState().run({
     nodeId: targetId,
     modelKey: input.modelKey,
@@ -108,7 +114,8 @@ export function runImageOperation(input: RunImageOperationInput): string | null 
         path: input.current.path,
         role: 'reference',
         ...(input.current.scope ? { scope: input.current.scope } : {})
-      }
+      },
+      ...(input.extraRefs ?? [])
     ],
     ...(input.mask ? { mask: input.mask } : {}),
     op: input.opId

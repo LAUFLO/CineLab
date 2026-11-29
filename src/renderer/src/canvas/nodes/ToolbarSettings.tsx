@@ -119,7 +119,7 @@ export function ToolbarSettings() {
           })}
         </div>
 
-        <div className="mt-3.5 flex justify-end gap-2 border-t border-divider pt-3.5">
+        <div className="mt-3.5 flex justify-end gap-2 pt-3.5">
           <Button
             type="button"
             variant="secondary"

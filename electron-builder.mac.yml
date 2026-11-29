@@ -7,11 +7,10 @@ directories:
 files:
   - out/**/*
   - package.json
-  # macOS 构建只保留 darwin 的 ffprobe；Windows 构建见 electron-builder.yml
+  # macOS 构建保留 darwin 的 ffprobe；运行时按进程架构选择 x64 / arm64
   - "!node_modules/ffprobe-static/bin/win32/**"
   - "!node_modules/ffprobe-static/bin/linux/**"
-  # ffprobe-static 的 darwin/arm64 实际是 x86_64，构建前会替换为原生 arm64
-  - "!node_modules/ffprobe-static/bin/darwin/x64/**"
+  # ffprobe-static 的 darwin/arm64 实际是 x86_64，arm64 构建前会替换为原生 arm64
 asar: true
 asarUnpack:
   - node_modules/ffmpeg-static/ffmpeg
@@ -30,7 +29,7 @@ mac:
   notarize: false
   darkModeSupport: true
   extendInfo:
-    LSMinimumSystemVersion: "12.0"
+    LSMinimumSystemVersion: "13.0"
 dmg:
   title: CineLab ${version}
   contents:
@@ -43,6 +42,8 @@ dmg:
 publish:
   provider: generic
   url: https://github.com/LAUFLO/CineLab/releases/latest/download
+releaseInfo:
+  releaseNotesFile: .tmp/release-notes.md
 extraResources:
   - from: resources/icon.png
     to: icon.png

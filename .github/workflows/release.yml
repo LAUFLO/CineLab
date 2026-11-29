@@ -24,6 +24,11 @@ jobs:
             arch: arm64
             config: electron-builder.mac.yml
             artifact: cinelab-macos-arm64
+          - os: macos-15-intel
+            platform: mac
+            arch: x64
+            config: electron-builder.mac.yml
+            artifact: cinelab-macos-x64
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
@@ -43,7 +48,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       - name: Fix macOS arm64 ffprobe
-        if: matrix.platform == 'mac'
+        if: matrix.platform == 'mac' && matrix.arch == 'arm64'
         shell: bash
         run: |
           curl -L --fail --retry 3 -o /tmp/ffprobe-arm64.gz \
@@ -60,6 +65,14 @@ jobs:
             throw "Tag ${{ github.ref_name }} does not match package.json version v$version"
           }
 
+      - name: Prepare Intel ffprobe
+        if: matrix.platform == 'mac' && matrix.arch == 'x64'
+        shell: bash
+        run: chmod +x node_modules/ffprobe-static/bin/darwin/x64/ffprobe
+
+      - name: Verify release notes
+        run: node scripts/release-notes.mjs --check
+
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test:coverage
@@ -73,6 +86,11 @@ jobs:
         run: pnpm exec electron-builder --${{ matrix.platform }} --${{ matrix.arch }} --config ${{ matrix.config }} --publish never
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: false
+
+      - name: Remove Intel latest-mac.yml
+        if: matrix.platform == 'mac' && matrix.arch == 'x64'
+        shell: bash
+        run: rm -f release/latest-mac.yml
 
       - name: Smoke test macOS app
         if: matrix.platform == 'mac'
@@ -120,15 +138,25 @@ jobs:
           $lines | Set-Content release/SHA256SUMS.txt -Encoding ascii
           Get-Content release/SHA256SUMS.txt
 
+      - name: Generate release notes
+        run: node scripts/release-notes.mjs
+
       - name: Create or update GitHub Release
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           $tag = "${{ github.ref_name }}"
+          $notes = ".tmp/release-notes.md"
+          if (-not (Test-Path $notes)) {
+            throw "release notes are missing"
+          }
+
           gh release view $tag *> $null
           if ($LASTEXITCODE -ne 0) {
-            gh release create $tag --title "CineLab $tag" --generate-notes
+            gh release create $tag --title "CineLab $tag" --notes-file $notes
+          } else {
+            gh release edit $tag --notes-file $notes
           }
 
           if (-not (Test-Path "release/latest.yml")) {

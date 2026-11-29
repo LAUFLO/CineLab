@@ -8,9 +8,8 @@ import {
   type ReactNode,
   type RefObject
 } from 'react'
-import { createPortal } from 'react-dom'
 import { useViewport } from '@xyflow/react'
-import { TITLE_HEIGHT, type OutputRef } from '@shared/canvas-schema'
+import type { OutputRef } from '@shared/canvas-schema'
 import { modelSupportsOperation } from '@shared/provider-schema'
 import { Icon } from '../../components/Icon'
 import { Button, Dialog, IconButton, Input, Select } from '../../components/ui'
@@ -26,6 +25,7 @@ import {
   type SubjectModelOption
 } from './subject-edit-run'
 import { VideoPlayer, type VideoPlayerHandle } from './VideoPlayer'
+import { NodeEditOverlayShell } from './NodeEditOverlayShell'
 
 interface SubjectEditOverlayProps {
   nodeId: string
@@ -620,14 +620,6 @@ export function SubjectEditOverlay({
     if (ok) onClose()
   }
 
-  const toolbarTop = cardRect
-    ? Math.max(44, cardRect.top - TITLE_HEIGHT - 52)
-    : 44
-  const panelTop = cardRect ? cardRect.top + cardRect.height + 10 : 0
-  const panelWidth = cardRect
-    ? Math.min(720, Math.max(520, cardRect.width))
-    : 520
-
   return (
     <>
       <VideoPlayer
@@ -663,51 +655,35 @@ export function SubjectEditOverlay({
         }
       />
 
-      {cardRect
-        ? createPortal(
+      {cardRect ? (
+        <NodeEditOverlayShell
+          open
+          nodeId={nodeId}
+          rect={cardRect}
+          mode="subject"
+          title={MODE_TITLE[mode]}
+          icon="target"
+          onClose={onClose}
+          panelWidth={Math.min(720, Math.max(520, cardRect.width))}
+          panelHeight={360}
+          panelClassName="flex flex-col gap-2.5"
+          overlayClassName="pointer-events-none"
+          overlay={null}
+          toolbarActions={
+            <IconButton
+              label="删除最后一个框"
+              size="md"
+              disabled={marks.length === 0}
+              onClick={() => {
+                const last = marks.at(-1)
+                if (last) removeMark(last.id)
+              }}
+            >
+              <Icon name="undo" size={14} />
+            </IconButton>
+          }
+          panel={
             <>
-              <div
-                role="toolbar"
-                data-node-chrome
-                className="fixed z-[1091] flex h-9 -translate-x-1/2 items-center gap-0.5 rounded-card border border-border bg-surface-raised px-1 shadow-float"
-                style={{
-                  left: cardRect.left + cardRect.width / 2,
-                  top: toolbarTop
-                }}
-                onPointerDown={(event) => event.stopPropagation()}
-              >
-                <IconButton label="退出主体编辑" size="md" onClick={onClose}>
-                  <Icon name="close" size={16} />
-                </IconButton>
-                <span className="mx-1 h-4 w-px bg-divider" />
-                <span className="flex items-center gap-1.5 px-1 text-[12px] font-medium">
-                  <Icon name="target" size={13} />
-                  {MODE_TITLE[mode]}
-                </span>
-                <span className="mx-1 h-4 w-px bg-divider" />
-                <IconButton
-                  label="删除最后一个框"
-                  size="md"
-                  disabled={marks.length === 0}
-                  onClick={() => {
-                    const last = marks.at(-1)
-                    if (last) removeMark(last.id)
-                  }}
-                >
-                  <Icon name="undo" size={14} />
-                </IconButton>
-              </div>
-
-              <div
-                data-node-chrome
-                className="fixed z-[1091] flex max-h-[60vh] -translate-x-1/2 flex-col gap-2.5 overflow-y-auto rounded-panel border border-border bg-surface-raised p-4 shadow-float"
-                style={{
-                  left: cardRect.left + cardRect.width / 2,
-                  top: panelTop,
-                  width: panelWidth
-                }}
-                onPointerDown={(event) => event.stopPropagation()}
-              >
                 <div className="flex items-center gap-2">
                   <span className="shrink-0 text-xs text-fg-muted">模型</span>
                   {models.length > 0 ? (
@@ -720,7 +696,7 @@ export function SubjectEditOverlay({
                       onChange={setModelKey}
                       size="sm"
                       menuWidth="trigger"
-                      className="min-w-0 flex-1"
+                      className="w-[220px] max-w-full"
                       ariaLabel="视频编辑模型"
                     />
                   ) : (
@@ -836,7 +812,7 @@ export function SubjectEditOverlay({
                   <div className="text-xs text-danger">{error}</div>
                 ) : null}
 
-                <div className="flex justify-end gap-2 border-t border-divider pt-3">
+                <div className="flex justify-end gap-2 pt-3">
                   <Button
                     type="button"
                     variant="secondary"
@@ -862,11 +838,10 @@ export function SubjectEditOverlay({
                           : '开始替换'}
                   </Button>
                 </div>
-              </div>
-            </>,
-            document.body
-          )
-        : null}
+            </>
+          }
+        />
+      ) : null}
 
       <Dialog
         open={Boolean(pickerMarkId)}

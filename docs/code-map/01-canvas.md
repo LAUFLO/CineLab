@@ -1,9 +1,9 @@
 # 01 画布
 
-日期：2026-11-22
+日期：2026-11-29
 状态：现行
-适用版本：v0.4.4
-最后核对：2026-11-22
+适用版本：v0.5.7
+最后核对：2026-11-29
 
 ## 这个模块负责什么
 
@@ -116,6 +116,7 @@ CineBot
 | 节点、连线、分组、多选、对齐 | 已实现 | `src/shared/canvas-commands.ts`、`canvas-commands.test.ts` |
 | 项目画布打开/保存/多画布 | 已实现 | `src/shared/project-schema.ts`、`src/main/project/` |
 | 节点工具栏与 17 个操作 | 已实现 | `node-operation-specs.ts`、`NodeToolbar.tsx` |
+| 当前画布节点搜索 | 已实现 | `panels/NodeSearch.tsx`、`canvas/node-search.ts`；支持全部节点、分组、类型筛选和内容字段 |
 | 版本栈与上游引用 | 已实现 | `CineNodeData.outputs`、`edge-references.ts` |
 | Agent 操作节点 | 已实现 | `canvas.ts` 工具、`nodeOperationAgentSpec` |
 | 分镜组/宫格 | 已实现 | `StoryboardToolbar.tsx`、`GroupNodeData` |
@@ -123,6 +124,7 @@ CineBot
 ## 已知限制
 
 - 画布节点上限 5000、连线上限 10000；大项目要注意。
+- 节点搜索只覆盖当前画布；跨画布搜索未实现。
 - 撤销上限 60 步。
 - 部分节点操作（蒙版类、需要对话框的）不能无人值守执行，只能走 UI 或生成提案。
 - 生成逻辑不在此模块，节点只负责输入/输出与展示。
@@ -134,6 +136,7 @@ CineBot
 | 节点数据/画布结构 | `src/shared/canvas-schema.ts` |
 | 命令与撤销 | `src/shared/canvas-commands.ts`、`stores/canvas/slices/history.ts` |
 | 节点操作规范 | `src/shared/node-operation-specs.ts` |
+| 节点搜索 | `src/renderer/src/canvas/node-search.ts`、`src/renderer/src/panels/NodeSearch.tsx` |
 | 画布 UI/连线 | `src/renderer/src/canvas/Canvas.tsx`、`edges/FlowEdge.tsx` |
 | 节点工具栏 | `src/renderer/src/canvas/nodes/NodeToolbar.tsx` |
 | 提示词栏 | `src/renderer/src/canvas/PromptBar.tsx`、`promptbar/` |
@@ -146,7 +149,7 @@ CineBot
 |---|---|
 | `src/renderer/src/canvas/AddNodeMenu.tsx` | 260 |
 | `src/renderer/src/canvas/AlignmentGuides.tsx` | 30 |
-| `src/renderer/src/canvas/BottomBar.tsx` | 139 |
+| `src/renderer/src/canvas/BottomBar.tsx` | 151 |
 | `src/renderer/src/canvas/Canvas.tsx` | 782 |
 | `src/renderer/src/canvas/CanvasContextMenu.tsx` | 185 |
 | `src/renderer/src/canvas/EdgeContextMenu.tsx` | 41 |
@@ -154,7 +157,7 @@ CineBot
 | `src/renderer/src/canvas/MultiSelectBar.tsx` | 359 |
 | `src/renderer/src/canvas/NodeContextMenu.tsx` | 575 |
 | `src/renderer/src/canvas/PresetPromptDialog.tsx` | 285 |
-| `src/renderer/src/canvas/PromptBar.tsx` | 2713 |
+| `src/renderer/src/canvas/PromptBar.tsx` | 2714 |
 | `src/renderer/src/canvas/StatusBar.tsx` | 100 |
 | `src/renderer/src/canvas/StoryboardToolbar.tsx` | 360 |
 | `src/renderer/src/canvas/StyleLibraryDialog.tsx` | 418 |
@@ -165,41 +168,53 @@ CineBot
 | `src/renderer/src/canvas/context-actions.ts` | 236 |
 | `src/renderer/src/canvas/delete-actions.ts` | 91 |
 | `src/renderer/src/canvas/edges/FlowEdge.tsx` | 84 |
+| `src/renderer/src/canvas/emotion/EmotionHeadPreview.tsx` | 236 |
+| `src/renderer/src/canvas/emotion/EmotionOverlay.tsx` | 392 |
+| `src/renderer/src/canvas/emotion/EmotionPad.tsx` | 159 |
+| `src/renderer/src/canvas/emotion/EmotionPanel.tsx` | 146 |
+| `src/renderer/src/canvas/emotion/FaceBoxLayer.tsx` | 194 |
+| `src/renderer/src/canvas/emotion/emotion-presets.test.ts` | 36 |
+| `src/renderer/src/canvas/emotion/emotion-presets.ts` | 87 |
+| `src/renderer/src/canvas/emotion/face-detection.ts` | 137 |
+| `src/renderer/src/canvas/emotion/face-detector.worker.ts` | 97 |
 | `src/renderer/src/canvas/media-size.ts` | 92 |
+| `src/renderer/src/canvas/node-search.test.ts` | 181 |
+| `src/renderer/src/canvas/node-search.ts` | 371 |
 | `src/renderer/src/canvas/nodes/AiOperationDialog.tsx` | 342 |
 | `src/renderer/src/canvas/nodes/AudioActionBar.tsx` | 225 |
 | `src/renderer/src/canvas/nodes/AudioPlayer.tsx` | 379 |
 | `src/renderer/src/canvas/nodes/BoxHandles.tsx` | 48 |
-| `src/renderer/src/canvas/nodes/CineNodeView.tsx` | 1109 |
+| `src/renderer/src/canvas/nodes/CineNodeView.tsx` | 1110 |
 | `src/renderer/src/canvas/nodes/CropDialog.tsx` | 148 |
 | `src/renderer/src/canvas/nodes/DepthCaptureDialog.tsx` | 136 |
 | `src/renderer/src/canvas/nodes/FilmNodeView.tsx` | 58 |
 | `src/renderer/src/canvas/nodes/FilmStudyInsights.tsx` | 273 |
 | `src/renderer/src/canvas/nodes/FilmStudySheet.tsx` | 197 |
 | `src/renderer/src/canvas/nodes/GroupNodeView.tsx` | 131 |
-| `src/renderer/src/canvas/nodes/InlineGridEditor.tsx` | 195 |
-| `src/renderer/src/canvas/nodes/InlineMaskEditor.tsx` | 452 |
+| `src/renderer/src/canvas/nodes/InlineGridEditor.tsx` | 168 |
+| `src/renderer/src/canvas/nodes/InlineMaskEditor.tsx` | 429 |
 | `src/renderer/src/canvas/nodes/InlineModelField.tsx` | 66 |
-| `src/renderer/src/canvas/nodes/InlineMotionEditor.tsx` | 244 |
-| `src/renderer/src/canvas/nodes/InlineOutpaintEditor.tsx` | 254 |
-| `src/renderer/src/canvas/nodes/InlinePanelEditor.tsx` | 277 |
-| `src/renderer/src/canvas/nodes/InlineSphereEditor.tsx` | 421 |
-| `src/renderer/src/canvas/nodes/InlineTimelineEditor.tsx` | 229 |
+| `src/renderer/src/canvas/nodes/InlineMotionEditor.tsx` | 225 |
+| `src/renderer/src/canvas/nodes/InlineOutpaintEditor.tsx` | 234 |
+| `src/renderer/src/canvas/nodes/InlinePanelEditor.tsx` | 223 |
+| `src/renderer/src/canvas/nodes/InlineSphereEditor.tsx` | 403 |
+| `src/renderer/src/canvas/nodes/InlineTimelineEditor.tsx` | 214 |
 | `src/renderer/src/canvas/nodes/LayerEditorOverlay.tsx` | 461 |
 | `src/renderer/src/canvas/nodes/LayerEditorPanel.tsx` | 159 |
-| `src/renderer/src/canvas/nodes/LayerSplitOverlay.tsx` | 913 |
+| `src/renderer/src/canvas/nodes/LayerSplitOverlay.tsx` | 842 |
 | `src/renderer/src/canvas/nodes/LayerStackPreview.tsx` | 64 |
 | `src/renderer/src/canvas/nodes/MaskEditorDialog.tsx` | 377 |
-| `src/renderer/src/canvas/nodes/ModelConfigDialog.tsx` | 1726 |
-| `src/renderer/src/canvas/nodes/NodeInlineEditorHost.tsx` | 498 |
-| `src/renderer/src/canvas/nodes/NodeToolbar.tsx` | 1607 |
+| `src/renderer/src/canvas/nodes/ModelConfigDialog.tsx` | 1803 |
+| `src/renderer/src/canvas/nodes/NodeEditOverlayShell.tsx` | 248 |
+| `src/renderer/src/canvas/nodes/NodeInlineEditorHost.tsx` | 478 |
+| `src/renderer/src/canvas/nodes/NodeToolbar.tsx` | 1678 |
 | `src/renderer/src/canvas/nodes/PanoramaViewer.tsx` | 214 |
 | `src/renderer/src/canvas/nodes/RemakeMappingDialog.tsx` | 155 |
 | `src/renderer/src/canvas/nodes/SphereDialog.tsx` | 393 |
 | `src/renderer/src/canvas/nodes/StageNodeView.tsx` | 122 |
 | `src/renderer/src/canvas/nodes/StudioNodeView.tsx` | 817 |
 | `src/renderer/src/canvas/nodes/StudyNodeCard.tsx` | 395 |
-| `src/renderer/src/canvas/nodes/SubjectEditOverlay.tsx` | 942 |
+| `src/renderer/src/canvas/nodes/SubjectEditOverlay.tsx` | 917 |
 | `src/renderer/src/canvas/nodes/SubtitleDialog.tsx` | 175 |
 | `src/renderer/src/canvas/nodes/TextEditorDialog.tsx` | 132 |
 | `src/renderer/src/canvas/nodes/ToolbarSettings.tsx` | 139 |
@@ -210,20 +225,25 @@ CineBot
 | `src/renderer/src/canvas/nodes/VideoPreview.tsx` | 208 |
 | `src/renderer/src/canvas/nodes/WysiwygMarkdownEditor.tsx` | 177 |
 | `src/renderer/src/canvas/nodes/film-study-runner.ts` | 62 |
-| `src/renderer/src/canvas/nodes/inline-generation.ts` | 118 |
+| `src/renderer/src/canvas/nodes/inline-generation.ts` | 125 |
 | `src/renderer/src/canvas/nodes/layer-compose.ts` | 199 |
 | `src/renderer/src/canvas/nodes/layer-split-prompt.ts` | 136 |
 | `src/renderer/src/canvas/nodes/node-operation-runner.ts` | 1491 |
-| `src/renderer/src/canvas/nodes/node-operations.ts` | 599 |
+| `src/renderer/src/canvas/nodes/node-operations.ts` | 614 |
 | `src/renderer/src/canvas/nodes/playbackBudget.ts` | 97 |
+| `src/renderer/src/canvas/nodes/reference-params.ts` | 45 |
 | `src/renderer/src/canvas/nodes/study-sheet.ts` | 351 |
 | `src/renderer/src/canvas/nodes/subject-edit-run.ts` | 134 |
 | `src/renderer/src/canvas/nodes/text-markdown.ts` | 108 |
 | `src/renderer/src/canvas/nodes/useBoxEditor.ts` | 133 |
+| `src/renderer/src/canvas/portrait/PortraitOverlay.tsx` | 149 |
+| `src/renderer/src/canvas/portrait/PortraitPanel.tsx` | 124 |
+| `src/renderer/src/canvas/portrait/portrait-texture.test.ts` | 59 |
+| `src/renderer/src/canvas/portrait/portrait-texture.ts` | 189 |
 | `src/renderer/src/canvas/promptbar-model.tsx` | 270 |
 | `src/renderer/src/canvas/promptbar/MentionMenu.tsx` | 165 |
 | `src/renderer/src/canvas/promptbar/ModelMenu.tsx` | 95 |
-| `src/renderer/src/canvas/promptbar/ParamPanel.tsx` | 232 |
+| `src/renderer/src/canvas/promptbar/ParamPanel.tsx` | 234 |
 | `src/renderer/src/canvas/promptbar/UploadMenu.tsx` | 45 |
 | `src/renderer/src/stores/canvas-model.ts` | 342 |
 | `src/renderer/src/stores/canvas.ts` | 232 |
@@ -238,7 +258,7 @@ CineBot
 | `src/shared/canvas-schema.ts` | 398 |
 | `src/shared/canvas-summary.ts` | 54 |
 | `src/shared/components.ts` | 66 |
-| `src/shared/node-operation-specs.ts` | 486 |
+| `src/shared/node-operation-specs.ts` | 485 |
 | `src/shared/operation-schema.ts` | 93 |
 <!-- AUTO:files:end -->
 
@@ -266,7 +286,16 @@ CineBot
 | `src/renderer/src/canvas/context-actions.ts` | `uploadMaterialsAt`、`copySelection`、`duplicateSelectionDeep`、`pasteAt` |
 | `src/renderer/src/canvas/delete-actions.ts` | `requestDeleteSelection` |
 | `src/renderer/src/canvas/edges/FlowEdge.tsx` | `FlowEdge` |
+| `src/renderer/src/canvas/emotion/EmotionHeadPreview.tsx` | `EmotionHeadPreview` |
+| `src/renderer/src/canvas/emotion/EmotionOverlay.tsx` | `EmotionOverlay` |
+| `src/renderer/src/canvas/emotion/EmotionPad.tsx` | `EmotionPad` |
+| `src/renderer/src/canvas/emotion/EmotionPanel.tsx` | `EmotionCharacter`、`EmotionPanel` |
+| `src/renderer/src/canvas/emotion/FaceBoxLayer.tsx` | `FaceBoxLayer` |
+| `src/renderer/src/canvas/emotion/emotion-presets.ts` | `CanvasEmotionPreset`、`canvasEmotionPresets`、`neutralEmotionPreset`、`clampEmotionAxis`、`findEmotionPreset` |
+| `src/renderer/src/canvas/emotion/face-detection.ts` | `CanvasFaceBox`、`CanvasFaceDetectionResult`、`detectCanvasFaces` |
+| `src/renderer/src/canvas/emotion/face-detector.worker.ts` | `DetectedFace` |
 | `src/renderer/src/canvas/media-size.ts` | `MediaSize`、`probeMediaSize`、`fitNodeToMedia`、`syncNodeSizeToMedia` |
+| `src/renderer/src/canvas/node-search.ts` | `NodeSearchKind`、`NodeSearchField`、`NodeSearchFieldValue`、`NodeSearchEntry`、`NodeSearchRange`、`NodeSearchMatch`、`CanvasNodeSearchOptions`、`buildNodeSearchIndex`、`searchNodeEntries`、`searchCanvasNodes` |
 | `src/renderer/src/canvas/nodes/AiOperationDialog.tsx` | `AiOperationDialog` |
 | `src/renderer/src/canvas/nodes/AudioActionBar.tsx` | `AudioActionMode`、`AudioActionBar` |
 | `src/renderer/src/canvas/nodes/AudioPlayer.tsx` | `timeLabel`、`AudioPlayer` |
@@ -292,6 +321,7 @@ CineBot
 | `src/renderer/src/canvas/nodes/LayerStackPreview.tsx` | `LayerStackPreview` |
 | `src/renderer/src/canvas/nodes/MaskEditorDialog.tsx` | `MaskEditorDialog` |
 | `src/renderer/src/canvas/nodes/ModelConfigDialog.tsx` | `ModelConfigValue`、`ModelConfigDialog` |
+| `src/renderer/src/canvas/nodes/NodeEditOverlayShell.tsx` | `NodeEditOverlayRect`、`NodeEditorMode`、`NodeEditOverlayShell` |
 | `src/renderer/src/canvas/nodes/NodeInlineEditorHost.tsx` | `NodeInlineEditorHost` |
 | `src/renderer/src/canvas/nodes/NodeToolbar.tsx` | `NodeToolbar` |
 | `src/renderer/src/canvas/nodes/PanoramaViewer.tsx` | `PanoramaViewer` |
@@ -317,10 +347,14 @@ CineBot
 | `src/renderer/src/canvas/nodes/node-operation-runner.ts` | `NodeOperationUiEffect`、`NodeOperationUiHost`、`NodeOperationRequest`、`NodeOperationResult`、`NodeOperationSummary`、`NodeOperationsSummary`、`listNodeOperations`、`executeNodeOperation`、`operationNeedsConfirm` |
 | `src/renderer/src/canvas/nodes/node-operations.ts` | `OperationContext`、`OperationMenuItem`、`OperationRequirementType`、`OperationRequires`、`OperationSection`、`NodeOutputTarget`、`NodeOperation`、`OPERATION_SECTIONS`、`NODE_OPERATIONS`、`buildOperationPrompt`、`operationsForKind`、`defaultPrimaryForKind`、`runNodeOperation` |
 | `src/renderer/src/canvas/nodes/playbackBudget.ts` | `acquireVideoPlayback`、`releaseVideoPlayback`、`isVideoPlaybackActive`、`acquireAudioPlayback`、`releaseAudioPlayback`、`isAudioPlaybackActive`、`pauseAllPlayback` |
+| `src/renderer/src/canvas/nodes/reference-params.ts` | `paramsForReference` |
 | `src/renderer/src/canvas/nodes/study-sheet.ts` | `studyClock`、`segmentDuration`、`segmentMetaLine`、`buildStudySheetMarkdown`、`STUDY_TABLE_HEADERS`、`StudyTableRow`、`buildStudyTableRows`、`buildStudyTableMarkdown`、`buildShotMarkdown`、`buildRemakePrompt`、`buildStyleMarkdown`、`ShotGroup`、`groupShotsByScene`、`segmentCopyText` |
 | `src/renderer/src/canvas/nodes/subject-edit-run.ts` | `SubjectEditMode`、`SubjectEditMark`、`SubjectModelOption`、`RunSubjectEditInput`、`runSubjectEdit` |
 | `src/renderer/src/canvas/nodes/text-markdown.ts` | `MARKDOWN_CONTENT_CLASS`、`MARKDOWN_CLASS`、`renderMarkdown` |
 | `src/renderer/src/canvas/nodes/useBoxEditor.ts` | `Box`、`DragMode`、`useBoxEditor` |
+| `src/renderer/src/canvas/portrait/PortraitOverlay.tsx` | `PortraitOverlay` |
+| `src/renderer/src/canvas/portrait/PortraitPanel.tsx` | `PortraitPanel` |
+| `src/renderer/src/canvas/portrait/portrait-texture.ts` | `PortraitTextureSettings`、`PortraitTextureSettingKey`、`PortraitTextureOption`、`PortraitTextureGroup`、`DEFAULT_PORTRAIT_TEXTURE_SETTINGS`、`PORTRAIT_TEXTURE_GROUPS`、`normalizePortraitTextureSettings`、`buildPortraitTexturePrompt` |
 | `src/renderer/src/canvas/promptbar-model.tsx` | `WIDTH`、`HEIGHT`、`PLACEHOLDER`、`ModelOption`、`defaultParams`、`paramGroupName`、`paramLabel`、`ratioOf`、`MentionGroupName`、`RefKind`、`MentionKind`、`PickedRef`、`MentionItem`、`VIDEO_PATH`、`MAX_TEXT_CONTEXT`、`TextContext`、`Span`、`TitleSpan`、`matchTitleSpans`、`buildPromptWithContext`、`isVideoPath`、`MENTION_GROUPS`、`escapeRegExp`、`renderMentionText` …（共 25 个） |
 | `src/renderer/src/canvas/promptbar/MentionMenu.tsx` | `MentionMenu` |
 | `src/renderer/src/canvas/promptbar/ModelMenu.tsx` | `ModelMenu` |

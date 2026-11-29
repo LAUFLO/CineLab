@@ -5,15 +5,14 @@ import {
   useState,
   type RefObject
 } from 'react'
-import { createPortal } from 'react-dom'
 import { useViewport } from '@xyflow/react'
-import { TITLE_HEIGHT, type OutputRef } from '@shared/canvas-schema'
-import { Icon } from '../../components/Icon'
-import { Button, IconButton } from '../../components/ui'
+import type { OutputRef } from '@shared/canvas-schema'
+import { Button } from '../../components/ui'
 import { useSettingsStore } from '../../stores/settings'
 import { useUIStore, type InlineEditorState } from '../../stores/ui'
 import { executeNodeOperation } from './node-operation-runner'
 import { useBoxEditor, type Box, type DragMode } from './useBoxEditor'
+import { NodeEditOverlayShell } from './NodeEditOverlayShell'
 import { InlineGridEditor } from './InlineGridEditor'
 import { InlineMaskEditor } from './InlineMaskEditor'
 import { InlineMotionEditor } from './InlineMotionEditor'
@@ -175,7 +174,7 @@ export function NodeInlineEditorHost({
   const ratioOptions = operationId === 'video-crop' ? VIDEO_RATIOS : CROP_RATIOS
   const ratio = active.ratio ?? (operationId === 'video-crop' ? '16:9' : 'free')
 
-  return createPortal(
+  return (
     <BoxEditor
       editor={active}
       rect={rect}
@@ -195,8 +194,7 @@ export function NodeInlineEditorHost({
         close()
         showToast('已提交处理')
       }}
-    />,
-    document.body
+    />
   )
 }
 
@@ -257,8 +255,6 @@ function BoxEditor({
     [box, displayWidth, displayHeight, sourceWidth, sourceHeight]
   )
 
-  const toolbarTop = Math.max(44, rect.top - TITLE_HEIGHT - 52)
-  const panelTop = rect.top + rect.height + 10
   const label = titleOf(operationId)
   const canSubmit = !running && sourceRect.width > 1 && sourceRect.height > 1
 
@@ -329,169 +325,153 @@ function BoxEditor({
   }
 
   return (
-    <>
-      <div
-        data-node-chrome
-        role="toolbar"
-        className="fixed z-[1091] flex h-9 -translate-x-1/2 items-center gap-0.5 rounded-card border border-border bg-surface-raised px-1 shadow-float"
-        style={{ left: rect.left + rect.width / 2, top: toolbarTop }}
-        onPointerDown={(event) => event.stopPropagation()}
-      >
-        <IconButton label={`退出${label}`} size="md" onClick={onClose}>
-          <Icon name="close" size={16} />
-        </IconButton>
-        <span className="mx-1 h-4 w-px bg-divider" />
-        <span className="flex items-center gap-1.5 px-1 text-[12px] font-medium">
-          <Icon name="crop" size={13} />
-          {label}
-        </span>
-        <span className="mx-1 h-4 w-px bg-divider" />
-        <IconButton label="重置选区" size="md" onClick={reset}>
-          <Icon name="undo" size={14} />
-        </IconButton>
-      </div>
-
-      <div
-        className="fixed z-[1090]"
-        style={{
-          left: rect.left,
-          top: rect.top,
-          width: rect.width,
-          height: rect.height
-        }}
-        onPointerDown={(event) => event.stopPropagation()}
-      >
-        <div
-          className="absolute border"
-          style={{
-            left: box.x,
-            top: box.y,
-            width: box.width,
-            height: box.height,
-            borderColor: 'var(--selection-line)',
-            boxShadow: '0 0 0 1px var(--overlay)',
-            borderRadius: 2
-          }}
-          onPointerDown={(event) => {
-            event.stopPropagation()
-            startDrag('move')(event)
-          }}
+    <NodeEditOverlayShell
+      open
+      nodeId={editor.nodeId}
+      rect={rect}
+      mode="box"
+      title={label}
+      icon="crop"
+      onClose={onClose}
+      panelWidth={Math.min(560, Math.max(360, rect.width))}
+      panelHeight={260}
+      panelClassName="flex flex-col gap-2.5"
+      toolbarActions={
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="!h-7 !px-2 !text-[10.5px]"
+          onClick={reset}
         >
-          {[
-            ['nw', 0, 0, 'nwse-resize'],
-            ['n', 0.5, 0, 'ns-resize'],
-            ['ne', 1, 0, 'nesw-resize'],
-            ['e', 1, 0.5, 'ew-resize'],
-            ['se', 1, 1, 'nwse-resize'],
-            ['s', 0.5, 1, 'ns-resize'],
-            ['sw', 0, 1, 'nesw-resize'],
-            ['w', 0, 0.5, 'ew-resize']
-          ].map(([mode, x, y, cursor]) => (
-            <div
-              key={mode}
-              className="absolute h-2.5 w-2.5 rounded-[2px] border bg-surface"
-              style={{
-                left: `${Number(x) * 100}%`,
-                top: `${Number(y) * 100}%`,
-                transform: 'translate(-50%, -50%)',
-                borderColor: 'var(--selection-line)',
-                cursor: String(cursor)
-              }}
-              onPointerDown={(event) => {
-                event.stopPropagation()
-                startDrag(mode as DragMode)(event)
-              }}
-            />
-          ))}
-        </div>
-      </div>
-
-      <div
-        data-node-chrome
-        className="fixed z-[1091] flex -translate-x-1/2 flex-col gap-2.5 rounded-card border border-border bg-surface-raised p-3 shadow-float"
-        style={{
-          left: rect.left + rect.width / 2,
-          top: panelTop,
-          width: Math.min(560, Math.max(360, rect.width)),
-          maxHeight: Math.max(160, window.innerHeight - panelTop - 16)
-        }}
-        onPointerDown={(event) => event.stopPropagation()}
-      >
-        <div className="flex items-center justify-between gap-2">
-          <div className="text-[12px] font-medium">{label}</div>
-          <div className="text-[11px] text-fg-subtle">
-            {sourceRect.width} × {sourceRect.height} px
-          </div>
-        </div>
-
-        {operationId === 'crop' || operationId === 'video-crop' ? (
-          <div className="flex flex-wrap items-center gap-1">
-            {ratioOptions.map((entry) => (
-              <Button
-                key={entry}
-                type="button"
-                variant={entry === activeRatio ? 'secondary' : 'ghost'}
-                size="none"
-                className="!h-7 !rounded-md !px-2 !text-[11px] !font-normal"
-                onClick={() => setActiveRatio(entry)}
-                disabled={running}
-              >
-                {entry === 'free' ? '自由' : entry}
-              </Button>
+          重置选区
+        </Button>
+      }
+      overlay={
+        <div className="absolute inset-0">
+          <div
+            className="absolute border"
+            style={{
+              left: box.x,
+              top: box.y,
+              width: box.width,
+              height: box.height,
+              borderColor: 'var(--selection-line)',
+              boxShadow: '0 0 0 1px var(--overlay)',
+              borderRadius: 2
+            }}
+            onPointerDown={(event) => {
+              event.stopPropagation()
+              startDrag('move')(event)
+            }}
+          >
+            {[
+              ['nw', 0, 0, 'nwse-resize'],
+              ['n', 0.5, 0, 'ns-resize'],
+              ['ne', 1, 0, 'nesw-resize'],
+              ['e', 1, 0.5, 'ew-resize'],
+              ['se', 1, 1, 'nwse-resize'],
+              ['s', 0.5, 1, 'ns-resize'],
+              ['sw', 0, 1, 'nesw-resize'],
+              ['w', 0, 0.5, 'ew-resize']
+            ].map(([mode, x, y, cursor]) => (
+              <div
+                key={mode}
+                className="absolute h-2.5 w-2.5 rounded-[2px] border bg-surface"
+                style={{
+                  left: `${Number(x) * 100}%`,
+                  top: `${Number(y) * 100}%`,
+                  transform: 'translate(-50%, -50%)',
+                  borderColor: 'var(--selection-line)',
+                  cursor: String(cursor)
+                }}
+                onPointerDown={(event) => {
+                  event.stopPropagation()
+                  startDrag(mode as DragMode)(event)
+                }}
+              />
             ))}
           </div>
-        ) : null}
-
-        {operationId === 'video-crop' ? (
-          <div className="text-[11px] leading-[1.6] text-fg-subtle">
-            当前按画面比例居中裁切；拖动框暂不改变裁切位置。
-          </div>
-        ) : null}
-
-        {error ? (
-          <div className="rounded-md bg-[color-mix(in_srgb,var(--danger)_12%,transparent)] px-2 py-1.5 text-[11px] text-danger">
-            {error}
-          </div>
-        ) : null}
-
-        <div className="flex items-center justify-between gap-2">
-          <div className="text-[10.5px] text-fg-subtle">
-            {operationId === 'cutout'
-              ? '框住要保留的物体'
-              : operationId === 'subtitle'
-                ? '框住字幕区域'
-                : '拖动框或角点调整范围'}
-          </div>
-          <div className="flex items-center gap-1.5">
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={onClose}
-              disabled={running}
-            >
-              取消
-            </Button>
-            <Button
-              type="button"
-              variant="primary"
-              size="sm"
-              onClick={() => void submit()}
-              disabled={!canSubmit}
-            >
-              {running
-                ? '处理中…'
-                : operationId === 'crop'
-                  ? '裁剪'
-                  : operationId === 'cutout'
-                    ? '开始抠图'
-                    : operationId === 'subtitle'
-                      ? '开始去字幕'
-                      : '裁切'}
-            </Button>
-          </div>
         </div>
-      </div>
-    </>
+      }
+      panel={
+        <>
+          <div className="flex items-center justify-between gap-2">
+            <div className="text-[12px] font-medium">{label}</div>
+            <div className="text-[11px] text-fg-subtle">
+              {sourceRect.width} × {sourceRect.height} px
+            </div>
+          </div>
+
+          {operationId === 'crop' || operationId === 'video-crop' ? (
+            <div className="flex flex-wrap items-center gap-1">
+              {ratioOptions.map((entry) => (
+                <Button
+                  key={entry}
+                  type="button"
+                  variant={entry === activeRatio ? 'secondary' : 'ghost'}
+                  size="none"
+                  className="!h-7 !rounded-md !px-2 !text-[11px] !font-normal"
+                  onClick={() => setActiveRatio(entry)}
+                  disabled={running}
+                >
+                  {entry === 'free' ? '自由' : entry}
+                </Button>
+              ))}
+            </div>
+          ) : null}
+
+          {operationId === 'video-crop' ? (
+            <div className="text-[11px] leading-[1.6] text-fg-subtle">
+              当前按画面比例居中裁切；拖动框暂不改变裁切位置。
+            </div>
+          ) : null}
+
+          {error ? (
+            <div className="rounded-md bg-[color-mix(in_srgb,var(--danger)_12%,transparent)] px-2 py-1.5 text-[11px] text-danger">
+              {error}
+            </div>
+          ) : null}
+
+          <div className="flex items-center justify-between gap-2">
+            <div className="text-[10.5px] text-fg-subtle">
+              {operationId === 'cutout'
+                ? '框住要保留的物体'
+                : operationId === 'subtitle'
+                  ? '框住字幕区域'
+                  : '拖动框或角点调整范围'}
+            </div>
+            <div className="flex items-center gap-1.5">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={onClose}
+                disabled={running}
+              >
+                取消
+              </Button>
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                onClick={() => void submit()}
+                disabled={!canSubmit}
+              >
+                {running
+                  ? '处理中…'
+                  : operationId === 'crop'
+                    ? '裁剪'
+                    : operationId === 'cutout'
+                      ? '开始抠图'
+                      : operationId === 'subtitle'
+                        ? '开始去字幕'
+                        : '裁切'}
+              </Button>
+            </div>
+          </div>
+        </>
+      }
+    />
   )
 }

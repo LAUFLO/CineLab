@@ -42,6 +42,7 @@ CineLab 是一个本地优先的 AI 创作工作台。图片、视频、音频�
 ### 无限画布
 
 - 节点自由摆放，拖线连接上下游，右侧 `+` 发起生成
+- 当前画布节点搜索：`Ctrl/Cmd+F` 搜索全部节点和分组，覆盖标题、正文、提示词、模型、来源素材和输出文件
 - 多项目、多画布、自动保存、崩溃恢复、项目封面
 - 分组、分镜组、2K 拼接、版本栈
 - 节点工具栏：九宫格、多角度、打光、人像、抠图、自由裁剪、3D 光位
@@ -133,12 +134,13 @@ CineLab 是一个本地优先的 AI 创作工作台。图片、视频、音频�
 
 从 [GitHub Releases](https://github.com/LAUFLO/CineLab/releases/latest) 下载最新版：
 
-当前版本 **v0.5.7**，完整变更见 [CHANGELOG.md](CHANGELOG.md)。
+当前版本 **v0.5.8**，完整变更见 [CHANGELOG.md](CHANGELOG.md)。
 
 | 平台 | 推荐文件 | 系统要求 |
 |---|---|---|
-| Windows | `CineLab-0.5.7-x64.exe` | Windows 10 / 11 x64 |
-| macOS | `CineLab-0.5.7-arm64.dmg` | macOS 12+，Apple Silicon |
+| Windows | `CineLab-0.5.8-x64.exe` | Windows 10 / 11 x64 |
+| macOS (Apple Silicon) | `CineLab-0.5.8-arm64.dmg` | macOS 13+，Apple Silicon |
+| macOS (Intel) | `CineLab-0.5.8-x64.dmg` | macOS 13+，Intel |
 
 ### Windows
 
@@ -148,6 +150,7 @@ CineLab 是一个本地优先的 AI 创作工作台。图片、视频、音频�
 
 ### macOS
 
+- 提供 Apple Silicon（arm64）和 Intel（x64）两个安装包，请按芯片选择；最低 macOS 13
 - 安装包未签名、未公证，首次打开需右键 → 打开，或在「系统设置 → 隐私与安全性」放行
 - 深度捕捉、视觉增强和本地字幕组件会按平台自动下载；视觉增强依赖「深度动作捕捉运行时」
 - macOS 首版暂不支持自动更新，需要手动下载新版本

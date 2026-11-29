@@ -347,9 +347,6 @@ export async function generateImage(
   const isAgnes = /^agnes-image/i.test(model.remoteModel)
 
   if (isAgnes) {
-    if (mask) {
-      throw new Error('当前模型不支持蒙版编辑，请换用支持 /images/edits mask 的模型')
-    }
     const body: Record<string, unknown> = {
       model: model.remoteModel,
       prompt,
@@ -367,6 +364,9 @@ export async function generateImage(
       declaredImageDimensions(model, params, refs.length > 0 ? 'i2i' : 't2i')
     )
     applyModelRequestBody(body, model, { prompt, params, refs })
+    // Agnes 官方文档没有 mask 字段，但 /images/generations 实测接受；
+    // 不支持时接口会返回错误，由通用错误处理提示用户换模型。
+    if (mask) body.mask = mask
 
     ctx.onProgress(5, refs.length > 0 ? '提交图生图请求' : '提交请求')
 
@@ -445,7 +445,7 @@ export async function generateImage(
       const status = response.status
       const text = await response.text().catch(() => '')
       throw new Error(
-        `当前模型不支持蒙版编辑或蒙版格式不兼容（HTTP ${status}）：${text.slice(0, 2000)}`
+        `蒙版请求失败（HTTP ${status}）：${text.slice(0, 2000) || '厂商未返回错误详情'}`
       )
     }
 

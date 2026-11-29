@@ -7,14 +7,14 @@
 
 | 编号 | 模块 | 文件 | 行数 |
 |---|---|---|---|
-| 01 | [画布](./01-canvas.md) | 96 | 33286 |
-| 02 | [生成与模型](./02-generation.md) | 72 | 16616 |
+| 01 | [画布](./01-canvas.md) | 113 | 36029 |
+| 02 | [生成与模型](./02-generation.md) | 72 | 16613 |
 | 03 | [剪辑室](./03-clip-studio.md) | 44 | 9466 |
 | 04 | [导演台与白模预演](./04-director-stage.md) | 39 | 13627 |
 | 05 | [逐帧拉片](./05-film-study.md) | 13 | 5837 |
 | 06 | [CineBot 与 Agent](./06-agent.md) | 68 | 21100 |
-| 07 | [存储、IPC 与安全](./07-storage-ipc.md) | 79 | 14987 |
-| 10 | [UI 组件与面板](./10-ui.md) | 59 | 12637 |
+| 07 | [存储、IPC 与安全](./07-storage-ipc.md) | 79 | 14913 |
+| 10 | [UI 组件与面板](./10-ui.md) | 58 | 12857 |
 
 > 只统计互斥归属的目录/文件；renderer 的节点组件统一归 01，其他模块在正文中引用。
 
@@ -173,6 +173,7 @@
 | `LayerStackPreview.tsx` |
 | `MaskEditorDialog.tsx` |
 | `ModelConfigDialog.tsx` |
+| `NodeEditOverlayShell.tsx` |
 | `NodeInlineEditorHost.tsx` |
 | `NodeToolbar.tsx` |
 | `PanoramaViewer.tsx` |
@@ -267,13 +268,17 @@
 - `src/renderer/src/agent/__tests__/timelineBridge.test.ts`
 - `src/renderer/src/canvas/__tests__/media-size.test.ts`
 - `src/renderer/src/canvas/__tests__/promptbar-model.test.ts`
+- `src/renderer/src/canvas/emotion/emotion-presets.test.ts`
+- `src/renderer/src/canvas/node-search.test.ts`
 - `src/renderer/src/canvas/nodes/__tests__/layer-compose.test.ts`
 - `src/renderer/src/canvas/nodes/__tests__/layer-split-prompt.test.ts`
 - `src/renderer/src/canvas/nodes/__tests__/node-operations.test.ts`
+- `src/renderer/src/canvas/nodes/__tests__/reference-params.test.ts`
 - `src/renderer/src/canvas/nodes/__tests__/study-sheet.test.ts`
 - `src/renderer/src/canvas/nodes/__tests__/text-markdown.test.ts`
 - `src/renderer/src/canvas/nodes/__tests__/wysiwyg-input-rules.test.ts`
 - `src/renderer/src/canvas/nodes/__tests__/wysiwyg-markdown-editor.test.ts`
+- `src/renderer/src/canvas/portrait/portrait-texture.test.ts`
 - `src/renderer/src/components/ui/native-controls.test.ts`
 - `src/renderer/src/stores/__tests__/canvas.test.ts`
 - `src/renderer/src/stores/__tests__/edge-references.test.ts`

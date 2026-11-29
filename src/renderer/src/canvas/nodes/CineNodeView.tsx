@@ -65,7 +65,8 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
   const openMenu = useUIStore((state) => state.openMenu)
   const showToast = useUIStore((state) => state.showToast)
   const attachTargetNodeId = useUIStore((state) => state.attachTargetNodeId)
-  const layerSplitActive = useUIStore((state) => state.layerSplitActive)
+  const activeNodeEditor = useUIStore((state) => state.activeNodeEditor)
+  const nodeEditorActive = activeNodeEditor !== null
   const inlineEditor = useUIStore((state) => state.inlineEditor)
   const inlineActive = inlineEditor?.nodeId === id
   const subjectEditor =
@@ -630,7 +631,7 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
           className={`relative flex min-h-0 flex-1 flex-col rounded-card bg-surface-raised shadow-node transition-colors duration-[120ms] ${
             showLayerComposite ? 'overflow-visible' : 'overflow-hidden'
           } ${
-            selected && !layerSplitActive
+            selected && !nodeEditorActive
               ? 'border border-border ring-2 ring-inset ring-border-selected'
               : 'border border-border group-hover:border-border-strong'
           } ${attachTargetNodeId === id ? 'ring-2 ring-accent ring-offset-2 ring-offset-canvas' : ''}`}
@@ -691,7 +692,7 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
                     />
                   )
                 ) : assetSrc ? (
-                  showLayerComposite && layerGroup && !layerSplitActive ? (
+                  showLayerComposite && layerGroup && !nodeEditorActive ? (
                     <LayerEditorOverlay
                       nodeId={id}
                       group={layerGroup}
@@ -750,14 +751,14 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
                   />
                 ) : null}
 
-                {!layerSplitActive && !inlineActive && showLayerComposite ? (
+                {!nodeEditorActive && !inlineActive && showLayerComposite ? (
                   <span
                     data-node-chrome
                     className="nodrag nopan pointer-events-none absolute left-2 top-2 z-[4] max-w-[calc(100%-16px)] truncate rounded-pill bg-black/[0.46] px-2 py-0.5 text-[10px] leading-4 whitespace-nowrap text-white backdrop-blur-[4px]"
                   >
                     背景已锁定
                   </span>
-                ) : !layerSplitActive &&
+                ) : !nodeEditorActive &&
                   !inlineActive &&
                   current?.layer &&
                   !current.detachedFrom ? (
@@ -877,7 +878,7 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
           ) : null}
         </div>
 
-        {!layerSplitActive &&
+        {!nodeEditorActive &&
         !inlineActive &&
         showLayerComposite &&
         hasAttachedLayer ? (

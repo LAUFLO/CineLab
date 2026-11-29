@@ -77,11 +77,13 @@ describe('buildAgnesBody', () => {
     ])
   })
 
-  it('rejects video references on Flash', () => {
+  it('sends video references on Flash and lets the provider validate', () => {
     const flash = { ...model, remoteModel: 'agnes-video-2.5-flash' }
 
-    expect(() => buildAgnesBody(flash, 'prompt', {}, [], video)).toThrow(
-      /Flash/
-    )
+    const body = buildAgnesBody(flash, 'prompt', {}, [], video)
+
+    expect(body.videos).toEqual([
+      { url: video.dataUrl, start_seconds: 0, require_audio: false }
+    ])
   })
 })

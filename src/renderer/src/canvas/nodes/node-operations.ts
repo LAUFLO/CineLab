@@ -53,6 +53,8 @@ export interface NodeOperation {
   /** 操作依赖的模型模式；用于过滤可用模型 */
   modelMode?: ModelModeId
   menu?: OperationMenuItem[]
+  /** 仅作为二级菜单项存在，不在工具栏/更多菜单单独展示 */
+  uiHidden?: boolean
   section?: OperationSection
   /** 按节点类型覆盖显示标签/菜单/分区；用于同一个操作在视频和音频节点上的不同语义。 */
   labelByKind?: Partial<Record<NodeKind, string>>
@@ -113,15 +115,6 @@ const PROMPT_SHOT_RETAKE =
 
 const PROMPT_EXTEND =
   '延续当前视频的镜头运动、人物动作、节奏和光线，向后自然延长一段。保持同一场景、同一角色和同一画风，不要出现跳切、重复帧、文字或水印。'
-
-const PROMPT_PORTRAIT: Record<string, string> = {
-  natural:
-    '在保持人物身份、五官、发型和构图完全不变的前提下，提升人像质感：真实皮肤纹理、自然毛孔和细微瑕疵，减少塑料感和过度磨皮，改善人物与背景的光影融合，输出写实摄影质感，不要文字、不要水印。',
-  standard:
-    '在保持人物身份和构图完全不变的前提下，明显提升人像质感：真实皮肤肌理、自然毛孔、轻微眼袋和法令纹，减弱 AI 磨皮感，改善人景光影融合和面部立体感，输出高级写实摄影质感，不要文字、不要水印。',
-  strong:
-    '在保持人物身份和构图完全不变的前提下，强力去除 AI 塑料感：高细节皮肤纹理、真实毛孔和细微瑕疵、自然眼袋和法令纹，强化面部骨骼结构和光影层次，人物与背景光影高度融合，输出电影级写实人像，不要文字、不要水印。'
-}
 
 const PROMPT_RELIGHT_PREFIX =
   '保持画面内容、人物身份、服装和构图不变，只重新打光：'
@@ -405,18 +398,40 @@ export const NODE_OPERATIONS: NodeOperation[] = [
     promptByItem: PROMPT_RELIGHT
   },
   {
-    id: 'portrait',
+    id: 'portrait-texture',
     label: '人像质感调节',
     icon: 'sparkles',
     kinds: ['image'],
     implemented: true,
     section: 'edit',
     menu: [
-      { id: 'natural', label: '自然' },
-      { id: 'standard', label: '标准' },
-      { id: 'strong', label: '强质感' }
-    ],
-    promptByItem: PROMPT_PORTRAIT
+      { id: 'portrait', label: '人像调节', hint: '五组质感参数' },
+      { id: 'emotion', label: '表情调整', hint: '5×5 情绪' }
+    ]
+  },
+  {
+    id: 'portrait',
+    label: '人像调节',
+    icon: 'sparkles',
+    kinds: ['image'],
+    implemented: true,
+    uiHidden: true,
+    section: 'edit',
+    hint: '五组质感参数',
+    prompt:
+      '提升人像质感，保持人物身份、五官、发型、服装、姿势、构图和场景不变；不要文字、水印或标志。'
+  },
+  {
+    id: 'emotion',
+    label: '表情调整',
+    icon: 'target',
+    kinds: ['image'],
+    implemented: true,
+    uiHidden: true,
+    section: 'edit',
+    hint: '5×5 情绪',
+    prompt:
+      '调整人物表情，保持人物身份、五官、发型、服装、姿势、构图和场景不变；不要文字、水印或标志。'
   },
   {
     id: 'outpaint',

@@ -170,7 +170,7 @@ export function PromptBar() {
   const clearPendingInsertPrompt = useUIStore(
     (state) => state.clearPendingInsertPrompt
   )
-  const layerSplitActive = useUIStore((state) => state.layerSplitActive)
+  const activeNodeEditor = useUIStore((state) => state.activeNodeEditor)
   const inlineEditor = useUIStore((state) => state.inlineEditor)
   const templates = useLibraryStore((state) => state.templates)
 
@@ -227,7 +227,7 @@ export function PromptBar() {
   const suppressClickRef = useRef(false)
   const uploadRef = useRef<HTMLDivElement>(null)
   const modelRef = useRef<HTMLDivElement>(null)
-  const paramRef = useRef<HTMLDivElement>(null)
+  const paramRef = useRef<HTMLButtonElement>(null)
   const advancedRef = useRef<HTMLButtonElement>(null)
   const mentionRef = useRef<HTMLDivElement>(null)
   const barRef = useRef<HTMLDivElement>(null)
@@ -895,7 +895,7 @@ export function PromptBar() {
     setDismissedAutoRefs(new Set())
   }, [promptText])
 
-  if (layerSplitActive || inlineEditor) return null
+  if (activeNodeEditor || inlineEditor) return null
   if (!node || !layout) return null
 
   const handleLocalUpload = async (): Promise<void> => {
@@ -2516,8 +2516,9 @@ export function PromptBar() {
 
           {active ? (
             <div className="flex min-w-0 items-center gap-1 overflow-visible">
-              <div className="param-picker relative" ref={paramRef}>
+              <div className="param-picker relative">
                 <Button
+                  ref={paramRef}
                   type="button"
                   variant="ghost"
                   size="none"

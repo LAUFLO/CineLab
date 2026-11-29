@@ -29,6 +29,8 @@ import { VideoCropDialog } from './VideoCropDialog'
 import { DepthCaptureDialog } from './DepthCaptureDialog'
 import { LayerSplitOverlay } from './LayerSplitOverlay'
 import { NodeInlineEditorHost } from './NodeInlineEditorHost'
+import { PortraitOverlay } from '../portrait/PortraitOverlay'
+import { EmotionOverlay } from '../emotion/EmotionOverlay'
 import {
   OPERATION_SECTIONS,
   buildOperationPrompt,
@@ -102,6 +104,12 @@ export function NodeToolbar({
     const found = state.nodes.find((entry) => entry.id === nodeId)
     return found && found.type === 'cine' ? found.data.modelKey : undefined
   })
+  const portraitSettings = useCanvasStore((state) => {
+    const found = state.nodes.find((entry) => entry.id === nodeId)
+    return found && found.type === 'cine'
+      ? found.data.portraitTexture
+      : undefined
+  })
 
   const [openId, setOpenId] = useState<string | null>(null)
   const [moreSub, setMoreSub] = useState<{
@@ -137,6 +145,16 @@ export function NodeToolbar({
     width: number
     height: number
   } | null>(null)
+  const [portraitDialog, setPortraitDialog] = useState<{
+    src: string
+    width: number
+    height: number
+  } | null>(null)
+  const [emotionDialog, setEmotionDialog] = useState<{
+    src: string
+    width: number
+    height: number
+  } | null>(null)
   const [cropDialog, setCropDialog] = useState<{
     purpose: 'crop' | 'cutout'
     src: string
@@ -164,14 +182,15 @@ export function NodeToolbar({
   }
 
   const ops = operationsForKind(kind)
+  const visibleOps = ops.filter((op) => !op.uiHidden)
   const defaultIds = defaultPrimaryForKind(kind)
   const pinnedIds = pinned?.[kind] ?? defaultIds
-  const primaryOps = ops
+  const primaryOps = visibleOps
     .filter((op) => pinnedIds.includes(op.id))
     .slice(0, MAX_PRIMARY)
   // 超出主区上限的默认操作也应该出现在「更多」里，避免被静默隐藏
   const primaryIds = new Set(primaryOps.map((op) => op.id))
-  const moreOps = ops.filter((op) => !primaryIds.has(op.id))
+  const moreOps = visibleOps.filter((op) => !primaryIds.has(op.id))
 
   const moreGroups = SECTION_ORDER.map((section) => ({
     section,
@@ -956,13 +975,42 @@ export function NodeToolbar({
       return
     }
 
-    if (op.id === 'color-grade' || op.id === 'portrait') {
+    if (op.id === 'color-grade') {
       useUIStore.getState().openInlineEditor({
         nodeId,
         operationId: op.id,
         itemId: item?.id,
         mode: 'panel',
         prompt: buildOperationPrompt(op, item)
+      })
+      return
+    }
+
+    if (op.id === 'portrait-texture') {
+      const dialog = {
+        src: assetUrl(current.path, current.scope),
+        width: current.width ?? 1024,
+        height: current.height ?? 1024
+      }
+      if (item?.id === 'emotion') setEmotionDialog(dialog)
+      else setPortraitDialog(dialog)
+      return
+    }
+
+    if (op.id === 'portrait') {
+      setPortraitDialog({
+        src: assetUrl(current.path, current.scope),
+        width: current.width ?? 1024,
+        height: current.height ?? 1024
+      })
+      return
+    }
+
+    if (op.id === 'emotion') {
+      setEmotionDialog({
+        src: assetUrl(current.path, current.scope),
+        width: current.width ?? 1024,
+        height: current.height ?? 1024
       })
       return
     }
@@ -1123,7 +1171,11 @@ export function NodeToolbar({
     <>
       <div
         data-node-chrome
-        style={layerDialog || inlineActive ? { display: 'none' } : undefined}
+        style={
+          layerDialog || portraitDialog || emotionDialog || inlineActive
+            ? { display: 'none' }
+            : undefined
+        }
         className={`nodrag nopan absolute bottom-[calc(100%+var(--node-toolbar-offset,10px))] z-10 flex h-9 items-center gap-px rounded-card border border-border bg-surface px-[5px] text-fg whitespace-nowrap shadow-float ${
           align === 'left'
             ? 'left-0'
@@ -1594,6 +1646,25 @@ export function NodeToolbar({
         preferredModelKey={preferredLayerModelKey}
         onClose={() => setLayerDialog(null)}
         onConfirm={handleLayerConfirm}
+      />
+
+      <PortraitOverlay
+        open={Boolean(portraitDialog)}
+        nodeId={nodeId}
+        current={current}
+        src={portraitDialog?.src ?? ''}
+        cardRef={cardRef}
+        initialSettings={portraitSettings}
+        onClose={() => setPortraitDialog(null)}
+      />
+
+      <EmotionOverlay
+        open={Boolean(emotionDialog)}
+        nodeId={nodeId}
+        current={current}
+        src={emotionDialog?.src ?? ''}
+        cardRef={cardRef}
+        onClose={() => setEmotionDialog(null)}
       />
 
       <NodeInlineEditorHost

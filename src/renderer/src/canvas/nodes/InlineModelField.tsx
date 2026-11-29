@@ -56,7 +56,7 @@ export function InlineModelField({
         hint: item.reason
       }))}
       onChange={onChange}
-      className="w-full"
+      className="w-[220px] max-w-full"
       menuWidth="trigger"
       ariaLabel={label}
       disabled={disabled}

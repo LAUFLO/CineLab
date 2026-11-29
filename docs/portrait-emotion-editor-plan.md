@@ -250,16 +250,16 @@ activeNodeEditor: 'layer-split' | 'portrait' | 'emotion' | null
         └────────────────────────────────────────────────────┘
 
         ┌────────────────────────────────────────────────────┐
-        │ [角色1] [角色2]  + 手动框选                         │
+        │ [角色1] [角色2]                                     │
         │                                                    │
         │ ┌──────────────┐  ┌────────────────────────────┐   │
         │ │              │  │                            │   │
         │ │   3D 头像     │  │       5×5 情绪点阵          │   │
-        │ │   200×200    │  │       260×260              │   │
+        │ │   210×210    │  │       210×210              │   │
         │ │              │  │                            │   │
         │ └──────────────┘  └────────────────────────────┘   │
         │                                                    │
-        │ 情绪定位  淡然自若      [模型 ▾] [2K ▾] [1张 ▾] [生成] │
+        │ 情绪定位 [淡然自若]              [模型 ▾]   [生成] │
         └────────────────────────────────────────────────────┘
 ```
 
@@ -300,10 +300,10 @@ activeNodeEditor: 'layer-split' | 'portrait' | 'emotion' | null
 
 | 区域 | 规格 |
 |---|---|
-| 面板 | 宽 `min(720px, max(380px, rect.width))`，`rounded-panel`，`p-4`，`shadow-float` |
+| 面板 | 宽 `min(640px, max(380px, rect.width))`，`rounded-panel`，`p-4`，`shadow-float` |
 | 角色 chips | 32px 高，`rounded-md`，24×24 人脸缩略图，当前角色 `border-border-strong` + `bg-surface-hover` |
-| 3D 头像 | 200×200，`rounded-card`，`bg-surface`，灰色哑光头像，底部「实时预览 · 情绪名」 |
-| 5×5 点阵 | 260×260，`rounded-card`，`bg-surface`，内边距 28px |
+| 3D 头像 | 210×210，`rounded-card`，`bg-surface`，灰色哑光头像，按情绪实时驱动 blendshape |
+| 5×5 点阵 | 210×210，`rounded-card`，`bg-surface`，内边距 28px |
 | 轴标签 | 10px `text-fg-subtle`，上激动 / 下平静 / 左亲近 / 右疏离 |
 | 点 | 未选 6px / 同行同列 8px / 选中 12px 空心 + 2px accent |
 | 选中光晕 | `0 0 0 5px color-mix(in srgb, var(--accent) 16%, transparent)` |
@@ -350,8 +350,8 @@ activeNodeEditor: 'layer-split' | 'portrait' | 'emotion' | null
 
 | 项目 | 值 |
 |---|---|
-| 画布 | 200×200，`dpr={[1, 1.5]}`，`frameloop="demand"` |
-| 相机 | `fov: 38`，`position: [0, 0, 4.15]` |
+| 画布 | 210×210，`dpr={[1, 1.5]}`，按需渲染 |
+| 相机 | `fov: 38`，`position: [0, 0, 3.75]` |
 | 材质 | `MeshStandardMaterial`，灰色 `#aaacae`，`roughness: 0.9`，`metalness: 0.01` |
 | 灯光 | ambient 0.8 + 主光 1.4 + 补光 0.5 |
 | 背景 | 深色渐变，与面板 `bg-surface` 融合 |

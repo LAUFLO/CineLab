@@ -84,9 +84,7 @@ export function EmotionOverlay({
           setManualMode(true)
           setError('未识别到清晰人脸，请手动框选')
         } else {
-          setError(
-            `识别到 ${result.faces.length} 张人脸，请点击画面中的人脸选择`
-          )
+          setError(null)
         }
         setDetecting(false)
       })
@@ -219,6 +217,7 @@ export function EmotionOverlay({
       title="表情调整"
       icon="target"
       onClose={onClose}
+      panelWidth={640}
       panelHeight={420}
       toolbarActions={
         <Button
@@ -272,7 +271,6 @@ export function EmotionOverlay({
           characters={characters}
           activeCharacterId={activeCharacter?.id ?? ''}
           onSelectCharacter={setActiveCharacterId}
-          onManualSelect={() => setManualMode(true)}
           preset={preset}
           onPresetChange={setPreset}
           models={models}

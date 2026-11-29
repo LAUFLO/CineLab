@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   AmbientLight,
   Box3,
@@ -12,6 +12,7 @@ import {
   WebGLRenderer
 } from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import type { CanvasEmotionPreset } from './emotion-presets'
 
 interface EmotionHeadPreviewProps {
@@ -22,6 +23,7 @@ type BlendshapeMap = Record<string, number>
 
 export function EmotionHeadPreview({ preset }: EmotionHeadPreviewProps) {
   const hostRef = useRef<HTMLDivElement>(null)
+  const [loadError, setLoadError] = useState('')
   const rendererRef = useRef<{
     renderer: WebGLRenderer
     scene: Scene
@@ -34,12 +36,14 @@ export function EmotionHeadPreview({ preset }: EmotionHeadPreviewProps) {
     if (!host) return
     const scene = new Scene()
     const camera = new PerspectiveCamera(38, 1, 0.1, 20)
-    camera.position.set(0, 0, 4.15)
+    camera.position.set(0, 0, 3.75)
     const renderer = new WebGLRenderer({ antialias: true, alpha: false })
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5))
-    renderer.setSize(200, 200)
+    renderer.setSize(210, 210)
     renderer.setClearColor(new Color('#26272a'), 1)
     host.appendChild(renderer.domElement)
+    renderer.render(scene, camera)
+    setLoadError('')
 
     scene.add(new AmbientLight(0xffffff, 0.82))
     const key = new DirectionalLight(0xffffff, 1.45)
@@ -51,18 +55,22 @@ export function EmotionHeadPreview({ preset }: EmotionHeadPreviewProps) {
 
     let disposed = false
     const meshes: Mesh[] = []
-    new GLTFLoader().load(
+    const loader = new GLTFLoader()
+    loader.setMeshoptDecoder(MeshoptDecoder)
+    loader.load(
       '/models/facecap.glb',
       (gltf) => {
         if (disposed) return
         const model = gltf.scene
         model.traverse((object) => {
           if (!(object instanceof Mesh)) return
-          object.material = new MeshStandardMaterial({
-            color: new Color('#aaacae'),
-            roughness: 0.9,
-            metalness: 0.01
-          })
+          if (!object.material) {
+            object.material = new MeshStandardMaterial({
+              color: new Color('#aaacae'),
+              roughness: 0.9,
+              metalness: 0.01
+            })
+          }
           if (object.morphTargetInfluences) meshes.push(object)
         })
         const bounds = new Box3().setFromObject(model)
@@ -76,8 +84,12 @@ export function EmotionHeadPreview({ preset }: EmotionHeadPreviewProps) {
         renderer.render(scene, camera)
       },
       undefined,
-      () => {
-        if (!disposed) renderer.render(scene, camera)
+      (error) => {
+        if (disposed) return
+        setLoadError(
+          error instanceof Error ? error.message : '3D 头像加载失败'
+        )
+        renderer.render(scene, camera)
       }
     )
 
@@ -105,12 +117,13 @@ export function EmotionHeadPreview({ preset }: EmotionHeadPreviewProps) {
   }, [preset])
 
   return (
-    <div className="relative h-[200px] w-[200px] shrink-0 overflow-hidden rounded-card border border-border bg-surface">
+    <div className="relative h-[210px] w-[210px] shrink-0 overflow-hidden rounded-card border border-border bg-surface">
       <div ref={hostRef} className="h-full w-full" />
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-black/55 to-transparent" />
-      <span className="pointer-events-none absolute bottom-2 left-2.5 text-[10px] font-medium text-white/72">
-        实时预览 · {preset.label}
-      </span>
+      {loadError ? (
+        <span className="pointer-events-none absolute inset-x-2 bottom-2 rounded-md bg-media-control-bg px-2 py-1 text-[10px] text-danger">
+          {loadError}
+        </span>
+      ) : null}
     </div>
   )
 }

@@ -15,7 +15,6 @@ interface EmotionPanelProps {
   characters: EmotionCharacter[]
   activeCharacterId: string
   onSelectCharacter: (id: string) => void
-  onManualSelect: () => void
   preset: CanvasEmotionPreset
   onPresetChange: (preset: CanvasEmotionPreset) => void
   models: ImageModelOption[]
@@ -30,7 +29,6 @@ export function EmotionPanel({
   characters,
   activeCharacterId,
   onSelectCharacter,
-  onManualSelect,
   preset,
   onPresetChange,
   models,
@@ -82,20 +80,16 @@ export function EmotionPanel({
             <span className="max-w-[80px] truncate">{character.name}</span>
           </Button>
         ))}
-        <Button
-          type="button"
-          variant="secondary"
-          size="none"
-          className="!flex !h-8 shrink-0 items-center gap-1.5 !rounded-md !border-border !bg-surface !px-2 !text-[11px] !text-fg-muted"
-          onClick={onManualSelect}
-        >
-          + 手动框选
-        </Button>
+        {characters.length === 0 ? (
+          <span className="flex h-8 items-center text-[10px] text-fg-subtle">
+            点击画面中的人脸选择
+          </span>
+        ) : null}
       </div>
 
       <div className="flex flex-wrap items-center justify-center gap-3">
         <EmotionHeadPreview preset={preset} />
-        <div className="size-[260px] shrink-0">
+        <div className="size-[210px] shrink-0">
           <EmotionPad
             preset={preset}
             onChange={onPresetChange}
@@ -105,8 +99,10 @@ export function EmotionPanel({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-[10.5px] text-fg-subtle">情绪定位</span>
-        <span className="text-[12px] font-medium text-fg">{preset.label}</span>
+        <span className="text-[11px] text-fg-subtle">情绪定位</span>
+        <span className="rounded-md bg-surface-hover px-2 py-0.5 text-[11px] font-medium text-fg">
+          {preset.label}
+        </span>
         <span className="min-w-0 flex-1 truncate text-right text-[10px] text-fg-subtle">
           {modelHint}
         </span>

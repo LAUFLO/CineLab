@@ -7,7 +7,7 @@
 
 | 编号 | 模块 | 文件 | 行数 |
 |---|---|---|---|
-| 01 | [画布](./01-canvas.md) | 111 | 35832 |
+| 01 | [画布](./01-canvas.md) | 112 | 35868 |
 | 02 | [生成与模型](./02-generation.md) | 72 | 16618 |
 | 03 | [剪辑室](./03-clip-studio.md) | 44 | 9466 |
 | 04 | [导演台与白模预演](./04-director-stage.md) | 39 | 13627 |
@@ -268,6 +268,7 @@
 - `src/renderer/src/agent/__tests__/timelineBridge.test.ts`
 - `src/renderer/src/canvas/__tests__/media-size.test.ts`
 - `src/renderer/src/canvas/__tests__/promptbar-model.test.ts`
+- `src/renderer/src/canvas/emotion/emotion-presets.test.ts`
 - `src/renderer/src/canvas/node-search.test.ts`
 - `src/renderer/src/canvas/nodes/__tests__/layer-compose.test.ts`
 - `src/renderer/src/canvas/nodes/__tests__/layer-split-prompt.test.ts`

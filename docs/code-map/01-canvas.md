@@ -173,6 +173,7 @@ CineBot
 | `src/renderer/src/canvas/emotion/EmotionPad.tsx` | 159 |
 | `src/renderer/src/canvas/emotion/EmotionPanel.tsx` | 190 |
 | `src/renderer/src/canvas/emotion/FaceBoxLayer.tsx` | 184 |
+| `src/renderer/src/canvas/emotion/emotion-presets.test.ts` | 36 |
 | `src/renderer/src/canvas/emotion/emotion-presets.ts` | 87 |
 | `src/renderer/src/canvas/emotion/face-detection.ts` | 137 |
 | `src/renderer/src/canvas/emotion/face-detector.worker.ts` | 97 |

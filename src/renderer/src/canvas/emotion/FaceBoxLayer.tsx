@@ -11,9 +11,10 @@ interface FaceBoxLayerProps {
   imageWidth: number
   imageHeight: number
   faces: CanvasFaceBox[]
+  faceNames: Record<string, string>
   activeId: string | null
   manualMode: boolean
-  onSelect: (face: CanvasFaceBox) => void
+  onSelect: (face: CanvasFaceBox, index: number) => void
   onManualBox: (box: CanvasFaceBox) => void
   onImageSize: (size: { width: number; height: number }) => void
 }
@@ -23,6 +24,7 @@ export function FaceBoxLayer({
   imageWidth,
   imageHeight,
   faces,
+  faceNames,
   activeId,
   manualMode,
   onSelect,
@@ -136,6 +138,8 @@ export function FaceBoxLayer({
 
       {faces.map((face, index) => {
         const active = face.id === activeId
+        const labelInside =
+          face.y < Math.max(24, (imageHeight || 1) * 0.06)
         return (
           <Button
             key={face.id}
@@ -143,6 +147,8 @@ export function FaceBoxLayer({
             variant="ghost"
             size="none"
             className={`absolute !rounded-md !border !bg-transparent ${
+              manualMode ? 'pointer-events-none' : ''
+            } ${
               active
                 ? '!border-accent'
                 : '!border-[var(--selection-line)] opacity-70 hover:opacity-100'
@@ -157,11 +163,15 @@ export function FaceBoxLayer({
                 : '0 0 0 1px var(--overlay)'
             }}
             onPointerDown={(event) => event.stopPropagation()}
-            onClick={() => onSelect(face)}
-            aria-label={`角色 ${index + 1}`}
+            onClick={() => onSelect(face, index)}
+            aria-label={faceNames[face.id] ?? `角色${index + 1}`}
           >
-            <span className="pointer-events-none absolute -top-5 left-0 flex h-4 items-center rounded-pill bg-media-control-bg px-1.5 text-[10px] font-medium text-media-text shadow-float">
-              角色 {index + 1}
+            <span
+              className={`pointer-events-none absolute left-0 inline-flex h-[17px] items-center rounded-pill bg-media-control-bg px-1.5 text-[10px] font-medium leading-none text-media-text shadow-float ${
+                labelInside ? 'top-0.5' : '-top-[21px]'
+              }`}
+            >
+              {faceNames[face.id] ?? `角色${index + 1}`}
             </span>
           </Button>
         )

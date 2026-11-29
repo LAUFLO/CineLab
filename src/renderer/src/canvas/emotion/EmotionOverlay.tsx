@@ -118,10 +118,21 @@ export function EmotionOverlay({
   const activeCharacter =
     characters.find((item) => item.id === activeCharacterId) ?? characters[0]
 
+  const faceNames = useMemo(() => {
+    const names: Record<string, string> = {}
+    const byFaceId = new Map(
+      characters.map((character) => [character.faceBox.id, character.name])
+    )
+    faces.forEach((face, index) => {
+      names[face.id] = byFaceId.get(face.id) ?? `角色${index + 1}`
+    })
+    return names
+  }, [characters, faces])
+
   const addManualFace = (box: CanvasFaceBox): void => {
     const character = {
       id: `character-${box.id}`,
-      name: `角色${characters.length + 1}`,
+      name: `角色${faces.length + 1}`,
       faceBox: box
     }
     setFaces((current) => [...current, box])
@@ -242,9 +253,10 @@ export function EmotionOverlay({
           imageWidth={imageSize.width}
           imageHeight={imageSize.height}
           faces={faces}
+          faceNames={faceNames}
           activeId={activeCharacter?.faceBox.id ?? null}
           manualMode={manualMode}
-          onSelect={(face) => {
+          onSelect={(face, index) => {
             const character = characters.find(
               (item) => item.faceBox.id === face.id
             )
@@ -255,7 +267,7 @@ export function EmotionOverlay({
             }
             const next: EmotionCharacter = {
               id: `character-${face.id}`,
-              name: `角色${characters.length + 1}`,
+              name: faceNames[face.id] ?? `角色${index + 1}`,
               faceBox: face
             }
             setCharacters((current) => [...current, next])

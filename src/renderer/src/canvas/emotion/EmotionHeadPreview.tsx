@@ -105,7 +105,9 @@ export function EmotionHeadPreview({ preset }: EmotionHeadPreviewProps) {
         })
         const bounds = new Box3().setFromObject(model)
         const size = bounds.getSize(new Vector3())
-        model.scale.multiplyScalar(2.35 / Math.max(size.y, 0.001))
+        const isBust = Boolean(model.getObjectByName('Head_1'))
+        const targetHeight = isBust ? 3.35 : 2.35
+        model.scale.multiplyScalar(targetHeight / Math.max(size.y, 0.001))
         const normalized = new Box3().setFromObject(model)
         model.position.sub(normalized.getCenter(new Vector3()))
         scene.add(model)
@@ -166,8 +168,7 @@ function applyPreset(meshes: Mesh[], preset: CanvasEmotionPreset): void {
     const influences = mesh.morphTargetInfluences
     if (!dictionary || !influences) return
     Object.entries(dictionary).forEach(([name, index]) => {
-      const target = targets[name] ?? 0
-      influences[index] = target
+      influences[index] = lookupTarget(targets, name)
     })
     mesh.morphTargetInfluences = influences
   })
@@ -214,6 +215,19 @@ function blendshapesFor(preset: CanvasEmotionPreset): BlendshapeMap {
     mouthStretch_L: clamp01(activation * distance * 0.24),
     mouthStretch_R: clamp01(activation * distance * 0.24)
   }
+}
+
+function lookupTarget(
+  targets: BlendshapeMap,
+  name: string
+): number {
+  if (name in targets) return targets[name]
+  const arkit = name.replace(/_L$/, 'Left').replace(/_R$/, 'Right')
+  if (arkit in targets) return targets[arkit]
+  const underscored = name
+    .replace(/Left$/, '_L')
+    .replace(/Right$/, '_R')
+  return targets[underscored] ?? 0
 }
 
 function clamp01(value: number): number {

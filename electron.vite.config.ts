@@ -12,7 +12,7 @@ const DEV_CSP = [
   "media-src 'self' blob: cinelab-asset:",
   "font-src 'self' data:",
   "worker-src 'self' blob:",
-  "connect-src 'self' ws://localhost:* http://localhost:* cinelab-asset:"
+  "connect-src 'self' blob: ws://localhost:* http://localhost:* cinelab-asset:"
 ].join('; ')
 
 const PROD_CSP = [
@@ -22,7 +22,7 @@ const PROD_CSP = [
   "img-src 'self' data: blob: cinelab-asset:",
   "media-src 'self' blob: cinelab-asset:",
   "font-src 'self' data:",
-  "connect-src 'self' cinelab-asset:",
+  "connect-src 'self' blob: cinelab-asset:",
   "object-src 'none'",
   "base-uri 'none'",
   "frame-src 'none'",

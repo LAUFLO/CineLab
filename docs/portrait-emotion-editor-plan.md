@@ -359,7 +359,7 @@ activeNodeEditor: 'layer-split' | 'portrait' | 'emotion' | null
 | 动画 | 只在 preset 变化时更新 blendshape 并重绘 |
 | 降级 | 加载失败显示错误提示，不阻塞情绪盘操作 |
 
-> 说明：`facecap.glb` 是 three.js 示例灰模，模型精度和皮肤细节低于 LibTV 的写实头像，渲染优化只能缩小观感差距，不能完全一致；需要对齐时应替换更高精度的 GLB。
+> 说明：`facecap.glb` 是 three.js 示例灰模，模型精度和皮肤细节低于 LibTV 的写实头像，渲染优化只能缩小观感差距，不能完全一致；需要对齐时应替换更高精度的 GLB。blendshape 查找同时支持 `eyeBlink_L` 和 `eyeBlinkLeft` 两种 ARKit 命名，替换模型时无需改映射；含肩膀的胸像模型会按 `Head_1` 自动放大取景。
 
 ### 7.3 情绪到 blendshape
 

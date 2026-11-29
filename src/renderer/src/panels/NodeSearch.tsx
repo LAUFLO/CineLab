@@ -53,38 +53,6 @@ const KIND_OPTIONS: Array<{
   { value: 'group', label: '分组' }
 ]
 
-function mergeRanges(ranges: NodeSearchRange[]): NodeSearchRange[] {
-  ranges.sort((a, b) => a.start - b.start)
-  const merged: NodeSearchRange[] = []
-  for (const range of ranges) {
-    const last = merged[merged.length - 1]
-    if (last && range.start <= last.end) {
-      last.end = Math.max(last.end, range.end)
-    } else {
-      merged.push({ ...range })
-    }
-  }
-  return merged
-}
-
-function rangesForText(text: string, query: string): NodeSearchRange[] {
-  const lower = text.toLocaleLowerCase()
-  const tokens = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean)
-  const ranges: NodeSearchRange[] = []
-
-  for (const token of tokens) {
-    let from = 0
-    while (from < lower.length) {
-      const index = lower.indexOf(token, from)
-      if (index < 0) break
-      ranges.push({ start: index, end: index + token.length })
-      from = index + Math.max(1, token.length)
-    }
-  }
-
-  return mergeRanges(ranges)
-}
-
 function highlight(text: string, ranges: NodeSearchRange[]): ReactNode {
   if (ranges.length === 0) return text
 
@@ -278,10 +246,7 @@ export function NodeSearch() {
                 </div>
               ) : (
                 results.map((match, index) => {
-                  const titleRanges =
-                    match.field === 'title'
-                      ? rangesForText(match.entry.title, deferredQuery)
-                      : []
+                  const titleRanges = match.titleRanges
                   return (
                     <Button
                       key={match.entry.node.id}

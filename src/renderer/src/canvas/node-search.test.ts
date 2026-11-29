@@ -157,6 +157,23 @@ describe('searchCanvasNodes', () => {
     expect(results[0].snippet.toLowerCase()).toContain('neon')
   })
 
+  it('忽略空白并支持字符跳过的模糊匹配', () => {
+    const fuzzyNodes = [cine('a', '镜 02 首'), cine('b', '镜 03 首')]
+    const compact = searchCanvasNodes(fuzzyNodes, { query: '镜02' })
+    const skipped = searchCanvasNodes(fuzzyNodes, { query: '镜2' })
+
+    expect(compact[0]?.entry.node.id).toBe('a')
+    expect(compact[0]?.titleRanges).toEqual([{ start: 0, end: 4 }])
+    expect(skipped[0]?.entry.node.id).toBe('a')
+    expect(skipped[0]?.score).toBeLessThan(compact[0]?.score ?? 0)
+
+    expect(
+      searchCanvasNodes([cine('body', '素材', { text: '镜头 2' })], {
+        query: '镜2'
+      })
+    ).toHaveLength(0)
+  })
+
   it('空查询返回空结果', () => {
     expect(searchCanvasNodes(nodes, { query: '   ' })).toEqual([])
   })

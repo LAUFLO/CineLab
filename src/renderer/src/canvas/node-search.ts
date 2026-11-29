@@ -49,6 +49,8 @@ export interface NodeSearchMatch {
   score: number
   snippet: string
   ranges: NodeSearchRange[]
+  /** 匹配字段不是标题时，标题本身仍可能需要高亮 */
+  titleRanges: NodeSearchRange[]
 }
 
 export interface CanvasNodeSearchOptions {
@@ -151,59 +153,53 @@ export function buildNodeSearchIndex(nodes: CanvasNode[]): NodeSearchEntry[] {
   })
 }
 
-function fieldScore(
-  field: NodeSearchFieldValue,
-  query: string,
-  tokens: string[]
-): number {
-  const text = field.text.toLocaleLowerCase()
-  if (!tokens.every((token) => text.includes(token))) return -1
-  if (text === query) return field.weight + 600
-  if (text.startsWith(query)) return field.weight + 400
-  return field.weight + 100
+type MatchKind = 'exact' | 'prefix' | 'contains' | 'subsequence'
+
+interface CompactText {
+  value: string
+  starts: number[]
+  ends: number[]
 }
 
-function buildSnippet(
-  text: string,
-  tokens: string[]
-): {
-  snippet: string
+interface TextMatch {
+  kind: MatchKind
   ranges: NodeSearchRange[]
-} {
-  const lower = text.toLocaleLowerCase()
-  let first = -1
-  for (const token of tokens) {
-    const index = lower.indexOf(token)
-    if (index >= 0 && (first < 0 || index < first)) first = index
-  }
+}
 
-  if (first < 0) {
-    return { snippet: text.slice(0, 80), ranges: [] }
-  }
+const MATCH_BONUS: Record<MatchKind, number> = {
+  exact: 600,
+  prefix: 400,
+  contains: 100,
+  subsequence: 20
+}
 
-  const start = Math.max(0, first - 24)
-  const end = Math.min(
-    text.length,
-    first + Math.max(48, (tokens[0]?.length ?? 1) + 48)
-  )
-  const prefix = start > 0 ? '…' : ''
-  const suffix = end < text.length ? '…' : ''
-  const snippet = `${prefix}${text.slice(start, end)}${suffix}`
-  const lowerSnippet = snippet.toLocaleLowerCase()
-  const ranges: NodeSearchRange[] = []
+function compactText(text: string): CompactText {
+  const chars: string[] = []
+  const starts: number[] = []
+  const ends: number[] = []
 
-  for (const token of tokens) {
-    let from = 0
-    while (from < lowerSnippet.length) {
-      const index = lowerSnippet.indexOf(token, from)
-      if (index < 0) break
-      ranges.push({ start: index, end: index + token.length })
-      from = index + Math.max(1, token.length)
+  for (let index = 0; index < text.length;) {
+    const code = text.codePointAt(index)
+    if (code === undefined) break
+    const char = String.fromCodePoint(code)
+    const next = index + char.length
+    if (!/\s/u.test(char)) {
+      for (const lowerChar of char.toLocaleLowerCase()) {
+        chars.push(lowerChar)
+        starts.push(index)
+        ends.push(next)
+      }
     }
+    index = next
   }
 
+  return { value: chars.join(''), starts, ends }
+}
+
+function mergeSearchRanges(ranges: NodeSearchRange[]): NodeSearchRange[] {
   ranges.sort((a, b) => a.start - b.start)
   const merged: NodeSearchRange[] = []
+
   for (const range of ranges) {
     const last = merged[merged.length - 1]
     if (last && range.start <= last.end) {
@@ -213,17 +209,102 @@ function buildSnippet(
     }
   }
 
-  return { snippet, ranges: merged }
+  return merged
+}
+
+function matchText(text: string, compactQuery: string): TextMatch | null {
+  if (!compactQuery) return null
+
+  const compact = compactText(text)
+  const { value, starts, ends } = compact
+  if (!value) return null
+
+  const rangeFor = (from: number, to: number): NodeSearchRange => ({
+    start: starts[from],
+    end: ends[to - 1]
+  })
+
+  if (value === compactQuery) {
+    return { kind: 'exact', ranges: [{ start: 0, end: text.length }] }
+  }
+
+  if (value.startsWith(compactQuery)) {
+    return {
+      kind: 'prefix',
+      ranges: [rangeFor(0, compactQuery.length)]
+    }
+  }
+
+  const index = value.indexOf(compactQuery)
+  if (index >= 0) {
+    return {
+      kind: 'contains',
+      ranges: [rangeFor(index, index + compactQuery.length)]
+    }
+  }
+
+  // 模糊兜底：允许字符之间跳过少量空格或其他字符，例如「镜2」匹配「镜 02 首」
+  const MAX_FUZZY_GAP = 4
+  const positions: number[] = []
+  let cursor = 0
+  let gap = 0
+
+  for (const char of compactQuery) {
+    const at = value.indexOf(char, cursor)
+    if (at < 0) return null
+    if (positions.length > 0) gap += at - cursor
+    if (gap > MAX_FUZZY_GAP) return null
+    positions.push(at)
+    cursor = at + 1
+  }
+
+  return {
+    kind: 'subsequence',
+    ranges: mergeSearchRanges(
+      positions.map((position) => ({
+        start: starts[position],
+        end: ends[position]
+      }))
+    )
+  }
+}
+
+function buildSnippet(
+  text: string,
+  ranges: NodeSearchRange[]
+): {
+  snippet: string
+  ranges: NodeSearchRange[]
+} {
+  if (ranges.length === 0) {
+    return { snippet: text.slice(0, 80), ranges: [] }
+  }
+
+  const first = ranges[0].start
+  const last = ranges[ranges.length - 1].end
+  const start = Math.max(0, first - 24)
+  const end = Math.min(text.length, last + 48)
+  const prefix = start > 0 ? '…' : ''
+  const suffix = end < text.length ? '…' : ''
+  const snippet = `${prefix}${text.slice(start, end)}${suffix}`
+  const shifted = ranges
+    .filter((range) => range.end > start && range.start < end)
+    .map((range) => ({
+      start: Math.max(range.start, start) - start + prefix.length,
+      end: Math.min(range.end, end) - start + prefix.length
+    }))
+
+  return { snippet, ranges: mergeSearchRanges(shifted) }
 }
 
 export function searchNodeEntries(
   entries: NodeSearchEntry[],
   options: CanvasNodeSearchOptions
 ): NodeSearchMatch[] {
-  const query = options.query.trim().toLocaleLowerCase()
+  // 去掉空白后再匹配，保证「镜02」能搜到「镜 02 首」
+  const query = options.query.replace(/\s+/g, '').toLocaleLowerCase()
   if (!query) return []
 
-  const tokens = [...new Set(query.split(/\s+/).filter(Boolean))]
   const kinds =
     options.kinds && options.kinds !== 'all'
       ? new Set<NodeSearchKind>(options.kinds)
@@ -237,26 +318,42 @@ export function searchNodeEntries(
     if (kinds && !kinds.has(entry.kind)) continue
 
     let bestField: NodeSearchFieldValue | null = null
+    let bestMatch: TextMatch | null = null
     let bestScore = -1
 
     for (const field of entry.fields) {
-      const score = fieldScore(field, query, tokens)
+      const match = matchText(field.text, query)
+      if (!match) continue
+      // 字符跳跃模糊只用于标题和类型，避免正文里相隔很远的字被误命中
+      if (
+        match.kind === 'subsequence' &&
+        field.field !== 'title' &&
+        field.field !== 'type'
+      ) {
+        continue
+      }
+
+      const score = field.weight + MATCH_BONUS[match.kind]
       if (score > bestScore) {
         bestScore = score
         bestField = field
+        bestMatch = match
       }
     }
 
-    if (!bestField || bestScore < 0) continue
+    if (!bestField || !bestMatch) continue
 
-    const { snippet, ranges } = buildSnippet(bestField.text, tokens)
+    const { snippet, ranges } = buildSnippet(bestField.text, bestMatch.ranges)
+    const titleMatch = matchText(entry.title, query)
+
     matches.push({
       entry,
       field: bestField.field,
       label: bestField.label,
       score: bestScore,
       snippet,
-      ranges
+      ranges,
+      titleRanges: titleMatch?.ranges ?? []
     })
   }
 

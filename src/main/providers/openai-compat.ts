@@ -445,7 +445,7 @@ export async function generateImage(
       const status = response.status
       const text = await response.text().catch(() => '')
       throw new Error(
-        `当前模型不支持蒙版编辑或蒙版格式不兼容（HTTP ${status}）：${text.slice(0, 2000)}`
+        `蒙版请求失败（HTTP ${status}）：${text.slice(0, 2000) || '厂商未返回错误详情'}`
       )
     }
 

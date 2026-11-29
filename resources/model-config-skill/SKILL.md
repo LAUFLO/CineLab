@@ -2,7 +2,7 @@
 name: cinelab-model-config
 description: 帮用户在 CineLab 中配置模型供应商和模型能力。当用户说「配置 CineLab 模型」「接入 Seedream / Seedance / 可灵 / Vidu / MiniMax / Veo / 万相」「models.json 怎么写」「这个模型支持什么」「补充模型能力」时使用。根据官方文档或模型名称，生成 CineLab 的 models.pending.json，标注来源与置信度；CineLab 会自动校验并应用。
 version: 2.3.0
-model-config-fingerprint: sha256:0fa27cca4b57a721f82317e5e42a30c31de28308ba00fdd893daee2d40c71df4
+model-config-fingerprint: sha256:946c4e9c59f3f5904e0e181792eb9d6c393ec0d2447e590c5de1160badbbd380
 ---
 
 # CineLab 模型配置
@@ -611,6 +611,13 @@ model-config-fingerprint: sha256:0fa27cca4b57a721f82317e5e42a30c31de28308ba00fdd
 7. 首尾帧/参考素材的传输方式（base64、data URL、公网 URL、multipart）。
 
 不要把产品页的宣传能力当成 API 能力。只写 API 文档里能调用的部分。
+
+## 执行器边界
+
+- 能力由 `features` / `modes` 声明；执行器不按模型名判断「支不支持」。
+- 执行器只做协议映射：端点、字段名、编码方式；例如 Agnes 图生图走 `/images/generations` + `extra_body.image`。
+- 参数格式和必填项可以在本地校验；厂商能力限制交给接口，错误原文直接显示，不预先拦截。
+- 不要因为官方文档没列某个字段就写死「不支持」；先原样传参，让接口返回结果或错误。
 
 ## 校验清单
 

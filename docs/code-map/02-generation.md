@@ -189,7 +189,7 @@ Prompt Bar / 节点操作
 | `src/main/media/video.ts` | 233 |
 | `src/main/media/vision-tasks.ts` | 102 |
 | `src/main/media/vision.ts` | 405 |
-| `src/main/providers/agnes.ts` | 205 |
+| `src/main/providers/agnes.ts` | 200 |
 | `src/main/providers/headers.ts` | 30 |
 | `src/main/providers/http-template.ts` | 848 |
 | `src/main/providers/http.ts` | 27 |

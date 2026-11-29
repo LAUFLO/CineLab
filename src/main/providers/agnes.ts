@@ -55,11 +55,6 @@ export function buildAgnesBody(
     if (images.length > 0) body[referenceField] = images.map((ref) => ref.dataUrl)
     if (audios.length > 0) body.audios = audios.map((ref) => ref.dataUrl)
     if (video) {
-      if (/^agnes-video-2\.5-flash/i.test(model.remoteModel)) {
-        throw new Error(
-          'Agnes Video 2.5 Flash 不支持参考视频，请切换到标准版'
-        )
-      }
       body.videos = [
         {
           url: video.dataUrl,

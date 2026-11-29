@@ -1,4 +1,3 @@
-import type { ParamDef } from '@shared/provider-schema'
 import { Button, Select } from '../../components/ui'
 import type { ImageModelOption } from '../nodes/inline-generation'
 import {
@@ -13,23 +12,10 @@ interface PortraitPanelProps {
   models: ImageModelOption[]
   modelKey: string
   onModelChange: (key: string) => void
-  modelParams: ParamDef[]
-  params: Record<string, unknown>
-  onParamChange: (key: string, value: unknown) => void
   onGenerate: () => void
   generating: boolean
   error: string | null
 }
-
-const SELECT_PARAM_KEYS = new Set([
-  'ratio',
-  'aspect_ratio',
-  'size',
-  'quality',
-  'resolution',
-  'count',
-  'n'
-])
 
 export function PortraitPanel({
   settings,
@@ -37,19 +23,10 @@ export function PortraitPanel({
   models,
   modelKey,
   onModelChange,
-  modelParams,
-  params,
-  onParamChange,
   onGenerate,
   generating,
   error
 }: PortraitPanelProps) {
-  const visibleParams = modelParams.filter(
-    (param) =>
-      param.type === 'select' &&
-      param.options?.length &&
-      SELECT_PARAM_KEYS.has(param.key)
-  )
   const activeModel = models.find((item) => item.key === modelKey)
   const canGenerate = Boolean(activeModel && !activeModel.disabled && !generating)
 
@@ -123,22 +100,6 @@ export function PortraitPanel({
           ariaLabel="人像质感模型"
           disabled={generating}
         />
-
-        {visibleParams.map((param) => (
-          <Select
-            key={param.key}
-            size="sm"
-            value={String(params[param.key] ?? param.defaultValue ?? '')}
-            options={(param.options ?? []).map((option) => ({
-              value: String(option.value),
-              label: option.label
-            }))}
-            onChange={(value) => onParamChange(param.key, value)}
-            className="w-[96px] shrink-0"
-            ariaLabel={param.label}
-            disabled={generating}
-          />
-        ))}
 
         <Button
           type="button"

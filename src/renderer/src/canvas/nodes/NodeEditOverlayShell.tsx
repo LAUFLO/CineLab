@@ -204,7 +204,10 @@ export function NodeEditOverlayShell({
 
       <div
         data-node-chrome
-        className={cn('fixed z-[1090]', overlayClassName)}
+        className={cn(
+          'fixed z-[1090] overflow-hidden rounded-card',
+          overlayClassName
+        )}
         style={{
           left: resolvedRect.left,
           top: resolvedRect.top,

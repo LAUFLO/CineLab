@@ -22,8 +22,7 @@ import {
   Dialog,
   Menu,
   MenuItem,
-  NativeSelect,
-  Select,
+  MenuSeparator,
   WindowDragStrip
 } from '../components/ui'
 import type { AssetScope } from '@shared/asset-schema'
@@ -106,6 +105,17 @@ export function StageWindow() {
   const [privacyOpen, setPrivacyOpen] = useState(false)
   const [panoramaMenuOpen, setPanoramaMenuOpen] = useState(false)
   const [panoramaMenuPosition, setPanoramaMenuPosition] = useState({ x: 0, y: 0 })
+  const [importMenuOpen, setImportMenuOpen] = useState(false)
+  const [importMenuPosition, setImportMenuPosition] = useState({ x: 0, y: 0 })
+  const [modelMenuOpen, setModelMenuOpen] = useState(false)
+  const [modelMenuPosition, setModelMenuPosition] = useState({ x: 0, y: 0 })
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false)
+  const [moreMenuPosition, setMoreMenuPosition] = useState({ x: 0, y: 0 })
+  const [lightingMenuOpen, setLightingMenuOpen] = useState(false)
+  const [lightingMenuPosition, setLightingMenuPosition] = useState({
+    x: 0,
+    y: 0
+  })
   const [sceneModelKey, setSceneModelKey] = useState('')
   const [guideDismissed, setGuideDismissed] = useState(
     () => window.localStorage.getItem('cinelab.stage.guide.v1') === '1'
@@ -705,125 +715,14 @@ export function StageWindow() {
     >
       <WindowDragStrip />
       <div data-window="stage" className="grid min-h-0 min-w-0 flex-1 gap-1.5 overflow-hidden rounded-panel border border-border bg-canvas p-1.5 text-fg shadow-float [grid-template-areas:'top_top_top'_'left_viewport_right'_'timeline_timeline_timeline'] [grid-template-columns:240px_minmax(0,1fr)_280px] [grid-template-rows:48px_minmax(0,1fr)_168px] max-[900px]:[grid-template-columns:190px_minmax(0,1fr)_220px] max-[900px]:[grid-template-rows:48px_minmax(0,1fr)_150px] max-[720px]:[grid-template-areas:'top'_'viewport'_'timeline'] max-[720px]:[grid-template-columns:minmax(0,1fr)] max-[720px]:[grid-template-rows:48px_minmax(0,1fr)_150px]">
-        <header className="flex min-w-0 items-center justify-between gap-3 rounded-card border border-border bg-surface px-2.5 [grid-area:top]">
-          <div className="flex min-w-0 items-center gap-2">
-            <Select
-              value={lightingPreset}
-              options={[
-                { value: '', label: '光照' },
-                ...STAGE_LIGHTING_PRESETS.map((preset) => ({
-                  value: preset.id,
-                  label: preset.name
-                }))
-              ]}
-              onChange={(value) => {
-                if (value) handleLightingPreset(value)
-                else setLightingPreset('')
-              }}
-              className="!h-7 !min-w-[84px] !rounded-md !px-2 !text-[11px]"
-              disabled={!doc}
-              title="切换日戏、黄昏、夜戏等光照预设"
-            />
-            <Button
-              type="button"
-              variant="secondary"
-              size="none"
-              className={TEXT_BUTTON_CLASS}
-              onClick={(event) => {
-                const rect = event.currentTarget.getBoundingClientRect()
-                setPanoramaMenuPosition({ x: rect.left, y: rect.bottom + 6 })
-                setPanoramaMenuOpen((open) => !open)
-              }}
-              disabled={!doc}
-              title="从画布选择全景图作为场景背景"
-            >
-              全景背景
-            </Button>
-            <Menu
-              open={panoramaMenuOpen}
-              onClose={() => setPanoramaMenuOpen(false)}
-              x={panoramaMenuPosition.x}
-              y={panoramaMenuPosition.y}
-              width={224}
-            >
-              {panoramaCandidates().length ? (
-                panoramaCandidates().map((item) => (
-                  <MenuItem
-                    key={item.id}
-                    onSelect={() => handlePanoramaBackground(item.url)}
-                  >
-                    {item.label}
-                  </MenuItem>
-                ))
-              ) : (
-                <div className="px-2 py-2 text-[11px] text-fg-subtle">
-                  画布里没有可用的全景图
-                </div>
-              )}
-            </Menu>
-            <Button
-              type="button"
-              variant="secondary"
-              size="none"
-              className={TEXT_BUTTON_CLASS}
-              onClick={() => void handleImportReference()}
-              disabled={!doc || importing || generatingScene}
-              title="选择本地图片，上传到画布并连接到导演台"
-            >
-              {importing ? '导入中…' : '导入参考图'}
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              size="none"
-              className={TEXT_BUTTON_CLASS}
-              onClick={() => void handleImportModel()}
-              disabled={!doc || importing || generatingScene}
-              title="选择本地 GLB / glTF 模型加入导演台"
-            >
-              {importing ? '导入中…' : '导入模型'}
-            </Button>
-            {sceneModelOptions.length > 0 ? (
-              <NativeSelect
-                className="!h-[26px] !max-w-[150px] !text-[10px]"
-                value={sceneModelKey}
-                onChange={(event) => setSceneModelKey(event.target.value)}
-              >
-                <option value="">视觉模型：自动</option>
-                {sceneModelOptions.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </NativeSelect>
-            ) : null}
-            <Button
-              type="button"
-              variant="secondary"
-              size="none"
-              className={TEXT_BUTTON_CLASS}
-              onClick={() => void handleGenerateFromScene()}
-              disabled={!doc || generatingScene || !stageReferenceImage()}
-              title={
-                stageReferenceImage()
-                  ? '从上游第一张参考图生成白膜场景'
-                  : '需要先连接一张图片节点到导演台'
-              }
-            >
-              {generatingScene
-                ? '生成中…'
-                : stageReferenceImage()
-                  ? '从参考图生成'
-                  : '生成（需先连图）'}
-            </Button>
-            <div className="flex min-w-0 items-baseline gap-1.5">
-              <span className="overflow-hidden text-ellipsis text-[13px] font-semibold whitespace-nowrap">
-                {doc?.name ?? '导演台'}
-              </span>
-              <small className="shrink-0 text-[10px] text-fg-subtle">
-                {saveLabel}
-              </small>
-            </div>
+                <header className="flex min-w-0 items-center gap-2 rounded-card border border-border bg-surface px-2.5 [grid-area:top]">
+          <div className="flex min-w-0 shrink-0 items-baseline gap-1.5">
+            <span className="max-w-[180px] truncate text-[13px] font-semibold">
+              {doc?.name ?? '导演台'}
+            </span>
+            <small className="shrink-0 text-[10px] text-fg-subtle">
+              {saveLabel}
+            </small>
           </div>
 
           <div className="flex min-w-0 flex-1 items-center justify-center gap-2">
@@ -887,75 +786,299 @@ export function StageWindow() {
                 整片
               </Button>
             </div>
-            {activeCamera ? (
-              <span className="overflow-hidden text-ellipsis text-[11px] text-fg-subtle whitespace-nowrap">
-                {activeCamera.name} · {activeCamera.fov}°
-              </span>
-            ) : (
-              <span className="overflow-hidden text-ellipsis text-[11px] text-fg-subtle whitespace-nowrap">
-                暂无当前机位
-              </span>
-            )}
+            <span className="hidden max-w-[160px] truncate text-[11px] text-fg-subtle min-[1100px]:inline">
+              {activeCamera
+                ? `${activeCamera.name} · ${activeCamera.fov}°`
+                : '暂无当前机位'}
+            </span>
           </div>
 
-          <div className="relative flex min-w-0 items-center gap-2">
+          <div className="relative flex shrink-0 items-center gap-1.5">
             <Button
               type="button"
               variant="secondary"
               size="none"
               className={TEXT_BUTTON_CLASS}
-              title={
-                exporting
-                  ? '点击取消本次导出'
-                  : '逐帧渲染 720p / 24fps，长片可能需要几分钟'
-              }
-              onClick={() => {
-                if (exporting) {
-                  const stageId = doc?.stageId
-                  if (stageId) {
-                    void window.api.stage.cancelExport(stageId)
-                  }
-                  return
-                }
-                void handleExportPreview()
+              disabled={!doc || importing || generatingScene}
+              onClick={(event) => {
+                const rect = event.currentTarget.getBoundingClientRect()
+                setImportMenuPosition({ x: rect.left, y: rect.bottom + 6 })
+                setImportMenuOpen((open) => !open)
               }}
-              disabled={
-                !doc ||
-                (!exporting &&
-                  playbackScope === 'shot' &&
-                  !selectedShotId)
-              }
+              title="导入参考图或模型"
             >
-              <Icon name={exporting ? 'close' : 'video'} size={14} />
-              {exporting
-                ? `取消导出 ${Math.round(exportProgress * 100)}%`
-                : playbackScope === 'program'
-                  ? '导出整片'
-                  : '导出预演'}
+              <Icon name="folder" size={14} />
+              {importing ? '导入中…' : '导入'}
+              <Icon name="chevron-down" size={10} />
             </Button>
+            <Menu
+              open={importMenuOpen}
+              onClose={() => setImportMenuOpen(false)}
+              x={importMenuPosition.x}
+              y={importMenuPosition.y}
+              width={190}
+              placement="auto"
+              maxHeight={220}
+            >
+              <MenuItem
+                disabled={!doc || importing || generatingScene}
+                onSelect={() => {
+                  setImportMenuOpen(false)
+                  void handleImportReference()
+                }}
+              >
+                导入参考图
+              </MenuItem>
+              <MenuItem
+                disabled={!doc || importing || generatingScene}
+                onSelect={() => {
+                  setImportMenuOpen(false)
+                  void handleImportModel()
+                }}
+              >
+                导入模型
+              </MenuItem>
+            </Menu>
+
+            <div className="flex overflow-hidden rounded-md border border-border">
+              <Button
+                type="button"
+                variant="secondary"
+                size="none"
+                className="!h-7 !rounded-none !border-0 !px-2.5 !text-[11px] !font-normal !text-fg hover:bg-surface-hover disabled:cursor-default disabled:!opacity-40"
+                onClick={() => void handleGenerateFromScene()}
+                disabled={!doc || generatingScene || !stageReferenceImage()}
+                title={
+                  stageReferenceImage()
+                    ? '从上游第一张参考图生成白膜场景'
+                    : '需要先连接一张图片节点到导演台'
+                }
+              >
+                {generatingScene
+                  ? '生成中…'
+                  : stageReferenceImage()
+                    ? '生成'
+                    : '生成（需先连图）'}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="none"
+                className="!h-7 !w-6 !rounded-none !border-0 !border-l !border-border !px-0 !text-fg-muted hover:bg-surface-hover"
+                onClick={(event) => {
+                  const rect = event.currentTarget.getBoundingClientRect()
+                  setModelMenuPosition({ x: rect.right - 260, y: rect.bottom + 6 })
+                  setModelMenuOpen((open) => !open)
+                }}
+                title="选择视觉模型"
+                aria-label="选择视觉模型"
+              >
+                <Icon name="chevron-down" size={10} />
+              </Button>
+            </div>
+            <Menu
+              open={modelMenuOpen}
+              onClose={() => setModelMenuOpen(false)}
+              x={modelMenuPosition.x}
+              y={modelMenuPosition.y}
+              width={260}
+              placement="auto"
+              maxHeight={360}
+            >
+              <div className="px-2 pb-1 pt-1 text-[10px] text-fg-subtle">
+                视觉模型
+              </div>
+              <MenuItem
+                active={!sceneModelKey}
+                onSelect={() => {
+                  setSceneModelKey('')
+                  setModelMenuOpen(false)
+                }}
+              >
+                自动
+              </MenuItem>
+              {sceneModelOptions.map((option) => (
+                <MenuItem
+                  key={option.value}
+                  active={sceneModelKey === option.value}
+                  onSelect={() => {
+                    setSceneModelKey(option.value)
+                    setModelMenuOpen(false)
+                  }}
+                >
+                  {option.label}
+                </MenuItem>
+              ))}
+              {sceneModelOptions.length === 0 ? (
+                <div className="px-2 py-2 text-[11px] text-fg-subtle">
+                  暂无可用视觉模型
+                </div>
+              ) : null}
+            </Menu>
+
             <Button
               type="button"
               variant="secondary"
               size="none"
               className={TEXT_BUTTON_CLASS}
-              onClick={() => void handleCapture()}
-              disabled={!doc || capturing}
+              onClick={(event) => {
+                const rect = event.currentTarget.getBoundingClientRect()
+                setMoreMenuPosition({ x: rect.left, y: rect.bottom + 6 })
+                setMoreMenuOpen((open) => !open)
+              }}
+              title="场景、工具和输出"
             >
-              <Icon name="image" size={14} />
-              {capturing ? '截图中…' : '截图到画布'}
+              <Icon name="more" size={14} />
+              更多
+              <Icon name="chevron-down" size={10} />
             </Button>
-            <Select
-              value={drawMode}
-              options={[
+            <Menu
+              open={moreMenuOpen}
+              onClose={() => setMoreMenuOpen(false)}
+              x={moreMenuPosition.x}
+              y={moreMenuPosition.y}
+              width={236}
+              placement="auto"
+              maxHeight={460}
+            >
+              <div className="px-2 pb-1 pt-1 text-[10px] text-fg-subtle">场景</div>
+              <MenuItem
+                active={Boolean(lightingPreset)}
+                trailing={
+                  STAGE_LIGHTING_PRESETS.find(
+                    (preset) => preset.id === lightingPreset
+                  )?.name ?? '默认'
+                }
+                onSelect={() => {
+                  setMoreMenuOpen(false)
+                  setLightingMenuPosition({
+                    x: moreMenuPosition.x,
+                    y: moreMenuPosition.y
+                  })
+                  setLightingMenuOpen(true)
+                }}
+              >
+                光照预设…
+              </MenuItem>
+              <MenuItem
+                onSelect={() => {
+                  setMoreMenuOpen(false)
+                  setPanoramaMenuPosition({
+                    x: moreMenuPosition.x,
+                    y: moreMenuPosition.y
+                  })
+                  setPanoramaMenuOpen(true)
+                }}
+              >
+                全景背景…
+              </MenuItem>
+
+              <MenuSeparator />
+              <div className="px-2 pb-1 pt-1 text-[10px] text-fg-subtle">工具</div>
+              {[
                 { value: 'off', label: '手绘：关闭' },
                 { value: 'camera', label: '相机路径' },
                 { value: 'object', label: '对象路径' },
                 { value: 'follow', label: '跟随路径' }
-              ]}
-              onChange={(value) => setDrawMode(value as StageDrawMode)}
-              className="!h-7 !min-w-[116px] !rounded-md !px-2 !text-[11px]"
-              title="手绘路径"
-            />
+              ].map((mode) => (
+                <MenuItem
+                  key={mode.value}
+                  active={drawMode === mode.value}
+                  onSelect={() => {
+                    setDrawMode(mode.value as StageDrawMode)
+                    setMoreMenuOpen(false)
+                  }}
+                >
+                  {mode.label}
+                </MenuItem>
+              ))}
+
+              <MenuSeparator />
+              <div className="px-2 pb-1 pt-1 text-[10px] text-fg-subtle">输出</div>
+              <MenuItem
+                disabled={
+                  !doc ||
+                  (!exporting &&
+                    playbackScope === 'shot' &&
+                    !selectedShotId)
+                }
+                onSelect={() => {
+                  setMoreMenuOpen(false)
+                  if (exporting) {
+                    const stageId = doc?.stageId
+                    if (stageId) {
+                      void window.api.stage.cancelExport(stageId)
+                    }
+                    return
+                  }
+                  void handleExportPreview()
+                }}
+              >
+                {exporting
+                  ? `取消导出 ${Math.round(exportProgress * 100)}%`
+                  : playbackScope === 'program'
+                    ? '导出整片'
+                    : '导出预演'}
+              </MenuItem>
+              <MenuItem
+                disabled={!doc || capturing}
+                onSelect={() => {
+                  setMoreMenuOpen(false)
+                  void handleCapture()
+                }}
+              >
+                {capturing ? '截图中…' : '截图到画布'}
+              </MenuItem>
+            </Menu>
+
+            <Menu
+              open={lightingMenuOpen}
+              onClose={() => setLightingMenuOpen(false)}
+              x={lightingMenuPosition.x}
+              y={lightingMenuPosition.y}
+              width={200}
+              placement="auto"
+              maxHeight={360}
+            >
+              {STAGE_LIGHTING_PRESETS.map((preset) => (
+                <MenuItem
+                  key={preset.id}
+                  active={lightingPreset === preset.id}
+                  onSelect={() => {
+                    handleLightingPreset(preset.id)
+                    setLightingMenuOpen(false)
+                  }}
+                >
+                  {preset.name}
+                </MenuItem>
+              ))}
+            </Menu>
+
+            <Menu
+              open={panoramaMenuOpen}
+              onClose={() => setPanoramaMenuOpen(false)}
+              x={panoramaMenuPosition.x}
+              y={panoramaMenuPosition.y}
+              width={224}
+              placement="auto"
+              maxHeight={320}
+            >
+              {panoramaCandidates().length ? (
+                panoramaCandidates().map((item) => (
+                  <MenuItem
+                    key={item.id}
+                    onSelect={() => handlePanoramaBackground(item.url)}
+                  >
+                    {item.label}
+                  </MenuItem>
+                ))
+              ) : (
+                <div className="px-2 py-2 text-[11px] text-fg-subtle">
+                  画布里没有可用的全景图
+                </div>
+              )}
+            </Menu>
+
             <Button
               type="button"
               variant="ghost"

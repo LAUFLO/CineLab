@@ -9,7 +9,13 @@ import { useReactFlow } from '@xyflow/react'
 import { Icon, type IconName } from '../components/Icon'
 import { useCanvasStore } from '../stores/canvas'
 import { useUIStore } from '../stores/ui'
-import { Button, Input, Select, WindowDragStrip } from '../components/ui'
+import {
+  Button,
+  IconButton,
+  Input,
+  Select,
+  WindowDragStrip
+} from '../components/ui'
 import {
   buildNodeSearchIndex,
   searchNodeEntries,
@@ -121,6 +127,20 @@ export function NodeSearch() {
     setActive(0)
   }, [open])
 
+  useEffect(() => {
+    if (!open) return
+
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      event.stopPropagation()
+      close()
+    }
+
+    window.addEventListener('keydown', onKeyDown, true)
+    return () => window.removeEventListener('keydown', onKeyDown, true)
+  }, [close, open])
+
   const entries = useMemo(
     () => (open ? buildNodeSearchIndex(nodes) : []),
     [nodes, open]
@@ -172,7 +192,7 @@ export function NodeSearch() {
 
   return (
     <div
-      className="fixed inset-0 z-[240] flex justify-center bg-overlay pt-[12vh] [-webkit-app-region:no-drag]"
+      className="fixed inset-0 z-[240] flex items-start justify-center bg-overlay pt-[12vh] [-webkit-app-region:no-drag]"
       onPointerDown={close}
     >
       <WindowDragStrip />
@@ -180,7 +200,11 @@ export function NodeSearch() {
         className="flex max-h-[520px] w-[640px] max-w-[calc(100vw-48px)] flex-col overflow-hidden rounded-panel border border-border bg-surface-raised shadow-float"
         onPointerDown={(event) => event.stopPropagation()}
       >
-        <div className="flex h-12 items-center gap-2 border-b border-divider px-3.5 text-fg-subtle">
+        <div
+          className={`flex h-12 items-center gap-2 px-3.5 text-fg-subtle ${
+            hasQuery ? 'border-b border-divider' : ''
+          }`}
+        >
           <Icon name="search" size={15} />
           <Input
             unstyled
@@ -217,91 +241,94 @@ export function NodeSearch() {
               }
             }}
           />
-          <kbd className="min-w-[28px] whitespace-nowrap rounded-md border border-border bg-surface-hover px-[7px] py-0.5 text-center font-[inherit] text-[11px] text-fg-muted">
-            Esc
-          </kbd>
+          <IconButton
+            label="关闭搜索"
+            title="关闭搜索 (Esc)"
+            size="sm"
+            onClick={close}
+          >
+            <Icon name="close" size={14} />
+          </IconButton>
         </div>
 
-        <div className="flex items-center gap-2 border-b border-divider px-3.5 py-2">
-          <Select
-            size="xs"
-            value={kind}
-            options={KIND_OPTIONS}
-            onChange={setKind}
-            ariaLabel="筛选节点类型"
-          />
-          <span className="text-[11px] text-fg-subtle">
-            当前画布 · 共 {nodes.length} 个节点
-          </span>
-          {hasQuery ? (
-            <span className="ml-auto text-[11px] text-fg-subtle">
-              {results.length >= 50
-                ? '前 50 个结果'
-                : `${results.length} 个结果`}
-            </span>
-          ) : null}
-        </div>
+        {hasQuery ? (
+          <>
+            <div className="flex items-center gap-2 border-b border-divider px-3.5 py-2">
+              <Select
+                size="xs"
+                value={kind}
+                options={KIND_OPTIONS}
+                onChange={setKind}
+                ariaLabel="筛选节点类型"
+              />
+              <span className="text-[11px] text-fg-subtle">
+                当前画布 · 共 {nodes.length} 个节点
+              </span>
+              <span className="ml-auto text-[11px] text-fg-subtle">
+                {results.length >= 50
+                  ? '前 50 个结果'
+                  : `${results.length} 个结果`}
+              </span>
+            </div>
 
-        <div className="overflow-y-auto p-1.5">
-          {!hasQuery ? (
-            <div className="px-3 py-8 text-center text-[12px] leading-[1.7] text-fg-subtle">
-              输入关键词搜索当前画布全部节点
-              <br />
-              支持标题、类型、正文、提示词、模型、来源素材和输出文件
+            <div className="max-h-[420px] overflow-y-auto p-1.5">
+              {results.length === 0 ? (
+                <div className="px-3 py-6 text-center text-[13px] text-fg-subtle">
+                  没有匹配的节点
+                </div>
+              ) : (
+                results.map((match, index) => {
+                  const titleRanges =
+                    match.field === 'title'
+                      ? rangesForText(match.entry.title, deferredQuery)
+                      : []
+                  return (
+                    <Button
+                      key={match.entry.node.id}
+                      type="button"
+                      variant="ghost"
+                      size="none"
+                      className={`!flex min-h-[44px] w-full items-start gap-2.5 !justify-start rounded-card px-2.5 py-2 text-left text-[13px] !font-normal ${
+                        index === active ? '!bg-surface-hover !text-fg' : ''
+                      }`}
+                      onPointerEnter={() => setActive(index)}
+                      onClick={() => pick(index)}
+                    >
+                      <Icon
+                        name={ICONS[match.entry.kind]}
+                        size={14}
+                        className="mt-0.5 shrink-0"
+                      />
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-center gap-2">
+                          <span className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap">
+                            {highlight(match.entry.title, titleRanges)}
+                          </span>
+                          <span className="shrink-0 text-[10px] text-fg-subtle">
+                            {match.entry.kindLabel}
+                          </span>
+                        </span>
+                        {match.field !== 'title' ? (
+                          <span className="mt-0.5 block overflow-hidden text-ellipsis whitespace-nowrap text-[11px] text-fg-subtle">
+                            <span className="text-fg-muted">
+                              {match.label}：
+                            </span>
+                            {highlight(match.snippet, match.ranges)}
+                          </span>
+                        ) : null}
+                      </span>
+                      {match.entry.isGroup ? (
+                        <span className="shrink-0 pt-0.5 text-[10px] text-fg-subtle">
+                          {match.entry.childCount} 个节点
+                        </span>
+                      ) : null}
+                    </Button>
+                  )
+                })
+              )}
             </div>
-          ) : results.length === 0 ? (
-            <div className="px-3 py-8 text-center text-[13px] text-fg-subtle">
-              没有匹配的节点
-            </div>
-          ) : (
-            results.map((match, index) => {
-              const titleRanges =
-                match.field === 'title'
-                  ? rangesForText(match.entry.title, deferredQuery)
-                  : []
-              return (
-                <Button
-                  key={match.entry.node.id}
-                  type="button"
-                  variant="ghost"
-                  size="none"
-                  className={`!flex min-h-[44px] w-full items-start gap-2.5 !justify-start rounded-card px-2.5 py-2 text-left text-[13px] !font-normal ${
-                    index === active ? '!bg-surface-hover !text-fg' : ''
-                  }`}
-                  onPointerEnter={() => setActive(index)}
-                  onClick={() => pick(index)}
-                >
-                  <Icon
-                    name={ICONS[match.entry.kind]}
-                    size={14}
-                    className="mt-0.5 shrink-0"
-                  />
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-2">
-                      <span className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap">
-                        {highlight(match.entry.title, titleRanges)}
-                      </span>
-                      <span className="shrink-0 text-[10px] text-fg-subtle">
-                        {match.entry.kindLabel}
-                      </span>
-                    </span>
-                    {match.field !== 'title' ? (
-                      <span className="mt-0.5 block overflow-hidden text-ellipsis whitespace-nowrap text-[11px] text-fg-subtle">
-                        <span className="text-fg-muted">{match.label}：</span>
-                        {highlight(match.snippet, match.ranges)}
-                      </span>
-                    ) : null}
-                  </span>
-                  {match.entry.isGroup ? (
-                    <span className="shrink-0 pt-0.5 text-[10px] text-fg-subtle">
-                      {match.entry.childCount} 个节点
-                    </span>
-                  ) : null}
-                </Button>
-              )
-            })
-          )}
-        </div>
+          </>
+        ) : null}
       </div>
     </div>
   )

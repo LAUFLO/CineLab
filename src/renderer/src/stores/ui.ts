@@ -115,6 +115,9 @@ interface UIStore {
     | 'portrait'
     | 'emotion'
     | 'color-grade'
+    | 'outpaint'
+    | 'grid-split'
+    | 'mask'
     | null
   inlineEditor: InlineEditorState | null
   setActiveNodeEditor: (
@@ -123,6 +126,9 @@ interface UIStore {
       | 'portrait'
       | 'emotion'
       | 'color-grade'
+      | 'outpaint'
+      | 'grid-split'
+      | 'mask'
       | null
   ) => void
   openInlineEditor: (state: InlineEditorState) => void

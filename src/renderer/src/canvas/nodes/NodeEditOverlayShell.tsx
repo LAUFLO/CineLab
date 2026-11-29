@@ -26,6 +26,9 @@ export type NodeEditorMode =
   | 'portrait'
   | 'emotion'
   | 'color-grade'
+  | 'outpaint'
+  | 'grid-split'
+  | 'mask'
 
 interface NodeEditOverlayShellProps {
   open: boolean

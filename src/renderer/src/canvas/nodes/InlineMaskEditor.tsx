@@ -4,7 +4,6 @@ import {
   useState,
   type PointerEvent as ReactPointerEvent
 } from 'react'
-import { createPortal } from 'react-dom'
 import type { OutputRef } from '@shared/canvas-schema'
 import { Icon } from '../../components/Icon'
 import { Button, IconButton, Input, Textarea } from '../../components/ui'
@@ -12,6 +11,7 @@ import { useSettingsStore } from '../../stores/settings'
 import { useUIStore, type InlineEditorState } from '../../stores/ui'
 import { listImageModels, runImageOperation } from './inline-generation'
 import { InlineModelField } from './InlineModelField'
+import { NodeEditOverlayShell } from './NodeEditOverlayShell'
 
 interface InlineMaskEditorProps {
   editor: InlineEditorState
@@ -281,171 +281,148 @@ export function InlineMaskEditor({
     }
   }
 
-  const toolbarTop = Math.max(44, rect.top - 28 - 52)
-  const panelTop = rect.top + rect.height + 10
-
-  return createPortal(
-    <>
-      <div
-        data-node-chrome
-        role="toolbar"
-        className="fixed z-[1091] flex h-9 -translate-x-1/2 items-center gap-0.5 rounded-card border border-border bg-surface-raised px-1 shadow-float"
-        style={{ left: rect.left + rect.width / 2, top: toolbarTop }}
-        onPointerDown={(event) => event.stopPropagation()}
-      >
-        <IconButton label={`退出${label}`} size="md" onClick={close}>
-          <Icon name="close" size={16} />
-        </IconButton>
-        <span className="mx-1 h-4 w-px bg-divider" />
-        <span className="flex items-center gap-1.5 px-1 text-[12px] font-medium">
-          <Icon name="droplet" size={13} />
-          {label}
-        </span>
-        <span className="mx-1 h-4 w-px bg-divider" />
-        <IconButton
-          label="撤销"
-          size="md"
-          disabled={historySize === 0}
-          onClick={undo}
-        >
-          <Icon name="undo" size={14} />
-        </IconButton>
-        <IconButton
-          label="清空蒙版"
-          size="md"
-          disabled={!hasMask}
-          onClick={clear}
-        >
-          <Icon name="trash" size={14} />
-        </IconButton>
-      </div>
-
-      <div
-        className="fixed z-[1090]"
-        style={{
-          left: rect.left,
-          top: rect.top,
-          width: rect.width,
-          height: rect.height
-        }}
-        onPointerDown={(event) => event.stopPropagation()}
-      >
-        <canvas
-          ref={canvasRef}
-          className="absolute inset-0 h-full w-full cursor-crosshair touch-none"
-          onPointerDown={beginStroke}
-          onPointerMove={moveStroke}
-          onPointerUp={endStroke}
-          onPointerCancel={endStroke}
-          onPointerLeave={endStroke}
-        />
-      </div>
-
-      <div
-        data-node-chrome
-        className="fixed z-[1091] flex max-h-[calc(100vh-120px)] -translate-x-1/2 flex-col gap-2.5 overflow-hidden rounded-card border border-border bg-surface-raised p-3 shadow-float"
-        style={{
-          left: rect.left + rect.width / 2,
-          top: panelTop,
-          width: Math.min(560, Math.max(360, rect.width)),
-          maxHeight: Math.max(160, window.innerHeight - panelTop - 16)
-        }}
-        onPointerDown={(event) => event.stopPropagation()}
-      >
-        <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {(
-            [
-              ['brush', '画笔'],
-              ['rect', '矩形'],
-              ['eraser', '橡皮']
-            ] as const
-          ).map(([value, text]) => (
-            <Button
-              key={value}
-              type="button"
-              variant={tool === value ? 'secondary' : 'ghost'}
-              size="none"
-              className="!h-7 !rounded-md !px-2 !text-[11px] !font-normal"
-              disabled={running}
-              onClick={() => setTool(value)}
-            >
-              {text}
-            </Button>
-          ))}
-          <label className="ml-1 inline-flex items-center gap-1.5 text-[11px] text-fg-subtle">
-            笔刷
-            <Input
-              type="range"
-              min={4}
-              max={96}
-              value={brushSize}
-              onChange={(event) => setBrushSize(Number(event.target.value))}
-              className="!h-6 !w-[100px] !border-0 !bg-transparent !px-0"
-            />
-            <span className="min-w-[22px] text-right">{brushSize}</span>
-          </label>
+  return (
+    <NodeEditOverlayShell
+      open
+      nodeId={editor.nodeId}
+      rect={rect}
+      mode="mask"
+      title={label}
+      icon="droplet"
+      onClose={close}
+      panelWidth={Math.min(560, Math.max(360, rect.width))}
+      panelHeight={360}
+      panelClassName="flex flex-col gap-2.5"
+      overlay={
+        <div className="absolute inset-0">
+          <canvas
+            ref={canvasRef}
+            className="absolute inset-0 h-full w-full cursor-crosshair touch-none"
+            onPointerDown={beginStroke}
+            onPointerMove={moveStroke}
+            onPointerUp={endStroke}
+            onPointerCancel={endStroke}
+            onPointerLeave={endStroke}
+          />
         </div>
-
-        <InlineModelField
-          models={models}
-          value={activeModel?.key ?? ''}
-          onChange={setModelKey}
-          label={`${label}模型`}
-          disabled={running}
-        />
-
-        <Textarea
-          value={prompt}
-          placeholder={
-            editor.prompt
-              ? '可选：补充描述，留空使用默认提示词'
-              : editor.operationId === 'erase'
-                ? '可选：补充要移除的对象描述'
-                : '描述希望改成什么样'
-          }
-          onChange={(event) => setPrompt(event.target.value)}
-          className="!h-[44px] !min-h-[44px] !resize-none !text-[12px]"
-          disabled={running}
-        />
-
-        <div className="text-[10.5px] text-fg-subtle">{hintOf(editor.operationId)}</div>
-
-        {error ? (
-          <div className="rounded-md bg-[color-mix(in_srgb,var(--danger)_12%,transparent)] px-2 py-1.5 text-[11px] text-danger">
-            {error}
+      }
+      toolbarActions={
+        <>
+          <IconButton
+            label="撤销"
+            size="md"
+            disabled={historySize === 0}
+            onClick={undo}
+          >
+            <Icon name="undo" size={14} />
+          </IconButton>
+          <IconButton
+            label="清空蒙版"
+            size="md"
+            disabled={!hasMask}
+            onClick={clear}
+          >
+            <Icon name="trash" size={14} />
+          </IconButton>
+        </>
+      }
+      panel={
+        <>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                ['brush', '画笔'],
+                ['rect', '矩形'],
+                ['eraser', '橡皮']
+              ] as const
+            ).map(([value, text]) => (
+              <Button
+                key={value}
+                type="button"
+                variant={tool === value ? 'secondary' : 'ghost'}
+                size="none"
+                className="!h-7 !rounded-md !px-2 !text-[11px] !font-normal"
+                disabled={running}
+                onClick={() => setTool(value)}
+              >
+                {text}
+              </Button>
+            ))}
+            <label className="ml-1 inline-flex items-center gap-1.5 text-[11px] text-fg-subtle">
+              笔刷
+              <Input
+                type="range"
+                min={4}
+                max={96}
+                value={brushSize}
+                onChange={(event) => setBrushSize(Number(event.target.value))}
+                className="!h-6 !w-[100px] !border-0 !bg-transparent !px-0"
+              />
+              <span className="min-w-[22px] text-right">{brushSize}</span>
+            </label>
           </div>
-        ) : null}
 
-        </div>
+          <InlineModelField
+            models={models}
+            value={activeModel?.key ?? ''}
+            onChange={setModelKey}
+            label={`${label}模型`}
+            disabled={running}
+          />
 
-        <div className="flex shrink-0 items-center justify-between gap-2 pt-2">
+          <Textarea
+            value={prompt}
+            placeholder={
+              editor.prompt
+                ? '可选：补充描述，留空使用默认提示词'
+                : editor.operationId === 'erase'
+                  ? '可选：补充要移除的对象描述'
+                  : '描述希望改成什么样'
+            }
+            onChange={(event) => setPrompt(event.target.value)}
+            className="!h-[44px] !min-h-[44px] !resize-none !text-[12px]"
+            disabled={running}
+          />
+
           <div className="text-[10.5px] text-fg-subtle">
-            红色区域为编辑范围
+            {hintOf(editor.operationId)}
           </div>
-          <div className="flex items-center gap-1.5">
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={close}
-              disabled={running}
-            >
-              取消
-            </Button>
-            <Button
-              type="button"
-              variant="primary"
-              size="sm"
-              onClick={submit}
-              disabled={!hasMask || running || !activeModel || activeModel.disabled}
-            >
-              {running ? '提交中…' : '生成'}
-            </Button>
+
+          {error ? (
+            <div className="rounded-md bg-[color-mix(in_srgb,var(--danger)_12%,transparent)] px-2 py-1.5 text-[11px] text-danger">
+              {error}
+            </div>
+          ) : null}
+
+          <div className="flex shrink-0 items-center justify-between gap-2 pt-2">
+            <div className="text-[10.5px] text-fg-subtle">
+              红色区域为编辑范围
+            </div>
+            <div className="flex items-center gap-1.5">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={close}
+                disabled={running}
+              >
+                取消
+              </Button>
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                onClick={submit}
+                disabled={
+                  !hasMask || running || !activeModel || activeModel.disabled
+                }
+              >
+                {running ? '提交中…' : '生成'}
+              </Button>
+            </div>
           </div>
-        </div>
-      </div>
-    </>,
-    document.body
+        </>
+      }
+    />
   )
 }

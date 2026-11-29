@@ -154,10 +154,15 @@ function templateHasMode(
 ): boolean {
   if (!template) return false
   if (template.mode === mode) return true
-  if (typeof template.submit.path === 'object' && mode in template.submit.path) {
+  if (
+    typeof template.submit.path === 'object' &&
+    mode in template.submit.path
+  ) {
     return true
   }
-  return Boolean(template.submit.bodyByMode && mode in template.submit.bodyByMode)
+  return Boolean(
+    template.submit.bodyByMode && mode in template.submit.bodyByMode
+  )
 }
 
 /**
@@ -246,7 +251,9 @@ export function inferModelModes(model: ModelInferenceInput): ModelModeConfig[] {
     if (operations.includes('extend')) modes.push({ id: 'video-extend' })
     if (
       operations.includes('shot-retake') ||
-      operations.includes('element-replace')
+      operations.includes('subject-remove') ||
+      operations.includes('subject-modify') ||
+      operations.includes('subject-replace')
     ) {
       modes.push({ id: 'video-edit' })
     }
@@ -267,10 +274,7 @@ export function modelModeIds(model: ModelDef): ModelModeId[] {
   return modelModeConfigs(model).map((mode) => mode.id)
 }
 
-export function modelSupportsMode(
-  model: ModelDef,
-  mode: ModelModeId
-): boolean {
+export function modelSupportsMode(model: ModelDef, mode: ModelModeId): boolean {
   return modelModeIds(model).includes(mode)
 }
 
@@ -289,8 +293,10 @@ export function modelOperationSupport(
 ): Record<VideoOperationId, OperationSupport> {
   const result: Record<VideoOperationId, OperationSupport> = {
     'shot-retake': 'none',
-    'element-replace': 'none',
-    extend: 'none'
+    extend: 'none',
+    'subject-remove': 'none',
+    'subject-modify': 'none',
+    'subject-replace': 'none'
   }
 
   for (const mode of modelModeConfigs(model)) {
@@ -300,6 +306,11 @@ export function modelOperationSupport(
         modeSupportsOperation(mode, operation)
       ])
     }
+  }
+
+  // 模型显式声明但模式未默认包含的操作，至少按 prompted 处理。
+  for (const operation of model.operations ?? []) {
+    result[operation] = highestOperationSupport([result[operation], 'prompted'])
   }
 
   return result
@@ -346,7 +357,11 @@ export function modelModeCompatibility(
       : { ok: false, reason: '该模型不支持视频输入' }
   }
 
-  if (context.imageCount >= 2 && context.hasFirstFrame && context.hasLastFrame) {
+  if (
+    context.imageCount >= 2 &&
+    context.hasFirstFrame &&
+    context.hasLastFrame
+  ) {
     return modes.includes('first-last') || modes.includes('reference')
       ? { ok: true }
       : { ok: false, reason: '该模型不支持首尾帧' }
@@ -466,13 +481,6 @@ export function inferModelOperations(
     templateContains(model.template, 'video.direction')
 
   if (hasRange) result.push('shot-retake')
-  if (
-    hasRange &&
-    (templateContains(model.template, 'refs.images') ||
-      templateContains(model.template, 'refs.image'))
-  ) {
-    result.push('element-replace')
-  }
   if (hasExtend) result.push('extend')
   return result
 }
@@ -498,6 +506,21 @@ export function modelSupportsOperation(
   operation: VideoOperationId
 ): boolean {
   return modelOperations(model).includes(operation)
+}
+
+/**
+ * 返回声明支持指定视频操作的模型。
+ * 用于主体消除等能力驱动入口，不依赖具体模型名。
+ */
+export function modelsSupportingOperation(
+  models: ModelDef[],
+  operation: VideoOperationId
+): ModelDef[] {
+  return models.filter(
+    (model) =>
+      model.capability === 'video.t2v' &&
+      modelOperations(model).includes(operation)
+  )
 }
 
 export interface ProviderConfig {
@@ -585,7 +608,14 @@ const RAW_MODEL_PRESETS: ModelDef[] = [
         ],
         defaultValue: 'auto'
       },
-      { key: 'n', label: '数量', type: 'number', defaultValue: 1, min: 1, max: 4 }
+      {
+        key: 'n',
+        label: '数量',
+        type: 'number',
+        defaultValue: 1,
+        min: 1,
+        max: 4
+      }
     ]
   },
   {
@@ -625,8 +655,22 @@ const RAW_MODEL_PRESETS: ModelDef[] = [
     remoteModel: 'gpt-4o-mini',
     inputs: ['text'],
     params: [
-      { key: 'temperature', label: '温度', type: 'number', defaultValue: 0.7, min: 0, max: 2 },
-      { key: 'max_tokens', label: '最大输出 token', type: 'number', defaultValue: 2048, min: 64, max: 32768 }
+      {
+        key: 'temperature',
+        label: '温度',
+        type: 'number',
+        defaultValue: 0.7,
+        min: 0,
+        max: 2
+      },
+      {
+        key: 'max_tokens',
+        label: '最大输出 token',
+        type: 'number',
+        defaultValue: 2048,
+        min: 64,
+        max: 32768
+      }
     ]
   },
   {
@@ -665,6 +709,65 @@ const RAW_MODEL_PRESETS: ModelDef[] = [
         defaultValue: 5,
         min: 5,
         max: 10
+      }
+    ]
+  },
+  {
+    id: 'kling-omni',
+    name: 'Kling 3.0 Omni 视频编辑',
+    capability: 'video.t2v',
+    remoteModel: 'kling-v3-omni',
+    adapter: 'kling-video',
+    providerType: 'kling',
+    inputs: ['text', 'image', 'video'],
+    modes: [{ id: 'video-edit' }],
+    operations: ['subject-remove', 'subject-modify', 'subject-replace'],
+    params: [
+      {
+        key: 'mode',
+        label: '模式',
+        type: 'select',
+        options: [
+          { value: 'std', label: '标准' },
+          { value: 'pro', label: '高品质' }
+        ],
+        defaultValue: 'pro',
+        description:
+          '标准=720P，高品质=1080P；主体编辑需要重绘背景，默认高品质。'
+      },
+      {
+        key: 'keep_original_sound',
+        label: '保留原声',
+        type: 'boolean',
+        defaultValue: true
+      }
+    ]
+  },
+  {
+    id: 'seedance-2-5-edit',
+    name: 'Seedance 2.5 视频编辑',
+    capability: 'video.t2v',
+    remoteModel: 'doubao-seedance-2-5-260628',
+    adapter: 'volcengine-video',
+    inputs: ['text', 'image', 'video'],
+    modes: [{ id: 'video-edit' }],
+    operations: ['subject-remove', 'subject-modify', 'subject-replace'],
+    params: [
+      {
+        key: 'resolution',
+        label: '分辨率',
+        type: 'select',
+        options: [
+          { value: '720p', label: '720P' },
+          { value: '1080p', label: '1080P' }
+        ],
+        defaultValue: '1080p'
+      },
+      {
+        key: 'generate_audio',
+        label: '生成音频',
+        type: 'boolean',
+        defaultValue: false
       }
     ]
   },

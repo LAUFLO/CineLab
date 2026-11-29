@@ -110,11 +110,18 @@ export const ADAPTER_CAPABILITIES: Record<string, AdapterCapability> = {
     params: ['duration', 'resolution']
   },
   'kling-video': {
-    media: ['text', 'image'],
-    modes: ['t2v', 'first-frame', 'first-last'],
+    media: ['text', 'image', 'video'],
+    modes: ['t2v', 'first-frame', 'first-last', 'video-edit'],
     inputFeatures: [],
     outputFeatures: ['audio'],
-    params: ['mode', 'duration', 'ratio', 'cfg_scale', 'negative_prompt']
+    params: [
+      'mode',
+      'duration',
+      'ratio',
+      'cfg_scale',
+      'negative_prompt',
+      'keep_original_sound'
+    ]
   },
   'volcengine-video': {
     media: ['text', 'image', 'video'],

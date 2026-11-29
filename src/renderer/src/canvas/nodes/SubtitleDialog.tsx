@@ -1,4 +1,5 @@
 import { Icon } from '../../components/Icon'
+import { BoxHandles } from './BoxHandles'
 import { useBoxEditor } from './useBoxEditor'
 import { Button, DIALOG_PANEL, Dialog, IconButton } from '../../components/ui'
 
@@ -9,13 +10,18 @@ interface SubtitleDialogProps {
   videoWidth: number
   videoHeight: number
   busy: boolean
+  mode: 'delogo' | 'vision'
+  onModeChange: (mode: 'delogo' | 'vision') => void
   onClose: () => void
-  onConfirm: (rect: {
-    x: number
-    y: number
-    width: number
-    height: number
-  }) => void
+  onConfirm: (
+    rect: {
+      x: number
+      y: number
+      width: number
+      height: number
+    },
+    mode: 'delogo' | 'vision'
+  ) => void
 }
 
 const MAX_WIDTH = 560
@@ -28,6 +34,8 @@ export function SubtitleDialog({
   videoWidth,
   videoHeight,
   busy,
+  mode,
+  onModeChange,
   onClose,
   onConfirm
 }: SubtitleDialogProps) {
@@ -75,7 +83,7 @@ export function SubtitleDialog({
         <div>
           <div className="text-[15px] font-semibold">{title}</div>
           <div className="mt-1 text-xs text-fg-subtle">
-            框住字幕区域，使用区域擦除处理
+            框住字幕区域，选择快速擦除或 AI 精修
           </div>
         </div>
         <IconButton
@@ -110,22 +118,7 @@ export function SubtitleDialog({
           }}
           onPointerDown={startDrag('move')}
         >
-          <span
-            className="absolute h-2.5 w-2.5 rounded-[2px] border border-pick-bar bg-surface -left-[5px] -top-[5px] cursor-nwse-resize"
-            onPointerDown={startDrag('nw')}
-          />
-          <span
-            className="absolute h-2.5 w-2.5 rounded-[2px] border border-pick-bar bg-surface -right-[5px] -top-[5px] cursor-nesw-resize"
-            onPointerDown={startDrag('ne')}
-          />
-          <span
-            className="absolute h-2.5 w-2.5 rounded-[2px] border border-pick-bar bg-surface -left-[5px] -bottom-[5px] cursor-nesw-resize"
-            onPointerDown={startDrag('sw')}
-          />
-          <span
-            className="absolute h-2.5 w-2.5 rounded-[2px] border border-pick-bar bg-surface -right-[5px] -bottom-[5px] cursor-nwse-resize"
-            onPointerDown={startDrag('se')}
-          />
+          <BoxHandles startDrag={startDrag} />
         </div>
       </div>
 
@@ -133,8 +126,29 @@ export function SubtitleDialog({
         字幕区域 {rect.width} × {rect.height} px
       </div>
 
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <Button
+          type="button"
+          variant={mode === 'delogo' ? 'primary' : 'secondary'}
+          disabled={busy}
+          onClick={() => onModeChange('delogo')}
+        >
+          快速擦除
+        </Button>
+        <Button
+          type="button"
+          variant={mode === 'vision' ? 'primary' : 'secondary'}
+          disabled={busy}
+          onClick={() => onModeChange('vision')}
+        >
+          AI 精修
+        </Button>
+      </div>
+
       <div className="mt-1.5 text-[11px] text-fg-subtle">
-        使用 delogo 区域擦除，背景复杂时效果有限。
+        {mode === 'delogo'
+          ? '使用 delogo 区域插值，速度快；背景复杂时效果有限。'
+          : '使用本地 LaMa 笔画级修复，只处理字幕笔画，耗时更长。'}
       </div>
 
       <div className="mt-3.5 flex justify-end gap-2 border-t border-divider pt-3.5">
@@ -150,7 +164,7 @@ export function SubtitleDialog({
           type="button"
           variant="primary"
           disabled={busy || rect.width < 2 || rect.height < 2}
-          onClick={() => onConfirm(rect)}
+          onClick={() => onConfirm(rect, mode)}
         >
           {busy ? '处理中…' : '开始处理'}
         </Button>

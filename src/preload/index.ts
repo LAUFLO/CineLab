@@ -13,6 +13,7 @@ import type { DepthTaskEvent } from '../shared/media'
 import type { UpdateStatus } from '../shared/update'
 import type { AssetRef } from '../shared/asset-schema'
 import type { Preferences } from '../shared/preferences'
+import type { CloudStorageInput } from '../shared/cloud-storage'
 import type { LocalAdapterStatus } from '../shared/local-adapter'
 import type { McpWriteCommand, McpWriteResult } from '../shared/mcp-command'
 import type { TimelineDoc } from '../shared/timeline-schema'
@@ -47,6 +48,8 @@ import type {
   StemTaskEvent,
   StemTaskRequest,
   StitchRequest,
+  SubjectCandidatesRequest,
+  SubjectCropRequest,
   TrimVideoRequest,
   VisionTaskEvent,
   VisionTaskRequest
@@ -85,8 +88,11 @@ const api: CineApi = {
   },
   project: {
     bootstrap: () => ipcRenderer.invoke('project:bootstrap'),
-    create: (name: string, parentDir?: string, templateId?: ProjectTemplateId) =>
-      ipcRenderer.invoke('project:create', name, parentDir, templateId),
+    create: (
+      name: string,
+      parentDir?: string,
+      templateId?: ProjectTemplateId
+    ) => ipcRenderer.invoke('project:create', name, parentDir, templateId),
     open: (path: string) => ipcRenderer.invoke('project:open', path),
     saveCanvas: (path: string, canvas: CanvasData) =>
       ipcRenderer.invoke('project:save-canvas', path, canvas),
@@ -96,7 +102,8 @@ const api: CineApi = {
       ipcRenderer.invoke('project:cover-set-local', path),
     setCoverFromAsset: (path: string, assetPath: string) =>
       ipcRenderer.invoke('project:cover-set-asset', path, assetPath),
-    removeCover: (path: string) => ipcRenderer.invoke('project:cover-remove', path),
+    removeCover: (path: string) =>
+      ipcRenderer.invoke('project:cover-remove', path),
     pickCreate: (templateId?: ProjectTemplateId) =>
       ipcRenderer.invoke('project:pick-create', templateId),
     pickOpen: () => ipcRenderer.invoke('project:pick-open'),
@@ -140,8 +147,7 @@ const api: CineApi = {
     openModelsFile: () => ipcRenderer.invoke('settings:open-models-file'),
     downloadModelSkill: () =>
       ipcRenderer.invoke('settings:download-model-skill'),
-    copyText: (text: string) =>
-      ipcRenderer.invoke('settings:copy-text', text),
+    copyText: (text: string) => ipcRenderer.invoke('settings:copy-text', text),
     getOperationBindings: () =>
       ipcRenderer.invoke('settings:operation-bindings'),
     saveOperationBindings: (bindings: OperationBindings) =>
@@ -162,13 +168,26 @@ const api: CineApi = {
     onModelsPending: (callback: () => void) => {
       const listener = (): void => callback()
       ipcRenderer.on('settings:models-pending', listener)
-      return () => ipcRenderer.removeListener('settings:models-pending', listener)
+      return () =>
+        ipcRenderer.removeListener('settings:models-pending', listener)
     },
     onModelsChanged: (callback: () => void) => {
       const listener = (): void => callback()
       ipcRenderer.on('settings:models-changed', listener)
-      return () => ipcRenderer.removeListener('settings:models-changed', listener)
+      return () =>
+        ipcRenderer.removeListener('settings:models-changed', listener)
     }
+  },
+  storage: {
+    getCloud: () => ipcRenderer.invoke('storage:get-cloud'),
+    saveCloud: (input: CloudStorageInput) =>
+      ipcRenderer.invoke('storage:save-cloud', input),
+    clearCloud: () => ipcRenderer.invoke('storage:clear-cloud'),
+    testCloud: () => ipcRenderer.invoke('storage:test-cloud'),
+    upload: (path: string, contentType?: string) =>
+      ipcRenderer.invoke('storage:upload', path, contentType),
+    getUploads: () => ipcRenderer.invoke('storage:cloud-uploads'),
+    clearUploads: () => ipcRenderer.invoke('storage:clear-uploads')
   },
   localAdapters: {
     list: () => ipcRenderer.invoke('local-adapters:list'),
@@ -204,7 +223,8 @@ const api: CineApi = {
     copy: (text: string) => ipcRenderer.invoke('mcp:copy', text)
   },
   generate: {
-    run: (request: GenerateRequest) => ipcRenderer.invoke('generate:run', request),
+    run: (request: GenerateRequest) =>
+      ipcRenderer.invoke('generate:run', request),
     cancel: (runId: string) => ipcRenderer.invoke('generate:cancel', runId),
     cancelAll: () => ipcRenderer.invoke('generate:cancel-all'),
     onEvent: (callback: (event: GenerationEvent) => void) => {
@@ -229,7 +249,9 @@ const api: CineApi = {
     migrateDefault: () => ipcRenderer.invoke('library:migrate-default'),
     cancelMigrate: () => ipcRenderer.invoke('library:migrate-cancel'),
     onMigrateProgress: (
-      callback: (progress: import('../shared/library-migration').LibraryMigrateProgress) => void
+      callback: (
+        progress: import('../shared/library-migration').LibraryMigrateProgress
+      ) => void
     ) => {
       const listener = (
         _event: Electron.IpcRendererEvent,
@@ -280,9 +302,9 @@ const api: CineApi = {
     listStyles: () => ipcRenderer.invoke('library:list-styles'),
     saveStyle: (input: StyleSaveInput) =>
       ipcRenderer.invoke('library:save-style', input),
-    deleteStyle: (id: string) =>
-      ipcRenderer.invoke('library:delete-style', id),
-    pickStyleCover: () => ipcRenderer.invoke('library:pick-style-cover')
+    deleteStyle: (id: string) => ipcRenderer.invoke('library:delete-style', id),
+    pickStyleCover: () => ipcRenderer.invoke('library:pick-style-cover'),
+    pickImageDataUrl: () => ipcRenderer.invoke('library:pick-image-data-url')
   },
   components: {
     status: () => ipcRenderer.invoke('components:status'),
@@ -327,8 +349,7 @@ const api: CineApi = {
   media: {
     splitGrid: (input: GridSplitRequest) =>
       ipcRenderer.invoke('media:split-grid', input),
-    stitch: (input: StitchRequest) =>
-      ipcRenderer.invoke('media:stitch', input),
+    stitch: (input: StitchRequest) => ipcRenderer.invoke('media:stitch', input),
     extractFrame: (input: ExtractFrameRequest) =>
       ipcRenderer.invoke('media:extract-frame', input),
     probe: (path: string) => ipcRenderer.invoke('media:probe', path),
@@ -338,12 +359,15 @@ const api: CineApi = {
       ipcRenderer.invoke('media:exists-many', entries),
     thumbnail: (path: string, atSeconds?: number, kind?: 'video' | 'audio') =>
       ipcRenderer.invoke('media:thumbnail', path, atSeconds, kind),
+    readImageDataUrl: (path: string, scope?: 'project' | 'global') =>
+      ipcRenderer.invoke('media:read-image-data-url', path, scope),
     proxy: (path: string) => ipcRenderer.invoke('media:proxy', path),
     audioPeaks: (input: AudioPeaksRequest) =>
       ipcRenderer.invoke('media:audio-peaks', input),
     listSounds: () => ipcRenderer.invoke('media:list-sounds'),
     importSound: (id: string) => ipcRenderer.invoke('media:import-sound', id),
-    splitAv: (input: SplitAvRequest) => ipcRenderer.invoke('media:split-av', input),
+    splitAv: (input: SplitAvRequest) =>
+      ipcRenderer.invoke('media:split-av', input),
     startStemTask: (input: StemTaskRequest) =>
       ipcRenderer.invoke('media:stem-start', input),
     cancelStemTask: (taskId: string) =>
@@ -359,7 +383,8 @@ const api: CineApi = {
         ipcRenderer.removeListener('stem-task:event', listener)
       }
     },
-    cropVideo: (input: CropVideoRequest) => ipcRenderer.invoke('media:crop-video', input),
+    cropVideo: (input: CropVideoRequest) =>
+      ipcRenderer.invoke('media:crop-video', input),
     cropImage: (input: CropImageRequest) =>
       ipcRenderer.invoke('media:crop-image', input),
     trimVideo: (input: TrimVideoRequest) =>
@@ -391,6 +416,10 @@ const api: CineApi = {
         ipcRenderer.removeListener('depth-task:event', listener)
       }
     },
+    subjectCandidates: (input: SubjectCandidatesRequest) =>
+      ipcRenderer.invoke('media:subject-candidates', input),
+    subjectCrop: (input: SubjectCropRequest) =>
+      ipcRenderer.invoke('media:subject-crop', input),
     startVisionTask: (input: VisionTaskRequest) =>
       ipcRenderer.invoke('media:vision-start', input),
     cancelVisionTask: (taskId: string) =>
@@ -410,15 +439,18 @@ const api: CineApi = {
       ipcRenderer.invoke('media:save-composite', input)
   },
   timeline: {
-    load: (timelineId: string) => ipcRenderer.invoke('timeline:load', timelineId),
+    load: (timelineId: string) =>
+      ipcRenderer.invoke('timeline:load', timelineId),
     save: (timelineId: string, doc: TimelineDoc) =>
       ipcRenderer.invoke('timeline:save', timelineId, doc),
     duplicate: (timelineId: string) =>
       ipcRenderer.invoke('timeline:duplicate', timelineId),
     exportVtt: (doc: TimelineDoc) =>
       ipcRenderer.invoke('timeline:export-vtt', doc),
-    export: (doc: TimelineDoc, settings?: import('../shared/ipc-contract').TimelineExportSettings) =>
-      ipcRenderer.invoke('timeline:export', doc, settings),
+    export: (
+      doc: TimelineDoc,
+      settings?: import('../shared/ipc-contract').TimelineExportSettings
+    ) => ipcRenderer.invoke('timeline:export', doc, settings),
     cancelExport: () => ipcRenderer.invoke('timeline:export-cancel'),
     onExportProgress: (callback) => {
       const listener = (
@@ -461,12 +493,9 @@ const api: CineApi = {
       ipcRenderer.invoke('film-study:extract', input),
     auto: (input: FilmStudyAutoRequest) =>
       ipcRenderer.invoke('film-study:auto', input),
-    cancel: (nodeId: string) =>
-      ipcRenderer.invoke('film-study:cancel', nodeId),
-    load: (studyId: string) =>
-      ipcRenderer.invoke('film-study:load', studyId),
-    save: (study: FilmStudy) =>
-      ipcRenderer.invoke('film-study:save', study),
+    cancel: (nodeId: string) => ipcRenderer.invoke('film-study:cancel', nodeId),
+    load: (studyId: string) => ipcRenderer.invoke('film-study:load', studyId),
+    save: (study: FilmStudy) => ipcRenderer.invoke('film-study:save', study),
     exportMarkdown: (studyId: string) =>
       ipcRenderer.invoke('film-study:export-markdown', studyId),
     exportAnalysisPackage: (studyId: string) =>
@@ -537,19 +566,18 @@ const api: CineApi = {
     sessionLoad: (sessionId) =>
       ipcRenderer.invoke('agent:session-load', sessionId),
     sessionList: () => ipcRenderer.invoke('agent:session-list'),
-    sessionCreate: (title) =>
-      ipcRenderer.invoke('agent:session-create', title),
+    sessionCreate: (title) => ipcRenderer.invoke('agent:session-create', title),
     sessionRename: (sessionId, title) =>
       ipcRenderer.invoke('agent:session-rename', sessionId, title),
     sessionDelete: (sessionId) =>
       ipcRenderer.invoke('agent:session-delete', sessionId),
     sessionCompact: (sessionId, modelKey) =>
       ipcRenderer.invoke('agent:session-compact', sessionId, modelKey),
-    modelInfo: (modelKey) =>
-      ipcRenderer.invoke('agent:model-info', modelKey),
+    modelInfo: (modelKey) => ipcRenderer.invoke('agent:model-info', modelKey),
     textModels: () => ipcRenderer.invoke('agent:text-models'),
     models: () => ipcRenderer.invoke('agent:models'),
-    proposalCreate: (input) => ipcRenderer.invoke('agent:proposal-create', input),
+    proposalCreate: (input) =>
+      ipcRenderer.invoke('agent:proposal-create', input),
     proposalActive: (sessionId) =>
       ipcRenderer.invoke('agent:proposal-active', sessionId),
     proposalSubmit: (proposalId, targetNodeId) =>
@@ -580,11 +608,8 @@ const api: CineApi = {
   scene: {
     analyze: (input: import('../shared/scene-analyze').SceneAnalyzeInput) =>
       ipcRenderer.invoke('scene:analyze', input),
-    uploadImage: (input: {
-      name: string
-      mime: string
-      data: ArrayBuffer
-    }) => ipcRenderer.invoke('scene:upload-image', input),
+    uploadImage: (input: { name: string; mime: string; data: ArrayBuffer }) =>
+      ipcRenderer.invoke('scene:upload-image', input),
     pickImage: () => ipcRenderer.invoke('scene:pick-image'),
     uploadAsset: (input: {
       kind: 'image' | 'video' | 'audio' | 'model'
@@ -606,8 +631,7 @@ const api: CineApi = {
     removeFile: (scope, name, path) =>
       ipcRenderer.invoke('skills:remove-file', scope, name, path),
     clone: (input) => ipcRenderer.invoke('skills:clone', input),
-    setOverride: (input) =>
-      ipcRenderer.invoke('skills:set-override', input),
+    setOverride: (input) => ipcRenderer.invoke('skills:set-override', input),
     pickImport: (kind) => ipcRenderer.invoke('skills:pick-import', kind),
     installImport: (input) =>
       ipcRenderer.invoke('skills:install-import', input),

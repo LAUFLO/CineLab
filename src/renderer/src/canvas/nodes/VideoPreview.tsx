@@ -2,10 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { useViewport } from '@xyflow/react'
 import { Icon } from '../../components/Icon'
 import { Button } from '../../components/ui'
-import {
-  acquireVideoPlayback,
-  releaseVideoPlayback
-} from './playbackBudget'
+import { acquireVideoPlayback, releaseVideoPlayback } from './playbackBudget'
 import { VideoPlayer, type VideoPlayerHandle } from './VideoPlayer'
 
 interface VideoPreviewProps {
@@ -23,7 +20,11 @@ interface VideoPreviewProps {
 }
 
 const PLAY_BUTTON_CLASS =
-  'nodrag nopan !absolute top-1/2 left-1/2 !h-[46px] !w-[46px] -translate-x-1/2 -translate-y-1/2 !rounded-pill !border !border-[var(--media-control-border)] !bg-[var(--media-control-bg)] !text-media-text shadow-float backdrop-blur-[10px] hover:!bg-[color-mix(in_srgb,var(--media-control-bg)_75%,var(--media-text))] hover:!text-media-text'
+  'nodrag nopan !absolute top-1/2 left-1/2 !rounded-pill !border !border-[var(--media-control-border)] !bg-[var(--media-control-bg)] !text-media-text shadow-float backdrop-blur-[10px] hover:!bg-[color-mix(in_srgb,var(--media-control-bg)_75%,var(--media-text))] hover:!text-media-text'
+
+/** 播放按钮按屏幕像素显示，不随画布缩小而变得不可辨认 */
+const PLAY_BUTTON_TRANSFORM =
+  'translate(-50%, -50%) scale(var(--canvas-zoom-inverse, 1))'
 
 /**
  * 画布视频节点的默认封面 + 点击播放包装。
@@ -49,7 +50,18 @@ export function VideoPreview({
   const [thumbFailed, setThumbFailed] = useState(false)
 
   const screenWidth = nodeWidth * viewport.zoom
-  const tooSmall = viewport.zoom < 0.5 || screenWidth < 200
+  // 缩小后仍保留播放按钮，让用户知道这是视频；只有点击才挂载播放器
+  const buttonSize =
+    screenWidth >= 320
+      ? 46
+      : screenWidth >= 160
+        ? 34
+        : screenWidth >= 80
+          ? 26
+          : 18
+  const iconSize =
+    buttonSize >= 46 ? 18 : buttonSize >= 34 ? 14 : buttonSize >= 26 ? 11 : 8
+  const showPlayButton = !active && Boolean(src)
 
   // 封面图：成片优先，其次 ffmpeg 抽首帧
   useEffect(() => {
@@ -78,14 +90,6 @@ export function VideoPreview({
     }
   }, [poster, path])
 
-  // 缩得太小：停止播放并回封面
-  useEffect(() => {
-    if (!tooSmall) return
-    setActive(false)
-    setPlaying(false)
-    releaseVideoPlayback(id)
-  }, [tooSmall, id])
-
   // 卸载：释放名额
   useEffect(() => {
     return () => releaseVideoPlayback(id)
@@ -106,7 +110,7 @@ export function VideoPreview({
   }, [src, id])
 
   const start = (): void => {
-    if (!src || tooSmall) return
+    if (!src) return
     setActive(true)
   }
 
@@ -134,6 +138,7 @@ export function VideoPreview({
           src={src}
           path={path}
           fps={fps}
+          poster={thumb}
           onTimeChange={onTimeChange}
           onDurationChange={onDurationChange}
           onPlay={handlePlay}
@@ -159,32 +164,42 @@ export function VideoPreview({
         </div>
       )}
 
-      {!active && src && !tooSmall ? (
+      {showPlayButton ? (
         <Button
           type="button"
           variant="ghost"
           size="none"
           className={PLAY_BUTTON_CLASS}
+          style={{
+            width: buttonSize,
+            height: buttonSize,
+            transform: PLAY_BUTTON_TRANSFORM
+          }}
           onClick={start}
           title="播放"
         >
-          <Icon name="play" size={18} />
+          <Icon name="play" size={iconSize} />
         </Button>
       ) : null}
 
-      {active && playing && !tooSmall ? (
+      {active && playing ? (
         <Button
           type="button"
           variant="ghost"
           size="none"
-          className={`${PLAY_BUTTON_CLASS} !h-9 !w-9 opacity-0 transition-opacity hover:opacity-100`}
+          className={`${PLAY_BUTTON_CLASS} opacity-0 transition-opacity hover:opacity-100`}
+          style={{
+            width: Math.max(24, buttonSize - 10),
+            height: Math.max(24, buttonSize - 10),
+            transform: PLAY_BUTTON_TRANSFORM
+          }}
           onClick={() => {
             playerRef.current?.pause()
             setActive(false)
           }}
           title="关闭预览"
         >
-          <Icon name="close" size={16} />
+          <Icon name="close" size={14} />
         </Button>
       ) : null}
     </div>

@@ -22,12 +22,55 @@ import {
   resolveLayerGroup,
   trimLayerOutputs
 } from '../../../canvas/nodes/layer-compose'
-import { externalWrite, commandTurns, isGroupNode, isStudioNode, isStageNode, isFilmNode, isVideoOpNode, nodeSize, nextId, absolutePosition, type CineNode, type StudioNode, type StageNode, type FilmNode, type VideoOpNode, type CanvasNode, type CineEdge } from '../../canvas-model'
+import {
+  externalWrite,
+  commandTurns,
+  isGroupNode,
+  isStudioNode,
+  isStageNode,
+  isFilmNode,
+  isVideoOpNode,
+  nodeSize,
+  nextId,
+  absolutePosition,
+  type CineNode,
+  type StudioNode,
+  type StageNode,
+  type FilmNode,
+  type VideoOpNode,
+  type CanvasNode,
+  type CineEdge
+} from '../../canvas-model'
 
 import type { StateCreator } from 'zustand'
 import type { CanvasStore } from '../../canvas'
 
-type GraphSlice = Pick<CanvasStore, 'loadCanvas' | 'onNodesChange' | 'onEdgesChange' | 'removeEdges' | 'onConnect' | 'addNode' | 'addStudioNode' | 'addStageNode' | 'addVideoOpNode' | 'patchStudioNode' | 'patchStageNode' | 'patchVideoOpNode' | 'applyOutput' | 'mergeLayerGroup' | 'updateOutputLayer' | 'patchNodeData' | 'applyCommands' | 'endCommandTurn' | 'beginToolTurn' | 'endToolTurn' | 'resizeNode' | 'removeNode' | 'clearSelection'>
+type GraphSlice = Pick<
+  CanvasStore,
+  | 'loadCanvas'
+  | 'onNodesChange'
+  | 'onEdgesChange'
+  | 'removeEdges'
+  | 'onConnect'
+  | 'addNode'
+  | 'addStudioNode'
+  | 'addStageNode'
+  | 'addVideoOpNode'
+  | 'patchStudioNode'
+  | 'patchStageNode'
+  | 'patchVideoOpNode'
+  | 'applyOutput'
+  | 'mergeLayerGroup'
+  | 'updateOutputLayer'
+  | 'patchNodeData'
+  | 'applyCommands'
+  | 'endCommandTurn'
+  | 'beginToolTurn'
+  | 'endToolTurn'
+  | 'resizeNode'
+  | 'removeNode'
+  | 'clearSelection'
+>
 
 const isNodeChangeset = (
   input: NodeChangeset<CanvasNode> | NodeChange<CanvasNode>[]
@@ -39,13 +82,11 @@ const isEdgeChangeset = (
 ): input is EdgeChangeset<CineEdge> =>
   typeof (input as EdgeChangeset<CineEdge>).applyTo === 'function'
 
-export const createGraphSlice: StateCreator<
-  CanvasStore,
-  [],
-  [],
-  GraphSlice
-> = (set, get) => ({
-loadCanvas: (nodes, edges, viewport) => {
+export const createGraphSlice: StateCreator<CanvasStore, [], [], GraphSlice> = (
+  set,
+  get
+) => ({
+  loadCanvas: (nodes, edges, viewport) => {
     const groupIds = new Set<string>()
 
     // ===== 旧项目迁移：独立成片节点合并回剪辑室节点 =====
@@ -102,8 +143,8 @@ loadCanvas: (nodes, edges, viewport) => {
               ? outputs.length > 0
                 ? 'ready'
                 : 'pending'
-              : node.data.filmStatus ??
-                (outputs.length > 0 ? 'ready' : 'pending')
+              : (node.data.filmStatus ??
+                (outputs.length > 0 ? 'ready' : 'pending'))
           return {
             ...node,
             data: {
@@ -119,8 +160,8 @@ loadCanvas: (nodes, edges, viewport) => {
             ? outputs.length > 0
               ? 'ready'
               : 'pending'
-            : film.data.filmStatus ??
-              (outputs.length > 0 ? 'ready' : 'pending')
+            : (film.data.filmStatus ??
+              (outputs.length > 0 ? 'ready' : 'pending'))
 
         return {
           ...node,
@@ -159,6 +200,14 @@ loadCanvas: (nodes, edges, viewport) => {
             width: NODE_META.studio.width,
             height: NODE_META.studio.height + TITLE_HEIGHT
           }
+        }
+      }
+      if (node.type === 'video-op') {
+        const width = Number(node.style?.width ?? 0)
+        if (width !== 420) return node
+        return {
+          ...node,
+          style: { ...node.style, width: NODE_META['video-op'].width }
         }
       }
       if (node.type !== 'cine') return node
@@ -216,8 +265,7 @@ loadCanvas: (nodes, edges, viewport) => {
       const output =
         node.data.outputs?.find(
           (item) => item.id === node.data.selectedOutputId && item.width
-        ) ??
-        node.data.outputs?.find((item) => item.width && item.height)
+        ) ?? node.data.outputs?.find((item) => item.width && item.height)
       const legacyCompactWidths = new Set([200, 220, 240, 260, 320])
       const compact =
         node.data.mediaFrame === 'compact' ||
@@ -264,7 +312,7 @@ loadCanvas: (nodes, edges, viewport) => {
       get().syncGroupBounds(groupId)
     }
   },
-onNodesChange: (input) => {
+  onNodesChange: (input) => {
     const changes = isNodeChangeset(input) ? input : new NodeChangeset(input)
 
     if (changes.getByType('remove').length > 0) {
@@ -274,15 +322,17 @@ onNodesChange: (input) => {
     const boxSelecting = get().boxSelecting
     const effective = boxSelecting
       ? new NodeChangeset(
-          changes.toArray().map((change) =>
-            change.type === 'select' &&
-            change.selected &&
-            get().nodes.some(
-              (node) => node.id === change.id && isGroupNode(node)
+          changes
+            .toArray()
+            .map((change) =>
+              change.type === 'select' &&
+              change.selected &&
+              get().nodes.some(
+                (node) => node.id === change.id && isGroupNode(node)
+              )
+                ? { ...change, selected: false }
+                : change
             )
-              ? { ...change, selected: false }
-              : change
-          )
         )
       : changes
 
@@ -299,7 +349,7 @@ onNodesChange: (input) => {
 
     set({ nodes, edges })
   },
-onEdgesChange: (input) => {
+  onEdgesChange: (input) => {
     const changes = isEdgeChangeset(input) ? input : new EdgeChangeset(input)
 
     const removedIds = new Set(
@@ -317,7 +367,7 @@ onEdgesChange: (input) => {
       nodes: clearEdgeReferences(get().nodes, edges, removedEdges)
     })
   },
-removeEdges: (edgeIds, turnId) => {
+  removeEdges: (edgeIds, turnId) => {
     if (edgeIds.length === 0) return 0
     const ids = new Set(edgeIds)
     const removedEdges = get().edges.filter((edge) => ids.has(edge.id))
@@ -336,12 +386,13 @@ removeEdges: (edgeIds, turnId) => {
 
     return removedEdges.length
   },
-onConnect: (connection) => {
+  onConnect: (connection) => {
     if (!connection.source || !connection.target) return
     if (connection.source === connection.target) return
 
     const exists = get().edges.some(
-      (edge) => edge.source === connection.source && edge.target === connection.target
+      (edge) =>
+        edge.source === connection.source && edge.target === connection.target
     )
     if (exists) return
 
@@ -360,11 +411,13 @@ onConnect: (connection) => {
       )
     })
   },
-addNode: (kind, position) => {
+  addNode: (kind, position) => {
     get().pushHistory()
 
     const meta = NODE_META[kind]
-    const sameKind = get().nodes.filter((node) => node.data.kind === kind).length
+    const sameKind = get().nodes.filter(
+      (node) => node.data.kind === kind
+    ).length
     const id = nextId(kind)
 
     const node: CineNode = {
@@ -390,7 +443,7 @@ addNode: (kind, position) => {
 
     return id
   },
-addStudioNode: (position, title) => {
+  addStudioNode: (position, title) => {
     get().pushHistory()
 
     const meta = NODE_META.studio
@@ -423,7 +476,7 @@ addStudioNode: (position, title) => {
 
     return id
   },
-addStageNode: (doc, position) => {
+  addStageNode: (doc, position) => {
     get().pushHistory()
 
     const meta = NODE_META.stage
@@ -438,9 +491,7 @@ addStageNode: (doc, position) => {
         title: doc.name,
         status: 'idle',
         stageId: doc.stageId,
-        ...(doc.activeCameraId
-          ? { activeCameraId: doc.activeCameraId }
-          : {}),
+        ...(doc.activeCameraId ? { activeCameraId: doc.activeCameraId } : {}),
         objectCount: doc.objects.length,
         cameraCount: doc.cameras.length,
         shotCount: doc.shots.length,
@@ -458,7 +509,7 @@ addStageNode: (doc, position) => {
 
     return id
   },
-addVideoOpNode: (sourceNodeId, operation, position, title) => {
+  addVideoOpNode: (sourceNodeId, operation, position, title) => {
     const state = get()
     const existing = state.nodes.find(
       (node): node is VideoOpNode =>
@@ -491,12 +542,10 @@ addVideoOpNode: (sourceNodeId, operation, position, title) => {
     const node: VideoOpNode = {
       id,
       type: 'video-op',
-      position:
-        position ??
-        {
-          x: absolute.x + (source ? nodeSize(source).width : meta.width) + 80,
-          y: absolute.y
-        },
+      position: position ?? {
+        x: absolute.x + (source ? nodeSize(source).width : meta.width) + 80,
+        y: absolute.y
+      },
       selected: true,
       data: {
         kind: 'video-op',
@@ -519,7 +568,7 @@ addVideoOpNode: (sourceNodeId, operation, position, title) => {
     get().onConnect({ source: sourceNodeId, target: id })
     return id
   },
-patchStudioNode: (nodeId, patch) => {
+  patchStudioNode: (nodeId, patch) => {
     set({
       nodes: get().nodes.map((node) =>
         node.id === nodeId && isStudioNode(node)
@@ -528,7 +577,7 @@ patchStudioNode: (nodeId, patch) => {
       )
     })
   },
-patchStageNode: (nodeId, patch) => {
+  patchStageNode: (nodeId, patch) => {
     set({
       nodes: get().nodes.map((node) =>
         node.id === nodeId && isStageNode(node)
@@ -537,7 +586,7 @@ patchStageNode: (nodeId, patch) => {
       )
     })
   },
-patchVideoOpNode: (nodeId, patch) => {
+  patchVideoOpNode: (nodeId, patch) => {
     set({
       nodes: get().nodes.map((node) =>
         node.id === nodeId && isVideoOpNode(node)
@@ -546,7 +595,7 @@ patchVideoOpNode: (nodeId, patch) => {
       )
     })
   },
-applyOutput: (nodeId, asset, op) => {
+  applyOutput: (nodeId, asset, op) => {
     const node = get().nodes.find((entry) => entry.id === nodeId)
     if (!node || node.type !== 'cine') return
 
@@ -571,17 +620,13 @@ applyOutput: (nodeId, asset, op) => {
     const isMedia = kind === 'image' || kind === 'video'
     const frame = node.data.mediaFrame ?? 'standard'
     const mediaSize = isMedia
-      ? mediaFrameNodeSize(
-          asset.width,
-          asset.height,
-          mediaFramePixels(frame)
-        )
+      ? mediaFrameNodeSize(asset.width, asset.height, mediaFramePixels(frame))
       : null
     const baseWidth = node.measured?.width ?? NODE_META[kind].width
     const nextHeight =
       asset.width && asset.height
         ? Math.round((baseWidth * asset.height) / asset.width) + TITLE_HEIGHT
-        : node.measured?.height ?? NODE_META[kind].height + TITLE_HEIGHT
+        : (node.measured?.height ?? NODE_META[kind].height + TITLE_HEIGHT)
 
     set({
       nodes: get().nodes.map((entry) => {
@@ -619,7 +664,9 @@ applyOutput: (nodeId, asset, op) => {
     if (!node || node.type !== 'cine') return null
 
     const outputs = node.data.outputs ?? []
-    const groupOutput = outputs.find((output) => output.layerGroupId === groupId)
+    const groupOutput = outputs.find(
+      (output) => output.layerGroupId === groupId
+    )
     const group = resolveLayerGroup(outputs, groupOutput?.id)
     if (!group) throw new Error('没有可合并的图层组')
 
@@ -686,7 +733,7 @@ applyOutput: (nodeId, asset, op) => {
       })
     })
   },
-patchNodeData: (nodeId, patch) => {
+  patchNodeData: (nodeId, patch) => {
     set({
       nodes: get().nodes.map((node) => {
         if (node.id !== nodeId || node.type !== 'cine') return node
@@ -694,7 +741,7 @@ patchNodeData: (nodeId, patch) => {
       })
     })
   },
-applyCommands: (commands, turnId) => {
+  applyCommands: (commands, turnId) => {
     const { nodes, edges } = get()
     const result = applyCanvasBatch({ nodes, edges }, commands)
     const change = result.change
@@ -715,20 +762,20 @@ applyCommands: (commands, turnId) => {
 
     return change
   },
-endCommandTurn: (turnId) => {
+  endCommandTurn: (turnId) => {
     commandTurns.delete(turnId)
   },
-beginToolTurn: (turnId) => {
+  beginToolTurn: (turnId) => {
     if (turnId && !commandTurns.has(turnId)) {
       get().pushHistory()
       commandTurns.add(turnId)
     }
     externalWrite.depth += 1
   },
-endToolTurn: () => {
+  endToolTurn: () => {
     externalWrite.depth = Math.max(0, externalWrite.depth - 1)
   },
-resizeNode: (nodeId, height, width) => {
+  resizeNode: (nodeId, height, width) => {
     set({
       nodes: get().nodes.map((node) =>
         node.id === nodeId
@@ -744,14 +791,16 @@ resizeNode: (nodeId, height, width) => {
       )
     })
   },
-removeNode: (id) => {
+  removeNode: (id) => {
     get().pushHistory()
     set({
       nodes: get().nodes.filter((node) => node.id !== id),
-      edges: get().edges.filter((edge) => edge.source !== id && edge.target !== id)
+      edges: get().edges.filter(
+        (edge) => edge.source !== id && edge.target !== id
+      )
     })
   },
-clearSelection: () => {
+  clearSelection: () => {
     set({ nodes: get().nodes.map((node) => ({ ...node, selected: false })) })
-  },
+  }
 })

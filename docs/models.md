@@ -66,7 +66,7 @@
 | `capability` | 无 preset 时必填 | `image.t2i` / `image.i2i` / `text.chat` / `video.t2v` / `audio.tts` / `audio.music` |
 | `remoteModel` | 无 preset 时必填 | 请求里实际发送的模型 ID |
 | `inputs` | 否 | 模型实际可接收的输入：`text` / `image` / `video` / `audio`；省略时按能力、模型名和模板推断 |
-| `operations` | 否 | 模型支持的视频操作：`shot-retake` / `element-replace` / `extend`；省略时按 http-template 变量推断 |
+| `operations` | 否 | 模型支持的视频操作：`shot-retake` / `extend` / `subject-remove` / `subject-modify` / `subject-replace`；`element-replace` 仅兼容旧配置；省略时按 http-template 变量推断 |
 | `adapter` | 否 | 覆盖 provider 的 adapter |
 | `template` | 否 | `http-template` 执行器的提交/轮询模板 |
 | `extraBody` | 否 | 追加到默认请求体的字段，支持模板变量；见「请求体扩展」 |
@@ -80,7 +80,7 @@
 
 `inputs` 是兼容字段。有 `modes` 时以 `modes` 为准；没有 `modes` 时用于 Prompt Bar 的模型置灰。
 
-`operations` 是兼容字段。有 `modes` 时，视频操作由 `video-edit` / `video-extend` 模式推导；没有 `modes` 时仍按旧规则推断。操作支持级别分为 `native` / `prompted` / `none`。
+`operations` 是兼容字段。有 `modes` 时，片段重拍由 `video-edit` 模式默认推导；元素编辑（`subject-remove` / `subject-modify` / `subject-replace`）需要在模型配置里显式声明，不会因为声明了 `video-edit` 就自动获得。`element-replace` 已彻底删除；旧项目加载时会移除对应节点、保留结果节点，并提示用元素编辑重新提交。没有 `modes` 时仍按旧规则推断。操作支持级别分为 `native` / `prompted` / `none`。
 
 ### 能力模式
 
@@ -90,7 +90,7 @@
 {
   "modes": [
     "t2i",
-    { "id": "video-edit", "operations": { "element-replace": "prompted" } }
+    { "id": "video-edit", "operations": { "subject-replace": "native" } }
   ]
 }
 ```
@@ -103,7 +103,7 @@
 | `first-frame` | 首帧生视频 | 提示词、首帧 |
 | `first-last` | 首尾帧生视频 | 提示词、首帧、尾帧 |
 | `reference` | 参考生视频 | 提示词、参考图/视频/音频 |
-| `video-edit` | 视频编辑 | 提示词、源视频、替换素材 |
+| `video-edit` | 视频编辑 / 元素编辑 | 提示词、源视频、主体或替换素材 |
 | `video-extend` | 视频延长 | 提示词、源视频 |
 | `layer` | 图层拆分 | 源图 |
 
@@ -112,6 +112,19 @@
 - 设置页「模型配置」可以勾选/取消模式。
 - Prompt Bar 会按当前节点已连的素材判断模型是否兼容。
 - 素材数量不在本地建模：能收几张由供应商 API 决定。超量时照常发送，接口错误直接显示在节点上，用户删减素材后重新生成即可。
+
+### 云端元素编辑
+
+元素替换 / 消除 / 修改走云端视频编辑，不再使用本地 LaMa。需要两部分配置：
+
+1. **云端存储**：设置 → 资产与存储 → 云端存储，填写 S3 兼容 Endpoint、Bucket、Access Key 和 Secret。私有 bucket 使用预签名 URL；公共读 bucket 可填公共访问地址。
+2. **视频编辑模型**：添加支持 `subject-remove` 的模型。内置预设：
+   - `kling-omni`：Kling 3.0 Omni，`mode` 默认 `pro`（1080P）。
+   - `seedance-2-5-edit`：Seedance 2.5 视频编辑，默认 1080P。
+
+主体图以 Base64 传给模型；源视频会自动上传到云端存储，再以公网 URL 传入。模型声明 `resolution` 参数时，元素编辑会按源视频高度自动选择档位（≥1080 用 1080p，其余用 720p），不额外升档。
+
+生成结束（成功、失败或取消）后会自动删除本次上传的源视频；进程异常退出可能残留，超过 24 小时的对象会在下次启动时清理，也可在设置页手动清理。生成结果下载到本地，不自动回传。
 
 ### 协议模板与指纹规则
 
@@ -354,7 +367,7 @@
 
 为模型声明操作：
 
-设置 → 模型与运行时 → 模型供应商配置 → 模型卡片「模型配置」，勾选「片段重拍 / 元素替换 / 智能续写」。操作时视频节点会列出所有视频模型，未声明对应操作、不是 http-template、缺少模板或未开启视频输入的模型会置灰，并显示原因。
+设置 → 模型与运行时 → 模型供应商配置 → 模型卡片「模型配置」，勾选「片段重拍 / 智能续写」；元素编辑需要勾选「元素替换 / 元素消除 / 元素修改」。操作时视频节点会列出所有视频模型，未声明对应操作、不是 http-template、缺少模板或未开启视频输入的模型会置灰，并显示原因。
 
 模板需要声明 `videoResult`：
 
@@ -365,11 +378,12 @@
 
 | 变量 | 说明 |
 |---|---|
+| `{{video.url}}` | 源视频公网 URL；需要云端存储的接口使用 |
 | `{{video.start}}` | 区间开始秒数 |
 | `{{video.end}}` | 区间结束秒数 |
 | `{{video.duration}}` | 续写新增时长 |
 | `{{video.direction}}` | `forward` / `backward` |
-| `{{video.operation}}` | `shot-retake` / `element-replace` / `extend` |
+| `{{video.operation}}` | `shot-retake` / `extend` / `subject-remove` / `subject-modify` / `subject-replace` |
 
 智谱示例：
 

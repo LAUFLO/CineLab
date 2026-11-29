@@ -11,7 +11,6 @@ import {
   VIDEO_OPERATIONS,
   type VideoOperationId
 } from '@shared/operation-schema'
-import type { ReferenceInput } from '@shared/generation'
 import { Icon, type IconName } from '../../components/Icon'
 import { assetUrl } from '../../lib/asset-url'
 import { VideoPreview } from './VideoPreview'
@@ -23,22 +22,16 @@ import {
   type VideoOpNode
 } from '../../stores/canvas'
 import { useGenerationStore } from '../../stores/generation'
-import { useLibraryStore } from '../../stores/library'
 import { useSettingsStore } from '../../stores/settings'
 import { useUIStore } from '../../stores/ui'
-import { Button, Input, Textarea } from '../../components/ui'
-
-interface ImageOption {
-  path: string
-  scope: ReferenceInput['scope']
-  name: string
-  thumb: string
-}
+import { Button, Input, Select, Textarea } from '../../components/ui'
 
 const OPERATION_ICON: Record<VideoOperationId, IconName> = {
   'shot-retake': 'history',
-  'element-replace': 'cursor',
-  extend: 'arrow-up'
+  extend: 'arrow-up',
+  'subject-remove': 'target',
+  'subject-modify': 'edit',
+  'subject-replace': 'cursor'
 }
 
 const STATUS_LABEL: Record<string, string> = {
@@ -69,13 +62,6 @@ const tabClass = (active: boolean): string =>
       ? '!bg-[color-mix(in_srgb,var(--link)_14%,transparent)] !text-fg'
       : '!bg-surface-hover !text-fg-subtle'
   }`
-
-const modelClass = (active: boolean, disabled: boolean): string =>
-  `flex !h-8 w-full !justify-between !rounded-md !px-2 !text-[11.5px] !font-normal ${
-    active
-      ? '!border !border-link !bg-surface-hover !text-fg'
-      : '!bg-surface-hover !text-fg-muted'
-  }${disabled ? ' cursor-not-allowed opacity-55' : ''}`
 
 function operationDef(operation: VideoOperationId) {
   return VIDEO_OPERATIONS.find((item) => item.id === operation)
@@ -111,8 +97,6 @@ export function VideoOpNodeView({
   const providers = useSettingsStore((state) => state.providers)
   const runGeneration = useGenerationStore((state) => state.run)
   const showToast = useUIStore((state) => state.showToast)
-  const allAssets = useLibraryStore((state) => state.allAssets)
-  const refreshLibrary = useLibraryStore((state) => state.refresh)
 
   const node = nodes.find((item) => item.id === id) as VideoOpNode | undefined
   const source = nodes.find((item) => item.id === data.sourceNodeId)
@@ -132,15 +116,7 @@ export function VideoOpNodeView({
   const [extendDuration, setExtendDuration] = useState(data.duration ?? 5)
   const [modelKey, setModelKey] = useState<string | null>(data.modelKey ?? null)
   const [prompt, setPrompt] = useState(data.prompt ?? '')
-  const [reference, setReference] = useState<ImageOption | null>(null)
-  const [pickerOpen, setPickerOpen] = useState(false)
-  const [pickerTab, setPickerTab] = useState<'canvas' | 'library'>('canvas')
-  const [uploading, setUploading] = useState(false)
   const [thumbs, setThumbs] = useState<Array<{ at: number; url: string }>>([])
-
-  useEffect(() => {
-    void refreshLibrary()
-  }, [refreshLibrary])
 
   useEffect(() => {
     setStart(data.range?.start ?? 0)
@@ -224,8 +200,7 @@ export function VideoOpNodeView({
   )
 
   const availability = (model: ModelDef): string | null => {
-    const modeId =
-      data.operation === 'extend' ? 'video-extend' : 'video-edit'
+    const modeId = data.operation === 'extend' ? 'video-extend' : 'video-edit'
     if (!modelModeIds(model).includes(modeId)) {
       return data.operation === 'extend'
         ? '未声明视频延长模式'
@@ -254,90 +229,29 @@ export function VideoOpNodeView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data.expanded, data.operation, providers])
 
-  const imageOptions = useMemo(() => {
-    const fromCanvas: ImageOption[] = []
-
-    for (const item of nodes) {
-      if (item.type !== 'cine') continue
-      const output =
-        (item.data.outputs ?? []).find(
-          (entry) => entry.id === item.data.selectedOutputId
-        ) ?? item.data.outputs?.[0]
-      if (!output || output.kind !== 'image') continue
-      fromCanvas.push({
-        path: output.path,
-        scope: output.scope,
-        name: item.data.title,
-        thumb: output.path
-      })
-    }
-
-    const fromLibrary: ImageOption[] = allAssets
-      .filter((asset) => asset.kind === 'image')
-      .map((asset) => ({
-        path: asset.path,
-        scope: 'global' as const,
-        name: asset.name,
-        thumb: asset.thumbnail ?? asset.path
-      }))
-
-    return { fromCanvas, fromLibrary }
-  }, [nodes, allAssets])
-
-  useEffect(() => {
-    if (!data.referencePath) {
-      setReference(null)
-      return
-    }
-    const found = [
-      ...imageOptions.fromCanvas,
-      ...imageOptions.fromLibrary
-    ].find(
-      (item) =>
-        item.path === data.referencePath &&
-        (item.scope ?? 'project') === (data.referenceScope ?? 'project')
-    )
-    setReference(
-      found ?? {
-        path: data.referencePath,
-        scope: data.referenceScope,
-        name: data.referencePath,
-        thumb: data.referencePath
-      }
-    )
-  }, [id, data.referencePath, data.referenceScope])
-
   if (!node) return null
 
   const label = operationDef(data.operation)?.label ?? data.operation
-  const needsRange =
-    data.operation === 'shot-retake' || data.operation === 'element-replace'
-  const needsReference = data.operation === 'element-replace'
+  const needsRange = data.operation === 'shot-retake'
   const max = Math.max(duration, 1)
   const startValue = Math.min(Math.max(start, 0), max)
   const endValue = Math.min(Math.max(end, startValue + 0.1), max)
   const activeMissing = active ? availability(active) : '没有可用模型'
-  const pickerOptions =
-    pickerTab === 'canvas' ? imageOptions.fromCanvas : imageOptions.fromLibrary
-
-  const handleUpload = async (): Promise<void> => {
-    setUploading(true)
-    try {
-      const assets = await window.api.library.importAssets('场景')
-      const first = assets.find((asset) => asset.kind === 'image')
-      if (first) {
-        setReference({
-          path: first.path,
-          scope: 'global',
-          name: first.name,
-          thumb: first.thumbnail ?? first.path
-        })
-        setPickerOpen(false)
-      }
-    } finally {
-      setUploading(false)
+  const modelOptions = videoModels.map((item) => {
+    const reason = availability(item.model)
+    const resolution = item.model.params.find(
+      (param) => param.key === 'resolution'
+    )?.defaultValue
+    return {
+      value: item.key,
+      label: `${item.model.name}${
+        typeof resolution === 'string' ? ` · ${resolution}` : ''
+      }`,
+      disabled: Boolean(reason),
+      hint: reason ?? item.providerName
     }
-  }
+  })
+  const durationParam = active?.params.find((param) => param.key === 'duration')
 
   const handleGenerate = (): void => {
     if (!sourceOutput) {
@@ -352,12 +266,20 @@ export function VideoOpNodeView({
       showToast('请输入描述', 'error')
       return
     }
-    if (needsReference && !reference) {
-      showToast('请选择替换目标图片', 'error')
-      return
-    }
     if (needsRange && endValue - startValue < 0.1) {
       showToast('时间区间太短', 'error')
+      return
+    }
+    if (
+      durationParam &&
+      duration > 0 &&
+      ((durationParam.min !== undefined && duration < durationParam.min) ||
+        (durationParam.max !== undefined && duration > durationParam.max))
+    ) {
+      showToast(
+        `参考视频时长需在 ${durationParam.min ?? 1}–${durationParam.max ?? '∞'} 秒之间`,
+        'error'
+      )
       return
     }
 
@@ -382,12 +304,6 @@ export function VideoOpNodeView({
       ...(needsRange ? { range: { start: startValue, end: endValue } } : {}),
       ...(data.operation === 'extend'
         ? { duration: extendDuration, direction }
-        : {}),
-      ...(reference
-        ? {
-            referencePath: reference.path,
-            referenceScope: reference.scope
-          }
         : {})
     })
 
@@ -401,17 +317,6 @@ export function VideoOpNodeView({
         role: 'reference',
         ...(sourceOutput.scope ? { scope: sourceOutput.scope } : {})
       },
-      ...(reference
-        ? {
-            refs: [
-              {
-                path: reference.path,
-                role: 'reference' as const,
-                scope: reference.scope
-              }
-            ]
-          }
-        : {}),
       videoOptions: {
         operation: data.operation,
         ...(needsRange ? { range: { start: startValue, end: endValue } } : {}),
@@ -455,9 +360,11 @@ export function VideoOpNodeView({
         <div className="flex flex-col gap-0.5 text-[11px] text-fg-subtle">
           <span>{source?.data.title ?? '源视频'}</span>
           <span>
-            {needsRange
-              ? `${startValue.toFixed(1)}s – ${endValue.toFixed(1)}s`
-              : `${extendDuration}s · ${direction === 'forward' ? '向后' : '向前'}`}
+            {data.operation === 'extend'
+              ? `${extendDuration}s · ${direction === 'forward' ? '向后' : '向前'}`
+              : needsRange
+                ? `${startValue.toFixed(1)}s – ${endValue.toFixed(1)}s`
+                : `${(duration || sourceOutput?.duration || 0).toFixed(1)}s`}
           </span>
           <span>{active?.name ?? '未选择模型'}</span>
         </div>
@@ -654,179 +561,42 @@ export function VideoOpNodeView({
               </div>
             ) : null}
 
-            {needsReference ? (
-              <div className="flex flex-col gap-2">
-                <div className="flex items-center justify-between gap-2 text-[11.5px] text-fg-muted">
-                  <span>替换素材</span>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="none"
-                    className="!text-[11px] !font-normal !text-link hover:!bg-transparent hover:!text-link"
-                    onClick={() => setPickerOpen((value) => !value)}
-                  >
-                    {reference ? '更换' : '选择图片'}
-                  </Button>
-                </div>
-
-                {reference ? (
-                  <div className="flex items-center gap-2 rounded-card bg-surface-hover p-1.5">
-                    <img
-                      src={assetUrl(reference.thumb, reference.scope)}
-                      alt=""
-                      className="h-11 w-11 rounded-md object-cover"
-                    />
-                    <span className="min-w-0 flex-1 truncate text-[11.5px] text-fg-muted">
-                      {reference.name}
-                    </span>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="none"
-                      className="!h-7 !w-7 shrink-0 !rounded-md !text-fg-muted hover:!bg-surface-hover hover:!text-fg"
-                      title="移除"
-                      onClick={() => setReference(null)}
-                    >
-                      <Icon name="close" size={11} />
-                    </Button>
-                  </div>
-                ) : (
-                  <div className="rounded-card border border-dashed border-border p-2.5 text-center text-[11px] text-fg-subtle">
-                    还没有选择替换目标
-                  </div>
-                )}
-
-                {pickerOpen ? (
-                  <div className="flex flex-col gap-2 rounded-card border border-border bg-surface-raised p-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex gap-1">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="none"
-                          className={tabClass(pickerTab === 'canvas')}
-                          onClick={() => setPickerTab('canvas')}
-                        >
-                          画布
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="none"
-                          className={tabClass(pickerTab === 'library')}
-                          onClick={() => setPickerTab('library')}
-                        >
-                          资产库
-                        </Button>
-                      </div>
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        size="xs"
-                        disabled={uploading}
-                        onClick={() => void handleUpload()}
-                      >
-                        {uploading ? '上传中…' : '上传'}
-                      </Button>
-                    </div>
-
-                    <div className="grid max-h-[140px] grid-cols-5 gap-1 overflow-y-auto">
-                      {pickerOptions.slice(0, 30).map((item) => (
-                        <Button
-                          key={`${item.scope ?? 'project'}:${item.path}`}
-                          type="button"
-                          variant="ghost"
-                          size="none"
-                          className={`aspect-square overflow-hidden !rounded-md !border !p-0 ${
-                            reference?.path === item.path &&
-                            (reference?.scope ?? 'project') ===
-                              (item.scope ?? 'project')
-                              ? '!border-link'
-                              : '!border-transparent'
-                          }`}
-                          title={item.name}
-                          onClick={() => {
-                            setReference(item)
-                            setPickerOpen(false)
-                          }}
-                        >
-                          <img
-                            src={assetUrl(item.thumb, item.scope)}
-                            alt=""
-                            className="h-full w-full object-cover"
-                          />
-                        </Button>
-                      ))}
-                    </div>
-
-                    {pickerOptions.length === 0 ? (
-                      <div className="p-3 text-center text-[11px] text-fg-subtle">
-                        {pickerTab === 'canvas'
-                          ? '画布上没有图片'
-                          : '资产库没有图片'}
-                      </div>
-                    ) : null}
-                  </div>
-                ) : null}
-              </div>
-            ) : null}
-
             <div className="flex flex-col gap-2">
               <div className="flex items-center justify-between gap-2 text-[11.5px] text-fg-muted">
                 <span>模型</span>
                 {activeMissing ? (
-                  <span className="text-[10px] text-danger">{activeMissing}</span>
+                  <span className="text-[10px] text-danger">
+                    {activeMissing}
+                  </span>
                 ) : null}
               </div>
 
-              <div className="flex max-h-40 flex-col gap-1 overflow-y-auto">
-                {videoModels.map((item) => {
-                  const reason = availability(item.model)
-                  return (
-                    <Button
-                      key={item.key}
-                      type="button"
-                      variant="ghost"
-                      size="none"
-                      className={modelClass(
-                        item.key === modelKey,
-                        Boolean(reason)
-                      )}
-                      title={reason ?? undefined}
-                      onClick={() => {
-                        if (reason) {
-                          showToast(`「${item.model.name}」${reason}`, 'error')
-                          return
-                        }
-                        setModelKey(item.key)
-                      }}
-                    >
-                      <span>{item.model.name}</span>
-                      <span className="text-[10px] text-fg-subtle">
-                        {reason ? reason : item.providerName}
-                      </span>
-                    </Button>
-                  )
-                })}
-                {videoModels.length === 0 ? (
-                  <div className="p-2.5 text-center text-[11px] text-fg-subtle">
-                    还没有视频模型，请先在设置中添加
-                  </div>
-                ) : null}
-              </div>
+              {videoModels.length > 0 ? (
+                <Select
+                  size="sm"
+                  className="!h-8 w-full !text-[11.5px]"
+                  menuWidth="trigger"
+                  value={modelKey ?? ''}
+                  options={modelOptions}
+                  onChange={setModelKey}
+                  ariaLabel="选择视频模型"
+                />
+              ) : (
+                <div className="p-2.5 text-center text-[11px] text-fg-subtle">
+                  还没有视频模型，请先在设置中添加
+                </div>
+              )}
             </div>
 
             <label className={`${FIELD_CLASS} !grid-cols-1`}>
               <span>描述</span>
               <Textarea
-                rows={4}
+                rows={3}
                 value={prompt}
                 placeholder={
-                  data.operation === 'element-replace'
-                    ? '描述要替换的元素，例如：把主角替换为参考图中的人物'
-                    : data.operation === 'extend'
-                      ? '描述延长部分发生的动作'
-                      : '描述这一段应该怎么重拍'
+                  data.operation === 'extend'
+                    ? '描述延长部分发生的动作'
+                    : '描述这一段应该怎么重拍'
                 }
                 className="!rounded-md !bg-surface-hover !p-2 !text-xs !min-h-0"
                 onChange={(event) => setPrompt(event.target.value)}

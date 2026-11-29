@@ -9,7 +9,11 @@ interface TipState {
 
 function adoptTitle(element: Element): void {
   const text = element.getAttribute('title')
-  if (!text) return
+  if (!text) {
+    // title 被移除时同步清理，避免残留的 data-tip 继续触发提示
+    element.removeAttribute('data-tip')
+    return
+  }
   element.setAttribute('data-tip', text)
   element.removeAttribute('title')
 }

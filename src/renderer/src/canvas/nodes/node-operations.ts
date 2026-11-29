@@ -22,10 +22,7 @@ export interface OperationMenuItem {
 }
 
 export type OperationRequirementType =
-  | 'image-model'
-  | 'video-model'
-  | 'video-edit-model'
-  | 'vision-component'
+  'image-model' | 'video-model' | 'video-edit-model' | 'vision-component'
 
 export interface OperationRequires {
   type: OperationRequirementType
@@ -114,9 +111,6 @@ const PROMPT_ELEMENT_EDIT =
 const PROMPT_SHOT_RETAKE =
   '重拍当前视频片段。保持人物身份、服装、场景、镜头角度、光线和画风一致，只重新生成动作与表演，让动作自然连贯；不要改变构图，不要文字、不要水印。'
 
-const PROMPT_ELEMENT_REPLACE =
-  '替换当前视频中的指定元素，保持镜头运动、人物身份、场景、光线和画风一致。替换后的元素要与画面透视、遮挡、阴影和运动自然融合；不要改变其他区域，不要文字、不要水印。'
-
 const PROMPT_EXTEND =
   '延续当前视频的镜头运动、人物动作、节奏和光线，向后自然延长一段。保持同一场景、同一角色和同一画风，不要出现跳切、重复帧、文字或水印。'
 
@@ -161,11 +155,14 @@ const PROMPT_ANGLE_PREFIX =
 
 const PROMPT_ANGLE: Record<string, string> = {
   front: PROMPT_ANGLE_PREFIX + '正面平视机位，人物正对镜头，视线自然。',
-  left: PROMPT_ANGLE_PREFIX + '机位移动到人物左前方 45°，保持人物身份和场景一致。',
-  right: PROMPT_ANGLE_PREFIX + '机位移动到人物右前方 45°，保持人物身份和场景一致。',
+  left:
+    PROMPT_ANGLE_PREFIX + '机位移动到人物左前方 45°，保持人物身份和场景一致。',
+  right:
+    PROMPT_ANGLE_PREFIX + '机位移动到人物右前方 45°，保持人物身份和场景一致。',
   high: PROMPT_ANGLE_PREFIX + '高机位俯视，摄影机从上向下拍摄，空间关系自然。',
   low: PROMPT_ANGLE_PREFIX + '低机位仰视，摄影机从下向上拍摄，人物更有压迫感。',
-  back: PROMPT_ANGLE_PREFIX + '机位绕到人物背面，展示背影和所处环境，保持同一场景。'
+  back:
+    PROMPT_ANGLE_PREFIX + '机位绕到人物背面，展示背影和所处环境，保持同一场景。'
 }
 
 const GRID_MENU: OperationMenuItem[] = [
@@ -195,7 +192,6 @@ const CUTOUT_MENU: OperationMenuItem[] = [
   { id: 'auto', label: '自动抠图', hint: '识别主体' },
   { id: 'box', label: '框选抠图', hint: '指定物体' }
 ]
-
 
 const VIDEO_CROP_MENU: OperationMenuItem[] = [
   ...OUTPAINT_RATIOS.map((ratio) => ({ id: ratio, label: ratio })),
@@ -523,27 +519,18 @@ export const NODE_OPERATIONS: NodeOperation[] = [
     hint: '专用接口'
   },
   {
-    id: 'element-replace',
-    label: '元素替换',
-    icon: 'cursor',
-    kinds: ['video'],
-    implemented: true,
-    section: 'video',
-    prompt: PROMPT_ELEMENT_REPLACE,
-    hint: '专用接口'
-  },
-  {
     id: 'object-remove',
-    label: '主体消除',
+    label: '元素编辑',
     icon: 'target',
     kinds: ['video'],
     implemented: true,
     section: 'video',
-    requires: {
-      type: 'vision-component',
-      label: '需要安装视觉组件（批次 2）',
-      panel: 'components'
-    }
+    hint: '云端视频编辑',
+    menu: [
+      { id: 'replace', label: '元素替换', hint: '用参考图替换主体' },
+      { id: 'remove', label: '元素消除', hint: '移除主体并融合背景' },
+      { id: 'modify', label: '元素修改', hint: '按描述修改主体' }
+    ]
   },
   {
     id: 'matting',

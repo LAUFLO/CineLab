@@ -15,7 +15,10 @@ export function WindowControls({ theme, onToggleTheme }: WindowControlsProps) {
     document.documentElement.dataset.platform === 'darwin'
 
   return (
-    <div data-slot="window-controls" className="fixed right-3 top-1.5 z-[300] flex items-center gap-1 [-webkit-app-region:no-drag]">
+    <div
+      data-slot="window-controls"
+      className="fixed right-3 top-1.5 z-[300] flex items-center gap-1 [-webkit-app-region:no-drag]"
+    >
       <Button
         type="button"
         variant="ghost"
@@ -63,7 +66,7 @@ export function WindowControls({ theme, onToggleTheme }: WindowControlsProps) {
             type="button"
             variant="ghost"
             size="none"
-            className="h-7 w-8 !rounded-md !text-fg"
+            className="h-7 w-8 !rounded-md !text-fg hover:!bg-danger hover:!text-fg-inverse"
             title="关闭"
             onClick={() => window.api.app.close()}
           >

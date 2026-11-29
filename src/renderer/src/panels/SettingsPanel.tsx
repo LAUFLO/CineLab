@@ -36,6 +36,7 @@ import { useUIStore } from '../stores/ui'
 import { useUpdateStore } from '../stores/update'
 import { ComponentsSection } from './ComponentsSection'
 import { GeneralSettingsSection } from './GeneralSettingsSection'
+import { CloudStorageSettingsSection } from './CloudStorageSettingsSection'
 import { LibraryMigrateDialog } from './LibraryMigrateDialog'
 import type { LibraryMigrateTarget } from './LibraryMigrateDialog'
 import { SkillsSection } from './SkillsSection'
@@ -1839,6 +1840,9 @@ export function SettingsPanel() {
             {active === 'storage' ? (
               <>
                 <LibrarySection />
+                <div className="mt-5">
+                  <CloudStorageSettingsSection />
+                </div>
                 <div className="mt-5">
                   <GeneralSettingsSection part="storage" />
                 </div>

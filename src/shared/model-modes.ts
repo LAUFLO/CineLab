@@ -108,10 +108,7 @@ export const MODEL_MODE_DEFINITIONS: ModelModeDefinition[] = [
     label: '首帧生视频',
     description: '给一张首帧图和提示词，生成后续画面。',
     output: 'video',
-    slots: [
-      PROMPT,
-      slot('firstFrame', 'image', 'firstFrame', '首帧', true)
-    ]
+    slots: [PROMPT, slot('firstFrame', 'image', 'firstFrame', '首帧', true)]
   },
   {
     id: 'first-last',
@@ -145,14 +142,15 @@ export const MODEL_MODE_DEFINITIONS: ModelModeDefinition[] = [
   {
     id: 'video-edit',
     label: '视频编辑',
-    description: '以源视频为基础，重拍片段或替换元素。',
+    description: '以源视频为基础，重拍片段或编辑主体。',
     output: 'video',
     slots: [
       PROMPT,
       slot('source', 'video', 'source', '源视频', true),
       slot('reference-image', 'image', 'reference', '替换素材')
     ],
-    operations: ['shot-retake', 'element-replace']
+    // 主体操作需要模型显式声明，避免所有 video-edit 模型默认显示支持
+    operations: ['shot-retake']
   },
   {
     id: 'video-extend',
@@ -171,10 +169,9 @@ export const MODEL_MODE_DEFINITIONS: ModelModeDefinition[] = [
   }
 ]
 
-export const MODEL_MODE_LABEL: Record<ModelModeId, string> =
-  Object.fromEntries(
-    MODEL_MODE_DEFINITIONS.map((mode) => [mode.id, mode.label])
-  ) as Record<ModelModeId, string>
+export const MODEL_MODE_LABEL: Record<ModelModeId, string> = Object.fromEntries(
+  MODEL_MODE_DEFINITIONS.map((mode) => [mode.id, mode.label])
+) as Record<ModelModeId, string>
 
 export const OPERATION_SUPPORT_LABEL: Record<OperationSupport, string> = {
   native: '原生',

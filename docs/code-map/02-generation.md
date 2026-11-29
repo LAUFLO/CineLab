@@ -71,7 +71,7 @@
 - `grid.ts` 宫格切分；`stitch.ts` 拼接；
 - `frames.ts` 抽帧；`video.ts`/`video-ops.ts` 视频操作；
 - `depth.ts`/`depth-tasks.ts` 深度捕获；
-- `vision.ts`/`vision-tasks.ts` 视觉任务；模型资产是纯 Python 源码加权重，Windows/macOS 共用同一份包，不放平台二进制；字幕烧录字体按平台选择（Windows `Microsoft YaHei`，macOS `PingFang SC`）；
+- `vision.ts`/`vision-tasks.ts` 视觉任务；worker 随应用发布、组件只提供模型权重；`repair-video` 支持矩形与字幕笔画两种蒙版（`maskMode`），`repair_region` 按 448 分块、64 padding、只合成 mask 区域；字幕烧录字体按平台选择（Windows `Microsoft YaHei`，macOS `PingFang SC`）；
 - `stems.ts`/`stem-tasks.ts` 人声/背景音分离：Demucs 复用本地 AI 运行时，代码随应用发布，模型按需下载；任务 FIFO、进度、取消，支持整段与分段流式推理；
 - `process.ts`/`temp.ts` 本地 Python 进程与临时目录公共封装；
 - `thumbnail.ts`/`proxy.ts` 缩略图与代理；
@@ -107,6 +107,8 @@ Prompt Bar / 节点操作
 | 本地适配器 registry / utilityProcess | 已实现（S2a/S2b） | `main/local-adapters/`、`shared/local-adapter.ts`、设置页本地适配器区块 |
 | L4 sidecar（OpenAI / http-template） | 已实现（S4） | `main/local-adapters/registry.ts`、`docs/local-adapters.md` |
 | 媒体处理 | 已实现 | `main/media/`、`concat.test.ts` |
+| 本地视觉局部修复 | 已实现：字幕笔画级蒙版、矩形回退、分块 LaMa、羽化与只合成 mask 区域；服务字幕擦除与图片局部修复 | `resources/vision-worker/worker.py`、`main/media/vision.ts`、`main/media/subtitle-detect.ts` |
+| 云端元素编辑 | 已实现：点选 / 画笔 / 橡皮候选识别、多元素标记、替换 / 消除 / 修改三模式、元素与替换图参考、源视频流式上传与进度、云端清理、MP4/MOV 与 3–15 秒/300–6000px/24–60fps/4K 面积校验、Kling 3.0 Omni / Seedance 2.5 视频编辑；需要配置 S3 兼容存储和视频编辑模型 | `main/storage/s3.ts`、`main/providers/kling.ts`、`main/providers/volcengine.ts`、`main/engine/start-generation.ts`、`main/media/vision.ts`、`resources/vision-worker/worker.py`、`renderer/src/canvas/nodes/SubjectEditOverlay.tsx` |
 | 图层分离（模型 `layer` + 本地合成） | 已实现 P0–P6：节点内框选、四种输入、图层叠加、拖动/拖出/拖回、合并写回与 Agent 工具 | `renderer/src/canvas/nodes/LayerSplitOverlay.tsx`、`layer-compose.ts`、`stores/canvas/slices/graph.ts` |
 | 视频画面裁切 | 已实现；6 档预设 + 自定义宽高比，居中裁切 | `shared/media.ts`、`main/media/video.ts`、`renderer/src/canvas/nodes/VideoCropDialog.tsx` |
 | 扩图（生图模型图生图） | 已实现；精确优先，无精确选项时自动选最接近的尺寸，完全无法控制比例的模型置灰 | `shared/outpaint.ts`、`renderer/src/canvas/nodes/AiOperationDialog.tsx`、`NodeToolbar.tsx` |
@@ -130,6 +132,8 @@ Prompt Bar / 节点操作
 - sidecar 需要 `models.json`，`/models` 自动发现尚未实现。
 - 打包后的 esbuild 二进制尚未在安装包中验证。
 - 视频操作对模型支持程度不一，`OperationSupport` 只是声明，实际仍可能被供应商拒绝。
+- 本地视觉修复仍限 10 秒、CPU 推理；字幕笔画蒙版是图像启发式，复杂花字/竖排可能回退矩形。
+- 云端主体编辑需要配置 S3 兼容存储和视频编辑模型；源视频会上传到用户自己的 bucket；生成式重绘可能轻微改变未选中区域；Kling Omni 的真实 Key 兼容性待验证。
 
 ## 常见改动入口
 
@@ -153,7 +157,7 @@ Prompt Bar / 节点操作
 | `src/main/assets/ingest.ts` | 168 |
 | `src/main/engine/generation-error.ts` | 55 |
 | `src/main/engine/queue.ts` | 90 |
-| `src/main/engine/start-generation.ts` | 509 |
+| `src/main/engine/start-generation.ts` | 609 |
 | `src/main/local-adapters/build.ts` | 64 |
 | `src/main/local-adapters/host-process.ts` | 166 |
 | `src/main/local-adapters/host.ts` | 259 |
@@ -177,44 +181,48 @@ Prompt Bar / 节点操作
 | `src/main/media/stem-tasks.ts` | 209 |
 | `src/main/media/stems.ts` | 399 |
 | `src/main/media/stitch.ts` | 85 |
+| `src/main/media/subject-crop.ts` | 61 |
 | `src/main/media/subtitle-detect.ts` | 204 |
 | `src/main/media/temp.ts` | 19 |
-| `src/main/media/thumbnail.ts` | 145 |
+| `src/main/media/thumbnail.ts` | 154 |
 | `src/main/media/video-ops.ts` | 134 |
 | `src/main/media/video.ts` | 233 |
 | `src/main/media/vision-tasks.ts` | 102 |
-| `src/main/media/vision.ts` | 340 |
+| `src/main/media/vision.ts` | 405 |
 | `src/main/providers/agnes.ts` | 205 |
 | `src/main/providers/headers.ts` | 30 |
-| `src/main/providers/http-template.ts` | 827 |
+| `src/main/providers/http-template.ts` | 848 |
 | `src/main/providers/http.ts` | 27 |
 | `src/main/providers/kling-auth.ts` | 30 |
-| `src/main/providers/kling.ts` | 174 |
+| `src/main/providers/kling.ts` | 313 |
 | `src/main/providers/media.ts` | 49 |
 | `src/main/providers/minimax.ts` | 297 |
 | `src/main/providers/model-body.ts` | 252 |
 | `src/main/providers/openai-compat.ts` | 858 |
 | `src/main/providers/retry.ts` | 57 |
 | `src/main/providers/sora.ts` | 232 |
-| `src/main/providers/volcengine.ts` | 187 |
+| `src/main/providers/volcengine.ts` | 191 |
+| `src/main/storage/s3.ts` | 473 |
+| `src/main/storage/store.ts` | 254 |
 | `src/renderer/src/stores/generation-history.ts` | 151 |
 | `src/renderer/src/stores/generation.ts` | 301 |
 | `src/renderer/src/stores/stem-tasks.ts` | 297 |
 | `src/renderer/src/stores/vision-tasks.ts` | 92 |
+| `src/shared/cloud-storage.ts` | 84 |
 | `src/shared/filters.ts` | 112 |
-| `src/shared/generation.ts` | 141 |
+| `src/shared/generation.ts` | 166 |
 | `src/shared/http-template.ts` | 110 |
 | `src/shared/local-adapter.ts` | 14 |
-| `src/shared/media.ts` | 341 |
-| `src/shared/model-contracts.ts` | 395 |
-| `src/shared/model-modes.ts` | 278 |
+| `src/shared/media.ts` | 386 |
+| `src/shared/model-contracts.ts` | 396 |
+| `src/shared/model-modes.ts` | 275 |
 | `src/shared/outpaint.ts` | 414 |
 | `src/shared/param-constraints.ts` | 107 |
 | `src/shared/param-presets.ts` | 305 |
 | `src/shared/prompt-preset.ts` | 74 |
 | `src/shared/protocol-templates.ts` | 1341 |
-| `src/shared/provider-presets.ts` | 313 |
-| `src/shared/provider-schema.ts` | 1318 |
+| `src/shared/provider-presets.ts` | 314 |
+| `src/shared/provider-schema.ts` | 1421 |
 | `src/shared/reference-inputs.ts` | 146 |
 | `src/shared/style-prompt.ts` | 20 |
 | `src/shared/style-schema.ts` | 74 |
@@ -249,19 +257,20 @@ Prompt Bar / 节点操作
 | `src/main/media/stem-tasks.ts` | `startStemTask`、`cancelStemTask`、`cancelAllStemTasks`、`hasActiveStemTasks`、`listStemTasks` |
 | `src/main/media/stems.ts` | `StemOptions`、`disposeStemCache`、`separateStems` |
 | `src/main/media/stitch.ts` | `stitchGrid` |
+| `src/main/media/subject-crop.ts` | `subjectCrop` |
 | `src/main/media/subtitle-detect.ts` | `SubtitleRect`、`detectSubtitleRect` |
 | `src/main/media/temp.ts` | `withTempDir` |
 | `src/main/media/thumbnail.ts` | `mediaThumbnail` |
 | `src/main/media/video-ops.ts` | `applyVideoSegmentResult` |
 | `src/main/media/video.ts` | `trimVideo`、`extractSilentVideo`、`splitAv`、`cropVideo`、`removeSubtitles` |
 | `src/main/media/vision-tasks.ts` | `startVisionTask`、`cancelVisionTask`、`cancelAllVisionTasks`、`listVisionTasks` |
-| `src/main/media/vision.ts` | `VisionOptions`、`runVisionTask` |
+| `src/main/media/vision.ts` | `VisionOptions`、`subjectCandidates`、`runVisionTask` |
 | `src/main/providers/agnes.ts` | `buildAgnesBody`、`generateVideoAgnes` |
 | `src/main/providers/headers.ts` | `resolveCustomHeaders`、`mergeHeaders` |
 | `src/main/providers/http-template.ts` | `ImageRef`、`resolveTemplateRef`、`generateVideoHttpTemplate` |
 | `src/main/providers/http.ts` | `httpFetch` |
 | `src/main/providers/kling-auth.ts` | `createKlingJwt`、`klingAuthorization` |
-| `src/main/providers/kling.ts` | `buildKlingBody`、`generateVideoKling` |
+| `src/main/providers/kling.ts` | `KlingVideoInput`、`buildKlingBody`、`generateVideoKlingOmni`、`generateVideoKling` |
 | `src/main/providers/media.ts` | `LoadedRef`、`LoadedRefInput`、`normalizeMime`、`dataUrlToBase64`、`toLoadedRef` |
 | `src/main/providers/minimax.ts` | `generateVideoMinimax` |
 | `src/main/providers/model-body.ts` | `ModelBodyRef`、`ModelBodyContext`、`applyModelRequestBody`、`applyModelRequestForm` |
@@ -269,15 +278,18 @@ Prompt Bar / 节点操作
 | `src/main/providers/retry.ts` | `isRetryable`、`sleep`、`withRetry` |
 | `src/main/providers/sora.ts` | `generateVideoSora` |
 | `src/main/providers/volcengine.ts` | `ImageRef`、`ArkVideoInput`、`generateVideoArk` |
+| `src/main/storage/s3.ts` | `uploadToCloudStorage`、`retainCloudUpload`、`releaseCloudUpload`、`testCloudStorage`、`getCloudUploadStats`、`clearCloudUploads`、`cleanupStaleCloudUploads` |
+| `src/main/storage/store.ts` | `getCloudStorageStatus`、`getCloudStorageConfig`、`saveCloudStorage`、`clearCloudStorage`、`recordCloudUpload`、`removeCloudUploadRecord`、`setCloudUploadRecords`、`listCloudUploads`、`clearCloudUploadRecords` |
 | `src/renderer/src/stores/generation-history.ts` | `GenerationHistoryStatus`、`GenerationHistoryEntry`、`useGenerationHistoryStore` |
 | `src/renderer/src/stores/generation.ts` | `useGenerationStore` |
 | `src/renderer/src/stores/stem-tasks.ts` | `trackStemTask`、`subscribeStemTasks`、`hasTrackedStemTasks`、`cancelStemTaskFromNode`、`cancelAllTrackedStemTasks`、`confirmCancelStemTasks`、`retryStemTask` |
 | `src/renderer/src/stores/vision-tasks.ts` | `trackVisionTask`、`subscribeVisionTasks` |
+| `src/shared/cloud-storage.ts` | `CloudStorageConfig`、`CloudStorageInput`、`CloudStorageStatus`、`CloudUploadInput`、`CloudUploadResult`、`CloudStorageTestResult`、`CloudUploadRecord`、`CloudUploadStats`、`CloudClearResult`、`DEFAULT_CLOUD_STORAGE` |
 | `src/shared/filters.ts` | `DEFAULT_FILTER`、`FilterPreset`、`FILTER_PRESETS`、`canvasFilterString`、`hasActiveFilter` |
-| `src/shared/generation.ts` | `OutputKind`、`ReferenceMedia`、`ReferenceRole`、`VideoRange`、`VideoOperationOptions`、`ReferenceInput`、`LayerBounds`、`LayerBox`、`AssetLayer`、`TextRecognitionStyle`、`TextRecognitionRun`、`TextRecognitionLine`、`TextRecognition`、`GeneratedAsset`、`GenerateRequest`、`GenerationEvent`、`GenerateHandle` |
+| `src/shared/generation.ts` | `OutputKind`、`ReferenceMedia`、`ReferenceRole`、`VideoRange`、`VideoSubjectMarkRect`、`VideoSubjectMark`、`VideoOperationOptions`、`ReferenceInput`、`LayerBounds`、`LayerBox`、`AssetLayer`、`TextRecognitionStyle`、`TextRecognitionRun`、`TextRecognitionLine`、`TextRecognition`、`GeneratedAsset`、`GenerateRequest`、`GenerationEvent`、`GenerateHandle` |
 | `src/shared/http-template.ts` | `HttpTemplateMode`、`HttpTemplateSignType`、`HttpTemplateSign`、`HttpTemplateAuth`、`HttpTemplateMultipartFile`、`HttpTemplateMultipart`、`HttpTemplateSubmit`、`HttpTemplateCondition`、`HttpTemplateConditionalField`、`HttpTemplatePoll`、`HttpTemplate`、`LEGACY_KEYFRAME_VARIABLE_WARNING`、`hasLegacyKeyframeVariables` |
 | `src/shared/local-adapter.ts` | `LocalAdapterStatusKind`、`LocalAdapterStatus` |
-| `src/shared/media.ts` | `AspectRatioValue`、`parseAspectRatio`、`CenterCropRect`、`centerCropRect`、`AudioPeaksRequest`、`GridSplitRequest`、`GridSplitResult`、`StitchRequest`、`StitchResult`、`FrameMode`、`ExtractFrameRequest`、`ExtractFrameResult`、`StemMode`、`SplitAvMode`、`SplitAvRequest`、`SplitAvResult`、`StemTaskRequest`、`StemTaskResult`、`StemTaskStatus`、`StemTaskEvent`、`StemTaskStartResult`、`CropVideoRequest`、`CropVideoResult`、`AudioTrimRequest` …（共 49 个） |
+| `src/shared/media.ts` | `AspectRatioValue`、`parseAspectRatio`、`CenterCropRect`、`centerCropRect`、`AudioPeaksRequest`、`GridSplitRequest`、`GridSplitResult`、`StitchRequest`、`StitchResult`、`FrameMode`、`ExtractFrameRequest`、`ExtractFrameResult`、`StemMode`、`SplitAvMode`、`SplitAvRequest`、`SplitAvResult`、`StemTaskRequest`、`StemTaskResult`、`StemTaskStatus`、`StemTaskEvent`、`StemTaskStartResult`、`CropVideoRequest`、`CropVideoResult`、`AudioTrimRequest` …（共 55 个） |
 | `src/shared/model-contracts.ts` | `ContractTransport`、`ModelContractFields`、`ModelContractTransports`、`ModelContractRoles`、`ModelContractLimits`、`ModelContractSource`、`ModelContract`、`ContractGap`、`AGNES_VIDEO_CONTRACT`、`KLING_VIDEO_CONTRACT`、`MINIMAX_VIDEO_CONTRACT`、`MINIMAX_LEGACY_CONTRACT`、`VOLCENGINE_VIDEO_CONTRACT`、`SORA_VIDEO_CONTRACT`、`OPENAI_COMPAT_CONTRACT`、`HTTP_TEMPLATE_CONTRACT`、`OFFICIAL_CONTRACTS`、`contractForAdapter`、`isOfficialModel`、`contractGapsForAdapter` |
 | `src/shared/model-modes.ts` | `ModelModeId`、`MediaKind`、`SlotRole`、`InputSlot`、`OperationSupport`、`ModelModeConfig`、`ModelModeDefinition`、`MODEL_MODE_DEFINITIONS`、`MODEL_MODE_LABEL`、`OPERATION_SUPPORT_LABEL`、`isModelModeId`、`getModelModeDefinition`、`normalizeModeConfig`、`normalizeModelModes`、`modeMediaKinds`、`modeSupportsOperation`、`modeOperationIds`、`highestOperationSupport` |
 | `src/shared/outpaint.ts` | `OUTPAINT_RATIOS`、`OutpaintRatio`、`OutpaintParamTarget`、`OutpaintSupport`、`OutpaintPlan`、`isOutpaintRatio`、`outpaintRatioOf`、`outpaintSupport`、`outpaintPrompt`、`planOutpaint` |
@@ -286,7 +298,7 @@ Prompt Bar / 节点操作
 | `src/shared/prompt-preset.ts` | `PresetToken`、`findPresetTokens`、`expandPresetTokens` |
 | `src/shared/protocol-templates.ts` | `ProtocolTemplate`、`ModelRule`、`PROTOCOL_TEMPLATES`、`MODEL_RULES`、`findProtocolTemplate`、`matchModelRule`、`mergeModeConfigs`、`mergeParamDefs`、`applyProtocolTemplate` |
 | `src/shared/provider-presets.ts` | `ProviderPreset`、`HOT_PROVIDER_IDS`、`PROVIDER_PRESETS`、`findProviderPresetById`、`findProviderPresetByBaseUrl`、`recommendedModelsForPreset` |
-| `src/shared/provider-schema.ts` | `Capability`、`MediaInput`、`MEDIA_INPUTS`、`MEDIA_INPUT_LABEL`、`ProviderType`、`ParamOption`、`ParamCondition`、`ParamForce`、`ParamDeny`、`ParamDef`、`ModelFeature`、`ConfigSource`、`ModelDef`、`ModelInferenceInput`、`inferModelInputs`、`inferModelModes`、`modelModeConfigs`、`modelModeIds`、`modelSupportsMode`、`modelModeMediaKinds`、`modelOperationSupport`、`ModeContext`、`modelModeCompatibility`、`inferActiveMode` …（共 37 个） |
+| `src/shared/provider-schema.ts` | `Capability`、`MediaInput`、`MEDIA_INPUTS`、`MEDIA_INPUT_LABEL`、`ProviderType`、`ParamOption`、`ParamCondition`、`ParamForce`、`ParamDeny`、`ParamDef`、`ModelFeature`、`ConfigSource`、`ModelDef`、`ModelInferenceInput`、`inferModelInputs`、`inferModelModes`、`modelModeConfigs`、`modelModeIds`、`modelSupportsMode`、`modelModeMediaKinds`、`modelOperationSupport`、`ModeContext`、`modelModeCompatibility`、`inferActiveMode` …（共 38 个） |
 | `src/shared/reference-inputs.ts` | `ReferenceInputContext`、`referenceInputErrors`、`referenceInputError` |
 | `src/shared/style-prompt.ts` | `buildStyledPrompt` |
 | `src/shared/style-schema.ts` | `STYLE_CATEGORIES`、`StyleCategory`、`StyleSource`、`StyleCard`、`StyleSaveInput`、`styleNameKey`、`validateStyleName`、`validateStylePrompt`、`styleFolderName` |

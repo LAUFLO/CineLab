@@ -8,22 +8,13 @@ import {
   type RefObject
 } from 'react'
 import { createPortal } from 'react-dom'
-import {
-  useReactFlow,
-  useViewport,
-  type Viewport
-} from '@xyflow/react'
+import { useReactFlow, useViewport, type Viewport } from '@xyflow/react'
 import { TITLE_HEIGHT } from '@shared/canvas-schema'
 import type { VisionRect } from '@shared/media'
-import {
-  modelSupportsMode,
-  type ModelDef
-} from '@shared/provider-schema'
+import { modelSupportsMode, type ModelDef } from '@shared/provider-schema'
 import { Icon } from '../../components/Icon'
 import { Button, IconButton, Select, Textarea } from '../../components/ui'
-import {
-  useCanvasStore
-} from '../../stores/canvas'
+import { useCanvasStore } from '../../stores/canvas'
 import { useSettingsStore } from '../../stores/settings'
 import { useUIStore } from '../../stores/ui'
 import {
@@ -69,7 +60,8 @@ interface Rect {
   height: number
 }
 
-type DragMode = 'draw' | 'move' | 'nw' | 'ne' | 'se' | 'sw'
+type DragMode =
+  'draw' | 'move' | 'nw' | 'ne' | 'se' | 'sw' | 'n' | 's' | 'e' | 'w'
 
 interface DragState {
   mode: DragMode
@@ -95,7 +87,11 @@ const HANDLES: Array<{
   { mode: 'nw', left: '0%', top: '0%', cursor: 'nwse-resize' },
   { mode: 'ne', left: '100%', top: '0%', cursor: 'nesw-resize' },
   { mode: 'se', left: '100%', top: '100%', cursor: 'nwse-resize' },
-  { mode: 'sw', left: '0%', top: '100%', cursor: 'nesw-resize' }
+  { mode: 'sw', left: '0%', top: '100%', cursor: 'nesw-resize' },
+  { mode: 'n', left: '50%', top: '0%', cursor: 'ns-resize' },
+  { mode: 'e', left: '100%', top: '50%', cursor: 'ew-resize' },
+  { mode: 's', left: '50%', top: '100%', cursor: 'ns-resize' },
+  { mode: 'w', left: '0%', top: '50%', cursor: 'ew-resize' }
 ]
 
 function clamp(value: number, min: number, max: number): number {
@@ -208,7 +204,9 @@ export function LayerSplitOverlay({
   )
   const availableModels = models.filter((item) => !item.disabled)
   const activeModel =
-    models.find((item) => item.key === modelKey) ?? availableModels[0] ?? models[0]
+    models.find((item) => item.key === modelKey) ??
+    availableModels[0] ??
+    models[0]
 
   const sourceError = validateLayerSource({
     width: sourceWidth,
@@ -218,7 +216,9 @@ export function LayerSplitOverlay({
   const rects = boxes.map(toRect)
   const mode = layerSplitModeOf(rects, prompt)
   const maxImages = layerMaxImages(mode, autoMax, rects.length)
-  const canSubmit = Boolean(activeModel && !activeModel.disabled && !sourceError)
+  const canSubmit = Boolean(
+    activeModel && !activeModel.disabled && !sourceError
+  )
 
   const applyBoxes = (next: Box[], nextActiveId?: string | null): void => {
     boxesRef.current = next
@@ -354,7 +354,10 @@ export function LayerSplitOverlay({
       (item) => item.key === preferredModelKey && !item.disabled
     )
     const nextKey =
-      preferred?.key ?? models.find((item) => !item.disabled)?.key ?? models[0]?.key ?? ''
+      preferred?.key ??
+      models.find((item) => !item.disabled)?.key ??
+      models[0]?.key ??
+      ''
     setModelKey(nextKey)
     // 只在打开时初始化一次；models 刷新不应重置用户输入。
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -369,7 +372,8 @@ export function LayerSplitOverlay({
       }
       if (event.key === 'Delete' || event.key === 'Backspace') {
         const target = event.target as HTMLElement | null
-        if (target?.tagName === 'TEXTAREA' || target?.tagName === 'INPUT') return
+        if (target?.tagName === 'TEXTAREA' || target?.tagName === 'INPUT')
+          return
         removeBox(activeIdRef.current)
         return
       }

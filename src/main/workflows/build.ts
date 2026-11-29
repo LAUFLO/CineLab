@@ -18,10 +18,7 @@ interface BuildResult {
   warnings: string[]
 }
 
-function isGeneratedOutput(output: {
-  op?: string
-  model?: string
-}): boolean {
+function isGeneratedOutput(output: { op?: string; model?: string }): boolean {
   if (output.op) return true
   const model = output.model ?? ''
   return model !== '' && model !== '本地上传' && model !== '资产库'
@@ -132,18 +129,11 @@ function cleanNode(node: WorkflowNode, stageIds: Set<string>): void {
     const refOrder = data.refOrder
     if (Array.isArray(refOrder)) {
       const kept = refOrder.filter(
-        (entry): entry is string => typeof entry === 'string' && keepGlobalRef(entry)
+        (entry): entry is string =>
+          typeof entry === 'string' && keepGlobalRef(entry)
       )
       if (kept.length > 0) data.refOrder = kept
       else delete data.refOrder
-    }
-
-    if (
-      typeof data.referenceScope === 'string' &&
-      data.referenceScope !== 'global'
-    ) {
-      delete data.referencePath
-      delete data.referenceScope
     }
 
     if (typeof data.sourceScope === 'string' && data.sourceScope !== 'global') {
@@ -324,18 +314,16 @@ export async function buildWorkflow(
   normalizePositions(nodes)
   assertAcyclic(nodes, edges)
 
-  const generationCount =
-    nodes.filter(
-      (node) =>
-        node.type === 'video-op' ||
-        (node.type === 'cine' &&
-          node.data.kind !== 'text' &&
-          node.data.kind !== 'study' &&
-          node.data.workflowSlot === 'generate')
-    ).length
-  const uploadSlotCount = nodes.filter(
+  const generationCount = nodes.filter(
     (node) =>
-      node.type === 'cine' && node.data.workflowSlot === 'upload'
+      node.type === 'video-op' ||
+      (node.type === 'cine' &&
+        node.data.kind !== 'text' &&
+        node.data.kind !== 'study' &&
+        node.data.workflowSlot === 'generate')
+  ).length
+  const uploadSlotCount = nodes.filter(
+    (node) => node.type === 'cine' && node.data.workflowSlot === 'upload'
   ).length
 
   const now = new Date().toISOString()

@@ -24,7 +24,7 @@ interface LayerEditorOverlayProps {
   cardRef: RefObject<HTMLDivElement | null>
 }
 
-type DragMode = 'move' | 'nw' | 'ne' | 'sw' | 'se'
+type DragMode = 'move' | 'nw' | 'ne' | 'sw' | 'se' | 'n' | 's' | 'e' | 'w'
 
 interface LayerTransform {
   x: number
@@ -48,11 +48,20 @@ interface DragState {
   zoom: number
 }
 
-const HANDLES: Array<{ mode: DragMode; left: string; top: string; cursor: string }> = [
+const HANDLES: Array<{
+  mode: DragMode
+  left: string
+  top: string
+  cursor: string
+}> = [
   { mode: 'nw', left: '0%', top: '0%', cursor: 'nwse-resize' },
   { mode: 'ne', left: '100%', top: '0%', cursor: 'nesw-resize' },
   { mode: 'se', left: '100%', top: '100%', cursor: 'nwse-resize' },
-  { mode: 'sw', left: '0%', top: '100%', cursor: 'nesw-resize' }
+  { mode: 'sw', left: '0%', top: '100%', cursor: 'nesw-resize' },
+  { mode: 'n', left: '50%', top: '0%', cursor: 'ns-resize' },
+  { mode: 'e', left: '100%', top: '50%', cursor: 'ew-resize' },
+  { mode: 's', left: '50%', top: '100%', cursor: 'ns-resize' },
+  { mode: 'w', left: '0%', top: '50%', cursor: 'ew-resize' }
 ]
 
 function resizeTransform(
@@ -63,8 +72,14 @@ function resizeTransform(
 ): LayerTransform {
   const ratio = start.width / Math.max(1, start.height)
   let width = start.width
-  if (mode.includes('e')) width = start.width + dx
-  if (mode.includes('w')) width = start.width - dx
+  if (mode === 'n' || mode === 's') {
+    // 上下边只改变高度，宽度按原始比例联动
+    width = start.width + (mode === 's' ? dy : -dy) * ratio
+  } else if (mode.includes('e')) {
+    width = start.width + dx
+  } else if (mode.includes('w')) {
+    width = start.width - dx
+  }
   width = Math.max(8, width)
   const height = Math.max(8, width / ratio)
   return {
@@ -137,9 +152,13 @@ export function LayerEditorOverlay({
         const wrapperRect = wrapper.getBoundingClientRect()
         const cardRect = card.getBoundingClientRect()
         const centerX =
-          wrapperRect.left + drag.contentLeft + (next.x + next.width / 2) * drag.scale
+          wrapperRect.left +
+          drag.contentLeft +
+          (next.x + next.width / 2) * drag.scale
         const centerY =
-          wrapperRect.top + drag.contentTop + (next.y + next.height / 2) * drag.scale
+          wrapperRect.top +
+          drag.contentTop +
+          (next.y + next.height / 2) * drag.scale
         setDetachHint(
           centerX < cardRect.left ||
             centerX > cardRect.right ||
@@ -260,9 +279,7 @@ export function LayerEditorOverlay({
     ? contentTop + activeTransform.y * scale - 46
     : 0
 
-  const updateActiveTransform = (
-    patch: Partial<LayerTransform>
-  ): void => {
+  const updateActiveTransform = (patch: Partial<LayerTransform>): void => {
     if (!activeLayer?.layerTransform) return
     useCanvasStore.getState().updateOutputLayer(nodeId, activeLayer.id, {
       layerTransform: { ...activeLayer.layerTransform, ...patch }
@@ -323,10 +340,8 @@ export function LayerEditorOverlay({
               const swapped = rotation % 180 !== 0
               const drawWidth = swapped ? transform.height : transform.width
               const drawHeight = swapped ? transform.width : transform.height
-              const drawLeft =
-                transform.x + (transform.width - drawWidth) / 2
-              const drawTop =
-                transform.y + (transform.height - drawHeight) / 2
+              const drawLeft = transform.x + (transform.width - drawWidth) / 2
+              const drawTop = transform.y + (transform.height - drawHeight) / 2
               return (
                 <Fragment key={layer.id}>
                   <img

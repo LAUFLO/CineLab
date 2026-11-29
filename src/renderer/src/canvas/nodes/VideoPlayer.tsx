@@ -4,7 +4,8 @@ import {
   useImperativeHandle,
   useRef,
   useState,
-  type CSSProperties
+  type CSSProperties,
+  type ReactNode
 } from 'react'
 import { Icon } from '../../components/Icon'
 import { timeLabel } from './AudioPlayer'
@@ -15,17 +16,25 @@ interface VideoPlayerProps {
   src: string | null
   path?: string | null
   fps?: number
+  /** 视频首帧解码前显示的封面，避免点击播放时闪黑 */
+  poster?: string | null
   onTimeChange?: (time: number) => void
   onDurationChange?: (duration: number) => void
   onPlay?: () => void
   onPause?: () => void
   onEnded?: () => void
+  /** 叠在视频画面上、控制条下方的自定义覆盖层 */
+  overlay?: ReactNode
+  fit?: 'contain' | 'fill'
+  showPlayButton?: boolean
 }
 
 export interface VideoPlayerHandle {
   seek: (time: number) => void
   play: () => void
   pause: () => void
+  /** 当前播放时间（秒） */
+  getTime: () => number
 }
 
 const BTN_CLASS =
@@ -39,11 +48,15 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
       src,
       path,
       fps,
+      poster,
       onTimeChange,
       onDurationChange,
       onPlay,
       onPause,
-      onEnded
+      onEnded,
+      overlay,
+      fit = 'contain',
+      showPlayButton = true
     },
     ref
   ) {
@@ -215,7 +228,8 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
       play: () => {
         void videoRef.current?.play().catch(() => undefined)
       },
-      pause: () => videoRef.current?.pause()
+      pause: () => videoRef.current?.pause(),
+      getTime: () => currentTime
     }))
 
     const progress = duration > 0 ? Math.min(1, currentTime / duration) : 0
@@ -231,14 +245,17 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
         <video
           ref={videoRef}
           src={src ?? undefined}
+          poster={poster ?? undefined}
           preload="metadata"
           playsInline
           muted={muted}
-          className="block h-full w-full object-contain"
+          className={`block h-full w-full ${fit === 'fill' ? 'object-fill' : 'object-contain'}`}
           onClick={toggle}
         />
 
-        {!playing && src ? (
+        {overlay}
+
+        {!playing && src && showPlayButton ? (
           <Button
             type="button"
             variant="ghost"

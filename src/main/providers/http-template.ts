@@ -34,6 +34,8 @@ export interface ImageRef {
 interface VideoRef {
   dataUrl: string
   mime: string
+  /** 公网可访问 URL；需要云端存储的接口使用 */
+  url?: string
 }
 
 interface TemplateContext {
@@ -69,7 +71,9 @@ function joinUrl(baseUrl: string, path: string): string {
 
 function refsOfMode(refs: ImageRef[], video?: VideoRef): HttpTemplateMode {
   if (video) return 'video'
-  if (refs.some((ref) => ref.role === 'firstFrame' || ref.role === 'lastFrame')) {
+  if (
+    refs.some((ref) => ref.role === 'firstFrame' || ref.role === 'lastFrame')
+  ) {
     return 'keyframe'
   }
   if (refs.some((ref) => ref.role === 'reference')) return 'reference'
@@ -140,29 +144,23 @@ function refValue(key: string, refs: ImageRef[]): unknown {
           ref.role === 'style' ||
           ref.role === 'source')
     )
-    return (references.length > 0
-      ? references
-      : refs.filter(
-          (ref) => ref.media !== 'audio' && ref.role !== 'mask'
-        )
+    return (
+      references.length > 0
+        ? references
+        : refs.filter((ref) => ref.media !== 'audio' && ref.role !== 'mask')
     ).map((ref) => ref.dataUrl)
   }
   if (key === 'refs.audio') {
     return refs.find((ref) => ref.media === 'audio')?.dataUrl
   }
   if (key === 'refs.audios') {
-    return refs
-      .filter((ref) => ref.media === 'audio')
-      .map((ref) => ref.dataUrl)
+    return refs.filter((ref) => ref.media === 'audio').map((ref) => ref.dataUrl)
   }
   return undefined
 }
 
 /** 供测试与模板调试使用：解析 refs.* 变量的当前语义 */
-export function resolveTemplateRef(
-  key: string,
-  refs: ImageRef[]
-): unknown {
+export function resolveTemplateRef(key: string, refs: ImageRef[]): unknown {
   return refValue(key, refs)
 }
 
@@ -184,6 +182,7 @@ function tokenValue(token: string, context: TemplateContext): unknown {
     return context.item ? context.item[key] : undefined
   }
   if (token === 'video.dataUrl') return context.video?.dataUrl
+  if (token === 'video.url') return context.video?.url
   if (token === 'video.mime') return context.video?.mime
   if (token === 'video.base64') {
     return context.video?.dataUrl.replace(/^data:[^;]+;base64,/, '')
@@ -245,10 +244,7 @@ function refObjectsFor(path: string, refs: ImageRef[]): ImageRef[] {
   return refs
 }
 
-function resolveMapValue(
-  value: MapValue,
-  context: TemplateContext
-): unknown {
+function resolveMapValue(value: MapValue, context: TemplateContext): unknown {
   return refObjectsFor(value.$map, context.refs).map((item) =>
     resolveTemplateValue(value.$as, { ...context, item })
   )
@@ -288,11 +284,7 @@ function matchesCondition(
       if (!context.video) return false
       continue
     }
-    if (
-      !context.refs.some(
-        (item) => item.role === ref || item.media === ref
-      )
-    ) {
+    if (!context.refs.some((item) => item.role === ref || item.media === ref)) {
       return false
     }
   }
@@ -324,7 +316,11 @@ function applyConditionalFields(
 
     if (rule.set) {
       const resolved = resolveTemplateValue(rule.set, context)
-      if (resolved && typeof resolved === 'object' && !Array.isArray(resolved)) {
+      if (
+        resolved &&
+        typeof resolved === 'object' &&
+        !Array.isArray(resolved)
+      ) {
         Object.assign(target, resolved)
       }
     }
@@ -348,7 +344,9 @@ function omitEmpty(value: unknown): unknown {
 
   if (value && typeof value === 'object') {
     const result: Record<string, unknown> = {}
-    for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
+    for (const [key, item] of Object.entries(
+      value as Record<string, unknown>
+    )) {
       const next = omitEmpty(item)
       if (next === undefined || next === null || next === '') continue
       if (Array.isArray(next) && next.length === 0) continue
@@ -414,7 +412,8 @@ async function downloadOutput(
 
   if (!response) throw new Error('下载视频失败')
 
-  const mime = response.headers.get('content-type')?.split(';')[0] ?? 'video/mp4'
+  const mime =
+    response.headers.get('content-type')?.split(';')[0] ?? 'video/mp4'
   return [{ data: Buffer.from(await response.arrayBuffer()), mime }]
 }
 
@@ -452,10 +451,7 @@ async function downloadOutputs(
   return downloadOutput(value, ctx)
 }
 
-function resultValues(
-  polled: unknown,
-  poll: HttpTemplatePoll
-): unknown[] {
+function resultValues(polled: unknown, poll: HttpTemplatePoll): unknown[] {
   if (poll.resultPaths && poll.resultPaths.length > 0) {
     return poll.resultPaths.map((path) => getPath(polled, path))
   }
@@ -551,7 +547,9 @@ function buildMultipart(body: unknown): FormData {
   const counter = { index: 0 }
 
   if (body && typeof body === 'object' && !Array.isArray(body)) {
-    for (const [key, value] of Object.entries(body as Record<string, unknown>)) {
+    for (const [key, value] of Object.entries(
+      body as Record<string, unknown>
+    )) {
       appendMultipartFormValue(form, key, value, counter)
     }
   } else {
@@ -646,11 +644,12 @@ export async function generateVideoHttpTemplate(
     baseUrl
   }
 
-  const submitPath = typeof template.submit.path === 'string'
-    ? template.submit.path
-    : template.submit.path[mode] ??
-      template.submit.path.image ??
-      template.submit.path.text
+  const submitPath =
+    typeof template.submit.path === 'string'
+      ? template.submit.path
+      : (template.submit.path[mode] ??
+        template.submit.path.image ??
+        template.submit.path.text)
 
   if (!submitPath) {
     throw new Error(`http-template 没有配置 ${mode} 模式的提交路径`)
@@ -658,9 +657,10 @@ export async function generateVideoHttpTemplate(
 
   const bodyTemplate =
     template.submit.bodyByMode?.[mode] ?? template.submit.body
-  let body = bodyTemplate === undefined
-    ? undefined
-    : resolveTemplateValue(bodyTemplate, context)
+  let body =
+    bodyTemplate === undefined
+      ? undefined
+      : resolveTemplateValue(bodyTemplate, context)
   body = applyConditionalFields(body, template.submit.conditional, context)
   if (template.submit.omitEmpty) body = omitEmpty(body)
 
@@ -682,7 +682,8 @@ export async function generateVideoHttpTemplate(
     ...(template.submit.headers ?? {})
   }
   if (provider.apiKey) {
-    baseHeaders[authHeader] = `${template.auth?.prefix ?? 'Bearer '}${provider.apiKey}`
+    baseHeaders[authHeader] =
+      `${template.auth?.prefix ?? 'Bearer '}${provider.apiKey}`
   }
   Object.assign(baseHeaders, signedHeaders)
   const headers = mergeHeaders(baseHeaders, provider.headers)
@@ -727,9 +728,10 @@ export async function generateVideoHttpTemplate(
   const submitted = (await submit.json()) as unknown
 
   if (template.sync) {
-    const values = (template.syncResultPath
-      ? [getPath(submitted, template.syncResultPath)]
-      : resultValues(submitted, template.poll)
+    const values = (
+      template.syncResultPath
+        ? [getPath(submitted, template.syncResultPath)]
+        : resultValues(submitted, template.poll)
     ).filter((value) => value !== undefined)
     if (values.length === 0) {
       throw new Error('接口没有返回结果地址')
@@ -754,8 +756,13 @@ export async function generateVideoHttpTemplate(
     'success',
     'succeeded'
   ]
-  const failValues = template.poll.failValues ?? ['failed', 'error', 'cancelled']
+  const failValues = template.poll.failValues ?? [
+    'failed',
+    'error',
+    'cancelled'
+  ]
   let consecutiveErrors = 0
+  let lastStatus = ''
 
   for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
     await sleep(interval, ctx.signal)
@@ -780,7 +787,9 @@ export async function generateVideoHttpTemplate(
 
       if (!response.ok) {
         const text = await response.text().catch(() => '')
-        throw new Error(`查询任务失败 HTTP ${response.status}: ${text.slice(0, 1000)}`)
+        throw new Error(
+          `查询任务失败 HTTP ${response.status}: ${text.slice(0, 1000)}`
+        )
       }
 
       polled = await response.json()
@@ -795,11 +804,17 @@ export async function generateVideoHttpTemplate(
     const status = template.poll.statusPath
       ? String(getPath(polled, template.poll.statusPath) ?? '')
       : ''
-    const mapped = status ? template.poll.statusMap?.[status] : undefined
+    const statusKey = status.toLowerCase()
+    const mapped = status
+      ? (template.poll.statusMap?.[status] ??
+        template.poll.statusMap?.[statusKey])
+      : undefined
 
     if (
       mapped === 'fail' ||
-      (!template.poll.statusMap && status && failValues.includes(status))
+      (!template.poll.statusMap &&
+        status &&
+        failValues.some((value) => value.toLowerCase() === statusKey))
     ) {
       throw new Error(pollError(polled, template.poll, status))
     }
@@ -807,10 +822,16 @@ export async function generateVideoHttpTemplate(
     const values = resultValues(polled, template.poll).filter(
       (value) => value !== undefined
     )
+    if (status && status !== lastStatus) {
+      lastStatus = status
+      console.log(
+        `[http-template] poll ${template.poll.path} status=${status} values=${values.length}`
+      )
+    }
     const done = template.poll.statusMap
       ? mapped === 'success'
       : template.poll.statusPath
-        ? successValues.includes(status)
+        ? successValues.some((value) => value.toLowerCase() === statusKey)
         : values.length > 0
 
     if (done && values.length > 0) {

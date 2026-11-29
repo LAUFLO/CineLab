@@ -43,6 +43,7 @@ export function Menu({
   const [layout, setLayout] = useState<{
     top: number
     maxHeight?: number
+    scroll: boolean
   } | null>(null)
 
   useEffect(() => {
@@ -105,14 +106,19 @@ export function Menu({
 
     const measure = (): void => {
       const padding = 8
-      const naturalHeight = element.scrollHeight
+      // scrollHeight 在无溢出时可能漏掉底部 padding；offsetHeight 又会被 maxHeight 限制
+      const bottomPadding =
+        Number.parseFloat(getComputedStyle(element).paddingBottom) || 0
+      const naturalHeight = element.scrollHeight + bottomPadding
 
       if (placement === 'cursor' && maxHeight === undefined) {
         const top = Math.max(padding, Math.min(y, window.innerHeight - padding))
         setLayout((current) =>
-          current?.top === top && current.maxHeight === undefined
+          current?.top === top &&
+          current.maxHeight === undefined &&
+          !current.scroll
             ? current
-            : { top }
+            : { top, scroll: false }
         )
         return
       }
@@ -125,15 +131,21 @@ export function Menu({
           naturalHeight > spaceBelow &&
           spaceAbove > spaceBelow)
       const available = flip ? spaceAbove : spaceBelow
-      const height = Math.min(naturalHeight, maxHeight ?? available, available)
+      const limit = Math.min(maxHeight ?? available, available)
+      // 内容不足时不要设置 maxHeight，避免底部 padding 被裁切
+      const scroll = naturalHeight > limit + 1
+      const height = scroll ? limit : undefined
+      const renderedHeight = height ?? naturalHeight
       const top = flip
-        ? Math.max(padding, y - height)
-        : Math.min(y, window.innerHeight - height - padding)
+        ? Math.max(padding, y - renderedHeight)
+        : Math.min(y, window.innerHeight - renderedHeight - padding)
 
       setLayout((current) =>
-        current?.top === top && current.maxHeight === height
+        current?.top === top &&
+        current.maxHeight === height &&
+        current.scroll === scroll
           ? current
-          : { top, maxHeight: height }
+          : { top, maxHeight: height, scroll }
       )
     }
 
@@ -161,12 +173,10 @@ export function Menu({
       )}
       style={{
         left: Math.max(8, Math.min(x, window.innerWidth - width - 8)),
-        top:
-          layout?.top ??
-          Math.max(8, Math.min(y, window.innerHeight - 8)),
+        top: layout?.top ?? Math.max(8, Math.min(y, window.innerHeight - 8)),
         width,
         maxHeight: layout?.maxHeight,
-        overflowY: layout?.maxHeight ? 'auto' : undefined,
+        overflowY: layout?.scroll ? 'auto' : undefined,
         visibility: layout ? 'visible' : 'hidden'
       }}
     >

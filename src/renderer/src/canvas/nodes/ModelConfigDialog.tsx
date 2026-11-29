@@ -58,6 +58,18 @@ interface ModelConfigDialogProps {
   onSave: (value: ModelConfigValue) => void
 }
 
+type VideoPurpose = 'generate' | 'edit' | 'subject'
+
+const VIDEO_PURPOSES: Array<{
+  id: VideoPurpose
+  label: string
+  hint: string
+}> = [
+  { id: 'generate', label: '生成视频', hint: '文生 / 图生 / 参考' },
+  { id: 'edit', label: '视频编辑', hint: '片段重拍' },
+  { id: 'subject', label: '元素编辑', hint: '替换 / 消除 / 修改' }
+]
+
 type ParamRow = ParamDef
 
 type ExtraBodyValueType = 'text' | 'number' | 'boolean' | 'json'
@@ -210,6 +222,14 @@ export function ModelConfigDialog({
   const [inputs, setInputs] = useState<MediaInput[]>([])
   const [operations, setOperations] = useState<VideoOperationId[]>([])
   const [modes, setModes] = useState<ModelModeConfig[]>([])
+  const purpose: VideoPurpose = operations.some((operation) =>
+    operation.startsWith('subject-')
+  )
+    ? 'subject'
+    : modes.some((mode) => mode.id === 'video-edit') ||
+        operations.includes('shot-retake')
+      ? 'edit'
+      : 'generate'
   const [operationNotice, setOperationNotice] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [templatesOpen, setTemplatesOpen] = useState(true)
@@ -253,7 +273,9 @@ export function ModelConfigDialog({
     setExtraBodyRows(toExtraBodyRows(model.extraBody))
     setOmitBodyTags(model.omitBody ? [...model.omitBody] : [])
     setOmitBodyInput('')
-    setTemplateText(model.template ? JSON.stringify(model.template, null, 2) : '')
+    setTemplateText(
+      model.template ? JSON.stringify(model.template, null, 2) : ''
+    )
   }, [model])
 
   const templates = model ? paramTemplatesFor(model.capability) : []
@@ -271,8 +293,7 @@ export function ModelConfigDialog({
     (mode) => getModelModeDefinition(mode.id)?.output === 'video'
   )
   const modeSectionVisible =
-    model.capability.startsWith('image') ||
-    model.capability.startsWith('video')
+    model.capability.startsWith('image') || model.capability.startsWith('video')
   const modeOutput = model.capability.startsWith('video')
     ? 'video'
     : model.capability.startsWith('image')
@@ -459,6 +480,24 @@ export function ModelConfigDialog({
       modes: next
     })
     setInputs(withVideoInput(nextInputs, operations))
+  }
+
+  const applyPurpose = (next: VideoPurpose): void => {
+    setError(null)
+    setOperationNotice('已切换用途，保存后生效')
+    if (next === 'generate') {
+      setModes([{ id: 't2v' }])
+      setOperations([])
+      setInputs(['text', 'image'])
+      return
+    }
+    setModes([{ id: 'video-edit' }])
+    setOperations(
+      next === 'edit'
+        ? ['shot-retake']
+        : ['subject-remove', 'subject-modify', 'subject-replace']
+    )
+    setInputs(['text', 'image', 'video'])
   }
 
   const updateRow = (index: number, patch: Partial<ParamRow>): void => {
@@ -790,9 +829,31 @@ export function ModelConfigDialog({
           <div className="text-[15px] font-semibold">模型配置</div>
           <div className="mt-1 text-xs text-fg-subtle">
             {model.name} ·{' '}
-            {modelModeIds(model)
-              .map((id) => MODEL_MODE_LABEL[id])
-              .join(' · ') || CAPABILITY_LABEL[model.capability]}
+            {model.capability === 'video.t2v'
+              ? (VIDEO_PURPOSES.find((item) => item.id === purpose)?.label ??
+                '生成视频')
+              : modelModeIds(model)
+                  .map((id) => MODEL_MODE_LABEL[id])
+                  .join(' · ') || CAPABILITY_LABEL[model.capability]}
+          </div>
+          <div className="mt-1.5 flex flex-wrap gap-1">
+            {modes.map((mode) => (
+              <span
+                key={mode.id}
+                className="rounded-full bg-surface px-1.5 py-px text-[10px] leading-4 text-fg-muted"
+              >
+                {MODEL_MODE_LABEL[mode.id]}
+              </span>
+            ))}
+            {operations.map((operation) => (
+              <span
+                key={operation}
+                className="rounded-full bg-surface px-1.5 py-px text-[10px] leading-4 text-fg-muted"
+              >
+                {VIDEO_OPERATIONS.find((item) => item.id === operation)
+                  ?.label ?? operation}
+              </span>
+            ))}
           </div>
         </div>
         <Button
@@ -806,6 +867,45 @@ export function ModelConfigDialog({
           <Icon name="close" size={14} />
         </Button>
       </header>
+
+      {model.capability === 'video.t2v' ? (
+        <div className="flex flex-col gap-2 rounded-card border border-border bg-surface p-3">
+          <div className="text-[13px] font-medium text-fg">用途</div>
+          <div className="text-xs leading-[1.7] text-fg-subtle">
+            选一个常用用途，自动带出模式和视频操作；保存后生效。仍可在下方继续微调。
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            {VIDEO_PURPOSES.map((item) => (
+              <Button
+                key={item.id}
+                type="button"
+                variant="ghost"
+                size="none"
+                className={cn(
+                  '!block w-full rounded-card border px-2.5 py-2 text-left !font-normal',
+                  purpose === item.id
+                    ? 'border-link bg-[color-mix(in_srgb,var(--link)_10%,transparent)] hover:!bg-[color-mix(in_srgb,var(--link)_10%,transparent)]'
+                    : 'border-border bg-surface-hover hover:!bg-surface-hover'
+                )}
+                onClick={() => applyPurpose(item.id)}
+              >
+                <span className="block text-xs font-semibold text-fg">
+                  {item.label}
+                </span>
+                <span className="mt-0.5 block text-[10px] text-fg-subtle">
+                  {item.hint}
+                </span>
+              </Button>
+            ))}
+          </div>
+          {purpose === 'subject' ? (
+            <div className="text-[11px] leading-[1.7] text-warning">
+              主体编辑需要公网视频输入。CineLab 会先把源视频上传到「设置 →
+              资产与存储 → 云端存储」，再把 URL 交给模型。
+            </div>
+          ) : null}
+        </div>
+      ) : null}
 
       {modeSectionVisible ? (
         <div className="flex flex-col gap-2 rounded-card border border-border bg-surface p-3">
@@ -919,9 +1019,7 @@ export function ModelConfigDialog({
                 >
                   {checked ? '✓' : ''}
                 </span>
-                <span className="flex-1">
-                  {MEDIA_INPUT_LABEL[input]}
-                </span>
+                <span className="flex-1">{MEDIA_INPUT_LABEL[input]}</span>
                 {locked ? (
                   <span className="text-[10px] text-fg-subtle">必选</span>
                 ) : null}
@@ -938,7 +1036,7 @@ export function ModelConfigDialog({
         <div className="flex flex-col gap-2 rounded-card border border-border bg-surface p-3">
           <div className="text-[13px] font-medium text-fg">视频操作</div>
           <div className="text-[11px] leading-[1.7] text-fg-subtle">
-            只有使用自定义协议的视频接口需要勾选。勾选后该模型会出现在片段重拍、元素替换、智能续写的模型列表里。
+            只有使用自定义协议的视频接口需要勾选。勾选后该模型会出现在片段重拍、智能续写的模型列表里。
           </div>
           {!operationAdapterReady ? (
             <div className="text-[11px] leading-[1.7] text-warning">
@@ -1519,9 +1617,7 @@ export function ModelConfigDialog({
                   className="!min-h-[84px] !rounded-card border-border bg-surface-hover !px-2.5 !py-2 !text-[11px] font-mono leading-[1.6] text-fg focus:border-link"
                   value={extraBodyText}
                   spellCheck={false}
-                  placeholder={
-                    '{\n  "resolution": "{{params.resolution}}"\n}'
-                  }
+                  placeholder={'{\n  "resolution": "{{params.resolution}}"\n}'}
                   onChange={(event) => {
                     setError(null)
                     setExtraBodyText(event.target.value)

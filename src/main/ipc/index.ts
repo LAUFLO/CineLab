@@ -11,6 +11,7 @@ import type { ThemeMode } from '../../shared/ipc-contract'
 import { registerProjectIpc } from './project'
 import { registerWorkflowIpc } from './workflow'
 import { registerSettingsIpc } from './settings'
+import { registerStorageIpc } from './storage'
 import { registerGenerateIpc } from './generate'
 import { registerLibraryIpc } from './library'
 import { registerExportIpc } from './export'
@@ -39,6 +40,7 @@ export function registerIpc(): void {
   registerProjectIpc()
   registerWorkflowIpc()
   registerSettingsIpc()
+  registerStorageIpc()
   registerGenerateIpc()
   registerLibraryIpc()
   registerExportIpc()

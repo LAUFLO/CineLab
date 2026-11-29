@@ -70,7 +70,7 @@ describe('generateVideoArk', () => {
       [{ dataUrl: 'data:image/png;base64,AAAA', role: 'reference' }],
       context,
       { dataUrl: 'data:video/mp4;base64,BBBB', mime: 'video/mp4' },
-      { operation: 'element-replace', range: { start: 1, end: 3 } }
+      { operation: 'shot-retake', range: { start: 1, end: 3 } }
     )
 
     const [, init] = mocks.httpFetch.mock.calls[0]
@@ -162,5 +162,50 @@ describe('generateVideoArk', () => {
       role: 'reference_image'
     })
     expect(body.omni_reference_task_type).toBeUndefined()
+  })
+
+  it('submits a subject removal as an edit task with public video url', async () => {
+    mocks.httpFetch
+      .mockResolvedValueOnce(jsonResponse({ id: 'task-4' }))
+      .mockResolvedValueOnce(
+        jsonResponse({
+          id: 'task-4',
+          status: 'succeeded',
+          content: { video_url: 'https://cdn.example.com/video.mp4' }
+        })
+      )
+      .mockResolvedValueOnce(videoResponse())
+
+    await generateVideoArk(
+      model,
+      provider,
+      '移除视频中的主体，保持背景自然',
+      {},
+      [{ dataUrl: 'data:image/png;base64,SUBJECT', role: 'subject' }],
+      context,
+      {
+        dataUrl: 'data:video/mp4;base64,BBBB',
+        mime: 'video/mp4',
+        url: 'https://cdn.example.com/source.mp4'
+      },
+      { operation: 'subject-remove' }
+    )
+
+    const [, init] = mocks.httpFetch.mock.calls[0]
+    const body = JSON.parse(init.body)
+
+    expect(body.omni_reference_task_type).toBe('edit')
+    expect(body.ratio).toBe('adaptive')
+    expect(body.duration).toBe(-1)
+    expect(body.content).toContainEqual({
+      type: 'video_url',
+      video_url: { url: 'https://cdn.example.com/source.mp4' },
+      role: 'reference_video'
+    })
+    expect(body.content).toContainEqual({
+      type: 'image_url',
+      image_url: { url: 'data:image/png;base64,SUBJECT' },
+      role: 'reference_image'
+    })
   })
 })

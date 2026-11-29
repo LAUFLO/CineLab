@@ -294,6 +294,8 @@ export interface VisionRect {
   height: number
 }
 
+export type VisionMaskMode = 'rect' | 'subtitle' | 'subject'
+
 export interface VisionTaskRequest {
   kind: VisionTaskKind
   path: string
@@ -302,6 +304,49 @@ export interface VisionTaskRequest {
   mask?: string
   /** repair-video / matte-image 使用，坐标基于原图像素 */
   rect?: VisionRect
+  /** repair-video 使用；subtitle 为字幕笔画级蒙版，缺省矩形 */
+  maskMode?: VisionMaskMode
+}
+
+export interface SubjectCropRequest {
+  path: string
+  scope?: 'project' | 'global'
+  /** 目标帧时间，秒 */
+  time: number
+  /** 原视频像素坐标 */
+  rect: VisionRect
+}
+
+export interface SubjectCropResult {
+  dataUrl: string
+  time: number
+  width: number
+  height: number
+}
+
+export interface SubjectCandidate {
+  label: string
+  bbox: VisionRect
+  score: number
+  thumbnail?: string
+}
+
+export interface SubjectCandidatesRequest {
+  path: string
+  scope?: 'project' | 'global'
+  /** 目标帧时间，秒 */
+  time: number
+  /** 点选坐标，原视频像素 */
+  point?: { x: number; y: number }
+  /** 框选区域，原视频像素 */
+  rect?: VisionRect
+  maxCandidates?: number
+}
+
+export interface SubjectCandidatesResult {
+  candidates: SubjectCandidate[]
+  width: number
+  height: number
 }
 
 export type VisionTaskStatus =

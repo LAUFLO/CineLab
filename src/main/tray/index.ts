@@ -1,4 +1,11 @@
-import { BrowserWindow, Tray, nativeImage, screen, ipcMain, app } from 'electron'
+import {
+  BrowserWindow,
+  Tray,
+  nativeImage,
+  screen,
+  ipcMain,
+  app
+} from 'electron'
 import { join } from 'node:path'
 import { brandIconPath, createMainWindow } from '../window'
 
@@ -53,8 +60,8 @@ function showMenuWindow(): void {
   if (!menuWindow || menuWindow.isDestroyed()) {
     menuReady = false
     menuWindow = new BrowserWindow({
-      width: 120,
-      height: 84,
+      width: 104,
+      height: 68,
       show: false,
       frame: false,
       resizable: false,
@@ -83,10 +90,9 @@ function showMenuWindow(): void {
     if (process.env.ELECTRON_RENDERER_URL) {
       void menuWindow.loadURL(`${process.env.ELECTRON_RENDERER_URL}#tray-menu`)
     } else {
-      void menuWindow.loadFile(
-        join(__dirname, '../../renderer/index.html'),
-        { hash: 'tray-menu' }
-      )
+      void menuWindow.loadFile(join(__dirname, '../../renderer/index.html'), {
+        hash: 'tray-menu'
+      })
     }
   }
 
@@ -109,7 +115,7 @@ function showMenuWindow(): void {
     clamp(
       process.platform === 'darwin'
         ? anchor.y + anchor.height + 4
-        : anchor.y - size.height - 4,
+        : anchor.y - size.height - 6,
       display.workArea.y + 8,
       display.workArea.y + display.workArea.height - size.height - 8
     )

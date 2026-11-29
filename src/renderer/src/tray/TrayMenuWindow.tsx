@@ -4,7 +4,7 @@ import { Button } from '../components/ui'
 export function TrayMenuWindow() {
   return (
     <div className="h-full w-full">
-      <div className="flex h-full w-full flex-col gap-0.5 overflow-hidden rounded-panel border border-border bg-surface-raised p-1">
+      <div className="flex h-full w-full flex-col gap-0.5 overflow-hidden rounded-card border border-border bg-surface-raised p-1">
         <Button
           variant="ghost"
           size="none"

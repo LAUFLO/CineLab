@@ -33,6 +33,14 @@ import type {
   ComponentUpdateInfo
 } from './components'
 import type { Preferences } from './preferences'
+import type {
+  CloudClearResult,
+  CloudStorageInput,
+  CloudStorageStatus,
+  CloudStorageTestResult,
+  CloudUploadResult,
+  CloudUploadStats
+} from './cloud-storage'
 import type { LocalAdapterStatus } from './local-adapter'
 import type { McpWriteCommand, McpWriteResult } from './mcp-command'
 import type {
@@ -122,6 +130,10 @@ import type {
   StemTaskStartResult,
   StitchRequest,
   StitchResult,
+  SubjectCandidatesRequest,
+  SubjectCandidatesResult,
+  SubjectCropRequest,
+  SubjectCropResult,
   TrimVideoRequest,
   TrimVideoResult,
   VisionTaskEvent,
@@ -158,7 +170,11 @@ export interface ProjectApi {
   rename(path: string, name: string): Promise<ProjectMeta>
   createCanvas(path: string, name?: string): Promise<ProjectSnapshot>
   switchCanvas(path: string, canvasId: string): Promise<ProjectSnapshot>
-  renameCanvas(path: string, canvasId: string, name: string): Promise<ProjectMeta>
+  renameCanvas(
+    path: string,
+    canvasId: string,
+    name: string
+  ): Promise<ProjectMeta>
   deleteCanvas(path: string, canvasId: string): Promise<ProjectSnapshot>
   delete(): Promise<boolean>
   close(): Promise<void>
@@ -214,6 +230,16 @@ export interface SettingsApi {
   onModelsChanged(callback: () => void): () => void
 }
 
+export interface StorageApi {
+  getCloud(): Promise<CloudStorageStatus>
+  saveCloud(input: CloudStorageInput): Promise<CloudStorageStatus>
+  clearCloud(): Promise<void>
+  testCloud(): Promise<CloudStorageTestResult>
+  upload(path: string, contentType?: string): Promise<CloudUploadResult>
+  getUploads(): Promise<CloudUploadStats>
+  clearUploads(): Promise<CloudClearResult>
+}
+
 export interface GenerateApi {
   run(request: GenerateRequest): Promise<GenerateHandle>
   cancel(runId: string): Promise<void>
@@ -255,6 +281,7 @@ export interface LibraryApi {
   saveStyle(input: StyleSaveInput): Promise<StyleCard>
   deleteStyle(id: string): Promise<void>
   pickStyleCover(): Promise<{ path: string; dataUrl: string } | null>
+  pickImageDataUrl(): Promise<{ path: string; dataUrl: string } | null>
   saveAssets(inputs: SaveAssetInput[], folder?: string): Promise<LibraryAsset[]>
 
   listTemplates(): Promise<PromptTemplate[]>
@@ -284,7 +311,11 @@ export interface ClipboardApi {
 export interface ExportApi {
   project(projectName: string): Promise<ExportResult>
   canvasPng(projectName: string, canvasName: string): Promise<ExportResult>
-  asset(relPath: string, fileName: string, scope?: AssetScope): Promise<ExportResult>
+  asset(
+    relPath: string,
+    fileName: string,
+    scope?: AssetScope
+  ): Promise<ExportResult>
   deleteFile(relPath: string): Promise<void>
   assets(inputs: AssetRef[], fileName: string): Promise<ExportResult>
   concatVideos(
@@ -317,7 +348,15 @@ export interface MediaApi {
   existsMany(
     entries: { path: string; scope: 'project' | 'global' }[]
   ): Promise<boolean[]>
-  thumbnail(path: string, atSeconds?: number, kind?: 'video' | 'audio'): Promise<string | null>
+  thumbnail(
+    path: string,
+    atSeconds?: number,
+    kind?: 'video' | 'audio'
+  ): Promise<string | null>
+  readImageDataUrl(
+    path: string,
+    scope?: 'project' | 'global'
+  ): Promise<{ dataUrl: string }>
   proxy(path: string): Promise<string | null>
   audioPeaks(input: AudioPeaksRequest): Promise<number[]>
   listSounds(): Promise<SoundAsset[]>
@@ -336,6 +375,10 @@ export interface MediaApi {
   startDepthCapture(input: DepthCaptureRequest): Promise<DepthTaskStartResult>
   cancelDepthCapture(taskId: string): Promise<void>
   onDepthCaptureEvent(callback: (event: DepthTaskEvent) => void): () => void
+  subjectCandidates(
+    input: SubjectCandidatesRequest
+  ): Promise<SubjectCandidatesResult>
+  subjectCrop(input: SubjectCropRequest): Promise<SubjectCropResult>
   startVisionTask(input: VisionTaskRequest): Promise<VisionTaskStartResult>
   cancelVisionTask(taskId: string): Promise<void>
   onVisionTaskEvent(callback: (event: VisionTaskEvent) => void): () => void
@@ -439,13 +482,20 @@ export interface TimelineApi {
   save(timelineId: string, doc: TimelineDoc): Promise<void>
   duplicate(timelineId: string): Promise<string>
   exportVtt(doc: TimelineDoc): Promise<string>
-  export(doc: TimelineDoc, settings?: TimelineExportSettings): Promise<TimelineExportResult>
+  export(
+    doc: TimelineDoc,
+    settings?: TimelineExportSettings
+  ): Promise<TimelineExportResult>
   cancelExport(): Promise<void>
-  onExportProgress(callback: (progress: TimelineExportProgress) => void): () => void
+  onExportProgress(
+    callback: (progress: TimelineExportProgress) => void
+  ): () => void
   onTimelineChanged(
     callback: (payload: { timelineId: string; at: number }) => void
   ): () => void
-  transcribe(input: TimelineTranscribeRequest): Promise<TimelineTranscribeResult>
+  transcribe(
+    input: TimelineTranscribeRequest
+  ): Promise<TimelineTranscribeResult>
   cancelTranscribe(): Promise<void>
   onTranscribeProgress(
     callback: (progress: TimelineTranscribeProgress) => void
@@ -485,10 +535,7 @@ export interface AgentApi {
   sessionLoad(sessionId: string): Promise<AgentSessionSnapshot>
   sessionList(): Promise<AgentSessionInfo[]>
   sessionCreate(title?: string): Promise<AgentSessionInfo>
-  sessionRename(
-    sessionId: string,
-    title: string
-  ): Promise<AgentSessionInfo>
+  sessionRename(sessionId: string, title: string): Promise<AgentSessionInfo>
   sessionDelete(sessionId: string): Promise<void>
   sessionCompact(
     sessionId: string,
@@ -625,7 +672,9 @@ export interface StageApi {
 }
 
 export interface SceneApi {
-  analyze(input: import('./scene-analyze').SceneAnalyzeInput): Promise<import('./scene-analyze').SceneAnalyzeResult>
+  analyze(
+    input: import('./scene-analyze').SceneAnalyzeInput
+  ): Promise<import('./scene-analyze').SceneAnalyzeResult>
   uploadImage(input: {
     name: string
     mime: string
@@ -748,6 +797,7 @@ export interface CineApi {
   project: ProjectApi
   workflow: WorkflowApi
   settings: SettingsApi
+  storage: StorageApi
   localAdapters: LocalAdapterApi
   mcp: McpApi
   generate: GenerateApi

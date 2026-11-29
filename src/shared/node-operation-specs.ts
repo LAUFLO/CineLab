@@ -26,11 +26,7 @@ export interface NodeOperationAgentSpec {
   params?: NodeOperationParamSpec[]
 }
 
-export type NodeOperationParamType =
-  | 'number'
-  | 'string'
-  | 'boolean'
-  | 'rect'
+export type NodeOperationParamType = 'number' | 'string' | 'boolean' | 'rect'
 
 export interface NodeOperationParamSpec {
   key: string
@@ -76,7 +72,6 @@ const NEW_NODE_OPERATION_IDS = new Set([
   'video-crop',
   'subtitle',
   'shot-retake',
-  'element-replace',
   'extend',
   'relight',
   'color-grade',
@@ -113,7 +108,6 @@ const RESULT_OUTPUT_OPS = new Set([
   'multi-angle',
   'panorama',
   'shot-retake',
-  'element-replace',
   'extend'
 ])
 
@@ -168,7 +162,10 @@ export function nodeOperationOutputTarget(
     : 'version'
 }
 
-export const NODE_OPERATION_AGENT_SPECS: Record<string, NodeOperationAgentSpec> = {
+export const NODE_OPERATION_AGENT_SPECS: Record<
+  string,
+  NodeOperationAgentSpec
+> = {
   'grid-split': {
     executable: true,
     itemRequired: true,
@@ -291,11 +288,11 @@ export const NODE_OPERATION_AGENT_SPECS: Record<string, NodeOperationAgentSpec> 
     params: [RECT_PARAM]
   },
   'shot-retake': { executable: true },
-  'element-replace': { executable: true },
   'object-remove': {
-    executable: true,
-    requiresConfirm: true,
-    params: [{ ...RECT_PARAM, required: true }]
+    executable: false,
+    reason:
+      '元素编辑需要打开界面选帧、框选元素并选择视频编辑模型，无法无人值守执行',
+    params: [RECT_PARAM]
   },
   matting: { executable: true, requiresConfirm: true },
   extend: { executable: true },

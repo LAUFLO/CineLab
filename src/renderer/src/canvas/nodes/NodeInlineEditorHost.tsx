@@ -13,7 +13,7 @@ import { Button, IconButton } from '../../components/ui'
 import { useSettingsStore } from '../../stores/settings'
 import { useUIStore, type InlineEditorState } from '../../stores/ui'
 import { executeNodeOperation } from './node-operation-runner'
-import { useBoxEditor, type Box } from './useBoxEditor'
+import { useBoxEditor, type Box, type DragMode } from './useBoxEditor'
 import { InlineGridEditor } from './InlineGridEditor'
 import { InlineMaskEditor } from './InlineMaskEditor'
 import { InlineMotionEditor } from './InlineMotionEditor'
@@ -135,80 +135,44 @@ export function NodeInlineEditorHost({
 
   if (!active || !rect || settingsOpen) return null
 
+  // 主体编辑由节点内容区自己渲染，不走通用框选面板
+  if (active.mode === 'subject') return null
+
   if (active.mode === 'mask') {
-    return (
-      <InlineMaskEditor
-        editor={active}
-        current={current}
-        rect={rect}
-      />
-    )
+    return <InlineMaskEditor editor={active} current={current} rect={rect} />
   }
 
   if (active.mode === 'outpaint') {
     return (
-      <InlineOutpaintEditor
-        editor={active}
-        current={current}
-        rect={rect}
-      />
+      <InlineOutpaintEditor editor={active} current={current} rect={rect} />
     )
   }
 
   if (active.mode === 'sphere') {
-    return (
-      <InlineSphereEditor
-        editor={active}
-        current={current}
-        rect={rect}
-      />
-    )
+    return <InlineSphereEditor editor={active} current={current} rect={rect} />
   }
 
   if (active.operationId === 'motion-capture') {
-    return (
-      <InlineMotionEditor
-        editor={active}
-        current={current}
-        rect={rect}
-      />
-    )
+    return <InlineMotionEditor editor={active} current={current} rect={rect} />
   }
 
   if (active.mode === 'panel') {
-    return (
-      <InlinePanelEditor
-        editor={active}
-        current={current}
-        rect={rect}
-      />
-    )
+    return <InlinePanelEditor editor={active} current={current} rect={rect} />
   }
 
   if (active.mode === 'timeline') {
     return (
-      <InlineTimelineEditor
-        editor={active}
-        current={current}
-        rect={rect}
-      />
+      <InlineTimelineEditor editor={active} current={current} rect={rect} />
     )
   }
 
   if (active.mode === 'grid') {
-    return (
-      <InlineGridEditor
-        editor={active}
-        current={current}
-        rect={rect}
-      />
-    )
+    return <InlineGridEditor editor={active} current={current} rect={rect} />
   }
 
   const displayWidth = Math.max(1, rect.width)
   const displayHeight = Math.max(1, rect.height)
-  const ratioOptions =
-    operationId === 'video-crop' ? VIDEO_RATIOS : CROP_RATIOS
+  const ratioOptions = operationId === 'video-crop' ? VIDEO_RATIOS : CROP_RATIOS
   const ratio = active.ratio ?? (operationId === 'video-crop' ? '16:9' : 'free')
 
   return createPortal(
@@ -285,7 +249,10 @@ function BoxEditor({
       x: Math.round((box.x / displayWidth) * sourceWidth),
       y: Math.round((box.y / displayHeight) * sourceHeight),
       width: Math.max(1, Math.round((box.width / displayWidth) * sourceWidth)),
-      height: Math.max(1, Math.round((box.height / displayHeight) * sourceHeight))
+      height: Math.max(
+        1,
+        Math.round((box.height / displayHeight) * sourceHeight)
+      )
     }),
     [box, displayWidth, displayHeight, sourceWidth, sourceHeight]
   )
@@ -411,11 +378,15 @@ function BoxEditor({
           }}
         >
           {[
-            ['nw', 0, 0],
-            ['ne', 1, 0],
-            ['se', 1, 1],
-            ['sw', 0, 1]
-          ].map(([mode, x, y]) => (
+            ['nw', 0, 0, 'nwse-resize'],
+            ['n', 0.5, 0, 'ns-resize'],
+            ['ne', 1, 0, 'nesw-resize'],
+            ['e', 1, 0.5, 'ew-resize'],
+            ['se', 1, 1, 'nwse-resize'],
+            ['s', 0.5, 1, 'ns-resize'],
+            ['sw', 0, 1, 'nesw-resize'],
+            ['w', 0, 0.5, 'ew-resize']
+          ].map(([mode, x, y, cursor]) => (
             <div
               key={mode}
               className="absolute h-2.5 w-2.5 rounded-[2px] border bg-surface"
@@ -424,11 +395,11 @@ function BoxEditor({
                 top: `${Number(y) * 100}%`,
                 transform: 'translate(-50%, -50%)',
                 borderColor: 'var(--selection-line)',
-                cursor: `${mode}-resize`
+                cursor: String(cursor)
               }}
               onPointerDown={(event) => {
                 event.stopPropagation()
-                startDrag(mode as 'nw' | 'ne' | 'se' | 'sw')(event)
+                startDrag(mode as DragMode)(event)
               }}
             />
           ))}

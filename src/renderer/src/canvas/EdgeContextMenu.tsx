@@ -18,7 +18,8 @@ export function EdgeContextMenu() {
       x={menu.screen.x}
       y={menu.screen.y}
       width={168}
-      className="!p-1.5 max-h-[520px] overflow-y-auto [animation:menu-in_120ms_ease-out]"
+      maxHeight={520}
+      className="!p-1.5 !pb-3 [animation:menu-in_120ms_ease-out]"
       onContextMenu={(event) => event.preventDefault()}
     >
       <Button

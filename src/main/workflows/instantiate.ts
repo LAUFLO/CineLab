@@ -3,10 +3,7 @@ import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import type { CanvasData } from '@shared/project-schema'
 import type { WorkflowNode, WorkflowPackage } from '@shared/workflow-schema'
-import {
-  validateStageDoc,
-  type DirectorStageDoc
-} from '@shared/stage-schema'
+import { validateStageDoc, type DirectorStageDoc } from '@shared/stage-schema'
 import { saveStageFile } from '../stage/storage'
 import { getLibraryRoot } from '../library/config'
 import { listProviders } from '../settings/store'
@@ -48,17 +45,6 @@ async function pruneGlobalRefs(
     }
     if (kept.length > 0) data.refOrder = kept
     else delete data.refOrder
-  }
-
-  if (
-    typeof data.referenceScope === 'string' &&
-    data.referenceScope === 'global' &&
-    typeof data.referencePath === 'string' &&
-    !existsSync(globalFilePath(libraryRoot, data.referencePath))
-  ) {
-    warnings.push(`${label} 引用的全局素材已删除：${data.referencePath}`)
-    delete data.referencePath
-    delete data.referenceScope
   }
 
   if (

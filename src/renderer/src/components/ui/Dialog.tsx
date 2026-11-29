@@ -109,9 +109,7 @@ export function Dialog({
 
     // 原生 title 提示会被高 z-index 的弹窗遮住，弹窗内统一移除；
     // 可访问性由 aria-label 保留，后续可替换为自定义 tooltip。
-    const titled = Array.from(
-      panel.querySelectorAll<HTMLElement>('[title]')
-    )
+    const titled = Array.from(panel.querySelectorAll<HTMLElement>('[title]'))
     const savedTitles = titled.map(
       (element) => [element, element.getAttribute('title')] as const
     )
@@ -121,7 +119,10 @@ export function Dialog({
       for (const mutation of mutations) {
         for (const node of mutation.addedNodes) {
           if (!(node instanceof HTMLElement)) continue
-          const elements = [node, ...node.querySelectorAll<HTMLElement>('[title]')]
+          const elements = [
+            node,
+            ...node.querySelectorAll<HTMLElement>('[title]')
+          ]
           for (const element of elements) {
             const title = element.getAttribute('title')
             if (title === null) continue
@@ -176,7 +177,10 @@ export function Dialog({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[900] flex items-center justify-center bg-overlay p-4"
+      className={cn(
+        'fixed inset-0 z-[900] flex items-center justify-center bg-overlay p-4',
+        overlayClassName
+      )}
       data-shortcut-block
       onPointerDown={handleOverlayPointerDown}
     >
@@ -201,7 +205,12 @@ export function Dialog({
               </p>
             ) : null}
           </div>
-          <IconButton label={closeLabel} size="sm" onClick={onClose}>
+          <IconButton
+            label={closeLabel}
+            size="sm"
+            className="hover:!bg-danger hover:!text-fg-inverse"
+            onClick={onClose}
+          >
             <Icon name="close" size={15} />
           </IconButton>
         </div>

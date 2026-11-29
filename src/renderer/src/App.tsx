@@ -143,7 +143,9 @@ export default function App() {
       setCloseDialogOpen(true)
     }
     const offClose = window.api.app.onCloseRequested(handleClose)
-    const offQuit = window.api.app.onQuitRequested(() => setCloseDialogOpen(true))
+    const offQuit = window.api.app.onQuitRequested(() =>
+      setCloseDialogOpen(true)
+    )
     return () => {
       offClose()
       offQuit()
@@ -215,6 +217,29 @@ export default function App() {
     scheduleSave()
   }, [nodes, edges, hydrated, phase, scheduleSave])
 
+  // 应用重启会清空生成队列；项目里遗留的 running/queued 节点不应永远显示生成中
+  useEffect(() => {
+    if (!hydrated || phase !== 'ready') return
+    const state = useCanvasStore.getState()
+    const running = useGenerationStore.getState().running
+    const interrupted = state.nodes.filter(
+      (node) =>
+        node.type === 'cine' &&
+        (node.data.status === 'running' || node.data.status === 'queued') &&
+        !running[node.id]
+    )
+    void window.api.app.log(
+      'info',
+      `interrupted check running=${Object.keys(running).join(',')} nodes=${interrupted.length} total=${state.nodes.length}`
+    )
+    for (const node of interrupted) {
+      state.patchNodeData(node.id, {
+        status: 'error',
+        error: '任务已中断：应用重启后生成队列已清空，请重新生成'
+      })
+    }
+  }, [hydrated, phase])
+
   useEffect(() => {
     const onWheel = (event: WheelEvent): void => {
       const target = event.target
@@ -247,7 +272,10 @@ export default function App() {
   if (phase === 'loading') {
     content = (
       <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-canvas">
-        <BrandWordmark height={22} className="text-[20px] font-bold tracking-[0.02em]" />
+        <BrandWordmark
+          height={22}
+          className="text-[20px] font-bold tracking-[0.02em]"
+        />
         <div className="text-[13px] text-fg-muted">正在打开项目…</div>
       </div>
     )
@@ -256,9 +284,14 @@ export default function App() {
   } else if (phase === 'error') {
     content = (
       <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-canvas">
-        <BrandWordmark height={22} className="text-[20px] font-bold tracking-[0.02em]" />
+        <BrandWordmark
+          height={22}
+          className="text-[20px] font-bold tracking-[0.02em]"
+        />
         <div className="text-[13px] text-fg-muted">项目打开失败</div>
-        <div className="max-w-[520px] break-all text-center text-xs text-danger">{error}</div>
+        <div className="max-w-[520px] break-all text-center text-xs text-danger">
+          {error}
+        </div>
         <Button
           type="button"
           variant="secondary"

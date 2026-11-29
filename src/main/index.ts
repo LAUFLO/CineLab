@@ -6,6 +6,7 @@ import { installTray, destroyTray } from './tray'
 import { installApplicationMenu } from './menu'
 import { ensureLibrary } from './library/config'
 import { cleanupThumbCache } from './library/thumbs'
+import { cleanupStaleCloudUploads } from './storage/s3'
 import { ensureMigrated } from './settings/store'
 import { reportCapabilityGaps } from './settings/capability-report'
 import { getPreferences } from './settings/preferences'
@@ -33,7 +34,11 @@ const diagLogPath = process.env.CINELAB_DIAG_LOG
 function diagLog(message: string): void {
   if (!diagLogPath) return
   try {
-    appendFileSync(diagLogPath, `${new Date().toISOString()} ${message}\n`, 'utf8')
+    appendFileSync(
+      diagLogPath,
+      `${new Date().toISOString()} ${message}\n`,
+      'utf8'
+    )
   } catch {
     // diagnostics must never affect startup
   }
@@ -80,9 +85,8 @@ if (!app.isPackaged || process.env.CINELAB_DEBUG_PORT) {
 
 registerAssetScheme()
 
-const hasLock = process.env.CINELAB_ISOLATED === '1'
-  ? true
-  : app.requestSingleInstanceLock()
+const hasLock =
+  process.env.CINELAB_ISOLATED === '1' ? true : app.requestSingleInstanceLock()
 
 if (!hasLock) {
   app.quit()
@@ -94,94 +98,114 @@ if (!hasLock) {
     win.focus()
   })
 
-  app.whenReady().then(async () => {
-    diagLog('whenReady')
-    log.info('app ready')
-    installApplicationMenu()
+  app
+    .whenReady()
+    .then(async () => {
+      diagLog('whenReady')
+      log.info('app ready')
+      installApplicationMenu()
 
-    try {
-      await ensureLibrary()
-      diagLog('ensureLibrary done')
-    } catch (error) {
-      console.warn('[library] failed to initialize global library', error)
-      diagLog(`ensureLibrary failed ${String(error)}`)
-    }
+      try {
+        await ensureLibrary()
+        diagLog('ensureLibrary done')
+      } catch (error) {
+        console.warn('[library] failed to initialize global library', error)
+        diagLog(`ensureLibrary failed ${String(error)}`)
+      }
 
-    try {
-      await ensureMigrated()
-      diagLog('migrate settings done')
-    } catch (error) {
-      console.warn('[settings] failed to migrate legacy settings', error)
-      diagLog(`migrate settings failed ${String(error)}`)
-    }
+      try {
+        await ensureMigrated()
+        diagLog('migrate settings done')
+      } catch (error) {
+        console.warn('[settings] failed to migrate legacy settings', error)
+        diagLog(`migrate settings failed ${String(error)}`)
+      }
 
-    void reportCapabilityGaps()
+      void reportCapabilityGaps()
 
-    let startupPreferences: Awaited<ReturnType<typeof getPreferences>> | null =
-      null
+      let startupPreferences: Awaited<
+        ReturnType<typeof getPreferences>
+      > | null = null
 
-    try {
-      startupPreferences = await getPreferences()
-      diagLog('preferences loaded')
-    } catch (error) {
-      console.warn('[settings] failed to load preferences', error)
-      diagLog(`load preferences failed ${String(error)}`)
-    }
+      try {
+        startupPreferences = await getPreferences()
+        diagLog('preferences loaded')
+      } catch (error) {
+        console.warn('[settings] failed to load preferences', error)
+        diagLog(`load preferences failed ${String(error)}`)
+      }
 
-    if (startupPreferences && startupPreferences.storage.autoCleanCacheDays > 0) {
-      const days = startupPreferences.storage.autoCleanCacheDays
-      void cleanupThumbCache(days)
+      if (
+        startupPreferences &&
+        startupPreferences.storage.autoCleanCacheDays > 0
+      ) {
+        const days = startupPreferences.storage.autoCleanCacheDays
+        void cleanupThumbCache(days)
+          .then((result) => {
+            if (result.removed > 0) {
+              diagLog(`thumb cache cleaned files=${result.removed}`)
+            }
+          })
+          .catch((error) => {
+            diagLog(`thumb cache cleanup failed ${String(error)}`)
+          })
+      }
+
+      // 进程异常退出会留下已上传的源视频；超过 24 小时的对象在启动时清理。
+      void cleanupStaleCloudUploads(24 * 60 * 60 * 1000)
         .then((result) => {
-          if (result.removed > 0) {
-            diagLog(`thumb cache cleaned files=${result.removed}`)
+          if (result.deleted > 0) {
+            diagLog(
+              `cloud uploads cleaned files=${result.deleted} skipped=${result.skipped}`
+            )
           }
         })
         .catch((error) => {
-          diagLog(`thumb cache cleanup failed ${String(error)}`)
+          diagLog(`cloud uploads cleanup failed ${String(error)}`)
         })
-    }
 
-    startModelsWatcher()
-    void startLocalAdapterRegistry()
-    if (startupPreferences?.mcp.enabled !== false) {
-      void startMcpServer().catch((error) => {
-        log.warn('mcp server failed to start', error)
-      })
-    }
-
-    registerAssetProtocol()
-    diagLog('registerAssetProtocol done')
-    registerIpc()
-    diagLog('registerIpc done')
-
-    if (startupPreferences) {
-      await applyRuntimePreferences(startupPreferences)
-      diagLog('runtime preferences applied')
-    }
-
-    const mainWindow = createMainWindow()
-    if (startupPreferences) {
-      mainWindow.webContents.setZoomFactor(startupPreferences.ui.scale / 100)
-    }
-    diagLog('createMainWindow done')
-    installTray(mainWindow)
-
-    app.on('activate', () => {
-      const win = BrowserWindow.getAllWindows()[0]
-      if (!win) {
-        createMainWindow()
-        return
+      startModelsWatcher()
+      void startLocalAdapterRegistry()
+      if (startupPreferences?.mcp.enabled !== false) {
+        void startMcpServer().catch((error) => {
+          log.warn('mcp server failed to start', error)
+        })
       }
-      if (win.isMinimized()) win.restore()
-      win.setSkipTaskbar(false)
-      win.show()
-      win.focus()
+
+      registerAssetProtocol()
+      diagLog('registerAssetProtocol done')
+      registerIpc()
+      diagLog('registerIpc done')
+
+      if (startupPreferences) {
+        await applyRuntimePreferences(startupPreferences)
+        diagLog('runtime preferences applied')
+      }
+
+      const mainWindow = createMainWindow()
+      if (startupPreferences) {
+        mainWindow.webContents.setZoomFactor(startupPreferences.ui.scale / 100)
+      }
+      diagLog('createMainWindow done')
+      installTray(mainWindow)
+
+      app.on('activate', () => {
+        const win = BrowserWindow.getAllWindows()[0]
+        if (!win) {
+          createMainWindow()
+          return
+        }
+        if (win.isMinimized()) win.restore()
+        win.setSkipTaskbar(false)
+        win.show()
+        win.focus()
+      })
     })
-  }).catch((error) => {
-    diagLog(
-      `whenReady rejected ${error instanceof Error ? (error.stack ?? error.message) : String(error)}`
-    )
-  })
+    .catch((error) => {
+      diagLog(
+        `whenReady rejected ${error instanceof Error ? (error.stack ?? error.message) : String(error)}`
+      )
+    })
 
   app.on('before-quit', () => {
     allowAllWindowClose()

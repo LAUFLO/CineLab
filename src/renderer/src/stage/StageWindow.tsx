@@ -111,8 +111,10 @@ export function StageWindow() {
   const [importMenuPosition, setImportMenuPosition] = useState({ x: 0, y: 0 })
   const [modelMenuOpen, setModelMenuOpen] = useState(false)
   const [modelMenuPosition, setModelMenuPosition] = useState({ x: 0, y: 0 })
-  const [moreMenuOpen, setMoreMenuOpen] = useState(false)
-  const [moreMenuPosition, setMoreMenuPosition] = useState({ x: 0, y: 0 })
+  const [pathMenuOpen, setPathMenuOpen] = useState(false)
+  const [pathMenuPosition, setPathMenuPosition] = useState({ x: 0, y: 0 })
+  const [outputMenuOpen, setOutputMenuOpen] = useState(false)
+  const [outputMenuPosition, setOutputMenuPosition] = useState({ x: 0, y: 0 })
   const [lightingMenuOpen, setLightingMenuOpen] = useState(false)
   const [lightingMenuPosition, setLightingMenuPosition] = useState({
     x: 0,
@@ -795,7 +797,54 @@ export function StageWindow() {
             </span>
           </div>
 
-          <div className="relative flex shrink-0 items-center gap-1.5">
+                    <div className="relative flex shrink-0 items-center gap-1.5">
+            <Button
+              type="button"
+              variant="secondary"
+              size="none"
+              className={`${TEXT_BUTTON_CLASS} ${
+                lightingPreset
+                  ? '!border-border-strong !bg-surface-hover !text-fg'
+                  : ''
+              }`}
+              onClick={(event) => {
+                const rect = event.currentTarget.getBoundingClientRect()
+                setLightingMenuPosition({
+                  x: rect.right - 200,
+                  y: rect.bottom + 6
+                })
+                setLightingMenuOpen((open) => !open)
+              }}
+              title="光照预设"
+            >
+              <Icon name="sun" size={14} />
+              光照
+              <Icon name="chevron-down" size={10} />
+            </Button>
+            <Menu
+              open={lightingMenuOpen}
+              onClose={() => setLightingMenuOpen(false)}
+              x={lightingMenuPosition.x}
+              y={lightingMenuPosition.y}
+              width={200}
+              placement="auto"
+              maxHeight={360}
+            >
+              {STAGE_LIGHTING_PRESETS.map((preset) => (
+                <MenuItem
+                  className={STAGE_MENU_ITEM_CLASS}
+                  key={preset.id}
+                  active={lightingPreset === preset.id}
+                  onSelect={() => {
+                    handleLightingPreset(preset.id)
+                    setLightingMenuOpen(false)
+                  }}
+                >
+                  {preset.name}
+                </MenuItem>
+              ))}
+            </Menu>
+
             <Button
               type="button"
               variant="secondary"
@@ -804,10 +853,13 @@ export function StageWindow() {
               disabled={!doc || importing || generatingScene}
               onClick={(event) => {
                 const rect = event.currentTarget.getBoundingClientRect()
-                setImportMenuPosition({ x: rect.left, y: rect.bottom + 6 })
+                setImportMenuPosition({
+                  x: rect.right - 190,
+                  y: rect.bottom + 6
+                })
                 setImportMenuOpen((open) => !open)
               }}
-              title="导入参考图或模型"
+              title="导入参考图、模型或全景背景"
             >
               <Icon name="folder" size={14} />
               {importing ? '导入中…' : '导入'}
@@ -820,9 +872,10 @@ export function StageWindow() {
               y={importMenuPosition.y}
               width={190}
               placement="auto"
-              maxHeight={220}
+              maxHeight={260}
             >
-              <MenuItem className={STAGE_MENU_ITEM_CLASS}
+              <MenuItem
+                className={STAGE_MENU_ITEM_CLASS}
                 disabled={!doc || importing || generatingScene}
                 onSelect={() => {
                   setImportMenuOpen(false)
@@ -831,7 +884,8 @@ export function StageWindow() {
               >
                 导入参考图
               </MenuItem>
-              <MenuItem className={STAGE_MENU_ITEM_CLASS}
+              <MenuItem
+                className={STAGE_MENU_ITEM_CLASS}
                 disabled={!doc || importing || generatingScene}
                 onSelect={() => {
                   setImportMenuOpen(false)
@@ -840,6 +894,72 @@ export function StageWindow() {
               >
                 导入模型
               </MenuItem>
+              <MenuSeparator />
+              <MenuItem
+                className={STAGE_MENU_ITEM_CLASS}
+                onSelect={() => {
+                  setImportMenuOpen(false)
+                  setPanoramaMenuPosition({
+                    x: importMenuPosition.x - 34,
+                    y: importMenuPosition.y
+                  })
+                  setPanoramaMenuOpen(true)
+                }}
+              >
+                全景背景…
+              </MenuItem>
+            </Menu>
+
+            <Button
+              type="button"
+              variant="secondary"
+              size="none"
+              className={`${TEXT_BUTTON_CLASS} ${
+                drawMode !== 'off'
+                  ? '!border-border-strong !bg-surface-hover !text-fg'
+                  : ''
+              }`}
+              onClick={(event) => {
+                const rect = event.currentTarget.getBoundingClientRect()
+                setPathMenuPosition({
+                  x: rect.right - 180,
+                  y: rect.bottom + 6
+                })
+                setPathMenuOpen((open) => !open)
+              }}
+              title="手绘路径"
+            >
+              <Icon name="edit" size={14} />
+              路径
+              <Icon name="chevron-down" size={10} />
+            </Button>
+            <Menu
+              open={pathMenuOpen}
+              onClose={() => setPathMenuOpen(false)}
+              x={pathMenuPosition.x}
+              y={pathMenuPosition.y}
+              width={180}
+              placement="auto"
+              maxHeight={260}
+            >
+              {[
+                { value: 'off', label: '手绘：关闭' },
+                { value: 'camera', label: '相机路径' },
+                { value: 'object', label: '对象路径' },
+                { value: 'follow', label: '跟随路径' }
+              ].map((mode) => (
+                <MenuItem
+                  className={STAGE_MENU_ITEM_CLASS}
+                  key={mode.value}
+                  active={drawMode === mode.value}
+                  onSelect={() => {
+                    setDrawMode(mode.value as StageDrawMode)
+                    setPathMenuOpen(false)
+                  }}
+                >
+                  {mode.label}
+                </MenuItem>
+              ))}
             </Menu>
 
             <div className="flex overflow-hidden rounded-md border border-border">
@@ -869,7 +989,10 @@ export function StageWindow() {
                 className="!h-7 !w-6 !rounded-none !border-0 !border-l !border-border !px-0 !text-fg-muted hover:bg-surface-hover"
                 onClick={(event) => {
                   const rect = event.currentTarget.getBoundingClientRect()
-                  setModelMenuPosition({ x: rect.right - 260, y: rect.bottom + 6 })
+                  setModelMenuPosition({
+                    x: rect.right - 260,
+                    y: rect.bottom + 6
+                  })
                   setModelMenuOpen((open) => !open)
                 }}
                 title="选择视觉模型"
@@ -890,7 +1013,8 @@ export function StageWindow() {
               <div className="px-2 pb-1 pt-1 text-[10px] text-fg-subtle">
                 视觉模型
               </div>
-              <MenuItem className={STAGE_MENU_ITEM_CLASS}
+              <MenuItem
+                className={STAGE_MENU_ITEM_CLASS}
                 active={!sceneModelKey}
                 onSelect={() => {
                   setSceneModelKey('')
@@ -900,7 +1024,8 @@ export function StageWindow() {
                 自动
               </MenuItem>
               {sceneModelOptions.map((option) => (
-                <MenuItem className={STAGE_MENU_ITEM_CLASS}
+                <MenuItem
+                  className={STAGE_MENU_ITEM_CLASS}
                   key={option.value}
                   active={sceneModelKey === option.value}
                   onSelect={() => {
@@ -925,79 +1050,29 @@ export function StageWindow() {
               className={TEXT_BUTTON_CLASS}
               onClick={(event) => {
                 const rect = event.currentTarget.getBoundingClientRect()
-                setMoreMenuPosition({ x: rect.left, y: rect.bottom + 6 })
-                setMoreMenuOpen((open) => !open)
+                setOutputMenuPosition({
+                  x: rect.right - 190,
+                  y: rect.bottom + 6
+                })
+                setOutputMenuOpen((open) => !open)
               }}
-              title="场景、工具和输出"
+              title="导出预演或截图到画布"
             >
-              <Icon name="more" size={14} />
-              更多
+              <Icon name="download" size={14} />
+              输出
               <Icon name="chevron-down" size={10} />
             </Button>
             <Menu
-              open={moreMenuOpen}
-              onClose={() => setMoreMenuOpen(false)}
-              x={moreMenuPosition.x}
-              y={moreMenuPosition.y}
-              width={236}
+              open={outputMenuOpen}
+              onClose={() => setOutputMenuOpen(false)}
+              x={outputMenuPosition.x}
+              y={outputMenuPosition.y}
+              width={190}
               placement="auto"
-              maxHeight={460}
+              maxHeight={260}
             >
-              <div className="px-2 pb-1 pt-1 text-[10px] text-fg-subtle">场景</div>
-              <MenuItem className={STAGE_MENU_ITEM_CLASS}
-                active={Boolean(lightingPreset)}
-                trailing={
-                  STAGE_LIGHTING_PRESETS.find(
-                    (preset) => preset.id === lightingPreset
-                  )?.name ?? '默认'
-                }
-                onSelect={() => {
-                  setMoreMenuOpen(false)
-                  setLightingMenuPosition({
-                    x: moreMenuPosition.x,
-                    y: moreMenuPosition.y
-                  })
-                  setLightingMenuOpen(true)
-                }}
-              >
-                光照预设…
-              </MenuItem>
-              <MenuItem className={STAGE_MENU_ITEM_CLASS}
-                onSelect={() => {
-                  setMoreMenuOpen(false)
-                  setPanoramaMenuPosition({
-                    x: moreMenuPosition.x,
-                    y: moreMenuPosition.y
-                  })
-                  setPanoramaMenuOpen(true)
-                }}
-              >
-                全景背景…
-              </MenuItem>
-
-              <MenuSeparator />
-              <div className="px-2 pb-1 pt-1 text-[10px] text-fg-subtle">工具</div>
-              {[
-                { value: 'off', label: '手绘：关闭' },
-                { value: 'camera', label: '相机路径' },
-                { value: 'object', label: '对象路径' },
-                { value: 'follow', label: '跟随路径' }
-              ].map((mode) => (
-                <MenuItem className={STAGE_MENU_ITEM_CLASS}
-                  key={mode.value}
-                  active={drawMode === mode.value}
-                  onSelect={() => {
-                    setDrawMode(mode.value as StageDrawMode)
-                    setMoreMenuOpen(false)
-                  }}
-                >
-                  {mode.label}
-                </MenuItem>
-              ))}
-
-              <MenuSeparator />
-              <div className="px-2 pb-1 pt-1 text-[10px] text-fg-subtle">输出</div>
-              <MenuItem className={STAGE_MENU_ITEM_CLASS}
+              <MenuItem
+                className={STAGE_MENU_ITEM_CLASS}
                 disabled={
                   !doc ||
                   (!exporting &&
@@ -1005,7 +1080,7 @@ export function StageWindow() {
                     !selectedShotId)
                 }
                 onSelect={() => {
-                  setMoreMenuOpen(false)
+                  setOutputMenuOpen(false)
                   if (exporting) {
                     const stageId = doc?.stageId
                     if (stageId) {
@@ -1022,38 +1097,16 @@ export function StageWindow() {
                     ? '导出整片'
                     : '导出预演'}
               </MenuItem>
-              <MenuItem className={STAGE_MENU_ITEM_CLASS}
+              <MenuItem
+                className={STAGE_MENU_ITEM_CLASS}
                 disabled={!doc || capturing}
                 onSelect={() => {
-                  setMoreMenuOpen(false)
+                  setOutputMenuOpen(false)
                   void handleCapture()
                 }}
               >
                 {capturing ? '截图中…' : '截图到画布'}
               </MenuItem>
-            </Menu>
-
-            <Menu
-              open={lightingMenuOpen}
-              onClose={() => setLightingMenuOpen(false)}
-              x={lightingMenuPosition.x}
-              y={lightingMenuPosition.y}
-              width={200}
-              placement="auto"
-              maxHeight={360}
-            >
-              {STAGE_LIGHTING_PRESETS.map((preset) => (
-                <MenuItem className={STAGE_MENU_ITEM_CLASS}
-                  key={preset.id}
-                  active={lightingPreset === preset.id}
-                  onSelect={() => {
-                    handleLightingPreset(preset.id)
-                    setLightingMenuOpen(false)
-                  }}
-                >
-                  {preset.name}
-                </MenuItem>
-              ))}
             </Menu>
 
             <Menu
@@ -1067,7 +1120,8 @@ export function StageWindow() {
             >
               {panoramaCandidates().length ? (
                 panoramaCandidates().map((item) => (
-                  <MenuItem className={STAGE_MENU_ITEM_CLASS}
+                  <MenuItem
+                    className={STAGE_MENU_ITEM_CLASS}
                     key={item.id}
                     onSelect={() => handlePanoramaBackground(item.url)}
                   >
@@ -1091,8 +1145,7 @@ export function StageWindow() {
             >
               <Icon name="close" size={16} />
             </Button>
-          </div>
-        </header>
+          </div></header>
 
         <aside className="flex min-h-0 flex-col gap-1.5 overflow-hidden rounded-card border border-border bg-surface p-2 [grid-area:left] max-[720px]:hidden">
           <div className="flex min-h-0 flex-1 flex-col">

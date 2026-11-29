@@ -24,6 +24,11 @@ jobs:
             arch: arm64
             config: electron-builder.mac.yml
             artifact: cinelab-macos-arm64
+          - os: macos-15-intel
+            platform: mac
+            arch: x64
+            config: electron-builder.mac.yml
+            artifact: cinelab-macos-x64
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
@@ -43,7 +48,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       - name: Fix macOS arm64 ffprobe
-        if: matrix.platform == 'mac'
+        if: matrix.platform == 'mac' && matrix.arch == 'arm64'
         shell: bash
         run: |
           curl -L --fail --retry 3 -o /tmp/ffprobe-arm64.gz \
@@ -59,6 +64,11 @@ jobs:
           if ("v$version" -ne "${{ github.ref_name }}") {
             throw "Tag ${{ github.ref_name }} does not match package.json version v$version"
           }
+
+      - name: Prepare Intel ffprobe
+        if: matrix.platform == 'mac' && matrix.arch == 'x64'
+        shell: bash
+        run: chmod +x node_modules/ffprobe-static/bin/darwin/x64/ffprobe
 
       - name: Verify release notes
         run: node scripts/release-notes.mjs --check
@@ -76,6 +86,11 @@ jobs:
         run: pnpm exec electron-builder --${{ matrix.platform }} --${{ matrix.arch }} --config ${{ matrix.config }} --publish never
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: false
+
+      - name: Remove Intel latest-mac.yml
+        if: matrix.platform == 'mac' && matrix.arch == 'x64'
+        shell: bash
+        run: rm -f release/latest-mac.yml
 
       - name: Smoke test macOS app
         if: matrix.platform == 'mac'

@@ -13,7 +13,10 @@ export default [
       'coverage/**',
       'dist/**',
       '.opencode/**',
-      '.tmp/**'
+      '.research/**',
+      '.tmp/**',
+      // 第三方运行时资源（MediaPipe / Basis Universal 等），不按业务代码 lint
+      'src/renderer/public/**'
     ]
   },
   js.configs.recommended,

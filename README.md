@@ -139,7 +139,8 @@ CineLab 是一个本地优先的 AI 创作工作台。图片、视频、音频�
 | 平台 | 推荐文件 | 系统要求 |
 |---|---|---|
 | Windows | `CineLab-0.5.8-x64.exe` | Windows 10 / 11 x64 |
-| macOS | `CineLab-0.5.8-arm64.dmg` | macOS 12+，Apple Silicon |
+| macOS (Apple Silicon) | `CineLab-0.5.8-arm64.dmg` | macOS 13+，Apple Silicon |
+| macOS (Intel) | `CineLab-0.5.8-x64.dmg` | macOS 13+，Intel |
 
 ### Windows
 
@@ -149,6 +150,7 @@ CineLab 是一个本地优先的 AI 创作工作台。图片、视频、音频�
 
 ### macOS
 
+- 提供 Apple Silicon（arm64）和 Intel（x64）两个安装包，请按芯片选择；最低 macOS 13
 - 安装包未签名、未公证，首次打开需右键 → 打开，或在「系统设置 → 隐私与安全性」放行
 - 深度捕捉、视觉增强和本地字幕组件会按平台自动下载；视觉增强依赖「深度动作捕捉运行时」
 - macOS 首版暂不支持自动更新，需要手动下载新版本

@@ -139,7 +139,8 @@ Current version: **v0.5.8**. See [CHANGELOG.md](CHANGELOG.md) for the full chang
 | Platform | Recommended file | Requirements |
 |---|---|---|
 | Windows | `CineLab-0.5.8-x64.exe` | Windows 10 / 11 x64 |
-| macOS | `CineLab-0.5.8-arm64.dmg` | macOS 12+, Apple Silicon |
+| macOS (Apple Silicon) | `CineLab-0.5.8-arm64.dmg` | macOS 13+, Apple Silicon |
+| macOS (Intel) | `CineLab-0.5.8-x64.dmg` | macOS 13+, Intel |
 
 ### Windows
 
@@ -149,6 +150,7 @@ Current version: **v0.5.8**. See [CHANGELOG.md](CHANGELOG.md) for the full chang
 
 ### macOS
 
+- Separate Apple Silicon (arm64) and Intel (x64) installers are provided; choose by chip. macOS 13+ required
 - The installer is unsigned and not notarized. On first launch, right-click → Open, or allow it in System Settings → Privacy & Security
 - Depth capture, vision enhancement and local subtitle components download per platform; vision enhancement depends on the Depth Motion Capture runtime
 - The first macOS release does not support auto-update; download new versions manually

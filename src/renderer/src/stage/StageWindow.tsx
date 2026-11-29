@@ -810,7 +810,7 @@ export function StageWindow() {
               onClick={(event) => {
                 const rect = event.currentTarget.getBoundingClientRect()
                 setLightingMenuPosition({
-                  x: rect.right - 200,
+                  x: rect.right - 112,
                   y: rect.bottom + 6
                 })
                 setLightingMenuOpen((open) => !open)
@@ -826,7 +826,7 @@ export function StageWindow() {
               onClose={() => setLightingMenuOpen(false)}
               x={lightingMenuPosition.x}
               y={lightingMenuPosition.y}
-              width={200}
+              width={112}
               placement="auto"
               maxHeight={360}
             >
@@ -854,7 +854,7 @@ export function StageWindow() {
               onClick={(event) => {
                 const rect = event.currentTarget.getBoundingClientRect()
                 setImportMenuPosition({
-                  x: rect.right - 190,
+                  x: rect.right - 136,
                   y: rect.bottom + 6
                 })
                 setImportMenuOpen((open) => !open)
@@ -870,7 +870,7 @@ export function StageWindow() {
               onClose={() => setImportMenuOpen(false)}
               x={importMenuPosition.x}
               y={importMenuPosition.y}
-              width={190}
+              width={136}
               placement="auto"
               maxHeight={260}
             >
@@ -900,7 +900,7 @@ export function StageWindow() {
                 onSelect={() => {
                   setImportMenuOpen(false)
                   setPanoramaMenuPosition({
-                    x: importMenuPosition.x - 34,
+                    x: importMenuPosition.x - 88,
                     y: importMenuPosition.y
                   })
                   setPanoramaMenuOpen(true)
@@ -922,7 +922,7 @@ export function StageWindow() {
               onClick={(event) => {
                 const rect = event.currentTarget.getBoundingClientRect()
                 setPathMenuPosition({
-                  x: rect.right - 180,
+                  x: rect.right - 120,
                   y: rect.bottom + 6
                 })
                 setPathMenuOpen((open) => !open)
@@ -938,7 +938,7 @@ export function StageWindow() {
               onClose={() => setPathMenuOpen(false)}
               x={pathMenuPosition.x}
               y={pathMenuPosition.y}
-              width={180}
+              width={120}
               placement="auto"
               maxHeight={260}
             >
@@ -1051,7 +1051,7 @@ export function StageWindow() {
               onClick={(event) => {
                 const rect = event.currentTarget.getBoundingClientRect()
                 setOutputMenuPosition({
-                  x: rect.right - 190,
+                  x: rect.right - 136,
                   y: rect.bottom + 6
                 })
                 setOutputMenuOpen((open) => !open)
@@ -1067,7 +1067,7 @@ export function StageWindow() {
               onClose={() => setOutputMenuOpen(false)}
               x={outputMenuPosition.x}
               y={outputMenuPosition.y}
-              width={190}
+              width={136}
               placement="auto"
               maxHeight={260}
             >

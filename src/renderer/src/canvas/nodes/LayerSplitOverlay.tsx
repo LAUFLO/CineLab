@@ -555,6 +555,7 @@ export function LayerSplitOverlay({
       open={open}
       nodeId={nodeId}
       cardRef={cardRef}
+      rect={rect}
       mode="layer-split"
       title="图层分离"
       icon="layers"

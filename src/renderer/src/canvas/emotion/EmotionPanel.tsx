@@ -116,9 +116,9 @@ export function EmotionPanel({
         </Button>
       </div>
 
-      <div className="grid grid-cols-[200px_minmax(0,1fr)] gap-3">
+      <div className="flex flex-wrap items-center justify-center gap-3">
         <EmotionHeadPreview preset={preset} />
-        <div className="h-[200px]">
+        <div className="size-[260px] shrink-0">
           <EmotionPad
             preset={preset}
             onChange={onPresetChange}

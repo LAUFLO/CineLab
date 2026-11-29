@@ -36,7 +36,7 @@ export function EmotionPad({ preset, onChange, disabled }: EmotionPadProps) {
 
   return (
     <div
-      className="relative rounded-card border border-border bg-surface px-7 pb-6 pt-6"
+      className="relative h-full w-full rounded-card border border-border bg-surface px-7 pb-6 pt-6"
       aria-label="情绪点阵"
     >
       <span className="pointer-events-none absolute inset-x-0 top-1.5 text-center text-[10px] text-fg-subtle">

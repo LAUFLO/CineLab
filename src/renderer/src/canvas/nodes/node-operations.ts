@@ -53,6 +53,8 @@ export interface NodeOperation {
   /** 操作依赖的模型模式；用于过滤可用模型 */
   modelMode?: ModelModeId
   menu?: OperationMenuItem[]
+  /** 仅作为二级菜单项存在，不在工具栏/更多菜单单独展示 */
+  uiHidden?: boolean
   section?: OperationSection
   /** 按节点类型覆盖显示标签/菜单/分区；用于同一个操作在视频和音频节点上的不同语义。 */
   labelByKind?: Partial<Record<NodeKind, string>>
@@ -396,11 +398,24 @@ export const NODE_OPERATIONS: NodeOperation[] = [
     promptByItem: PROMPT_RELIGHT
   },
   {
-    id: 'portrait',
+    id: 'portrait-texture',
     label: '人像质感调节',
     icon: 'sparkles',
     kinds: ['image'],
     implemented: true,
+    section: 'edit',
+    menu: [
+      { id: 'portrait', label: '人像调节', hint: '五组质感参数' },
+      { id: 'emotion', label: '表情调整', hint: '5×5 情绪' }
+    ]
+  },
+  {
+    id: 'portrait',
+    label: '人像调节',
+    icon: 'sparkles',
+    kinds: ['image'],
+    implemented: true,
+    uiHidden: true,
     section: 'edit',
     hint: '五组质感参数',
     prompt:
@@ -412,6 +427,7 @@ export const NODE_OPERATIONS: NodeOperation[] = [
     icon: 'target',
     kinds: ['image'],
     implemented: true,
+    uiHidden: true,
     section: 'edit',
     hint: '5×5 情绪',
     prompt:

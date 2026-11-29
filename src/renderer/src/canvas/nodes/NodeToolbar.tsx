@@ -182,14 +182,15 @@ export function NodeToolbar({
   }
 
   const ops = operationsForKind(kind)
+  const visibleOps = ops.filter((op) => !op.uiHidden)
   const defaultIds = defaultPrimaryForKind(kind)
   const pinnedIds = pinned?.[kind] ?? defaultIds
-  const primaryOps = ops
+  const primaryOps = visibleOps
     .filter((op) => pinnedIds.includes(op.id))
     .slice(0, MAX_PRIMARY)
   // 超出主区上限的默认操作也应该出现在「更多」里，避免被静默隐藏
   const primaryIds = new Set(primaryOps.map((op) => op.id))
-  const moreOps = ops.filter((op) => !primaryIds.has(op.id))
+  const moreOps = visibleOps.filter((op) => !primaryIds.has(op.id))
 
   const moreGroups = SECTION_ORDER.map((section) => ({
     section,
@@ -982,6 +983,17 @@ export function NodeToolbar({
         mode: 'panel',
         prompt: buildOperationPrompt(op, item)
       })
+      return
+    }
+
+    if (op.id === 'portrait-texture') {
+      const dialog = {
+        src: assetUrl(current.path, current.scope),
+        width: current.width ?? 1024,
+        height: current.height ?? 1024
+      }
+      if (item?.id === 'emotion') setEmotionDialog(dialog)
+      else setPortraitDialog(dialog)
       return
     }
 

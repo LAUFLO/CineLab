@@ -1,7 +1,7 @@
 import { app } from 'electron'
 import { createHash } from 'node:crypto'
 import { promises as fs } from 'node:fs'
-import { join } from 'node:path'
+import { extname, join } from 'node:path'
 import { probeMedia, runFfmpeg } from './ffmpeg'
 import { resolveMediaPath } from './paths'
 
@@ -9,6 +9,9 @@ const memory = new Map<string, string>()
 const pending = new Map<string, Promise<string | null>>()
 const queue: (() => void)[] = []
 const MAX_CONCURRENT = 2
+const THUMB_WIDTH = 640
+/** 缩略图规格变化时递增，让旧缓存失效 */
+const CACHE_VERSION = 'v2'
 let running = 0
 
 function cacheDir(): string {
@@ -22,7 +25,7 @@ function cacheKey(
   kind: 'video' | 'audio'
 ): string {
   return createHash('sha256')
-    .update(`${projectRoot}|${path}|${atSeconds}|${kind}`)
+    .update(`${CACHE_VERSION}|${projectRoot}|${path}|${atSeconds}|${kind}`)
     .digest('hex')
     .slice(0, 32)
 }
@@ -48,7 +51,9 @@ function release(): void {
 
 async function toDataUrl(file: string): Promise<string> {
   const data = await fs.readFile(file)
-  return `data:image/png;base64,${data.toString('base64')}`
+  const mime =
+    extname(file).toLowerCase() === '.jpg' ? 'image/jpeg' : 'image/png'
+  return `data:${mime};base64,${data.toString('base64')}`
 }
 
 /**
@@ -65,7 +70,10 @@ export async function mediaThumbnail(
   const memoryHit = memory.get(key)
   if (memoryHit) return memoryHit
 
-  const cachedFile = join(cacheDir(), `${key}.png`)
+  const cachedFile = join(
+    cacheDir(),
+    `${key}.${kind === 'audio' ? 'png' : 'jpg'}`
+  )
   try {
     const url = await toDataUrl(cachedFile)
     memory.set(key, url)
@@ -81,7 +89,8 @@ export async function mediaThumbnail(
     await acquire()
     try {
       const absolute = await resolveMediaPath(projectRoot, path)
-      const out = join(app.getPath('temp'), `cinelab-thumb-${key}.png`)
+      const ext = kind === 'audio' ? 'png' : 'jpg'
+      const out = join(app.getPath('temp'), `cinelab-thumb-${key}.${ext}`)
       await fs.mkdir(cacheDir(), { recursive: true })
 
       if (kind === 'audio') {
@@ -117,9 +126,9 @@ export async function mediaThumbnail(
           '-frames:v',
           '1',
           '-vf',
-          'scale=320:-1',
+          `scale=${THUMB_WIDTH}:-2`,
           '-q:v',
-          '4',
+          '3',
           '-update',
           '1',
           out

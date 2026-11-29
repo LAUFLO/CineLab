@@ -7,14 +7,14 @@
 
 | 编号 | 模块 | 文件 | 行数 |
 |---|---|---|---|
-| 01 | [画布](./01-canvas.md) | 93 | 32257 |
-| 02 | [生成与模型](./02-generation.md) | 68 | 15234 |
+| 01 | [画布](./01-canvas.md) | 96 | 33286 |
+| 02 | [生成与模型](./02-generation.md) | 72 | 16616 |
 | 03 | [剪辑室](./03-clip-studio.md) | 44 | 9466 |
 | 04 | [导演台与白模预演](./04-director-stage.md) | 39 | 13627 |
 | 05 | [逐帧拉片](./05-film-study.md) | 13 | 5837 |
-| 06 | [CineBot 与 Agent](./06-agent.md) | 68 | 21093 |
-| 07 | [存储、IPC 与安全](./07-storage-ipc.md) | 78 | 14627 |
-| 10 | [UI 组件与面板](./10-ui.md) | 58 | 12243 |
+| 06 | [CineBot 与 Agent](./06-agent.md) | 68 | 21100 |
+| 07 | [存储、IPC 与安全](./07-storage-ipc.md) | 79 | 14987 |
+| 10 | [UI 组件与面板](./10-ui.md) | 59 | 12637 |
 
 > 只统计互斥归属的目录/文件；renderer 的节点组件统一归 01，其他模块在正文中引用。
 
@@ -25,11 +25,12 @@
 | `ProjectApi` | `bootstrap`、`create`、`open`、`saveCanvas`、`recent`、`readCover`、`setCoverFromLocal`、`setCoverFromAsset`、`removeCover`、`pickCreate`、`pickOpen`、`reveal`、`rename`、`createCanvas`、`switchCanvas`、`renameCanvas`、`deleteCanvas`、`delete`、`close` |
 | `WorkflowApi` | `list`、`read`、`save`、`rename`、`delete`、`export`、`import`、`apply` |
 | `SettingsApi` | `listProviders`、`saveProvider`、`deleteProvider`、`testConnection`、`fetchModels`、`modelsConfig`、`pendingModels`、`applyPendingModels`、`discardPendingModels`、`onModelsPending`、`openModelsFile`、`downloadModelSkill`、`copyText`、`getOperationBindings`、`saveOperationBindings`、`getPreferences`、`savePreferences`、`resetPreferences`、`exportPreferences`、`importPreferences`、`chooseProjectDir`、`openDataDir`、`onModelsChanged` |
+| `StorageApi` | `getCloud`、`saveCloud`、`clearCloud`、`testCloud`、`upload`、`getUploads`、`clearUploads` |
 | `GenerateApi` | `run`、`cancel`、`cancelAll`、`onEvent` |
-| `LibraryApi` | `root`、`chooseRoot`、`pickRoot`、`setRoot`、`migrateRoot`、`migrateDefault`、`cancelMigrate`、`onMigrateProgress`、`resetRoot`、`revealRoot`、`tree`、`listAssets`、`listAllAssets`、`createFolder`、`renameFolder`、`deleteFolder`、`importAssets`、`addAsset`、`renameAsset`、`moveAsset`、`deleteAsset`、`setAssetTags`、`reveal`、`listCharacters`、`listStyles`、`saveStyle`、`deleteStyle`、`pickStyleCover`、`saveAssets`、`listTemplates`、`saveTemplate`、`deleteTemplate`、`thumbCacheInfo`、`clearThumbCache` |
+| `LibraryApi` | `root`、`chooseRoot`、`pickRoot`、`setRoot`、`migrateRoot`、`migrateDefault`、`cancelMigrate`、`onMigrateProgress`、`resetRoot`、`revealRoot`、`tree`、`listAssets`、`listAllAssets`、`createFolder`、`renameFolder`、`deleteFolder`、`importAssets`、`addAsset`、`renameAsset`、`moveAsset`、`deleteAsset`、`setAssetTags`、`reveal`、`listCharacters`、`listStyles`、`saveStyle`、`deleteStyle`、`pickStyleCover`、`pickImageDataUrl`、`saveAssets`、`listTemplates`、`saveTemplate`、`deleteTemplate`、`thumbCacheInfo`、`clearThumbCache` |
 | `ClipboardApi` | `read` |
 | `ExportApi` | `project`、`canvasPng`、`asset`、`deleteFile`、`assets`、`concatVideos`、`pickFile` |
-| `MediaApi` | `splitGrid`、`stitch`、`extractFrame`、`splitAv`、`startStemTask`、`cancelStemTask`、`onStemTaskEvent`、`cropVideo`、`probe`、`exists`、`existsMany`、`thumbnail`、`proxy`、`audioPeaks`、`listSounds`、`importSound`、`cropImage`、`cropImageRect`、`trimVideo`、`trimAudio`、`audioSpeed`、`removeSubtitles`、`detectSubtitleRect`、`captureDepth`、`startDepthCapture`、`cancelDepthCapture`、`onDepthCaptureEvent`、`startVisionTask`、`cancelVisionTask`、`onVisionTaskEvent`、`saveComposite` |
+| `MediaApi` | `splitGrid`、`stitch`、`extractFrame`、`splitAv`、`startStemTask`、`cancelStemTask`、`onStemTaskEvent`、`cropVideo`、`probe`、`exists`、`existsMany`、`thumbnail`、`readImageDataUrl`、`proxy`、`audioPeaks`、`listSounds`、`importSound`、`cropImage`、`cropImageRect`、`trimVideo`、`trimAudio`、`audioSpeed`、`removeSubtitles`、`detectSubtitleRect`、`captureDepth`、`startDepthCapture`、`cancelDepthCapture`、`onDepthCaptureEvent`、`subjectCandidates`、`subjectCrop`、`startVisionTask`、`cancelVisionTask`、`onVisionTaskEvent`、`saveComposite` |
 | `ComponentsApi` | `status`、`checkUpdates`、`install`、`pause`、`remove`、`onEvent` |
 | `TimelineApi` | `load`、`save`、`duplicate`、`exportVtt`、`export`、`cancelExport`、`onExportProgress`、`onTimelineChanged`、`transcribe`、`cancelTranscribe`、`onTranscribeProgress`、`analyze`、`importSubtitles` |
 | `FilmStudyApi` | `extract`、`auto`、`cancel`、`load`、`save`、`exportMarkdown`、`exportAnalysisPackage`、`exportBundle`、`importAnalysis`、`extractSubtitles`、`importSubtitles`、`analyze`、`rerunShot`、`splitScenes`、`contactSheet`、`onProgress` |
@@ -150,6 +151,7 @@
 | `AiOperationDialog.tsx` |
 | `AudioActionBar.tsx` |
 | `AudioPlayer.tsx` |
+| `BoxHandles.tsx` |
 | `CineNodeView.tsx` |
 | `CropDialog.tsx` |
 | `DepthCaptureDialog.tsx` |
@@ -179,6 +181,7 @@
 | `StageNodeView.tsx` |
 | `StudioNodeView.tsx` |
 | `StudyNodeCard.tsx` |
+| `SubjectEditOverlay.tsx` |
 | `SubtitleDialog.tsx` |
 | `TextEditorDialog.tsx` |
 | `ToolbarSettings.tsx` |
@@ -214,6 +217,7 @@
 - `src/main/engine/__tests__/generation-error.test.ts`
 - `src/main/engine/__tests__/queue.test.ts`
 - `src/main/engine/__tests__/start-generation.test.ts`
+- `src/main/engine/__tests__/subject-edit.test.ts`
 - `src/main/export/__tests__/project-export.test.ts`
 - `src/main/film-study/__tests__/analysis.test.ts`
 - `src/main/film-study/__tests__/auto.test.ts`
@@ -244,6 +248,7 @@
 - `src/main/providers/__tests__/headers.test.ts`
 - `src/main/providers/__tests__/http-template-dsl.test.ts`
 - `src/main/providers/__tests__/http-template.test.ts`
+- `src/main/providers/__tests__/kling.test.ts`
 - `src/main/providers/__tests__/media.test.ts`
 - `src/main/providers/__tests__/minimax.test.ts`
 - `src/main/providers/__tests__/model-body.test.ts`
@@ -253,6 +258,7 @@
 - `src/main/security/__tests__/navigation.test.ts`
 - `src/main/settings/__tests__/models-config.test.ts`
 - `src/main/stage/__tests__/storage.test.ts`
+- `src/main/storage/__tests__/s3.test.ts`
 - `src/main/update/__tests__/fallback.test.ts`
 - `src/main/workflows/__tests__/build.test.ts`
 - `src/main/workflows/__tests__/instantiate.test.ts`

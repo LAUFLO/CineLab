@@ -162,7 +162,8 @@
 
 - `src/shared/node-operation-specs.ts` 声明每个操作是否 Agent 可执行、需要的 itemId、参数和确认规则。
 - `src/renderer/src/canvas/nodes/node-operation-runner.ts` 是 UI 和 Agent 共用的执行器；UI 传入 dialog host，Agent 不传。
-- Agent 可直接执行 15 个操作：宫格切分、裁剪、深度动作捕捉、片段截取、分离音视频（含人声提取 / 背景音提取）、抽帧、逐帧拉片、画面裁切、去字幕、视频抠像、主体消除、抠图、片段重拍、元素替换、智能续写。
+- Agent 可直接执行的操作：宫格切分、裁剪、深度动作捕捉、片段截取、分离音视频（含人声提取 / 背景音提取）、抽帧、逐帧拉片、画面裁切、去字幕、视频抠像、抠图、片段重拍、智能续写。
+- 元素编辑（元素替换 / 消除 / 修改）需要打开界面选帧、框选元素并选择视频编辑模型，Agent 调用会返回需要 UI 的提示。
 - `outpaint` 不再直接执行；它必须通过 `generation_propose` 选择图片模型，比例精确优先、无精确选项时自动近似，完全无法控制比例的模型返回可读错误。
 - `video-crop` 的 `itemId=custom` 需要 `params.ratio`（例如 `4:5`）；不传或格式非法时 Agent 会收到可读错误。
 - `split-av` 必须传 `itemId`：视频节点可用 `av` / `vocal` / `background`，音频节点只暴露 `vocal` / `background`；人声/背景音返回 `taskId`，完成后由界面自动写入。

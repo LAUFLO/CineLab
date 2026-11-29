@@ -12,6 +12,7 @@ vi.mock('../settings/preferences', () => ({
 import {
   closeProject,
   getCurrentProjectRoot,
+  migrateLegacyCanvas,
   projectNameFromPath,
   setCurrentProjectRoot
 } from '../manager'
@@ -38,5 +39,37 @@ describe('project manager', () => {
     setCurrentProjectRoot('C:/work/Demo.cinelab')
     closeProject()
     expect(getCurrentProjectRoot()).toBeNull()
+  })
+
+  it('removes legacy element-replace nodes but keeps their results', () => {
+    const raw = {
+      version: 1,
+      nodes: [
+        { id: 'op', type: 'video-op', data: { operation: 'element-replace' } },
+        { id: 'result', type: 'cine', data: { kind: 'video' } },
+        { id: 'other', type: 'video-op', data: { operation: 'shot-retake' } }
+      ],
+      edges: [
+        { source: 'op', target: 'result' },
+        { source: 'other', target: 'result' }
+      ]
+    }
+
+    const { value, notices } = migrateLegacyCanvas(raw)
+    expect(value).toMatchObject({
+      nodes: [{ id: 'result' }, { id: 'other' }],
+      edges: [{ source: 'other', target: 'result' }]
+    })
+    expect(notices).toEqual(['旧元素替换节点已移除，请用元素编辑重新提交'])
+  })
+
+  it('does not touch canvases without legacy nodes', () => {
+    const raw = {
+      nodes: [
+        { id: 'op', type: 'video-op', data: { operation: 'shot-retake' } }
+      ],
+      edges: []
+    }
+    expect(migrateLegacyCanvas(raw)).toEqual({ value: raw, notices: [] })
   })
 })

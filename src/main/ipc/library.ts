@@ -263,6 +263,45 @@ export function registerLibraryIpc(): void {
       dataUrl: `data:${mime};base64,${data.toString('base64')}`
     }
   })
+  ipcMain.handle('library:pick-image-data-url', async (event) => {
+    const win = windowFromEvent(event)
+    const options: Electron.OpenDialogOptions = {
+      title: '选择替换参考图',
+      properties: ['openFile'],
+      filters: [
+        {
+          name: '图片',
+          extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp']
+        }
+      ]
+    }
+
+    const result = win
+      ? await dialog.showOpenDialog(win, options)
+      : await dialog.showOpenDialog(options)
+
+    if (result.canceled || result.filePaths.length === 0) return null
+
+    const filePath = result.filePaths[0]
+    const data = await fs.readFile(filePath)
+    const extension = extname(filePath).toLowerCase()
+    const mime =
+      extension === '.png'
+        ? 'image/png'
+        : extension === '.webp'
+          ? 'image/webp'
+          : extension === '.gif'
+            ? 'image/gif'
+            : extension === '.bmp'
+              ? 'image/bmp'
+              : 'image/jpeg'
+
+    return {
+      path: filePath,
+      dataUrl: `data:${mime};base64,${data.toString('base64')}`
+    }
+  })
+
   ipcMain.handle('library:list-templates', () => listTemplates())
 
   ipcMain.handle('library:save-template', (_event, input: TemplateInput) =>

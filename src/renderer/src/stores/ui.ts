@@ -64,6 +64,7 @@ export type InlineEditorMode =
   | 'timeline'
   | 'grid'
   | 'panel'
+  | 'subject'
 
 export interface InlineEditorRect {
   x: number
@@ -77,6 +78,8 @@ export interface InlineEditorState {
   operationId: string
   itemId?: string
   mode: InlineEditorMode
+  /** 主体编辑的具体功能 */
+  subjectMode?: 'remove' | 'modify' | 'replace'
   /** 预设比例，如 16:9；空为自由框。 */
   ratio?: string
   prompt?: string
@@ -130,9 +133,7 @@ interface UIStore {
   closeNodeContextMenu: () => void
   openEdgeContextMenu: (menu: EdgeContextMenuState) => void
   closeEdgeContextMenu: () => void
-  runNodeCommand: (
-    command: Omit<NodeCommandState, 'nonce'>
-  ) => void
+  runNodeCommand: (command: Omit<NodeCommandState, 'nonce'>) => void
   consumeNodeCommand: () => void
   openTextEditor: (nodeId: string) => void
   closeTextEditor: () => void
@@ -208,10 +209,20 @@ export const useUIStore = create<UIStore>((set) => ({
   openContextMenu: (contextMenu) => set({ contextMenu, menu: null }),
   closeContextMenu: () => set({ contextMenu: null }),
   openNodeContextMenu: (nodeContextMenu) =>
-    set({ nodeContextMenu, menu: null, contextMenu: null, edgeContextMenu: null }),
+    set({
+      nodeContextMenu,
+      menu: null,
+      contextMenu: null,
+      edgeContextMenu: null
+    }),
   closeNodeContextMenu: () => set({ nodeContextMenu: null }),
   openEdgeContextMenu: (edgeContextMenu) =>
-    set({ edgeContextMenu, menu: null, contextMenu: null, nodeContextMenu: null }),
+    set({
+      edgeContextMenu,
+      menu: null,
+      contextMenu: null,
+      nodeContextMenu: null
+    }),
   closeEdgeContextMenu: () => set({ edgeContextMenu: null }),
   runNodeCommand: (command) =>
     set((state) => ({
@@ -238,12 +249,13 @@ export const useUIStore = create<UIStore>((set) => ({
   clearPendingInsertPrompt: () => set({ pendingInsertPrompt: null }),
   requestConfirm: (confirm) => set({ confirm }),
   closeConfirm: () => set({ confirm: null }),
-  openWorkflowSave: (request) =>
-    set({ workflowSaveRequest: request ?? {} }),
+  openWorkflowSave: (request) => set({ workflowSaveRequest: request ?? {} }),
   closeWorkflowSave: () => set({ workflowSaveRequest: null }),
   showToast: (message, tone = 'info', action) =>
     set({ toast: { message, tone, ...(action ? { action } : {}) } }),
   clearToast: () => set({ toast: null }),
-  requestFitView: () => set((state) => ({ fitViewToken: state.fitViewToken + 1 })),
-  requestArrange: () => set((state) => ({ arrangeToken: state.arrangeToken + 1 }))
+  requestFitView: () =>
+    set((state) => ({ fitViewToken: state.fitViewToken + 1 })),
+  requestArrange: () =>
+    set((state) => ({ arrangeToken: state.arrangeToken + 1 }))
 }))

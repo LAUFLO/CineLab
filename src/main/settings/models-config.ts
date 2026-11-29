@@ -92,7 +92,10 @@ function validateInputs(
 
   const result: MediaInput[] = []
   for (const item of inputs) {
-    if (typeof item !== 'string' || !MEDIA_INPUTS.includes(item as MediaInput)) {
+    if (
+      typeof item !== 'string' ||
+      !MEDIA_INPUTS.includes(item as MediaInput)
+    ) {
       errors.push(`${path}.inputs 只能是 ${MEDIA_INPUTS.join(' / ')}`)
       continue
     }
@@ -126,6 +129,12 @@ function validateOperations(
 
   const result: VideoOperationId[] = []
   for (const item of operations) {
+    if (item === 'element-replace') {
+      console.warn(
+        `[models] ${path}.operations 中的 element-replace 已废弃，已忽略`
+      )
+      continue
+    }
     if (
       typeof item !== 'string' ||
       !VIDEO_OPERATION_IDS.includes(item as VideoOperationId)
@@ -211,10 +220,7 @@ function validateSource(
   }
 
   const kind = readString(value.kind)
-  if (
-    !kind ||
-    !['preset', 'template', 'manual', 'agent'].includes(kind)
-  ) {
+  if (!kind || !['preset', 'template', 'manual', 'agent'].includes(kind)) {
     errors.push(`${path}.source.kind 必须是 preset / template / manual / agent`)
     return undefined
   }
@@ -361,7 +367,9 @@ function validateParams(
           }
           return { value, label: optionLabel }
         })
-        .filter((option): option is { value: string; label: string } => Boolean(option))
+        .filter((option): option is { value: string; label: string } =>
+          Boolean(option)
+        )
 
       if (options.length === 0) return
       param.options = options
@@ -397,19 +405,20 @@ function validateModel(
 
   if (!preset) {
     if (!readString(item.name)) errors.push(`${path}.name 不能为空`)
-    if (!readString(item.remoteModel)) errors.push(`${path}.remoteModel 不能为空`)
+    if (!readString(item.remoteModel))
+      errors.push(`${path}.remoteModel 不能为空`)
 
     const capability = readString(item.capability)
     if (!capability || !CAPABILITIES.includes(capability as Capability)) {
-      errors.push(
-        `${path}.capability 必须是 ${CAPABILITIES.join(' / ')}`
-      )
+      errors.push(`${path}.capability 必须是 ${CAPABILITIES.join(' / ')}`)
     }
   }
 
   const adapter = readString(item.adapter)
   if (adapter && !ADAPTERS.includes(adapter)) {
-    errors.push(`${path}.adapter 不支持：${adapter}，可用值 ${ADAPTERS.join(' / ')}`)
+    errors.push(
+      `${path}.adapter 不支持：${adapter}，可用值 ${ADAPTERS.join(' / ')}`
+    )
   }
 
   const providerType = readString(item.providerType) as ProviderType | undefined
@@ -462,11 +471,15 @@ function validateModel(
     ...(modes ? { modes } : {}),
     ...(features ? { features } : {}),
     ...(readString(item.family) ? { family: readString(item.family) } : {}),
-    ...(readString(item.protocol) ? { protocol: readString(item.protocol) } : {}),
+    ...(readString(item.protocol)
+      ? { protocol: readString(item.protocol) }
+      : {}),
     ...(source ? { source } : {}),
     ...(adapter ? { adapter } : {}),
     ...(providerType ? { providerType } : {}),
-    ...(isRecord(template) ? { template: template as unknown as HttpTemplate } : {}),
+    ...(isRecord(template)
+      ? { template: template as unknown as HttpTemplate }
+      : {}),
     ...(extraBody ? { extraBody } : {}),
     ...(omitBody ? { omitBody } : {}),
     ...(params ? { params } : {})
@@ -567,7 +580,11 @@ export function parseModelsFile(input: unknown, file: string): ParsedModels {
     const models: ModelsFileModel[] = []
 
     item.models.forEach((modelItem, modelIndex) => {
-      const model = validateModel(modelItem, `${path}.models[${modelIndex}]`, errors)
+      const model = validateModel(
+        modelItem,
+        `${path}.models[${modelIndex}]`,
+        errors
+      )
       if (!model) return
       if (modelIds.has(model.id)) {
         errors.push(`${path}.models[${modelIndex}].id 重复：${model.id}`)
@@ -803,7 +820,9 @@ export function upsertModelsProvider(
 ): ModelsFileProvider[] {
   const index = providers.findIndex((item) => item.id === provider.id)
   if (index < 0) return [...providers, provider]
-  return providers.map((item, itemIndex) => (itemIndex === index ? provider : item))
+  return providers.map((item, itemIndex) =>
+    itemIndex === index ? provider : item
+  )
 }
 
 export function removeModelsProvider(
@@ -876,7 +895,13 @@ export function resolveModels(provider: ModelsFileProvider): ModelDef[] {
     const inputs =
       item.inputs ??
       (modes
-        ? inferModelInputs({ capability, remoteModel, adapter, template, modes })
+        ? inferModelInputs({
+            capability,
+            remoteModel,
+            adapter,
+            template,
+            modes
+          })
         : (preset?.inputs ??
           inferModelInputs({ capability, remoteModel, adapter, template })))
     const operations =
@@ -893,9 +918,7 @@ export function resolveModels(provider: ModelsFileProvider): ModelDef[] {
           inferModelOperations({ capability, remoteModel, adapter, template })))
     const mergedParams = mergeParams(preset?.params, item.params)
     const params =
-      mergedParams.length > 0
-        ? mergedParams
-        : (protocolDefaults?.params ?? [])
+      mergedParams.length > 0 ? mergedParams : (protocolDefaults?.params ?? [])
     const extraBody =
       item.extraBody ?? preset?.extraBody ?? protocolDefaults?.extraBody
     const omitBody =
@@ -916,7 +939,7 @@ export function resolveModels(provider: ModelsFileProvider): ModelDef[] {
       ...(source ? { source } : {}),
       params,
       adapter,
-      ...(item.providerType ?? preset?.providerType
+      ...((item.providerType ?? preset?.providerType)
         ? { providerType: item.providerType ?? preset?.providerType }
         : {}),
       ...(template ? { template } : {}),

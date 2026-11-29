@@ -92,7 +92,13 @@ export const outputRefSchema = z.object({
   detachedFrom: detachedFromSchema.optional(),
   textRecognition: textRecognitionSchema.optional()
 })
-export const nodeStatusSchema = z.enum(['idle', 'queued', 'running', 'done', 'error'])
+export const nodeStatusSchema = z.enum([
+  'idle',
+  'queued',
+  'running',
+  'done',
+  'error'
+])
 export const groupColorSchema = z.enum([
   'blue',
   'cyan',
@@ -344,16 +350,12 @@ export const videoOpNodeSchema = z.object({
     kind: z.literal('video-op'),
     title: z.string().max(200),
     status: nodeStatusSchema,
-    operation: z.enum(['shot-retake', 'element-replace', 'extend']),
+    operation: z.enum(['shot-retake', 'extend']),
     sourceNodeId: z.string().max(120),
     resultNodeId: z.string().max(120).optional(),
-    range: z
-      .object({ start: z.number(), end: z.number() })
-      .optional(),
+    range: z.object({ start: z.number(), end: z.number() }).optional(),
     duration: z.number().optional(),
     direction: z.enum(['forward', 'backward']).optional(),
-    referencePath: z.string().max(500).optional(),
-    referenceScope: z.enum(['project', 'global']).optional(),
     modelKey: z.string().max(300).optional(),
     prompt: z.string().max(20000).optional(),
     expanded: z.boolean().optional(),
@@ -467,6 +469,8 @@ export interface ProjectSnapshot {
   path: string
   meta: ProjectMeta
   canvas: CanvasData
+  /** 加载时执行的兼容迁移提示 */
+  notices?: string[]
 }
 
 export interface RecentProject {

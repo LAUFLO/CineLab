@@ -12,7 +12,8 @@ export interface Box {
   height: number
 }
 
-export type DragMode = 'move' | 'nw' | 'ne' | 'sw' | 'se'
+export type DragMode =
+  'move' | 'nw' | 'ne' | 'sw' | 'se' | 'n' | 's' | 'e' | 'w'
 
 const MIN_SIZE = 36
 
@@ -68,6 +69,7 @@ export function useBoxEditor(
   resetKey: unknown
 ): {
   box: Box
+  setBox: (box: Box) => void
   startDrag: (mode: DragMode) => (event: ReactPointerEvent) => void
 } {
   const [box, setBox] = useState<Box>(initial)
@@ -126,5 +128,5 @@ export function useBoxEditor(
       }
     }
 
-  return { box, startDrag }
+  return { box, setBox, startDrag }
 }

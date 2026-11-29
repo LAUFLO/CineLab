@@ -4,6 +4,9 @@ import { randomUUID } from 'node:crypto'
 import { promises as fs } from 'node:fs'
 import { join } from 'node:path'
 import type {
+  SubjectCandidate,
+  SubjectCandidatesRequest,
+  SubjectCandidatesResult,
   VisionTaskRequest,
   VisionTaskResult,
   VisionRect
@@ -165,6 +168,67 @@ function rectArgs(rect: VisionRect): string[] {
   ]
 }
 
+export async function subjectCandidates(
+  projectRoot: string,
+  request: SubjectCandidatesRequest,
+  options: VisionOptions = {}
+): Promise<SubjectCandidatesResult> {
+  await ensureReady()
+
+  const visionDir = componentDirectory('vision-models')
+  const models = join(visionDir, 'models')
+  const input = await resolveMediaPath(projectRoot, request.path, request.scope)
+  const probe = await probeMedia(input)
+  if (!probe.width || !probe.height) throw new Error('无法读取视频尺寸')
+
+  const tempDir = join(app.getPath('temp'), `cinelab-vision-${randomUUID()}`)
+  await fs.mkdir(tempDir, { recursive: true })
+
+  try {
+    const args = [
+      ...baseArgs('subject-candidates', models),
+      '--input',
+      input,
+      '--output',
+      join(tempDir, 'candidates.json'),
+      '--ffmpeg',
+      ffmpegBinary(),
+      '--width',
+      String(probe.width),
+      '--height',
+      String(probe.height),
+      '--fps',
+      String(probe.fps ?? 24),
+      '--time',
+      String(request.time),
+      '--max-candidates',
+      String(request.maxCandidates ?? 4)
+    ]
+    if (request.point) {
+      args.push(
+        '--point-x',
+        String(request.point.x),
+        '--point-y',
+        String(request.point.y)
+      )
+    } else if (request.rect) {
+      args.push(...rectArgs(request.rect))
+    }
+
+    const run = await runWorker(args, options)
+    const candidates = Array.isArray(run.result?.candidates)
+      ? (run.result.candidates as SubjectCandidate[])
+      : []
+    return {
+      candidates,
+      width: Number(run.result?.width ?? probe.width),
+      height: Number(run.result?.height ?? probe.height)
+    }
+  } finally {
+    await fs.rm(tempDir, { recursive: true, force: true })
+  }
+}
+
 export async function runVisionTask(
   projectRoot: string,
   request: VisionTaskRequest,
@@ -311,6 +375,7 @@ export async function runVisionTask(
           String(fps),
           '--frames',
           String(frames),
+          ...(request.maskMode ? ['--mask-mode', request.maskMode] : []),
           ...rectArgs(request.rect)
         ],
         options

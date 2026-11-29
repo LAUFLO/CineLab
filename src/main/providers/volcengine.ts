@@ -24,6 +24,8 @@ export interface ArkVideoInput {
   dataUrl: string
   mime: string
   absolutePath?: string
+  /** 公网可访问 URL；视频编辑接口优先使用 */
+  url?: string
 }
 
 function roleName(role: string, contract: ModelContract | null): string {
@@ -89,14 +91,16 @@ export async function generateVideoArk(
   if (video) {
     content.push({
       type: 'video_url',
-      video_url: { url: video.dataUrl },
+      video_url: { url: video.url ?? video.dataUrl },
       role: 'reference_video'
     })
   }
 
   const isEdit =
     videoOptions?.operation === 'shot-retake' ||
-    videoOptions?.operation === 'element-replace'
+    videoOptions?.operation === 'subject-remove' ||
+    videoOptions?.operation === 'subject-modify' ||
+    videoOptions?.operation === 'subject-replace'
   const isExtend = videoOptions?.operation === 'extend'
   const isOmni = isEdit || isExtend
 

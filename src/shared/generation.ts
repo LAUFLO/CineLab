@@ -1,4 +1,5 @@
 import type { AssetScope } from './asset-schema'
+import type { VideoOperationId } from './operation-schema'
 
 export type OutputKind = 'image' | 'video' | 'audio' | 'text' | 'model'
 
@@ -18,14 +19,38 @@ export interface VideoRange {
   end: number
 }
 
+export interface VideoSubjectMarkRect {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+/** 主体编辑标记；P0 只用单主体消除，结构为 P1 修改/替换预留 */
+export interface VideoSubjectMark {
+  id: string
+  /** 标记所在帧的时间点（秒） */
+  frameTime: number
+  /** 原视频像素坐标 */
+  rect: VideoSubjectMarkRect
+  label?: string
+  description?: string
+  /** 从该帧裁出的主体参考图，data URL */
+  imageDataUrl: string
+  /** 替换目标图，data URL；仅 subject-replace 使用 */
+  replaceImageDataUrl?: string
+}
+
 export interface VideoOperationOptions {
-  operation: 'shot-retake' | 'element-replace' | 'extend'
+  operation: VideoOperationId
   /** 片段重拍 / 元素替换的时间区间 */
   range?: VideoRange
   /** 续写新增时长（秒） */
   duration?: number
   /** 续写方向 */
   direction?: 'forward' | 'backward'
+  /** 主体消除 / 修改 / 替换的标记 */
+  subjectMarks?: VideoSubjectMark[]
 }
 
 export interface ReferenceInput {

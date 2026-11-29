@@ -26,10 +26,7 @@ import { useGenerationStore } from '../../stores/generation'
 import { useGenerationHistoryStore } from '../../stores/generation-history'
 import { syncNodeSizeToMedia } from '../media-size'
 import { useStageStore } from '../../stage/stageStore'
-import {
-  cancelStemTaskFromNode,
-  retryStemTask
-} from '../../stores/stem-tasks'
+import { cancelStemTaskFromNode, retryStemTask } from '../../stores/stem-tasks'
 import { useUIStore } from '../../stores/ui'
 import { useLibraryStore } from '../../stores/library'
 import { useStudioStore } from '../../stores/studio'
@@ -43,6 +40,7 @@ import { AudioActionBar, type AudioActionMode } from './AudioActionBar'
 import { NodeToolbar } from './NodeToolbar'
 import { PanoramaViewer } from './PanoramaViewer'
 import { VideoPlayer } from './VideoPlayer'
+import { SubjectEditOverlay } from './SubjectEditOverlay'
 import { VideoPreview } from './VideoPreview'
 import { StudyNodeCard } from './StudyNodeCard'
 import { LayerEditorOverlay } from './LayerEditorOverlay'
@@ -70,6 +68,8 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
   const layerSplitActive = useUIStore((state) => state.layerSplitActive)
   const inlineEditor = useUIStore((state) => state.inlineEditor)
   const inlineActive = inlineEditor?.nodeId === id
+  const subjectEditor =
+    inlineActive && inlineEditor?.mode === 'subject' ? inlineEditor : null
   const patchNodeData = useCanvasStore((state) => state.patchNodeData)
   const applyOutput = useCanvasStore((state) => state.applyOutput)
   const resizeNode = useCanvasStore((state) => state.resizeNode)
@@ -89,6 +89,7 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
     return siblings.findIndex((node) => node.id === id) + 1
   })
   const cancelGeneration = useGenerationStore((state) => state.cancel)
+  const runningRunId = useGenerationStore((state) => state.running[id])
   const openLibraryPicker = useLibraryStore((state) => state.openPicker)
   const allNodes = useCanvasStore((state) => state.nodes)
   const currentNode = allNodes.find((entry) => entry.id === id)
@@ -227,11 +228,12 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
   const layerGroup = current?.layerGroupId
     ? resolveLayerGroup(outputs, current.id)
     : null
-  const showLayerComposite = Boolean(layerGroup && current?.op !== 'layer-merge')
+  const showLayerComposite = Boolean(
+    layerGroup && current?.op !== 'layer-merge'
+  )
   const hasAttachedLayer = Boolean(
     layerGroup?.layers.some(
-      (layer) =>
-        layer.layerAttached !== false && layer.layerVisible !== false
+      (layer) => layer.layerAttached !== false && layer.layerVisible !== false
     )
   )
   const layerGroups = (() => {
@@ -249,8 +251,7 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
     layerGroup?.layers.find((layer) => layer.id === layerActiveId) ?? null
   const visibleLayerCount =
     layerGroup?.layers.filter(
-      (layer) =>
-        layer.layerAttached !== false && layer.layerVisible !== false
+      (layer) => layer.layerAttached !== false && layer.layerVisible !== false
     ).length ?? 0
   const detachedLayers = layerGroup
     ? outputs.filter(
@@ -260,7 +261,10 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
           output.layerAttached === false
       )
     : []
-  const isBusy = data.status === 'queued' || data.status === 'running'
+  const statusBusy = data.status === 'queued' || data.status === 'running'
+  // 应用重启会清空生成队列；没有活动 runId 的 running 节点视为已中断
+  const isInterrupted = statusBusy && !runningRunId
+  const isBusy = statusBusy && Boolean(runningRunId)
   const stemMode =
     data.stemMode === 'vocal' || data.stemMode === 'background'
       ? data.stemMode
@@ -288,10 +292,7 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
       await useCanvasStore.getState().mergeLayerGroup(id, layerGroup.groupId)
       showToast('图层已合并')
     } catch (error) {
-      showToast(
-        error instanceof Error ? error.message : String(error),
-        'error'
-      )
+      showToast(error instanceof Error ? error.message : String(error), 'error')
     } finally {
       setLayerMerging(false)
     }
@@ -474,6 +475,7 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
         !multiSelected &&
         current &&
         !isBusy &&
+        !subjectEditor &&
         data.kind !== 'study' ? (
           <NodeToolbar
             nodeId={id}
@@ -576,7 +578,7 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
               已完成
             </span>
           ) : null}
-          {data.status === 'error' ? (
+          {data.status === 'error' || isInterrupted ? (
             <span className="ml-1.5 shrink-0 text-[10px] text-danger">
               失败
             </span>
@@ -668,15 +670,26 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
                   />
                 ) : assetSrc &&
                   (current?.kind === 'video' || data.kind === 'video') ? (
-                  <VideoPreview
-                    src={assetSrc}
-                    path={current?.path}
-                    fps={current?.fps}
-                    nodeWidth={nodeWidth}
-                    onMediaSize={(width, height) =>
-                      syncNodeSizeToMedia(id, width, height)
-                    }
-                  />
+                  subjectEditor && current ? (
+                    <SubjectEditOverlay
+                      nodeId={id}
+                      current={current}
+                      src={assetSrc}
+                      mode={subjectEditor.subjectMode ?? 'remove'}
+                      cardRef={cardRef}
+                      onClose={() => useUIStore.getState().closeInlineEditor()}
+                    />
+                  ) : (
+                    <VideoPreview
+                      src={assetSrc}
+                      path={current?.path}
+                      fps={current?.fps}
+                      nodeWidth={nodeWidth}
+                      onMediaSize={(width, height) =>
+                        syncNodeSizeToMedia(id, width, height)
+                      }
+                    />
+                  )
                 ) : assetSrc ? (
                   showLayerComposite && layerGroup && !layerSplitActive ? (
                     <LayerEditorOverlay
@@ -738,14 +751,20 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
                 ) : null}
 
                 {!layerSplitActive && !inlineActive && showLayerComposite ? (
-                  <span data-node-chrome className="nodrag nopan pointer-events-none absolute left-2 top-2 z-[4] max-w-[calc(100%-16px)] truncate rounded-pill bg-black/[0.46] px-2 py-0.5 text-[10px] leading-4 whitespace-nowrap text-white backdrop-blur-[4px]">
+                  <span
+                    data-node-chrome
+                    className="nodrag nopan pointer-events-none absolute left-2 top-2 z-[4] max-w-[calc(100%-16px)] truncate rounded-pill bg-black/[0.46] px-2 py-0.5 text-[10px] leading-4 whitespace-nowrap text-white backdrop-blur-[4px]"
+                  >
                     背景已锁定
                   </span>
                 ) : !layerSplitActive &&
                   !inlineActive &&
                   current?.layer &&
                   !current.detachedFrom ? (
-                  <span data-node-chrome className="nodrag nopan pointer-events-none absolute top-2 left-2 z-[4] max-w-[calc(100%-16px)] truncate rounded-pill bg-black/[0.46] px-2 py-0.5 text-[10px] leading-4 whitespace-nowrap text-white backdrop-blur-[4px]">
+                  <span
+                    data-node-chrome
+                    className="nodrag nopan pointer-events-none absolute top-2 left-2 z-[4] max-w-[calc(100%-16px)] truncate rounded-pill bg-black/[0.46] px-2 py-0.5 text-[10px] leading-4 whitespace-nowrap text-white backdrop-blur-[4px]"
+                  >
                     {current.layer.zIndex === 0
                       ? '底图'
                       : current.layer.name?.trim() ||
@@ -753,7 +772,8 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
                   </span>
                 ) : null}
 
-                {!inlineActive && current?.textRecognition?.text ? (                  <Button
+                {!inlineActive && current?.textRecognition?.text ? (
+                  <Button
                     type="button"
                     data-node-chrome
                     variant="ghost"
@@ -789,13 +809,12 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
                   </div>
                 ) : null}
 
-                {data.status === 'error' ? (
-                  <div
-                    className="absolute inset-x-2 bottom-2 flex max-h-[52px] items-center gap-2 overflow-hidden rounded-md bg-[color-mix(in_srgb,var(--danger)_14%,transparent)] px-2 py-1.5 text-[11px] leading-[1.5] text-danger"
-                    title={data.error}
-                  >
+                {data.status === 'error' || isInterrupted ? (
+                  <div className="absolute right-2 bottom-2 left-2 flex max-h-[52px] max-w-[520px] items-center gap-2 overflow-hidden rounded-md bg-[color-mix(in_srgb,var(--danger)_14%,transparent)] px-2 py-1.5 text-[11px] leading-[1.5] text-danger">
                     <span className="line-clamp-2 min-w-0 flex-1">
-                      {data.error ?? '生成失败'}
+                      {isInterrupted
+                        ? '任务已中断：应用重启后生成队列已清空，请重新生成'
+                        : (data.error ?? '生成失败')}
                     </span>
                     {stemMode ? (
                       <Button
@@ -839,7 +858,6 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
                     </Button>
                   </div>
                 ) : null}
-
               </>
             )}
           </div>
@@ -859,7 +877,10 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
           ) : null}
         </div>
 
-        {!layerSplitActive && !inlineActive && showLayerComposite && hasAttachedLayer ? (
+        {!layerSplitActive &&
+        !inlineActive &&
+        showLayerComposite &&
+        hasAttachedLayer ? (
           <div
             data-node-chrome
             className="nodrag nopan absolute left-1/2 top-[calc(100%+6px)] z-[12] w-max max-w-[calc(100vw-32px)] [translate:-50%_0] [transform:scale(var(--canvas-zoom-inverse,1))] [transform-origin:top_center]"

@@ -28,10 +28,11 @@ const RECOMMENDED_MODELS: Record<string, string[]> = {
   volcengine: [
     'doubao-seedream-5-5',
     'doubao-seedream-5',
-    'doubao-seedance'
+    'doubao-seedance',
+    'seedance-2-5-edit'
   ],
   dashscope: [],
-  kling: ['kling-v2-5-turbo'],
+  kling: ['kling-v2-5-turbo', 'kling-omni'],
   minimax: ['minimax-h3'],
   vidu: ['vidu-q2'],
   openai: ['gpt-image-1', 'gpt-4o-mini', 'tts-1'],

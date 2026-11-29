@@ -30,7 +30,7 @@ export function CanvasContextMenu() {
       y={menu.screen.y}
       width={224}
       placement="auto"
-      className="!p-1.5 [animation:menu-in_120ms_ease-out]"
+      className="!p-1.5 !pb-3 [animation:menu-in_120ms_ease-out]"
       onContextMenu={(event) => event.preventDefault()}
     >
       <Button
@@ -81,6 +81,34 @@ export function CanvasContextMenu() {
         }}
       >
         <span>剪辑室</span>
+      </Button>
+
+      <Button
+        type="button"
+        variant="ghost"
+        size="none"
+        className="!flex h-[38px] w-full items-center !justify-between gap-3 rounded-md px-3 text-[13px] !font-normal !text-fg disabled:!text-fg-subtle disabled:!opacity-100"
+        onClick={() => {
+          close()
+          const count = useCanvasStore
+            .getState()
+            .nodes.filter((node) => node.type === 'stage').length
+          void window.api.stage
+            .create(`导演台 ${count + 1}`)
+            .then((doc) => {
+              useCanvasStore.getState().addStageNode(doc, menu.flow)
+            })
+            .catch((error) => {
+              useUIStore
+                .getState()
+                .showToast(
+                  error instanceof Error ? error.message : '创建导演台失败',
+                  'error'
+                )
+            })
+        }}
+      >
+        <span>导演台</span>
       </Button>
 
       <div className="mx-2 my-[5px] h-px bg-divider" />

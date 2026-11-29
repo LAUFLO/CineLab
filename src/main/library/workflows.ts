@@ -80,13 +80,6 @@ function missingGlobalAssets(
       }
     }
     if (
-      data.referenceScope === 'global' &&
-      typeof data.referencePath === 'string' &&
-      !exists(data.referencePath)
-    ) {
-      count += 1
-    }
-    if (
       data.sourceScope === 'global' &&
       typeof data.sourcePath === 'string' &&
       !exists(data.sourcePath)
@@ -239,10 +232,7 @@ export async function renameWorkflow(
   try {
     thumbnail = await fs.readFile(thumbnailPath, 'utf8')
   } catch {
-    thumbnail = buildWorkflowThumbnail(
-      next.canvas.nodes,
-      next.canvas.edges
-    )
+    thumbnail = buildWorkflowThumbnail(next.canvas.nodes, next.canvas.edges)
   }
 
   await writePackage(root, nextSlug, next, thumbnail)

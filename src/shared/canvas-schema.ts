@@ -1,9 +1,5 @@
 import type { AssetScope } from './asset-schema'
-import type {
-  AssetLayer,
-  OutputKind,
-  TextRecognition
-} from './generation'
+import type { AssetLayer, OutputKind, TextRecognition } from './generation'
 import type { ModelModeId } from './model-modes'
 import type { VideoOperationId } from './operation-schema'
 import type { StyleCard } from './style-schema'
@@ -13,12 +9,7 @@ export type NodeKind = 'text' | 'image' | 'video' | 'audio' | 'study'
 export type CanvasNodeKind = NodeKind | 'studio' | 'film' | 'video-op' | 'stage'
 
 export type FilmStatus =
-  | 'pending'
-  | 'rendering'
-  | 'ready'
-  | 'stale'
-  | 'empty'
-  | 'missing'
+  'pending' | 'rendering' | 'ready' | 'stale' | 'empty' | 'missing'
 
 export type NodeStatus = 'idle' | 'queued' | 'running' | 'done' | 'error'
 
@@ -206,8 +197,6 @@ export interface VideoOpNodeData extends Record<string, unknown> {
   range?: { start: number; end: number }
   duration?: number
   direction?: 'forward' | 'backward'
-  referencePath?: string
-  referenceScope?: AssetScope
   modelKey?: string
   prompt?: string
   expanded?: boolean
@@ -342,7 +331,7 @@ export const NODE_META: Record<CanvasNodeKind, NodeMeta> = {
   },
   'video-op': {
     label: '视频操作',
-    width: 420,
+    width: 360,
     height: 200,
     templates: []
   },

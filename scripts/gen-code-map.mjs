@@ -41,7 +41,8 @@ const MODULES = [
       'src/main/engine',
       'src/main/media',
       'src/main/assets',
-      'src/main/local-adapters'
+      'src/main/local-adapters',
+      'src/main/storage'
     ],
     files: [
       'src/renderer/src/stores/generation.ts',
@@ -50,6 +51,7 @@ const MODULES = [
       'src/renderer/src/stores/stem-tasks.ts',
       'src/shared/provider-schema.ts',
       'src/shared/provider-presets.ts',
+      'src/shared/cloud-storage.ts',
       'src/shared/generation.ts',
       'src/shared/model-modes.ts',
       'src/shared/param-presets.ts',

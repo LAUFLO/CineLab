@@ -64,8 +64,7 @@ interface NodeToolbarProps {
 
 const SECTION_ORDER: OperationSection[] = ['generate', 'edit', 'video', 'audio']
 const MAX_PRIMARY = 7
-const TOOLBAR_BTN =
-  '!h-7 gap-[3px] !rounded-md !px-[5px] !text-xs !font-normal'
+const TOOLBAR_BTN = '!h-7 gap-[3px] !rounded-md !px-[5px] !text-xs !font-normal'
 const TOOLBAR_MENU_ITEM =
   '!min-h-8 !rounded-md !px-2 !py-0 !text-xs !text-fg-muted hover:!text-fg'
 const TOOLBAR_MENU_ITEM_DISABLED =
@@ -149,6 +148,7 @@ export function NodeToolbar({
     width: number
     height: number
   } | null>(null)
+
   const [subtitleMode, setSubtitleMode] = useState<'delogo' | 'vision'>(
     'delogo'
   )
@@ -354,7 +354,8 @@ export function NodeToolbar({
 
   const executeVisionRepair = async (
     rect: { x: number; y: number; width: number; height: number },
-    title: string
+    title: string,
+    maskMode: 'rect' | 'subtitle' = 'rect'
   ): Promise<void> => {
     const source = sourceNode()
     if (!source || !(await ensureVision())) return
@@ -371,7 +372,7 @@ export function NodeToolbar({
 
     showToast(`已开始${title}，完成后自动写入节点`)
     await startVisionTask(
-      { kind: 'repair-video', path: current.path, rect },
+      { kind: 'repair-video', path: current.path, maskMode, rect },
       {
         mode: 'pending',
         nodeId,
@@ -458,15 +459,18 @@ export function NodeToolbar({
     )
   }
 
-  const executeSubtitleBox = async (rect: {
-    x: number
-    y: number
-    width: number
-    height: number
-  }): Promise<void> => {
-    if (subtitleMode === 'vision') {
+  const executeSubtitleBox = async (
+    rect: {
+      x: number
+      y: number
+      width: number
+      height: number
+    },
+    mode: 'delogo' | 'vision' = subtitleMode
+  ): Promise<void> => {
+    if (mode === 'vision') {
       setSubtitleDialog(null)
-      void executeVisionRepair(rect, subtitleTitle)
+      void executeVisionRepair(rect, subtitleTitle, 'subtitle')
       return
     }
 
@@ -701,9 +705,7 @@ export function NodeToolbar({
       sphereDialog === 'camera'
         ? ops.find((entry) => entry.id === 'multi-angle')
         : ops.find((entry) => entry.id === 'relight')
-    const targetNodeId = targetOp
-      ? createOutputNode(targetOp, label)
-      : nodeId
+    const targetNodeId = targetOp ? createOutputNode(targetOp, label) : nodeId
     setSphereDialog(null)
     if (!targetNodeId) return
     showToast(`已提交「${label}」生成`)
@@ -848,6 +850,15 @@ export function NodeToolbar({
       })
       return
     }
+    if (effect.type === 'subject-dialog') {
+      useUIStore.getState().openInlineEditor({
+        nodeId,
+        operationId: 'object-remove',
+        mode: 'subject',
+        subjectMode: effect.mode
+      })
+      return
+    }
     if (effect.type === 'depth-dialog') {
       useUIStore.getState().openInlineEditor({
         nodeId,
@@ -911,11 +922,7 @@ export function NodeToolbar({
       return
     }
 
-    if (
-      op.id === 'inpaint' ||
-      op.id === 'erase' ||
-      op.id === 'element-edit'
-    ) {
+    if (op.id === 'inpaint' || op.id === 'erase' || op.id === 'element-edit') {
       useUIStore.getState().openInlineEditor({
         nodeId,
         operationId: op.id,
@@ -1484,9 +1491,7 @@ export function NodeToolbar({
           aiDialog?.op.outputTarget === 'new-node' ||
           aiDialog?.op.id === 'reverse-prompt'
         }
-        modelKind={
-          aiDialog?.op.id === 'reverse-prompt' ? 'text' : 'image'
-        }
+        modelKind={aiDialog?.op.id === 'reverse-prompt' ? 'text' : 'image'}
         operationKey={
           aiDialog
             ? `${aiDialog.op.id}:${aiDialog.item?.id ?? 'default'}`
@@ -1543,9 +1548,7 @@ export function NodeToolbar({
         busy={running}
         title={cropPurpose === 'cutout' ? '框选抠图' : undefined}
         subtitle={
-          cropPurpose === 'cutout'
-            ? '拖拽选框，框住要保留的物体'
-            : undefined
+          cropPurpose === 'cutout' ? '拖拽选框，框住要保留的物体' : undefined
         }
         confirmLabel={cropPurpose === 'cutout' ? '开始抠图' : undefined}
         busyLabel={cropPurpose === 'crop' ? undefined : '处理中…'}
@@ -1567,8 +1570,10 @@ export function NodeToolbar({
         videoWidth={subtitleDialog?.width ?? 1}
         videoHeight={subtitleDialog?.height ?? 1}
         busy={running}
+        mode={subtitleMode}
+        onModeChange={setSubtitleMode}
         onClose={() => setSubtitleDialog(null)}
-        onConfirm={(rect) => void executeSubtitleBox(rect)}
+        onConfirm={(rect, mode) => void executeSubtitleBox(rect, mode)}
       />
 
       <SphereDialog

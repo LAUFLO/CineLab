@@ -10,14 +10,12 @@ import { useFilmStudyStore } from '../stores/film-study'
 import { useLibraryStore } from '../stores/library'
 import { useStudioStore } from '../stores/studio'
 import { useUIStore } from '../stores/ui'
-import { createStudioFromNode } from '../studio/nodes'
 import {
   copySelection,
   duplicateSelectionDeep,
   pasteAt
 } from './context-actions'
 import { requestDeleteSelection } from './delete-actions'
-import { operationsForKind } from './nodes/node-operations'
 import { Button, Menu } from '../components/ui'
 import { Icon } from '../components/Icon'
 import { useShortcutLabel } from '../shortcuts/useShortcut'
@@ -241,7 +239,8 @@ export function NodeContextMenu() {
       width={224}
       placement="auto"
       keepOpenSelector="[data-context-submenu]"
-      className="!p-1.5 max-h-[520px] overflow-y-auto [animation:menu-in_120ms_ease-out]"
+      maxHeight={520}
+      className="!p-1.5 !pb-3 [animation:menu-in_120ms_ease-out]"
       onContextMenu={(event) => event.preventDefault()}
     >
       {sections.map((section, index) => (
@@ -282,9 +281,8 @@ async function saveNodeToLibrary(
 ): Promise<void> {
   if (node.type !== 'cine') return
   const output =
-    node.data.outputs?.find(
-      (item) => item.id === node.data.selectedOutputId
-    ) ?? node.data.outputs?.[0]
+    node.data.outputs?.find((item) => item.id === node.data.selectedOutputId) ??
+    node.data.outputs?.[0]
   if (!output) return
   try {
     await window.api.library.saveAssets(
@@ -318,9 +316,6 @@ function buildSections(node: CanvasNode, ctx: MenuContext): MenuSection[] {
   ): void => {
     ctx.runCommand({ nodeId: node.id, action, opId, itemId })
   }
-  const operation = (opId: string, itemId?: string): void =>
-    command('operation', opId, itemId)
-
   const cine = node.type === 'cine' ? node : null
   const group = isGroupNode(node) ? node : null
   const studio = isStudioNode(node) ? node : null
@@ -352,115 +347,29 @@ function buildSections(node: CanvasNode, ctx: MenuContext): MenuSection[] {
   }
   sections.push({ actions: common })
 
-  if (cine?.data.kind === 'video') {
-    sections.push({
-      title: '视频',
-      actions: [
-        {
-          label: '剪辑室',
-          run: () => {
-            const studioId = createStudioFromNode(node.id)
-            if (studioId) ctx.openStudio(studioId)
-          }
-        },
-        {
-          label: '逐帧拉片',
-          run: () => operation('film-study', 'auto')
-        },
-        {
-          label: '抽首帧',
-          run: () => operation('frame-study', 'first')
-        },
-        {
-          label: '抽尾帧',
-          run: () => operation('frame-study', 'last')
-        },
-        {
-          label: '抽当前帧',
-          run: () => operation('frame-study', 'current')
-        },
-        {
-          label: '深度动作捕捉',
-          run: () => operation('motion-capture')
-        },
-        {
-          label: '片段截取',
-          run: () => operation('clip-trim')
-        },
-        {
-          label: '分离音视频',
-          run: () => operation('split-av')
-        },
-        {
-          label: '人声提取',
-          run: () => operation('split-av', 'vocal')
-        },
-        {
-          label: '背景音提取',
-          run: () => operation('split-av', 'background')
-        }
-      ]
-    })
-  }
-
   if (cine?.data.kind === 'image') {
-    const withOperationMenu = (opId: string, label: string): MenuAction => {
-      const op = operationsForKind('image').find((entry) => entry.id === opId)
-      if (!op?.menu?.length) {
-        return { label, run: () => operation(opId) }
-      }
-      return {
-        label,
-        submenu: op.menu.map((item) => ({
-          label: item.label,
-          ...(item.hint ? { hint: item.hint } : {}),
-          ...(item.disabled ? { disabled: true } : {}),
-          run: () => operation(opId, item.id)
-        }))
-      }
+    const libraryActions: MenuAction[] = []
+    if (cine.data.studyRef?.kind === 'cast') {
+      libraryActions.push({
+        label: '加入资产库（角色）',
+        run: () => void saveNodeToLibrary(node, '角色')
+      })
     }
-
-    sections.push({
-      title: '图像',
-      actions: [
-        ...(cine.data.studyRef?.kind === 'cast'
-          ? [
-              {
-                label: '加入资产库（角色）',
-                run: () => void saveNodeToLibrary(node, '角色')
-              }
-            ]
-          : []),
-        ...(cine.data.studyRef?.kind === 'scene'
-          ? [
-              {
-                label: '加入资产库（场景）',
-                run: () => void saveNodeToLibrary(node, '场景')
-              }
-            ]
-          : []),
-        withOperationMenu('grid-generate', '九宫格'),
-        { label: '角色四视图', run: () => operation('character-sheet') },
-        withOperationMenu('cutout', '抠图'),
-        withOperationMenu('outpaint', '扩图'),
-        withOperationMenu('relight', '打光'),
-        withOperationMenu('multi-angle', '多角度')
-      ]
-    })
+    if (cine.data.studyRef?.kind === 'scene') {
+      libraryActions.push({
+        label: '加入资产库（场景）',
+        run: () => void saveNodeToLibrary(node, '场景')
+      })
+    }
+    if (libraryActions.length > 0) {
+      sections.push({ title: '图像', actions: libraryActions })
+    }
   }
 
   if (cine?.data.kind === 'audio') {
     sections.push({
       title: '音频',
       actions: [
-        {
-          label: '人声提取',
-          run: () => operation('split-av', 'vocal')
-        },
-        {
-          label: '背景音提取',
-          run: () => operation('split-av', 'background')
-        },
         {
           label: '加入资产库（音频）',
           run: () => void saveNodeToLibrary(node, '音频')
@@ -477,13 +386,11 @@ function buildSections(node: CanvasNode, ctx: MenuContext): MenuSection[] {
           ? [
               {
                 label: '复刻这一镜',
-                run: () =>
-                  void useFilmStudyStore.getState().remakeShot(node.id)
+                run: () => void useFilmStudyStore.getState().remakeShot(node.id)
               },
               {
                 label: '只重跑这一镜',
-                run: () =>
-                  void useFilmStudyStore.getState().rerunShot(node.id)
+                run: () => void useFilmStudyStore.getState().rerunShot(node.id)
               }
             ]
           : []),

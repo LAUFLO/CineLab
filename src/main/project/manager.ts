@@ -45,6 +45,65 @@ async function readJson(file: string): Promise<unknown> {
   return JSON.parse(text) as unknown
 }
 
+const LEGACY_ELEMENT_REPLACE_NOTICE =
+  '旧元素替换节点已移除，请用元素编辑重新提交'
+
+/**
+ * 旧版「元素替换」操作已删除。加载时移除对应 video-op 节点和连线，
+ * 保留它生成的结果节点，避免画布内容丢失。
+ */
+export function migrateLegacyCanvas(raw: unknown): {
+  value: unknown
+  notices: string[]
+} {
+  if (!raw || typeof raw !== 'object') return { value: raw, notices: [] }
+  const record = raw as Record<string, unknown>
+  if (!Array.isArray(record.nodes)) return { value: raw, notices: [] }
+
+  const removedIds = new Set<string>()
+  const nodes = record.nodes.filter((node) => {
+    if (!node || typeof node !== 'object') return true
+    const entry = node as Record<string, unknown>
+    if (entry.type !== 'video-op') return true
+    const data = entry.data
+    if (!data || typeof data !== 'object') return true
+    if ((data as { operation?: unknown }).operation !== 'element-replace') {
+      return true
+    }
+    if (typeof entry.id === 'string') removedIds.add(entry.id)
+    return false
+  })
+
+  if (removedIds.size === 0) return { value: raw, notices: [] }
+
+  const edges = Array.isArray(record.edges)
+    ? record.edges.filter((edge) => {
+        if (!edge || typeof edge !== 'object') return true
+        const entry = edge as Record<string, unknown>
+        return (
+          !removedIds.has(String(entry.source)) &&
+          !removedIds.has(String(entry.target))
+        )
+      })
+    : record.edges
+
+  return {
+    value: { ...record, nodes, edges },
+    notices: [LEGACY_ELEMENT_REPLACE_NOTICE]
+  }
+}
+
+async function readCanvasData(
+  projectPath: string,
+  file: string
+): Promise<{ canvas: CanvasData; notices: string[] }> {
+  const migrated = migrateLegacyCanvas(await readJson(join(projectPath, file)))
+  return {
+    canvas: canvasDataSchema.parse(migrated.value),
+    notices: migrated.notices
+  }
+}
+
 async function writeTextAtomic(file: string, text: string): Promise<void> {
   const tmp = `${file}.${process.pid}.${randomUUID().slice(0, 8)}.tmp`
   await fs.writeFile(tmp, text, 'utf8')
@@ -116,7 +175,6 @@ async function addRecent(path: string, name: string): Promise<void> {
   await writeJsonAtomic(recentFile(), next)
 }
 
-
 const COVER_FILE = 'cover.png'
 
 function normalizeCover(bytes: Buffer): Buffer {
@@ -137,12 +195,17 @@ function normalizeCover(bytes: Buffer): Buffer {
   return cropped.resize({ width: 512, height: 512, quality: 'best' }).toPNG()
 }
 
-export async function writeProjectCover(path: string, bytes: Buffer): Promise<void> {
+export async function writeProjectCover(
+  path: string,
+  bytes: Buffer
+): Promise<void> {
   const root = assertProjectPath(path)
   const png = normalizeCover(bytes)
   await fs.writeFile(join(root, COVER_FILE), png)
 
-  const meta = projectMetaSchema.parse(await readJson(join(root, 'project.json')))
+  const meta = projectMetaSchema.parse(
+    await readJson(join(root, 'project.json'))
+  )
   meta.cover = COVER_FILE
   await writeJsonAtomic(join(root, 'project.json'), meta)
 }
@@ -174,7 +237,9 @@ export async function removeProjectCover(path: string): Promise<void> {
   await fs.rm(join(root, COVER_FILE), { force: true })
 
   try {
-    const meta = projectMetaSchema.parse(await readJson(join(root, 'project.json')))
+    const meta = projectMetaSchema.parse(
+      await readJson(join(root, 'project.json'))
+    )
     if (meta.cover) {
       delete meta.cover
       await writeJsonAtomic(join(root, 'project.json'), meta)
@@ -193,7 +258,9 @@ export async function createProject(
   const parent = parentDir ? resolve(parentDir) : await defaultProjectsDir()
   await fs.mkdir(parent, { recursive: true })
 
-  const folder = safeName.endsWith(PROJECT_EXT) ? safeName : `${safeName}${PROJECT_EXT}`
+  const folder = safeName.endsWith(PROJECT_EXT)
+    ? safeName
+    : `${safeName}${PROJECT_EXT}`
   const path = assertProjectPath(join(parent, folder))
 
   const exists = await fs
@@ -212,10 +279,14 @@ export async function createProject(
   const meta: ProjectMeta = {
     schemaVersion: 1,
     id: randomUUID(),
-    name: safeName.endsWith(PROJECT_EXT) ? safeName.slice(0, -PROJECT_EXT.length) : safeName,
+    name: safeName.endsWith(PROJECT_EXT)
+      ? safeName.slice(0, -PROJECT_EXT.length)
+      : safeName,
     createdAt: now,
     updatedAt: now,
-    canvases: [{ id: canvasId, name: '画布 1', file: `canvas-${canvasId}.json` }],
+    canvases: [
+      { id: canvasId, name: '画布 1', file: `canvas-${canvasId}.json` }
+    ],
     activeCanvasId: canvasId
   }
 
@@ -264,23 +335,36 @@ export async function createProject(
 
 export async function openProject(path: string): Promise<ProjectSnapshot> {
   const projectPath = assertProjectPath(path)
-  const meta = projectMetaSchema.parse(await readJson(join(projectPath, 'project.json')))
+  const meta = projectMetaSchema.parse(
+    await readJson(join(projectPath, 'project.json'))
+  )
 
   const active =
-    meta.canvases.find((canvas) => canvas.id === meta.activeCanvasId) ?? meta.canvases[0]
+    meta.canvases.find((canvas) => canvas.id === meta.activeCanvasId) ??
+    meta.canvases[0]
 
-  const canvas = canvasDataSchema.parse(await readJson(join(projectPath, active.file)))
+  const { canvas, notices } = await readCanvasData(projectPath, active.file)
   await fs.mkdir(join(projectPath, 'timelines'), { recursive: true })
   await fs.mkdir(join(projectPath, 'stages'), { recursive: true })
   await addRecent(projectPath, meta.name)
   setCurrentProjectRoot(projectPath)
 
-  return { path: projectPath, meta, canvas }
+  return {
+    path: projectPath,
+    meta,
+    canvas,
+    ...(notices.length ? { notices } : {})
+  }
 }
 
-export async function saveCanvas(projectPath: string, canvas: CanvasData): Promise<void> {
+export async function saveCanvas(
+  projectPath: string,
+  canvas: CanvasData
+): Promise<void> {
   const path = assertProjectPath(projectPath)
-  const meta = projectMetaSchema.parse(await readJson(join(path, 'project.json')))
+  const meta = projectMetaSchema.parse(
+    await readJson(join(path, 'project.json'))
+  )
 
   const entry = meta.canvases.find((item) => item.id === canvas.id)
   if (!entry) {
@@ -339,7 +423,9 @@ export async function renameProject(
   name: string
 ): Promise<ProjectMeta> {
   const path = assertProjectPath(projectPath)
-  const meta = projectMetaSchema.parse(await readJson(join(path, 'project.json')))
+  const meta = projectMetaSchema.parse(
+    await readJson(join(path, 'project.json'))
+  )
 
   meta.name = sanitizeName(name)
   meta.updatedAt = new Date().toISOString()
@@ -353,7 +439,9 @@ export async function createCanvas(
   name?: string
 ): Promise<ProjectSnapshot> {
   const path = assertProjectPath(projectPath)
-  const meta = projectMetaSchema.parse(await readJson(join(path, 'project.json')))
+  const meta = projectMetaSchema.parse(
+    await readJson(join(path, 'project.json'))
+  )
   const canvasId = randomUUID().slice(0, 8)
   const canvasName = name?.trim() || `画布 ${meta.canvases.length + 1}`
   const file = `canvas-${canvasId}.json`
@@ -381,16 +469,18 @@ export async function switchCanvas(
   canvasId: string
 ): Promise<ProjectSnapshot> {
   const path = assertProjectPath(projectPath)
-  const meta = projectMetaSchema.parse(await readJson(join(path, 'project.json')))
+  const meta = projectMetaSchema.parse(
+    await readJson(join(path, 'project.json'))
+  )
   const entry = meta.canvases.find((item) => item.id === canvasId)
 
   if (!entry) throw new Error('找不到该画布')
-  const canvas = canvasDataSchema.parse(await readJson(join(path, entry.file)))
+  const { canvas, notices } = await readCanvasData(path, entry.file)
 
   meta.activeCanvasId = canvasId
   meta.updatedAt = new Date().toISOString()
   await writeJsonAtomic(join(path, 'project.json'), meta)
-  return { path, meta, canvas }
+  return { path, meta, canvas, ...(notices.length ? { notices } : {}) }
 }
 
 export async function renameCanvas(
@@ -399,14 +489,16 @@ export async function renameCanvas(
   name: string
 ): Promise<ProjectMeta> {
   const path = assertProjectPath(projectPath)
-  const meta = projectMetaSchema.parse(await readJson(join(path, 'project.json')))
+  const meta = projectMetaSchema.parse(
+    await readJson(join(path, 'project.json'))
+  )
   const entry = meta.canvases.find((item) => item.id === canvasId)
 
   if (!entry) throw new Error('找不到该画布')
   entry.name = name.trim() || entry.name
   meta.updatedAt = new Date().toISOString()
 
-  const canvas = canvasDataSchema.parse(await readJson(join(path, entry.file)))
+  const { canvas } = await readCanvasData(path, entry.file)
   canvas.name = entry.name
 
   await writeJsonAtomic(join(path, entry.file), canvas)
@@ -419,7 +511,9 @@ export async function deleteCanvas(
   canvasId: string
 ): Promise<ProjectSnapshot> {
   const path = assertProjectPath(projectPath)
-  const meta = projectMetaSchema.parse(await readJson(join(path, 'project.json')))
+  const meta = projectMetaSchema.parse(
+    await readJson(join(path, 'project.json'))
+  )
 
   if (meta.canvases.length <= 1) throw new Error('至少保留一个画布')
 
@@ -437,9 +531,10 @@ export async function deleteCanvas(
   await writeJsonAtomic(join(path, 'project.json'), meta)
 
   const active =
-    meta.canvases.find((item) => item.id === meta.activeCanvasId) ?? meta.canvases[0]
-  const canvas = canvasDataSchema.parse(await readJson(join(path, active.file)))
-  return { path, meta, canvas }
+    meta.canvases.find((item) => item.id === meta.activeCanvasId) ??
+    meta.canvases[0]
+  const { canvas, notices } = await readCanvasData(path, active.file)
+  return { path, meta, canvas, ...(notices.length ? { notices } : {}) }
 }
 
 /** 关闭当前项目：清空主进程持有的项目根，不删除任何文件。 */

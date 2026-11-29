@@ -1,4 +1,5 @@
 import { Icon } from '../../components/Icon'
+import { BoxHandles } from './BoxHandles'
 import { useBoxEditor } from './useBoxEditor'
 import { Button, DIALOG_PANEL, Dialog, IconButton } from '../../components/ui'
 
@@ -115,22 +116,7 @@ export function CropDialog({
           }}
           onPointerDown={startDrag('move')}
         >
-          <span
-            className="absolute h-2.5 w-2.5 rounded-[2px] border border-pick-bar bg-surface -left-[5px] -top-[5px] cursor-nwse-resize"
-            onPointerDown={startDrag('nw')}
-          />
-          <span
-            className="absolute h-2.5 w-2.5 rounded-[2px] border border-pick-bar bg-surface -right-[5px] -top-[5px] cursor-nesw-resize"
-            onPointerDown={startDrag('ne')}
-          />
-          <span
-            className="absolute h-2.5 w-2.5 rounded-[2px] border border-pick-bar bg-surface -left-[5px] -bottom-[5px] cursor-nesw-resize"
-            onPointerDown={startDrag('sw')}
-          />
-          <span
-            className="absolute h-2.5 w-2.5 rounded-[2px] border border-pick-bar bg-surface -right-[5px] -bottom-[5px] cursor-nwse-resize"
-            onPointerDown={startDrag('se')}
-          />
+          <BoxHandles startDrag={startDrag} />
         </div>
       </div>
 

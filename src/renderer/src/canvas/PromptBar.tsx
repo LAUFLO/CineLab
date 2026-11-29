@@ -201,6 +201,10 @@ export function PromptBar() {
   const [picking, setPicking] = useState(false)
   const [pickHint, setPickHint] = useState<string | null>(null)
   const [autoLink, setAutoLink] = useState(autoLinkPreference)
+  /** 用户手动删除的自动引用；提示词变化后重新允许匹配 */
+  const [dismissedAutoRefs, setDismissedAutoRefs] = useState<Set<string>>(
+    new Set()
+  )
   const [advancedOpen, setAdvancedOpen] = useState(false)
   const [watermark, setWatermark] = useState(watermarkPreference)
   const [expanded, setExpanded] = useState(false)
@@ -251,8 +255,7 @@ export function PromptBar() {
 
   const selectedNodes = nodes.filter((item) => item.selected)
   const single = selectedNodes.length === 1 ? selectedNodes[0] : undefined
-  const isStudyNode =
-    single?.type === 'cine' && single.data.kind === 'study'
+  const isStudyNode = single?.type === 'cine' && single.data.kind === 'study'
   const pureAsset =
     single?.type === 'cine' &&
     !isStudyNode &&
@@ -260,14 +263,9 @@ export function PromptBar() {
       single.data.outputs?.some((output) => isResultOutput(output)) === true ||
       (!single.data.prompt &&
         (single.data.outputs?.length ?? 0) === 1 &&
-        ['本地上传', '资产库'].includes(
-          single.data.outputs?.[0]?.model ?? ''
-        )))
+        ['本地上传', '资产库'].includes(single.data.outputs?.[0]?.model ?? '')))
   const node =
-    single &&
-    single.type === 'cine' &&
-    !isStudyNode &&
-    !pureAsset
+    single && single.type === 'cine' && !isStudyNode && !pureAsset
       ? single
       : undefined
   const kind: NodeKind = node?.data.kind ?? 'image'
@@ -299,13 +297,7 @@ export function PromptBar() {
         paramSaveTimerRef.current = null
       }
     }
-  }, [
-    node?.id,
-    modelKey,
-    paramValues,
-    node?.data.modelKey,
-    node?.data.params
-  ])
+  }, [node?.id, modelKey, paramValues, node?.data.modelKey, node?.data.params])
 
   useEffect(() => {
     const currentId = node?.id
@@ -454,10 +446,7 @@ export function PromptBar() {
     const onClick = (event: MouseEvent): void => {
       if (!suppressClickRef.current) return
       const target = event.target as HTMLElement
-      if (
-        target.closest('.promptbar') ||
-        target.closest('.canvas-pick-bar')
-      ) {
+      if (target.closest('.promptbar') || target.closest('.canvas-pick-bar')) {
         return
       }
       suppressClickRef.current = false
@@ -596,9 +585,7 @@ export function PromptBar() {
     models[0] ??
     null
   const quickModeContext: ModeContext = (() => {
-    const incoming = node
-      ? edges.filter((edge) => edge.target === node.id)
-      : []
+    const incoming = node ? edges.filter((edge) => edge.target === node.id) : []
     let imageCount = 0
     let videoCount = 0
 
@@ -747,7 +734,9 @@ export function PromptBar() {
     const reset = (message: string): void => {
       setInputMode(null)
       if (node?.id) {
-        useCanvasStore.getState().patchNodeData(node.id, { inputMode: undefined })
+        useCanvasStore
+          .getState()
+          .patchNodeData(node.id, { inputMode: undefined })
       }
       showToast(message)
     }
@@ -901,6 +890,11 @@ export function PromptBar() {
     })
   }, [pendingInsertPrompt, clearPendingInsertPrompt])
 
+  // 提示词变化后重新允许 AutoLink 匹配已删除的引用。
+  useEffect(() => {
+    setDismissedAutoRefs(new Set())
+  }, [promptText])
+
   if (layerSplitActive || inlineEditor) return null
   if (!node || !layout) return null
 
@@ -992,7 +986,12 @@ export function PromptBar() {
     if (!target) return
 
     setRefPreview(null)
-    void fitView({ nodes: [target], padding: '22%', duration: 300, maxZoom: 1.5 })
+    void fitView({
+      nodes: [target],
+      padding: '22%',
+      duration: 300,
+      maxZoom: 1.5
+    })
   }
 
   const refsResult = (() => {
@@ -1097,8 +1096,7 @@ export function PromptBar() {
           .map((entry) => entry.data.title),
         ...materials
           .filter(
-            (material) =>
-              material.kind === 'image' || material.kind === 'video'
+            (material) => material.kind === 'image' || material.kind === 'video'
           )
           .map((material) => material.name),
         ...characters.map((card) => card.name)
@@ -1147,7 +1145,10 @@ export function PromptBar() {
       }
     }
 
-    return result
+    return result.filter(
+      (item) =>
+        !dismissedAutoRefs.has(`${item.scope ?? 'project'}:${item.path}`)
+    )
   })()
 
   const rawRefsResult = (() => {
@@ -1260,6 +1261,12 @@ export function PromptBar() {
     setPickedRefs((prev) =>
       prev.filter((item) => `${item.scope ?? 'project'}:${item.path}` !== key)
     )
+    setDismissedAutoRefs((prev) => {
+      if (prev.has(key)) return prev
+      const next = new Set(prev)
+      next.add(key)
+      return next
+    })
     setRefPreview(null)
 
     const store = useCanvasStore.getState()
@@ -2328,7 +2335,9 @@ export function PromptBar() {
                   if (hit) {
                     event.preventDefault()
                     const start =
-                      promptText[hit.start - 1] === ' ' ? hit.start - 1 : hit.start
+                      promptText[hit.start - 1] === ' '
+                        ? hit.start - 1
+                        : hit.start
                     const end =
                       start === hit.start && promptText[hit.end] === ' '
                         ? hit.end + 1
@@ -2407,15 +2416,12 @@ export function PromptBar() {
               if (flatMentions.length === 0) return
               setMentionIndex(
                 (current) =>
-                  (current + delta + flatMentions.length) %
-                  flatMentions.length
+                  (current + delta + flatMentions.length) % flatMentions.length
               )
             }}
             onCommit={() => {
               const item =
-                flatMentions[
-                  Math.min(mentionIndex, flatMentions.length - 1)
-                ]
+                flatMentions[Math.min(mentionIndex, flatMentions.length - 1)]
               if (item) applyMention(item)
               else setMentionOpen(false)
             }}
@@ -2529,26 +2535,29 @@ export function PromptBar() {
                   <Icon name="chevron-down" size={10} />
                 </Button>
 
-          {paramMenuKey === '__all__' ? (
-            <ParamPanel
-              onClose={() => setParamMenuKey(null)}
-              anchorRef={paramRef}
-              groups={paramGroups}
-              values={values}
-              watermark={watermark}
-              isCustom={isParamCustom}
-              allowsCustom={paramAllowsCustom}
-              onSelectPreset={selectPreset}
-              onEnableCustom={enableCustomParam}
-              onChangeValue={(key, value) =>
-                setParamValues((current) => ({ ...current, [key]: value }))
-              }
-              onWatermarkChange={(next) => {
-                setWatermark(next)
-                void updateGeneration({ watermark: next })
-              }}
-            />
-          ) : null}
+                {paramMenuKey === '__all__' ? (
+                  <ParamPanel
+                    onClose={() => setParamMenuKey(null)}
+                    anchorRef={paramRef}
+                    groups={paramGroups}
+                    values={values}
+                    watermark={watermark}
+                    isCustom={isParamCustom}
+                    allowsCustom={paramAllowsCustom}
+                    onSelectPreset={selectPreset}
+                    onEnableCustom={enableCustomParam}
+                    onChangeValue={(key, value) =>
+                      setParamValues((current) => ({
+                        ...current,
+                        [key]: value
+                      }))
+                    }
+                    onWatermarkChange={(next) => {
+                      setWatermark(next)
+                      void updateGeneration({ watermark: next })
+                    }}
+                  />
+                ) : null}
               </div>
             </div>
           ) : (
@@ -2701,4 +2710,3 @@ export function PromptBar() {
     </>
   )
 }
-

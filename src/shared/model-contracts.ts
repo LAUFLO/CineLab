@@ -117,12 +117,13 @@ export const KLING_VIDEO_CONTRACT: ModelContract = {
     maxImageBytes: 30 * MB,
     maxRequestBytes: 64 * MB
   },
-  modes: ['t2v', 'first-frame', 'first-last'],
+  modes: ['t2v', 'first-frame', 'first-last', 'video-edit'],
   source: {
     url: 'https://app.klingai.com/cn/dev/document-api',
     retrievedAt: '2026-11-21',
     confidence: 'medium',
-    notes: '项目现有实现为纯 base64；尺寸与体积限制为通用推断。'
+    notes:
+      '项目现有实现为纯 base64；视频编辑走 Omni，源视频需要公网 URL，图片支持 Base64。'
   }
 }
 

@@ -1,9 +1,9 @@
 import type { AgentTurnChange } from '@shared/agent'
+import { GRID_SPLIT_CELL_WIDTH, type NodeKind } from '@shared/canvas-schema'
 import {
-  GRID_SPLIT_CELL_WIDTH,
-  type NodeKind
-} from '@shared/canvas-schema'
-import { isVideoOperation, type VideoOperationId } from '@shared/operation-schema'
+  isVideoOperation,
+  type VideoOperationId
+} from '@shared/operation-schema'
 import {
   nodeOperationAgentSpec,
   validateNodeOperationParams,
@@ -59,6 +59,15 @@ export type NodeOperationUiEffect =
   | {
       type: 'subtitle-dialog'
       mode: 'delogo' | 'vision'
+      title: string
+      path: string
+      scope?: 'project' | 'global'
+      width?: number
+      height?: number
+    }
+  | {
+      type: 'subject-dialog'
+      mode: 'remove' | 'modify' | 'replace'
       title: string
       path: string
       scope?: 'project' | 'global'
@@ -189,11 +198,7 @@ export function listNodeOperations(
         requiresConfirm: spec?.requiresConfirm === true,
         ...(op.requires ? { requires: op.requires } : {}),
         ...(op.outputTarget ? { outputTarget: op.outputTarget } : {}),
-        ...(reason
-          ? { reason }
-          : spec?.reason
-            ? { reason: spec.reason }
-            : {}),
+        ...(reason ? { reason } : spec?.reason ? { reason: spec.reason } : {}),
         ...(op.hint ? { hint: op.hint } : {}),
         ...(op.menu ? { menu: op.menu } : {}),
         ...(op.prompt ? { prompt: op.prompt } : {}),
@@ -255,9 +260,7 @@ function errorMessage(error: unknown, fallback: string): string {
   return error instanceof Error ? error.message : fallback
 }
 
-function rectParam(
-  params: Record<string, unknown>
-): SubtitleRect | null {
+function rectParam(params: Record<string, unknown>): SubtitleRect | null {
   const value = params.rect
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     return null
@@ -299,8 +302,7 @@ async function depthReady(): Promise<boolean> {
     return (
       status.find((item) => item.kind === 'depth-runtime')?.state ===
         'installed' &&
-      status.find((item) => item.kind === 'depth-model')?.state ===
-        'installed'
+      status.find((item) => item.kind === 'depth-model')?.state === 'installed'
     )
   } catch {
     return false
@@ -405,22 +407,22 @@ async function executeGridSplit(
   host?.setRunning?.(true)
   consumeToast(host, `正在切分 ${rows} × ${cols}…`)
 
-  const groupCount = useCanvasStore
+  const groupCount = useCanvasStore.getState().nodes.filter(isGroupNode).length
+  const pendingIds = useCanvasStore
     .getState()
-    .nodes.filter(isGroupNode).length
-  const pendingIds = useCanvasStore.getState().addPendingNodes(
-    'image',
-    originFor(node),
-    rows * cols,
-    `${node.data.title} · 切分`,
-    node.id,
-    {
-      columns: cols,
-      cellWidth: GRID_SPLIT_CELL_WIDTH,
-      groupTitle: `宫格组 ${groupCount + 1}`,
-      groupColor: 'green'
-    }
-  )
+    .addPendingNodes(
+      'image',
+      originFor(node),
+      rows * cols,
+      `${node.data.title} · 切分`,
+      node.id,
+      {
+        columns: cols,
+        cellWidth: GRID_SPLIT_CELL_WIDTH,
+        groupTitle: `宫格组 ${groupCount + 1}`,
+        groupColor: 'green'
+      }
+    )
 
   try {
     const result = await window.api.media.splitGrid({
@@ -499,14 +501,16 @@ async function executeCrop(
     }
   }
 
-  const targetTitle = rect ? '自由裁剪' : item?.label ?? '裁剪'
-  const pendingId = useCanvasStore.getState().addPendingNodes(
-    'image',
-    originFor(node),
-    1,
-    `${node.data.title} · ${targetTitle}`,
-    node.id
-  )[0]
+  const targetTitle = rect ? '自由裁剪' : (item?.label ?? '裁剪')
+  const pendingId = useCanvasStore
+    .getState()
+    .addPendingNodes(
+      'image',
+      originFor(node),
+      1,
+      `${node.data.title} · ${targetTitle}`,
+      node.id
+    )[0]
 
   host?.setRunning?.(true)
   consumeToast(host, rect ? '正在裁剪…' : `正在裁剪为 ${item?.label}…`)
@@ -573,13 +577,15 @@ async function executeVideoCrop(
   }
 
   const cropLabel = item.id === 'custom' ? ratio : item.label
-  const pendingId = useCanvasStore.getState().addPendingNodes(
-    'video',
-    originFor(node),
-    1,
-    `${node.data.title} · 裁切 ${cropLabel}`,
-    node.id
-  )[0]
+  const pendingId = useCanvasStore
+    .getState()
+    .addPendingNodes(
+      'video',
+      originFor(node),
+      1,
+      `${node.data.title} · 裁切 ${cropLabel}`,
+      node.id
+    )[0]
 
   host?.setRunning?.(true)
   consumeToast(host, `正在裁切为 ${cropLabel}…`)
@@ -588,9 +594,7 @@ async function executeVideoCrop(
       path: output.path,
       ratio
     })
-    useCanvasStore
-      .getState()
-      .applyOutput(pendingId, result.asset, 'video-crop')
+    useCanvasStore.getState().applyOutput(pendingId, result.asset, 'video-crop')
     consumeToast(
       host,
       `裁切完成：${result.asset.width ?? 0} × ${result.asset.height ?? 0}`
@@ -629,18 +633,20 @@ async function executeFrame(
     item.id === 'current'
       ? typeof params.time === 'number'
         ? params.time
-        : host?.getCurrentTime?.(node.id) ?? 0
+        : (host?.getCurrentTime?.(node.id) ?? 0)
       : undefined
 
   host?.setRunning?.(true)
   consumeToast(host, `正在截取${item.label}…`)
-  const pendingId = useCanvasStore.getState().addPendingNodes(
-    'image',
-    originFor(node),
-    1,
-    `${node.data.title} · ${item.label}`,
-    node.id
-  )[0]
+  const pendingId = useCanvasStore
+    .getState()
+    .addPendingNodes(
+      'image',
+      originFor(node),
+      1,
+      `${node.data.title} · ${item.label}`,
+      node.id
+    )[0]
 
   try {
     const result = await window.api.media.extractFrame({
@@ -684,7 +690,10 @@ async function executeSplitAv(
     return { ok: false, error: `不支持的分离模式：${mode}` }
   }
   if (node.data.kind === 'audio' && mode === 'av') {
-    return { ok: false, error: '音频节点不支持分离音视频，请选择人声提取或背景音提取' }
+    return {
+      ok: false,
+      error: '音频节点不支持分离音视频，请选择人声提取或背景音提取'
+    }
   }
 
   if (mode !== 'av') {
@@ -800,13 +809,12 @@ async function executeSplitAv(
   }
 
   try {
-    const { taskId, queuePosition } =
-      await window.api.media.startStemTask({
-        path: output.path,
-        mode,
-        sourceKind: node.data.kind === 'video' ? 'video' : 'audio',
-        title: sourceTitle
-      })
+    const { taskId, queuePosition } = await window.api.media.startStemTask({
+      path: output.path,
+      mode,
+      sourceKind: node.data.kind === 'video' ? 'video' : 'audio',
+      title: sourceTitle
+    })
 
     trackStemTask(taskId, {
       ...(pendingVideoId ? { pendingVideoId } : {}),
@@ -878,13 +886,15 @@ async function executeTrim(
     return { ok: false, error: '结束时间必须大于开始时间' }
   }
 
-  const pendingId = useCanvasStore.getState().addPendingNodes(
-    'video',
-    originFor(node),
-    1,
-    `${node.data.title} · 截取`,
-    node.id
-  )[0]
+  const pendingId = useCanvasStore
+    .getState()
+    .addPendingNodes(
+      'video',
+      originFor(node),
+      1,
+      `${node.data.title} · 截取`,
+      node.id
+    )[0]
 
   host?.setRunning?.(true)
   consumeToast(host, '正在截取…')
@@ -926,8 +936,7 @@ async function executeFilmStudy(
   if (node.type !== 'cine' || node.data.kind !== 'video') {
     return { ok: false, error: '逐帧拉片只支持视频节点' }
   }
-  const interval =
-    typeof params.interval === 'number' ? params.interval : 0
+  const interval = typeof params.interval === 'number' ? params.interval : 0
   const studyNodeId = createStudyNodeFromVideo(node.id, interval)
   if (!studyNodeId) {
     return { ok: false, error: '当前视频还没有可用的视频输出' }
@@ -946,9 +955,7 @@ async function executeFilmStudy(
     })
     const finished = findNode(studyNodeId)
     const studyId =
-      finished?.type === 'cine'
-        ? String(finished.data.studyId ?? '')
-        : ''
+      finished?.type === 'cine' ? String(finished.data.studyId ?? '') : ''
     if (!studyId) {
       return {
         ok: false,
@@ -984,7 +991,8 @@ async function executeMotionCapture(
       ? params.quality
       : 'fast'
   const fps = typeof params.fps === 'number' ? params.fps : 0
-  const explicit = typeof params.quality === 'string' || typeof params.fps === 'number'
+  const explicit =
+    typeof params.quality === 'string' || typeof params.fps === 'number'
 
   if (!explicit && host) {
     if (!(await depthReady())) {
@@ -1009,7 +1017,8 @@ async function executeMotionCapture(
       host.effect({
         type: 'settings',
         panel: 'components',
-        message: '需要先安装「本地 AI 运行时」和「Video Depth Anything Small 模型」'
+        message:
+          '需要先安装「本地 AI 运行时」和「Video Depth Anything Small 模型」'
       })
       return { ok: false, error: '需要安装深度组件' }
     }
@@ -1019,13 +1028,15 @@ async function executeMotionCapture(
     }
   }
 
-  const pendingId = useCanvasStore.getState().addPendingNodes(
-    'video',
-    originFor(node),
-    1,
-    `${node.data.title} · 深度`,
-    node.id
-  )[0]
+  const pendingId = useCanvasStore
+    .getState()
+    .addPendingNodes(
+      'video',
+      originFor(node),
+      1,
+      `${node.data.title} · 深度`,
+      node.id
+    )[0]
   try {
     const { taskId } = await window.api.media.startDepthCapture({
       path: output.path,
@@ -1116,18 +1127,21 @@ async function executeSubtitle(
       rect = detected
     }
 
-    const pendingId = useCanvasStore.getState().addPendingNodes(
-      'video',
-      originFor(node),
-      1,
-      `${node.data.title} · ${title}`,
-      node.id
-    )[0]
+    const pendingId = useCanvasStore
+      .getState()
+      .addPendingNodes(
+        'video',
+        originFor(node),
+        1,
+        `${node.data.title} · ${title}`,
+        node.id
+      )[0]
     try {
       const { taskId } = await window.api.media.startVisionTask({
         kind: 'repair-video',
         path: output.path,
         ...(output.scope ? { scope: output.scope } : {}),
+        maskMode: 'subtitle',
         rect
       })
       trackVisionTask(taskId, {
@@ -1148,13 +1162,15 @@ async function executeSubtitle(
   }
 
   if (!rect) return { ok: false, error: '缺少字幕区域 rect' }
-  const pendingId = useCanvasStore.getState().addPendingNodes(
-    'video',
-    originFor(node),
-    1,
-    `${node.data.title} · ${title}`,
-    node.id
-  )[0]
+  const pendingId = useCanvasStore
+    .getState()
+    .addPendingNodes(
+      'video',
+      originFor(node),
+      1,
+      `${node.data.title} · ${title}`,
+      node.id
+    )[0]
   host?.setRunning?.(true)
   consumeToast(host, '正在框选去字幕…')
   try {
@@ -1166,7 +1182,10 @@ async function executeSubtitle(
       .getState()
       .applyOutput(pendingId, result.asset, 'subtitle-box')
     consumeToast(host, '去字幕完成')
-    return { ok: true, result: { createdNodeId: pendingId, outputId: result.asset.id } }
+    return {
+      ok: true,
+      result: { createdNodeId: pendingId, outputId: result.asset.id }
+    }
   } catch (error) {
     markFailed(pendingId, error)
     const message = errorMessage(error, '去字幕失败')
@@ -1186,13 +1205,15 @@ async function executeMatting(
   if (!output) return { ok: false, error: '节点还没有可用输出' }
   if (!(await visionReady())) return needsVision(host)
 
-  const pendingId = useCanvasStore.getState().addPendingNodes(
-    'video',
-    originFor(node),
-    1,
-    `${node.data.title} · 抠像`,
-    node.id
-  )[0]
+  const pendingId = useCanvasStore
+    .getState()
+    .addPendingNodes(
+      'video',
+      originFor(node),
+      1,
+      `${node.data.title} · 抠像`,
+      node.id
+    )[0]
   try {
     const { taskId } = await window.api.media.startVisionTask({
       kind: 'matte-video',
@@ -1217,65 +1238,36 @@ async function executeMatting(
 }
 
 async function executeObjectRemove(
-  request: NodeOperationRequest,
+  _request: NodeOperationRequest,
   node: CanvasNode,
-  params: Record<string, unknown>,
+  item: OperationMenuItem | undefined,
   host?: NodeOperationUiHost
 ): Promise<NodeOperationResult> {
   const output = selectedNodeOutput(node)
   if (!output) return { ok: false, error: '节点还没有可用输出' }
-  const rect = rectParam(params)
-  if (!rect) {
-    if (!host) {
-      return {
-        ok: false,
-        needsUi: true,
-        error: '主体消除需要 params.rect'
-      }
+  if (!host) {
+    return {
+      ok: false,
+      needsUi: true,
+      error: '主体编辑需要打开界面框选主体并选择模型'
     }
-    if (!(await visionReady())) return needsVision(host)
-    host.effect({
-      type: 'subtitle-dialog',
-      mode: 'vision',
-      title: '主体消除',
-      path: output.path,
-      ...(output.scope ? { scope: output.scope } : {}),
-      ...(output.width ? { width: output.width } : {}),
-      ...(output.height ? { height: output.height } : {})
-    })
-    return { ok: true, result: { dialog: 'object-remove' } }
   }
-  if (!(await visionReady())) return needsVision(host)
-
-  const pendingId = useCanvasStore.getState().addPendingNodes(
-    'video',
-    originFor(node),
-    1,
-    `${node.data.title} · 主体消除`,
-    node.id
-  )[0]
-  try {
-    const { taskId } = await window.api.media.startVisionTask({
-      kind: 'repair-video',
-      path: output.path,
-      ...(output.scope ? { scope: output.scope } : {}),
-      rect
-    })
-    trackVisionTask(taskId, {
-      mode: 'pending',
-      nodeId: node.id,
-      pendingIds: [pendingId],
-      op: '主体消除',
-      title: '主体消除'
-    })
-    consumeToast(host, '已开始主体消除，完成后自动写入节点')
-    return { ok: true, result: { taskId, createdNodeId: pendingId } }
-  } catch (error) {
-    markFailed(pendingId, error)
-    const message = errorMessage(error, '主体消除失败')
-    host?.toast(message, 'error')
-    return { ok: false, error: message }
-  }
+  const mode =
+    item?.id === 'modify'
+      ? 'modify'
+      : item?.id === 'replace'
+        ? 'replace'
+        : 'remove'
+  host.effect({
+    type: 'subject-dialog',
+    mode,
+    title: item?.label ?? '主体消除',
+    path: output.path,
+    ...(output.scope ? { scope: output.scope } : {}),
+    ...(output.width ? { width: output.width } : {}),
+    ...(output.height ? { height: output.height } : {})
+  })
+  return { ok: true, result: { dialog: 'object-remove' } }
 }
 
 async function executeCutout(
@@ -1320,13 +1312,15 @@ async function executeCutout(
   }
 
   const label = item?.id === 'box' ? '框选抠图' : op.label
-  const pendingId = useCanvasStore.getState().addPendingNodes(
-    'image',
-    originFor(node),
-    1,
-    `${node.data.title} · ${label}`,
-    node.id
-  )[0]
+  const pendingId = useCanvasStore
+    .getState()
+    .addPendingNodes(
+      'image',
+      originFor(node),
+      1,
+      `${node.data.title} · ${label}`,
+      node.id
+    )[0]
 
   try {
     const { taskId } = await window.api.media.startVisionTask(params)
@@ -1438,7 +1432,7 @@ export async function executeNodeOperation(
     } else if (op.id === 'matting') {
       result = await executeMatting(request, node, host)
     } else if (op.id === 'object-remove') {
-      result = await executeObjectRemove(request, node, params, host)
+      result = await executeObjectRemove(request, node, item, host)
     } else if (op.id === 'outpaint') {
       result = openAiDialog(host, op, item)
     } else if (op.id === 'cutout') {

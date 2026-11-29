@@ -7,10 +7,7 @@ import {
   modelOperationSupport,
   type ModelDef
 } from '../provider-schema'
-import {
-  modeSupportsOperation,
-  normalizeModelModes
-} from '../model-modes'
+import { modeSupportsOperation, normalizeModelModes } from '../model-modes'
 
 function createModel(patch: Partial<ModelDef> = {}): ModelDef {
   return {
@@ -70,8 +67,8 @@ describe('modeSupportsOperation', () => {
   it('lets a model downgrade an operation to prompted or none', () => {
     expect(
       modeSupportsOperation(
-        { id: 'video-edit', operations: { 'element-replace': 'prompted' } },
-        'element-replace'
+        { id: 'video-edit', operations: { 'subject-replace': 'prompted' } },
+        'subject-replace'
       )
     ).toBe('prompted')
 
@@ -94,7 +91,9 @@ describe('inferModelModes', () => {
       inferModelModes({ capability: 'image.t2i', inputs: ['text', 'image'] })
     ).toEqual([{ id: 't2i' }, { id: 'i2i' }])
 
-    expect(inferModelModes({ capability: 'image.i2i' })).toEqual([{ id: 'i2i' }])
+    expect(inferModelModes({ capability: 'image.i2i' })).toEqual([
+      { id: 'i2i' }
+    ])
   })
 
   it('infers video modes conservatively', () => {
@@ -139,7 +138,7 @@ describe('model helpers', () => {
           id: 'video-edit',
           operations: {
             'shot-retake': 'native',
-            'element-replace': 'prompted'
+            'subject-replace': 'prompted'
           }
         },
         { id: 'video-extend' }
@@ -149,8 +148,10 @@ describe('model helpers', () => {
     expect(modelModeIds(model)).toEqual(['video-edit', 'video-extend'])
     expect(modelOperationSupport(model)).toEqual({
       'shot-retake': 'native',
-      'element-replace': 'prompted',
-      extend: 'native'
+      extend: 'native',
+      'subject-remove': 'none',
+      'subject-modify': 'none',
+      'subject-replace': 'prompted'
     })
   })
 
@@ -163,8 +164,10 @@ describe('model helpers', () => {
     expect(modelModeIds(model)).toEqual(['t2i', 'i2i'])
     expect(modelOperationSupport(model)).toEqual({
       'shot-retake': 'none',
-      'element-replace': 'none',
-      extend: 'none'
+      extend: 'none',
+      'subject-remove': 'none',
+      'subject-modify': 'none',
+      'subject-replace': 'none'
     })
   })
 })

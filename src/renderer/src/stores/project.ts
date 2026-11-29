@@ -101,6 +101,10 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
         snapshot.canvas.viewport
       )
 
+    for (const notice of snapshot.notices ?? []) {
+      useUIStore.getState().showToast(notice)
+    }
+
     set({
       phase: 'ready',
       path: snapshot.path,
@@ -138,16 +142,18 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     }
   },
 
-  openPath: async (path) => {
-    try {
-      if (!(await confirmCancelStemTasks())) return
-      const snapshot = await window.api.project.open(path)
-      get().applySnapshot(snapshot)
-    } catch (error) {
-      set({ error: String(error) })
-    }
-  },
-
+  openPath: async (path) => {
+    try {
+      if (!(await confirmCancelStemTasks())) return
+
+      const snapshot = await window.api.project.open(path)
+
+      get().applySnapshot(snapshot)
+    } catch (error) {
+      set({ error: String(error) })
+    }
+  },
+
   createByAgent: async (input) => {
     if (!(await confirmCancelStemTasks())) {
       throw new Error('已取消：当前有进行中的素材处理任务')
@@ -159,8 +165,8 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     )
     get().applySnapshot(snapshot)
     return snapshot
-  },
-
+  },
+
   openByAgent: async (path) => {
     if (!(await confirmCancelStemTasks())) {
       throw new Error('已取消：当前有进行中的素材处理任务')
@@ -345,6 +351,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   }
 }))
 if (import.meta.env.DEV) {
-  ;(window as unknown as { __projectStore?: typeof useProjectStore }).__projectStore =
-    useProjectStore
+  ;(
+    window as unknown as { __projectStore?: typeof useProjectStore }
+  ).__projectStore = useProjectStore
 }

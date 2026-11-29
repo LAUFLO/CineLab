@@ -1,8 +1,8 @@
 ---
 name: cinelab-model-config
 description: 帮用户在 CineLab 中配置模型供应商和模型能力。当用户说「配置 CineLab 模型」「接入 Seedream / Seedance / 可灵 / Vidu / MiniMax / Veo / 万相」「models.json 怎么写」「这个模型支持什么」「补充模型能力」时使用。根据官方文档或模型名称，生成 CineLab 的 models.pending.json，标注来源与置信度；CineLab 会自动校验并应用。
-version: 2.1.0
-model-config-fingerprint: sha256:057439410fd95b64a5122bbea86892a6aff68269384652137013d3802e4ac3ed
+version: 2.3.0
+model-config-fingerprint: sha256:0d2d9938c8d0f5e07e3254db18c038f934271f9852810a6e1485e68decfdd9e6
 ---
 
 # CineLab 模型配置
@@ -101,7 +101,7 @@ model-config-fingerprint: sha256:057439410fd95b64a5122bbea86892a6aff682693846521
 | `sora-video` | `t2v`、`first-frame` |
 | `minimax-video` | `t2v`、`first-frame`、`first-last`、`reference` |
 | `minimax-legacy` | `t2v`、`first-frame`、`first-last` |
-| `kling-video` | `t2v`、`first-frame`、`first-last` |
+| `kling-video` | `t2v`、`first-frame`、`first-last`、`video-edit` |
 | `volcengine-video` | `t2v`、`first-frame`、`first-last`、`reference`、`video-edit`、`video-extend` |
 | `http-template` | `t2i`、`i2i`、`layer`、`t2v`、`first-frame`、`first-last`、`reference`、`video-edit`、`video-extend` |
 <!-- AUTO:model-skill:end -->
@@ -218,7 +218,7 @@ model-config-fingerprint: sha256:057439410fd95b64a5122bbea86892a6aff682693846521
 {
   "modes": [
     "t2i",
-    { "id": "video-edit", "operations": { "element-replace": "prompted" } }
+    { "id": "video-edit", "operations": { "subject-replace": "native" } }
   ]
 }
 ```
@@ -231,7 +231,7 @@ model-config-fingerprint: sha256:057439410fd95b64a5122bbea86892a6aff682693846521
 | `first-frame` | 首帧生视频 | 提示词、首帧 1 |
 | `first-last` | 首尾帧生视频 | 提示词、首帧 1、尾帧 1 |
 | `reference` | 全能参考（参考生视频） | 提示词、参考图/视频/音频 0..N |
-| `video-edit` | 视频编辑 | 提示词、源视频 1、替换素材 0..1 |
+| `video-edit` | 视频编辑 / 元素编辑 | 提示词、源视频 1、元素参考图 0..1 |
 | `video-extend` | 视频延长 | 提示词、源视频 1 |
 | `layer` | 图层拆分（工具栏「图层分离」使用，不在 Prompt Bar 显示） | 源图 1 |
 
@@ -255,7 +255,7 @@ model-config-fingerprint: sha256:057439410fd95b64a5122bbea86892a6aff682693846521
   "id": "video-edit",
   "operations": {
     "shot-retake": "native",
-    "element-replace": "prompted"
+    "subject-replace": "native"
   }
 }
 ```
@@ -266,7 +266,28 @@ model-config-fingerprint: sha256:057439410fd95b64a5122bbea86892a6aff682693846521
 - `prompted`：只能靠提示词模拟，效果不保证。
 - `none`：不支持。
 
-视频操作 ID：`shot-retake` / `element-replace` / `extend`。
+视频操作 ID：
+
+| ID | 名称 | 模板建议变量 |
+|---|---|---|
+| `shot-retake` | 片段重拍 | `{{video.start}}` / `{{video.end}}` |
+| `extend` | 智能续写 | `{{video.duration}}` / `{{video.direction}}` |
+| `subject-remove` | 元素消除 | `{{refs.images}}` |
+| `subject-modify` | 元素修改 | `{{refs.images}}` |
+| `subject-replace` | 元素替换 | `{{refs.images}}` |
+
+`video-edit` 默认只带 `shot-retake`。元素编辑（元素替换 / 消除 / 修改）必须显式声明，否则视频节点的「元素编辑」不会显示这三个入口：
+
+```json
+{
+  "id": "video-edit",
+  "operations": {
+    "subject-remove": "native",
+    "subject-modify": "native",
+    "subject-replace": "native"
+  }
+}
+```
 
 不要因为模型「能输入视频」就声明 `video-edit`。参考视频、源视频、待延长视频是三种不同语义。
 
@@ -378,6 +399,8 @@ model-config-fingerprint: sha256:057439410fd95b64a5122bbea86892a6aff682693846521
 | `videoResult` | `full`（完整视频）或 `segment`（新增片段） |
 | `mode` | `text` / `image` / `keyframe` / `reference` / `video` |
 
+`successValues` / `failValues` 匹配不区分大小写。排查「后台已完成但客户端一直生成中」时，先看轮询日志里的 `status` 是否命中 `successValues`，再确认 `resultPath` 与响应字段一致。
+
 ### 可用变量
 
 | 变量 | 含义 |
@@ -399,6 +422,7 @@ model-config-fingerprint: sha256:057439410fd95b64a5122bbea86892a6aff682693846521
 | `{{refs.style}}` / `{{refs.styles}}` | 风格参考图（高级用法） |
 | `{{refs.mask}}` | 蒙版 PNG data URL |
 | `{{video.dataUrl}}` / `{{video.base64}}` / `{{video.mime}}` | 源视频 |
+| `{{video.url}}` | 源视频公网 URL（S3 预签名），云端编辑接口用 |
 | `{{video.start}}` / `{{video.end}}` | 编辑区间秒数 |
 | `{{video.duration}}` / `{{video.direction}}` / `{{video.operation}}` | 续写参数 |
 | `{{provider.baseUrl}}` / `{{provider.apiKey}}` / `{{provider.secretKey}}` | 供应商信息，仅用于模板请求 |
@@ -505,6 +529,13 @@ model-config-fingerprint: sha256:057439410fd95b64a5122bbea86892a6aff682693846521
 - `full`：接口返回完整视频，直接作为结果。
 - `segment`：接口返回新增片段，由 CineLab 拼回源视频。
 
+### 元素编辑的输入与分辨率
+
+- 视频编辑模型需要公网视频 URL；CineLab 会把源视频上传到用户配置的 S3 兼容存储，再把预签名 URL 传入。
+- 生成结束（成功、失败或取消）后自动删除本次上传；异常退出超过 24 小时的残留会在下次启动时清理。
+- 模型声明 `resolution` 参数时，元素编辑按源视频高度自动选档：≥1080 用 1080p，其余用 720p；不要给元素编辑写死 1080p。
+- `http-template` 用 `{{video.url}}` 取公网 URL；主体图走 `{{item.dataUrl}}` 或 `refs`，不占云端存储。
+
 ### 反例
 
 - **WebSocket / SSE**：模板只支持 HTTP 轮询或同步响应。遇到这种协议，停下来告诉用户「需要代码适配或本地适配器」。
@@ -522,6 +553,16 @@ model-config-fingerprint: sha256:057439410fd95b64a5122bbea86892a6aff682693846521
 - 变量语义正确：首尾帧纯 base64，data URL 用 `*DataUrl`。
 - 签名 header、encoding、payload 与文档一致。
 - 不要猜轮询端点。文档里没有就停下来。
+
+## 常见失败排查
+
+| 现象 | 优先检查 |
+|---|---|
+| 后台显示已完成，CineLab 一直是生成中 | `poll.resultPath` 与响应字段是否一致；轮询日志 `[http-template] poll ... status=... values=N` 里 `values=0` 就是没取到结果 |
+| 状态明明完成却判失败 | `successValues` 是否包含该状态；大小写已不敏感 |
+| 提交成功但下载结果 401/403 | 结果地址是代理接口而不是预签名对象存储；`http-template` 下载不带认证头，需要代码适配，或让用户手动下载 |
+| 结果地址是网页而不是媒体文件 | `resultPath` 指错了层级，找真正的 mp4 / 图片字段 |
+| 元素编辑入口不显示 | 模型没有显式声明 `subject-*` 操作，见「视频操作」 |
 
 ## 官方模型契约
 

@@ -60,6 +60,8 @@
 | [stage-previs-redesign-plan.md](stage-previs-redesign-plan.md) | 导演台 3D 白模预演改进：全景背景、摆位打组、运镜时间轴、GLB、生成闭环与对话式智能预演，方案已确认 |
 | [stage-freehand-paths-plan.md](stage-freehand-paths-plan.md) | 导演台手绘路径与运镜：自由曲线、相机/对象路径、镜头跟随、时间关键帧与窗口按钮修复，已实施 |
 | [director-stage-beginner-plan.md](director-stage-beginner-plan.md) | 导演台小白友好化：机位可视化拖拽、三步向导与出片闭环，方案已认可待实施 |
+| [vision-repair-pipeline-plan.md](vision-repair-pipeline-plan.md) | 视觉局部修复管线：分块/羽化/只合成 mask 区域、字幕笔画级蒙版；主体消除已改云端，见 subject-edit-cloud-plan.md |
+| [subject-edit-cloud-plan.md](subject-edit-cloud-plan.md) | 主体消除改为云端视频编辑：能力驱动模型发现、Kling Omni 适配器、主体编辑对话框，已实施，真实 Key 待验证 |
 
 ## 3. 代码地图
 

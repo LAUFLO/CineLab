@@ -1,4 +1,9 @@
-export type VideoOperationId = 'shot-retake' | 'element-replace' | 'extend'
+export type VideoOperationId =
+  | 'shot-retake'
+  | 'extend'
+  | 'subject-remove'
+  | 'subject-modify'
+  | 'subject-replace'
 
 export interface VideoOperationDef {
   id: VideoOperationId
@@ -23,22 +28,8 @@ export const VIDEO_OPERATIONS: VideoOperationDef[] = [
       '{{video.end}}',
       '{{video.operation}}'
     ],
-    resultHint: '建议在模板中声明 videoResult：完整视频填 full，新增片段填 segment。'
-  },
-  {
-    id: 'element-replace',
-    label: '元素替换',
-    description:
-      '用参考图替换视频中的指定元素，其余画面保持不变。参考图放在 refs 中，接口通过 {{refs.images}} 读取。',
-    variables: [
-      '{{video.dataUrl}}',
-      '{{prompt}}',
-      '{{video.start}}',
-      '{{video.end}}',
-      '{{refs.images}}',
-      '{{video.operation}}'
-    ],
-    resultHint: '建议在模板中声明 videoResult：完整视频填 full，新增片段填 segment。'
+    resultHint:
+      '建议在模板中声明 videoResult：完整视频填 full，新增片段填 segment。'
   },
   {
     id: 'extend',
@@ -52,7 +43,45 @@ export const VIDEO_OPERATIONS: VideoOperationDef[] = [
       '{{video.direction}}',
       '{{video.operation}}'
     ],
-    resultHint: '建议在模板中声明 videoResult：完整视频填 full，新增片段填 segment。'
+    resultHint:
+      '建议在模板中声明 videoResult：完整视频填 full，新增片段填 segment。'
+  },
+  {
+    id: 'subject-remove',
+    label: '元素消除',
+    description:
+      '移除视频中的指定元素并自然融合背景。源视频和元素参考图一起提交给视频编辑模型。',
+    variables: [
+      '{{video.dataUrl}}',
+      '{{prompt}}',
+      '{{refs.images}}',
+      '{{video.operation}}'
+    ],
+    resultHint: '完整视频填 full；输出通常跟随源视频时长。'
+  },
+  {
+    id: 'subject-modify',
+    label: '元素修改',
+    description: '按描述修改视频中的指定元素，其余画面尽量保持不变。',
+    variables: [
+      '{{video.dataUrl}}',
+      '{{prompt}}',
+      '{{refs.images}}',
+      '{{video.operation}}'
+    ],
+    resultHint: '完整视频填 full；输出通常跟随源视频时长。'
+  },
+  {
+    id: 'subject-replace',
+    label: '元素替换',
+    description: '用参考图替换视频中的指定元素，其余画面尽量保持不变。',
+    variables: [
+      '{{video.dataUrl}}',
+      '{{prompt}}',
+      '{{refs.images}}',
+      '{{video.operation}}'
+    ],
+    resultHint: '完整视频填 full；输出通常跟随源视频时长。'
   }
 ]
 

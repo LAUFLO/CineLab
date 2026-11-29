@@ -85,7 +85,9 @@ function readProviderKeys(value: unknown): ProviderKeys {
     const encryptedKey =
       typeof entry.encryptedKey === 'string' ? entry.encryptedKey : undefined
     const encryptedSecret =
-      typeof entry.encryptedSecret === 'string' ? entry.encryptedSecret : undefined
+      typeof entry.encryptedSecret === 'string'
+        ? entry.encryptedSecret
+        : undefined
     if (encryptedKey || encryptedSecret) {
       result[id] = {
         ...(encryptedKey ? { encryptedKey } : {}),
@@ -143,7 +145,9 @@ async function readRawSettings(): Promise<RawSettings> {
     for (const provider of legacyProviders) {
       if (provider.encryptedKey || provider.encryptedSecret) {
         providerKeys[provider.id] = {
-          ...(provider.encryptedKey ? { encryptedKey: provider.encryptedKey } : {}),
+          ...(provider.encryptedKey
+            ? { encryptedKey: provider.encryptedKey }
+            : {}),
           ...(provider.encryptedSecret
             ? { encryptedSecret: provider.encryptedSecret }
             : {})
@@ -189,7 +193,12 @@ function encryptKey(key: string): string {
 }
 
 function decryptKey(encrypted: string): string {
-  return safeStorage.decryptString(Buffer.from(encrypted, 'base64'))
+  try {
+    return safeStorage.decryptString(Buffer.from(encrypted, 'base64'))
+  } catch {
+    // 系统密钥变化或配置跨机器复制时会解密失败，按未配置处理并提示重填
+    return ''
+  }
 }
 
 let migrationPromise: Promise<void> | null = null
@@ -239,7 +248,10 @@ async function migrateLegacySettings(): Promise<void> {
 
 export async function listProviders(): Promise<ProviderConfig[]> {
   await ensureMigrated()
-  const [config, raw] = await Promise.all([loadModelsConfig(), readRawSettings()])
+  const [config, raw] = await Promise.all([
+    loadModelsConfig(),
+    readRawSettings()
+  ])
 
   const providers = config.providers.map((provider) => {
     const resolved = toModelsProvider(provider, raw.providerKeys[provider.id])
@@ -265,7 +277,9 @@ export interface ResolvedProvider {
   authRequired?: boolean
 }
 
-export async function resolveProvider(id: string): Promise<ResolvedProvider | null> {
+export async function resolveProvider(
+  id: string
+): Promise<ResolvedProvider | null> {
   if (id.startsWith('local:')) {
     const local = localProviderRuntime(id)
     if (!local) return null
@@ -295,7 +309,10 @@ export async function resolveProvider(id: string): Promise<ResolvedProvider | nu
   }
 
   await ensureMigrated()
-  const [config, raw] = await Promise.all([loadModelsConfig(), readRawSettings()])
+  const [config, raw] = await Promise.all([
+    loadModelsConfig(),
+    readRawSettings()
+  ])
   const provider = config.providers.find((item) => item.id === id)
   if (!provider) return null
 
@@ -308,8 +325,12 @@ export async function resolveProvider(id: string): Promise<ResolvedProvider | nu
     type: provider.type ?? 'openai-compat',
     baseUrl: provider.baseUrl,
     ...(provider.headers ? { headers: provider.headers } : {}),
-    apiKey: stored?.encryptedKey ? decryptKey(stored.encryptedKey) : envKey || '',
-    secretKey: stored?.encryptedSecret ? decryptKey(stored.encryptedSecret) : '',
+    apiKey: stored?.encryptedKey
+      ? decryptKey(stored.encryptedKey)
+      : envKey || '',
+    secretKey: stored?.encryptedSecret
+      ? decryptKey(stored.encryptedSecret)
+      : '',
     models: resolveModels(provider).filter(
       (model) => !localModelIds().has(model.id)
     )
@@ -324,7 +345,9 @@ function enqueueProviderWrite<T>(task: () => Promise<T>): Promise<T> {
   return next
 }
 
-export async function saveProvider(input: ProviderInput): Promise<ProviderConfig> {
+export async function saveProvider(
+  input: ProviderInput
+): Promise<ProviderConfig> {
   await ensureMigrated()
 
   return enqueueProviderWrite(async () => {
@@ -477,7 +500,10 @@ export async function testConnection(
   input: ConnectionTestInput
 ): Promise<ConnectionTestResult> {
   try {
-    const [config, raw] = await Promise.all([loadModelsConfig(), readRawSettings()])
+    const [config, raw] = await Promise.all([
+      loadModelsConfig(),
+      readRawSettings()
+    ])
     const provider = input.id
       ? config.providers.find((item) => item.id === input.id)
       : undefined
@@ -528,7 +554,10 @@ export async function testConnection(
     }
 
     const response = await httpFetch(`${baseUrl}/models`, {
-      headers: mergeHeaders({ Authorization: `Bearer ${apiKey}` }, customHeaders),
+      headers: mergeHeaders(
+        { Authorization: `Bearer ${apiKey}` },
+        customHeaders
+      ),
       signal: controller.signal
     })
     clearTimeout(timer)
@@ -541,7 +570,9 @@ export async function testConnection(
       }
     }
 
-    const json = (await response.json().catch(() => null)) as { data?: unknown[] } | null
+    const json = (await response.json().catch(() => null)) as {
+      data?: unknown[]
+    } | null
     const count = Array.isArray(json?.data) ? json.data.length : 0
 
     return {
@@ -557,7 +588,10 @@ export async function fetchModels(
   input: ConnectionTestInput
 ): Promise<FetchModelsResult> {
   try {
-    const [config, raw] = await Promise.all([loadModelsConfig(), readRawSettings()])
+    const [config, raw] = await Promise.all([
+      loadModelsConfig(),
+      readRawSettings()
+    ])
     const provider = input.id
       ? config.providers.find((item) => item.id === input.id)
       : undefined
@@ -591,7 +625,10 @@ export async function fetchModels(
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), 20000)
     const response = await httpFetch(`${baseUrl}/models`, {
-      headers: mergeHeaders({ Authorization: `Bearer ${apiKey}` }, customHeaders),
+      headers: mergeHeaders(
+        { Authorization: `Bearer ${apiKey}` },
+        customHeaders
+      ),
       signal: controller.signal
     })
     clearTimeout(timer)
@@ -609,7 +646,7 @@ export async function fetchModels(
     const list = Array.isArray(payload)
       ? payload
       : Array.isArray((payload as { data?: unknown[] } | null)?.data)
-        ? ((payload as { data: unknown[] }).data)
+        ? (payload as { data: unknown[] }).data
         : []
 
     const models = list

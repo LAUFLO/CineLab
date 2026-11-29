@@ -55,20 +55,11 @@ describe('node operation agent specs', () => {
     ).toBeNull()
   })
 
-  it('validates rect size for object removal', () => {
-    expect(
-      validateNodeOperationParams('object-remove', undefined, {})
-    ).toContain('rect')
-    expect(
-      validateNodeOperationParams('object-remove', undefined, {
-        rect: { x: 0, y: 0, width: 0, height: 10 }
-      })
-    ).toContain('宽高')
-    expect(
-      validateNodeOperationParams('object-remove', undefined, {
-        rect: { x: 0, y: 0, width: 10, height: 10 }
-      })
-    ).toBeNull()
+  it('marks object removal as UI-only', () => {
+    expect(NODE_OPERATION_AGENT_SPECS['object-remove']?.executable).toBe(false)
+    expect(NODE_OPERATION_AGENT_SPECS['object-remove']?.reason).toContain(
+      '界面'
+    )
   })
 
   it('validates motion capture options', () => {

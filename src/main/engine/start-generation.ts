@@ -11,6 +11,7 @@ import { generationQueue, type QueueJob } from '../engine/queue'
 import { getLibraryRoot } from '../library/config'
 import { referenceInputError } from '@shared/reference-inputs'
 import { resolveMediaPath } from '../media/paths'
+import { probeMedia } from '../media/ffmpeg'
 import { applyVideoSegmentResult } from '../media/video-ops'
 import {
   generateImage,
@@ -31,6 +32,11 @@ import { generateVideoArk } from '../providers/volcengine'
 import { toLoadedRef, type LoadedRef } from '../providers/media'
 import { generateWithLocalAdapter } from '../local-adapters/runtime'
 import { resolveProvider } from '../settings/store'
+import {
+  releaseCloudUpload,
+  retainCloudUpload,
+  uploadToCloudStorage
+} from '../storage/s3'
 
 const MAX_REFERENCE_IMAGES = 32
 
@@ -143,21 +149,19 @@ async function loadRefs(
   if (!refs || refs.length === 0) return []
 
   const projectBase = resolve(projectRoot)
-  const libraryBase =
-    refs.some((ref) => ref.scope === 'global')
-      ? resolve(await getLibraryRoot())
-      : null
+  const libraryBase = refs.some((ref) => ref.scope === 'global')
+    ? resolve(await getLibraryRoot())
+    : null
   const loaded: LoadedRef[] = []
 
   // 安全上限，防止 base64 参考素材撑爆主进程内存；数量本身由供应商 API 校验
   if (refs.length > MAX_REFERENCE_IMAGES) {
-    throw new Error(
-      `参考素材最多 ${MAX_REFERENCE_IMAGES} 个，请减少后重试`
-    )
+    throw new Error(`参考素材最多 ${MAX_REFERENCE_IMAGES} 个，请减少后重试`)
   }
 
   for (const ref of refs) {
-    const root = ref.scope === 'global' && libraryBase ? libraryBase : projectBase
+    const root =
+      ref.scope === 'global' && libraryBase ? libraryBase : projectBase
     const absolute = resolve(root, ref.path)
 
     if (!absolute.startsWith(`${root}\\`) && !absolute.startsWith(`${root}/`)) {
@@ -191,7 +195,10 @@ async function loadRefs(
 async function loadVideo(
   projectRoot: string,
   video: ReferenceInput | undefined
-): Promise<{ dataUrl: string; mime: string; absolutePath: string } | undefined> {
+): Promise<
+  | { dataUrl: string; mime: string; absolutePath: string; url?: string }
+  | undefined
+> {
   if (!video) return undefined
 
   const absolute = await resolveMediaPath(projectRoot, video.path, video.scope)
@@ -201,6 +208,36 @@ async function loadVideo(
     dataUrl: `data:${mime};base64,${data.toString('base64')}`,
     mime,
     absolutePath: absolute
+  }
+}
+
+async function validateSubjectVideo(path: string): Promise<void> {
+  const extension = extname(path).toLowerCase()
+  if (extension !== '.mp4' && extension !== '.mov') {
+    throw new Error('主体编辑仅支持 MP4 / MOV 视频')
+  }
+  const info = await probeMedia(path)
+  if (!info.duration) throw new Error('无法读取视频时长')
+  if (info.duration < 3) {
+    throw new Error('主体编辑需要 3 秒以上的视频')
+  }
+  if (info.duration > 15.5) {
+    throw new Error('主体编辑仅支持 15 秒以内的视频，请先裁剪')
+  }
+  if (!info.width || !info.height) {
+    throw new Error('无法读取视频尺寸')
+  }
+  if (info.width < 300 || info.height < 300) {
+    throw new Error('主体编辑需要宽高至少 300px 的视频')
+  }
+  if (info.width > 6000 || info.height > 6000) {
+    throw new Error('主体编辑仅支持宽高 6000px 以内的视频')
+  }
+  if (info.width * info.height > 3840 * 2160) {
+    throw new Error('主体编辑仅支持 4K 面积以内的视频')
+  }
+  if (info.fps && (info.fps < 24 || info.fps > 60)) {
+    throw new Error('主体编辑需要 24–60fps 的视频')
   }
 }
 
@@ -254,11 +291,13 @@ export async function startGeneration(
     id: runId,
     nodeId: request.nodeId,
     run: async (signal, onProgress) => {
-      const refs = await loadRefs(projectRoot, request.refs)
+      let refs = await loadRefs(projectRoot, request.refs)
       if (request.refs && request.refs.length > 0 && refs.length === 0) {
-        throw new Error('参考素材缺失、格式不支持或不在当前项目中，请重新添加素材')
+        throw new Error(
+          '参考素材缺失、格式不支持或不在当前项目中，请重新添加素材'
+        )
       }
-      const video = await loadVideo(projectRoot, request.video)
+      let video = await loadVideo(projectRoot, request.video)
 
       const imageRefs = refs.filter((ref) => ref.media === 'image')
       const audioRefs = refs.filter((ref) => ref.media === 'audio')
@@ -304,8 +343,57 @@ export async function startGeneration(
         headers: provider.headers
       }
       const context = { signal, onProgress }
+      /** 本次任务持有引用的云端输入；重试时只登记一次 */
+      let retainedKey: string | undefined
 
-      const generate = (): Promise<ProviderOutput[]> => {
+      const generate = async (): Promise<ProviderOutput[]> => {
+        const subjectMarks = request.videoOptions?.subjectMarks ?? []
+        const subjectRefs = subjectMarks.flatMap((mark) => {
+          const loaded: LoadedRef[] = []
+          if (mark.imageDataUrl.startsWith('data:')) {
+            loaded.push(
+              toLoadedRef({
+                dataUrl: mark.imageDataUrl,
+                mime: 'image/jpeg',
+                role: 'subject',
+                media: 'image'
+              })
+            )
+          }
+          if (mark.replaceImageDataUrl?.startsWith('data:')) {
+            loaded.push(
+              toLoadedRef({
+                dataUrl: mark.replaceImageDataUrl,
+                mime: 'image/jpeg',
+                role: 'reference',
+                media: 'image'
+              })
+            )
+          }
+          return loaded
+        })
+        if (subjectRefs.length > 0) {
+          refs = [...refs, ...subjectRefs]
+        }
+        if (video && request.videoOptions?.operation?.startsWith('subject-')) {
+          context.onProgress(1, '检查视频规格')
+          await validateSubjectVideo(video.absolutePath)
+          context.onProgress(2, '上传源视频到云端存储')
+          const uploaded = await uploadToCloudStorage(
+            video.absolutePath,
+            video.mime,
+            (percent) =>
+              context.onProgress(
+                2 + percent * 8,
+                `上传源视频 ${Math.round(percent * 100)}%`
+              )
+          )
+          if (!retainedKey) {
+            retainedKey = uploaded.key
+            retainCloudUpload(uploaded.key)
+          }
+          video = { ...video, url: uploaded.url }
+        }
         if (adapter.startsWith('local:')) {
           return generateWithLocalAdapter(
             model,
@@ -324,7 +412,8 @@ export async function startGeneration(
             video &&
             adapter !== 'http-template' &&
             adapter !== 'volcengine-video' &&
-            adapter !== 'agnes-video'
+            adapter !== 'agnes-video' &&
+            adapter !== 'kling-video'
           ) {
             throw new Error(
               '当前视频模型不支持视频输入，请选择支持视频编辑的模型'
@@ -382,7 +471,9 @@ export async function startGeneration(
               effectivePrompt,
               request.params,
               refs,
-              context
+              context,
+              video,
+              request.videoOptions
             )
           }
           return generateVideoArk(
@@ -451,55 +542,64 @@ export async function startGeneration(
         )
       }
 
-      const outputs = await withRetry(generate, signal, (attempt, delay, error) => {
-        const reason = error instanceof Error ? error.message : String(error)
-        onProgress(
-          0,
-          `第 ${attempt} 次重试（${Math.round(delay / 1000)}s 后）：${reason}`
+      try {
+        const outputs = await withRetry(
+          generate,
+          signal,
+          (attempt, delay, error) => {
+            const reason =
+              error instanceof Error ? error.message : String(error)
+            onProgress(
+              0,
+              `第 ${attempt} 次重试（${Math.round(delay / 1000)}s 后）：${reason}`
+            )
+          }
         )
-      })
 
-      const assets: GeneratedAsset[] = []
-      const videoSize = isVideo
-        ? VIDEO_SIZE[String(request.params.ratio ?? '16:9')]
-        : undefined
+        const assets: GeneratedAsset[] = []
+        const videoSize = isVideo
+          ? VIDEO_SIZE[String(request.params.ratio ?? '16:9')]
+          : undefined
 
-      for (const output of outputs) {
-        let data = output.data
+        for (const output of outputs) {
+          let data = output.data
 
-        if (
-          isVideo &&
-          request.videoOptions &&
-          video?.absolutePath &&
-          model.template?.videoResult === 'segment' &&
-          output.data.length > 0 &&
-          output.mime.startsWith('video/')
-        ) {
-          onProgress(96, '拼接视频片段')
-          data = await applyVideoSegmentResult(
-            video.absolutePath,
-            output.data,
-            request.videoOptions,
-            signal
-          )
+          if (
+            isVideo &&
+            request.videoOptions &&
+            video?.absolutePath &&
+            model.template?.videoResult === 'segment' &&
+            output.data.length > 0 &&
+            output.mime.startsWith('video/')
+          ) {
+            onProgress(96, '拼接视频片段')
+            data = await applyVideoSegmentResult(
+              video.absolutePath,
+              output.data,
+              request.videoOptions,
+              signal
+            )
+          }
+
+          const asset = await ingestAsset({
+            projectPath: projectRoot,
+            data,
+            kind,
+            mime: output.mime,
+            model: model.name,
+            text: output.text,
+            width: videoSize?.[0],
+            height: videoSize?.[1],
+            layer: output.layer,
+            textRecognition: output.textRecognition
+          })
+          assets.push(request.op ? { ...asset, op: request.op } : asset)
         }
 
-        const asset = await ingestAsset({
-          projectPath: projectRoot,
-          data,
-          kind,
-          mime: output.mime,
-          model: model.name,
-          text: output.text,
-          width: videoSize?.[0],
-          height: videoSize?.[1],
-          layer: output.layer,
-          textRecognition: output.textRecognition
-        })
-        assets.push(request.op ? { ...asset, op: request.op } : asset)
+        return assets
+      } finally {
+        if (retainedKey) await releaseCloudUpload(retainedKey)
       }
-
-      return assets
     }
   }
 

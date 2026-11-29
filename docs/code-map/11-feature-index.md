@@ -47,6 +47,10 @@
 | 生图数量批量 | 供应商忽略 `n` 时客户端补发单张请求凑足所选张数；一次返回足够的模型零额外请求 | `src/main/engine/start-generation.ts`、`start-generation.test.ts` | 已实现 |
 | 结果节点隐藏 PromptBar | 操作/AI/拉片/导演台/剪辑室结果只保留工具栏 | `PromptBar.tsx`、`node-operation-specs.ts`、`stores/canvas/slices/assets.ts` | 已实现 |
 | 人声/背景音分离 | Demucs htdemucs、无声视频 + 音频、FIFO 任务 | `src/main/media/stems.ts`、`resources/stem-worker/worker.py` | 已实现 |
+| 本地视觉修复 | 分块 LaMa、羽化、只合成 mask 区域；mask 外像素不变 | `resources/vision-worker/worker.py`、`src/main/media/vision.ts` | 已实现 |
+| 字幕擦除 | 智能检测/框选；快速 delogo 或 AI 精修（笔画级蒙版，失败回退矩形） | `src/main/media/subtitle-detect.ts`、`node-operation-runner.ts`、`NodeToolbar.tsx`、`SubtitleDialog.tsx` | 已实现 |
+| 元素编辑 | 云端视频编辑：框选元素、裁元素参考图、上传源视频、Kling Omni / Seedance 视频编辑；替换图支持本地/画布/资产库；需要配置云存储和视频编辑模型 | `node-operation-runner.ts`、`SubjectEditOverlay.tsx`、`kling.ts`、`src/main/storage/s3.ts` | 已实现（需配置云存储与模型） |
+| 图片局部修复 | `inpaint-image` worker 已接分块/合成；当前无渲染入口 | `src/main/media/vision.ts`、`resources/vision-worker/worker.py` | 部分实现（无 UI 入口） |
 | 素材入库 | `ingestAsset` | `src/main/assets/ingest.ts` | 已实现 |
 | 3D 模型入库 | `kind:'model'` → `assets/model/`，`.glb` / `.gltf` | `src/main/assets/ingest.ts`、`src/main/ipc/scene.ts` | 已实现 |
 | 错误文案 | 配额/鉴权/超时 | `src/main/engine/generation-error.ts` | 已实现 |

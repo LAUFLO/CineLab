@@ -4,7 +4,7 @@ Tasks:
   matte-image     RVM single image -> transparent PNG
   inpaint-image   LaMa masked image repair
   matte-video     RVM video -> transparent WebM
-  repair-video    LaMa per-frame region repair -> MP4
+  repair-video    LaMa tiled region repair (rect / subtitle mask) -> MP4
 
 The worker reuses the PyTorch environment shipped with the depth runtime.
 All paths are UTF-8 and image IO uses imdecode/imencode so Chinese paths work.
@@ -32,6 +32,10 @@ from transparent_background.InSPyReNet import InSPyReNet_SwinB  # noqa: E402
 MAX_IMAGE_EDGE = 1280
 MAX_VIDEO_EDGE = 480
 MAX_VIDEO_SECONDS = 10.0
+REPAIR_TILE = 448
+REPAIR_PADDING = 64
+REPAIR_MAX_TILES = 4
+REPAIR_FEATHER = 2.0
 
 
 def emit(payload: dict) -> None:
@@ -63,6 +67,25 @@ def read_mask(path: str) -> np.ndarray:
     if mask.ndim == 3:
         mask = mask[:, :, 3] if mask.shape[2] == 4 else cv2.cvtColor(mask, cv2.COLOR_BGR2GRAY)
     return (mask > 127).astype(np.uint8) * 255
+
+
+def read_repair_mask(path: str, width: int, height: int) -> np.ndarray:
+    """读取 255=需要修复 的蒙版。
+
+    MaskEditor 导出的 PNG 是白底 + 透明笔迹，透明区域表示需要修复；
+    没有 alpha 通道时按白色表示需要修复，兼容常见的修复蒙版。
+    """
+    data = read_image(path, cv2.IMREAD_UNCHANGED)
+    if data.ndim == 3 and data.shape[2] == 4:
+        mask = np.where(data[:, :, 3] <= 127, 255, 0).astype(np.uint8)
+    elif data.ndim == 3:
+        gray = cv2.cvtColor(data, cv2.COLOR_BGR2GRAY)
+        mask = np.where(gray > 127, 255, 0).astype(np.uint8)
+    else:
+        mask = np.where(data > 127, 255, 0).astype(np.uint8)
+    if mask.shape[:2] != (height, width):
+        mask = cv2.resize(mask, (width, height), interpolation=cv2.INTER_NEAREST)
+    return mask
 
 
 def resize_max(image: np.ndarray, max_edge: int) -> tuple[np.ndarray, float]:
@@ -223,6 +246,69 @@ def lama_inpaint(vision: Vision, image_bgr: np.ndarray, mask_u8: np.ndarray) -> 
     return result
 
 
+def feather_mask(mask_u8: np.ndarray) -> np.ndarray:
+    """把 mask 变成只向内的羽化 alpha，mask 外保持 0。"""
+    binary = (mask_u8 > 8).astype(np.uint8)
+    if not binary.any():
+        return np.zeros(mask_u8.shape, dtype=np.float32)
+    distance = cv2.distanceTransform(binary, cv2.DIST_L2, 3)
+    alpha = np.clip(distance / max(REPAIR_FEATHER, 0.001), 0.0, 1.0)
+    alpha = np.maximum(alpha, mask_u8.astype(np.float32) / 255.0)
+    return np.where(mask_u8 > 0, alpha, 0.0).astype(np.float32)
+
+
+def repair_region(
+    vision: Vision,
+    frame_bgr: np.ndarray,
+    mask_u8: np.ndarray,
+) -> np.ndarray:
+    """只修复 mask_u8 > 8 的像素，mask 外严格保留原帧。"""
+    height, width = frame_bgr.shape[:2]
+    if mask_u8.shape[:2] != (height, width):
+        mask_u8 = cv2.resize(
+            mask_u8, (width, height), interpolation=cv2.INTER_NEAREST
+        )
+    # 字幕蒙版带渐变边缘，低值也属于笔画；保留它们，避免 LaMa 把周围亮边当成上下文。
+    mask = (mask_u8 > 8).astype(np.uint8) * 255
+    x, y, box_w, box_h = cv2.boundingRect(mask)
+    if box_w <= 0 or box_h <= 0:
+        return frame_bgr
+
+    tiles_x = (box_w + REPAIR_TILE - 1) // REPAIR_TILE
+    tiles_y = (box_h + REPAIR_TILE - 1) // REPAIR_TILE
+    single_tile = tiles_x * tiles_y > REPAIR_MAX_TILES
+    step_x = box_w if single_tile else REPAIR_TILE
+    step_y = box_h if single_tile else REPAIR_TILE
+
+    result = frame_bgr.copy()
+    for tile_y in range(y, y + box_h, step_y):
+        for tile_x in range(x, x + box_w, step_x):
+            tile_w = min(step_x, x + box_w - tile_x)
+            tile_h = min(step_y, y + box_h - tile_y)
+            crop_x = max(0, tile_x - REPAIR_PADDING)
+            crop_y = max(0, tile_y - REPAIR_PADDING)
+            crop_right = min(width, tile_x + tile_w + REPAIR_PADDING)
+            crop_bottom = min(height, tile_y + tile_h + REPAIR_PADDING)
+            crop = frame_bgr[crop_y:crop_bottom, crop_x:crop_right]
+            local_mask = np.zeros(crop.shape[:2], dtype=np.uint8)
+            local_mask[
+                tile_y - crop_y : tile_y - crop_y + tile_h,
+                tile_x - crop_x : tile_x - crop_x + tile_w,
+            ] = mask[
+                tile_y : tile_y + tile_h,
+                tile_x : tile_x + tile_w,
+            ]
+            if not local_mask.any():
+                continue
+            repaired = lama_inpaint(vision, crop, local_mask)
+            alpha = feather_mask(local_mask)[..., None]
+            result[crop_y:crop_bottom, crop_x:crop_right] = (
+                crop.astype(np.float32) * (1.0 - alpha)
+                + repaired.astype(np.float32) * alpha
+            ).round().clip(0, 255).astype(np.uint8)
+    return result
+
+
 def task_matte_image(vision: Vision, args: argparse.Namespace) -> dict:
     image = read_image(args.input)
     h, w = image.shape[:2]
@@ -240,10 +326,8 @@ def task_inpaint_image(vision: Vision, args: argparse.Namespace) -> dict:
     image = read_image(args.input)
     if not args.mask:
         raise RuntimeError("缺少蒙版")
-    mask = read_mask(args.mask)
-    if mask.shape[:2] != image.shape[:2]:
-        mask = cv2.resize(mask, (image.shape[1], image.shape[0]), interpolation=cv2.INTER_NEAREST)
-    result = lama_inpaint(vision, image, mask)
+    mask = read_repair_mask(args.mask, image.shape[1], image.shape[0])
+    result = repair_region(vision, image, mask)
     write_image(args.output, result)
     progress(100, "修复完成")
     return {"output": args.output, "width": image.shape[1], "height": image.shape[0]}
@@ -353,6 +437,258 @@ def task_matte_video(vision: Vision, args: argparse.Namespace) -> dict:
     return {"output": args.output, "frames": processed, "width": width, "height": height}
 
 
+POPCOUNT = np.array([bin(value).count("1") for value in range(4096)], dtype=np.int32)
+
+
+def _pair_contrast(center: np.ndarray, first: np.ndarray, second: np.ndarray) -> np.ndarray:
+    high = np.maximum(first, second)
+    low = np.minimum(first, second)
+    return np.maximum(center - high, low - center).max(axis=2)
+
+
+def _distance_units(seed: np.ndarray) -> np.ndarray:
+    """到最近 seed 的距离，单位约为 1/3 像素。"""
+    if not seed.any():
+        return np.full(seed.shape, 255, dtype=np.uint8)
+    source = np.where(seed, 0, 1).astype(np.uint8)
+    distance = cv2.distanceTransform(source, cv2.DIST_L2, 5)
+    return np.clip(np.round(distance * 3.0), 0, 255).astype(np.uint8)
+
+
+def _color_center(bin_value: int) -> np.ndarray:
+    return np.array(
+        [
+            (bin_value >> 8) * 16 + 8,
+            ((bin_value >> 4) & 15) * 16 + 8,
+            (bin_value & 15) * 16 + 8,
+        ],
+        dtype=np.int16,
+    )
+
+
+def _subtitle_mask_line(rgb: np.ndarray) -> np.ndarray:
+    """移植 ToonFlow subtitleMask：在一行字幕内生成 255=修复 的笔画蒙版。"""
+    height, width = rgb.shape[:2]
+    if height < 4 or width < 4:
+        return np.zeros((height, width), dtype=np.uint8)
+
+    radius = max(2, min(12, int(round(height * 0.1))))
+    radii = [1] if radius == 1 else [1, radius]
+    contrast = np.zeros((height, width), dtype=np.float32)
+    for r in radii:
+        padded = cv2.copyMakeBorder(rgb, r, r, r, r, cv2.BORDER_REPLICATE).astype(
+            np.int16
+        )
+        center = padded[r : r + height, r : r + width]
+        left = padded[r : r + height, 0:width]
+        right = padded[r : r + height, 2 * r : 2 * r + width]
+        top = padded[0:height, r : r + width]
+        bottom = padded[2 * r : 2 * r + height, r : r + width]
+        top_left = padded[0:height, 0:width]
+        bottom_right = padded[2 * r : 2 * r + height, 2 * r : 2 * r + width]
+        top_right = padded[0:height, 2 * r : 2 * r + width]
+        bottom_left = padded[2 * r : 2 * r + height, 0:width]
+        strength = np.maximum.reduce(
+            [
+                _pair_contrast(center, left, right),
+                _pair_contrast(center, top, bottom),
+                _pair_contrast(center, top_left, bottom_right),
+                _pair_contrast(center, top_right, bottom_left),
+            ]
+        )
+        contrast = np.maximum(contrast, strength.astype(np.float32))
+
+    edge = np.minimum(
+        (np.arange(height) + 0.5) / height,
+        (height - np.arange(height) - 0.5) / height,
+    ).astype(np.float32)
+    edge_2d = np.broadcast_to(edge[:, None], (height, width))
+    margin = edge_2d < 0.15
+
+    quantized = (rgb >> 4).astype(np.int32)
+    bins = (quantized[:, :, 0] << 8) | (quantized[:, :, 1] << 4) | quantized[:, :, 2]
+    flat_bins = bins.ravel()
+    flat_strength = contrast.ravel()
+    flat_edge = edge_2d.ravel()
+    flat_margin = margin.ravel()
+
+    margin_counts = np.bincount(
+        flat_bins[flat_margin], minlength=4096
+    ).astype(np.float64)
+    valid = flat_strength >= 20
+    weights = np.zeros(flat_bins.shape, dtype=np.float64)
+    inner = valid & ~flat_margin
+    border = valid & flat_margin
+    weights[inner] = flat_strength[inner] * np.minimum(1.0, flat_edge[inner] * 4.0)
+    weights[border] = -flat_strength[border] * 0.8
+    votes = np.bincount(flat_bins, weights=weights, minlength=4096)
+
+    columns = np.zeros(4096, dtype=np.int32)
+    column_index = np.minimum(15, (np.arange(width) * 16 // width)).astype(np.int32)
+    for column in range(16):
+        xs = np.where(column_index == column)[0]
+        if xs.size == 0:
+            continue
+        line_valid = valid.reshape(height, width)[:, xs]
+        if not line_valid.any():
+            continue
+        line_bins = bins[:, xs][line_valid]
+        columns[np.unique(line_bins)] |= 1 << column
+
+    area = max(1, height * width)
+    scores = votes * (0.4 + 0.6 * POPCOUNT / 16.0) / (
+        1.0 + 36.0 * margin_counts / area
+    )
+    scores = np.nan_to_num(scores, nan=0.0, posinf=0.0, neginf=0.0)
+    candidates = np.where(votes > 0)[0]
+    if candidates.size == 0:
+        return np.zeros((height, width), dtype=np.uint8)
+    candidates = candidates[np.argsort(scores[candidates])[::-1]]
+    primary_bin = int(candidates[0])
+    primary_score = float(scores[primary_bin])
+    primary_color = _color_center(primary_bin)
+    secondary_bin: Optional[int] = None
+    for candidate in candidates[1:]:
+        candidate = int(candidate)
+        if float(scores[candidate]) < primary_score * 0.12:
+            break
+        color = _color_center(candidate)
+        if int(np.abs(color - primary_color).max()) > 65:
+            secondary_bin = candidate
+            break
+
+    rgb16 = rgb.astype(np.int16)
+    first_color = np.abs(rgb16 - primary_color).max(axis=2)
+    first_distance = _distance_units((first_color <= 34) & (contrast >= 20))
+
+    second_distance: Optional[np.ndarray] = None
+    second_color: Optional[np.ndarray] = None
+    if secondary_bin is not None:
+        secondary_color = _color_center(secondary_bin)
+        second_color = np.abs(rgb16 - secondary_color).max(axis=2)
+        second_distance = _distance_units((second_color <= 34) & (contrast >= 20))
+
+    reach = radius * 3
+    pair_reach = max(2, int(round(height * 0.22))) * 3
+    outlined = False
+    if second_distance is not None:
+        first_pixels = first_distance == 0
+        second_pixels = second_distance == 0
+        first_count = int(first_pixels.sum())
+        second_count = int(second_pixels.sum())
+        if first_count and second_count:
+            first_near = int((first_pixels & (second_distance <= pair_reach)).sum())
+            second_near = int((second_pixels & (first_distance <= pair_reach)).sum())
+            outlined = (
+                first_near > first_count * 0.35
+                and second_near > second_count * 0.35
+                and (
+                    first_near > first_count * 0.7
+                    or second_near > second_count * 0.7
+                )
+            )
+
+    separate = False
+    if secondary_bin is not None:
+        separate = bool(
+            (int(columns[secondary_bin]) & ~int(columns[primary_bin])) != 0
+            and float(scores[secondary_bin]) > primary_score * 0.3
+        )
+
+    first_mask = (first_distance <= reach) & (first_color <= 42)
+    if outlined and second_distance is not None:
+        first_mask &= second_distance <= pair_reach
+    if second_distance is not None and second_color is not None:
+        second_mask = (second_distance <= reach) & (second_color <= 42)
+        if outlined:
+            second_mask &= first_distance <= pair_reach
+        else:
+            second_mask &= separate
+    else:
+        second_mask = np.zeros((height, width), dtype=bool)
+    strokes = first_mask | second_mask
+    if not strokes.any():
+        return np.zeros((height, width), dtype=np.uint8)
+
+    source = np.where(strokes, 0, 1).astype(np.uint8)
+    distance = cv2.distanceTransform(source, cv2.DIST_L2, 5)
+    outline = 1.35 if outlined else max(1.4, min(7.0, height * 0.055))
+    alpha = np.clip(outline + 1.0 - distance, 0.0, 1.0)
+    return np.round(alpha * 255).astype(np.uint8)
+
+
+def _split_subtitle_rows(gray: np.ndarray) -> list[tuple[int, int]]:
+    height, width = gray.shape[:2]
+    if height < 12 or width < 12:
+        return [(0, height)]
+    gradient = np.abs(np.diff(gray.astype(np.int16), axis=1)).mean(axis=1)
+    if float(gradient.max()) <= 0:
+        return [(0, height)]
+    active = gradient >= max(3.0, float(gradient.mean()) * 1.6)
+
+    runs: list[list[int]] = []
+    start: Optional[int] = None
+    for y, value in enumerate(active):
+        if value and start is None:
+            start = y
+        elif not value and start is not None:
+            runs.append([start, y])
+            start = None
+    if start is not None:
+        runs.append([start, height])
+
+    merged: list[list[int]] = []
+    for run in runs:
+        if merged and run[0] - merged[-1][1] <= 2:
+            merged[-1][1] = run[1]
+        else:
+            merged.append(run)
+
+    min_height = max(4, int(round(height * 0.06)))
+    rows = [
+        (max(0, top - 2), min(height, bottom + 2))
+        for top, bottom in merged
+        if bottom - top >= min_height
+    ]
+    if not rows or len(rows) > 4:
+        return [(0, height)]
+    return rows
+
+
+def subtitle_mask_for_frame(
+    frame_bgr: np.ndarray,
+    rect: tuple[int, int, int, int],
+) -> np.ndarray:
+    """在字幕矩形内生成 255=修复 的笔画蒙版。"""
+    height, width = frame_bgr.shape[:2]
+    x, y, rect_w, rect_h = rect
+    x = max(0, min(width - 1, int(x)))
+    y = max(0, min(height - 1, int(y)))
+    rect_w = max(2, min(width - x, int(rect_w)))
+    rect_h = max(2, min(height - y, int(rect_h)))
+    roi = frame_bgr[y : y + rect_h, x : x + rect_w]
+    if roi.size == 0:
+        return np.zeros((height, width), dtype=np.uint8)
+
+    rgb = cv2.cvtColor(roi, cv2.COLOR_BGR2RGB)
+    gray = cv2.cvtColor(roi, cv2.COLOR_BGR2GRAY)
+    mask = np.zeros((rect_h, rect_w), dtype=np.uint8)
+    for top, bottom in _split_subtitle_rows(gray):
+        line = rgb[top:bottom]
+        if line.shape[0] < 2:
+            continue
+        line_mask = _subtitle_mask_line(line)
+        mask[top:bottom] = np.maximum(mask[top:bottom], line_mask)
+
+    if mask.any():
+        # 启发式笔画蒙版在细笔画末端和抗锯齿边缘会漏像素；LaMa 会把周围亮边当上下文，
+        # 因此向外扩 6px 再合成，仍远小于整块矩形。
+        mask = cv2.dilate(mask, np.ones((3, 3), np.uint8), iterations=6)
+    full = np.zeros((height, width), dtype=np.uint8)
+    full[y : y + rect_h, x : x + rect_w] = mask
+    return full
+
+
 def task_repair_video(vision: Vision, args: argparse.Namespace) -> dict:
     if not args.ffmpeg:
         raise RuntimeError("缺少 ffmpeg 路径")
@@ -365,11 +701,7 @@ def task_repair_video(vision: Vision, args: argparse.Namespace) -> dict:
     rect_w = max(2, min(width - x, int(args.rect_width)))
     rect_h = max(2, min(height - y, int(args.rect_height)))
 
-    pad = max(16, min(64, int(max(rect_w, rect_h) * 0.25)))
-    crop_x = max(0, x - pad)
-    crop_y = max(0, y - pad)
-    crop_w = min(width - crop_x, rect_w + (x - crop_x) + pad)
-    crop_h = min(height - crop_y, rect_h + (y - crop_y) + pad)
+    mask_mode = getattr(args, "mask_mode", "rect") or "rect"
 
     temp_video = args.output + ".video.mp4"
     encode = subprocess.Popen(
@@ -404,15 +736,38 @@ def task_repair_video(vision: Vision, args: argparse.Namespace) -> dict:
     )
 
     processed = 0
+    previous_subject_alpha: Optional[np.ndarray] = None
     try:
         for frame in ffmpeg_decode(args.ffmpeg, args.input, width, height):
             if processed >= frames:
                 break
-            crop = frame[crop_y : crop_y + crop_h, crop_x : crop_x + crop_w].copy()
-            mask = np.zeros((crop_h, crop_w), dtype=np.uint8)
-            mask[y - crop_y : y - crop_y + rect_h, x - crop_x : x - crop_x + rect_w] = 255
-            repaired = lama_inpaint(vision, crop, mask)
-            frame[crop_y : crop_y + crop_h, crop_x : crop_x + crop_w] = repaired
+            mask = np.zeros((height, width), dtype=np.uint8)
+            if mask_mode == "subject":
+                alpha = saliency_alpha_in_rect(
+                    vision, frame, (x, y, rect_w, rect_h)
+                )
+                if previous_subject_alpha is not None:
+                    alpha = alpha * 0.7 + previous_subject_alpha * 0.3
+                previous_subject_alpha = alpha
+                mask = np.where(alpha > 0.5, 255, 0).astype(np.uint8)
+                if cv2.countNonZero(mask) < max(
+                    64, int(rect_w * rect_h * 0.002)
+                ):
+                    mask.fill(0)
+                    mask[y : y + rect_h, x : x + rect_w] = 255
+                else:
+                    mask = cv2.dilate(mask, np.ones((3, 3), np.uint8), iterations=2)
+            elif mask_mode == "subtitle":
+                try:
+                    mask = subtitle_mask_for_frame(frame, (x, y, rect_w, rect_h))
+                except Exception as error:  # noqa: BLE001
+                    print(f"subtitle mask failed: {error}", file=sys.stderr)
+                if cv2.countNonZero(mask) < max(16, int(width * height * 0.0005)):
+                    mask.fill(0)
+                    mask[y : y + rect_h, x : x + rect_w] = 255
+            else:
+                mask[y : y + rect_h, x : x + rect_w] = 255
+            frame = repair_region(vision, frame, mask)
             encode.stdin.write(frame.tobytes())
             processed += 1
             progress(processed / frames * 100, f"修复 {processed}/{frames} 帧")
@@ -462,11 +817,102 @@ def task_repair_video(vision: Vision, args: argparse.Namespace) -> dict:
     return {"output": args.output, "frames": processed, "width": width, "height": height}
 
 
+def task_subject_candidates(vision: Vision, args: argparse.Namespace) -> dict:
+    """在指定帧上识别显著性主体，返回候选 bbox 和缩略图。"""
+    if not args.ffmpeg:
+        raise RuntimeError("缺少 ffmpeg 路径")
+
+    width = int(args.width)
+    height = int(args.height)
+    if width <= 0 or height <= 0:
+        raise RuntimeError("缺少视频尺寸")
+    fps = float(args.fps or 24)
+    target = max(0.0, float(getattr(args, "time", 0) or 0))
+    frame_index = int(round(target * fps))
+
+    frame = None
+    for index, current in enumerate(
+        ffmpeg_decode(args.ffmpeg, args.input, width, height)
+    ):
+        if index >= frame_index:
+            frame = current
+            break
+    if frame is None:
+        raise RuntimeError("无法读取目标帧")
+
+    x = int(round(getattr(args, "x", 0) or 0))
+    y = int(round(getattr(args, "y", 0) or 0))
+    rect_w = int(round(getattr(args, "rect_width", 0) or 0))
+    rect_h = int(round(getattr(args, "rect_height", 0) or 0))
+    point_x = getattr(args, "point_x", None)
+    point_y = getattr(args, "point_y", None)
+
+    if point_x is not None and point_y is not None:
+        px = max(0, min(width - 1, int(round(float(point_x)))))
+        py = max(0, min(height - 1, int(round(float(point_y)))))
+        rect_w = max(32, int(width * 0.4))
+        rect_h = max(32, int(height * 0.4))
+        x = max(0, min(width - rect_w, px - rect_w // 2))
+        y = max(0, min(height - rect_h, py - rect_h // 2))
+    elif rect_w <= 0 or rect_h <= 0:
+        x, y, rect_w, rect_h = 0, 0, width, height
+
+    x = max(0, min(width - 2, x))
+    y = max(0, min(height - 2, y))
+    rect_w = max(2, min(width - x, rect_w))
+    rect_h = max(2, min(height - y, rect_h))
+
+    alpha = saliency_alpha_in_rect(vision, frame, (x, y, rect_w, rect_h))
+    mask = np.where(alpha > 0.5, 255, 0).astype(np.uint8)
+    count, _labels, stats, _centroids = cv2.connectedComponentsWithStats(mask, 8)
+
+    candidates = []
+    min_area = max(64, int(rect_w * rect_h * 0.002))
+    for label in range(1, count):
+        left, top, w, h, area = stats[label]
+        if area < min_area or w < 8 or h < 8:
+            continue
+        crop = frame[top : top + h, left : left + w]
+        ok, encoded = cv2.imencode(
+            ".jpg", crop, [int(cv2.IMWRITE_JPEG_QUALITY), 85]
+        )
+        thumbnail = None
+        if ok:
+            import base64 as _base64
+
+            thumbnail = (
+                "data:image/jpeg;base64,"
+                + _base64.b64encode(encoded.tobytes()).decode("ascii")
+            )
+        candidates.append(
+            {
+                "label": f"主体 {len(candidates) + 1}",
+                "bbox": {
+                    "x": int(left),
+                    "y": int(top),
+                    "width": int(w),
+                    "height": int(h),
+                },
+                "score": float(area) / float(rect_w * rect_h),
+                "thumbnail": thumbnail,
+            }
+        )
+
+    candidates.sort(key=lambda item: item["score"], reverse=True)
+    max_candidates = max(1, int(getattr(args, "max_candidates", 4) or 4))
+    return {
+        "candidates": candidates[:max_candidates],
+        "width": width,
+        "height": height,
+    }
+
+
 TASKS = {
     "matte-image": task_matte_image,
     "inpaint-image": task_inpaint_image,
     "matte-video": task_matte_video,
     "repair-video": task_repair_video,
+    "subject-candidates": task_subject_candidates,
 }
 
 
@@ -486,7 +932,15 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--y", type=float, default=0)
     parser.add_argument("--rect-width", type=float, default=0)
     parser.add_argument("--rect-height", type=float, default=0)
-    return parser.parse_args()
+    parser.add_argument(
+        "--mask-mode", choices=["rect", "subtitle", "subject"], default="rect"
+    )
+    parser.add_argument("--time", type=float, default=0)
+    parser.add_argument("--point-x", type=float)
+    parser.add_argument("--point-y", type=float)
+    parser.add_argument("--max-candidates", type=int, default=4)
+    # 旧版 worker 不认识新参数时不至于直接失败；新参数由 parse_known_args 识别。
+    return parser.parse_known_args()[0]
 
 
 def main() -> int:

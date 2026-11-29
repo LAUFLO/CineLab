@@ -1656,77 +1656,6 @@ function AboutSection() {
         </div>
       </div>
 
-      <div className="mt-5 rounded-card border border-border bg-surface-raised p-3.5">
-        <div className="text-[13px] text-fg">官方社群</div>
-        <div className="mt-1 text-[11px] leading-[1.6] text-fg-subtle">
-          配置模型、使用问题或创作交流，欢迎加入官方群。
-        </div>
-        <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <div className="flex flex-col gap-2 rounded-card border border-border bg-surface px-3 py-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs text-fg">QQ 群</span>
-              <span className="text-[10px] tabular-nums text-fg-subtle">
-                {COMMUNITY.qqGroup.number}
-              </span>
-            </div>
-            <div className="flex gap-1.5">
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={() => {
-                  void window.api.settings
-                    .copyText(COMMUNITY.qqGroup.number)
-                    .then(() => showToast('QQ 群号已复制'))
-                }}
-              >
-                复制群号
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  void window.api.app.openExternal(COMMUNITY.qqGroup.url)
-                }}
-              >
-                打开群链接
-              </Button>
-            </div>
-          </div>
-          <div className="flex flex-col gap-2 rounded-card border border-border bg-surface px-3 py-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs text-fg">飞书交流群</span>
-              <span className="text-[10px] text-fg-subtle">邀请链接</span>
-            </div>
-            <div className="flex gap-1.5">
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={() => {
-                  void window.api.app.openExternal(COMMUNITY.feishuGroup.url)
-                }}
-              >
-                打开飞书群
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  void window.api.settings
-                    .copyText(COMMUNITY.feishuGroup.url)
-                    .then(() => showToast('飞书群链接已复制'))
-                }}
-              >
-                复制链接
-              </Button>
-            </div>
-          </div>
-        </div>
-      </div>
-
       <div className="mt-6">
         <GeneralSettingsSection part="about" />
       </div>
@@ -1811,6 +1740,77 @@ function AboutSection() {
             releaseDate={status.releaseDate}
           />
         ) : null}
+      </div>
+
+      <div className="mt-5 rounded-card border border-border bg-surface-raised p-3.5">
+        <div className="text-[13px] text-fg">官方社群</div>
+        <div className="mt-1 text-[11px] leading-[1.6] text-fg-subtle">
+          配置模型、使用问题或创作交流，欢迎加入官方群。
+        </div>
+        <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <div className="flex flex-col gap-2 rounded-card border border-border bg-surface px-3 py-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs text-fg">QQ 群</span>
+              <span className="text-[10px] tabular-nums text-fg-subtle">
+                {COMMUNITY.qqGroup.number}
+              </span>
+            </div>
+            <div className="flex gap-1.5">
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  void window.api.settings
+                    .copyText(COMMUNITY.qqGroup.number)
+                    .then(() => showToast('QQ 群号已复制'))
+                }}
+              >
+                复制群号
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  void window.api.app.openExternal(COMMUNITY.qqGroup.url)
+                }}
+              >
+                打开群链接
+              </Button>
+            </div>
+          </div>
+          <div className="flex flex-col gap-2 rounded-card border border-border bg-surface px-3 py-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs text-fg">飞书交流群</span>
+              <span className="text-[10px] text-fg-subtle">邀请链接</span>
+            </div>
+            <div className="flex gap-1.5">
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  void window.api.app.openExternal(COMMUNITY.feishuGroup.url)
+                }}
+              >
+                打开飞书群
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  void window.api.settings
+                    .copyText(COMMUNITY.feishuGroup.url)
+                    .then(() => showToast('飞书群链接已复制'))
+                }}
+              >
+                复制链接
+              </Button>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   )

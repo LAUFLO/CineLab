@@ -633,3 +633,18 @@ emotion 豁免理由：
 6. **情绪生成链路**：A/D/禁用三条路径、prompt、metadata、重试。
 7. **迁移存量编辑器**：图层分离、主体编辑、图层编辑、15 个 `Inline*Editor`。
 8. **全量验收与文档**：ui-spec、code-map、capabilities、agent-coverage、真实模型验收。
+
+## 15. 实施进度（2026-11-29）
+
+已完成：
+
+- `NodeEditOverlayShell` 建立，支持 `cardRef` 和直接传入 `rect` 两种定位方式。
+- 人像质感五组三档覆盖层，旧三档菜单和强度滑杆已删除。
+- 表情调整：5×5 情绪盘、LibTV 文案、MediaPipe BlazeFace、本地 3D 头像、A/D 双路径、`emotionEdit` metadata。
+- 已迁移到壳：图层分离、光影校正、扩图、宫格切分、蒙版重绘/擦除/元素编辑、深度动作捕捉、片段截取、打光/多角度、裁剪/框选抠图/去字幕/画面裁切、主体编辑。
+- 全量测试 905 项通过；`typecheck`、`check:ui`、`check:docs` 通过。
+
+保留例外：
+
+- `LayerEditorOverlay` 仍是节点内图层拖动/缩放/旋转，不套覆盖层壳；它的交互绑定在图层预览上，强行套壳会改变拖动语义。
+- `SubjectEditOverlay` 的视频播放器和主体框选保留在 `VideoPlayer` 上，只有工具栏和面板接入壳。

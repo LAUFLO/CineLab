@@ -120,6 +120,7 @@ interface UIStore {
     | 'mask'
     | 'motion'
     | 'timeline'
+    | 'sphere'
     | null
   inlineEditor: InlineEditorState | null
   setActiveNodeEditor: (
@@ -133,6 +134,7 @@ interface UIStore {
       | 'mask'
       | 'motion'
       | 'timeline'
+      | 'sphere'
       | null
   ) => void
   openInlineEditor: (state: InlineEditorState) => void

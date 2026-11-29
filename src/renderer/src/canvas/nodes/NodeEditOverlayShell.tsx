@@ -31,6 +31,7 @@ export type NodeEditorMode =
   | 'mask'
   | 'motion'
   | 'timeline'
+  | 'sphere'
 
 interface NodeEditOverlayShellProps {
   open: boolean

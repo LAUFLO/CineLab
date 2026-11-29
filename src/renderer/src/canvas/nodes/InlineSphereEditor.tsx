@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
-import { createPortal } from 'react-dom'
 import type { OutputRef } from '@shared/canvas-schema'
-import { Icon } from '../../components/Icon'
-import { Button, IconButton, Input } from '../../components/ui'
+import { Button, Input } from '../../components/ui'
 import { useSettingsStore } from '../../stores/settings'
 import { useUIStore, type InlineEditorState } from '../../stores/ui'
 import { listImageModels, runImageOperation } from './inline-generation'
 import { InlineModelField } from './InlineModelField'
+import { NodeEditOverlayShell } from './NodeEditOverlayShell'
 
 interface InlineSphereEditorProps {
   editor: InlineEditorState
@@ -173,59 +172,44 @@ export function InlineSphereEditor({
     }
   }
 
-  const toolbarTop = Math.max(44, rect.top - 28 - 52)
-  const panelTop = rect.top + rect.height + 10
-  const lightX = rect.left + rect.width / 2 + Math.sin(azimuth * DEG) * rect.width * 0.32
-  const lightY = rect.top + rect.height / 2 - Math.sin(elevation * DEG) * rect.height * 0.32
+  const lightLeft = 50 + Math.sin(azimuth * DEG) * 32
+  const lightTop = 50 - Math.sin(elevation * DEG) * 32
 
-  return createPortal(
-    <>
-      <div
-        data-node-chrome
-        role="toolbar"
-        className="fixed z-[1091] flex h-9 -translate-x-1/2 items-center gap-0.5 rounded-card border border-border bg-surface-raised px-1 shadow-float"
-        style={{ left: rect.left + rect.width / 2, top: toolbarTop }}
-        onPointerDown={(event) => event.stopPropagation()}
-      >
-        <IconButton label={`退出${label}`} size="md" onClick={close}>
-          <Icon name="close" size={16} />
-        </IconButton>
-        <span className="mx-1 h-4 w-px bg-divider" />
-        <span className="flex items-center gap-1.5 px-1 text-[12px] font-medium">
-          <Icon name="sun" size={13} />
-          {label}
-        </span>
-        <span className="mx-1 h-4 w-px bg-divider" />
+  return (
+    <NodeEditOverlayShell
+      open
+      nodeId={editor.nodeId}
+      rect={rect}
+      mode="sphere"
+      title={label}
+      icon="sun"
+      onClose={close}
+      panelWidth={Math.min(480, Math.max(360, rect.width))}
+      panelHeight={300}
+      panelClassName="flex flex-col gap-2"
+      toolbarActions={
         <span className="px-1 text-[11px] text-fg-subtle">
           {azimuthLabel(azimuth)} · {Math.round(elevation)}°
         </span>
-      </div>
-
-      {mode === 'light' ? (
-        <div
-          className="pointer-events-none fixed z-[1089] h-28 w-28 -translate-x-1/2 -translate-y-1/2 rounded-full"
-          style={{
-            left: lightX,
-            top: lightY,
-            background:
-              'radial-gradient(circle, color-mix(in srgb, var(--accent) 28%, transparent) 0%, transparent 70%)'
-          }}
-        />
-      ) : null}
-
-      <div
-        data-node-chrome
-        className="fixed z-[1091] flex max-h-[calc(100vh-120px)] -translate-x-1/2 flex-col gap-2 overflow-hidden rounded-card border border-border bg-surface-raised p-3 shadow-float"
-        style={{
-          left: rect.left + rect.width / 2,
-          top: panelTop,
-          width: Math.min(480, Math.max(360, rect.width)),
-          maxHeight: Math.max(180, window.innerHeight - panelTop - 16)
-        }}
-        onPointerDown={(event) => event.stopPropagation()}
-      >
-        <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
-        <div className="flex items-start gap-3">
+      }
+      overlay={
+        mode === 'light' ? (
+          <div
+            className="pointer-events-none absolute size-28 -translate-x-1/2 -translate-y-1/2 rounded-full"
+            style={{
+              left: `${lightLeft}%`,
+              top: `${lightTop}%`,
+              background:
+                'radial-gradient(circle, color-mix(in srgb, var(--accent) 28%, transparent) 0%, transparent 70%)'
+            }}
+          />
+        ) : (
+          <div className="absolute inset-0" />
+        )
+      }
+      panel={
+        <>
+          <div className="flex items-start gap-3">
           <svg
             viewBox="0 0 180 180"
             className="h-[150px] w-[150px] shrink-0 cursor-grab touch-none active:cursor-grabbing"
@@ -386,8 +370,6 @@ export function InlineSphereEditor({
           </div>
         ) : null}
 
-        </div>
-
         <div className="flex shrink-0 items-center justify-between gap-2 pt-2">
           <div className="text-[10.5px] text-fg-subtle">
             预览为方向示意，最终由模型生成
@@ -413,8 +395,8 @@ export function InlineSphereEditor({
             </Button>
           </div>
         </div>
-      </div>
-    </>,
-    document.body
+        </>
+      }
+    />
   )
 }

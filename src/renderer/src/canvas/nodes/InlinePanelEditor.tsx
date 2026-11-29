@@ -58,8 +58,7 @@ export function InlinePanelEditor({
   current,
   rect
 }: InlinePanelEditorProps) {
-  const isGrade = editor.operationId === 'color-grade'
-  const label = isGrade ? '电影级光影校正' : '人像质感调节'
+  const label = '电影级光影校正'
   const providers = useSettingsStore((state) => state.providers)
   const showToast = useUIStore((state) => state.showToast)
   const close = useUIStore((state) => state.closeInlineEditor)
@@ -69,7 +68,6 @@ export function InlinePanelEditor({
   const [contrast, setContrast] = useState(0)
   const [temperature, setTemperature] = useState(0)
   const [saturation, setSaturation] = useState(0)
-  const [strength, setStrength] = useState(60)
   const [prompt, setPrompt] = useState('')
   const [modelKey, setModelKey] = useState('')
   const [running, setRunning] = useState(false)
@@ -87,23 +85,9 @@ export function InlinePanelEditor({
 
   const finalPrompt = useMemo(() => {
     const base = prompt.trim() || editor.prompt || ''
-    if (isGrade) {
-      const detail = `曝光 ${exposure}，对比 ${contrast}，色温 ${temperature}，饱和度 ${saturation}`
-      return base ? `${base}；${detail}` : `${detail}。保持画面内容不变。`
-    }
-    return base
-      ? `${base}；人像质感强度 ${strength}`
-      : `人像质感强度 ${strength}，保持人物身份和构图不变。`
-  }, [
-    contrast,
-    editor.prompt,
-    exposure,
-    isGrade,
-    prompt,
-    saturation,
-    strength,
-    temperature
-  ])
+    const detail = `曝光 ${exposure}，对比 ${contrast}，色温 ${temperature}，饱和度 ${saturation}`
+    return base ? `${base}；${detail}` : `${detail}。保持画面内容不变。`
+  }, [contrast, editor.prompt, exposure, prompt, saturation, temperature])
 
   const submit = (): void => {
     if (running) return
@@ -151,7 +135,7 @@ export function InlinePanelEditor({
         </IconButton>
         <span className="mx-1 h-4 w-px bg-divider" />
         <span className="flex items-center gap-1.5 px-1 text-[12px] font-medium">
-          <Icon name={isGrade ? 'sun' : 'sparkles'} size={13} />
+          <Icon name="sun" size={13} />
           {label}
         </span>
       </div>
@@ -170,51 +154,40 @@ export function InlinePanelEditor({
         <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto">
         <div className="text-[12px] font-medium">{label}</div>
 
-        {isGrade ? (
-          <div className="flex flex-col gap-1.5">
-            <SliderRow
-              label="曝光"
-              value={exposure}
-              min={-100}
-              max={100}
-              onChange={setExposure}
-              disabled={running}
-            />
-            <SliderRow
-              label="对比"
-              value={contrast}
-              min={-100}
-              max={100}
-              onChange={setContrast}
-              disabled={running}
-            />
-            <SliderRow
-              label="色温"
-              value={temperature}
-              min={-100}
-              max={100}
-              onChange={setTemperature}
-              disabled={running}
-            />
-            <SliderRow
-              label="饱和"
-              value={saturation}
-              min={-100}
-              max={100}
-              onChange={setSaturation}
-              disabled={running}
-            />
-          </div>
-        ) : (
+        <div className="flex flex-col gap-1.5">
           <SliderRow
-            label="强度"
-            value={strength}
-            min={0}
+            label="曝光"
+            value={exposure}
+            min={-100}
             max={100}
-            onChange={setStrength}
+            onChange={setExposure}
             disabled={running}
           />
-        )}
+          <SliderRow
+            label="对比"
+            value={contrast}
+            min={-100}
+            max={100}
+            onChange={setContrast}
+            disabled={running}
+          />
+          <SliderRow
+            label="色温"
+            value={temperature}
+            min={-100}
+            max={100}
+            onChange={setTemperature}
+            disabled={running}
+          />
+          <SliderRow
+            label="饱和"
+            value={saturation}
+            min={-100}
+            max={100}
+            onChange={setSaturation}
+            disabled={running}
+          />
+        </div>
 
         <InlineModelField
           models={models}

@@ -358,9 +358,8 @@ export const NODE_OPERATION_AGENT_SPECS: Record<
   portrait: {
     executable: false,
     generationProposable: true,
-    itemRequired: true,
-    itemOptions: ['natural', 'standard', 'strong'],
-    reason: '需要选择生成模型，请用 generation_propose 并传入 operationId'
+    reason:
+      '需要选择生成模型和五组质感参数，请用 generation_propose 并传入 operationId'
   },
   inpaint: {
     executable: false,

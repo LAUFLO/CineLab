@@ -170,7 +170,7 @@ export function PromptBar() {
   const clearPendingInsertPrompt = useUIStore(
     (state) => state.clearPendingInsertPrompt
   )
-  const layerSplitActive = useUIStore((state) => state.layerSplitActive)
+  const activeNodeEditor = useUIStore((state) => state.activeNodeEditor)
   const inlineEditor = useUIStore((state) => state.inlineEditor)
   const templates = useLibraryStore((state) => state.templates)
 
@@ -895,7 +895,7 @@ export function PromptBar() {
     setDismissedAutoRefs(new Set())
   }, [promptText])
 
-  if (layerSplitActive || inlineEditor) return null
+  if (activeNodeEditor || inlineEditor) return null
   if (!node || !layout) return null
 
   const handleLocalUpload = async (): Promise<void> => {

@@ -29,6 +29,7 @@ import { VideoCropDialog } from './VideoCropDialog'
 import { DepthCaptureDialog } from './DepthCaptureDialog'
 import { LayerSplitOverlay } from './LayerSplitOverlay'
 import { NodeInlineEditorHost } from './NodeInlineEditorHost'
+import { PortraitOverlay } from '../portrait/PortraitOverlay'
 import {
   OPERATION_SECTIONS,
   buildOperationPrompt,
@@ -102,6 +103,12 @@ export function NodeToolbar({
     const found = state.nodes.find((entry) => entry.id === nodeId)
     return found && found.type === 'cine' ? found.data.modelKey : undefined
   })
+  const portraitSettings = useCanvasStore((state) => {
+    const found = state.nodes.find((entry) => entry.id === nodeId)
+    return found && found.type === 'cine'
+      ? found.data.portraitTexture
+      : undefined
+  })
 
   const [openId, setOpenId] = useState<string | null>(null)
   const [moreSub, setMoreSub] = useState<{
@@ -133,6 +140,11 @@ export function NodeToolbar({
   } | null>(null)
   const [layerDialog, setLayerDialog] = useState<{
     op: NodeOperation
+    src: string
+    width: number
+    height: number
+  } | null>(null)
+  const [portraitDialog, setPortraitDialog] = useState<{
     src: string
     width: number
     height: number
@@ -956,13 +968,22 @@ export function NodeToolbar({
       return
     }
 
-    if (op.id === 'color-grade' || op.id === 'portrait') {
+    if (op.id === 'color-grade') {
       useUIStore.getState().openInlineEditor({
         nodeId,
         operationId: op.id,
         itemId: item?.id,
         mode: 'panel',
         prompt: buildOperationPrompt(op, item)
+      })
+      return
+    }
+
+    if (op.id === 'portrait') {
+      setPortraitDialog({
+        src: assetUrl(current.path, current.scope),
+        width: current.width ?? 1024,
+        height: current.height ?? 1024
       })
       return
     }
@@ -1594,6 +1615,16 @@ export function NodeToolbar({
         preferredModelKey={preferredLayerModelKey}
         onClose={() => setLayerDialog(null)}
         onConfirm={handleLayerConfirm}
+      />
+
+      <PortraitOverlay
+        open={Boolean(portraitDialog)}
+        nodeId={nodeId}
+        current={current}
+        src={portraitDialog?.src ?? ''}
+        cardRef={cardRef}
+        initialSettings={portraitSettings}
+        onClose={() => setPortraitDialog(null)}
       />
 
       <NodeInlineEditorHost

@@ -1,7 +1,7 @@
 # 人像质感调节与表情调整方案
 
 日期：2026-11-29
-状态：方案已确认，待实施
+状态：方案已确认，全量实施
 适用版本：v0.5.7
 
 ## 1. 背景
@@ -22,16 +22,18 @@
 范围已确认：
 
 - 两个功能都使用图层分离式原位覆盖层，不使用浮窗承载操作。
-- 情绪预览使用实时 3D 头像。
-- 情绪文案使用 CineLab 自己的 5×5 版本。
+- 情绪预览使用实时 3D 头像，原生 three 渲染，资源先用 `facecap.glb`。
+- 情绪文案先用 LibTV 的 25 个标签，后续可替换为 CineLab 自己的版本。
 - 本地工具，不显示积分、消耗或预计费用。
+- 一次性全量开发，不分一期/二期。
+- 抽 `NodeEditOverlayShell` 后，图层分离、主体编辑、两个新功能和 15 个 `Inline*Editor` 全部迁移到新壳；先用人像质感做样板，再迁移其余，最终一次交付。
 
 ## 2. 目标与非目标
 
 ### 2.1 目标
 
 - 人像质感：五组 × 三档，支持恢复默认、模型/比例/分辨率/张数、生成与重试。
-- 表情调整：自动人脸检测 + 手动框选、多人脸切换、5×5 情绪选择、实时 3D 预览、只改目标人脸的蒙版生成。
+- 表情调整：自动人脸检测 + 手动框选、多人脸切换、5×5 情绪选择、实时 3D 预览；支持 mask 的模型保证只改目标人脸，多图参考模型走 LibTV 式降级并提示严格度。
 - 两个功能共享同一套覆盖层布局、视口避让、键盘与生成后关闭逻辑。
 - 结果新建节点，不覆盖原图；失败保留参数可重试。
 - 深色/浅色主题、1280/1024 窄窗口可用。
@@ -51,22 +53,22 @@
 
 | 能力 | 现状 |
 |---|---|
-| 人像质感 | `InlinePanelEditor.tsx` 的 portrait 分支：强度 0–100 滑杆、模型选择、补充提示词、节点下方面板 480px；三档 prompt 在 `node-operations.ts` |
+| 人像质感 | `InlinePanelEditor.tsx` 的 portrait 分支：强度 0–100 滑杆、模型选择、补充提示词、节点下方面板 480px；三档 prompt 在 `node-operations.ts`。`strength` 只是组件内 `useState(60)`，没有持久化 |
 | 表情调整 | 无 |
-| 节点原位覆盖层 | `LayerSplitOverlay.tsx` 已实现：节点上方工具栏、图片原位框选、节点下方面板、视口避让、Esc/Delete/Ctrl+Z |
+| 节点原位覆盖层 | `LayerSplitOverlay.tsx` 已实现：节点上方工具栏、图片原位框选、节点下方面板、视口避让、Esc/Delete/Ctrl+Z，共 912 行 |
 | 图层编辑面板 | `LayerEditorPanel.tsx`：节点旁小面板，图层列表、显隐、锁定、放回 |
 | 蒙版生成 | `runImageOperation` 支持 `mask`；主进程支持 `refs.mask`、OpenAI 兼容 `/images/edits` mask、本地适配器 mask |
-| 人脸检测 | 无本地人脸检测 |
-| 3D 渲染 | 无 three.js 依赖；导演台有自己的 3D 能力，但不适合直接复用人像头像 |
-| 模型能力 | `src/shared/capabilities.ts` 有 `mask` 输入特征；`provider-schema.ts` 有 `features: ['mask']` |
+| 人脸检测 | 无现成依赖；没有 `@mediapipe/tasks-vision`，Python `vision-worker` 主要做抠图/深度 |
+| 3D 渲染 | `three ^0.187.0` 已有，导演台、全景查看器在用；没有 `@react-three/fiber` |
+| 模型能力 | `mask` 输入特征已支持；`gpt-image-1`、`dall-e-3`、`agnes-image-2.5-flash` 支持 mask；`doubao-seedream` 不支持；`http-template` 适配器不声明 mask |
 
 ### 3.2 复用 / 扩展 / 新建
 
 | 类型 | 内容 |
 |---|---|
-| 复用 | 图层分离的定位、工具栏、下方面板、视口避让、Esc/Delete/Ctrl+Z；`Button`/`IconButton`/`Select`/`Dialog`/`Popover`；`--selection-line`/`--selection-mask`/`--overlay`；`runImageOperation` 的 mask 通道 |
-| 扩展 | `useUIStore` 增加 `portraitActive`/`emotionActive` 或统一 `activeNodeEditor`；`NodeToolbar` 挂载两个覆盖层；`PromptBar`/`CineNodeView` 在编辑期间隐藏；`node-operation-specs` 扩展 portrait、登记 emotion；`inline-generation` 支持 `portraitTexture`/`emotionEdit` metadata |
-| 新建 | `PortraitOverlay`、`PortraitPanel`、`portrait-texture.ts`、`EmotionOverlay`、`EmotionPanel`、`EmotionPad`、`EmotionHeadPreview`、`FaceBoxLayer`、`emotion-presets.ts`；可选 `NodeEditOverlayShell` 抽公共壳 |
+| 复用 | 图层分离的定位、工具栏、下方面板、视口避让、Esc/Delete/Ctrl+Z；`Button`/`IconButton`/`Select`/`Dialog`/`Popover`；`--selection-line`/`--selection-mask`/`--overlay`；`runImageOperation` 的 mask 通道；`three ^0.187.0`；`useBoxEditor` 的框选几何 |
+| 扩展 | `useUIStore` 增加 `portraitActive`/`emotionActive` 或统一 `activeNodeEditor`；`NodeToolbar` 挂载两个覆盖层；`PromptBar`/`CineNodeView` 在编辑期间隐藏；`node-operation-specs` 把 portrait 从三档改为五组、登记 emotion；`inline-generation` 支持 `portraitTexture`/`emotionEdit` metadata 和多图参考 |
+| 新建 | `NodeEditOverlayShell` 作为必做公共壳，先接入人像质感，再迁移图层分离、主体编辑、图层编辑和 15 个 `Inline*Editor`；`PortraitOverlay`、`PortraitPanel`、`portrait-texture.ts`、`EmotionOverlay`、`EmotionPanel`、`EmotionPad`、`EmotionHeadPreview`、`FaceBoxLayer`、`emotion-presets.ts`；MediaPipe 人脸检测 Worker |
 
 ## 4. 统一 UI 原则
 
@@ -103,7 +105,7 @@
 activeNodeEditor: 'layer-split' | 'portrait' | 'emotion' | null
 ```
 
-如果一期不想改现有 `layerSplitActive`，可以先新增 `portraitActive` / `emotionActive`，但所有读取处必须保证三者互斥。
+本次全量迁移，直接把 `layerSplitActive` 扩展为 `activeNodeEditor`；所有覆盖层读取同一字段，保证互斥。
 
 ## 5. 人像质感调节
 
@@ -191,13 +193,16 @@ activeNodeEditor: 'layer-split' | 'portrait' | 'emotion' | null
   4. 节点进入 loading。
 - 失败保留节点参数，可直接重试。
 
-### 5.7 旧数据迁移
+### 5.7 旧三档菜单清理
 
-旧节点如果存了 `strength`（0–100），按三档映射到五组预设，不丢配置：
+事实：`InlinePanelEditor` 的 `strength` 只是组件内 `useState(60)`，没有写入节点、输出或 store；旧节点没有持久化的 `strength` 可以迁移。
 
-- `0–33`：轻度对齐 / 柔和补光 / 清透修饰 / 柔和纹理 / 柔焦
-- `34–66`：自然融合 / 自然匹配 / 自然肤质 / 自然纹理 / 标准清晰
-- `67–100`：深度融合 / 氛围强化 / 真实肌理 / 颗粒质感 / 高清锐化
+清理动作：
+
+- 删除 `node-operations.ts` 的 `natural / standard / strong` 三档菜单，portrait 只保留一个入口。
+- 删除 `InlinePanelEditor` 的 portrait 分支，只保留 color-grade。
+- `node-operation-specs.ts` 的 portrait 从 `itemRequired: true` + 三档改为五组参数；旧节点打开时使用默认值。
+- 不再提供 `strength` 字段，也不做旧数据迁移。
 
 ### 5.8 prompt 构建
 
@@ -302,7 +307,7 @@ activeNodeEditor: 'layer-split' | 'portrait' | 'emotion' | null
 | 轴标签 | 10px `text-fg-subtle`，上激动 / 下平静 / 左亲近 / 右疏离 |
 | 点 | 未选 6px / 同行同列 8px / 选中 12px 空心 + 2px accent |
 | 选中光晕 | `0 0 0 5px color-mix(in srgb, var(--accent) 16%, transparent)` |
-| 底部 | 情绪定位 + 模型 / 分辨率 / 张数 / 生成 |
+| 底部 | 情绪定位 + 模型 / 分辨率 / 张数 / 生成；模型选择器按 A/D/禁用三类显示；底部常驻路径说明 |
 | 积分 | 不显示 |
 
 ### 6.7 5×5 情绪盘
@@ -316,6 +321,7 @@ activeNodeEditor: 'layer-split' | 'portrait' | 'emotion' | null
 ### 6.8 生成
 
 - 点击生成 → 关闭覆盖层 → 结果节点 `角色1 · 淡然自若` → loading。
+- 结果节点独立，不自动打组；多人脸逐个生成时由用户在画布上自行整理。
 - `emotionEdit` 写入节点 metadata，重试时重建 mask 和 prompt。
 - 失败不丢参数。
 
@@ -335,10 +341,10 @@ activeNodeEditor: 'layer-split' | 'portrait' | 'emotion' | null
 
 ### 7.1 技术选型
 
-- `three` + `@react-three/fiber` + `@react-three/drei`（可选）。
-- 资源：`facecap.glb`（three.js examples，MIT）或 CineLab 自己的头像模型。
-- 懒加载：只有打开情绪面板时才加载 three 和 glb，不进入主包。
-- 回退：`React.lazy` + `Suspense`，加载失败显示静态头像。
+- 原生 `three ^0.187.0`，不引入 `@react-three/fiber` / `@react-three/drei`。
+- 资源：`facecap.glb`（three.js examples，MIT）。
+- 懒加载：只有打开情绪面板时才加载 glb 并创建渲染器；three 已在包内。
+- 回退：加载失败显示静态头像；关闭面板卸载 Canvas 和纹理。
 
 ### 7.2 渲染规格
 
@@ -378,30 +384,32 @@ tension    = distance * (0.16 + activation * 0.46 + calm * 0.22)
 
 ## 8. 情绪文案
 
+先用 LibTV 的 25 个标签，后续可替换为 CineLab 自己的版本。
+
 |  | 亲近 ← |  |  |  | → 疏离 |
 |---|---|---|---|---|---|
-| **激动 ↑** | 欣然 | 惊喜 | 错愕 | 震惊 | 惊恐 |
-|  | 开怀 | 期待 | 专注 | 警觉 | 紧张 |
-|  | 温柔 | 浅笑 | **淡然自若** | 隐忍 | 疏离 |
-|  | 安心 | 释然 | 疲惫 | 失落 | 悲伤 |
-| **平静 ↓** | 满足 | 平静 | 冷淡 | 心伤 | 绝望 |
+| **激动 ↑** | 欣然愉悦 | 骤然错愕 | 惊魂未定 | 心跳骤停 | 暴怒沉怒 |
+|  | 浅然莞尔 | 难以置信 | 受惊后退 | 强忍悲戚 | 隐忍愠怒 |
+|  | 含情凝望 | 欲言又止 | **淡然自若** | 警觉审视 | 眉宇凝霜 |
+|  | 满眼宠溺 | 万般无奈 | 触景伤情 | 隐忍心伤 | 冷眼漠然 |
+| **平静 ↓** | 积郁憋闷 | 默然垂泪 | 疲惫失神 | 哀悼压抑 | 疏离冷淡 |
 
 - 中心「淡然自若」。
 - 每个格点一条 prompt，3D 预览用连续权重插值。
 - 生成时用格点对应的 prompt。
-- 不照搬 LibTV/BeeFTV 的文案。
+- 标签和 prompt 都放在 `emotion-presets.ts`，后续替换不影响 UI。
 
 prompt 示例：
 
 | 情绪 | 方向 |
 |---|---|
-| 欣然 | 自然明亮的笑，嘴角上扬，眼角微弯，脸颊轻抬 |
-| 错愕 | 眼睛睁大，眉毛抬起，嘴唇微张，面部略僵 |
+| 欣然愉悦 | 自然明亮的笑，嘴角上扬，眼角微弯，脸颊轻抬 |
+| 骤然错愕 | 眼睛睁大，眉毛抬起，嘴唇微张，面部略僵 |
 | 淡然自若 | 中性、放松、情绪不外露，呼吸感自然 |
-| 隐忍 | 嘴唇轻抿，眉心微收，眼神克制 |
-| 心伤 | 内眉抬起，嘴角下垂，眼神黯淡 |
-| 惊恐 | 双眼睁大，面部紧绷，嘴唇后缩 |
-| 绝望 | 眉眼下沉，面部失去张力，眼神空洞 |
+| 强忍悲戚 | 嘴唇轻抿，眉心微收，眼神克制 |
+| 触景伤情 | 内眉抬起，嘴角下垂，眼神黯淡 |
+| 惊魂未定 | 双眼睁大，面部紧绷，嘴唇后缩 |
+| 疲惫失神 | 眉眼下沉，面部失去张力，眼神空洞 |
 
 ## 9. 数据模型与生成链路
 
@@ -462,11 +470,23 @@ type EmotionEdit = {
 
 ### 9.4 蒙版策略
 
-- 优先使用声明了 `mask` 能力的模型，传 `refs.mask`。
-- 模型不支持 mask 时：
-  - 一期提示用户换模型，或退化为整图编辑并明确告知「可能影响其他区域」。
-  - 二期再做本地蒙版融合，保留未选区域原像素。
-- mask 生成在渲染进程 canvas 完成：全图白底，人脸位置椭圆 `destination-out` 挖空，边缘径向羽化。
+按模型能力分三条路径：
+
+1. **A 路径：模型支持 mask**
+   - 传原图 + `refs.mask` + prompt。
+   - 工程侧保证只改目标人脸。
+   - 模型选择器正常显示。
+2. **D 路径：模型不支持 mask，但支持多图参考**
+   - 传原图 + 当前角色的人脸裁剪图 + bbox + prompt，采用 LibTV 式约束。
+   - 不做本地融合；模型可能改到其他人脸或背景。
+   - 模型选择器显示 10px 标签「严格度较低」。
+   - 面板底部常驻提示「当前模型不支持蒙版，可能影响其他人脸」。
+3. **禁用：模型只支持单图参考**
+   - 模型选择器置灰，原因「需要支持多图参考或蒙版的模型」。
+   - 如果当前节点模型属于这一类，打开面板仍显示人脸和情绪盘，但生成按钮禁用，底部提示换模型。
+   - 不提供整图编辑降级。
+
+mask 生成在渲染进程 canvas 完成：全图白底，人脸位置椭圆 `destination-out` 挖空，边缘径向羽化。D 路径不生成 mask，只裁剪人脸参考图。
 
 ### 9.5 结果节点
 
@@ -481,28 +501,32 @@ type EmotionEdit = {
 
 | 文件 | 作用 |
 |---|---|
-| `src/renderer/src/canvas/shared/NodeEditOverlayShell.tsx` | 可选：抽出图层分离的定位/工具栏/视口避让逻辑 |
+| `src/renderer/src/canvas/shared/NodeEditOverlayShell.tsx` | 必做：抽出节点矩形同步、工具栏、视口避让、面板定位；先接入人像质感，再迁移图层分离、主体编辑、图层编辑和 15 个 `Inline*Editor` |
 | `src/renderer/src/canvas/portrait/PortraitOverlay.tsx` | 人像质感覆盖层 |
 | `src/renderer/src/canvas/portrait/PortraitPanel.tsx` | 五组三档 + 模型/规格 + 生成 |
 | `src/renderer/src/canvas/portrait/portrait-texture.ts` | 五组常量、默认值、prompt 构建 |
 | `src/renderer/src/canvas/emotion/EmotionOverlay.tsx` | 情绪覆盖层 |
 | `src/renderer/src/canvas/emotion/EmotionPanel.tsx` | 角色 chips + 3D + 5×5 + 生成 |
 | `src/renderer/src/canvas/emotion/EmotionPad.tsx` | 5×5 点阵 |
-| `src/renderer/src/canvas/emotion/EmotionHeadPreview.tsx` | 实时 3D 头像 |
+| `src/renderer/src/canvas/emotion/EmotionHeadPreview.tsx` | 实时 3D 头像，原生 three + `facecap.glb` |
 | `src/renderer/src/canvas/emotion/FaceBoxLayer.tsx` | 人脸框 + 手动框选 |
-| `src/renderer/src/canvas/emotion/emotion-presets.ts` | 25 个情绪、坐标、prompt |
+| `src/renderer/src/canvas/emotion/emotion-presets.ts` | LibTV 的 25 个情绪、坐标、prompt |
+| `src/renderer/src/canvas/emotion/face-detector.worker.ts` | MediaPipe BlazeFace 本地人脸检测 |
 
 ### 10.2 改造
 
 | 文件 | 改动 |
 |---|---|
 | `src/renderer/src/canvas/nodes/NodeToolbar.tsx` | 挂载 `PortraitOverlay` + `EmotionOverlay`；portrait 入口改为打开覆盖层 |
-| `src/renderer/src/stores/ui.ts` | 增加 `portraitActive` / `emotionActive`，或统一 `activeNodeEditor` |
-| `src/renderer/src/canvas/PromptBar.tsx` | `portraitActive || emotionActive` 时隐藏 |
+| `src/renderer/src/stores/ui.ts` | 把 `layerSplitActive` 扩展为 `activeNodeEditor`，覆盖 `layer-split` / `portrait` / `emotion` |
+| `src/renderer/src/canvas/nodes/NodeInlineEditorHost.tsx` + 15 个 `Inline*Editor` | 迁移到 `NodeEditOverlayShell`，保留各自业务逻辑 |
+| `src/renderer/src/canvas/nodes/LayerSplitOverlay.tsx` | 迁移到壳，保留框选/模型/提交逻辑 |
+| `src/renderer/src/canvas/nodes/SubjectEditOverlay.tsx`、`LayerEditorOverlay.tsx` | 迁移到壳，保留各自业务 |
+| `src/renderer/src/canvas/PromptBar.tsx` | `activeNodeEditor` 非空时隐藏 |
 | `src/renderer/src/canvas/nodes/CineNodeView.tsx` | 编辑期间隐藏普通节点 chrome |
 | `src/renderer/src/canvas/nodes/InlinePanelEditor.tsx` | 移除 portrait 分支，只保留 color-grade |
-| `src/shared/node-operation-specs.ts` | 扩展 portrait 参数；登记 emotion |
-| `src/renderer/src/canvas/nodes/inline-generation.ts` | 支持 `portraitTexture` / `emotionEdit` metadata |
+| `src/shared/node-operation-specs.ts` | portrait 从三档改为五组；emotion 标记为不开放 Agent |
+| `src/renderer/src/canvas/nodes/inline-generation.ts` | 支持 `portraitTexture` / `emotionEdit` metadata 和多图参考 |
 | `docs/ui-spec.md` | 新增两套覆盖层规格 |
 | `docs/code-map/10-ui.md` | 更新 UI 地图 |
 | `docs/code-map/08-capabilities.md` | 更新能力状态 |
@@ -510,16 +534,14 @@ type EmotionEdit = {
 
 ## 11. Agent 能力
 
-新增 `emotion` 操作后，按项目规则评估：
+已确认：
 
-- 开放给 Agent：在 `src/main/agent/tools/` 登记，补 `mcp` 元数据与 handler。
-- 不开放：在 `agent-coverage-exempt.json` 写明理由。
+- **portrait 开放给 Agent**：在 `src/main/agent/tools/` 登记，补 `mcp` 元数据和 handler；参数为五组枚举 + 模型/比例/分辨率/张数。
+- **emotion 不开放**：在 `agent-coverage-exempt.json` 写明理由。
 
-建议一期不开放，理由：
+emotion 豁免理由：
 
 > 表情调整依赖人脸框和 5×5 情绪坐标，需要视觉上下文和人工确认；当前 Agent 工具无法稳定表达目标人脸和情绪强度，先作为界面能力保留。
-
-人像质感可以评估开放：五个参数是结构化枚举，适合 Agent 提案；但需要确认生成成本与身份保持效果后再开。
 
 ## 12. 验收
 
@@ -542,7 +564,9 @@ type EmotionEdit = {
 - 表情自动检测 + 手动框选 + 多人脸切换 + 删除 + 撤销。
 - 5×5 点击/拖动/方向键都能选。
 - 3D 头像随情绪实时变化。
-- 生成后关闭覆盖层，结果节点 loading。
+- 模型选择器：A 路径正常；D 路径带「严格度较低」标签；单图模型置灰并显示原因。
+- 当前模型不可用时，生成按钮禁用，底部提示换模型；面板仍可打开查看人脸和情绪盘。
+- 生成后关闭覆盖层，结果节点 loading；结果节点独立，不自动打组。
 - 失败保留 `emotionEdit` / `portraitTexture`，重试不丢配置。
 - Esc 关闭，视口恢复。
 
@@ -557,28 +581,31 @@ type EmotionEdit = {
 
 ## 13. 风险与未确认
 
-### 13.1 3D 依赖
+### 13.1 3D 渲染
 
-- `three` + `@react-three/fiber` 会增加包体积；需要懒加载和构建预算检查。
+- `three ^0.187.0` 已有，不引入 `@react-three/fiber`；用原生 three 渲染。
 - `facecap.glb` 体积、加载时间、GPU 兼容性需要实测。
-- 如果包体积或性能不可接受，降级为预渲染 25 帧。
+- 用 `frameloop="demand"`、`dpr=[1, 1.5]`，只在情绪变化时渲染；关闭面板卸载 Canvas。
+- 如果性能不可接受，降级为预渲染 25 帧。
 
 ### 13.2 人脸检测
 
-- CineLab 目前没有本地人脸检测；需要引入 MediaPipe Tasks Vision + BlazeFace（Apache-2.0），或只做手动框选。
-- 检测模型文件需要随包分发，注意许可和包体积。
+- 已确认引入 MediaPipe Tasks Vision + BlazeFace（Apache-2.0），渲染进程 Worker。
+- 检测模型文件随包分发，注意许可和包体积。
 - 检测失败必须能回退手动框选。
 
 ### 13.3 模型 mask
 
-- 不是所有图片模型都声明 `mask`；需要明确降级策略。
-- 一期可以先只支持 `mask` 模型，其他模型提示换模型。
-- 二期再做本地蒙版融合，保留未选区域原像素。
+- A 路径：支持 mask 的模型，传 `refs.mask`，工程侧保证只改目标人脸。
+- D 路径：不支持 mask 但支持多图参考，传原图 + 人脸裁剪图 + bbox + prompt；不做本地融合，UI 提示「严格度较低」。
+- 单图模型禁用情绪调节，提示换模型。
+- `http-template` 适配器不声明 mask，按能力交集判断，不能只看模型 `features`。
 
-### 13.4 旧数据
+### 13.4 旧三档菜单
 
-- 旧 `strength` 需要映射到五组预设。
-- 旧 `portrait` 操作的结果节点可能没有 `portraitTexture`，打开时使用默认值。
+- `strength` 没有持久化，不存在数据迁移。
+- 删除 `node-operations.ts` 的三档菜单和 `InlinePanelEditor` 的 portrait 分支。
+- 旧节点打开时使用五组默认值。
 
 ### 13.5 性能
 
@@ -588,18 +615,21 @@ type EmotionEdit = {
 
 ### 13.6 未确认
 
-- 实时 3D 头像的最终模型与 blendshape 权重需要美术调。
+- 实时 3D 头像的 blendshape 权重需要美术调；`facecap.glb` 的视觉风格是否需要替换待定。
 - 人像质感五组 prompt 在不同模型上的效果需要真实 Key 验证。
-- 表情调整只改目标人脸的成功率需要多模型对比。
+- D 路径（人脸裁剪图 + bbox + prompt）只改目标人脸的成功率需要多模型对比。
 - 多人脸上限 4 个是否足够，需要根据实际 UI 宽度确认。
+- MediaPipe 模型文件的最终体积与分发许可需要确认。
 
 ## 14. 实施顺序
 
-1. **统一 shell**：抽 `NodeEditOverlayShell`，复用图层分离的定位、工具栏、视口避让。
-2. **人像质感覆盖层**：五组参数 + 模型/规格 + 生成，替换现有强度滑杆。
+全量一次交付，内部按以下顺序推进：
+
+1. **统一 shell**：抽 `NodeEditOverlayShell`（矩形同步、工具栏、视口避让、面板定位）。
+2. **人像质感样板**：接入新壳，五组参数 + 模型/规格 + 生成，替换旧强度滑杆；删除旧三档菜单。
 3. **情绪覆盖层骨架**：顶部工具栏、图片原位、角色 chips、下方面板。
-4. **人脸框与手动框选**：复用图层分离的框/把手/遮罩。
-5. **5×5 情绪盘**：点击、拖动、键盘。
-6. **实时 3D 头像**：three + glb + blendshape。
-7. **生成链路**：mask、prompt、metadata、重试。
-8. **文档与门禁**：ui-spec、code-map、capabilities、agent-coverage。
+4. **人脸框与手动框选**：复用图层分离的框/把手/遮罩；MediaPipe 检测。
+5. **5×5 情绪盘 + 实时 3D 头像**：LibTV 文案、原生 three、`facecap.glb`。
+6. **情绪生成链路**：A/D/禁用三条路径、prompt、metadata、重试。
+7. **迁移存量编辑器**：图层分离、主体编辑、图层编辑、15 个 `Inline*Editor`。
+8. **全量验收与文档**：ui-spec、code-map、capabilities、agent-coverage、真实模型验收。

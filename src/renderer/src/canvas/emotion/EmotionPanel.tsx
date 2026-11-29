@@ -58,38 +58,32 @@ export function EmotionPanel({
         : maskSupported
           ? '当前模型支持蒙版，只改目标人脸。'
           : '当前模型不支持蒙版，可能影响其他人脸。'
+  const activeCharacter =
+    characters.find((character) => character.id === activeCharacterId) ??
+    characters[0]
 
   return (
     <div className="flex flex-col gap-3">
       <div className="flex min-w-0 items-center gap-1.5 overflow-x-auto">
-        {characters.map((character) => (
+        {activeCharacter ? (
           <Button
-            key={character.id}
+            key={activeCharacter.id}
             type="button"
             variant="secondary"
             size="none"
-            className={`!flex !h-8 shrink-0 items-center gap-1.5 !rounded-md !px-1.5 !pr-2 !text-[11px] ${
-              character.id === activeCharacterId
-                ? '!border-border-strong !bg-surface-hover !text-fg'
-                : '!border-border !bg-surface !text-fg-muted'
-            }`}
-            onClick={() => onSelectCharacter(character.id)}
+            className="!flex !h-8 shrink-0 items-center gap-1.5 !rounded-md !border-border-strong !bg-surface-hover !px-1.5 !pr-2 !text-[11px] !text-fg"
+            onClick={() => onSelectCharacter(activeCharacter.id)}
           >
-            <span
-              className={`grid size-6 shrink-0 place-items-center rounded-[3px] text-fg-subtle ${
-                character.id === activeCharacterId ? 'bg-surface-hover' : ''
-              }`}
-            >
+            <span className="grid size-6 shrink-0 place-items-center rounded-[3px] bg-surface-hover text-fg-subtle">
               <Icon name="face" size={14} />
             </span>
-            <span className="max-w-[80px] truncate">{character.name}</span>
+            <span className="max-w-[80px] truncate">{activeCharacter.name}</span>
           </Button>
-        ))}
-        {characters.length === 0 ? (
+        ) : (
           <span className="flex h-8 items-center text-[10px] text-fg-subtle">
             点击画面中的人脸选择
           </span>
-        ) : null}
+        )}
       </div>
 
       <div className="flex flex-wrap items-center justify-center gap-3">

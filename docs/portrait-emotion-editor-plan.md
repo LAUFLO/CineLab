@@ -301,7 +301,7 @@ activeNodeEditor: 'layer-split' | 'portrait' | 'emotion' | null
 | 区域 | 规格 |
 |---|---|
 | 面板 | 宽 480px，`rounded-panel`，`p-4`，`shadow-float` |
-| 角色 chips | 32px 高，`rounded-md`，24×24 人脸缩略图，当前角色 `border-border-strong` + `bg-surface-hover` |
+| 角色卡片 | 只显示当前选中的角色，32px 高，`rounded-md`，24×24 人脸图标，`border-border-strong` + `bg-surface-hover`；点击图片上的其他人脸切换 |
 | 3D 头像 | 210×210，`rounded-card`，`bg-surface`，灰色哑光头像，按情绪实时驱动 blendshape |
 | 5×5 点阵 | 210×210，`rounded-card`，`bg-surface`，内边距 28px |
 | 轴标签 | 10px `text-fg-subtle`，上激动 / 下平静 / 左亲近 / 右疏离 |

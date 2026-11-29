@@ -4,12 +4,9 @@ import type { ReferenceInput } from '@shared/generation'
 import { Button } from '../../components/ui'
 import { useSettingsStore } from '../../stores/settings'
 import { useUIStore } from '../../stores/ui'
-import {
-  defaultParams,
-  listImageModels,
-  runImageOperation
-} from '../nodes/inline-generation'
+import { listImageModels, runImageOperation } from '../nodes/inline-generation'
 import { NodeEditOverlayShell } from '../nodes/NodeEditOverlayShell'
+import { paramsForReference } from '../nodes/reference-params'
 import { EmotionPanel, type EmotionCharacter } from './EmotionPanel'
 import { FaceBoxLayer } from './FaceBoxLayer'
 import {
@@ -50,7 +47,6 @@ export function EmotionOverlay({
   const [imageSize, setImageSize] = useState({ width: 1, height: 1 })
   const [manualMode, setManualMode] = useState(false)
   const [modelKey, setModelKey] = useState('')
-  const [params, setParams] = useState<Record<string, unknown>>({})
   const [generating, setGenerating] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [detecting, setDetecting] = useState(false)
@@ -82,16 +78,15 @@ export function EmotionOverlay({
           })
         }
         setFaces(result.faces)
-        const next = result.faces.map((face, index) => ({
-          id: `character-${face.id}`,
-          name: `角色${index + 1}`,
-          faceBox: face
-        }))
-        setCharacters(next)
-        setActiveCharacterId(next[0]?.id ?? '')
-        if (next.length === 0) {
+        setCharacters([])
+        setActiveCharacterId('')
+        if (result.faces.length === 0) {
           setManualMode(true)
           setError('未识别到清晰人脸，请手动框选')
+        } else {
+          setError(
+            `识别到 ${result.faces.length} 张人脸，请点击画面中的人脸选择`
+          )
         }
         setDetecting(false)
       })
@@ -114,10 +109,13 @@ export function EmotionOverlay({
     if (first) setModelKey(first)
   }, [open, models])
 
-  useEffect(() => {
-    if (!activeModel) return
-    setParams(defaultParams(activeModel.model))
-  }, [activeModel?.key])
+  const params = useMemo(
+    () =>
+      activeModel
+        ? paramsForReference(activeModel.model, current)
+        : ({} as Record<string, unknown>),
+    [activeModel, current]
+  )
 
   const activeCharacter =
     characters.find((item) => item.id === activeCharacterId) ?? characters[0]
@@ -227,6 +225,7 @@ export function EmotionOverlay({
           type="button"
           variant="ghost"
           size="sm"
+          aria-pressed={manualMode}
           className={`!h-7 !px-2 !text-[10.5px] ${
             manualMode ? 'bg-surface-hover text-fg' : 'text-fg-muted'
           }`}
@@ -235,7 +234,7 @@ export function EmotionOverlay({
             setError(null)
           }}
         >
-          手动框选
+          {manualMode ? '退出框选' : '手动框选'}
         </Button>
       }
       overlay={
@@ -250,7 +249,19 @@ export function EmotionOverlay({
             const character = characters.find(
               (item) => item.faceBox.id === face.id
             )
-            if (character) setActiveCharacterId(character.id)
+            if (character) {
+              setActiveCharacterId(character.id)
+              setError(null)
+              return
+            }
+            const next: EmotionCharacter = {
+              id: `character-${face.id}`,
+              name: `角色${characters.length + 1}`,
+              faceBox: face
+            }
+            setCharacters((current) => [...current, next])
+            setActiveCharacterId(next.id)
+            setError(null)
           }}
           onManualBox={addManualFace}
           onImageSize={setImageSize}
@@ -267,11 +278,6 @@ export function EmotionOverlay({
           models={models}
           modelKey={activeModel?.key ?? ''}
           onModelChange={setModelKey}
-          modelParams={activeModel?.model.params ?? []}
-          params={params}
-          onParamChange={(key, value) =>
-            setParams((current) => ({ ...current, [key]: value }))
-          }
           onGenerate={() => void submit()}
           generating={generating || detecting}
           error={error}

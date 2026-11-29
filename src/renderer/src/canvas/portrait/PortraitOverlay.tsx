@@ -1,15 +1,14 @@
 import { useEffect, useMemo, useState, type RefObject } from 'react'
 import type { OutputRef } from '@shared/canvas-schema'
-import type { ModelDef } from '@shared/provider-schema'
 import { Button } from '../../components/ui'
 import { useSettingsStore } from '../../stores/settings'
 import { useUIStore } from '../../stores/ui'
 import {
-  defaultParams,
   listImageModels,
   runImageOperation
 } from '../nodes/inline-generation'
 import { NodeEditOverlayShell } from '../nodes/NodeEditOverlayShell'
+import { paramsForReference } from '../nodes/reference-params'
 import { PortraitPanel } from './PortraitPanel'
 import {
   DEFAULT_PORTRAIT_TEXTURE_SETTINGS,
@@ -146,39 +145,4 @@ export function PortraitOverlay({
   )
 }
 
-function paramsForReference(
-  model: ModelDef,
-  current: OutputRef
-): Record<string, unknown> {
-  const params = defaultParams(model)
-  const width = Math.max(1, Math.round(current.width ?? 0))
-  const height = Math.max(1, Math.round(current.height ?? 0))
-  if (width <= 1 || height <= 1) return params
 
-  const sourceRatio = width / height
-  for (const param of model.params) {
-    if (param.key === 'ratio' || param.key === 'aspect_ratio') {
-      const best = (param.options ?? [])
-        .flatMap((option) => {
-          const [w, h] = option.label.split(':').map(Number)
-          return w && h ? [{ option, ratio: w / h }] : []
-        })
-        .sort(
-          (a, b) =>
-            Math.abs(a.ratio - sourceRatio) -
-            Math.abs(b.ratio - sourceRatio)
-        )[0]
-      if (best) params[param.key] = best.option.value
-    } else if (param.key === 'size') {
-      const size = `${width}x${height}`
-      const match = (param.options ?? []).find(
-        (option) => String(option.value).toLowerCase() === size
-      )
-      if (match) params[param.key] = match.value
-      else if (param.allowCustom) params[param.key] = size
-    } else if (param.key === 'count' || param.key === 'n') {
-      params[param.key] = 1
-    }
-  }
-  return params
-}

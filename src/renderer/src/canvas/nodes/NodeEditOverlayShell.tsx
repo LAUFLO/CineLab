@@ -81,6 +81,7 @@ export function NodeEditOverlayShell({
     null
   )
   const previousViewportRef = useRef<Viewport | null>(null)
+  const viewportAdjustedRef = useRef(false)
   const resolvedRect = rect ?? syncedRect
 
   useEffect(() => {
@@ -118,11 +119,17 @@ export function NodeEditOverlayShell({
   }, [open, cardRef, rect, viewX, viewY, viewZoom])
 
   useEffect(() => {
-    if (!open) return
+    if (!open) {
+      viewportAdjustedRef.current = false
+      return
+    }
+    if (viewportAdjustedRef.current) return
     const bounds =
       resolvedRect ?? cardRef?.current?.getBoundingClientRect() ?? null
     if (!bounds) return
-    const bottom = 'bottom' in bounds ? bounds.bottom : bounds.top + bounds.height
+    viewportAdjustedRef.current = true
+    const bottom =
+      'bottom' in bounds ? bounds.bottom : bounds.top + bounds.height
     const availableBottom = window.innerHeight - 16
     previousViewportRef.current = getViewport()
     if (bottom + panelGap + panelHeight > availableBottom) {
@@ -138,20 +145,17 @@ export function NodeEditOverlayShell({
         )
       }
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, panelGap, panelHeight, resolvedRect?.top, resolvedRect?.height])
+
+  useEffect(() => {
+    if (!open) return
     return () => {
       const previous = previousViewportRef.current
       previousViewportRef.current = null
       if (previous) void setViewport(previous, { duration: 160 })
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    open,
-    nodeId,
-    panelGap,
-    panelHeight,
-    resolvedRect?.top,
-    resolvedRect?.height
-  ])
+  }, [open, setViewport])
 
   useEffect(() => {
     if (!open || settingsOpen) return

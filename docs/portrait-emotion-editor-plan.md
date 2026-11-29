@@ -32,7 +32,7 @@
 
 ### 2.1 目标
 
-- 人像质感：五组 × 三档，支持恢复默认、模型/比例/分辨率/张数、生成与重试。
+- 人像质感：五组 × 三档，支持恢复默认、模型选择、生成与重试；比例/尺寸/数量继承参考图。
 - 表情调整：自动人脸检测 + 手动框选、多人脸切换、5×5 情绪选择、实时 3D 预览；支持 mask 的模型保证只改目标人脸，多图参考模型走 LibTV 式降级并提示严格度。
 - 两个功能共享同一套覆盖层布局、视口避让、键盘与生成后关闭逻辑。
 - 结果新建节点，不覆盖原图；失败保留参数可重试。
@@ -142,7 +142,7 @@ activeNodeEditor: 'layer-split' | 'portrait' | 'emotion' | null
         │ 纹理       [柔和纹理] [自然纹理] [颗粒质感]        │
         │ 锐度       [柔焦]     [标准清晰] [高清锐化]        │
         │                                                    │
-        │ [模型 ▾] [比例 ▾] [分辨率 ▾] [1张 ▾]      [生成]   │
+        │ [模型 ▾]                                  [生成]   │
         └────────────────────────────────────────────────────┘
 ```
 
@@ -160,7 +160,7 @@ activeNodeEditor: 'layer-split' | 'portrait' | 'emotion' | null
 | 未选中 | `bg-surface-hover`，`text-fg-muted` |
 | 选中 | `border-border-selected` + `bg-surface-raised` + `text-fg` |
 | 恢复默认 | 顶部工具栏右侧文字按钮，10.5px `text-fg-subtle` |
-| 底部参数 | 模型 `Select`、比例 `Select`、分辨率 `Select`、张数 `Select`、生成 `Button` |
+| 底部参数 | 模型 `Select`、生成 `Button`；比例/尺寸/数量继承参考图 |
 | 积分 | 不显示 |
 
 ### 5.4 参数
@@ -230,7 +230,7 @@ activeNodeEditor: 'layer-split' | 'portrait' | 'emotion' | null
 1. 校验节点有图片内容。
 2. 设置 `activeNodeEditor = 'emotion'`。
 3. 打开 `EmotionOverlay`。
-4. 自动检测人脸；失败或未检测到时提示手动框选。
+4. 自动检测人脸，只显示人脸框；用户点击某张人脸后才加入角色 chips；失败或未检测到时提示手动框选。
 
 ### 6.2 布局
 
@@ -307,7 +307,7 @@ activeNodeEditor: 'layer-split' | 'portrait' | 'emotion' | null
 | 轴标签 | 10px `text-fg-subtle`，上激动 / 下平静 / 左亲近 / 右疏离 |
 | 点 | 未选 6px / 同行同列 8px / 选中 12px 空心 + 2px accent |
 | 选中光晕 | `0 0 0 5px color-mix(in srgb, var(--accent) 16%, transparent)` |
-| 底部 | 情绪定位 + 模型 / 分辨率 / 张数 / 生成；模型选择器按 A/D/禁用三类显示；底部常驻路径说明 |
+| 底部 | 情绪定位 + 模型选择 + 生成；比例/尺寸/数量继承参考图；模型选择器按 A/D/禁用三类显示；底部常驻路径说明 |
 | 积分 | 不显示 |
 
 ### 6.7 5×5 情绪盘

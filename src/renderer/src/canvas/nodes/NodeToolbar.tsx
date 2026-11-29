@@ -1171,7 +1171,11 @@ export function NodeToolbar({
     <>
       <div
         data-node-chrome
-        style={layerDialog || inlineActive ? { display: 'none' } : undefined}
+        style={
+          layerDialog || portraitDialog || emotionDialog || inlineActive
+            ? { display: 'none' }
+            : undefined
+        }
         className={`nodrag nopan absolute bottom-[calc(100%+var(--node-toolbar-offset,10px))] z-10 flex h-9 items-center gap-px rounded-card border border-border bg-surface px-[5px] text-fg whitespace-nowrap shadow-float ${
           align === 'left'
             ? 'left-0'

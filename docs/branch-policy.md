@@ -118,6 +118,7 @@ film-study
 ## 8. 发布
 
 - 版本使用 tag：`v0.1.0`、`v0.1.1`。
+- 发版前先评估 `README.md` / `README.en.md` 的结构和内容；需要优化时先完成 README 优化，再打 tag。
 - 安装包由 GitHub Actions `Build Windows` 产出并下载。
 - 需要冻结版本时临时创建 `release/vX.Y.Z`，发布后删除。
 - 不把 `release/*` 作为长期分支。

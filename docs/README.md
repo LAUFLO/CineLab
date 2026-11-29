@@ -2,7 +2,7 @@
 
 日期：2026-11-29
 状态：现行
-适用版本：v0.5.7
+适用版本：v0.5.8
 最后核对：2026-11-29
 
 > 远程仓库只保留稳定契约、参考文档和一份精简的归档。过程记录、截图和批次 evidence 放本地 `.opencode/`，不入库。
@@ -13,7 +13,7 @@
 
 | 文档 | 内容 | 最后更新 |
 |---|---|---|
-| [README](../README.md) | 产品介绍、功能、技术栈、快速开始 | 2026-11-16 |
+| [README](../README.md) | 产品介绍、功能、技术栈、快速开始 | 2026-11-29 |
 | [architecture.md](architecture.md) | 主进程架构、项目文件格式、Provider、IPC、存储 | 2026-11-14 |
 | [ui-spec.md](ui-spec.md) | 布局、节点、Prompt Bar、工具栏、主题、CineBot/剪辑/导演台/拉片 | 2026-11-16 |
 | [models.md](models.md) | `models.json` 格式与 Provider 配置 | 2026-11-15 |

@@ -227,7 +227,7 @@ export function PromptBar() {
   const suppressClickRef = useRef(false)
   const uploadRef = useRef<HTMLDivElement>(null)
   const modelRef = useRef<HTMLDivElement>(null)
-  const paramRef = useRef<HTMLDivElement>(null)
+  const paramRef = useRef<HTMLButtonElement>(null)
   const advancedRef = useRef<HTMLButtonElement>(null)
   const mentionRef = useRef<HTMLDivElement>(null)
   const barRef = useRef<HTMLDivElement>(null)
@@ -2516,8 +2516,9 @@ export function PromptBar() {
 
           {active ? (
             <div className="flex min-w-0 items-center gap-1 overflow-visible">
-              <div className="param-picker relative" ref={paramRef}>
+              <div className="param-picker relative">
                 <Button
+                  ref={paramRef}
                   type="button"
                   variant="ghost"
                   size="none"

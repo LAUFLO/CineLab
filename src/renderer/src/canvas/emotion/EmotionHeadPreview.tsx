@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import {
+  ACESFilmicToneMapping,
   AmbientLight,
   Box3,
   Color,
@@ -12,6 +13,7 @@ import {
   WebGLRenderer
 } from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import type { CanvasEmotionPreset } from './emotion-presets'
 
@@ -36,29 +38,47 @@ export function EmotionHeadPreview({ preset }: EmotionHeadPreviewProps) {
     if (!host) return
     const scene = new Scene()
     const camera = new PerspectiveCamera(38, 1, 0.1, 20)
-    camera.position.set(0, 0, 3.75)
+    camera.position.set(0, 0, 3.55)
     const renderer = new WebGLRenderer({ antialias: true, alpha: false })
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5))
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
     renderer.setSize(210, 210)
     renderer.setClearColor(new Color('#26272a'), 1)
+    renderer.toneMapping = ACESFilmicToneMapping
+    renderer.toneMappingExposure = 1.05
     host.appendChild(renderer.domElement)
     renderer.render(scene, camera)
     setLoadError('')
 
-    scene.add(new AmbientLight(0xffffff, 0.82))
-    const key = new DirectionalLight(0xffffff, 1.45)
-    key.position.set(-2.8, 4, 3)
+    scene.add(new AmbientLight(0xffffff, 0.45))
+    const key = new DirectionalLight(0xfff3e6, 2.2)
+    key.position.set(-2.6, 3.6, 3.4)
     scene.add(key)
-    const fill = new DirectionalLight(0xc9d0dc, 0.5)
-    fill.position.set(3, 1, 2)
+    const fill = new DirectionalLight(0xbfd0e6, 0.55)
+    fill.position.set(3.2, 1.2, 2.2)
     scene.add(fill)
+    const rim = new DirectionalLight(0xffffff, 0.9)
+    rim.position.set(0.5, 2.8, -3.4)
+    scene.add(rim)
 
     let disposed = false
     const meshes: Mesh[] = []
     const loader = new GLTFLoader()
     loader.setMeshoptDecoder(MeshoptDecoder)
+    try {
+      loader.setKTX2Loader(
+        new KTX2Loader()
+          .setTranscoderPath('./three/basis/')
+          .detectSupport(renderer)
+      )
+    } catch (error) {
+      setLoadError(
+        error instanceof Error
+          ? `KTX2 初始化失败：${error.message}`
+          : 'KTX2 初始化失败'
+      )
+    }
     loader.load(
-      '/models/facecap.glb',
+      '/models/facecap.glb?v=2',
       (gltf) => {
         if (disposed) return
         const model = gltf.scene
@@ -67,9 +87,19 @@ export function EmotionHeadPreview({ preset }: EmotionHeadPreviewProps) {
           if (!object.material) {
             object.material = new MeshStandardMaterial({
               color: new Color('#aaacae'),
-              roughness: 0.9,
-              metalness: 0.01
+              roughness: 0.62,
+              metalness: 0
             })
+          } else {
+            const materials = Array.isArray(object.material)
+              ? object.material
+              : [object.material]
+            for (const material of materials) {
+              if (!(material instanceof MeshStandardMaterial)) continue
+              material.roughness = 0.62
+              material.metalness = 0
+              material.needsUpdate = true
+            }
           }
           if (object.morphTargetInfluences) meshes.push(object)
         })
@@ -85,6 +115,7 @@ export function EmotionHeadPreview({ preset }: EmotionHeadPreviewProps) {
       },
       undefined,
       (error) => {
+        console.error('[emotion-head] load error', error)
         if (disposed) return
         setLoadError(
           error instanceof Error ? error.message : '3D 头像加载失败'

@@ -96,7 +96,7 @@ export function VideoCropDialog({
         输出宽高会向下取偶以适配 H.264，画面从中心裁切。
       </div>
 
-      <div className="mt-4 flex justify-end gap-2 border-t border-divider pt-3.5">
+      <div className="mt-4 flex justify-end gap-2 pt-3.5">
         <Button
           type="button"
           variant="secondary"

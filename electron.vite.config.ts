@@ -6,17 +6,18 @@ import type { Plugin } from 'vite'
 
 const DEV_CSP = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: cinelab-asset:",
   "media-src 'self' blob: cinelab-asset:",
   "font-src 'self' data:",
+  "worker-src 'self' blob:",
   "connect-src 'self' ws://localhost:* http://localhost:* cinelab-asset:"
 ].join('; ')
 
 const PROD_CSP = [
   "default-src 'self'",
-  "script-src 'self'",
+  "script-src 'self' 'wasm-unsafe-eval' blob:",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: cinelab-asset:",
   "media-src 'self' blob: cinelab-asset:",

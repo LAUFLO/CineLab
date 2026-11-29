@@ -95,7 +95,7 @@ export function TrimDialog({
         使用流复制快速截取，起点可能对齐到最近关键帧。
       </div>
 
-      <div className="mt-4 flex justify-end gap-2 border-t border-divider pt-3.5">
+      <div className="mt-4 flex justify-end gap-2 pt-3.5">
         <Button
           type="button"
           variant="secondary"

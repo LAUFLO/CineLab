@@ -574,7 +574,7 @@ export function VideoOpNodeView({
               {videoModels.length > 0 ? (
                 <Select
                   size="sm"
-                  className="!h-8 w-full !text-[11.5px]"
+                  className="!h-8 w-[220px] max-w-full !text-[11.5px]"
                   menuWidth="trigger"
                   value={modelKey ?? ''}
                   options={modelOptions}

@@ -721,7 +721,7 @@ export function LayerSplitOverlay({
                   hint: item.reason
                 }))}
                 onChange={setModelKey}
-                className="w-full"
+                className="w-[220px] max-w-full"
                 menuWidth="trigger"
                 ariaLabel="图层分离模型"
               />

@@ -300,14 +300,14 @@ activeNodeEditor: 'layer-split' | 'portrait' | 'emotion' | null
 
 | 区域 | 规格 |
 |---|---|
-| 面板 | 宽 `min(640px, max(380px, rect.width))`，`rounded-panel`，`p-4`，`shadow-float` |
+| 面板 | 宽 480px，`rounded-panel`，`p-4`，`shadow-float` |
 | 角色 chips | 32px 高，`rounded-md`，24×24 人脸缩略图，当前角色 `border-border-strong` + `bg-surface-hover` |
 | 3D 头像 | 210×210，`rounded-card`，`bg-surface`，灰色哑光头像，按情绪实时驱动 blendshape |
 | 5×5 点阵 | 210×210，`rounded-card`，`bg-surface`，内边距 28px |
 | 轴标签 | 10px `text-fg-subtle`，上激动 / 下平静 / 左亲近 / 右疏离 |
 | 点 | 未选 6px / 同行同列 8px / 选中 12px 空心 + 2px accent |
 | 选中光晕 | `0 0 0 5px color-mix(in srgb, var(--accent) 16%, transparent)` |
-| 底部 | 情绪定位 + 模型选择 + 生成；比例/尺寸/数量继承参考图；模型选择器按 A/D/禁用三类显示；底部常驻路径说明 |
+| 底部 | 情绪定位 + 模型选择 + 生成；比例/尺寸/数量继承参考图；模型选择器固定 220px、按 A/D/禁用三类显示；操作区不画分隔线；底部常驻路径说明 |
 | 积分 | 不显示 |
 
 ### 6.7 5×5 情绪盘
@@ -342,21 +342,24 @@ activeNodeEditor: 'layer-split' | 'portrait' | 'emotion' | null
 ### 7.1 技术选型
 
 - 原生 `three ^0.187.0`，不引入 `@react-three/fiber` / `@react-three/drei`。
-- 资源：`facecap.glb`（three.js examples，MIT）。
+- 资源：`facecap.glb`（three.js examples，MIT），保留 GLB 自带的 KTX2 皮肤贴图。
+- 解码：`GLTFLoader` + `MeshoptDecoder` + `KTX2Loader`，basis transcoder 放在 `public/three/basis/`；CSP 允许 `worker-src blob:`。
 - 懒加载：只有打开情绪面板时才加载 glb 并创建渲染器；three 已在包内。
-- 回退：加载失败显示静态头像；关闭面板卸载 Canvas 和纹理。
+- 回退：加载失败显示错误提示；关闭面板卸载 Canvas 和纹理。
 
 ### 7.2 渲染规格
 
 | 项目 | 值 |
 |---|---|
-| 画布 | 210×210，`dpr={[1, 1.5]}`，按需渲染 |
-| 相机 | `fov: 38`，`position: [0, 0, 3.75]` |
-| 材质 | `MeshStandardMaterial`，灰色 `#aaacae`，`roughness: 0.9`，`metalness: 0.01` |
-| 灯光 | ambient 0.8 + 主光 1.4 + 补光 0.5 |
-| 背景 | 深色渐变，与面板 `bg-surface` 融合 |
-| 动画 | 只在 preset 变化时 `invalidate()`，220ms 缓动 |
-| 降级 | `prefers-reduced-motion` 直接切目标权重，不做过渡 |
+| 画布 | 210×210，`dpr` 上限 2，按需渲染 |
+| 相机 | `fov: 38`，`position: [0, 0, 3.55]` |
+| 材质 | 保留 GLB 皮肤贴图，`roughness: 0.62`，`metalness: 0` |
+| 灯光 | ambient 0.45 + 主光 2.2 + 补光 0.55 + 轮廓光 0.9，ACES tone mapping |
+| 背景 | 深灰 `#26272a`，与面板 `bg-surface` 融合 |
+| 动画 | 只在 preset 变化时更新 blendshape 并重绘 |
+| 降级 | 加载失败显示错误提示，不阻塞情绪盘操作 |
+
+> 说明：`facecap.glb` 是 three.js 示例灰模，模型精度和皮肤细节低于 LibTV 的写实头像，渲染优化只能缩小观感差距，不能完全一致；需要对齐时应替换更高精度的 GLB。
 
 ### 7.3 情绪到 blendshape
 

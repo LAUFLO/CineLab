@@ -85,7 +85,7 @@ export function PortraitPanel({
         ))}
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5 border-t border-divider pt-3">
+      <div className="flex flex-wrap items-center gap-1.5 pt-1">
         <Select
           size="sm"
           value={modelKey}
@@ -96,7 +96,7 @@ export function PortraitPanel({
             hint: item.reason
           }))}
           onChange={onModelChange}
-          className="min-w-[180px] flex-1"
+          className="w-[220px]"
           ariaLabel="人像质感模型"
           disabled={generating}
         />

@@ -696,7 +696,7 @@ export function SubjectEditOverlay({
                       onChange={setModelKey}
                       size="sm"
                       menuWidth="trigger"
-                      className="min-w-0 flex-1"
+                      className="w-[220px] max-w-full"
                       ariaLabel="视频编辑模型"
                     />
                   ) : (
@@ -812,7 +812,7 @@ export function SubjectEditOverlay({
                   <div className="text-xs text-danger">{error}</div>
                 ) : null}
 
-                <div className="flex justify-end gap-2 border-t border-divider pt-3">
+                <div className="flex justify-end gap-2 pt-3">
                   <Button
                     type="button"
                     variant="secondary"

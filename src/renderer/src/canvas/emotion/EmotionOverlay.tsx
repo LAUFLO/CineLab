@@ -217,7 +217,7 @@ export function EmotionOverlay({
       title="表情调整"
       icon="target"
       onClose={onClose}
-      panelWidth={640}
+      panelWidth={480}
       panelHeight={420}
       toolbarActions={
         <Button

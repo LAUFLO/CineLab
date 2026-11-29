@@ -918,7 +918,8 @@ CineBot 是全局浮层，不占用画布布局。
 
 - 结构：节点上方悬浮工具栏（36px 高，距图片顶部 52px）+ 图片节点原位覆盖层 + 节点下方悬浮面板（距图片底部 10px）+ 视口自动避让。
 - 工具栏：关闭、标题、按操作需要的撤销/重做或恢复默认；`rounded-card`、`bg-surface-raised`、`border-border`、`shadow-float`。
-- 面板：宽 `min(720px, max(380px, rect.width))`，`rounded-panel`、`p-4`、`shadow-float`；底部固定生成按钮，不显示积分或预计费用。
+- 面板：宽默认 `min(720px, max(380px, rect.width))`，表情调整为 480px；`rounded-panel`、`p-4`、`shadow-float`；底部固定生成按钮，不显示积分或预计费用。
+- 操作区：模型选择等下拉固定 220px，不拉满整行；底部操作区不使用横向分隔线。
 - 视口：打开时若面板超出视口，自动上移画布；关闭恢复原视口。
 - 隐藏：编辑期间隐藏 PromptBar 和普通节点工具栏；同一时刻只打开一个覆盖层，切换节点自动关闭。
 - 键盘：`Esc` 关闭；涉及框选的操作支持 `Delete` 删除选区、`Ctrl/Cmd+Z` 撤销。

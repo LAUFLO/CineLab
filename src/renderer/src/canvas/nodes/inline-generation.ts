@@ -1,6 +1,7 @@
 import type { ModelDef, ProviderConfig } from '@shared/provider-schema'
 import { modelInputs } from '@shared/provider-schema'
 import type { CineNodeData, OutputRef } from '@shared/canvas-schema'
+import type { ReferenceInput } from '@shared/generation'
 import { absolutePosition, nodeSize, useCanvasStore } from '../../stores/canvas'
 import { useGenerationStore } from '../../stores/generation'
 
@@ -88,6 +89,7 @@ export interface RunImageOperationInput {
   model: ModelDef
   mask?: string
   params?: Record<string, unknown>
+  extraRefs?: ReferenceInput[]
   metadata?: Partial<CineNodeData>
 }
 
@@ -112,7 +114,8 @@ export function runImageOperation(input: RunImageOperationInput): string | null 
         path: input.current.path,
         role: 'reference',
         ...(input.current.scope ? { scope: input.current.scope } : {})
-      }
+      },
+      ...(input.extraRefs ?? [])
     ],
     ...(input.mask ? { mask: input.mask } : {}),
     op: input.opId

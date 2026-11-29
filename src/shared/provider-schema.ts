@@ -107,6 +107,8 @@ export interface ModelDef {
   params: ParamDef[]
   /** 实际可接收的输入媒体；缺省按能力、适配器和模板推断 */
   inputs?: MediaInput[]
+  /** 最多可接收的参考图片数量；缺省表示未声明，不做数量限制 */
+  maxImages?: number
   /** 该模型支持的视频专用操作；缺省按 http-template 模板推断 */
   operations?: VideoOperationId[]
   /** v2 能力模式；缺省从 capability / inputs / operations 推断 */

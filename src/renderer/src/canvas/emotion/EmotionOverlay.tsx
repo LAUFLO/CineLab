@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type RefObject } from 'react'
 import type { OutputRef } from '@shared/canvas-schema'
+import type { ReferenceInput } from '@shared/generation'
 import { Button } from '../../components/ui'
 import { useSettingsStore } from '../../stores/settings'
 import { useUIStore } from '../../stores/ui'
@@ -144,20 +145,34 @@ export function EmotionOverlay({
       setError('没有可用的图片模型')
       return
     }
-    if (!activeModel.model.features?.includes('mask')) {
-      setError('当前模型不支持蒙版，请换支持蒙版的模型')
-      return
-    }
     setError(null)
     setGenerating(true)
     try {
-      const mask = await buildFaceMask(
-        src,
-        activeCharacter.faceBox,
-        imageSize.width,
-        imageSize.height
+      const maskSupported = Boolean(
+        activeModel.model.features?.includes('mask')
       )
-      const prompt = buildEmotionPrompt(activeCharacter, preset)
+      let mask: string | undefined
+      let extraRefs: ReferenceInput[] | undefined
+      let prompt: string
+      if (maskSupported) {
+        mask = await buildFaceMask(
+          src,
+          activeCharacter.faceBox,
+          imageSize.width,
+          imageSize.height
+        )
+        prompt = buildEmotionPrompt(activeCharacter, preset)
+      } else {
+        const cropped = await window.api.media.cropImageRect({
+          path: current.path,
+          x: Math.round(activeCharacter.faceBox.x),
+          y: Math.round(activeCharacter.faceBox.y),
+          width: Math.round(activeCharacter.faceBox.width),
+          height: Math.round(activeCharacter.faceBox.height)
+        })
+        extraRefs = [{ path: cropped.asset.path, role: 'reference' }]
+        prompt = buildLibTvEmotionPrompt(activeCharacter, preset)
+      }
       const targetId = runImageOperation({
         nodeId,
         current,
@@ -167,6 +182,7 @@ export function EmotionOverlay({
         modelKey: activeModel.key,
         model: activeModel.model,
         mask,
+        extraRefs,
         params,
         metadata: {
           emotionEdit: {
@@ -278,6 +294,22 @@ function buildEmotionPrompt(
     '只改变眉眼开合、眼角、嘴角、脸颊和口腔内部的表情细节；保持眼睛大小与方向、嘴裂宽度、牙齿数量大小排列、嘴唇厚度、下巴轮廓和脸型自然且与原图一致。',
     '严格保持人物身份、五官比例、肤色、发型、发丝、耳朵、配饰、服装、姿势、头部朝向、镜头、景深、光线、背景及画面其他人物不变；不要重绘眼镜、帽子或遮挡物。',
     '禁止夸张卡通笑、嘴巴过大或拉宽、牙齿像整齐白墙、露出不自然牙龈、眼睛变形或眯成线、脸颊鼓包、塑料磨皮、重复五官，以及任何身份漂移。'
+  ].join('\n')
+}
+
+function buildLibTvEmotionPrompt(
+  character: EmotionCharacter,
+  preset: CanvasEmotionPreset
+): string {
+  const box = character.faceBox
+  const coords = `[${Math.round(box.x)},${Math.round(box.y)},${Math.round(
+    box.x + box.width
+  )},${Math.round(box.y + box.height)}]`
+  return [
+    `以参考图一（原图）为主参考图，第2个人脸参考图的坐标是${coords}，设置成${preset.label}表情。`,
+    `表情要求：${preset.prompt}。`,
+    '只修改该人脸区域的表情，其他人脸和背景保持原图一致。',
+    '严格保持人物身份、五官比例、肤色、发型、服装、姿势、构图、光线和背景不变；不要文字、水印或标志。'
   ].join('\n')
 }
 

@@ -59,8 +59,13 @@ export function EmotionPanel({
 }: EmotionPanelProps) {
   const activeModel = models.find((item) => item.key === modelKey)
   const maskSupported = Boolean(activeModel?.model.features?.includes('mask'))
+  const singleImage = activeModel?.model.maxImages === 1
   const canGenerate = Boolean(
-    activeModel && !activeModel.disabled && !generating && characters.length > 0
+    activeModel &&
+      !activeModel.disabled &&
+      !generating &&
+      characters.length > 0 &&
+      !singleImage
   )
   const visibleParams = modelParams.filter(
     (param) =>
@@ -72,9 +77,11 @@ export function EmotionPanel({
     ? '未选择模型'
     : activeModel.disabled
       ? activeModel.reason ?? '当前模型不可用'
-      : maskSupported
-        ? '当前模型支持蒙版，只改目标人脸。'
-        : '当前模型不支持蒙版，可能影响其他人脸。'
+      : singleImage
+        ? '当前模型只支持单图参考，请换支持蒙版或多图参考的模型。'
+        : maskSupported
+          ? '当前模型支持蒙版，只改目标人脸。'
+          : '当前模型不支持蒙版，可能影响其他人脸。'
 
   return (
     <div className="flex flex-col gap-3">

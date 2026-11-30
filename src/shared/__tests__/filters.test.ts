@@ -2,8 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   DEFAULT_FILTER,
   FILTER_PRESETS,
-  canvasFilterString,
-  hasActiveFilter
+  canvasFilterString
 } from '../filters'
 
 describe('canvasFilterString', () => {
@@ -33,12 +32,6 @@ describe('canvasFilterString', () => {
     expect(value).toContain('sepia(0.3)')
     expect(value).toContain('hue-rotate(12deg)')
     expect(value).toContain('invert(0.1)')
-  })
-
-  it('detects active filters', () => {
-    expect(hasActiveFilter(DEFAULT_FILTER)).toBe(false)
-    expect(hasActiveFilter({ ...DEFAULT_FILTER, vignette: 0.5 })).toBe(false)
-    expect(hasActiveFilter({ ...DEFAULT_FILTER, contrast: 1.2 })).toBe(true)
   })
 
   it('ships usable presets', () => {

@@ -46,6 +46,3 @@ export function previewSizeForShot(
   return stagePreviewSize(shot.aspect, resolution)
 }
 
-export function evenSize(size: StagePreviewSize): StagePreviewSize {
-  return { width: even(size.width), height: even(size.height) }
-}

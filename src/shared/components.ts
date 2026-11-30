@@ -59,7 +59,3 @@ export interface ComponentEvent {
   error?: string
 }
 
-export interface ComponentInstallResult {
-  kind: ComponentKind
-  path: string
-}

@@ -173,12 +173,6 @@ export const MODEL_MODE_LABEL: Record<ModelModeId, string> = Object.fromEntries(
   MODEL_MODE_DEFINITIONS.map((mode) => [mode.id, mode.label])
 ) as Record<ModelModeId, string>
 
-export const OPERATION_SUPPORT_LABEL: Record<OperationSupport, string> = {
-  native: '原生',
-  prompted: '提示词模拟',
-  none: '不支持'
-}
-
 export function isModelModeId(value: unknown): value is ModelModeId {
   return (
     typeof value === 'string' &&

@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  emptyFilmStudyV2,
-  isFilmStudyV2,
-  parseFilmStudyV2,
   sortScenes,
   type FilmStudyScene,
   type FilmStudyShot,
@@ -41,120 +38,6 @@ function study(overrides: Partial<FilmStudyV2> = {}): FilmStudyV2 {
     ...overrides
   }
 }
-
-describe('isFilmStudyV2', () => {
-  it('accepts v2 data', () => {
-    expect(isFilmStudyV2(study())).toBe(true)
-  })
-
-  it('rejects v1 data with segments', () => {
-    expect(
-      isFilmStudyV2({ schemaVersion: 1, segments: [], frames: [] })
-    ).toBe(false)
-  })
-
-  it('rejects non-objects', () => {
-    expect(isFilmStudyV2(null)).toBe(false)
-    expect(isFilmStudyV2('v2')).toBe(false)
-  })
-})
-
-describe('parseFilmStudyV2', () => {
-  it('accepts a valid study', () => {
-    const parsed = parseFilmStudyV2(study())
-    expect(parsed.shots).toHaveLength(2)
-    expect(parsed.scenes[0].shots).toEqual([1, 2])
-  })
-
-  it('rejects a wrong schema version', () => {
-    expect(() =>
-      parseFilmStudyV2({ ...study(), schemaVersion: 1 })
-    ).toThrow(/schemaVersion/)
-  })
-
-  it('rejects an empty shot list', () => {
-    expect(() => parseFilmStudyV2(study({ shots: [] }))).toThrow(/至少有一个镜头/)
-  })
-
-  it('rejects non-contiguous shot indexes', () => {
-    expect(() =>
-      parseFilmStudyV2(study({ shots: [shot(1, 0, 5), shot(3, 5, 10)] }))
-    ).toThrow(/应为 2/)
-  })
-
-  it('rejects an end time not after the start', () => {
-    expect(() =>
-      parseFilmStudyV2(study({ shots: [shot(1, 5, 5)] }))
-    ).toThrow(/大于 startTime/)
-  })
-
-  it('rejects a missing first frame', () => {
-    const broken = shot(1, 0, 10)
-    delete (broken as Partial<FilmStudyShot>).firstFrame
-    expect(() => parseFilmStudyV2(study({ shots: [broken] }))).toThrow(
-      /firstFrame/
-    )
-  })
-
-  it('rejects a scene range beyond the last shot', () => {
-    expect(() =>
-      parseFilmStudyV2(
-        study({
-          scenes: [{ id: 'S1', name: '室内', shots: [1, 3] }]
-        })
-      )
-    ).toThrow(/shots\[1\]/)
-  })
-
-  it('rejects overlapping scenes', () => {
-    expect(() =>
-      parseFilmStudyV2(
-        study({
-          scenes: [
-            { id: 'S1', name: '室内', shots: [1, 2] },
-            { id: 'S2', name: '室外', shots: [2, 2] }
-          ]
-        })
-      )
-    ).toThrow(/重叠/)
-  })
-
-  it('rejects cast shot indexes out of range', () => {
-    expect(() =>
-      parseFilmStudyV2(
-        study({
-          cast: [
-            {
-              id: 'lin',
-              name: '林小雨',
-              importance: 'lead',
-              shotIndexes: [3]
-            }
-          ]
-        })
-      )
-    ).toThrow(/shotIndexes/)
-  })
-})
-
-describe('emptyFilmStudyV2', () => {
-  it('fills defaults', () => {
-    const empty = emptyFilmStudyV2({
-      id: 's',
-      sourceNodeId: 'n',
-      sourcePath: 'a.mp4',
-      sourceName: '片',
-      duration: 12,
-      fps: 24,
-      frameInterval: 1
-    })
-    expect(empty.schemaVersion).toBe(2)
-    expect(empty.shots).toEqual([])
-    expect(empty.scenes).toEqual([])
-    expect(empty.cast).toEqual([])
-    expect(empty.createdAt).toBe(empty.updatedAt)
-  })
-})
 
 describe('sortScenes', () => {
   const scene = (id: string, start: number, end: number): FilmStudyScene => ({

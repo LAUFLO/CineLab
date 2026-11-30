@@ -246,8 +246,3 @@ export async function listCloudUploads(): Promise<CloudUploadRecord[]> {
   return (await readStored())?.uploads ?? []
 }
 
-export async function clearCloudUploadRecords(): Promise<void> {
-  const stored = await readStored()
-  if (!stored) return
-  await writeStored({ ...stored, uploads: [] })
-}

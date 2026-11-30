@@ -1,9 +1,9 @@
 # 01 画布
 
-日期：2026-11-29
+日期：2026-11-30
 状态：现行
-适用版本：v0.5.7
-最后核对：2026-11-29
+适用版本：v0.5.8
+最后核对：2026-11-30
 
 ## 这个模块负责什么
 
@@ -74,9 +74,9 @@ Store 切片：`viewport`、`graph`、`assets`、`groups`、`history`；`HISTORY
 
 ## 节点操作
 
-`node-operation-specs.ts` 定义 17 个操作：
+`node-operation-specs.ts` 的 `NODE_OPERATION_AGENT_SPECS` 定义 27 个 agent spec，清单以源码为准：
 
-`character-sheet`、`clip-trim`、`color-grade`、`element-edit`、`element-replace`、`film-study`、`frame-study`、`grid-generate`、`grid-split`、`layer-split`、`motion-capture`、`multi-angle`、`object-remove`、`shot-retake`、`split-av`、`time-shift`、`video-crop`。
+具体操作清单以 `src/shared/node-operation-specs.ts` 为准，此处不再列举（避免与代码漂移）。
 
 `split-av` 按节点类型返回不同菜单：视频节点为 `分离音视频 / 人声提取 / 背景音提取`，音频节点为 `音频分离 / 人声提取 / 背景音提取`；Agent 需要传 `itemId`。人声/背景音由 `stems.ts` 异步执行，普通分离仍走 ffmpeg。
 
@@ -113,9 +113,9 @@ CineBot
 
 | 能力 | 状态 | 证据 |
 |---|---|---|
-| 节点、连线、分组、多选、对齐 | 已实现 | `src/shared/canvas-commands.ts`、`canvas-commands.test.ts` |
+| 节点、连线、分组、多选、对齐 | 已实现 | `src/shared/canvas-commands.ts`、`__tests__/canvas-commands.test.ts` |
 | 项目画布打开/保存/多画布 | 已实现 | `src/shared/project-schema.ts`、`src/main/project/` |
-| 节点工具栏与 17 个操作 | 已实现 | `node-operation-specs.ts`、`NodeToolbar.tsx` |
+| 节点工具栏与 27 个 agent spec | 已实现 | `node-operation-specs.ts`、`NodeToolbar.tsx` |
 | 当前画布节点搜索 | 已实现 | `panels/NodeSearch.tsx`、`canvas/node-search.ts`；支持全部节点、分组、类型筛选和内容字段 |
 | 版本栈与上游引用 | 已实现 | `CineNodeData.outputs`、`edge-references.ts` |
 | Agent 操作节点 | 已实现 | `canvas.ts` 工具、`nodeOperationAgentSpec` |
@@ -254,7 +254,7 @@ CineBot
 | `src/renderer/src/stores/canvas/slices/viewport.ts` | 21 |
 | `src/renderer/src/stores/edge-references.ts` | 94 |
 | `src/renderer/src/stores/toolbar.ts` | 70 |
-| `src/shared/canvas-commands.ts` | 303 |
+| `src/shared/canvas-commands.ts` | 49 |
 | `src/shared/canvas-schema.ts` | 398 |
 | `src/shared/canvas-summary.ts` | 54 |
 | `src/shared/components.ts` | 66 |
@@ -369,7 +369,6 @@ CineBot
 | `src/renderer/src/stores/canvas/slices/viewport.ts` | `createViewportSlice` |
 | `src/renderer/src/stores/edge-references.ts` | `clearEdgeReferences` |
 | `src/renderer/src/stores/toolbar.ts` | `PinnedMap`、`useToolbarStore`、`TOOLBAR_MAX_PRIMARY` |
-| `src/shared/canvas-commands.ts` | `CanvasCommandNode`、`CanvasCommandEdge`、`CanvasCommand`、`CanvasCommandChange`、`CanvasCommandState`、`CanvasCommandResult`、`emptyCanvasChange`、`applyCanvasCommand`、`applyCanvasBatch` |
 | `src/shared/canvas-schema.ts` | `NodeKind`、`CanvasNodeKind`、`FilmStatus`、`NodeStatus`、`LayerTransform`、`DetachedLayerRef`、`OutputRef`、`CineNodeData`、`StudioNodeData`、`FilmNodeData`、`StageNodeData`、`VideoOpNodeData`、`GroupColor`、`GROUP_COLORS`、`GROUP_LABELS`、`GroupMode`、`GroupRatio`、`GROUP_RATIOS`、`GROUP_RATIO_LABEL`、`GROUP_RATIO_VALUE`、`STORYBOARD_MAX_NODES`、`STORYBOARD_CELL_WIDTH`、`STORYBOARD_GAP`、`GRID_SPLIT_CELL_WIDTH` …（共 38 个） |
 | `src/shared/canvas-summary.ts` | `CanvasNodeSummary`、`CanvasEdgeSummary`、`summarizeCanvasNode`、`summarizeCanvasEdge` |
 | `src/shared/components.ts` | `ComponentKind`、`ComponentState`、`ComponentManifest`、`ComponentStatus`、`ComponentUpdateInfo`、`ComponentEvent`、`ComponentInstallResult` |

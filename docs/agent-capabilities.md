@@ -1,9 +1,9 @@
 # CineBot 能力清单
 
-日期：2026-11-13
+日期：2026-11-30
 状态：现行
-适用版本：v0.1.0
-最后核对：2026-11-25
+适用版本：v0.5.8
+最后核对：2026-11-30
 关联：`docs/agent-architecture-plan.md`
 
 当前注册 98 个工具，覆盖画布、剪辑室、导演台、拉片、生成提案、资产库、提示词模板、风格、素材处理、项目管理、技能和技能管理。
@@ -171,8 +171,8 @@
 - `layer-split` 不再直接执行；它通过 `generation_propose` 选择声明 `layer` 模式的模型，支持自动（留空）、提示词、框选、框选 + 提示词；框选传 `params.rect`。
 - 图层合并/分离/放回使用独立工具：`layer_merge`（本地 Canvas 合成，不调模型）、`layer_detach`（需确认，默认放源节点右侧，可选 `x/y/width/height`）、`layer_attach`（需确认，有下游连线或已编辑会拒绝）。
 - `canvas_node_operations` 额外返回 `outputTarget`：`new-node` 表示执行后新建节点并连线，`version` 表示写回当前节点版本栈；规则见 [result-node-promptbar-plan.md](result-node-promptbar-plan.md)。
-- 需要模型或蒙版交互的 12 个操作显式标记 `agentExecutable: false`，提示词仍会通过 `canvas_node_operations` 返回。
-- 其中 9 个模型类操作标记 `generationProposable: true`，Agent 用 `generation_propose` 传 `operationId` / `itemId` 自动复用提示词；3 个蒙版操作仍需界面涂抹。
+- 需要模型或蒙版交互的 14 个操作显式标记 `executable: false`，提示词仍会通过 `canvas_node_operations` 返回。
+- 其中 10 个模型类操作标记 `generationProposable: true`，Agent 用 `generation_propose` 传 `operationId` / `itemId` 自动复用提示词；3 个蒙版操作仍需界面涂抹。
 - 生成提案同样遵循 `outputTarget`：`new-node` 操作在确认时创建占位节点并连线，主进程把 `request.nodeId` 改写到新节点后再入队；提案卡显示输出方式。
 - 新增节点操作只需要改 `node-operations.ts`、`node-operation-specs.ts` 和 `node-operation-runner.ts`，不需要新增工具。
 

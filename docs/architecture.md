@@ -1,9 +1,9 @@
 # CineLab 技术架构
 
-日期：2026-11-13
+日期：2026-11-30
 状态：现行
-适用版本：v0.1.0
-最后核对：2026-11-13
+适用版本：v0.5.8
+最后核对：2026-11-30
 
 > 本文定义 Electron 桌面应用的整体结构、数据格式、模型接入层与执行引擎。
 > 与 `ui-spec.md` 配套：前者定实现，后者定界面。
@@ -303,7 +303,7 @@ Prompt Bar / Agent proposal
 ## 12. AgentRuntime
 
 - 自研循环：模型请求 → 工具调用 → 工具结果 → 继续请求，直到最终回复/预算耗尽/取消。
-- 工具定义在 `src/main/agent/tools/`，当前 56 个；`capabilities/` 提供只读投影和关键词搜索。
+- 工具定义在 `src/main/agent/tools/`，清单见 `code-map/_generated.md`；`capabilities/` 提供只读投影和关键词搜索。
 - Profile：`canvas` / `clip` / `film` / `stage`。
 - 权限：`read-only` / `current` / `full-access`。
 - 确认：`toolConfirmationReason` + `agent:confirm`，60 秒超时。
@@ -342,7 +342,7 @@ Prompt Bar / Agent proposal
 
 ## 15. 测试与 CI
 
-- Vitest：`src/**/*.test.ts`，当前 48 个文件、344 个用例。
+- Vitest：`src/**/*.test.ts`，清单见 `code-map/_generated.md`。
 - 覆盖：项目/画布 schema、画布命令、时间线编辑、场景命令、生成提案、Agent 工具校验、能力注册表、拉片分析、媒体参数。
 - GitHub Actions `Build Windows`：install → typecheck → test → check:encryption → build → electron-builder → artifact。
 - 本地 `dev:isolated` 提供独立 userData 和 CDP 端口，用于 UI 烟测。

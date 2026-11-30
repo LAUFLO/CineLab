@@ -1,9 +1,9 @@
 # 07 存储、IPC 与安全
 
-日期：2026-11-29
+日期：2026-11-30
 状态：现行
-适用版本：v0.5.7
-最后核对：2026-11-29
+适用版本：v0.5.8
+最后核对：2026-11-30
 
 ## 这个模块负责什么
 
@@ -41,7 +41,7 @@
 
 `shared/ipc-contract.ts` 定义 `CineApi`；`preload/index.ts` 用 `contextBridge` 暴露，渲染进程不直接访问 Node/Electron。
 
-IPC 模块（`main/ipc/`）：`app`、`project`、`settings`、`generate`、`library`、`media`、`timeline`、`film-study`、`stage`、`agent`、`skills`、`components`、`export`、`scene`、`update`、`clipboard`。
+IPC 模块（`main/ipc/`）：`app`、`project`、`workflow`、`settings`、`storage`、`generate`、`library`、`media`、`timeline`、`film-study`、`stage`、`agent`、`skills`、`components`、`export`、`scene`、`update`、`clipboard`、`local-adapters`、`mcp`（完整列表见 `_generated.md`）。
 
 完整接口与方法见 [_generated.md](_generated.md) 的「IPC 接口」。
 
@@ -70,7 +70,7 @@ IPC 模块（`main/ipc/`）：`app`、`project`、`settings`、`generate`、`lib
 - `security/external-url.ts`：白名单外部链接；
 - `security/navigation.ts`：限制窗口导航；
 - `window.ts`：窗口创建、关闭控制、错误日志；
-- `main/tray/`：系统托盘（复用品牌 logo）、隐藏主窗口到后台、自绘右键菜单窗口；退出复用 `app.quit()` 与现有 `before-quit` 清理链；
+- `main/tray/`：系统托盘（复用品牌 logo）、隐藏主窗口到后台、Electron 原生右键菜单；退出复用 `app.quit()` 与现有 `before-quit` 清理链；
 - 渲染进程禁用 Node，所有文件/网络走主进程。
 
 ## 更新与组件

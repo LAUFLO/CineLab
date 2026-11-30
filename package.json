@@ -21,6 +21,8 @@
     "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"*.{ts,mjs,json}\"",
     "check:encryption": "node scripts/check-encryption.mjs",
     "check:docs": "node scripts/check-docs.mjs && node scripts/check-model-skill.mjs && node scripts/gen-code-map.mjs --check",
+    "check:doc-sync": "node scripts/check-doc-sync.mjs",
+    "audit:docs": "node scripts/audit-docs.mjs",
     "check:code-map": "node scripts/gen-code-map.mjs --check",
     "check:model-skill": "node scripts/check-model-skill.mjs",
     "map:code": "node scripts/gen-code-map.mjs",

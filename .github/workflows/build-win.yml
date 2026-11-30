@@ -32,6 +32,21 @@ jobs:
       - run: pnpm audit --prod --audit-level high
       - run: pnpm check:encryption
       - run: pnpm check:docs
+      - name: 能力清单同步门禁
+        run: |
+          $base = "${{ github.event_name }}"
+          if ($base -eq "pull_request") { $base = "${{ github.event.pull_request.base.sha }}" } else { $base = "HEAD~1" }
+          $changed = git diff --name-only $base HEAD
+          $hasSrc = ($changed | Where-Object { $_ -like 'src/*' }).Count -gt 0
+          $hasDoc = ($changed | Where-Object { $_ -eq 'docs/code-map/08-capabilities.md' }).Count -gt 0
+          if ($hasSrc -and -not $hasDoc) {
+            Write-Error "src/ 有改动但 docs/code-map/08-capabilities.md 未更新"
+            exit 1
+          }
+      - name: 模块文档同步门禁
+        run: pnpm check:doc-sync
+        env:
+          DOC_SYNC_BASE: ${{ github.event.pull_request.base.sha || 'HEAD~1' }}
       - run: pnpm check:ui
       - run: pnpm build
 

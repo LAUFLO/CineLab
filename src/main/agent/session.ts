@@ -99,19 +99,6 @@ export async function appendMessage(
   })
 }
 
-export async function appendTurn(
-  root: string,
-  sessionId: string,
-  turn: AgentTurn
-): Promise<void> {
-  await appendSessionEntry(root, sessionId, {
-    id: randomUUID(),
-    timestamp: new Date().toISOString(),
-    type: 'turn',
-    turn
-  })
-}
-
 async function readSessionEntries(
   root: string,
   sessionId: string
@@ -335,13 +322,6 @@ export async function createSession(
   }
 }
 
-export async function deleteSession(
-  root: string,
-  sessionId: string
-): Promise<void> {
-  await fs.rm(sessionFile(root, sessionId), { force: true })
-}
-
 export async function renameSession(
   root: string,
   sessionId: string,
@@ -381,21 +361,6 @@ export async function ensureSessionTitle(
     timestamp: new Date().toISOString(),
     type: 'meta',
     title
-  })
-}
-
-export async function appendSessionSummary(
-  root: string,
-  sessionId: string,
-  content: string,
-  coveredMessages: number
-): Promise<void> {
-  await appendSessionEntry(root, sessionId, {
-    id: randomUUID(),
-    timestamp: new Date().toISOString(),
-    type: 'summary',
-    content,
-    coveredMessages: Math.max(0, Math.round(coveredMessages))
   })
 }
 

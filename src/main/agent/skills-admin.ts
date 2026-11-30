@@ -586,6 +586,3 @@ export async function ensureScopeDirectory(
   return directory
 }
 
-export function projectSkillDirectory(root: string): string {
-  return projectSkillsDirectory(root)
-}

@@ -3,8 +3,7 @@ import {
   createClip,
   createTimeline,
   mainTrackId,
-  timelineDocSchema,
-  timelineDurationMs
+  timelineDocSchema
 } from '../timeline-schema'
 
 describe('timeline schema', () => {
@@ -35,10 +34,4 @@ describe('timeline schema', () => {
     expect(timelineDocSchema.parse(doc).video.width).toBe(3840)
   })
 
-  it('computes duration from the last clip end', () => {
-    const doc = createTimeline({ id: 'tl1', name: '测试' })
-    const trackId = doc.tracks[2].id
-    doc.clips.push(createClip({ trackId, kind: 'image', startMs: 1000, durationMs: 3000 }))
-    expect(timelineDurationMs(doc)).toBe(4000)
-  })
 })

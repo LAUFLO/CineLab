@@ -348,62 +348,6 @@ function detachAudio(doc: TimelineDoc, clipId: string): void {
   doc.clips.push(audio)
 }
 
-/** 供 UI 使用的空命令构造器 */
-export function imageClip(
-  trackId: string,
-  media: NonNullable<TimelineClip['media']>,
-  name: string,
-  startMs: number,
-  durationMs = DEFAULT_IMAGE_DURATION_MS
-): TimelineClip {
-  return createClip({ trackId, kind: 'image', name, startMs, durationMs, media })
-}
-
-export function subtitleClip(
-  trackId: string,
-  content: string,
-  startMs: number,
-  durationMs = DEFAULT_TEXT_DURATION_MS
-): TimelineClip {
-  return createClip({
-    trackId,
-    kind: 'text',
-    name: content.slice(0, 40),
-    startMs,
-    durationMs,
-    text: {
-      content,
-      fontFamily: 'Arial',
-      fontSize: 64,
-      color: '#ffffff',
-      bold: false,
-      italic: false,
-      align: 'center'
-    }
-  })
-}
-
-export function videoClip(
-  trackId: string,
-  media: NonNullable<TimelineClip['media']>,
-  name: string,
-  startMs: number,
-  durationMs: number,
-  sourceStartMs = 0,
-  speed = 1
-): TimelineClip {
-  return createClip({
-    trackId,
-    kind: 'video',
-    name,
-    startMs,
-    durationMs,
-    sourceStartMs,
-    speed,
-    media
-  })
-}
-
 /** 时间线摘要，给 AI 读 */
 export interface TimelineSummary {
   durationMs: number
@@ -420,27 +364,3 @@ export interface TimelineSummary {
   }[]
 }
 
-export function summarizeTimeline(doc: TimelineDoc): TimelineSummary {
-  return {
-    durationMs: doc.clips.reduce((max, clip) => Math.max(max, clipEnd(clip)), 0),
-    video: { width: doc.video.width, height: doc.video.height, fps: doc.video.fps },
-    tracks: doc.tracks.map((track) => ({
-      id: track.id,
-      kind: track.kind,
-      name: track.name,
-      clips: doc.clips.filter((clip) => clip.trackId === track.id).length
-    })),
-    clips: doc.clips
-      .slice()
-      .sort((a, b) => a.startMs - b.startMs)
-      .map((clip) => ({
-        id: clip.id,
-        trackId: clip.trackId,
-        kind: clip.kind,
-        name: clip.name,
-        startMs: clip.startMs,
-        durationMs: clip.durationMs,
-        text: clip.text?.content
-      }))
-  }
-}

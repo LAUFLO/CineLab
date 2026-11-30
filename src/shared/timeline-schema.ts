@@ -8,8 +8,7 @@ export const MIN_CLIP_MS = 1000 / 60
 export const DEFAULT_IMAGE_DURATION_MS = 5000
 /** 文字片段首次放入时间线时的默认时长 */
 export const DEFAULT_TEXT_DURATION_MS = 4000
-/** 转场默认时长 */
-export const DEFAULT_TRANSITION_MS = 500
+
 /** 转场最短时长 */
 export const MIN_TRANSITION_MS = 100
 /** 单条时间线最多片段数 */
@@ -243,12 +242,11 @@ export const timelineDocSchema = z.object({
 export type TimelineTrackKind = z.infer<typeof timelineTrackKindSchema>
 export type TimelineClipKind = z.infer<typeof timelineClipKindSchema>
 export type TimelineMediaRef = z.infer<typeof timelineMediaRefSchema>
-export type ClipTransform = z.infer<typeof clipTransformSchema>
-export type ClipCrop = z.infer<typeof clipCropSchema>
+
 export type ClipFilter = z.infer<typeof clipFilterSchema>
 export type TextStyle = z.infer<typeof textStyleSchema>
 export type ClipKey = z.infer<typeof clipKeySchema>
-export type ClipKeyProperty = z.infer<typeof clipKeyPropertySchema>
+
 export type TransitionIn = z.infer<typeof transitionInSchema>
 export type AudioFxSettings = z.infer<typeof audioFxSchema>
 export type TimelineClip = z.infer<typeof timelineClipSchema>
@@ -389,7 +387,3 @@ export function clipEnd(clip: Pick<TimelineClip, 'startMs' | 'durationMs'>): num
   return clip.startMs + clip.durationMs
 }
 
-/** 时间线总时长：最晚片段结束点 */
-export function timelineDurationMs(doc: TimelineDoc): number {
-  return doc.clips.reduce((max, clip) => Math.max(max, clipEnd(clip)), 0)
-}

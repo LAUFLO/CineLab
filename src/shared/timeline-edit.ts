@@ -77,25 +77,6 @@ export function insertClips(
 }
 
 /** 覆盖模式：裁掉目标区间内的已有片段，再放入新片段 */
-export function overwriteClips(
-  doc: TimelineDoc,
-  trackId: string,
-  atMs: number,
-  incoming: TimelineClip[]
-): void {
-  if (incoming.length === 0 || lockedTrack(doc, trackId)) return
-  const total = incoming.reduce((sum, clip) => sum + clip.durationMs, 0)
-  cutRange(doc, trackId, atMs, atMs + total)
-
-  let cursor = atMs
-  for (const clip of incoming) {
-    clip.trackId = trackId
-    clip.startMs = cursor
-    if (!clip.id) clip.id = newClipId()
-    doc.clips.push(clip)
-    cursor += clip.durationMs
-  }
-}
 
 /** 在轨道上挖掉 [fromMs, toMs)：完全覆盖的删除，部分重叠的裁剪 */
 export function cutRange(doc: TimelineDoc, trackId: string, fromMs: number, toMs: number): void {
@@ -369,13 +350,6 @@ export function dependentsOf(doc: TimelineDoc, mainClip: TimelineClip): Timeline
 }
 
 /** linkage：主轨片段平移时，依附片段一起平移 */
-export function linkageShift(doc: TimelineDoc, mainClip: TimelineClip, deltaMs: number): void {
-  if (!doc.linkage || deltaMs === 0) return
-  for (const clip of dependentsOf(doc, mainClip)) {
-    if (lockedTrack(doc, clip.trackId)) continue
-    clip.startMs = Math.max(0, clip.startMs + deltaMs)
-  }
-}
 
 /** 修正负值、过短片段、悬空 trackId，并按轨道和起点排序 */
 export function normalizeClips(doc: TimelineDoc): void {

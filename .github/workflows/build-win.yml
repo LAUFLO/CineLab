@@ -35,7 +35,7 @@ jobs:
       - name: 能力清单同步门禁
         run: |
           git fetch origin main --quiet
-          $changed = git diff --name-only origin/main...HEAD
+          $changed = git diff --name-only origin/main HEAD
           $hasSrc = ($changed | Where-Object { $_ -like 'src/*' }).Count -gt 0
           $hasDoc = ($changed | Where-Object { $_ -eq 'docs/code-map/08-capabilities.md' }).Count -gt 0
           if ($hasSrc -and -not $hasDoc) {

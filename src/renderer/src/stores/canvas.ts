@@ -169,7 +169,6 @@ export interface CanvasStore {
   ) => number
   removeSelection: () => number
   removeNodesByIds: (ids: string[]) => number
-  convertFilmToMedia: (filmId: string, detach?: boolean) => boolean
   groupSelection: (turnId?: string) => string | null
   mergeSelection: () => string | null
   createStoryboard: () => string | null

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { RecentProject } from '@shared/project-schema'
 import { assetUrl } from '../lib/asset-url'
 import { isGroupNode, useCanvasStore } from '../stores/canvas'
+import { useProjectStore } from '../stores/project'
 import { Icon } from './Icon'
 import { Button, Popover } from './ui'
 
@@ -178,6 +179,18 @@ export function ProjectCard({
             align="end"
             width={148}
           >
+            <Button
+              type="button"
+              variant="ghost"
+              size="none"
+              className="h-[30px] rounded-md px-2.5 !justify-start text-xs text-fg hover:bg-surface-hover"
+              onClick={() => {
+                setMenuOpen(false)
+                void useProjectStore.getState().revealInFolder(project.path)
+              }}
+            >
+              在文件夹中显示
+            </Button>
             <Button
               type="button"
               variant="ghost"

@@ -55,7 +55,7 @@ interface FilmStudyState {
   cancelRemake: () => void
   openSheet: (nodeId: string) => Promise<void>
   closeSheet: () => void
-  updateStudy: (updater: (study: FilmStudy) => FilmStudy) => void
+  
   replaceStudy: (study: FilmStudy) => void
   rememberFilmTurn: (turnId: string, study: FilmStudy) => void
   undoFilmTurn: (turnId: string) => Promise<boolean>
@@ -1094,23 +1094,6 @@ export const useFilmStudyStore = create<FilmStudyState>((set, get) => ({
   },
 
   closeSheet: () => set({ sheetNodeId: null, sheetStudy: null }),
-
-  updateStudy: (updater) => {
-    const current = get().study
-    if (!current) return
-
-    const next: FilmStudy = {
-      ...updater(current),
-      updatedAt: new Date().toISOString()
-    }
-    set({ study: next })
-
-    if (saveTimer) clearTimeout(saveTimer)
-    saveTimer = setTimeout(() => {
-      saveTimer = null
-      void window.api.filmStudy.save(next).catch(() => undefined)
-    }, 600)
-  },
 
   replaceStudy: (study) => set({ study }),
 

@@ -17,7 +17,7 @@ import { resolveLayerGroup, attachTransform } from '../../../canvas/nodes/layer-
 import type { StateCreator } from 'zustand'
 import type { CanvasStore } from '../../canvas'
 
-type AssetsSlice = Pick<CanvasStore, 'setStudioFilmStatus' | 'applyStudioOutput' | 'detachStudioOutput' | 'addAssetNodes' | 'addShotNodes' | 'addPendingNodes' | 'convertFilmToMedia' | 'detachLayer' | 'attachLayer' | 'restoreDetachedLayer'>
+type AssetsSlice = Pick<CanvasStore, 'setStudioFilmStatus' | 'applyStudioOutput' | 'detachStudioOutput' | 'addAssetNodes' | 'addShotNodes' | 'addPendingNodes' | 'detachLayer' | 'attachLayer' | 'restoreDetachedLayer'>
 
 export const createAssetsSlice: StateCreator<
   CanvasStore,
@@ -547,41 +547,6 @@ addShotNodes: (study, origin, sourceNodeId) => {
       edges: [...get().edges, ...createdEdges]
     })
     return ids
-  },
-convertFilmToMedia: (filmId, detach = false) => {
-    const film = get().nodes.find((node) => node.id === filmId)
-    if (!film || !isFilmNode(film)) return false
-
-    get().pushHistory()
-
-    const absolute = film.parentId
-      ? absolutePosition(film, get().nodes)
-      : film.position
-
-    const media: CineNode = {
-      id: film.id,
-      type: 'cine',
-      parentId: detach ? undefined : film.parentId,
-      position: detach ? absolute : film.position,
-      selected: film.selected,
-      zIndex: detach ? undefined : film.zIndex,
-      measured: film.measured,
-      data: {
-        kind: 'video',
-        title: film.data.title,
-        status: (film.data.outputs?.length ?? 0) > 0 ? 'done' : 'idle',
-        outputs: film.data.outputs ?? [],
-        selectedOutputId: film.data.selectedOutputId,
-        templates: NODE_META.video.templates
-      },
-      style: film.style
-    }
-
-    set({
-      nodes: get().nodes.map((node) => (node.id === filmId ? media : node))
-    })
-
-    return true
   },
   detachLayer: (nodeId, outputId, position, size, restoreTransform) => {
     const node = get().nodes.find((entry) => entry.id === nodeId)

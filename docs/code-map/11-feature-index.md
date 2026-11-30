@@ -115,6 +115,7 @@
 | 分镜表 | Markdown 表格，含制作方式 | `src/renderer/src/canvas/nodes/study-sheet.ts` | 已实现 |
 | 单镜重跑 | 重抽首/中/尾帧 + 重跑该镜 | `src/main/film-study/service.ts` | 已实现 |
 | 选角/选景、复刻建图 | mapping + 普通视频节点 | `RemakeMappingDialog.tsx`、`stores/film-study.ts` | 已实现 |
+| 拉片洞察 | 剧情结构 / 情绪曲线 / 宏观分析三个文本节点，3 列打组；Agent 可读取与创建 | `stores/film-study.ts`、`agent/tools/film.ts` | 已实现 |
 | 分析包导入导出 | SRT/ZIP/README | `src/main/film-study/analysis.ts` | 已实现 |
 | 字幕 OCR、音频分轨、裁脸 | 未接 | — | 待做 |
 

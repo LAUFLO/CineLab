@@ -207,7 +207,7 @@ Renderer
 | `src/shared/project-templates.ts` | 32 |
 | `src/shared/template-vars.ts` | 66 |
 | `src/shared/update.ts` | 44 |
-| `src/shared/workflow-schema.ts` | 86 |
+| `src/shared/workflow-schema.ts` | 88 |
 <!-- AUTO:files:end -->
 
 <!-- AUTO:exports:start -->

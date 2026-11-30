@@ -167,7 +167,6 @@ export interface CanvasStore {
     studioTimelines?: Map<string, string>,
     stageDocs?: Map<string, string>
   ) => number
-  removeSelection: () => number
   removeNodesByIds: (ids: string[]) => number
   groupSelection: (turnId?: string) => string | null
   mergeSelection: () => string | null

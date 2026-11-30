@@ -34,9 +34,8 @@ jobs:
       - run: pnpm check:docs
       - name: 能力清单同步门禁
         run: |
-          $base = "${{ github.event_name }}"
-          if ($base -eq "pull_request") { $base = "${{ github.event.pull_request.base.sha }}" } else { $base = "HEAD~1" }
-          $changed = git diff --name-only $base HEAD
+          git fetch origin main --quiet
+          $changed = git diff --name-only origin/main...HEAD
           $hasSrc = ($changed | Where-Object { $_ -like 'src/*' }).Count -gt 0
           $hasDoc = ($changed | Where-Object { $_ -eq 'docs/code-map/08-capabilities.md' }).Count -gt 0
           if ($hasSrc -and -not $hasDoc) {
@@ -44,9 +43,11 @@ jobs:
             exit 1
           }
       - name: 模块文档同步门禁
-        run: pnpm check:doc-sync
+        run: |
+          git fetch origin main --quiet
+          pnpm check:doc-sync
         env:
-          DOC_SYNC_BASE: ${{ github.event.pull_request.base.sha || 'HEAD~1' }}
+          DOC_SYNC_BASE: origin/main
       - run: pnpm check:ui
       - run: pnpm build
 

@@ -901,7 +901,7 @@ CineBot 是全局浮层，不占用画布布局。
 - 去字幕：智能检测或框选；框选弹窗可选快速擦除（delogo）或 AI 精修（本地 LaMa 笔画级修复）。
 - 本地处理：深度动作捕捉、人声/背景音分离（按需组件）。
 - 模型分层：图层分离使用声明 `layer` 模式的模型，不依赖本地视觉组件。
-- 输出目标：生成型、裁剪/截取/去字幕、打光、光影校正、人像、重绘、擦除、元素编辑和音频派生操作新建节点并连线；只有 Prompt Bar 直接生成写回版本栈。详见 [result-node-promptbar-plan.md](result-node-promptbar-plan.md) 与 `nodeOperationOutputTarget`。
+- 输出目标：生成型、裁剪/截取/去字幕、打光、光影校正、人像、重绘、擦除、元素编辑和音频派生操作新建节点并连线；只有 Prompt Bar 直接生成写回版本栈。详见 `src/shared/node-operation-specs.ts` 与 [01 画布](code-map/01-canvas.md) 的 `nodeOperationOutputTarget`。
 
 ### 18.3 Agent 映射
 

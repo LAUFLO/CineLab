@@ -74,6 +74,5 @@
 | `docs/ui-spec.md` | 界面规格 |
 | `docs/agent-capabilities.md` | CineBot 工具清单 |
 | `docs/*-plan.md` | 设计意图与实施计划，不代表已实现 |
-| `docs/archive/` | 已完成方案的历史归档 |
 
 > 本目录是「代码里有什么」的入口；`docs/*-plan.md` 是「打算做什么」；`08-capabilities.md` 是「现在能不能用」。

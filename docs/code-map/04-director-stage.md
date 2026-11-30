@@ -152,7 +152,7 @@ StageWindow → scene.analyze
 
 ## 下一步
 
-`docs/stage-previs-upgrade-plan.md` 的 M1–M6 已实施。后续可选项：
+整片/每镜预演、重叠优先级、光照预设与人物动作已实施（见 [08 能力清单](08-capabilities.md)）。后续可选项：
 
 1. 场景图深度校准（P2）；
 2. glTF 场景导出与 `.gltf` 外部资源支持（按需，当前只导入不导出）；

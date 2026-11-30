@@ -116,6 +116,10 @@ function checkLinks() {
       let target = match[1].trim()
       if (!target) continue
       if (/^(https?:|mailto:|tel:|#)/i.test(target)) continue
+      if (/(^|\/)archive\//.test(target) || /-plan\.md$/.test(target)) {
+        errors.push(`${file} 引用了不入库的方案文档：${target}`)
+        continue
+      }
       if (target.startsWith('<') && target.endsWith('>')) {
         target = target.slice(1, -1)
       }
@@ -174,6 +178,10 @@ function checkPathRefs() {
     while ((match = PATH_PATTERN.exec(text))) {
       const target = match[1].replace(/[.,;:)\]}]+$/g, '')
       if (/[*<>{}|]|\.\.\./.test(target)) continue
+      if (/(^|\/)archive\//.test(target) || /-plan\.md$/.test(target)) {
+        errors.push(`${file} 引用了不入库的方案文档：${target}`)
+        continue
+      }
       if (!existsSync(join(root, target))) {
         errors.push(`${file} 引用的路径不存在：${target}`)
       }

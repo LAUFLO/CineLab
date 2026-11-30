@@ -359,20 +359,6 @@ export async function activeProposal(
   return latest
 }
 
-export async function expireSessionProposals(
-  root: string,
-  sessionId: string
-): Promise<void> {
-  const proposals = await listProposals(root)
-  for (const proposal of proposals) {
-    if (proposal.sessionId !== sessionId || proposal.status !== 'pending') continue
-    await patchProposal(root, proposal, {
-      status: 'expired',
-      error: '已开始新一轮对话，请重新确认生成'
-    })
-  }
-}
-
 export async function submitProposal(
   root: string,
   proposalId: string,

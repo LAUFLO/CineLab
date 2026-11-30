@@ -6,7 +6,6 @@ import {
   AGENT_CAPABILITIES,
   capabilitySummary,
   capabilitiesForProfile,
-  findCapability
 } from '../capabilities/registry'
 
 describe('agent capability registry', () => {
@@ -22,7 +21,9 @@ describe('agent capability registry', () => {
 
   it('keeps capability metadata in sync with tool definitions', () => {
     for (const tool of AGENT_TOOLS) {
-      const capability = findCapability(tool.name)
+      const capability = AGENT_CAPABILITIES.find(
+        (item) => item.toolName === tool.name
+      )
       expect(capability).toBeTruthy()
       expect(capability?.id).toBe(tool.id)
       expect(capability?.readOnly).toBe(tool.readOnly)
@@ -33,11 +34,11 @@ describe('agent capability registry', () => {
   })
 
   it('marks conditional confirmations for node operations', () => {
-    expect(findCapability('canvas_node_operation')?.confirmation).toBe(
-      'conditional'
-    )
-    expect(findCapability('canvas_delete_node')?.confirmation).toBe('always')
-    expect(findCapability('canvas_get')?.confirmation).toBe('none')
+    const byName = (name: string) =>
+      AGENT_CAPABILITIES.find((item) => item.toolName === name)
+    expect(byName('canvas_node_operation')?.confirmation).toBe('conditional')
+    expect(byName('canvas_delete_node')?.confirmation).toBe('always')
+    expect(byName('canvas_get')?.confirmation).toBe('none')
   })
 
   it('filters by profile and permission mode', () => {

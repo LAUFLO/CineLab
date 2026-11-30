@@ -455,14 +455,6 @@ export async function discardSkillImport(token: string): Promise<void> {
   await removeTempDirectory(pending.tempDir)
 }
 
-export async function cleanupAllSkillImports(): Promise<void> {
-  const pending = [...pendingImports.values()]
-  pendingImports.clear()
-  await Promise.all(
-    pending.map((entry) => removeTempDirectory(entry.tempDir))
-  )
-}
-
 export async function cleanupStaleSkillImports(
   maxAgeMs = 24 * 60 * 60 * 1000
 ): Promise<void> {

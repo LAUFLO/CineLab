@@ -4,7 +4,7 @@ import { externalWrite, isGroupNode, nodeSize, HISTORY_LIMIT, cloneSnapshot, rem
 import type { StateCreator } from 'zustand'
 import type { CanvasStore } from '../../canvas'
 
-type HistorySlice = Pick<CanvasStore, 'arrangeNodes' | 'pushHistory' | 'undo' | 'redo' | 'copySelection' | 'pasteNodes' | 'duplicateSelection' | 'removeSelection' | 'removeNodesByIds'>
+type HistorySlice = Pick<CanvasStore, 'arrangeNodes' | 'pushHistory' | 'undo' | 'redo' | 'copySelection' | 'pasteNodes' | 'duplicateSelection' | 'removeNodesByIds'>
 
 export const createHistorySlice: StateCreator<
   CanvasStore,
@@ -442,27 +442,6 @@ duplicateSelection: (studioTimelines, stageDocs) => {
     }
 
     return clones.length
-  },
-removeSelection: () => {
-    const selected = get().nodes.filter((node) => node.selected)
-    if (selected.length === 0) return 0
-
-    const ids = new Set(selected.map((node) => node.id))
-    for (const node of selected) {
-      if (!isGroupNode(node)) continue
-      for (const child of childrenOf(get().nodes, node.id)) ids.add(child.id)
-    }
-
-    get().pushHistory()
-
-    set({
-      nodes: get().nodes.filter((node) => !ids.has(node.id)),
-      edges: get().edges.filter(
-        (edge) => !ids.has(edge.source) && !ids.has(edge.target)
-      )
-    })
-
-    return ids.size
   },
 removeNodesByIds: (nodeIds) => {
     if (nodeIds.length === 0) return 0

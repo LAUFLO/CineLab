@@ -113,10 +113,6 @@ export function usageOf(usage: Usage | undefined): AgentUsage | undefined {
   }
 }
 
-export function assistantTextOf(message: AssistantMessage): string {
-  return textOfContent(message.content).trim()
-}
-
 const PREAMBLE_PATTERN =
   /^(好|好的|行|可以|我先|我先来|现在|接下来|让我|我需要|需要先|先)/
 
@@ -127,17 +123,3 @@ export function looksLikePreamble(text: string): boolean {
   return PREAMBLE_PATTERN.test(value)
 }
 
-export function toolCallOf(part: {
-  id?: string
-  name?: string
-  arguments?: unknown
-}, fallbackId: string): AgentToolCall {
-  return {
-    callId: part.id || fallbackId,
-    name: part.name || '',
-    args:
-      part.arguments && typeof part.arguments === 'object'
-        ? (part.arguments as Record<string, unknown>)
-        : {}
-  }
-}

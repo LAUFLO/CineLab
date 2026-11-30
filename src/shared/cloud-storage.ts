@@ -35,12 +35,6 @@ export interface CloudStorageStatus {
   hasSecret?: boolean
 }
 
-export interface CloudUploadInput {
-  /** 主进程可读的绝对路径 */
-  path: string
-  contentType?: string
-}
-
 export interface CloudUploadResult {
   url: string
   key: string

@@ -21,7 +21,6 @@ import {
 import {
   absolutePosition,
   isGroupNode,
-  isStudioNode,
   nodeSize,
   selectedNodeOutput,
   useCanvasStore,

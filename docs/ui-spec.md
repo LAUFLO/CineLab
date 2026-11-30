@@ -1,9 +1,9 @@
 # CineLab UI 规格
 
-日期：2026-11-29
+日期：2026-11-30
 状态：现行
-适用版本：v0.5.7
-最后核对：2026-11-29
+适用版本：v0.5.8
+最后核对：2026-11-30
 
 > 目标：保持 LibTV 式无限画布体验，同时覆盖 CineBot、剪辑室、导演台和逐帧拉片。
 > 基准分辨率 1920×1080，所有尺寸单位为 px。
@@ -904,13 +904,13 @@ CineBot 是全局浮层，不占用画布布局。
 - 去字幕：智能检测或框选；框选弹窗可选快速擦除（delogo）或 AI 精修（本地 LaMa 笔画级修复）。
 - 本地处理：深度动作捕捉、人声/背景音分离（按需组件）。
 - 模型分层：图层分离使用声明 `layer` 模式的模型，不依赖本地视觉组件。
-- 输出目标：生成型、裁剪/截取/去字幕、打光、光影校正、人像、重绘、擦除、元素编辑和音频派生操作新建节点并连线；只有 Prompt Bar 直接生成写回版本栈。详见 [result-node-promptbar-plan.md](result-node-promptbar-plan.md) 与 `nodeOperationOutputTarget`。
+- 输出目标：生成型、裁剪/截取/去字幕、打光、光影校正、人像、重绘、擦除、元素编辑和音频派生操作新建节点并连线；只有 Prompt Bar 直接生成写回版本栈。详见 `src/shared/node-operation-specs.ts` 与 [01 画布](code-map/01-canvas.md) 的 `nodeOperationOutputTarget`。
 
 ### 18.3 Agent 映射
 
 - `canvas_node_operations` 返回同一套操作的 ID、菜单、参数、`agentExecutable` 和 `generationProposable`。
-- 16 个操作由 `canvas_node_operation` 直接执行；`split-av` 需要 `itemId`（`av` / `vocal` / `background`），音频节点只暴露后两项。
-- 9 个模型类操作走 `generation_propose`，自动复用操作提示词；扩图比例精确优先，无精确选项时自动近似，完全无法控制比例的模型置灰不可选。
+- 13 个操作由 `canvas_node_operation` 直接执行；`split-av` 需要 `itemId`（`av` / `vocal` / `background`），音频节点只暴露后两项。
+- 10 个模型类操作走 `generation_propose`，自动复用操作提示词；扩图比例精确优先，无精确选项时自动近似，完全无法控制比例的模型置灰不可选。
 - 3 个蒙版操作（重绘 / 擦除 / 元素编辑）仍需界面涂抹。
 - 抠图和图层分离支持 `auto` / `box` 两个子项；`box` 需要 `params.rect`，不传时只能走界面框选。
 - 高风险操作显示确认卡；同一轮操作合并为一条撤销记录。

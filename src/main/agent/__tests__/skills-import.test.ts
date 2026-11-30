@@ -21,7 +21,6 @@ vi.mock('electron', () => ({
 }))
 
 import {
-  cleanupAllSkillImports,
   discardSkillImport,
   installSkillImport,
   previewSkillImport
@@ -74,7 +73,10 @@ describe('skill import', () => {
   })
 
   afterEach(async () => {
-    await cleanupAllSkillImports()
+    await fs.rm(join(paths.temp, 'cinelab-skill-import'), {
+      recursive: true,
+      force: true
+    })
     await fs.rm(root, { recursive: true, force: true })
   })
 

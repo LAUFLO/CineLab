@@ -11,7 +11,7 @@ import { ensureMigrated } from './settings/store'
 import { reportCapabilityGaps } from './settings/capability-report'
 import { getPreferences } from './settings/preferences'
 import { applyRuntimePreferences } from './settings/apply'
-import { startModelsWatcher } from './settings/models-watch'
+import { startModelsWatcher, stopModelsWatcher } from './settings/models-watch'
 import {
   startLocalAdapterRegistry,
   stopLocalAdapterRegistry
@@ -19,6 +19,9 @@ import {
 import { startMcpServer, stopMcpServer } from './mcp/server'
 import { log, setupLogging } from './logger'
 import { cancelAllStemTasks } from './media/stem-tasks'
+import { cancelAllDepthTasks } from './media/depth-tasks'
+import { cancelAllVisionTasks } from './media/vision-tasks'
+import { shutdownUpdateService } from './update/service'
 import { disposeStemCache } from './media/stems'
 import { appendFileSync } from 'node:fs'
 
@@ -232,9 +235,13 @@ if (!hasLock) {
   app.on('before-quit', () => {
     destroyTray()
     cancelAllStemTasks()
+    cancelAllDepthTasks()
+    cancelAllVisionTasks()
     void disposeStemCache()
     stopLocalAdapterRegistry()
     void stopMcpServer()
+    stopModelsWatcher()
+    shutdownUpdateService()
     log.info('app quitting')
   })
 }

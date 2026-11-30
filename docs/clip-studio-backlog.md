@@ -22,7 +22,7 @@
 
 - [x] Canvas 渲染器：时间线 → 绘制计划 → Canvas
 - [x] 预览播放：seek、时钟、文字渲染
-- [x] 单帧渲染：`renderFrameToDataUrl`，等待视频 seek
+- [x] 单帧渲染：由 `renderTimeline(timeMs)` 覆盖；旧 `renderFrameToDataUrl` 已删除
 - [x] 完整导出：隐藏窗口逐帧 + ffmpeg
 - [x] 快速路径：纯拼接直接 ffmpeg（stream-copy 优先，编码快速路径兜底；支持视频自带音频）
 - [x] 代理与缓存：540p 代理、缩略图、波形（代理已接入预览）

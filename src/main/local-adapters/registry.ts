@@ -17,7 +17,6 @@ import { LocalAdapterHost } from './host'
 import {
   readLocalAdapter,
   type LocalAdapterData,
-  type LocalAdapterManifest
 } from './manifest'
 
 export interface LocalProviderRuntime {

@@ -75,12 +75,3 @@ export function clampEmotionAxis(value: number): number {
   return Math.max(-2, Math.min(2, Math.round(value)))
 }
 
-export function findEmotionPreset(intimacy: number, arousal: number) {
-  const x = clampEmotionAxis(intimacy)
-  const y = clampEmotionAxis(arousal)
-  return (
-    canvasEmotionPresets.find(
-      (preset) => preset.intimacy === x && preset.arousal === y
-    ) ?? neutralEmotionPreset
-  )
-}

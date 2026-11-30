@@ -414,10 +414,6 @@ export function bootstrapOnce(): Promise<ProjectSnapshot | null> {
   return bootstrapPromise
 }
 
-export function projectNameFromPath(path: string): string {
-  return basename(path).replace(PROJECT_EXT, '')
-}
-
 export async function renameProject(
   projectPath: string,
   name: string

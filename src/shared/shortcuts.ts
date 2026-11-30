@@ -235,10 +235,6 @@ export function isShortcutActionId(value: string): boolean {
   return ACTION_IDS.has(value)
 }
 
-export function shortcutAction(id: string): ShortcutActionDef | undefined {
-  return ACTION_BY_ID.get(id)
-}
-
 function isShortcutKey(key: string): boolean {
   if (FIXED_KEYS.has(key)) return false
   return (

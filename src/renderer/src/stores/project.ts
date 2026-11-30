@@ -44,7 +44,7 @@ interface ProjectState {
   scheduleSave: () => void
   saveNow: (options?: { throwOnError?: boolean }) => Promise<void>
   closeProject: () => Promise<void>
-  revealInFolder: () => Promise<void>
+  revealInFolder: (path?: string) => Promise<void>
   renameProject: (name: string) => Promise<void>
   createCanvas: (name?: string) => Promise<void>
   switchCanvas: (canvasId: string) => Promise<void>
@@ -216,9 +216,9 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     }
   },
 
-  revealInFolder: async () => {
-    const { path } = get()
-    if (path) await window.api.project.reveal(path)
+  revealInFolder: async (path) => {
+    const target = path ?? get().path
+    if (target) await window.api.project.reveal(target)
   },
 
   renameProject: async (name) => {

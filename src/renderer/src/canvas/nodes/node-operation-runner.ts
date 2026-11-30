@@ -1485,6 +1485,3 @@ export async function executeNodeOperation(
   }
 }
 
-export function operationNeedsConfirm(operationId: string): boolean {
-  return nodeOperationAgentSpec(operationId)?.requiresConfirm === true
-}

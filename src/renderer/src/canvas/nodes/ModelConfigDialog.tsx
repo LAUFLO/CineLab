@@ -150,12 +150,6 @@ function cloneDef(def: ParamDef): ParamRow {
   return structuredClone(def)
 }
 
-function defaultFor(type: ParamDef['type']): ParamDef['defaultValue'] {
-  if (type === 'number') return 1
-  if (type === 'boolean') return false
-  return ''
-}
-
 function optionSummary(def: ParamDef): string {
   if (def.type === 'select') {
     const count = def.options?.length ?? 0

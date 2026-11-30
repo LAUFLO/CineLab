@@ -78,19 +78,6 @@ export function programAt(
   return current
 }
 
-/** 取样片段内部时间；返回 undefined 表示该时刻没有镜头（黑场）。 */
-export function segmentShotTime(
-  timeline: ProgramTimeline,
-  timeMs: number
-): { segment: ProgramSegment; shotTimeMs: number } | undefined {
-  const segment = programAt(timeline, timeMs)
-  if (!segment) return undefined
-  return {
-    segment,
-    shotTimeMs: Math.max(0, timeMs - segment.startMs)
-  }
-}
-
 export function formatTimecode(ms: number, fps: number): string {
   const safeFps = Number.isFinite(fps) && fps > 0 ? Math.round(fps) : 24
   const totalFrames = Math.max(0, Math.round((ms / 1000) * safeFps))

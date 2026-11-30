@@ -1,9 +1,9 @@
 # 06 CineBot 与 Agent
 
-日期：2026-11-19
+日期：2026-11-30
 状态：现行
-适用版本：v0.3.0
-最后核对：2026-11-19
+适用版本：v0.5.8
+最后核对：2026-11-30
 
 ## 这个模块负责什么
 
@@ -26,11 +26,11 @@ CineBot 会话、工具注册与执行、生成提案、技能、能力审计。
 
 ## MCP server
 
-外部 Agent 通过 `src/main/mcp/` 连接 CineLab：内置 Streamable HTTP server（`127.0.0.1` + Bearer token），以及 stdio 桥接进程。MCP 不再手写工具注册：`auto-tools.ts` 遍历 `AGENT_TOOLS`，按每个工具的 `mcp` 元数据投影出 69 个工具，再合并 8 个专属工具（项目、适配器、打开剪辑室/导演台、生成提交），共 77 个。工具名与 CineBot 一致；参数直接使用 `AgentToolDefinition.parameters` 的 JSON Schema，低层 `Server` 注册 `tools/list` 与 `tools/call`，`schema-validate.ts` 做轻量预校验。写操作执行前需要应用内确认；配置与安全说明见 `docs/mcp.md`。
+外部 Agent 通过 `src/main/mcp/` 连接 CineLab：内置 Streamable HTTP server（`127.0.0.1` + Bearer token），以及 stdio 桥接进程。MCP 不再手写工具注册：`auto-tools.ts` 遍历 `AGENT_TOOLS`，按每个工具的 `mcp` 元数据按 `mcp` 元数据投影工具（数量见 `_generated.md`），再合并 8 个专属工具（项目、适配器、打开剪辑室/导演台、生成提交）。工具名与 CineBot 一致；参数直接使用 `AgentToolDefinition.parameters` 的 JSON Schema，低层 `Server` 注册 `tools/list` 与 `tools/call`，`schema-validate.ts` 做轻量预校验。写操作执行前需要应用内确认；配置与安全说明见 `docs/mcp.md`。
 
 ## 工具分组
 
-`src/main/agent/tools/index.ts` 聚合 7 组：
+`src/main/agent/tools/index.ts` 聚合 12 组（完整清单见 `_generated.md`）：
 
 | 组 | 文件 | 负责 |
 |---|---|---|
@@ -58,7 +58,6 @@ CineBot 会话、工具注册与执行、生成提案、技能、能力审计。
 - `pi/tools.ts` 用 `Type.Unsafe` 把已注册工具转成 `customTools`；
 - 权限和确认规则仍由 CineLab 拥有，extension `tool_call` 内联在 `pi/runtime.ts`；
 - 工具执行成功后，`pi/runtime.ts` 会把 `change.createdNodeIds` 同步进当前回合 scope，保证同一轮内可继续修改、连接或对新建节点登记提案；
-- 旧 `runtime.ts` 保留作历史参考，当前 IPC 入口不再引用。
 
 执行路径有两条：
 
@@ -76,7 +75,7 @@ CineBot 会话、工具注册与执行、生成提案、技能、能力审计。
 
 ## 会话与压缩
 
-- 目录：`.cinelab/agent/sessions/<id>.jsonl`，索引 `.index.json`；
+- 目录：`.cinelab/agent/sessions/v2/`（pi 运行时会话）；
 - `session.ts` 负责创建、加载、追加消息、标题、快照；
 - 上下文压缩由 pi 运行时内置处理，不再维护独立的压缩实现；
 - 会话 id 形如 `main-<base36>-<uuid4>`，有长度与字符校验。
@@ -113,7 +112,6 @@ CineBot 会话、工具注册与执行、生成提案、技能、能力审计。
 AgentPanel
   → window.api.agent.chat
   → runtime（主进程）
-  → 文本模型（chatWithTools）
   → tool call
       ├─ main-tools（主进程直接执行）
       └─ 渲染进程 bridge（经 AgentApi.toolResult 回传）
@@ -166,33 +164,33 @@ AgentPanel
 <!-- AUTO:files:start -->
 | 文件 | 行数 |
 |---|---|
-| `src/main/agent/capabilities/registry.ts` | 25 |
+| `src/main/agent/capabilities/registry.ts` | 22 |
 | `src/main/agent/capabilities/types.ts` | 91 |
 | `src/main/agent/main-tools.ts` | 605 |
-| `src/main/agent/model.ts` | 375 |
-| `src/main/agent/pi/events.ts` | 144 |
+| `src/main/agent/model.ts` | 278 |
+| `src/main/agent/pi/events.ts` | 126 |
 | `src/main/agent/pi/loader.ts` | 34 |
 | `src/main/agent/pi/model-runtime.ts` | 724 |
 | `src/main/agent/pi/permissions.ts` | 28 |
 | `src/main/agent/pi/prompt.ts` | 161 |
 | `src/main/agent/pi/resources.ts` | 41 |
 | `src/main/agent/pi/runtime.ts` | 589 |
-| `src/main/agent/pi/session-lock.ts` | 55 |
+| `src/main/agent/pi/session-lock.ts` | 52 |
 | `src/main/agent/pi/session.ts` | 244 |
 | `src/main/agent/pi/timeouts.ts` | 20 |
 | `src/main/agent/pi/tools.ts` | 142 |
-| `src/main/agent/proposals.ts` | 499 |
-| `src/main/agent/session.ts` | 407 |
-| `src/main/agent/skills-admin.ts` | 592 |
+| `src/main/agent/proposals.ts` | 485 |
+| `src/main/agent/session.ts` | 8 |
+| `src/main/agent/skills-admin.ts` | 589 |
 | `src/main/agent/skills-config.ts` | 110 |
-| `src/main/agent/skills-import.ts` | 487 |
+| `src/main/agent/skills-import.ts` | 479 |
 | `src/main/agent/skills.ts` | 216 |
 | `src/main/agent/tools/canvas.ts` | 744 |
 | `src/main/agent/tools/capability.ts` | 137 |
 | `src/main/agent/tools/errors.ts` | 11 |
-| `src/main/agent/tools/film.ts` | 695 |
-| `src/main/agent/tools/generation.ts` | 378 |
-| `src/main/agent/tools/index.ts` | 186 |
+| `src/main/agent/tools/film.ts` | 741 |
+| `src/main/agent/tools/generation.ts` | 373 |
+| `src/main/agent/tools/index.ts` | 178 |
 | `src/main/agent/tools/library.ts` | 367 |
 | `src/main/agent/tools/media.ts` | 78 |
 | `src/main/agent/tools/project.ts` | 89 |
@@ -200,7 +198,7 @@ AgentPanel
 | `src/main/agent/tools/skill-admin.ts` | 131 |
 | `src/main/agent/tools/skills.ts` | 98 |
 | `src/main/agent/tools/stage.ts` | 1423 |
-| `src/main/agent/tools/timeline.ts` | 1018 |
+| `src/main/agent/tools/timeline.ts` | 1014 |
 | `src/main/agent/tools/workflow.ts` | 104 |
 | `src/main/mcp/auto-tools.ts` | 161 |
 | `src/main/mcp/catalog.ts` | 11 |
@@ -211,11 +209,11 @@ AgentPanel
 | `src/main/mcp/stdio-bridge.ts` | 104 |
 | `src/main/mcp/tool-types.ts` | 26 |
 | `src/main/mcp/write-runner.ts` | 108 |
-| `src/renderer/src/agent/AgentPanel.tsx` | 1292 |
+| `src/renderer/src/agent/AgentPanel.tsx` | 1290 |
 | `src/renderer/src/agent/agentStore.ts` | 1248 |
-| `src/renderer/src/agent/canvasBridge.ts` | 1383 |
+| `src/renderer/src/agent/canvasBridge.ts` | 1382 |
 | `src/renderer/src/agent/commandHandlers.ts` | 62 |
-| `src/renderer/src/agent/filmBridge.ts` | 768 |
+| `src/renderer/src/agent/filmBridge.ts` | 724 |
 | `src/renderer/src/agent/panel/ContextRing.tsx` | 55 |
 | `src/renderer/src/agent/panel/MessageActions.tsx` | 31 |
 | `src/renderer/src/agent/panel/MessageBubble.tsx` | 38 |
@@ -239,33 +237,33 @@ AgentPanel
 <!-- AUTO:exports:start -->
 | 文件 | 导出 |
 |---|---|
-| `src/main/agent/capabilities/registry.ts` | `AGENT_CAPABILITIES`、`findCapability` |
+| `src/main/agent/capabilities/registry.ts` | `AGENT_CAPABILITIES` |
 | `src/main/agent/capabilities/types.ts` | `CapabilityConfirmation`、`AgentCapability`、`toAgentCapability`、`listAgentCapabilities`、`capabilitiesForProfile`、`capabilitySummary` |
 | `src/main/agent/main-tools.ts` | `MainToolResult`、`executeMainTool` |
-| `src/main/agent/model.ts` | `AgentRuntimeModel`、`AgentChatMessage`、`AgentChatResult`、`listAgentModels`、`listTextModels`、`resolveTextModel`、`chatWithTools` |
-| `src/main/agent/pi/events.ts` | `createAgentTurn`、`syncScopeWithChange`、`mergeChange`、`textOfContent`、`usageOf`、`assistantTextOf`、`looksLikePreamble`、`toolCallOf` |
+| `src/main/agent/model.ts` | `AgentRuntimeModel`、`AgentChatMessage`、`AgentChatResult`、`listAgentModels`、`listTextModels`、`resolveTextModel` |
+| `src/main/agent/pi/events.ts` | `createAgentTurn`、`syncScopeWithChange`、`mergeChange`、`textOfContent`、`usageOf`、`looksLikePreamble` |
 | `src/main/agent/pi/loader.ts` | `loadPiCodingAgent`、`loadPiAi` |
 | `src/main/agent/pi/model-runtime.ts` | `PiModelHandle`、`createPiModelRuntime` |
 | `src/main/agent/pi/permissions.ts` | `piPermissionBlock`、`piConfirmationReason` |
 | `src/main/agent/pi/prompt.ts` | `systemPromptFor`、`stageContext`、`attachmentContext`、`referenceContext`、`generationModelsContext` |
 | `src/main/agent/pi/resources.ts` | `PiResourceInput`、`createPiResourceLoader` |
 | `src/main/agent/pi/runtime.ts` | `AgentTurnCallbacks`、`startTurn`、`cancelTurn`、`resolveToolResult`、`resolveConfirmation`、`getActiveTurnInfo` |
-| `src/main/agent/pi/session-lock.ts` | `acquirePiSessionLock`、`isPiSessionLocked` |
+| `src/main/agent/pi/session-lock.ts` | `acquirePiSessionLock` |
 | `src/main/agent/pi/session.ts` | `piSessionDirectory`、`createPiSessionId`、`findPiSessionPath`、`listPiSessions`、`createPiSession`、`openPiSessionManager`、`loadPiSession`、`renamePiSession`、`deletePiSession`、`compactPiSession` |
 | `src/main/agent/pi/timeouts.ts` | `TOOL_TIMEOUT_MS`、`LONG_TOOL_TIMEOUTS`、`toolTimeoutMs` |
 | `src/main/agent/pi/tools.ts` | `PiToolRuntime`、`createPiTools` |
-| `src/main/agent/proposals.ts` | `setProposalChangeListener`、`proposalDirectory`、`createProposal`、`activeProposal`、`expireSessionProposals`、`submitProposal`、`cancelProposal`、`deleteSessionProposals`、`updateProposalFromRun` |
-| `src/main/agent/session.ts` | `sessionDirectory`、`sessionFile`、`createSessionId`、`ensureSession`、`appendSessionEntry`、`appendMessage`、`appendTurn`、`loadSession`、`listSessions`、`createSession`、`deleteSession`、`renameSession`、`ensureSessionTitle`、`appendSessionSummary`、`requireProjectRoot` |
-| `src/main/agent/skills-admin.ts` | `isBinaryPath`、`skillScopeDirectory`、`listSkillAdmin`、`createSkill`、`saveSkill`、`deleteSkill`、`readSkillFile`、`listSkillFiles`、`importSkillFiles`、`removeSkillFile`、`cloneSkill`、`setSkillOverride`、`skillDirectoryFor`、`skillFileFor`、`ensureScopeDirectory`、`projectSkillDirectory` |
+| `src/main/agent/proposals.ts` | `setProposalChangeListener`、`proposalDirectory`、`createProposal`、`activeProposal`、`submitProposal`、`cancelProposal`、`deleteSessionProposals`、`updateProposalFromRun` |
+| `src/main/agent/session.ts` | `requireProjectRoot` |
+| `src/main/agent/skills-admin.ts` | `isBinaryPath`、`skillScopeDirectory`、`listSkillAdmin`、`createSkill`、`saveSkill`、`deleteSkill`、`readSkillFile`、`listSkillFiles`、`importSkillFiles`、`removeSkillFile`、`cloneSkill`、`setSkillOverride`、`skillDirectoryFor`、`skillFileFor`、`ensureScopeDirectory` |
 | `src/main/agent/skills-config.ts` | `SkillOverride`、`SkillOverrides`、`skillOverrideKey`、`loadSkillOverrides`、`saveSkillOverride`、`removeSkillOverride` |
-| `src/main/agent/skills-import.ts` | `previewSkillImport`、`installSkillImport`、`discardSkillImport`、`cleanupAllSkillImports`、`cleanupStaleSkillImports` |
+| `src/main/agent/skills-import.ts` | `previewSkillImport`、`installSkillImport`、`discardSkillImport`、`cleanupStaleSkillImports` |
 | `src/main/agent/skills.ts` | `SkillLocation`、`isWithin`、`builtinSkillsDirectory`、`globalSkillsDirectory`、`projectSkillsDirectory`、`skillLocations`、`readSkillManifest`、`listSkills`、`readSkill`、`skillCatalogPrompt` |
 | `src/main/agent/tools/canvas.ts` | `CANVAS_TOOLS`、`validateCanvasToolArgs` |
 | `src/main/agent/tools/capability.ts` | `CAPABILITY_TOOLS`、`validateCapabilityToolArgs` |
 | `src/main/agent/tools/errors.ts` | `AgentToolError` |
 | `src/main/agent/tools/film.ts` | `FILM_TOOLS`、`validateFilmToolArgs` |
 | `src/main/agent/tools/generation.ts` | `GENERATION_TOOLS`、`validateGenerationToolArgs` |
-| `src/main/agent/tools/index.ts` | `AGENT_TOOLS`、`toolDefinitionsForModel`、`getTool`、`toolConfirmationReason`、`assertToolAllowed` |
+| `src/main/agent/tools/index.ts` | `AGENT_TOOLS`、`getTool`、`toolConfirmationReason`、`assertToolAllowed` |
 | `src/main/agent/tools/library.ts` | `LIBRARY_TOOLS` |
 | `src/main/agent/tools/media.ts` | `MEDIA_TOOLS` |
 | `src/main/agent/tools/project.ts` | `PROJECT_TOOLS` |
@@ -273,7 +271,7 @@ AgentPanel
 | `src/main/agent/tools/skill-admin.ts` | `SKILL_ADMIN_TOOLS` |
 | `src/main/agent/tools/skills.ts` | `SKILL_TOOLS`、`validateSkillToolArgs` |
 | `src/main/agent/tools/stage.ts` | `STAGE_TOOLS`、`validateStageToolArgs` |
-| `src/main/agent/tools/timeline.ts` | `TIMELINE_TOOLS`、`isTimelineWriteTool`、`validateTimelineToolArgs` |
+| `src/main/agent/tools/timeline.ts` | `TIMELINE_TOOLS`、`validateTimelineToolArgs` |
 | `src/main/agent/tools/workflow.ts` | `WORKFLOW_TOOLS` |
 | `src/main/mcp/auto-tools.ts` | `buildMcpTools`、`MCP_TOOL_CATALOG`、`mcpToolCatalog`、`registerMcpTools` |
 | `src/main/mcp/config.ts` | `McpStdioConfig`、`McpServerConfig`、`mcpConfigPath`、`createMcpToken`、`readMcpConfig`、`writeMcpConfig`、`removeMcpConfigSync` |

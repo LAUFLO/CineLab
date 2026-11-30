@@ -1,12 +1,12 @@
 # CineBot 能力清单
 
-日期：2026-11-13
+日期：2026-11-30
 状态：现行
-适用版本：v0.1.0
-最后核对：2026-11-25
-关联：`docs/agent-architecture-plan.md`
+适用版本：v0.5.8
+最后核对：2026-11-30
+关联：`docs/code-map/06-agent.md`
 
-当前注册 98 个工具，覆盖画布、剪辑室、导演台、拉片、生成提案、资产库、提示词模板、风格、素材处理、项目管理、技能和技能管理。
+当前注册 100 个工具，覆盖画布、剪辑室、导演台、拉片、生成提案、资产库、提示词模板、风格、素材处理、项目管理、技能和技能管理。
 本文件记录已开放给 CineBot 的能力、参数校验、确认规则和回合撤销方式。
 所有写操作都走命令层；UI 和 Agent 共用执行器。
 
@@ -34,7 +34,7 @@
 
 ### 拉片（11）
 
-`film_study_get`、`film_study_auto`、`film_study_update_segment`、`film_study_extract_subtitles`、`film_study_export`
+`film_study_get`、`film_study_get_insights`、`film_study_create_insights`、`film_study_auto`、`film_study_update_segment`、`film_study_extract_subtitles`、`film_study_export`
 
 ### 能力与技能（7）
 
@@ -118,6 +118,8 @@
 | 工具 | 能力 ID | 只读 | 确认 | 回合撤销 |
 |---|---|---|---|---|
 | `film_study_get` | `film.studyGet` | 是 | 否 | 不适用 |
+| `film_study_get_insights` | `film.studyGetInsights` | 是 | 否 | 不适用 |
+| `film_study_create_insights` | `film.studyCreateInsights` | 否 | 否 | 画布历史（洞察节点 + 分组） |
 | `film_study_get_shot` | `film.studyGetShot` | 是 | 否 | 不适用 |
 | `film_study_update_shot` | `film.studyUpdateShot` | 否 | 否 | 拉片快照 |
 | `film_study_remake` | `film.studyRemake` | 否 | 是 | 画布历史（生成节点 + 连线） |
@@ -132,6 +134,7 @@
 实现说明：
 
 - `nodeId` 可以是拉片节点，也可以是它上游的视频节点；`studyId` 可直接指定。
+- `film_study_get_insights` 读取拉片的剧情线、结构角色、观众情绪点与宏观分析；`film_study_create_insights` 在画布上创建剧情结构 / 情绪曲线 / 宏观分析三个文本节点并打成「剧情洞察」组。
 - `film_study_get` 返回 L0 摘要：镜头数、场数、制作方式占比、主要角色、场次、复刻进度；单镜细节用 `film_study_get_shot` 按镜号读取。
 - `film_study_update_shot` 改单镜字段；`film_study_split_scenes` 只重跑分场；`film_study_map_cast` 写选角/选景映射。
 - `film_study_remake` 按镜号建复刻生成节点（只建图，不提交生成）；`film_study_build_timeline` 按镜号汇总已生成的视频节点并建剪辑室。
@@ -170,9 +173,9 @@
 - `cutout` 支持 `itemId: auto`（默认）和 `itemId: box`；`box` 需要 `params.rect`（原图像素坐标），否则只能走界面框选。
 - `layer-split` 不再直接执行；它通过 `generation_propose` 选择声明 `layer` 模式的模型，支持自动（留空）、提示词、框选、框选 + 提示词；框选传 `params.rect`。
 - 图层合并/分离/放回使用独立工具：`layer_merge`（本地 Canvas 合成，不调模型）、`layer_detach`（需确认，默认放源节点右侧，可选 `x/y/width/height`）、`layer_attach`（需确认，有下游连线或已编辑会拒绝）。
-- `canvas_node_operations` 额外返回 `outputTarget`：`new-node` 表示执行后新建节点并连线，`version` 表示写回当前节点版本栈；规则见 [result-node-promptbar-plan.md](result-node-promptbar-plan.md)。
-- 需要模型或蒙版交互的 12 个操作显式标记 `agentExecutable: false`，提示词仍会通过 `canvas_node_operations` 返回。
-- 其中 9 个模型类操作标记 `generationProposable: true`，Agent 用 `generation_propose` 传 `operationId` / `itemId` 自动复用提示词；3 个蒙版操作仍需界面涂抹。
+- `canvas_node_operations` 额外返回 `outputTarget`：`new-node` 表示执行后新建节点并连线，`version` 表示写回当前节点版本栈；规则见 `src/shared/node-operation-specs.ts` 与 [01 画布](code-map/01-canvas.md)。
+- 需要模型或蒙版交互的 14 个操作显式标记 `executable: false`，提示词仍会通过 `canvas_node_operations` 返回。
+- 其中 10 个模型类操作标记 `generationProposable: true`，Agent 用 `generation_propose` 传 `operationId` / `itemId` 自动复用提示词；3 个蒙版操作仍需界面涂抹。
 - 生成提案同样遵循 `outputTarget`：`new-node` 操作在确认时创建占位节点并连线，主进程把 `request.nodeId` 改写到新节点后再入队；提案卡显示输出方式。
 - 新增节点操作只需要改 `node-operations.ts`、`node-operation-specs.ts` 和 `node-operation-runner.ts`，不需要新增工具。
 

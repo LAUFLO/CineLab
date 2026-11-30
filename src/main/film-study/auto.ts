@@ -12,7 +12,7 @@ import type {
 } from '@shared/film-study'
 import type { FilmStudyShot } from '@shared/film-study-v2'
 import { modelInputs, type ModelDef } from '@shared/provider-schema'
-import { probeMedia, runFfmpeg, runFfmpegCapture } from '../media/ffmpeg'
+import { probeMedia, runFfmpeg } from '../media/ffmpeg'
 import { resolveInside, resolveMediaPath } from '../media/paths'
 import { httpFetch } from '../providers/http'
 import { listProviders, resolveProvider } from '../settings/store'
@@ -69,36 +69,6 @@ function clamp(value: number, min: number, max: number): number {
 
 function readText(value: unknown): string | undefined {
   return typeof value === 'string' && value.trim() ? value.trim() : undefined
-}
-
-export function detectCuts(stderr: string): number[] {
-  const cuts: number[] = []
-  const pattern = /lavfi\.scd\.time:\s*([\d.]+)/g
-  let match: RegExpExecArray | null
-  while ((match = pattern.exec(stderr)) !== null) {
-    const value = Number(match[1])
-    if (Number.isFinite(value) && value > 0.05) cuts.push(value)
-  }
-  return cuts
-}
-
-export function splitByCuts(cuts: number[], duration: number): ShotRange[] {
-  const points = [0, ...cuts.filter((time) => time > 0.3 && time < duration - 0.3), duration]
-  const shots: ShotRange[] = []
-
-  for (let index = 0; index < points.length - 1; index += 1) {
-    const start = points[index]
-    const end = points[index + 1]
-    if (end - start >= MIN_SHOT_SECONDS) {
-      shots.push({ start, end })
-      continue
-    }
-    const previous = shots[shots.length - 1]
-    if (previous) previous.end = end
-    else shots.push({ start, end })
-  }
-
-  return shots.length > 0 ? shots : [{ start: 0, end: duration }]
 }
 
 export function splitByInterval(duration: number, interval: number): ShotRange[] {

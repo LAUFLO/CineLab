@@ -599,15 +599,3 @@ export function defaultPrimaryForKind(kind: NodeKind): string[] {
     .map((op) => op.id)
 }
 
-/**
- * 操作执行入口。未实现的操作由工具栏根据 requires 提示缺少的模型或组件。
- * 本地媒体处理与模型执行在 NodeToolbar 中分发。
- */
-export function runNodeOperation(
-  op: NodeOperation,
-  _ctx: OperationContext,
-  _item?: OperationMenuItem
-): boolean {
-  if (!op.implemented) return false
-  return true
-}

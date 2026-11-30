@@ -105,7 +105,3 @@ export function canvasFilterString(filter?: ClipFilter | null): string {
   return parts.join(' ')
 }
 
-/** 滤镜是否已经偏离默认值 */
-export function hasActiveFilter(filter?: ClipFilter | null): boolean {
-  return Boolean(filter && canvasFilterString(filter).length > 0)
-}

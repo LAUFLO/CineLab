@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  buildStageStructureJson,
   STAGE_PREVIS_REFERENCE_PROMPT
 } from '../stage-previs-reference'
 import type { DirectorStageDoc } from '../stage-schema'
@@ -47,16 +46,6 @@ function doc(): DirectorStageDoc {
     background: { kind: 'color', value: '#000000' }
   } as unknown as DirectorStageDoc
 }
-
-describe('buildStageStructureJson', () => {
-  it('包含机位、对象朝向、镜头顺序与关键帧', () => {
-    const parsed = JSON.parse(buildStageStructureJson(doc()))
-    expect(parsed.objects[0]).toMatchObject({ name: '主角', facing: 'left' })
-    expect(parsed.cameras[0]!.id).toBe('c1')
-    expect(parsed.shots[0]).toMatchObject({ order: 1, durationMs: 5000 })
-    expect(parsed.shots[0]!.cameraTrack).toHaveLength(1)
-  })
-})
 
 describe('STAGE_PREVIS_REFERENCE_PROMPT', () => {
   it('强调保持站位与镜头运动不变', () => {

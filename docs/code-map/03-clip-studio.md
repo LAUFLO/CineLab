@@ -1,9 +1,9 @@
 # 03 剪辑室
 
-日期：2026-11-19
+日期：2026-11-30
 状态：现行
-适用版本：v0.3.0
-最后核对：2026-11-19
+适用版本：v0.5.8
+最后核对：2026-11-30
 
 ## 这个模块负责什么
 
@@ -146,16 +146,15 @@ StudioWindow → TimelineApi.export
 | `src/renderer/src/studio/PreviewPane.tsx` | 72 |
 | `src/renderer/src/studio/PreviewStage.tsx` | 48 |
 | `src/renderer/src/studio/StudioTopBar.tsx` | 109 |
-| `src/renderer/src/studio/StudioWindow.tsx` | 278 |
+| `src/renderer/src/studio/StudioWindow.tsx` | 293 |
 | `src/renderer/src/studio/TimelineCanvas.tsx` | 105 |
 | `src/renderer/src/studio/TimelinePane.tsx` | 1256 |
 | `src/renderer/src/studio/assets.ts` | 99 |
-| `src/renderer/src/studio/demo.ts` | 171 |
 | `src/renderer/src/studio/docCache.ts` | 28 |
 | `src/renderer/src/studio/nodes.ts` | 262 |
 | `src/renderer/src/studio/persist.ts` | 59 |
 | `src/renderer/src/studio/references.ts` | 103 |
-| `src/renderer/src/studio/renderer.ts` | 532 |
+| `src/renderer/src/studio/renderer.ts` | 515 |
 | `src/renderer/src/studio/scope.ts` | 8 |
 | `src/renderer/src/studio/timeline-plan-runner.ts` | 39 |
 | `src/renderer/src/studio/timeline-render.ts` | 31 |
@@ -164,12 +163,12 @@ StudioWindow → TimelineApi.export
 | `src/shared/sound-schema.ts` | 24 |
 | `src/shared/subtitle-presets.ts` | 86 |
 | `src/shared/subtitles.ts` | 68 |
-| `src/shared/timeline-commands.ts` | 447 |
-| `src/shared/timeline-edit.ts` | 394 |
-| `src/shared/timeline-history.ts` | 93 |
+| `src/shared/timeline-commands.ts` | 367 |
+| `src/shared/timeline-edit.ts` | 368 |
+| `src/shared/timeline-history.ts` | 76 |
 | `src/shared/timeline-keyframes.ts` | 194 |
-| `src/shared/timeline-layout.ts` | 117 |
-| `src/shared/timeline-schema.ts` | 396 |
+| `src/shared/timeline-layout.ts` | 66 |
+| `src/shared/timeline-schema.ts` | 390 |
 | `src/shared/timeline-snap.ts` | 31 |
 | `src/shared/timeline-tools.ts` | 297 |
 | `src/shared/timeline-transition.ts` | 64 |
@@ -199,12 +198,11 @@ StudioWindow → TimelineApi.export
 | `src/renderer/src/studio/TimelineCanvas.tsx` | `TimelineCanvasProps`、`TimelineCanvas` |
 | `src/renderer/src/studio/TimelinePane.tsx` | `TimelinePane` |
 | `src/renderer/src/studio/assets.ts` | `PoolAsset`、`poolFromNodes`、`poolFromLibrary`、`assetToClip`、`formatDuration` |
-| `src/renderer/src/studio/demo.ts` | `DemoAsset`、`DEMO_ASSETS`、`assetToClip`、`createDemoTimeline` |
 | `src/renderer/src/studio/docCache.ts` | `getCachedTimeline`、`setCachedTimeline`、`invalidateTimelineCache` |
 | `src/renderer/src/studio/nodes.ts` | `createStudioAt`、`createStudioAtViewportCenter`、`createStudioFromNode`、`createStudioFromNodes`、`uploadAssetsToStudio`、`uploadToStudio`、`syncStudioAfterSave` |
 | `src/renderer/src/studio/persist.ts` | `StudioLayout`、`loadTimeline`、`clearLegacyTimeline`、`loadLayout`、`saveLayout` |
 | `src/renderer/src/studio/references.ts` | `ClipReferenceIssues`、`analyzeClipReferences`、`referencesFromDoc`、`upstreamSignature` |
-| `src/renderer/src/studio/renderer.ts` | `MEDIA_READY_EVENT`、`RendererPools`、`createPools`、`RenderInput`、`renderTimeline`、`waitForMedia`、`renderFrameToDataUrl` |
+| `src/renderer/src/studio/renderer.ts` | `MEDIA_READY_EVENT`、`RendererPools`、`createPools`、`RenderInput`、`renderTimeline`、`waitForMedia` |
 | `src/renderer/src/studio/scope.ts` | `studioOpen` |
 | `src/renderer/src/studio/timeline-plan-runner.ts` | `ApplyTimelinePlanOptions`、`applyTimelinePlan` |
 | `src/renderer/src/studio/useTimelineAudio.ts` | `useTimelineAudio` |
@@ -212,12 +210,12 @@ StudioWindow → TimelineApi.export
 | `src/shared/sound-schema.ts` | `SoundAsset`、`SoundManifest`、`ImportedSound` |
 | `src/shared/subtitle-presets.ts` | `SubtitlePreset`、`SUBTITLE_PRESETS` |
 | `src/shared/subtitles.ts` | `SubtitleCue`、`parseSubtitle` |
-| `src/shared/timeline-commands.ts` | `TimelineCommand`、`applyCommand`、`applyCommands`、`imageClip`、`subtitleClip`、`videoClip`、`TimelineSummary`、`summarizeTimeline` |
-| `src/shared/timeline-edit.ts` | `EditMode`、`rippleShift`、`splitAt`、`insertClips`、`overwriteClips`、`cutRange`、`TimeRange`、`removeRanges`、`ClipMove`、`moveClips`、`trimClip`、`splitClips`、`removeClips`、`closeGaps`、`dependentsOf`、`linkageShift`、`normalizeClips` |
-| `src/shared/timeline-history.ts` | `HISTORY_LIMIT`、`TimelineHistory`、`createHistory`、`pushHistory`、`HistoryStep`、`undo`、`redo`、`dispatch`、`HistoryState`、`createHistoryState`、`dispatchHistory`、`undoHistory`、`redoHistory` |
+| `src/shared/timeline-commands.ts` | `TimelineCommand`、`applyCommand`、`applyCommands`、`TimelineSummary` |
+| `src/shared/timeline-edit.ts` | `EditMode`、`rippleShift`、`splitAt`、`insertClips`、`cutRange`、`TimeRange`、`removeRanges`、`ClipMove`、`moveClips`、`trimClip`、`splitClips`、`removeClips`、`closeGaps`、`dependentsOf`、`normalizeClips` |
+| `src/shared/timeline-history.ts` | `HISTORY_LIMIT`、`TimelineHistory`、`createHistory`、`pushHistory`、`HistoryStep`、`undo`、`redo`、`dispatch`、`HistoryState` |
 | `src/shared/timeline-keyframes.ts` | `EvaluatedClip`、`KeyEase`、`evaluateClipKeys`、`volumeExpression` |
-| `src/shared/timeline-layout.ts` | `DEFAULT_ZOOM`、`MIN_ZOOM`、`MAX_ZOOM`、`ZOOM_STEP`、`EMPTY_VIEW_SPAN_MS`、`pxPerMs`、`msToPx`、`pxToMs`、`scrollLeftForAnchor`、`VisibleRange`、`visibleRange`、`clipsInRange`、`RulerSteps`、`rulerSteps`、`formatTimecode`、`docDurationMs` |
-| `src/shared/timeline-schema.ts` | `TIMELINE_SCHEMA_VERSION`、`MIN_CLIP_MS`、`DEFAULT_IMAGE_DURATION_MS`、`DEFAULT_TEXT_DURATION_MS`、`DEFAULT_TRANSITION_MS`、`MIN_TRANSITION_MS`、`MAX_CLIPS`、`MAX_TRACKS`、`timelineTrackKindSchema`、`timelineClipKindSchema`、`timelineMediaRefSchema`、`clipTransformSchema`、`clipCropSchema`、`clipFilterSchema`、`textStrokeSchema`、`textShadowSchema`、`textBackgroundSchema`、`textStyleSchema`、`clipKeyPropertySchema`、`clipKeySchema`、`TIMELINE_TRANSITION_TYPES`、`transitionInSchema`、`audioFxSchema`、`timelineClipSchema` …（共 58 个） |
+| `src/shared/timeline-layout.ts` | `EMPTY_VIEW_SPAN_MS`、`VisibleRange`、`RulerSteps`、`rulerSteps`、`formatTimecode`、`docDurationMs` |
+| `src/shared/timeline-schema.ts` | `TIMELINE_SCHEMA_VERSION`、`MIN_CLIP_MS`、`DEFAULT_IMAGE_DURATION_MS`、`DEFAULT_TEXT_DURATION_MS`、`MIN_TRANSITION_MS`、`MAX_CLIPS`、`MAX_TRACKS`、`timelineTrackKindSchema`、`timelineClipKindSchema`、`timelineMediaRefSchema`、`clipTransformSchema`、`clipCropSchema`、`clipFilterSchema`、`textStrokeSchema`、`textShadowSchema`、`textBackgroundSchema`、`textStyleSchema`、`clipKeyPropertySchema`、`clipKeySchema`、`TIMELINE_TRANSITION_TYPES`、`transitionInSchema`、`audioFxSchema`、`timelineClipSchema`、`timelineTrackSchema` …（共 53 个） |
 | `src/shared/timeline-snap.ts` | `snapValue`、`snapTargets` |
 | `src/shared/timeline-tools.ts` | `TimelinePlan`、`RemoveSilenceOptions`、`buildRemoveSilencePlan`、`SplitByShotsOptions`、`buildSplitByShotsPlan`、`BeatMarkerOptions`、`buildBeatMarkerPlan`、`BeatSplitOptions`、`buildBeatSplitPlan` |
 | `src/shared/timeline-transition.ts` | `TransitionState`、`transitionState` |

@@ -13,21 +13,10 @@ import {
   closeProject,
   getCurrentProjectRoot,
   migrateLegacyCanvas,
-  projectNameFromPath,
   setCurrentProjectRoot
 } from '../manager'
 
 describe('project manager', () => {
-  it('derives the project name from a .cinelab path', () => {
-    expect(projectNameFromPath('C:/work/Demo.cinelab')).toBe('Demo')
-    expect(projectNameFromPath('/home/user/Demo.cinelab')).toBe('Demo')
-    expect(projectNameFromPath('C:/work/My.Project.cinelab')).toBe('My.Project')
-  })
-
-  it('keeps names without the project extension', () => {
-    expect(projectNameFromPath('C:/work/Demo')).toBe('Demo')
-  })
-
   it('tracks the current project root', () => {
     setCurrentProjectRoot('C:/work/Demo.cinelab')
     expect(getCurrentProjectRoot()).toBe('C:/work/Demo.cinelab')

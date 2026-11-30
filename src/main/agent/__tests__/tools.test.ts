@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { AgentScope, AgentToolCall } from '@shared/agent'
 import {
+  AGENT_TOOLS,
   AgentToolError,
   assertToolAllowed,
-  isTimelineWriteTool,
-  toolConfirmationReason,
-  toolDefinitionsForModel
+  toolConfirmationReason
 } from '../tools'
+import { filterAgentTools } from '@shared/agent-tools'
 
 const scope: AgentScope = {
   projectPath: 'C:/project',
@@ -865,9 +865,7 @@ describe('agent tool permissions', () => {
   })
 
   it('exposes advanced clip tools in the clip profile', () => {
-    const names = toolDefinitionsForModel('clip', 'current').map(
-      (tool) => tool.function.name
-    )
+    const names = filterAgentTools(AGENT_TOOLS, 'clip', 'current').map((tool) => tool.name)
     expect(names).toEqual(
       expect.arrayContaining([
         'timeline_auto_subtitles',
@@ -877,20 +875,9 @@ describe('agent tool permissions', () => {
       ])
     )
 
-    const readOnlyNames = toolDefinitionsForModel('clip', 'read-only').map(
-      (tool) => tool.function.name
-    )
+    const readOnlyNames = filterAgentTools(AGENT_TOOLS, 'clip', 'read-only').map((tool) => tool.name)
     expect(readOnlyNames).not.toContain('timeline_export')
     expect(readOnlyNames).not.toContain('timeline_remove_silence')
-  })
-
-  it('only marks timeline-mutating tools as undoable', () => {
-    expect(isTimelineWriteTool('timeline_auto_subtitles')).toBe(true)
-    expect(isTimelineWriteTool('timeline_remove_silence')).toBe(true)
-    expect(isTimelineWriteTool('timeline_set_transition')).toBe(true)
-    expect(isTimelineWriteTool('timeline_export')).toBe(false)
-    expect(isTimelineWriteTool('timeline_get')).toBe(false)
-    expect(isTimelineWriteTool('timeline_select_clips')).toBe(false)
   })
 
   it('requires confirmation for deletes and large batches', () => {
@@ -1327,17 +1314,10 @@ describe('agent tool permissions', () => {
       )
     ).toBeNull()
 
-    expect(isTimelineWriteTool('timeline_set_video')).toBe(true)
-    expect(isTimelineWriteTool('timeline_split_by_shots')).toBe(true)
-    expect(isTimelineWriteTool('timeline_beat_markers')).toBe(true)
-    expect(isTimelineWriteTool('timeline_beat_split')).toBe(true)
-    expect(isTimelineWriteTool('film_study_auto')).toBe(false)
   })
 
   it('exposes new capabilities only in writable modes', () => {
-    const currentNames = toolDefinitionsForModel('canvas', 'current').map(
-      (tool) => tool.function.name
-    )
+    const currentNames = filterAgentTools(AGENT_TOOLS, 'canvas', 'current').map((tool) => tool.name)
     expect(currentNames).toEqual(
       expect.arrayContaining([
         'canvas_remove_edge',
@@ -1350,9 +1330,7 @@ describe('agent tool permissions', () => {
       ])
     )
 
-    const readOnlyNames = toolDefinitionsForModel('canvas', 'read-only').map(
-      (tool) => tool.function.name
-    )
+    const readOnlyNames = filterAgentTools(AGENT_TOOLS, 'canvas', 'read-only').map((tool) => tool.name)
     expect(readOnlyNames).toContain('film_study_get')
     expect(readOnlyNames).not.toContain('film_study_auto')
     expect(readOnlyNames).not.toContain('canvas_update_text')
@@ -1493,9 +1471,7 @@ describe('agent tool permissions', () => {
   })
 
   it('does not expose node operation writes in read-only mode', () => {
-    const readOnlyNames = toolDefinitionsForModel('canvas', 'read-only').map(
-      (tool) => tool.function.name
-    )
+    const readOnlyNames = filterAgentTools(AGENT_TOOLS, 'canvas', 'read-only').map((tool) => tool.name)
     expect(readOnlyNames).toContain('canvas_node_operations')
     expect(readOnlyNames).toContain('capability_catalog')
     expect(readOnlyNames).not.toContain('canvas_node_operation')

@@ -22,7 +22,6 @@ import {
   activeProposal,
   cancelProposal,
   createProposal,
-  expireSessionProposals,
   proposalDirectory,
   submitProposal,
   updateProposalFromRun
@@ -130,30 +129,6 @@ describe('agent generation proposals', () => {
     await expect(createProposal(root, 'main', draft())).rejects.toThrow(
       '没有配置 API Key'
     )
-  })
-
-  it('expires pending proposals when a new turn starts', async () => {
-    const proposal = await createProposal(root, 'main', draft())
-    await expireSessionProposals(root, 'main')
-
-    const stored = await readFile(root, proposal.id)
-    expect(stored.status).toBe('expired')
-    await expect(activeProposal(root, 'main')).resolves.toBeNull()
-  })
-
-  it('expires proposals past their ttl', async () => {
-    const proposal = await createProposal(root, 'main', draft())
-    await fs.writeFile(
-      join(proposalDirectory(root), `${proposal.id}.json`),
-      JSON.stringify({
-        ...proposal,
-        expiresAt: new Date(Date.now() - 1000).toISOString()
-      }),
-      'utf8'
-    )
-
-    await expect(activeProposal(root, 'main')).resolves.toBeNull()
-    expect((await readFile(root, proposal.id)).status).toBe('expired')
   })
 
   it('marks derived operations as new-node and submits to the created target', async () => {

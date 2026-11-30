@@ -4,40 +4,19 @@ import { basename, dirname, join, relative, resolve } from 'node:path'
 const root = process.cwd()
 const errors = []
 const warnings = []
+const pkgVersion = JSON.parse(read('package.json')).version
 
 const CURRENT_DOCS = [
   'docs/README.md',
   'docs/architecture.md',
   'docs/ui-spec.md',
   'docs/models.md',
-  'docs/roadmap-plan.md',
+  'docs/backlog.md',
   'docs/branch-policy.md',
   'docs/agent-capabilities.md'
 ]
 
-const HISTORICAL_DOCS = [
-  'docs/archive/clip-studio-plan.md',
-  'docs/archive/director-stage-plan.md',
-  'docs/archive/promptbar-input-modes-plan.md',
-  'docs/archive/model-config-v2-plan.md',
-  'docs/archive/video-operations-plan.md',
-  'docs/archive/engineering-quality-plan.md',
-  'docs/archive/reference-audio-plan.md',
-  'docs/archive/capability-consistency-plan.md',
-  'docs/archive/node-output-target-plan.md',
-  'docs/archive/update-mirror-plan.md',
-  'docs/archive/node-toolbar-plan.md',
-  'docs/archive/placeholder-operations-plan.md',
-  'docs/archive/p3-refactor-plan.md',
-  'docs/archive/bottom-toolbar-plan.md',
-  'docs/archive/depth-capture-plan.md',
-  'docs/archive/group-nodes.md',
-  'docs/archive/models-config-unify-plan.md',
-  'docs/archive/model-onboarding-plan.md',
-  'docs/archive/derived-nodes-group-plan.md',
-  'docs/archive/error-feedback-plan.md',
-  'docs/archive/runtime-components-plan.md'
-]
+const HISTORICAL_DOCS = []
 
 const CODE_MAP_DOCS = [
   'docs/code-map/README.md',
@@ -83,6 +62,10 @@ function checkMeta() {
     }
 
     const text = read(file)
+    const versionLine = text.match(/^适用版本[:：]\s*v?([^\s]+)/m)
+    if (versionLine && versionLine[1] !== pkgVersion) {
+      errors.push(`${file} 适用版本 ${versionLine[1]} 与 package.json ${pkgVersion} 不一致`)
+    }
     if (!/^[ \t]*>?[ \t]*日期[:：]\s*\d{4}-\d{2}-\d{2}\s*$/m.test(text)) {
       errors.push(`${file} 缺少有效的「日期：YYYY-MM-DD」头`)
     }
@@ -120,7 +103,9 @@ function checkHistoricalDocs() {
 function checkLinks() {
   const files = [
     'README.md',
-    ...walk('docs').filter((file) => file.endsWith('.md'))
+    ...walk('docs')
+      .filter((file) => file.endsWith('.md'))
+      .filter((file) => !file.endsWith('-plan.md') && !file.split(/[\\/]/).includes('archive'))
   ]
 
   for (const file of files) {
@@ -131,6 +116,10 @@ function checkLinks() {
       let target = match[1].trim()
       if (!target) continue
       if (/^(https?:|mailto:|tel:|#)/i.test(target)) continue
+      if (/(^|\/)archive\//.test(target) || /-plan\.md$/.test(target)) {
+        errors.push(`${file} 引用了不入库的方案文档：${target}`)
+        continue
+      }
       if (target.startsWith('<') && target.endsWith('>')) {
         target = target.slice(1, -1)
       }
@@ -148,6 +137,7 @@ function checkIndex() {
   const index = read('docs/README.md')
   const docs = walk('docs')
     .filter((file) => file.endsWith('.md'))
+    .filter((file) => !file.endsWith('-plan.md') && !file.split(/[\\/]/).includes('archive'))
     .filter((file) => relative(root, join(root, file)) !== 'docs/README.md')
 
   for (const file of docs) {
@@ -180,7 +170,7 @@ function checkIndex() {
 }
 
 function checkPathRefs() {
-  for (const file of [...CURRENT_DOCS, 'README.md']) {
+  for (const file of [...CURRENT_DOCS, 'README.md', ...CODE_MAP_DOCS]) {
     if (!existsSync(join(root, file))) continue
 
     const text = stripFencedCode(read(file))
@@ -188,6 +178,10 @@ function checkPathRefs() {
     while ((match = PATH_PATTERN.exec(text))) {
       const target = match[1].replace(/[.,;:)\]}]+$/g, '')
       if (/[*<>{}|]|\.\.\./.test(target)) continue
+      if (/(^|\/)archive\//.test(target) || /-plan\.md$/.test(target)) {
+        errors.push(`${file} 引用了不入库的方案文档：${target}`)
+        continue
+      }
       if (!existsSync(join(root, target))) {
         errors.push(`${file} 引用的路径不存在：${target}`)
       }
@@ -223,6 +217,46 @@ function checkAgentTools() {
   }
 }
 
+function checkEvidenceAnchors() {
+  const sourceFiles = []
+  const scan = (directory) => {
+    const absolute = join(root, directory)
+    if (!existsSync(absolute)) return
+    for (const entry of readdirSync(absolute, { withFileTypes: true })) {
+      if (entry.name === 'node_modules' || entry.name === 'dist') continue
+      const path = `${directory}/${entry.name}`
+      if (entry.isDirectory()) scan(path)
+      else if (/\.tsx?$/.test(entry.name)) sourceFiles.push(path.replace(/\\/g, '/'))
+    }
+  }
+  scan('src')
+  const byName = new Map()
+  for (const file of sourceFiles) {
+    const name = file.split('/').pop()
+    if (!byName.has(name)) byName.set(name, [])
+    byName.get(name).push(file)
+  }
+
+  for (const file of [...CURRENT_DOCS, ...CODE_MAP_DOCS]) {
+    if (!existsSync(join(root, file))) continue
+    for (const line of read(file).split(/\r?\n/)) {
+      if (!line.startsWith('| ')) continue
+      const cells = line.split('|')
+      const evidence = cells[cells.length - 2] ?? ''
+      for (const match of evidence.matchAll(/`([^`]+)`/g)) {
+        const target = match[1].trim().replace(/[.,;:)\]}]+$/g, '')
+        if (!/\.tsx?$/.test(target)) continue
+        if (/^(src|docs|scripts|resources)\//.test(target)) continue
+        if (/[*<>{}|]|\.\.\./.test(target)) continue
+        const name = target.split('/').pop()
+        const candidates = byName.get(name) ?? []
+        if (!candidates.some((candidate) => candidate.endsWith(target))) {
+          errors.push(`${file} 证据锚点无法解析：${target}（src 下无匹配文件）`)
+        }
+      }
+    }
+  }
+}
 function checkCodeMap() {
   for (const file of CODE_MAP_DOCS) {
     if (!existsSync(join(root, file))) {
@@ -296,6 +330,7 @@ checkIndex()
 checkPathRefs()
 checkAgentTools()
 checkCodeMap()
+checkEvidenceAnchors()
 
 if (warnings.length > 0) {
   console.warn('[check-docs] 警告：')
@@ -309,5 +344,5 @@ if (errors.length > 0) {
 }
 
 console.log(
-  `[check-docs] 通过：${CURRENT_DOCS.length} 份现行文档、${HISTORICAL_DOCS.length} 份历史文档、${CODE_MAP_DOCS.length} 份代码地图，路径、数字、链接、索引和 Agent 工具清单一致`
+  `[check-docs] 通过：${CURRENT_DOCS.length} 份现行文档、${CODE_MAP_DOCS.length} 份代码地图；版本头与 package.json 一致，路径、数字、链接、索引和 Agent 工具清单一致`
 )

@@ -28,11 +28,12 @@
 
 ## Documentation impact
 
+- [ ] `docs/code-map/08-capabilities.md`（功能/能力变化时必填，唯一能力真相源）
 - [ ] `docs/architecture.md`
 - [ ] `docs/ui-spec.md`
 - [ ] `docs/models.md`
-- [ ] `docs/agent-architecture-plan.md`
 - [ ] `docs/agent-capabilities.md`
+- [ ] `docs/backlog.md`（待办状态变化）
 - [ ] `README.md`
 - [ ] Not applicable — reason:
 

@@ -164,11 +164,6 @@ export const GENERATION_TOOLS: AgentToolDefinition[] = [
   }
 ]
 
-const stageNodeIdParameter = {
-  type: 'string',
-  description: '导演台画布节点 ID，必须来自 canvas_get 的 selectedNodes'
-}
-
 export function validateGenerationToolArgs(
   call: AgentToolCall,
   scope: AgentScope

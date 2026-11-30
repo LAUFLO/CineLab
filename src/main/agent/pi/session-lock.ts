@@ -49,6 +49,3 @@ export async function acquirePiSessionLock(
   return release
 }
 
-export function isPiSessionLocked(root: string, sessionId: string): boolean {
-  return held.has(`${root}:${sessionId}`)
-}

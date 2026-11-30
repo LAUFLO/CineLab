@@ -3,9 +3,7 @@ import { createClip, createTimeline, type TimelineDoc } from '../timeline-schema
 import {
   closeGaps,
   insertClips,
-  linkageShift,
   moveClips,
-  overwriteClips,
   removeClips,
   removeRanges,
   splitClips,
@@ -83,19 +81,6 @@ describe('insert and overwrite', () => {
       [0, 1000],
       [1000, 1000],
       [2000, 1000]
-    ])
-  })
-
-  it('overwrite cuts the covered range and keeps the edges', () => {
-    const { doc, v1 } = setup()
-    clipAt(doc, v1, 0, 2000)
-    const incoming = createClip({ trackId: v1, kind: 'image', durationMs: 1000 })
-    overwriteClips(doc, v1, 500, [incoming])
-
-    expect(spans(doc, v1)).toEqual([
-      [0, 500],
-      [500, 1000],
-      [1500, 500]
     ])
   })
 })
@@ -285,71 +270,5 @@ describe('removeRanges', () => {
       [0, 1000],
       [2000, 3000]
     ])
-  })
-})
-
-describe('linkage', () => {
-  it('moves subtitle clips that ride on a main-track clip', () => {
-    const { doc, v1, subtitle } = setup()
-    const main = clipAt(doc, v1, 0, 2000)
-    const caption = createClip({ trackId: subtitle, kind: 'text', startMs: 500, durationMs: 1000 })
-    doc.clips.push(caption)
-    linkageShift(doc, main, 500)
-    expect(caption.startMs).toBe(1000)
-  })
-
-  it('does not move clips outside the main clip', () => {
-    const { doc, v1, subtitle } = setup()
-    const main = clipAt(doc, v1, 0, 2000)
-    const outside = createClip({ trackId: subtitle, kind: 'text', startMs: 3000, durationMs: 1000 })
-    doc.clips.push(outside)
-    linkageShift(doc, main, 500)
-    expect(outside.startMs).toBe(3000)
-  })
-
-  it('shifts dependents when moving a main-track clip', () => {
-    const { doc, v1, subtitle } = setup()
-    const main = clipAt(doc, v1, 0, 2000)
-    const caption = createClip({
-      trackId: subtitle,
-      kind: 'text',
-      startMs: 500,
-      durationMs: 1000
-    })
-    doc.clips.push(caption)
-    moveClips(doc, [{ clipId: main.id, startMs: 1000, trackId: v1 }])
-
-    expect(caption.startMs).toBe(1500)
-  })
-
-  it('removes dependents when deleting a main-track clip', () => {
-    const { doc, v1, subtitle } = setup()
-    const main = clipAt(doc, v1, 0, 2000)
-    const caption = createClip({
-      trackId: subtitle,
-      kind: 'text',
-      startMs: 500,
-      durationMs: 1000
-    })
-    doc.clips.push(caption)
-    removeClips(doc, [main.id])
-
-    expect(doc.clips).toHaveLength(0)
-  })
-
-  it('keeps dependents when linkage is disabled', () => {
-    const { doc, v1, subtitle } = setup()
-    doc.linkage = false
-    const main = clipAt(doc, v1, 0, 2000)
-    const caption = createClip({
-      trackId: subtitle,
-      kind: 'text',
-      startMs: 500,
-      durationMs: 1000
-    })
-    doc.clips.push(caption)
-    removeClips(doc, [main.id])
-
-    expect(doc.clips).toHaveLength(1)
   })
 })

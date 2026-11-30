@@ -26,3 +26,5 @@ test-results/
 playwright-report/
 blob-report/
 .qq-group.json
+docs/*-plan.md
+docs/archive/

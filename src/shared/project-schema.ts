@@ -178,7 +178,10 @@ export const cineNodeSchema = z.object({
           'scene',
           'style',
           'audio',
-          'sheet'
+          'sheet',
+          'structure',
+          'emotion',
+          'macro'
         ]),
         index: z.number().optional(),
         key: z.string().max(120).optional()

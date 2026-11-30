@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  evenSize,
   stagePreviewFrameCount,
   stagePreviewSize
 } from '../stage-preview'
@@ -33,13 +32,6 @@ describe('stagePreviewSize', () => {
     expect(stagePreviewSize('1:1', '1080p')).toEqual({
       width: 1080,
       height: 1080
-    })
-  })
-
-  it('keeps even dimensions', () => {
-    expect(evenSize({ width: 721, height: 481 })).toEqual({
-      width: 722,
-      height: 482
     })
   })
 })

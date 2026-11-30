@@ -2,7 +2,6 @@ import { BrowserWindow } from 'electron'
 import { randomUUID } from 'node:crypto'
 import type {
   DepthCaptureRequest,
-  DepthCaptureResult,
   DepthTaskEvent
 } from '@shared/media'
 import { captureDepth } from './depth'

@@ -1,9 +1,9 @@
 # 07 存储、IPC 与安全
 
-日期：2026-11-29
+日期：2026-11-30
 状态：现行
-适用版本：v0.5.7
-最后核对：2026-11-29
+适用版本：v0.5.8
+最后核对：2026-11-30
 
 ## 这个模块负责什么
 
@@ -41,7 +41,7 @@
 
 `shared/ipc-contract.ts` 定义 `CineApi`；`preload/index.ts` 用 `contextBridge` 暴露，渲染进程不直接访问 Node/Electron。
 
-IPC 模块（`main/ipc/`）：`app`、`project`、`settings`、`generate`、`library`、`media`、`timeline`、`film-study`、`stage`、`agent`、`skills`、`components`、`export`、`scene`、`update`、`clipboard`。
+IPC 模块（`main/ipc/`）：`app`、`project`、`workflow`、`settings`、`storage`、`generate`、`library`、`media`、`timeline`、`film-study`、`stage`、`agent`、`skills`、`components`、`export`、`scene`、`update`、`clipboard`、`local-adapters`、`mcp`（完整列表见 `_generated.md`）。
 
 完整接口与方法见 [_generated.md](_generated.md) 的「IPC 接口」。
 
@@ -70,7 +70,7 @@ IPC 模块（`main/ipc/`）：`app`、`project`、`settings`、`generate`、`lib
 - `security/external-url.ts`：白名单外部链接；
 - `security/navigation.ts`：限制窗口导航；
 - `window.ts`：窗口创建、关闭控制、错误日志；
-- `main/tray/`：系统托盘（复用品牌 logo）、隐藏主窗口到后台、自绘右键菜单窗口；退出复用 `app.quit()` 与现有 `before-quit` 清理链；
+- `main/tray/`：系统托盘（复用品牌 logo）、隐藏主窗口到后台、Electron 原生右键菜单；退出复用 `app.quit()` 与现有 `before-quit` 清理链；
 - 渲染进程禁用 Node，所有文件/网络走主进程。
 
 ## 更新与组件
@@ -136,7 +136,7 @@ Renderer
 | `src/main/components/zip-extract.ts` | 158 |
 | `src/main/export/project-export.ts` | 135 |
 | `src/main/export/zip.ts` | 159 |
-| `src/main/index.ts` | 241 |
+| `src/main/index.ts` | 248 |
 | `src/main/ipc/agent.ts` | 464 |
 | `src/main/ipc/clipboard.ts` | 39 |
 | `src/main/ipc/components.ts` | 85 |
@@ -148,28 +148,28 @@ Renderer
 | `src/main/ipc/local-adapters.ts` | 22 |
 | `src/main/ipc/mcp.ts` | 41 |
 | `src/main/ipc/media.ts` | 298 |
-| `src/main/ipc/project.ts` | 161 |
+| `src/main/ipc/project.ts` | 160 |
 | `src/main/ipc/scene.ts` | 139 |
 | `src/main/ipc/settings.ts` | 155 |
 | `src/main/ipc/skills.ts` | 246 |
 | `src/main/ipc/stage.ts` | 152 |
 | `src/main/ipc/storage.ts` | 30 |
-| `src/main/ipc/timeline.ts` | 165 |
+| `src/main/ipc/timeline.ts` | 176 |
 | `src/main/ipc/update.ts` | 22 |
 | `src/main/ipc/workflow.ts` | 140 |
 | `src/main/library/concurrency.ts` | 26 |
 | `src/main/library/config.ts` | 85 |
-| `src/main/library/migrate-root.ts` | 271 |
+| `src/main/library/migrate-root.ts` | 268 |
 | `src/main/library/store.ts` | 550 |
 | `src/main/library/styles.ts` | 328 |
 | `src/main/library/tag-utils.ts` | 4 |
 | `src/main/library/tags.ts` | 96 |
 | `src/main/library/templates.ts` | 197 |
 | `src/main/library/thumbs.ts` | 71 |
-| `src/main/library/workflows.ts` | 324 |
+| `src/main/library/workflows.ts` | 317 |
 | `src/main/logger.ts` | 34 |
 | `src/main/menu.ts` | 62 |
-| `src/main/project/manager.ts` | 556 |
+| `src/main/project/manager.ts` | 552 |
 | `src/main/protocol.ts` | 164 |
 | `src/main/security/external-url.ts` | 14 |
 | `src/main/security/navigation.ts` | 32 |
@@ -189,25 +189,25 @@ Renderer
 | `src/main/workflows/instantiate.ts` | 200 |
 | `src/main/workflows/thumbnail.ts` | 137 |
 | `src/preload/index.d.ts` | 10 |
-| `src/preload/index.ts` | 672 |
+| `src/preload/index.ts` | 673 |
 | `src/renderer/src/stores/components.ts` | 31 |
 | `src/renderer/src/stores/depth-tasks.ts` | 70 |
-| `src/renderer/src/stores/library.ts` | 441 |
+| `src/renderer/src/stores/library.ts` | 440 |
 | `src/renderer/src/stores/preferences.ts` | 296 |
 | `src/renderer/src/stores/project.ts` | 358 |
 | `src/renderer/src/stores/settings.ts` | 65 |
 | `src/renderer/src/stores/update.ts` | 41 |
-| `src/shared/asset-schema.ts` | 16 |
-| `src/shared/ipc-contract.ts` | 817 |
+| `src/shared/asset-schema.ts` | 12 |
+| `src/shared/ipc-contract.ts` | 818 |
 | `src/shared/library-migration.ts` | 17 |
 | `src/shared/library-schema.ts` | 100 |
 | `src/shared/models-file.ts` | 66 |
 | `src/shared/preferences.ts` | 390 |
-| `src/shared/project-schema.ts` | 482 |
+| `src/shared/project-schema.ts` | 485 |
 | `src/shared/project-templates.ts` | 32 |
 | `src/shared/template-vars.ts` | 66 |
 | `src/shared/update.ts` | 44 |
-| `src/shared/workflow-schema.ts` | 86 |
+| `src/shared/workflow-schema.ts` | 88 |
 <!-- AUTO:files:end -->
 
 <!-- AUTO:exports:start -->
@@ -242,17 +242,17 @@ Renderer
 | `src/main/ipc/workflow.ts` | `registerWorkflowIpc` |
 | `src/main/library/concurrency.ts` | `mapLimit` |
 | `src/main/library/config.ts` | `defaultLibraryRoot`、`ensureLibrary`、`getLibraryRoot`、`setLibraryRoot`、`resetLibraryRoot` |
-| `src/main/library/migrate-root.ts` | `cancelMigration`、`migrateLibraryRoot`、`migrateLibraryRootToDefault`、`legacyTargetName` |
+| `src/main/library/migrate-root.ts` | `cancelMigration`、`migrateLibraryRoot`、`migrateLibraryRootToDefault` |
 | `src/main/library/store.ts` | `listAssets`、`listTree`、`listAllAssets`、`createFolder`、`renameFolder`、`deleteFolder`、`importFiles`、`addAsset`、`renameAsset`、`moveAsset`、`deleteAsset`、`revealPath`、`listCharacters` |
 | `src/main/library/styles.ts` | `STYLE_FOLDER`、`officialStylesRoot`、`listStyles`、`saveStyle`、`deleteStyle` |
 | `src/main/library/tag-utils.ts` | `normalizeTags` |
 | `src/main/library/tags.ts` | `AssetTagMap`、`readAssetTags`、`setAssetTags`、`moveAssetTags`、`deleteAssetTags`、`deleteFolderTags` |
 | `src/main/library/templates.ts` | `listTemplates`、`saveTemplate`、`deleteTemplate` |
 | `src/main/library/thumbs.ts` | `getThumbCacheInfo`、`clearThumbCache`、`cleanupThumbCache` |
-| `src/main/library/workflows.ts` | `assertWorkflowSlug`、`workflowSlug`、`listWorkflows`、`readWorkflow`、`readWorkflowSummary`、`saveWorkflow`、`renameWorkflow`、`deleteWorkflow`、`exportWorkflowZip`、`importWorkflowZip` |
+| `src/main/library/workflows.ts` | `assertWorkflowSlug`、`workflowSlug`、`listWorkflows`、`readWorkflow`、`saveWorkflow`、`renameWorkflow`、`deleteWorkflow`、`exportWorkflowZip`、`importWorkflowZip` |
 | `src/main/logger.ts` | `setupLogging`、`logDirectory` |
 | `src/main/menu.ts` | `installApplicationMenu` |
-| `src/main/project/manager.ts` | `setCurrentProjectRoot`、`getCurrentProjectRoot`、`defaultProjectsDir`、`migrateLegacyCanvas`、`readRecent`、`writeProjectCover`、`writeProjectCoverFromAsset`、`readProjectCover`、`removeProjectCover`、`createProject`、`openProject`、`saveCanvas`、`bootstrap`、`bootstrapOnce`、`projectNameFromPath`、`renameProject`、`createCanvas`、`switchCanvas`、`renameCanvas`、`deleteCanvas`、`closeProject`、`deleteProject` |
+| `src/main/project/manager.ts` | `setCurrentProjectRoot`、`getCurrentProjectRoot`、`defaultProjectsDir`、`migrateLegacyCanvas`、`readRecent`、`writeProjectCover`、`writeProjectCoverFromAsset`、`readProjectCover`、`removeProjectCover`、`createProject`、`openProject`、`saveCanvas`、`bootstrap`、`bootstrapOnce`、`renameProject`、`createCanvas`、`switchCanvas`、`renameCanvas`、`deleteCanvas`、`closeProject`、`deleteProject` |
 | `src/main/protocol.ts` | `ASSET_SCHEME`、`registerAssetScheme`、`registerAssetProtocol` |
 | `src/main/security/external-url.ts` | `isAllowedExternalUrl` |
 | `src/main/security/navigation.ts` | `isAllowedNavigation` |
@@ -272,12 +272,12 @@ Renderer
 | `src/main/workflows/thumbnail.ts` | `buildWorkflowThumbnail` |
 | `src/renderer/src/stores/components.ts` | `useComponentsStore` |
 | `src/renderer/src/stores/depth-tasks.ts` | `trackDepthTask`、`subscribeDepthTasks` |
-| `src/renderer/src/stores/library.ts` | `PendingAdd`、`useLibraryStore`、`PROMPT_FOLDER_PATH` |
+| `src/renderer/src/stores/library.ts` | `PendingAdd`、`useLibraryStore` |
 | `src/renderer/src/stores/preferences.ts` | `usePreferencesStore` |
 | `src/renderer/src/stores/project.ts` | `useProjectStore` |
 | `src/renderer/src/stores/settings.ts` | `useSettingsStore` |
 | `src/renderer/src/stores/update.ts` | `useUpdateStore` |
-| `src/shared/asset-schema.ts` | `AssetScope`、`isGlobalScope`、`AssetRef` |
+| `src/shared/asset-schema.ts` | `AssetScope`、`AssetRef` |
 | `src/shared/ipc-contract.ts` | `ThemeMode`、`AppInfo`、`ProjectApi`、`WorkflowApi`、`SettingsApi`、`StorageApi`、`GenerateApi`、`LibraryApi`、`ExportResult`、`ClipboardContent`、`ClipboardApi`、`ExportApi`、`MediaApi`、`ComponentsApi`、`TimelineExportProgress`、`TimelineExportResult`、`TimelineVideoCodec`、`TimelineExportSettings`、`TimelineTranscribeRequest`、`TimelineTranscribeSegment`、`TimelineTranscribeResult`、`TimelineTranscribeProgress`、`TimelineAnalysisKind`、`TimelineAnalysisRequest` …（共 49 个） |
 | `src/shared/library-migration.ts` | `LibraryMigrateProgress`、`LibraryMigrateResult` |
 | `src/shared/library-schema.ts` | `LibraryAssetKind`、`LibraryAsset`、`LibraryFolderNode`、`LibraryRootInfo`、`ThumbCacheInfo`、`SaveAssetInput`、`AddToLibraryInput`、`CharacterCard`、`PromptTemplate`、`TemplateInput`、`DEFAULT_LIBRARY_FOLDERS`、`CHARACTER_FOLDER`、`PROMPT_FOLDER`、`TEMPLATE_EXT` |

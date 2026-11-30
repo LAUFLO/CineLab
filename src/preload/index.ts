@@ -22,7 +22,6 @@ import type { StageExportProgress } from '../shared/ipc-contract'
 import type {
   FilmStudy,
   FilmStudyAutoRequest,
-  FilmStudyExportResult,
   FilmStudyExtractRequest,
   FilmStudyProgress
 } from '../shared/film-study'
@@ -445,6 +444,8 @@ const api: CineApi = {
       ipcRenderer.invoke('timeline:save', timelineId, doc),
     duplicate: (timelineId: string) =>
       ipcRenderer.invoke('timeline:duplicate', timelineId),
+    delete: (timelineId: string) =>
+      ipcRenderer.invoke('timeline:delete', timelineId),
     exportVtt: (doc: TimelineDoc) =>
       ipcRenderer.invoke('timeline:export-vtt', doc),
     export: (

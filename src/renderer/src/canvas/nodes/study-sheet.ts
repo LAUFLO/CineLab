@@ -29,40 +29,6 @@ export function segmentMetaLine(segment: FilmStudySegment): string {
     .join(' · ')
 }
 
-export function buildStudySheetMarkdown(study: FilmStudy): string {
-  const lines: string[] = [
-    `# ${study.sourceName} · 分镜表`,
-    '',
-    `片长 ${studyClock(study.duration)} · ${study.segments.length} 个分镜 · ${study.frames.length} 张代表帧`
-  ]
-
-  if (study.analysisModel) {
-    lines.push(`分析模型 ${study.analysisModel}`)
-  }
-  if (study.autoAnalyzedAt) {
-    lines.push(`分析时间 ${new Date(study.autoAnalyzedAt).toLocaleString()}`)
-  }
-
-  for (let index = 0; index < study.segments.length; index += 1) {
-    const segment = study.segments[index]
-    lines.push(
-      '',
-      `## ${segment.title || `镜 ${String(index + 1).padStart(2, '0')}`} · ${studyClock(segment.startTime)} – ${studyClock(segment.endTime)}（${segmentDuration(segment).toFixed(1)}s）`
-    )
-    const meta = segmentMetaLine(segment)
-    if (meta) lines.push(`- ${meta}`)
-    if (segment.lighting) lines.push(`- 光线：${segment.lighting}`)
-    if (segment.visualDescription) {
-      lines.push(`- 画面：${segment.visualDescription}`)
-    }
-    if (segment.imagePrompt) lines.push(`- 提示词：${segment.imagePrompt}`)
-    if (segment.voiceOver) lines.push(`- 人声：${segment.voiceOver}`)
-    if (segment.musicCue) lines.push(`- 音乐：${segment.musicCue}`)
-  }
-
-  return lines.join('\n')
-}
-
 function escapeCell(value?: string): string {
   return (value ?? '—')
     .replace(/\|/g, '\\|')
@@ -336,15 +302,3 @@ export function groupShotsByScene(
     .filter((group) => group.shots.length > 0)
 }
 
-export function segmentCopyText(
-  segment: FilmStudySegment,
-  index: number
-): string {
-  return [
-    `镜 ${String(index + 1).padStart(2, '0')} · ${studyClock(segment.startTime)} – ${studyClock(segment.endTime)}`,
-    segment.imagePrompt ?? segment.visualDescription ?? '',
-    segmentMetaLine(segment)
-  ]
-    .filter(Boolean)
-    .join('\n')
-}

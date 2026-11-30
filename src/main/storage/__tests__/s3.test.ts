@@ -16,8 +16,7 @@ vi.mock('../store', () => ({
   recordCloudUpload: vi.fn().mockResolvedValue(undefined),
   listCloudUploads: mocks.listCloudUploads,
   removeCloudUploadRecord: mocks.removeCloudUploadRecord,
-  setCloudUploadRecords: mocks.setCloudUploadRecords,
-  clearCloudUploadRecords: vi.fn().mockResolvedValue(undefined)
+  setCloudUploadRecords: mocks.setCloudUploadRecords
 }))
 
 import {

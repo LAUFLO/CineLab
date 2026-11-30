@@ -238,21 +238,6 @@ export function AddNodeMenu() {
           </>
         ) : null}
 
-        {menu.source ? (
-          <>
-            <div className="mx-1.5 my-1 h-px bg-divider" />
-            <Button
-              type="button"
-              variant="ghost"
-              size="none"
-              className="!flex h-8 w-full items-center gap-2 !justify-start !rounded-md px-2 text-[13px] !font-normal !text-fg-muted hover:!text-fg disabled:!opacity-40"
-              disabled
-            >
-              <Icon name="cursor" size={16} />
-              <span>参考节点</span>
-            </Button>
-          </>
-        ) : null}
       </Menu>
     </>
   )

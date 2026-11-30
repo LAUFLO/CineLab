@@ -6,7 +6,6 @@ import type {
   StageObjectType,
   StagePath,
   StagePathKind,
-  StagePathTimeKey,
   StageShot,
   StageShotIntent,
   StageTransform,

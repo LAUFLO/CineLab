@@ -17,7 +17,6 @@ import {
   type Capability,
   type MediaInput,
   type ModeContext,
-  type ModelDef,
   type ParamDef
 } from '@shared/provider-schema'
 import { effectiveCapabilities } from '@shared/capabilities'
@@ -34,8 +33,6 @@ import { Icon } from '../components/Icon'
 import { fitNodeToMedia, probeMediaSize } from './media-size'
 import {
   IconButton,
-  Input,
-  MenuItem,
   Popover,
   Select,
   Switch,
@@ -75,19 +72,13 @@ import {
   ModelOption,
   defaultParams,
   paramLabel,
-  ratioOf,
-  MentionGroupName,
   RefKind,
   PickedRef,
   MentionItem,
-  VIDEO_PATH,
-  MAX_TEXT_CONTEXT,
   TextContext,
   buildPromptWithContext,
   paramGroupName,
-  isVideoPath,
   MENTION_GROUPS,
-  escapeRegExp,
   matchTitleSpans,
   renderPromptText
 } from './promptbar-model'

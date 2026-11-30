@@ -12,7 +12,7 @@ import type {
 } from '@shared/film-study'
 import type { FilmStudyShot } from '@shared/film-study-v2'
 import { modelInputs, type ModelDef } from '@shared/provider-schema'
-import { probeMedia, runFfmpeg, runFfmpegCapture } from '../media/ffmpeg'
+import { probeMedia, runFfmpeg } from '../media/ffmpeg'
 import { resolveInside, resolveMediaPath } from '../media/paths'
 import { httpFetch } from '../providers/http'
 import { listProviders, resolveProvider } from '../settings/store'

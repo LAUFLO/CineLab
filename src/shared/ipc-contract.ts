@@ -481,6 +481,7 @@ export interface TimelineApi {
   load(timelineId: string): Promise<TimelineDoc | null>
   save(timelineId: string, doc: TimelineDoc): Promise<void>
   duplicate(timelineId: string): Promise<string>
+  delete(timelineId: string): Promise<void>
   exportVtt(doc: TimelineDoc): Promise<string>
   export(
     doc: TimelineDoc,

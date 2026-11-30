@@ -1,4 +1,3 @@
-import type { StageShotFraming } from './stage-schema'
 
 export type SceneSetKind = 'indoor' | 'outdoor'
 export type SceneSizeClass = 'small' | 'medium' | 'large'

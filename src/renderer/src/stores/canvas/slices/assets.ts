@@ -10,7 +10,6 @@ import {
   type MediaFramePreset,
   type OutputRef
 } from '@shared/canvas-schema'
-import type { FilmStudy } from '@shared/film-study'
 import { buildShotMarkdown, groupShotsByScene } from '../../../canvas/nodes/study-sheet'
 import { isGroupNode, isStudioNode, isFilmNode, selectedNodeOutput, nextId, findFreeOrigin, absolutePosition, nodeSize, type CineNode, type GroupNode, type CineEdge } from '../../canvas-model'
 import { resolveLayerGroup, attachTransform } from '../../../canvas/nodes/layer-compose'

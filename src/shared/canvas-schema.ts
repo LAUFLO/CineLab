@@ -106,7 +106,7 @@ export interface CineNodeData extends Record<string, unknown> {
   /** v2：指向 study 的镜头/角色/场景等，节点只存引用 */
   studyRef?: {
     studyId: string
-    kind: 'shot' | 'shot-text' | 'cast' | 'scene' | 'style' | 'audio' | 'sheet'
+    kind: 'shot' | 'shot-text' | 'cast' | 'scene' | 'style' | 'audio' | 'sheet' | 'structure' | 'emotion' | 'macro'
     index?: number
     key?: string
   }

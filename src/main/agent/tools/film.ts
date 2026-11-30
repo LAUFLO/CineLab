@@ -435,6 +435,52 @@ export const FILM_TOOLS: AgentToolDefinition[] = [
       category: '拉片',
     },
     requiresConfirm: true
+  },
+  {
+    id: 'film.studyGetInsights',
+    name: 'film_study_get_insights',
+    description:
+      '读取拉片的剧情结构、观众情绪曲线与宏观分析，返回结构化数据。',
+    profiles: ['canvas'],
+    readOnly: true,
+    scope: 'film',
+    modes: ['read-only', 'current', 'full-access'],
+    parameters: {
+      type: 'object',
+      properties: {
+        nodeId: {
+          type: 'string',
+          description: '拉片节点 ID，或作为拉片来源的视频节点 ID'
+        },
+        studyId: {
+          type: 'string',
+          description: '拉片数据 ID，已知时可直接读取'
+        }
+      },
+      additionalProperties: false
+    },
+    replay: 'safe',
+    mcp: { title: '读取拉片洞察', category: '拉片' }
+  },
+  {
+    id: 'film.studyCreateInsights',
+    name: 'film_study_create_insights',
+    description:
+      '在画布上创建剧情结构、情绪曲线、宏观分析三个文本节点，并打成「剧情洞察」组。',
+    profiles: ['canvas'],
+    readOnly: false,
+    scope: 'film',
+    modes: ['current', 'full-access'],
+    parameters: {
+      type: 'object',
+      properties: {
+        nodeId: { type: 'string', description: '拉片节点 ID' }
+      },
+      required: ['nodeId'],
+      additionalProperties: false
+    },
+    replay: 'safe',
+    mcp: { title: '创建拉片洞察节点', category: '拉片' }
   }
 ]
 

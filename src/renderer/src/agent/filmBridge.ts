@@ -12,6 +12,7 @@ import {
 import { createStudioFromNodes } from '../studio/nodes'
 import { useCanvasStore, type CanvasNode } from '../stores/canvas'
 import {
+  createInsightNodes,
   refreshStudySheetNode,
   useFilmStudyStore
 } from '../stores/film-study'
@@ -228,6 +229,51 @@ export async function executeFilmTool(
       string,
       (call: AgentToolCallRequest) => Promise<FilmToolResult>
     > = {
+      film_study_get_insights: async (call) => {
+        const ref = resolveStudy(nodeId, studyId)
+        const study = await window.api.filmStudy.load(ref.studyId)
+        return {
+          ok: true,
+          result: {
+            studyId: study.id,
+            storyLines: study.storyLines ?? [],
+            audienceCurvePoints: study.audienceCurvePoints ?? [],
+            macroAnalysis: study.macroAnalysis ?? null
+          }
+        }
+      },
+
+      film_study_create_insights: async (call) => {
+        if (!nodeId) return { ok: false, error: '缺少 nodeId' }
+        const node = nodeById(nodeId)
+        if (!node || node.type !== 'cine') {
+          return { ok: false, error: '找不到这个画布节点' }
+        }
+        const studyId = node.data.studyId
+        if (!studyId) {
+          return { ok: false, error: '这个拉片节点还没有结果' }
+        }
+        const existing = useCanvasStore.getState().nodes.filter(
+          (item) =>
+            item.type === 'cine' &&
+            item.data.studyRef?.studyId === studyId &&
+            ['structure', 'emotion', 'macro'].includes(item.data.studyRef.kind)
+        )
+        if (existing.length === 3) {
+          return {
+            ok: true,
+            result: { nodeIds: existing.map((item) => item.id), reused: true }
+          }
+        }
+        const study = await window.api.filmStudy.load(studyId)
+        const nodeIds = createInsightNodes(nodeId, study)
+        return {
+          ok: true,
+          result: { nodeIds },
+          change: filmChange()
+        }
+      },
+
       film_study_get: async (call) => {
         const ref = resolveStudy(nodeId, studyId)
         const study = await window.api.filmStudy.load(ref.studyId)

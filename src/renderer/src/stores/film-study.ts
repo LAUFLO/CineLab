@@ -19,7 +19,8 @@ import {
   buildRemakePrompt,
   buildShotMarkdown,
   buildStudyTableMarkdown,
-  buildStyleMarkdown
+  buildStyleMarkdown,
+  studyClock
 } from '../canvas/nodes/study-sheet'
 
 interface StudyRunConfig {
@@ -151,6 +152,137 @@ function studyOrigin(nodeId: string): { x: number; y: number } {
   return { x: absolute.x + size.width + 80, y: absolute.y }
 }
 
+function escapeInsightCell(value?: string): string {
+  return (value ?? '—')
+    .replace(/\|/g, '\\|')
+    .replace(/\r?\n/g, '<br>')
+    .trim()
+}
+
+export function buildStructureMarkdown(study: FilmStudy): string {
+  const lines: string[] = ['## 剧情泳道', '']
+  const storyLines = study.storyLines ?? []
+  if (storyLines.length === 0) {
+    lines.push('暂无剧情线数据', '')
+  } else {
+    lines.push('| 剧情线 | 时间 | 片段 |', '| --- | --- | --- |')
+    for (const line of storyLines) {
+      const segments = study.segments.filter(
+        (segment) =>
+          segment.primaryLine === line.id ||
+          segment.primaryLine === line.title ||
+          (segment.sharedLines ?? []).includes(line.id) ||
+          (segment.sharedLines ?? []).includes(line.title)
+      )
+      if (segments.length === 0) {
+        lines.push('| ' + escapeInsightCell(line.title) + ' | — | 暂无片段 |')
+        continue
+      }
+      for (const segment of segments) {
+        lines.push(
+          '| ' + escapeInsightCell(line.title) + ' | ' + studyClock(segment.startTime) + ' | ' + escapeInsightCell(segment.title) + ' |'
+        )
+      }
+    }
+    lines.push('')
+  }
+
+  lines.push('## 结构树', '')
+  const roles = new Map<string, typeof study.segments>()
+  for (const segment of study.segments) {
+    const role = segment.structureRole || '未分类'
+    roles.set(role, [...(roles.get(role) ?? []), segment])
+  }
+  if (roles.size === 0) {
+    lines.push('暂无结构角色数据')
+  } else {
+    for (const [role, segments] of roles) {
+      lines.push('### ' + role, '')
+      for (const segment of segments) {
+        lines.push('- ' + studyClock(segment.startTime) + ' ' + escapeInsightCell(segment.title))
+      }
+      lines.push('')
+    }
+  }
+  return lines.join('\n')
+}
+
+export function buildEmotionMarkdown(study: FilmStudy): string {
+  const lines: string[] = ['## 观众情绪曲线', '']
+  const points = [...(study.audienceCurvePoints ?? [])].sort((a, b) => a.time - b.time)
+  if (points.length === 0) {
+    return lines.concat('暂无情绪曲线数据').join('\n')
+  }
+  lines.push('| 时间 | 情绪点 | 类型 | 强度 |', '| --- | --- | --- | --- |')
+  for (const point of points) {
+    const level = point.intensity >= 70 ? '高' : point.intensity >= 40 ? '中' : '低'
+    lines.push(
+      '| ' + studyClock(point.time) + ' | ' + escapeInsightCell(point.title) + ' | ' + escapeInsightCell(point.emotionType) + ' | ' + point.intensity + ' / ' + level + ' |'
+    )
+  }
+  return lines.join('\n')
+}
+
+export function buildMacroMarkdown(study: FilmStudy): string {
+  const macro = study.macroAnalysis
+  const lines: string[] = ['## 宏观分析', '']
+  if (!macro) {
+    return lines.concat('暂无宏观分析').join('\n')
+  }
+  const fields: Array<[string, string | undefined]> = [
+    ['整体结构', macro.overallStructure],
+    ['叙事策略', macro.narrativeStrategy],
+    ['节奏模式', macro.rhythmPattern],
+    ['信息策略', macro.informationStrategy],
+    ['创作意图', macro.coreCreativeIntent]
+  ]
+  for (const [label, value] of fields) {
+    if (value) lines.push('### ' + label, '', value, '')
+  }
+  if (macro.writingLessons?.length) {
+    lines.push('### 写作教训', '', ...macro.writingLessons.map((item) => '- ' + item), '')
+  }
+  return lines.join('\n')
+}
+
+/** 生成剧情结构 / 情绪曲线 / 宏观分析三个文本节点，并打成「剧情洞察」组。 */
+export function createInsightNodes(nodeId: string, study: FilmStudy): string[] {
+  const canvas = useCanvasStore.getState()
+  const source = canvas.nodes.find((node) => node.id === nodeId)
+  const size = source ? nodeSize(source) : { width: 400, height: 250 }
+  const origin = {
+    x: source?.position.x ?? 0,
+    y: (source?.position.y ?? 0) + size.height + 40
+  }
+
+  const defs: Array<[string, string, 'structure' | 'emotion' | 'macro']> = [
+    ['剧情结构', buildStructureMarkdown(study), 'structure'],
+    ['情绪曲线', buildEmotionMarkdown(study), 'emotion'],
+    ['宏观分析', buildMacroMarkdown(study), 'macro']
+  ]
+
+  const ids: string[] = []
+  for (const [label, text, kind] of defs) {
+    const id = canvas.addNode('text', { x: origin.x, y: origin.y })
+    canvas.patchNodeData(id, {
+      title: (study.sourceName || '拉片') + ' · ' + label,
+      text,
+      status: 'done',
+      assetOnly: true,
+      studyRef: { studyId: study.id, kind }
+    })
+    canvas.resizeNode(id, 480, 420)
+    canvas.onConnect({ source: nodeId, target: id })
+    ids.push(id)
+  }
+  canvas.createGroupFromNodes(ids, {
+    title: '剧情洞察',
+    color: 'violet',
+    columns: 3
+  })
+  return ids
+}
+
 function createStudyOutputs(
   nodeId: string,
   data: CineNodeData,
@@ -180,6 +312,10 @@ function createStudyOutputs(
     canvas.resizeNode(sheetId, 520)
     canvas.onConnect({ source: nodeId, target: sheetId })
     created.push(sheetId)
+  }
+
+  if (outputs.insight !== false) {
+    created.push(...createInsightNodes(nodeId, study))
   }
 
   if (outputs.storyboard !== false && (study.shots?.length ?? 0) > 0) {
@@ -323,6 +459,19 @@ export function refreshStudySheetNode(study: FilmStudy): void {
       text: buildStudyTableMarkdown(study),
       studyRef: { studyId: study.id, kind: 'sheet' }
     })
+  }
+
+  for (const node of canvas.nodes) {
+    if (node.type !== 'cine' || node.data.kind !== 'text') continue
+    const ref = node.data.studyRef
+    if (!ref || ref.studyId !== study.id) continue
+    if (ref.kind === 'structure') {
+      canvas.patchNodeData(node.id, { text: buildStructureMarkdown(study) })
+    } else if (ref.kind === 'emotion') {
+      canvas.patchNodeData(node.id, { text: buildEmotionMarkdown(study) })
+    } else if (ref.kind === 'macro') {
+      canvas.patchNodeData(node.id, { text: buildMacroMarkdown(study) })
+    }
   }
 }
 

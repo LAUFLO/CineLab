@@ -140,6 +140,8 @@ export interface FilmStudyOutputOptions {
   motion?: boolean
   /** 提取整条音轨作为 BGM 参考 */
   music?: boolean
+  /** 生成剧情结构 / 情绪曲线 / 宏观分析三个文本节点 */
+  insight?: boolean
 }
 
 export interface FilmStudyAutoRequest {

@@ -16,3 +16,22 @@ const refs: ImageRef[] = [
     role: 'lastFrame'
   }
 ]
+
+describe('legacy keyframe variable warning', () => {
+  it('detects old first and last frame tokens', () => {
+    expect(hasLegacyKeyframeVariables('"image": "{{refs.firstFrame}}"')).toBe(
+      true
+    )
+    expect(hasLegacyKeyframeVariables('"image": "{{refs.lastFrame}}"')).toBe(
+      true
+    )
+  })
+
+  it('does not flag the new DataUrl and Mime tokens', () => {
+    expect(
+      hasLegacyKeyframeVariables('{{refs.firstFrameDataUrl}}')
+    ).toBe(false)
+    expect(hasLegacyKeyframeVariables('{{refs.firstFrameMime}}')).toBe(false)
+    expect(hasLegacyKeyframeVariables('{{refs.frames}}')).toBe(false)
+  })
+})

@@ -11,7 +11,6 @@ import { basename, dirname, join } from 'node:path'
 import type { CanvasData } from '@shared/project-schema'
 import type { ProjectTemplateId } from '@shared/project-templates'
 import {
-  bootstrap,
   bootstrapOnce,
   createCanvas,
   createProject,

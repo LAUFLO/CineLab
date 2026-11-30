@@ -137,10 +137,6 @@ export function subscribeStemTasks(): () => void {
   }
 }
 
-export function hasTrackedStemTasks(): boolean {
-  return metas.size > 0
-}
-
 export function cancelStemTaskFromNode(nodeId: string): boolean {
   const node = useCanvasStore.getState().nodes.find((item) => item.id === nodeId)
   const taskId =

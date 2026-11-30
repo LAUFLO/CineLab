@@ -16,7 +16,12 @@ import { getLibraryRoot } from '../library/config'
 import { resolveInside } from '../media/paths'
 import { getCurrentProjectRoot } from '../project/manager'
 import { exportTimeline, type TimelineExportProgress } from '../timeline/export'
-import { loadTimelineFile, saveTimelineFile, duplicateTimelineFile } from '../timeline/storage'
+import {
+  loadTimelineFile,
+  saveTimelineFile,
+  duplicateTimelineFile,
+  deleteTimelineFile
+} from '../timeline/storage'
 import { exportVtt } from '../timeline/vtt'
 import { transcribe } from '../timeline/transcribe'
 
@@ -49,6 +54,12 @@ export function registerTimelineIpc(): void {
     const root = getCurrentProjectRoot()
     if (!root) throw new Error('没有打开的项目')
     return duplicateTimelineFile(root, sourceId)
+  })
+
+  ipcMain.handle('timeline:delete', async (_event, timelineId: string) => {
+    const root = getCurrentProjectRoot()
+    if (!root) throw new Error('没有打开的项目')
+    await deleteTimelineFile(root, timelineId)
   })
 
   ipcMain.handle('timeline:export-vtt', async (_event, doc: TimelineDoc) => {

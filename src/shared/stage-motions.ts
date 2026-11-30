@@ -428,16 +428,6 @@ export function sampleStageMotion(
   }
 }
 
-export function motionRateForSpeed(
-  name: StagePoseName,
-  metersPerSecond: number
-): number {
-  const motion = STAGE_MOTIONS[name]
-  if (!motion?.designSpeed) return 1
-  const speed = Math.max(0.1, metersPerSecond)
-  return Math.max(0.5, Math.min(2, motion.designSpeed / speed))
-}
-
 export function isStagePoseName(value: string): value is StagePoseName {
   return value in STAGE_MOTIONS
 }

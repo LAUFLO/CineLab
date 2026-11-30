@@ -12,6 +12,7 @@ import {
 import { createStudioFromNodes } from '../studio/nodes'
 import { useCanvasStore, type CanvasNode } from '../stores/canvas'
 import {
+  createInsightNodes,
   refreshStudySheetNode,
   useFilmStudyStore
 } from '../stores/film-study'
@@ -106,96 +107,6 @@ function resolveStudy(nodeId?: string, studyId?: string): StudyRef {
 function truncate(value: string | undefined, max = 300): string | undefined {
   if (!value) return undefined
   return value.length > max ? `${value.slice(0, max)}…` : value
-}
-
-function studySummary(study: FilmStudy): Record<string, unknown> {
-  return {
-    studyId: study.id,
-    sourceName: study.sourceName,
-    sourcePath: study.sourcePath,
-    duration: study.duration,
-    fps: study.fps,
-    frameInterval: study.frameInterval,
-    frameCount: study.frames.length,
-    segmentCount: study.segments.length,
-    analyzed: Boolean(study.autoAnalyzedAt || study.analysisModel),
-    ...(study.analysisModel ? { analysisModel: study.analysisModel } : {}),
-    ...(study.macroAnalysis
-      ? {
-          macroAnalysis: {
-            ...(truncate(study.macroAnalysis.overallStructure, 800)
-              ? {
-                  overallStructure: truncate(
-                    study.macroAnalysis.overallStructure,
-                    800
-                  )
-                }
-              : {}),
-            ...(truncate(study.macroAnalysis.narrativeStrategy, 800)
-              ? {
-                  narrativeStrategy: truncate(
-                    study.macroAnalysis.narrativeStrategy,
-                    800
-                  )
-                }
-              : {}),
-            ...(truncate(study.macroAnalysis.rhythmPattern, 800)
-              ? {
-                  rhythmPattern: truncate(
-                    study.macroAnalysis.rhythmPattern,
-                    800
-                  )
-                }
-              : {}),
-            ...(truncate(study.macroAnalysis.informationStrategy, 800)
-              ? {
-                  informationStrategy: truncate(
-                    study.macroAnalysis.informationStrategy,
-                    800
-                  )
-                }
-              : {}),
-            ...(truncate(study.macroAnalysis.coreCreativeIntent, 800)
-              ? {
-                  coreCreativeIntent: truncate(
-                    study.macroAnalysis.coreCreativeIntent,
-                    800
-                  )
-                }
-              : {})
-          }
-        }
-      : {}),
-    storyLineCount: study.storyLines?.length ?? 0,
-    audiencePointCount: study.audienceCurvePoints?.length ?? 0,
-    subtitleCount: study.subtitles?.length ?? 0,
-    segments: study.segments.slice(0, 24).map((segment) => ({
-      id: segment.id,
-      startTime: segment.startTime,
-      endTime: segment.endTime,
-      title: segment.title,
-      type: segment.type,
-      ...(segment.shotSize ? { shotSize: segment.shotSize } : {}),
-      ...(segment.cameraAngle ? { cameraAngle: segment.cameraAngle } : {}),
-      ...(segment.cameraMove ? { cameraMove: segment.cameraMove } : {}),
-      ...(segment.structureRole
-        ? { structureRole: segment.structureRole }
-        : {}),
-      ...(truncate(segment.visualDescription)
-        ? { visualDescription: truncate(segment.visualDescription) }
-        : {}),
-      ...(truncate(segment.imagePrompt)
-        ? { imagePrompt: truncate(segment.imagePrompt) }
-        : {}),
-      ...(truncate(segment.voiceOver)
-        ? { voiceOver: truncate(segment.voiceOver) }
-        : {}),
-      ...(truncate(segment.musicCue)
-        ? { musicCue: truncate(segment.musicCue) }
-        : {})
-    })),
-    ...(study.segments.length > 24 ? { segmentsTruncated: true } : {})
-  }
 }
 
 function studySummaryV2(study: FilmStudy): Record<string, unknown> {
@@ -318,6 +229,51 @@ export async function executeFilmTool(
       string,
       (call: AgentToolCallRequest) => Promise<FilmToolResult>
     > = {
+      film_study_get_insights: async (call) => {
+        const ref = resolveStudy(nodeId, studyId)
+        const study = await window.api.filmStudy.load(ref.studyId)
+        return {
+          ok: true,
+          result: {
+            studyId: study.id,
+            storyLines: study.storyLines ?? [],
+            audienceCurvePoints: study.audienceCurvePoints ?? [],
+            macroAnalysis: study.macroAnalysis ?? null
+          }
+        }
+      },
+
+      film_study_create_insights: async (call) => {
+        if (!nodeId) return { ok: false, error: '缺少 nodeId' }
+        const node = nodeById(nodeId)
+        if (!node || node.type !== 'cine') {
+          return { ok: false, error: '找不到这个画布节点' }
+        }
+        const studyId = node.data.studyId
+        if (!studyId) {
+          return { ok: false, error: '这个拉片节点还没有结果' }
+        }
+        const existing = useCanvasStore.getState().nodes.filter(
+          (item) =>
+            item.type === 'cine' &&
+            item.data.studyRef?.studyId === studyId &&
+            ['structure', 'emotion', 'macro'].includes(item.data.studyRef.kind)
+        )
+        if (existing.length === 3) {
+          return {
+            ok: true,
+            result: { nodeIds: existing.map((item) => item.id), reused: true }
+          }
+        }
+        const study = await window.api.filmStudy.load(studyId)
+        const nodeIds = createInsightNodes(nodeId, study)
+        return {
+          ok: true,
+          result: { nodeIds },
+          change: filmChange()
+        }
+      },
+
       film_study_get: async (call) => {
         const ref = resolveStudy(nodeId, studyId)
         const study = await window.api.filmStudy.load(ref.studyId)

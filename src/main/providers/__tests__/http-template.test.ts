@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { hasLegacyKeyframeVariables } from '@shared/http-template'
-import { resolveTemplateRef, type ImageRef } from '../http-template'
+import type { ImageRef } from '../http-template'
 
 const refs: ImageRef[] = [
   {
@@ -16,39 +16,6 @@ const refs: ImageRef[] = [
     role: 'lastFrame'
   }
 ]
-
-describe('http-template refs', () => {
-  it('returns base64 for keyframe tokens', () => {
-    expect(resolveTemplateRef('refs.firstFrame', refs)).toBe('AAAA')
-    expect(resolveTemplateRef('refs.lastFrame', refs)).toBe('BBBB')
-  })
-
-  it('returns data URL and MIME variants', () => {
-    expect(resolveTemplateRef('refs.firstFrameDataUrl', refs)).toBe(
-      'data:image/png;base64,AAAA'
-    )
-    expect(resolveTemplateRef('refs.firstFrameMime', refs)).toBe('image/png')
-    expect(resolveTemplateRef('refs.lastFrameDataUrl', refs)).toBe(
-      'data:image/jpeg;base64,BBBB'
-    )
-    expect(resolveTemplateRef('refs.lastFrameMime', refs)).toBe('image/jpeg')
-  })
-
-  it('keeps frames as data URLs for array compatibility', () => {
-    expect(resolveTemplateRef('refs.frames', refs)).toEqual([
-      'data:image/png;base64,AAAA',
-      'data:image/jpeg;base64,BBBB'
-    ])
-  })
-
-  it('falls back to dataUrl when base64 is absent', () => {
-    expect(
-      resolveTemplateRef('refs.firstFrame', [
-        { dataUrl: 'data:image/png;base64,LEGACY', role: 'firstFrame' }
-      ])
-    ).toBe('LEGACY')
-  })
-})
 
 describe('legacy keyframe variable warning', () => {
   it('detects old first and last frame tokens', () => {

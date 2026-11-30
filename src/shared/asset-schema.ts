@@ -5,10 +5,6 @@
  */
 export type AssetScope = 'project' | 'global'
 
-export function isGlobalScope(scope?: AssetScope): boolean {
-  return scope === 'global'
-}
-
 export interface AssetRef {
   path: string
   scope?: AssetScope

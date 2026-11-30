@@ -271,8 +271,6 @@ export const STAGE_POSE_PRESETS = [
   'lookBack'
 ] as const
 
-export type StagePosePreset = (typeof STAGE_POSE_PRESETS)[number]
-
 export const STAGE_LIMITS = {
   maxObjects: 500,
   maxCameras: 24,
@@ -287,12 +285,6 @@ export const STAGE_LIMITS = {
   maxNameLength: 100,
   maxStageNameLength: 200
 } as const
-
-export const DEFAULT_STAGE_TRANSFORM: StageTransform = {
-  position: [0, 0, 0],
-  rotation: [0, 0, 0],
-  scale: [1, 1, 1]
-}
 
 export function createStageId(prefix = 'stage'): string {
   const suffix =

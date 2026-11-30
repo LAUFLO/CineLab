@@ -35,7 +35,7 @@ export { AgentToolError } from './errors'
 export { CANVAS_TOOLS } from './canvas'
 export { GENERATION_TOOLS } from './generation'
 export { STAGE_TOOLS } from './stage'
-export { TIMELINE_TOOLS, isTimelineWriteTool } from './timeline'
+export { TIMELINE_TOOLS } from './timeline'
 export { FILM_TOOLS } from './film'
 export { CAPABILITY_TOOLS } from './capability'
 export { SKILL_TOOLS } from './skills'
@@ -59,13 +59,6 @@ export const AGENT_TOOLS = [
   ...PROJECT_TOOLS,
   ...WORKFLOW_TOOLS
 ]
-
-export function toolDefinitionsForModel(
-  profile: AgentProfileId,
-  mode: AgentPermissionMode
-): ReturnType<typeof toModelTools> {
-  return toModelTools(filterAgentTools(AGENT_TOOLS, profile, mode))
-}
 
 export function getTool(name: string): AgentToolDefinition | undefined {
   return AGENT_TOOLS.find((tool) => tool.name === name)
@@ -155,7 +148,6 @@ export function toolConfirmationReason(
   }
   return null
 }
-
 
 export function assertToolAllowed(
   call: AgentToolCall,

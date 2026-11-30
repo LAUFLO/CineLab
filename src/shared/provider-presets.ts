@@ -268,6 +268,7 @@ export const PROVIDER_PRESETS: ProviderPreset[] = [
   }
 ]
 
+/** @internal 预留给供应商预设 UI；当前无调用方 */
 export function findProviderPresetById(
   id: string | undefined
 ): ProviderPreset | undefined {
@@ -275,6 +276,7 @@ export function findProviderPresetById(
   return PROVIDER_PRESETS.find((preset) => preset.id === id)
 }
 
+/** @internal 预留给供应商预设 UI；当前无调用方 */
 export function findProviderPresetByBaseUrl(
   baseUrl: string
 ): ProviderPreset | undefined {
@@ -285,6 +287,7 @@ export function findProviderPresetByBaseUrl(
 }
 
 /**
+ * @internal 预留给供应商预设 UI；当前无调用方。
  * 推荐模型只在用户点击时生成，不自动填入供应商草稿。
  * 能力仍由协议模板和模型配置决定，不是「模型预设」。
  */

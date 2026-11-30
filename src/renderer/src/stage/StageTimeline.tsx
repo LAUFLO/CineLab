@@ -49,8 +49,6 @@ const TEXT_BUTTON_CLASS =
 const SHOT_BUTTON_CLASS =
   'flex w-full min-w-0 !justify-start items-center gap-1.5 border border-transparent px-1.5 py-[5px] !rounded-md text-left text-[11px] !font-normal text-fg-muted hover:bg-surface-hover data-[active]:border-border-strong data-[active]:bg-surface-hover data-[active]:text-fg'
 
-const FIELD_CLASS = '!h-[26px] !rounded-md !px-1.5 !text-[10px] font-mono'
-
 export function StageTimeline() {
   const doc = useStageStore((state) => state.doc)
   const selectedShotId = useStageStore((state) => state.selectedShotId)

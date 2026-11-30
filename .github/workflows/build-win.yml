@@ -48,6 +48,9 @@ jobs:
           pnpm check:doc-sync
         env:
           DOC_SYNC_BASE: origin/main
+      - run: pnpm check:dead-code --strict
+      - run: pnpm check:interaction --strict
+      - run: pnpm check:doc-freshness
       - run: pnpm check:ui
       - run: pnpm build
 

@@ -73,20 +73,3 @@ export interface HistoryState {
   doc: TimelineDoc
 }
 
-export function createHistoryState(doc: TimelineDoc): HistoryState {
-  return { history: createHistory(), doc }
-}
-
-export function dispatchHistory(state: HistoryState, command: TimelineCommand, now?: string): HistoryState {
-  return dispatch(state.history, state.doc, command, now)
-}
-
-export function undoHistory(state: HistoryState): HistoryState {
-  const step = undo(state.history, state.doc)
-  return step ? { history: step.history, doc: step.doc } : state
-}
-
-export function redoHistory(state: HistoryState): HistoryState {
-  const step = redo(state.history, state.doc)
-  return step ? { history: step.history, doc: step.doc } : state
-}

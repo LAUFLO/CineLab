@@ -2,10 +2,7 @@ import { promises as fs } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import {
-  acquirePiSessionLock,
-  isPiSessionLocked
-} from '../session-lock'
+import { acquirePiSessionLock } from '../session-lock'
 
 const roots: string[] = []
 
@@ -23,13 +20,11 @@ describe('pi session lock', () => {
     roots.push(root)
 
     const release = await acquirePiSessionLock(root, 'session-1', 1)
-    expect(isPiSessionLocked(root, 'session-1')).toBe(true)
     await expect(
       acquirePiSessionLock(root, 'session-1', 2)
     ).rejects.toThrow('该会话已在另一窗口使用')
 
     await release()
-    expect(isPiSessionLocked(root, 'session-1')).toBe(false)
 
     const again = await acquirePiSessionLock(root, 'session-1', 2)
     await again()

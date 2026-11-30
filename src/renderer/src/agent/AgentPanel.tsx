@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import type { AgentModelInfo, AgentReference } from '@shared/agent'
+import type { AgentModelInfo } from '@shared/agent'
 import type { SkillAdminEntry } from '@shared/skills'
 import { Icon } from '../components/Icon'
 import {
@@ -18,7 +18,6 @@ import {
   agentContextStats,
   agentTurnChangeCount,
   useAgentStore,
-  type AgentMessage
 } from './agentStore'
 import agentIcon from '../assets/agent-icon.svg'
 import { Button, Input, Popover, Textarea } from '../components/ui'
@@ -34,7 +33,6 @@ import {
   relativeTime,
   toolLabel,
   type MentionItem,
-  type RenderItem
 } from './panel/utils'
 
 export function AgentPanel() {

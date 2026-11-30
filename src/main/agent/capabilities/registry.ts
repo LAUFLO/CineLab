@@ -19,6 +19,3 @@ export {
   toAgentCapability
 }
 
-export function findCapability(toolName: string) {
-  return AGENT_CAPABILITIES.find((item) => item.toolName === toolName)
-}

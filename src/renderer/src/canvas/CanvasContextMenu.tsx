@@ -2,7 +2,11 @@ import { useCanvasStore } from '../stores/canvas'
 import { useStudioStore } from '../stores/studio'
 import { useUIStore } from '../stores/ui'
 import { createStudioAt } from '../studio/nodes'
-import { pasteAt, uploadMaterialsAt } from './context-actions'
+import {
+  pasteAt,
+  saveSelectionToLibrary,
+  uploadMaterialsAt
+} from './context-actions'
 import { Button, Menu } from '../components/ui'
 import { useShortcutLabel } from '../shortcuts/useShortcut'
 
@@ -12,6 +16,9 @@ export function CanvasContextMenu() {
   const openMenu = useUIStore((state) => state.openMenu)
   const openStudio = useStudioStore((state) => state.openStudio)
 
+  const selectedCount = useCanvasStore(
+    (state) => state.nodes.filter((node) => node.selected).length
+  )
   const canUndo = useCanvasStore((state) => state.past.length > 0)
   const canRedo = useCanvasStore((state) => state.future.length > 0)
   const undo = useCanvasStore((state) => state.undo)
@@ -51,7 +58,12 @@ export function CanvasContextMenu() {
         variant="ghost"
         size="none"
         className="!flex h-[38px] w-full items-center !justify-between gap-3 rounded-md px-3 text-[13px] !font-normal !text-fg disabled:!text-fg-subtle disabled:!opacity-100"
-        disabled
+        disabled={selectedCount === 0}
+        title={selectedCount === 0 ? '先选择节点' : undefined}
+        onClick={() => {
+          close()
+          void saveSelectionToLibrary()
+        }}
       >
         <span>保存到我的资产</span>
       </Button>

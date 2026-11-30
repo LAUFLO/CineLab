@@ -160,8 +160,3 @@ async function writeThumbnail(
   }
 }
 
-export function thumbnailPathFor(relativePath: string): string {
-  const match = /assets\/[^/]+\/(.+)\.(\w+)$/.exec(relativePath)
-  if (!match) return relativePath
-  return `assets/thumb/${match[1]}.png`
-}

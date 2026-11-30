@@ -3,7 +3,6 @@ import { createClip, createTimeline, mainTrackId, type TimelineDoc } from '../ti
 import {
   applyCommand,
   applyCommands,
-  summarizeTimeline,
   type TimelineCommand
 } from '../timeline-commands'
 
@@ -146,14 +145,4 @@ describe('applyCommand', () => {
     expect(next.clips[0].startMs).toBe(0)
   })
 
-  it('summarizes the timeline for the agent', () => {
-    const { doc, v1 } = setup()
-    const clip = createClip({ trackId: v1, kind: 'video', startMs: 0, durationMs: 2000 })
-    const next = applyCommand(doc, { op: 'addClip', clip })
-    const summary = summarizeTimeline(next)
-
-    expect(summary.durationMs).toBe(2000)
-    expect(summary.clips[0]).toMatchObject({ id: clip.id, startMs: 0, durationMs: 2000 })
-    expect(summary.tracks.find((track) => track.id === v1)?.clips).toBe(1)
-  })
 })

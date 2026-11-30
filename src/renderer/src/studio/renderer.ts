@@ -512,20 +512,3 @@ export async function waitForMedia(
   await Promise.all(waits)
 }
 
-/** 渲染单帧为 PNG data URL，给 AI 预览和缩略图使用 */
-export async function renderFrameToDataUrl(
-  doc: TimelineDoc,
-  timeMs: number
-): Promise<string> {
-  const canvas = document.createElement('canvas')
-  canvas.width = doc.video.width
-  canvas.height = doc.video.height
-  const ctx = canvas.getContext('2d')
-  if (!ctx) throw new Error('无法创建画布')
-
-  const pools = createPools()
-  renderTimeline({ ctx, doc, timeMs, pools })
-  await waitForMedia(doc, timeMs, pools)
-  renderTimeline({ ctx, doc, timeMs, pools })
-  return canvas.toDataURL('image/png')
-}

@@ -6,7 +6,7 @@
 最后核对：2026-11-30
 关联：`docs/code-map/06-agent.md`
 
-当前注册 98 个工具，覆盖画布、剪辑室、导演台、拉片、生成提案、资产库、提示词模板、风格、素材处理、项目管理、技能和技能管理。
+当前注册 100 个工具，覆盖画布、剪辑室、导演台、拉片、生成提案、资产库、提示词模板、风格、素材处理、项目管理、技能和技能管理。
 本文件记录已开放给 CineBot 的能力、参数校验、确认规则和回合撤销方式。
 所有写操作都走命令层；UI 和 Agent 共用执行器。
 
@@ -34,7 +34,7 @@
 
 ### 拉片（11）
 
-`film_study_get`、`film_study_auto`、`film_study_update_segment`、`film_study_extract_subtitles`、`film_study_export`
+`film_study_get`、`film_study_get_insights`、`film_study_create_insights`、`film_study_auto`、`film_study_update_segment`、`film_study_extract_subtitles`、`film_study_export`
 
 ### 能力与技能（7）
 
@@ -118,6 +118,8 @@
 | 工具 | 能力 ID | 只读 | 确认 | 回合撤销 |
 |---|---|---|---|---|
 | `film_study_get` | `film.studyGet` | 是 | 否 | 不适用 |
+| `film_study_get_insights` | `film.studyGetInsights` | 是 | 否 | 不适用 |
+| `film_study_create_insights` | `film.studyCreateInsights` | 否 | 否 | 画布历史（洞察节点 + 分组） |
 | `film_study_get_shot` | `film.studyGetShot` | 是 | 否 | 不适用 |
 | `film_study_update_shot` | `film.studyUpdateShot` | 否 | 否 | 拉片快照 |
 | `film_study_remake` | `film.studyRemake` | 否 | 是 | 画布历史（生成节点 + 连线） |
@@ -132,6 +134,7 @@
 实现说明：
 
 - `nodeId` 可以是拉片节点，也可以是它上游的视频节点；`studyId` 可直接指定。
+- `film_study_get_insights` 读取拉片的剧情线、结构角色、观众情绪点与宏观分析；`film_study_create_insights` 在画布上创建剧情结构 / 情绪曲线 / 宏观分析三个文本节点并打成「剧情洞察」组。
 - `film_study_get` 返回 L0 摘要：镜头数、场数、制作方式占比、主要角色、场次、复刻进度；单镜细节用 `film_study_get_shot` 按镜号读取。
 - `film_study_update_shot` 改单镜字段；`film_study_split_scenes` 只重跑分场；`film_study_map_cast` 写选角/选景映射。
 - `film_study_remake` 按镜号建复刻生成节点（只建图，不提交生成）；`film_study_build_timeline` 按镜号汇总已生成的视频节点并建剪辑室。

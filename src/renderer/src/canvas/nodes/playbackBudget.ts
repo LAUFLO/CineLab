@@ -53,10 +53,6 @@ export function releaseVideoPlayback(id: string): void {
   activeVideo.delete(id)
 }
 
-export function isVideoPlaybackActive(id: string): boolean {
-  return activeVideo.has(id)
-}
-
 export function acquireAudioPlayback(id: string, pause: () => void): void {
   acquire(
     activeAudio,
@@ -69,10 +65,6 @@ export function acquireAudioPlayback(id: string, pause: () => void): void {
 
 export function releaseAudioPlayback(id: string): void {
   activeAudio.delete(id)
-}
-
-export function isAudioPlaybackActive(id: string): boolean {
-  return activeAudio.has(id)
 }
 
 /** 导出等重任务前暂停画布上所有视频/音频播放 */

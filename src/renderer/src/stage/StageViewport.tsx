@@ -30,7 +30,6 @@ import {
 import { registerStagePathProjector } from './stage-path-bridge'
 import { assetUrl } from '../lib/asset-url'
 
-const DEFAULT_BACKGROUND = '#242428'
 const SELECTED_COLOR = '#4ade80'
 const FALLBACK_ASPECT = 16 / 9
 

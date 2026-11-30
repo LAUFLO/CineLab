@@ -45,34 +45,13 @@ import {
 } from '@shared/canvas-commands'
 import { clearEdgeReferences } from './edge-references'
 import {
-  externalWrite,
-  CineNode,
-  StudioNode,
-  StageNode,
-  FilmNode,
-  VideoOpNode,
-  GroupNode,
   CanvasNode,
   CineEdge,
-  commandTurns,
-  isGroupNode,
-  isMediaNode,
-  isStudioNode,
-  isStageNode,
-  isFilmNode,
-  isVideoOpNode,
-  nodeSize,
-  nodeOutputs,
-  selectedNodeOutput,
   Snapshot,
   NodeClipboard,
-  HISTORY_LIMIT,
-  cloneSnapshot,
   GroupArrangeMode,
   AddAssetLayout,
-  CreateGroupOptions,
-  remapNodeReferences,
-  remapEdges
+  CreateGroupOptions
 } from './canvas-model'
 
 export * from './canvas-model'
@@ -188,9 +167,7 @@ export interface CanvasStore {
     studioTimelines?: Map<string, string>,
     stageDocs?: Map<string, string>
   ) => number
-  removeSelection: () => number
   removeNodesByIds: (ids: string[]) => number
-  convertFilmToMedia: (filmId: string, detach?: boolean) => boolean
   groupSelection: (turnId?: string) => string | null
   mergeSelection: () => string | null
   createStoryboard: () => string | null

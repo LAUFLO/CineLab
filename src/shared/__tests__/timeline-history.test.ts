@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { createClip, createTimeline } from '../timeline-schema'
+import { createClip, createTimeline, type TimelineDoc } from '../timeline-schema'
 import {
   HISTORY_LIMIT,
-  createHistoryState,
-  dispatchHistory,
-  redoHistory,
-  undoHistory
+  createHistory,
+  dispatch,
+  redo,
+  undo,
+  type TimelineHistory
 } from '../timeline-history'
+
+type State = { history: TimelineHistory; doc: TimelineDoc }
 
 function setup() {
   const doc = createTimeline({ id: 'tl1', name: '测试' })
@@ -14,19 +17,38 @@ function setup() {
   return { doc, v1 }
 }
 
+function fresh(doc: TimelineDoc): State {
+  return { history: createHistory(), doc }
+}
+
+function apply(state: State, command: Parameters<typeof dispatch>[2]): State {
+  const step = dispatch(state.history, state.doc, command)
+  return { history: step.history, doc: step.doc }
+}
+
+function undoStep(state: State): State {
+  const step = undo(state.history, state.doc)
+  return step ? { history: step.history, doc: step.doc } : state
+}
+
+function redoStep(state: State): State {
+  const step = redo(state.history, state.doc)
+  return step ? { history: step.history, doc: step.doc } : state
+}
+
 describe('timeline history', () => {
   it('undoes and redoes a command', () => {
     const { doc, v1 } = setup()
     const clip = createClip({ trackId: v1, kind: 'video', durationMs: 1000 })
 
-    let state = createHistoryState(doc)
-    state = dispatchHistory(state, { op: 'addClip', clip })
+    let state = fresh(doc)
+    state = apply(state, { op: 'addClip', clip })
     expect(state.doc.clips).toHaveLength(1)
 
-    state = undoHistory(state)
+    state = undoStep(state)
     expect(state.doc.clips).toHaveLength(0)
 
-    state = redoHistory(state)
+    state = redoStep(state)
     expect(state.doc.clips).toHaveLength(1)
   })
 
@@ -34,8 +56,8 @@ describe('timeline history', () => {
     const { doc, v1 } = setup()
     const clip = createClip({ trackId: v1, kind: 'video', durationMs: 1000 })
 
-    let state = createHistoryState(doc)
-    state = dispatchHistory(state, {
+    let state = fresh(doc)
+    state = apply(state, {
       op: 'batch',
       commands: [
         { op: 'addClip', clip },
@@ -45,7 +67,7 @@ describe('timeline history', () => {
     })
 
     expect(state.doc.clips[0].durationMs).toBe(1500)
-    state = undoHistory(state)
+    state = undoStep(state)
     expect(state.doc.clips).toHaveLength(0)
   })
 
@@ -54,21 +76,21 @@ describe('timeline history', () => {
     const a = createClip({ trackId: v1, kind: 'video', durationMs: 1000 })
     const b = createClip({ trackId: v1, kind: 'video', startMs: 1000, durationMs: 1000 })
 
-    let state = createHistoryState(doc)
-    state = dispatchHistory(state, { op: 'addClip', clip: a })
-    state = undoHistory(state)
+    let state = fresh(doc)
+    state = apply(state, { op: 'addClip', clip: a })
+    state = undoStep(state)
     expect(state.history.future).toHaveLength(1)
 
-    state = dispatchHistory(state, { op: 'addClip', clip: b })
+    state = apply(state, { op: 'addClip', clip: b })
     expect(state.history.future).toHaveLength(0)
   })
 
   it('caps the history length', () => {
     const { doc, v1 } = setup()
-    let state = createHistoryState(doc)
+    let state = fresh(doc)
     for (let i = 0; i < HISTORY_LIMIT + 5; i++) {
       const clip = createClip({ trackId: v1, kind: 'video', startMs: i * 1000, durationMs: 1000 })
-      state = dispatchHistory(state, { op: 'addClip', clip })
+      state = apply(state, { op: 'addClip', clip })
     }
     expect(state.history.past.length).toBe(HISTORY_LIMIT)
   })

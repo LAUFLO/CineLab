@@ -265,6 +265,3 @@ export async function migrateLibraryRootToDefault(
   return migrateLibraryRoot(join(app.getPath('documents'), 'CineLab Assets'), onProgress)
 }
 
-export function legacyTargetName(path: string): string {
-  return basename(path)
-}

@@ -528,10 +528,6 @@ const TIMELINE_WRITE_TOOL_NAMES = new Set([
   'timeline_set_transition'
 ])
 
-export function isTimelineWriteTool(name: string): boolean {
-  return TIMELINE_WRITE_TOOL_NAMES.has(name)
-}
-
 export function validateTimelineToolArgs(
   call: AgentToolCall,
   scope: AgentScope

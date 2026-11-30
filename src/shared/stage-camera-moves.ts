@@ -79,6 +79,3 @@ export function buildCameraMoveTrack(
   }
 }
 
-export function describeCameraMove(preset: CameraMovePreset): string {
-  return CAMERA_MOVE_PRESETS.find((item) => item.id === preset)?.label ?? preset
-}

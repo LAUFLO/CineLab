@@ -13,6 +13,7 @@ export const MAX_WORKFLOW_BYTES = 200 * 1024 * 1024
 
 export type WorkflowSlot = 'upload' | 'generate'
 
+/** @internal 预留给工作流占位节点校验；当前无生产调用方 */
 export const workflowSlotSchema = z.enum(['upload', 'generate'])
 
 export const workflowMetaSchema = z.object({
@@ -79,6 +80,7 @@ export interface WorkflowImportResult {
   warnings: string[]
 }
 
+/** @internal 预留给工作流占位节点读取；当前无生产调用方 */
 export function workflowNodeSlot(node: WorkflowNode): WorkflowSlot | null {
   if (node.type !== 'cine') return null
   return node.data.workflowSlot ?? null

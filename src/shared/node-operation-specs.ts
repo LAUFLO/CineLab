@@ -39,12 +39,6 @@ export interface NodeOperationParamSpec {
   options?: string[]
 }
 
-export interface NodeOperationKindSpec {
-  kind: NodeKind
-  /** 该类型节点可被 Agent 执行的操作 */
-  operations: string[]
-}
-
 const RECT_PARAM: NodeOperationParamSpec = {
   key: 'rect',
   label: '矩形区域',
@@ -382,12 +376,6 @@ export function nodeOperationAgentSpec(
   operationId: string
 ): NodeOperationAgentSpec | undefined {
   return NODE_OPERATION_AGENT_SPECS[operationId]
-}
-
-export function isAgentOperationParamSpec(
-  value: unknown
-): value is NodeOperationParamSpec {
-  return Boolean(value) && typeof value === 'object'
 }
 
 /** 参数校验：主进程和渲染执行器共用 */

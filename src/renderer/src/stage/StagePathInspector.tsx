@@ -15,9 +15,6 @@ const FIELD_GROUP_CLASS = 'mt-2 flex flex-col gap-1'
 const FIELD_LABEL_CLASS = 'text-[11px] text-fg-subtle'
 const DANGER_BUTTON_CLASS =
   'mt-2.5 h-7 !rounded-md border border-[color-mix(in_srgb,var(--danger)_40%,var(--border))] bg-transparent text-[11px] !font-normal !text-danger hover:bg-[color-mix(in_srgb,var(--danger)_12%,transparent)] hover:!text-danger'
-const ACTION_BUTTON_CLASS =
-  'mt-2 h-7 !rounded-md bg-surface text-[11px] !font-normal !text-fg hover:bg-surface-hover hover:!text-fg'
-
 const KIND_LABEL: Record<StagePath['kind'], string> = {
   camera: '相机路径',
   object: '对象路径',

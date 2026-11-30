@@ -29,6 +29,7 @@ export function StudioWindow() {
   const leftOpen = useStudioStore((state) => state.leftOpen)
   const rightOpen = useStudioStore((state) => state.rightOpen)
   const timelineRatio = useStudioStore((state) => state.timelineRatio)
+  const setTimelineRatio = useStudioStore((state) => state.setTimelineRatio)
   const projectPath = useProjectStore((state) => state.path)
   const doc = useTimelineStore((state) => state.doc)
   const canvasNodes = useCanvasStore((state) => state.nodes)
@@ -258,17 +259,31 @@ export function StudioWindow() {
       <WindowDragStrip />
       <div
         data-window="studio"
-        className="grid min-h-0 min-w-0 flex-1 gap-1.5 overflow-hidden rounded-panel border border-border bg-canvas p-1.5 text-fg shadow-float [grid-template-areas:'top_top_top'_'left_preview_right'_'timeline_timeline_timeline'] [grid-template-columns:var(--studio-left,360px)_minmax(0,1fr)_var(--studio-right,300px)] data-[left-open=false]:![--studio-left:0px] data-[right-open=false]:![--studio-right:0px] max-[1400px]:[--studio-left:300px] max-[1400px]:[--studio-right:260px] max-[1100px]:[--studio-left:260px] max-[1100px]:[--studio-right:240px]"
+        className="grid min-h-0 min-w-0 flex-1 gap-1.5 overflow-hidden rounded-panel border border-border bg-canvas p-1.5 text-fg shadow-float [grid-template-areas:'top_top_top'_'left_preview_right'_'divider_divider_divider'_'timeline_timeline_timeline'] [grid-template-columns:var(--studio-left,360px)_minmax(0,1fr)_var(--studio-right,300px)] data-[left-open=false]:![--studio-left:0px] data-[right-open=false]:![--studio-right:0px] max-[1400px]:[--studio-left:300px] max-[1400px]:[--studio-right:260px] max-[1100px]:[--studio-left:260px] max-[1100px]:[--studio-right:240px]"
         data-left-open={leftOpen}
         data-right-open={rightOpen}
         style={{
-          gridTemplateRows: `48px minmax(0, 1fr) ${Math.round(timelineRatio * 100)}%`
+          gridTemplateRows: '48px minmax(0, 1fr) 6px ' + Math.round(timelineRatio * 100) + '%'
         }}
       >
         <StudioTopBar />
         {leftOpen ? <MaterialPool /> : null}
         <PreviewPane />
         {rightOpen ? <InspectorPane /> : null}
+        <div
+          data-window="studio-divider"
+          className="cursor-row-resize rounded-md bg-border/40 hover:bg-border"
+          onPointerDown={(event) => event.currentTarget.setPointerCapture(event.pointerId)}
+          onPointerMove={(event) => {
+            if (!event.currentTarget.hasPointerCapture(event.pointerId)) return
+            const container = event.currentTarget.parentElement
+            if (!container) return
+            const rect = container.getBoundingClientRect()
+            const ratio = 1 - (event.clientY - rect.top) / rect.height
+            setTimelineRatio(ratio)
+          }}
+          onDoubleClick={() => setTimelineRatio(0.4)}
+        />
         <TimelinePane />
       </div>
     </div>,

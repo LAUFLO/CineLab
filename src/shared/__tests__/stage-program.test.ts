@@ -2,8 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   buildProgramTimeline,
   formatTimecode,
-  programAt,
-  segmentShotTime
+  programAt
 } from '../stage-program'
 import {
   createStageDoc,
@@ -136,22 +135,6 @@ describe('programAt', () => {
     expect(programAt(gap, 0)).toBeUndefined()
     expect(programAt(gap, 500)?.shotId).toBe('a')
     expect(programAt(gap, 1500)).toBeUndefined()
-  })
-})
-
-describe('segmentShotTime', () => {
-  it('返回镜头内部时间', () => {
-    const timeline = buildProgramTimeline(
-      stageDoc([shot('a', 4000), shot('b', 4000)], [
-        { shotId: 'a', startMs: 1000 },
-        { shotId: 'b' }
-      ])
-    )
-    expect(segmentShotTime(timeline, 2000)).toEqual({
-      segment: expect.objectContaining({ shotId: 'a', startMs: 1000 }),
-      shotTimeMs: 1000
-    })
-    expect(segmentShotTime(timeline, 0)).toBeUndefined()
   })
 })
 

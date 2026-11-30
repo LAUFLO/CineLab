@@ -362,9 +362,3 @@ export function searchNodeEntries(
   return limit > 0 ? matches.slice(0, limit) : matches
 }
 
-export function searchCanvasNodes(
-  nodes: CanvasNode[],
-  options: CanvasNodeSearchOptions
-): NodeSearchMatch[] {
-  return searchNodeEntries(buildNodeSearchIndex(nodes), options)
-}

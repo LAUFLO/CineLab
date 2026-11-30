@@ -133,7 +133,7 @@ StudyNodeCard → FilmStudyApi.auto
 | 文件 | 行数 |
 |---|---|
 | `src/main/film-study/analysis.ts` | 362 |
-| `src/main/film-study/auto.ts` | 881 |
+| `src/main/film-study/auto.ts` | 851 |
 | `src/main/film-study/cast.ts` | 266 |
 | `src/main/film-study/production-review.ts` | 304 |
 | `src/main/film-study/production.ts` | 239 |
@@ -142,16 +142,16 @@ StudyNodeCard → FilmStudyApi.auto
 | `src/main/film-study/shot-detect.ts` | 529 |
 | `src/main/film-study/shots.ts` | 297 |
 | `src/main/film-study/style.ts` | 190 |
-| `src/renderer/src/stores/film-study.ts` | 1008 |
-| `src/shared/film-study-v2.ts` | 429 |
-| `src/shared/film-study.ts` | 219 |
+| `src/renderer/src/stores/film-study.ts` | 1140 |
+| `src/shared/film-study-v2.ts` | 341 |
+| `src/shared/film-study.ts` | 221 |
 <!-- AUTO:files:end -->
 
 <!-- AUTO:exports:start -->
 | 文件 | 导出 |
 |---|---|
 | `src/main/film-study/analysis.ts` | `AI_SCHEMA`、`packageFrameName`、`buildAiPrompt`、`buildAiReadme`、`buildAiProject`、`normalizeFilmStudyAnalysis`、`parseSrt`、`buildSrt` |
-| `src/main/film-study/auto.ts` | `cancelAutoFilmStudy`、`detectCuts`、`splitByCuts`、`splitByInterval`、`mergeToLimit`、`shotFrameTimes`、`autoFilmStudy` |
+| `src/main/film-study/auto.ts` | `cancelAutoFilmStudy`、`splitByInterval`、`mergeToLimit`、`shotFrameTimes`、`autoFilmStudy` |
 | `src/main/film-study/cast.ts` | `buildCastPrompt`、`parseCast`、`attachCastFrames`、`aggregateCast` |
 | `src/main/film-study/production-review.ts` | `VlmVerdict`、`buildReviewPrompt`、`parseReview`、`fuseProduction`、`reviewProduction` |
 | `src/main/film-study/production.ts` | `ShotFeatures`、`ProductionResult`、`computeShotFeatures`、`classifyProduction`、`analyzeProduction` |
@@ -160,7 +160,7 @@ StudyNodeCard → FilmStudyApi.auto
 | `src/main/film-study/shot-detect.ts` | `FrameStats`、`CutKind`、`DetectedCut`、`GradualTransition`、`analyzeVideoFrames`、`detectGradualTransitions`、`detectShotCuts`、`detectMotionPeaks`、`buildCandidateTimes` |
 | `src/main/film-study/shots.ts` | `buildShotPrompt`、`parseShotAnalysis`、`analyzeShots` |
 | `src/main/film-study/style.ts` | `buildStylePrompt`、`parseStyle`、`aggregateStyle` |
-| `src/renderer/src/stores/film-study.ts` | `refreshStudySheetNode`、`useFilmStudyStore` |
-| `src/shared/film-study-v2.ts` | `FILM_STUDY_V2_SCHEMA`、`FilmStudyFrame`、`FilmStudyShot`、`FilmStudyScene`、`FilmStudyCast`、`FilmStudyStyle`、`FilmStudyAudio`、`FilmStudyMappingTarget`、`FilmStudyMapping`、`FilmStudyV2`、`FilmStudyV2Input`、`isFilmStudyV2`、`parseFilmStudyV2`、`emptyFilmStudyV2`、`sortScenes` |
+| `src/renderer/src/stores/film-study.ts` | `buildStructureMarkdown`、`buildEmotionMarkdown`、`buildMacroMarkdown`、`createInsightNodes`、`refreshStudySheetNode`、`useFilmStudyStore` |
+| `src/shared/film-study-v2.ts` | `FILM_STUDY_V2_SCHEMA`、`FilmStudyFrame`、`FilmStudyShot`、`FilmStudyScene`、`FilmStudyCast`、`FilmStudyStyle`、`FilmStudyAudio`、`FilmStudyMappingTarget`、`FilmStudyMapping`、`FilmStudyV2`、`FilmStudyV2Input`、`sortScenes` |
 | `src/shared/film-study.ts` | `FilmStudyFrame`、`FilmStudySegment`、`FilmStudyMacroAnalysis`、`FilmStudyStoryLine`、`FilmStudyAudiencePoint`、`FilmStudySubtitle`、`FilmStudySummary`、`FilmStudy`、`FilmStudyOutputOptions`、`FilmStudyAutoRequest`、`FilmStudyAutoAsset`、`FilmStudyAutoResult`、`FilmStudyExtractRequest`、`FilmStudyExtractResult`、`FilmStudyExportResult`、`FilmStudyProgress` |
 <!-- AUTO:exports:end -->

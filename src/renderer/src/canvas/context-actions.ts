@@ -5,8 +5,13 @@ import {
   type NodeKind,
   type OutputRef
 } from '@shared/canvas-schema'
-import type { LibraryAsset } from '@shared/library-schema'
-import { useCanvasStore, isGroupNode, isStudioNode } from '../stores/canvas'
+import type { LibraryAsset, SaveAssetInput } from '@shared/library-schema'
+import {
+  useCanvasStore,
+  isGroupNode,
+  isStudioNode,
+  type CineNode
+} from '../stores/canvas'
 import { fitNodeToMedia, probeMediaSize } from './media-size'
 import { activeStageNodeId } from '../stage/stage-active'
 import { useLibraryStore } from '../stores/library'
@@ -232,4 +237,61 @@ export async function pasteAt(position?: XYPosition): Promise<number> {
     toast(error instanceof Error ? error.message : String(error), 'error')
     return 0
   }
+}
+
+/** 把选中节点的媒体输出保存到资产库；按类型分文件夹，部分失败不回滚。 */
+export async function saveSelectionToLibrary(): Promise<void> {
+  const nodes = useCanvasStore
+    .getState()
+    .nodes.filter((node): node is CineNode => node.type === 'cine' && node.selected === true)
+  const groups: Record<'image' | 'video' | 'audio', SaveAssetInput[]> = {
+    image: [],
+    video: [],
+    audio: []
+  }
+
+  for (const node of nodes) {
+    for (const output of node.data.outputs ?? []) {
+      if (
+        output.kind !== 'image' &&
+        output.kind !== 'video' &&
+        output.kind !== 'audio'
+      ) {
+        continue
+      }
+      groups[output.kind].push({
+        path: output.path,
+        scope: 'project',
+        name: node.data.title || '画布素材'
+      })
+    }
+  }
+
+  const total = groups.image.length + groups.video.length + groups.audio.length
+  if (total === 0) {
+    toast('选中的节点没有可保存的媒体输出', 'error')
+    return
+  }
+
+  const folders = { image: '图片', video: '视频', audio: '音频' } as const
+  let saved = 0
+  let failed = 0
+
+  for (const kind of ['image', 'video', 'audio'] as const) {
+    const inputs = groups[kind]
+    if (inputs.length === 0) continue
+    try {
+      await window.api.library.saveAssets(inputs, folders[kind])
+      saved += inputs.length
+    } catch {
+      failed += inputs.length
+    }
+  }
+
+  toast(
+    failed > 0
+      ? '已保存 ' + saved + ' 个素材，失败 ' + failed + ' 个'
+      : '已保存 ' + saved + ' 个素材到资产库',
+    failed > 0 ? 'error' : 'info'
+  )
 }

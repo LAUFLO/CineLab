@@ -1,9 +1,9 @@
 # 11 功能索引
 
-日期：2026-11-29
+日期：2026-11-30
 状态：现行
-适用版本：v0.5.7
-最后核对：2026-11-29
+适用版本：v0.5.8
+最后核对：2026-11-30
 
 > 用途：出方案前先按关键词搜这张表，判断「已有实现」还是「需要新建」。
 > 原则：搜到就复用或扩展；搜不到再读对应模块地图确认，最后才新建。
@@ -23,7 +23,7 @@
 |---|---|---|---|
 | 节点类型 | text/image/video/audio/study/studio/film/video-op/stage | `src/shared/canvas-schema.ts` | 已实现 |
 | 连线、分组、框选 | `CanvasCommand` 8 种命令 | `src/shared/canvas-commands.ts` | 已实现 |
-| 节点工具栏操作 | 17 个 operationId | `src/shared/node-operation-specs.ts` | 已实现 |
+| 节点工具栏操作 | 操作数以 `node-operation-specs.ts` 为准 | `src/shared/node-operation-specs.ts` | 已实现 |
 | 视频画面裁切 | 6 档预设 + 自定义宽高比，居中裁切 | `src/shared/media.ts`、`src/renderer/src/canvas/nodes/VideoCropDialog.tsx`、`src/main/media/video.ts` | 已实现 |
 | 文本节点所见即所得 | Milkdown 核心、Markdown 输入规则、无预览切换和格式工具栏 | `src/renderer/src/canvas/nodes/WysiwygMarkdownEditor.tsx`、`TextEditorDialog.tsx` | 已实现 |
 | 节点搜索 | 当前画布全部节点/分组、标题/类型/正文/提示词/模型/来源素材/输出文件、类型筛选、选中居中 | `src/renderer/src/panels/NodeSearch.tsx`、`src/renderer/src/canvas/node-search.ts` | 已实现 |
@@ -129,7 +129,7 @@
 | 图层分离内联编辑 | 节点上方工具栏与底部面板就地替换；多选区（最多 4）；提交后恢复 | `LayerSplitOverlay.tsx`、`NodeToolbar.tsx`、`PromptBar.tsx`、`src/renderer/src/stores/ui.ts` | 已实现（P6） |
 | 节点内联操作编辑器 | 15 个源内容操作改为节点内 UI：框选/蒙版/方向球/扩图/时间条/宫格线/参数面板；拖动时隐藏浮层；媒体尺寸自愈 | `NodeInlineEditorHost.tsx`、`Inline*Editor.tsx`、`inline-generation.ts`、`src/renderer/src/styles/infrastructure.css`、`src/renderer/src/canvas/media-size.ts` | 部分实现（真实生成待验证） |
 | 图层 Agent 工具 | `layer_merge` / `layer_detach` / `layer_attach` | `src/main/agent/tools/canvas.ts`、`src/renderer/src/agent/canvasBridge.ts` | 已实现（P4） |
-| 组件在线更新 | 六组件 checkUpdates、24h 持久化缓存、更新按钮/红点、任务占用阻断 | `src/main/components/service.ts`、`src/main/ipc/components.ts`、`src/renderer/src/panels/ComponentsSection.tsx` | 代码完成，manifest 待上传（P5） |
+| 组件在线更新 | 六组件 checkUpdates、24h 持久化缓存、更新按钮/红点、任务占用阻断 | `src/main/components/service.ts`、`src/main/ipc/components.ts`、`src/renderer/src/panels/ComponentsSection.tsx` | 已实现（v0.5.6，manifest 已上传） |
 
 ## Agent 与存储
 
@@ -143,14 +143,14 @@
 | 技能卡片 | 全部显示、卡片启用开关、Markdown 预览 | `SkillsSection.tsx` | 已实现 |
 | 技能导入 | 文件夹/ZIP、SKILL.md 校验、同名覆盖、原子安装 | `src/main/agent/skills-import.ts`、`SkillImportDialog.tsx` | 已实现 |
 | 快捷键自定义 | 27 动作、录制、冲突检测、恢复默认 | `src/shared/shortcuts.ts`、`ShortcutsSettingsSection.tsx` | 已实现 |
-| 设置页分区 | 8 分区、旧 library/components/objectPresets 别名 | `SettingsPanel.tsx` | 已实现 |
+| 设置页分区 | 9 分区、旧 library/components/objectPresets 别名 | `SettingsPanel.tsx` | 已实现 |
 | 项目存储 | `.cinelab` 目录、原子写入 | `src/main/project/manager.ts` | 已实现 |
 | IPC/preload | `CineApi` | `src/shared/ipc-contract.ts`、`src/preload/index.ts` | 已实现 |
 | 安全/更新/组件 | 外部链接、导航、更新、运行时组件 | `src/main/security/`、`update/`、`components/` | 已实现 |
 | 版本更新内容 | CHANGELOG 当前版本段落写入 `latest*.yml` 与 GitHub Release；设置页 Markdown 展示 | `scripts/release-notes.mjs`、`electron-builder*.yml`、`SettingsPanel.tsx` | 已实现 |
 | UI 组件库 | Button/Select/Menu/Popover/Dialog 等 | `src/renderer/src/components/ui/` | 已实现 |
 | 主题 | `tokens.css` | `src/renderer/src/styles/tokens.css` | 已实现 |
-| 关闭确认与后台运行 | 每次关闭弹「后台运行/退出程序」，自动保存且失败拦截；「不再提示」仅记忆后台运行；托盘 logo + 自绘右键菜单（显示主窗口/退出） | `src/main/tray/`、`App.tsx`、`CloseConfirmDialog.tsx`、`TrayMenuWindow.tsx`、`GeneralSettingsSection.tsx` | 已实现 |
+| 关闭确认与后台运行 | 每次关闭弹「后台运行/退出程序」，自动保存且失败拦截；「不再提示」仅记忆后台运行；托盘 logo + Electron 原生右键菜单（显示主窗口/退出） | `src/main/tray/`、`App.tsx`、`CloseConfirmDialog.tsx`、`GeneralSettingsSection.tsx` | 已实现 |
 
 ## 维护规则
 

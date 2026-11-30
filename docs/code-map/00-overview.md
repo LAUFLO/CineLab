@@ -1,9 +1,9 @@
 # 00 总览
 
-日期：2026-11-19
+日期：2026-11-30
 状态：现行
-适用版本：v0.3.0
-最后核对：2026-11-19
+适用版本：v0.5.8
+最后核对：2026-11-30
 
 ## 这是什么
 
@@ -14,7 +14,7 @@ CineLab 是本地运行的 AI 创作无限画布：画布负责素材与生成�
 | 层 | 技术 |
 |---|---|
 | 桌面 | Electron、electron-vite、electron-builder |
-| 渲染 | React 19、React Flow 12、Zustand 5、Tailwind 4 |
+| 渲染 | React 19、React Flow 13、Zustand 5、Tailwind 4 |
 | 语言 | TypeScript、Zod |
 | 3D | three.js |
 | 媒体 | ffmpeg-static、ffprobe-static |

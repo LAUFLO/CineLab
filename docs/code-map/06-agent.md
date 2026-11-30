@@ -1,9 +1,9 @@
 # 06 CineBot 与 Agent
 
-日期：2026-11-19
+日期：2026-11-30
 状态：现行
-适用版本：v0.3.0
-最后核对：2026-11-19
+适用版本：v0.5.8
+最后核对：2026-11-30
 
 ## 这个模块负责什么
 
@@ -26,11 +26,11 @@ CineBot 会话、工具注册与执行、生成提案、技能、能力审计。
 
 ## MCP server
 
-外部 Agent 通过 `src/main/mcp/` 连接 CineLab：内置 Streamable HTTP server（`127.0.0.1` + Bearer token），以及 stdio 桥接进程。MCP 不再手写工具注册：`auto-tools.ts` 遍历 `AGENT_TOOLS`，按每个工具的 `mcp` 元数据投影出 69 个工具，再合并 8 个专属工具（项目、适配器、打开剪辑室/导演台、生成提交），共 77 个。工具名与 CineBot 一致；参数直接使用 `AgentToolDefinition.parameters` 的 JSON Schema，低层 `Server` 注册 `tools/list` 与 `tools/call`，`schema-validate.ts` 做轻量预校验。写操作执行前需要应用内确认；配置与安全说明见 `docs/mcp.md`。
+外部 Agent 通过 `src/main/mcp/` 连接 CineLab：内置 Streamable HTTP server（`127.0.0.1` + Bearer token），以及 stdio 桥接进程。MCP 不再手写工具注册：`auto-tools.ts` 遍历 `AGENT_TOOLS`，按每个工具的 `mcp` 元数据按 `mcp` 元数据投影工具（数量见 `_generated.md`），再合并 8 个专属工具（项目、适配器、打开剪辑室/导演台、生成提交）。工具名与 CineBot 一致；参数直接使用 `AgentToolDefinition.parameters` 的 JSON Schema，低层 `Server` 注册 `tools/list` 与 `tools/call`，`schema-validate.ts` 做轻量预校验。写操作执行前需要应用内确认；配置与安全说明见 `docs/mcp.md`。
 
 ## 工具分组
 
-`src/main/agent/tools/index.ts` 聚合 7 组：
+`src/main/agent/tools/index.ts` 聚合 12 组（完整清单见 `_generated.md`）：
 
 | 组 | 文件 | 负责 |
 |---|---|---|
@@ -58,7 +58,6 @@ CineBot 会话、工具注册与执行、生成提案、技能、能力审计。
 - `pi/tools.ts` 用 `Type.Unsafe` 把已注册工具转成 `customTools`；
 - 权限和确认规则仍由 CineLab 拥有，extension `tool_call` 内联在 `pi/runtime.ts`；
 - 工具执行成功后，`pi/runtime.ts` 会把 `change.createdNodeIds` 同步进当前回合 scope，保证同一轮内可继续修改、连接或对新建节点登记提案；
-- 旧 `runtime.ts` 保留作历史参考，当前 IPC 入口不再引用。
 
 执行路径有两条：
 
@@ -76,7 +75,7 @@ CineBot 会话、工具注册与执行、生成提案、技能、能力审计。
 
 ## 会话与压缩
 
-- 目录：`.cinelab/agent/sessions/<id>.jsonl`，索引 `.index.json`；
+- 目录：`.cinelab/agent/sessions/v2/`（pi 运行时会话）；
 - `session.ts` 负责创建、加载、追加消息、标题、快照；
 - 上下文压缩由 pi 运行时内置处理，不再维护独立的压缩实现；
 - 会话 id 形如 `main-<base36>-<uuid4>`，有长度与字符校验。

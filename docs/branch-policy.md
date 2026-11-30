@@ -1,9 +1,9 @@
 # CineLab 分支规范
 
-日期：2026-11-13
+日期：2026-11-30
 状态：现行
-适用版本：v0.1.0
-最后核对：2026-11-13
+适用版本：v0.5.8
+最后核对：2026-11-30
 
 ## 1. 原则
 
@@ -103,21 +103,17 @@ git worktree prune
 
 ## 7. 当前清理记录
 
-2026-11-12 已删除 12 条已合并远端分支，`origin` 只保留 `main`。
+2026-11-12 曾清理至仅保留 `main`，后续按需新增了 `chore/release-*`、`dependabot/*`、`feat/*` 等分支。
 
 仍被 worktree 占用的本地分支：
 
-```text
-feat/agent-runtime
-feat/clip-studio
-film-study
-```
+当前 worktree 占用以 `git worktree list` 为准，本地分支以 `git branch -a` 为准。
 
 等对应 worktree 结束后再删除。`wip/video-operations` 如不再使用，先打 `archive/wip-video-operations` tag 再删除。
 
 ## 8. 发布
 
-- 版本使用 tag：`v0.1.0`、`v0.1.1`。
+- 版本使用 tag：`v0.5.8`、`v0.5.9`。
 - 安装包由 GitHub Actions `Build Windows` 产出并下载。
 - 需要冻结版本时临时创建 `release/vX.Y.Z`，发布后删除。
 - 不把 `release/*` 作为长期分支。

@@ -1,4 +1,4 @@
-> **新会话启动时，先读 `docs/code-map/README.md` 与 `docs/code-map/08-capabilities.md`；出方案前按涉及模块读对应地图。`.opencode/handover` 只作本机补充，跨机器以 `docs/code-map/` 为准。**
+> **新会话启动时，先 `git pull --ff-only`，再读 `docs/code-map/README.md` 与 `docs/code-map/08-capabilities.md`；出方案前按涉及模块读对应地图。`.opencode/handover` 只作本机补充，跨机器以 `docs/code-map/` 为准，能力真相源是 `08-capabilities.md`。**
 
 # CineLab
 
@@ -9,12 +9,12 @@
 ## 自动接续规则
 
 1. 新会话开始：先读 `docs/code-map/README.md`，再读 `docs/code-map/08-capabilities.md`；需要细节时读对应模块地图。
-2. 方案阶段：先查 `docs/code-map/11-feature-index.md`，再按「需求 → 模块」读 1–3 个模块地图；方案必须写「现状 / 已有实现检查（复用/扩展/新建）/ 改动点 / 影响模块 / 验收」；能力判断以代码为准，`docs/*-plan.md` 只作设计意图。
+2. 方案阶段：先查 `docs/code-map/11-feature-index.md`，再按「需求 → 模块」读 1–3 个模块地图；方案必须写「现状 / 已有实现检查（复用/扩展/新建）/ 改动点 / 影响模块 / 验收」；能力判断以代码为准；方案过程文档写在本地 `.opencode/plans/`，不入库，只作设计意图。
 3. 每完成一个 frontier 项：更新 `state.json` 中对应 todo 状态，并在 `evidence/` 留一条验证记录；同时把功能状态回写 `docs/code-map/08-capabilities.md`。
 4. 用户说「收工 / 交接 / 同步状态 / handover」：执行 handover skill，重新生成投影文件。
-5. `state.json` 是唯一真相源；`boot-packet.md` 与 `project_summary.md` 是只读投影，禁止反写。
-6. 大功能（跨模块、涉及技术选型或外部依赖）在方案讨论确定后，必须先落 `docs/<feature>-plan.md`，再进入实现；方案变更先改文档再改代码。
-7. 跨机器上下文以 `docs/code-map/` 为准；`.opencode/handover` 只作为本机补充，不作为跨机器真相源。
+5. `state.json` 是任务进度的唯一真相源；`boot-packet.md` 与 `project_summary.md` 是只读投影，禁止反写。
+6. 大功能（跨模块、涉及技术选型或外部依赖）在方案讨论确定后，必须先落 `.opencode/plans/<feature>-plan.md`（本地，不入库），再进入实现；方案变更先改文档再改代码。
+7. 跨机器上下文以 `docs/code-map/` 为准；`.opencode/handover` 只作为本机补充，不作为跨机器真相源；能力状态只认 `docs/code-map/08-capabilities.md`。
 8. 功能增删改后：运行 `corepack pnpm map:code` 更新自动区，更新对应模块、`08-capabilities.md` 与 `11-feature-index.md`，再运行 `corepack pnpm check:docs`；新增文件未归属模块时 `check:code-map` 会失败。
 9. 模型配置改动后：同步更新 `resources/model-config-skill/SKILL.md`，运行 `corepack pnpm map:skill` 刷新自动枚举与指纹，再运行 `corepack pnpm check:docs`；`check:model-skill` 会拦截未同步的改动。
 
@@ -22,6 +22,7 @@
 
 | 用途 | 路径 |
 |---|---|
+| 能力真相源 | `docs/code-map/08-capabilities.md` |
 | 状态真相源 | `.opencode/handover/state.json` |
 | 代码地图 | `docs/code-map/README.md` |
 | 能力清单 | `docs/code-map/08-capabilities.md` |
@@ -83,6 +84,7 @@ corepack pnpm dist:mac     # 打包 macOS 安装包（需在 macOS 上运行）
 - 存储用 JSON / JSONL，不引入 SQLite 或原生模块。
 - 弹窗必须与 topbar 平级，禁止渲染在 topbar 内部（会被层叠上下文压住，且顶部 40px 是窗口拖拽区）。
 - 每次发版必须同步更新 `README.md` 与 `README.en.md`：当前版本、下载文件名、核心能力，并检查中英文结构与链接一致。
+- 每次发版前执行 `corepack pnpm audit:docs` 做机器预检，并让 agent 按 `scripts/audit-docs-prompt.md` 做语义审计：逐条核对文档声明与代码事实，产出偏移清单到 `scripts/tmp/`（不入库），修复后才能发版。
 - 新增功能必须评估 Agent 能力：开放则在 `src/main/agent/tools/` 登记并补 `mcp` 元数据与执行 handler；不开放则在 `agent-coverage-exempt.json` 写明理由。提交前运行 `corepack pnpm check:agent-coverage`。
 
 ## 已知环境注意事项

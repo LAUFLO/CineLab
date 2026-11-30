@@ -200,9 +200,3 @@ export function hasActiveStemTasks(): boolean {
   )
 }
 
-export function listStemTasks(): StemTaskEvent[] {
-  return [...tasks.values()].map((task) => ({
-    taskId: task.id,
-    status: task.status
-  }))
-}

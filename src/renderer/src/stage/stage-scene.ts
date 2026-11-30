@@ -10,13 +10,6 @@ import { createStageFigure } from './stage-figure'
 
 const OBJECT_COLOR = '#9ca3af'
 
-export function createHuman(
-  color: string,
-  pose: StagePoseName = 'stand'
-): THREE.Group {
-  return createStageFigure(color, pose)
-}
-
 const pendingModelLoads = new Set<Promise<void>>()
 
 /** 等待已发起的 glTF 加载结束；导出渲染用它保证第一帧就有模型。 */

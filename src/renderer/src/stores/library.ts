@@ -437,4 +437,3 @@ export const useLibraryStore = create<LibraryState>((set, get) => {
   }
 })
 
-export const PROMPT_FOLDER_PATH = PROMPT_FOLDER

@@ -165,13 +165,6 @@ export async function readWorkflow(slug: string): Promise<WorkflowPackage> {
   return pkg
 }
 
-export async function readWorkflowSummary(
-  slug: string
-): Promise<WorkflowSummary> {
-  const pkg = await readWorkflow(slug)
-  return summaryFor(pkg, slug)
-}
-
 export async function saveWorkflow(
   incoming: WorkflowPackage,
   thumbnail: string,

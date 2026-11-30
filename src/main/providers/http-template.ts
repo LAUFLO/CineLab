@@ -159,11 +159,6 @@ function refValue(key: string, refs: ImageRef[]): unknown {
   return undefined
 }
 
-/** 供测试与模板调试使用：解析 refs.* 变量的当前语义 */
-export function resolveTemplateRef(key: string, refs: ImageRef[]): unknown {
-  return refValue(key, refs)
-}
-
 function tokenValue(token: string, context: TemplateContext): unknown {
   if (token === 'prompt') return context.prompt
   if (token === 'model') return context.model.remoteModel

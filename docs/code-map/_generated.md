@@ -7,14 +7,14 @@
 
 | 编号 | 模块 | 文件 | 行数 |
 |---|---|---|---|
-| 01 | [画布](./01-canvas.md) | 113 | 36029 |
-| 02 | [生成与模型](./02-generation.md) | 72 | 16613 |
-| 03 | [剪辑室](./03-clip-studio.md) | 44 | 9466 |
-| 04 | [导演台与白模预演](./04-director-stage.md) | 39 | 13627 |
-| 05 | [逐帧拉片](./05-film-study.md) | 13 | 5837 |
-| 06 | [CineBot 与 Agent](./06-agent.md) | 68 | 21100 |
-| 07 | [存储、IPC 与安全](./07-storage-ipc.md) | 79 | 14913 |
-| 10 | [UI 组件与面板](./10-ui.md) | 58 | 12857 |
+| 01 | [画布](./01-canvas.md) | 111 | 35493 |
+| 02 | [生成与模型](./02-generation.md) | 72 | 16509 |
+| 03 | [剪辑室](./03-clip-studio.md) | 43 | 9113 |
+| 04 | [导演台与白模预演](./04-director-stage.md) | 39 | 13522 |
+| 05 | [逐帧拉片](./05-film-study.md) | 13 | 5853 |
+| 06 | [CineBot 与 Agent](./06-agent.md) | 68 | 20537 |
+| 07 | [存储、IPC 与安全](./07-storage-ipc.md) | 79 | 14916 |
+| 10 | [UI 组件与面板](./10-ui.md) | 57 | 12847 |
 
 > 只统计互斥归属的目录/文件；renderer 的节点组件统一归 01，其他模块在正文中引用。
 
@@ -32,7 +32,7 @@
 | `ExportApi` | `project`、`canvasPng`、`asset`、`deleteFile`、`assets`、`concatVideos`、`pickFile` |
 | `MediaApi` | `splitGrid`、`stitch`、`extractFrame`、`splitAv`、`startStemTask`、`cancelStemTask`、`onStemTaskEvent`、`cropVideo`、`probe`、`exists`、`existsMany`、`thumbnail`、`readImageDataUrl`、`proxy`、`audioPeaks`、`listSounds`、`importSound`、`cropImage`、`cropImageRect`、`trimVideo`、`trimAudio`、`audioSpeed`、`removeSubtitles`、`detectSubtitleRect`、`captureDepth`、`startDepthCapture`、`cancelDepthCapture`、`onDepthCaptureEvent`、`subjectCandidates`、`subjectCrop`、`startVisionTask`、`cancelVisionTask`、`onVisionTaskEvent`、`saveComposite` |
 | `ComponentsApi` | `status`、`checkUpdates`、`install`、`pause`、`remove`、`onEvent` |
-| `TimelineApi` | `load`、`save`、`duplicate`、`exportVtt`、`export`、`cancelExport`、`onExportProgress`、`onTimelineChanged`、`transcribe`、`cancelTranscribe`、`onTranscribeProgress`、`analyze`、`importSubtitles` |
+| `TimelineApi` | `load`、`save`、`duplicate`、`delete`、`exportVtt`、`export`、`cancelExport`、`onExportProgress`、`onTimelineChanged`、`transcribe`、`cancelTranscribe`、`onTranscribeProgress`、`analyze`、`importSubtitles` |
 | `FilmStudyApi` | `extract`、`auto`、`cancel`、`load`、`save`、`exportMarkdown`、`exportAnalysisPackage`、`exportBundle`、`importAnalysis`、`extractSubtitles`、`importSubtitles`、`analyze`、`rerunShot`、`splitScenes`、`contactSheet`、`onProgress` |
 | `AgentApi` | `chat`、`cancel`、`toolResult`、`confirm`、`sessionLoad`、`sessionList`、`sessionCreate`、`sessionRename`、`sessionDelete`、`sessionCompact`、`modelInfo`、`textModels`、`models`、`proposalCreate`、`proposalActive`、`proposalSubmit`、`proposalCancel`、`onEvent`、`onToolCall` |
 | `SkillsApi` | `list`、`files`、`readFile`、`create`、`save`、`remove`、`uploadFiles`、`removeFile`、`clone`、`setOverride`、`pickImport`、`installImport`、`discardImport`、`openDirectory`、`openFile` |
@@ -73,6 +73,8 @@
 | `film_study_export` | `film.studyExport` |  |  |
 | `film_study_update_segment` | `film.studyUpdateSegment` |  |  |
 | `film_study_extract_subtitles` | `film.studyExtractSubtitles` | 是 |  |
+| `film_study_get_insights` | `film.studyGetInsights` |  | 是 |
+| `film_study_create_insights` | `film.studyCreateInsights` |  |  |
 | `generation_catalog` | `generation.catalog` |  | 是 |
 | `library_search` | `library.search` |  | 是 |
 | `generation_propose` | `generation.propose` |  |  |
@@ -156,7 +158,6 @@
 | `CropDialog.tsx` |
 | `DepthCaptureDialog.tsx` |
 | `FilmNodeView.tsx` |
-| `FilmStudyInsights.tsx` |
 | `FilmStudySheet.tsx` |
 | `GroupNodeView.tsx` |
 | `InlineGridEditor.tsx` |
@@ -201,7 +202,6 @@
 - `src/main/agent/__tests__/capabilities.test.ts`
 - `src/main/agent/__tests__/model.test.ts`
 - `src/main/agent/__tests__/proposals.test.ts`
-- `src/main/agent/__tests__/session.test.ts`
 - `src/main/agent/__tests__/skills-admin.test.ts`
 - `src/main/agent/__tests__/skills-import.test.ts`
 - `src/main/agent/__tests__/stage-previs-tools.test.ts`
@@ -242,7 +242,6 @@
 - `src/main/media/__tests__/concat.test.ts`
 - `src/main/media/__tests__/paths.test.ts`
 - `src/main/media/__tests__/range.test.ts`
-- `src/main/media/__tests__/stem-tasks.test.ts`
 - `src/main/project/__tests__/manager.test.ts`
 - `src/main/providers/__tests__/agnes.test.ts`
 - `src/main/providers/__tests__/golden-bodies.test.ts`
@@ -287,7 +286,6 @@
 - `src/shared/__tests__/audio-fx.test.ts`
 - `src/shared/__tests__/canvas-commands.test.ts`
 - `src/shared/__tests__/canvas-schema.test.ts`
-- `src/shared/__tests__/canvas-summary.test.ts`
 - `src/shared/__tests__/capabilities.test.ts`
 - `src/shared/__tests__/film-study-v2.test.ts`
 - `src/shared/__tests__/filters.test.ts`

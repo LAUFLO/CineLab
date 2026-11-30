@@ -1,0 +1,7 @@
+{
+  "entries": [
+    "empty-handler|src/renderer/src/panels/library/LibraryWindow.tsx|877|onCreate",
+    "empty-handler|src/renderer/src/panels/library/LibraryWindow.tsx|878|onRename",
+    "empty-handler|src/renderer/src/panels/library/LibraryWindow.tsx|879|onDelete"
+  ]
+}

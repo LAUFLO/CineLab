@@ -1,0 +1,27 @@
+{
+  "entries": [
+    "docs/code-map/01-canvas.md",
+    "docs/code-map/08-capabilities.md",
+    "src/main/agent/tools/film.ts",
+    "src/main/ipc/timeline.ts",
+    "src/main/storage/__tests__/s3.test.ts",
+    "src/preload/index.ts",
+    "src/renderer/src/agent/filmBridge.ts",
+    "src/renderer/src/canvas/PromptBar.tsx",
+    "src/renderer/src/canvas/context-actions.ts",
+    "src/renderer/src/canvas/delete-actions.ts",
+    "src/renderer/src/canvas/nodes/NodeToolbar.tsx",
+    "src/renderer/src/panels/ProjectCenter.tsx",
+    "src/renderer/src/stores/canvas.ts",
+    "src/renderer/src/stores/film-study.ts",
+    "src/renderer/src/studio/StudioWindow.tsx",
+    "src/shared/canvas-schema.ts",
+    "src/shared/film-study.ts",
+    "src/shared/ipc-contract.ts",
+    "src/shared/timeline-commands.ts",
+    "src/shared/timeline-edit.ts",
+    "src/shared/timeline-history.ts",
+    "src/shared/timeline-layout.ts",
+    "src/shared/timeline-schema.ts"
+  ]
+}

@@ -124,3 +124,18 @@ corepack pnpm test
 1. 读 `docs/code-map/README.md`；
 2. 读 `docs/code-map/08-capabilities.md`；
 3. 出方案前按涉及模块读对应地图。
+
+## 4. 防回归门禁（2026-11-30 新增）
+
+以下脚本用于防止死代码、UI 空壳与文档漂移，已接入 Windows / macOS / Release 三条 CI：
+
+| 命令 | 作用 | 基线 |
+|---|---|---|
+| `corepack pnpm check:dead-code --strict` | 零引用导出、不可达文件、未使用 import | `dead-code-exempt.json` |
+| `corepack pnpm check:interaction --strict` | 永久 disabled 按钮、空事件处理器 | `interaction-exempt.json` |
+| `corepack pnpm check:doc-freshness` | 功能改动后核心文档是否同步 | 比较提交时间 |
+| `corepack pnpm check:plan <方案>` | 方案提到的文件是否都在改动中 | `plan-exempt.json` |
+
+新增豁免必须写明理由，禁止为让门禁通过而盲目加白名单。基线用 `--baseline` 生成，只记录已知项；门禁只拦新增问题。
+
+**收工自检**：按方案执行完所有改动后，必须逐条核对方案中的每一项是否落地，不能仅凭门禁通过就宣布完成。门禁只校验已有条目，不会发现「应该新增但没新增」的遗漏。

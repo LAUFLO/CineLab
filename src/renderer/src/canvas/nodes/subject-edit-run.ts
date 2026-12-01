@@ -1,6 +1,8 @@
 import { NODE_META, type NodeKind } from '@shared/canvas-schema'
 import type { VideoSubjectMark } from '@shared/generation'
 import type { VideoOperationId } from '@shared/operation-schema'
+import { buildVideoSubjectPrompt, type SubjectEditMode } from '@shared/subject-edit-prompt'
+export type { SubjectEditMode }
 import {
   absolutePosition,
   isGroupNode,
@@ -9,7 +11,6 @@ import {
 import { useGenerationStore } from '../../stores/generation'
 import { useUIStore } from '../../stores/ui'
 
-export type SubjectEditMode = 'remove' | 'modify' | 'replace'
 
 export interface SubjectEditMark {
   id: string
@@ -40,28 +41,7 @@ const MODE_OPERATION: Record<SubjectEditMode, VideoOperationId> = {
   replace: 'subject-replace'
 }
 
-function buildPrompt(mode: SubjectEditMode, marks: SubjectEditMark[]): string {
-  const parts: string[] = []
-  let imageIndex = 0
-  for (let index = 0; index < marks.length; index += 1) {
-    const mark = marks[index]
-    imageIndex += 1
-    const subject = `<<<image_${imageIndex}>>>（主体 ${index + 1}）`
-    if (mode === 'remove') {
-      parts.push(`移除${subject}`)
-    } else if (mode === 'modify') {
-      parts.push(`将${subject}修改为：${mark.description?.trim() ?? ''}`)
-    } else {
-      imageIndex += 1
-      parts.push(`将${subject}替换为<<<image_${imageIndex}>>>`)
-    }
-  }
-  const suffix =
-    mode === 'remove'
-      ? '。移除后背景自然融合。保持镜头运动、光线、人物、背景结构和未选中区域不变。'
-      : '。保持镜头运动、光线、其他人物和背景结构不变。'
-  return `<<<video_1>>>中，${parts.join('；')}${suffix}`
-}
+
 
 export interface RunSubjectEditInput {
   nodeId: string
@@ -102,7 +82,7 @@ export function runSubjectEdit(input: RunSubjectEditInput): boolean {
   void useGenerationStore.getState().run({
     nodeId: targetId,
     modelKey: input.modelKey,
-    prompt: buildPrompt(input.mode, input.marks),
+    prompt: buildVideoSubjectPrompt(input.mode, input.marks),
     params: {
       mode: 'pro',
       keep_original_sound: true,

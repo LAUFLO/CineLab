@@ -64,7 +64,9 @@ export type InlineEditorMode =
   | 'timeline'
   | 'grid'
   | 'panel'
+  | 'prompt'
   | 'subject'
+  | 'image-subject'
 
 export interface InlineEditorRect {
   x: number
@@ -122,6 +124,7 @@ interface UIStore {
     | 'timeline'
     | 'sphere'
     | 'box'
+    | 'prompt'
     | 'subject'
     | null
   inlineEditor: InlineEditorState | null
@@ -138,6 +141,7 @@ interface UIStore {
       | 'timeline'
       | 'sphere'
       | 'box'
+      | 'prompt'
       | 'subject'
       | null
   ) => void

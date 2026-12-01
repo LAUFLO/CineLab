@@ -164,7 +164,8 @@ function operationContext(node: CanvasNode) {
   return {
     kind: node.data.kind as NodeKind,
     hasOutput: Boolean(output),
-    hasAudio: output?.hasAudio
+    hasAudio: output?.hasAudio,
+    modelKey: node.data.modelKey as string | undefined
   }
 }
 

@@ -14,10 +14,12 @@ import { executeNodeOperation } from './node-operation-runner'
 import { useBoxEditor, type Box, type DragMode } from './useBoxEditor'
 import { NodeEditOverlayShell } from './NodeEditOverlayShell'
 import { InlineGridEditor } from './InlineGridEditor'
+import { ImageSubjectEditor } from './ImageSubjectEditor'
 import { InlineMaskEditor } from './InlineMaskEditor'
 import { InlineMotionEditor } from './InlineMotionEditor'
 import { InlineOutpaintEditor } from './InlineOutpaintEditor'
 import { InlinePanelEditor } from './InlinePanelEditor'
+import { InlinePromptEditor } from './InlinePromptEditor'
 import { InlineSphereEditor } from './InlineSphereEditor'
 import { InlineTimelineEditor } from './InlineTimelineEditor'
 
@@ -137,6 +139,10 @@ export function NodeInlineEditorHost({
   // 主体编辑由节点内容区自己渲染，不走通用框选面板
   if (active.mode === 'subject') return null
 
+  if (active.mode === 'image-subject') {
+    return <ImageSubjectEditor editor={active} current={current} rect={rect} />
+  }
+
   if (active.mode === 'mask') {
     return <InlineMaskEditor editor={active} current={current} rect={rect} />
   }
@@ -157,6 +163,10 @@ export function NodeInlineEditorHost({
 
   if (active.mode === 'panel') {
     return <InlinePanelEditor editor={active} current={current} rect={rect} />
+  }
+
+  if (active.mode === 'prompt') {
+    return <InlinePromptEditor editor={active} current={current} rect={rect} />
   }
 
   if (active.mode === 'timeline') {

@@ -6,6 +6,8 @@ import {
 } from 'react'
 import { Icon } from '../../components/Icon'
 import { Button, DIALOG_PANEL, Dialog, IconButton, Input } from '../../components/ui'
+import { useBoxEditor } from './useBoxEditor'
+import { BoxHandles } from './BoxHandles'
 
 interface MaskEditorDialogProps {
   open: boolean
@@ -46,6 +48,10 @@ export function MaskEditorDialog({
   const [brushSize, setBrushSize] = useState(28)
   const [hasMask, setHasMask] = useState(false)
   const [historySize, setHistorySize] = useState(0)
+  // 矩形框选统一使用图层分离那套 UI
+  const { box: rectBox, setBox: setRectBox, startDrag: startRectDrag } =
+    useBoxEditor(imageWidth, imageHeight, { x: 0, y: 0, width: 0, height: 0 }, open)
+  const rectStartRef2 = useRef<{ x: number; y: number } | null>(null)
 
   useEffect(() => {
     if (!open) return
@@ -124,21 +130,12 @@ export function MaskEditorDialog({
     event.preventDefault()
     event.currentTarget.setPointerCapture(event.pointerId)
     pushHistory()
+    if (tool === 'rect') return // 矩形由 DOM 框处理
 
     const point = pointFromEvent(event)
     drawingRef.current = true
     lastPointRef.current = point
 
-    if (tool === 'rect') {
-      rectStartRef.current = point
-      snapshotRef.current = context.getImageData(
-        0,
-        0,
-        canvas.width,
-        canvas.height
-      )
-      return
-    }
 
     context.globalCompositeOperation =
       tool === 'eraser' ? 'destination-out' : 'source-over'
@@ -161,21 +158,7 @@ export function MaskEditorDialog({
 
     const point = pointFromEvent(event)
 
-    if (tool === 'rect') {
-      const start = rectStartRef.current
-      const snapshot = snapshotRef.current
-      if (!start || !snapshot) return
-      context.putImageData(snapshot, 0, 0)
-      context.globalCompositeOperation = 'source-over'
-      context.fillStyle = BRUSH_COLOR
-      context.fillRect(
-        Math.min(start.x, point.x),
-        Math.min(start.y, point.y),
-        Math.abs(point.x - start.x),
-        Math.abs(point.y - start.y)
-      )
-      return
-    }
+    if (tool === 'rect') return // 矩形由 DOM 框处理}
 
     const last = lastPointRef.current
     if (!last) return
@@ -220,7 +203,7 @@ export function MaskEditorDialog({
 
   const confirm = (): void => {
     const canvas = canvasRef.current
-    if (!canvas || !hasMask) return
+    if (!canvas) return
 
     const output = document.createElement('canvas')
     output.width = canvas.width
@@ -231,7 +214,20 @@ export function MaskEditorDialog({
     context.fillStyle = '#ffffff'
     context.fillRect(0, 0, output.width, output.height)
     context.globalCompositeOperation = 'destination-out'
-    context.drawImage(canvas, 0, 0)
+
+    if (tool === 'rect') {
+      if (rectBox.width <= 0 || rectBox.height <= 0) return
+      const host = canvas.getBoundingClientRect()
+      context.fillRect(
+        (rectBox.x / Math.max(1, host.width)) * canvas.width,
+        (rectBox.y / Math.max(1, host.height)) * canvas.height,
+        (rectBox.width / Math.max(1, host.width)) * canvas.width,
+        (rectBox.height / Math.max(1, host.height)) * canvas.height
+      )
+    } else {
+      if (!hasMask) return
+      context.drawImage(canvas, 0, 0)
+    }
 
     onConfirm(output.toDataURL('image/png'))
   }
@@ -338,19 +334,70 @@ export function MaskEditorDialog({
           className="block h-full w-full max-h-[56vh] object-contain select-none"
           draggable={false}
         />
-        <canvas
-          ref={canvasRef}
-          className="absolute inset-0 h-full w-full cursor-crosshair touch-none"
-          onPointerDown={beginStroke}
-          onPointerMove={moveStroke}
-          onPointerUp={endStroke}
-          onPointerCancel={endStroke}
-          onPointerLeave={endStroke}
-        />
+        <div
+          className={`absolute inset-0 ${tool === 'rect' ? 'cursor-crosshair' : ''}`}
+          onPointerDown={(event) => {
+            if (tool !== 'rect' || busy || event.button !== 0) return
+            const bounds = event.currentTarget.getBoundingClientRect()
+            const point = { x: event.clientX - bounds.left, y: event.clientY - bounds.top }
+            rectStartRef2.current = point
+            setRectBox({ x: point.x, y: point.y, width: 0, height: 0 })
+            event.currentTarget.setPointerCapture(event.pointerId)
+          }}
+          onPointerMove={(event) => {
+            const start = rectStartRef2.current
+            if (!start) return
+            const bounds = event.currentTarget.getBoundingClientRect()
+            const x = event.clientX - bounds.left
+            const y = event.clientY - bounds.top
+            setRectBox({
+              x: Math.min(start.x, x),
+              y: Math.min(start.y, y),
+              width: Math.abs(x - start.x),
+              height: Math.abs(y - start.y),
+            })
+          }}
+          onPointerUp={() => {
+            if (!rectStartRef2.current) return
+            rectStartRef2.current = null
+            setHasMask(rectBox.width > 0 && rectBox.height > 0)
+          }}
+        >
+          <canvas
+            ref={canvasRef}
+            className={`absolute inset-0 h-full w-full touch-none ${tool === 'rect' ? 'pointer-events-none' : 'cursor-crosshair'}`}
+            onPointerDown={beginStroke}
+            onPointerMove={moveStroke}
+            onPointerUp={endStroke}
+            onPointerCancel={endStroke}
+            onPointerLeave={endStroke}
+          />
+          {tool === 'rect' && rectBox.width > 0 && rectBox.height > 0 ? (
+            <div
+              className="absolute cursor-move"
+              style={{
+                left: rectBox.x,
+                top: rectBox.y,
+                width: rectBox.width,
+                height: rectBox.height,
+                borderStyle: 'solid',
+                borderColor: 'var(--selection-line)',
+                borderWidth: 1,
+                boxShadow: '0 0 0 1px var(--overlay)',
+              }}
+              onPointerDown={startRectDrag('move')}
+            >
+              <span className="pointer-events-none absolute -left-px -top-5 flex h-[18px] min-w-[18px] items-center justify-center rounded-pill bg-surface-raised px-1 text-[10px] font-medium text-fg shadow-float">
+                1
+              </span>
+              <BoxHandles startDrag={startRectDrag} />
+            </div>
+          ) : null}
+        </div>
       </div>
 
       <div className="text-[11px] leading-[1.6] text-fg-subtle">
-        红色区域为编辑范围。建议先把主体或要修改的部分完整涂到。
+        标记区域为编辑范围。建议先把主体或要修改的部分完整框选或涂抹。
       </div>
 
       <div className="flex justify-end gap-2">

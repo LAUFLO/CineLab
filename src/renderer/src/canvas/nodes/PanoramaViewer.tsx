@@ -164,7 +164,7 @@ export function PanoramaViewer({ open, src, onClose, onUseInStage }: PanoramaVie
     <div className="fixed inset-0 z-[260] overflow-hidden bg-media-bg">
       <div ref={hostRef} className="absolute inset-0" />
 
-      <div className="pointer-events-none absolute top-[18px] right-5 left-5 z-[2] flex items-center justify-between">
+      <div className="pointer-events-none absolute top-14 right-5 left-5 z-[2] flex items-center justify-between [-webkit-app-region:no-drag]">
         <div className="text-[13px] tracking-[0.04em] text-white/80">
           720 度全景预览
         </div>

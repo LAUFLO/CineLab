@@ -17,6 +17,7 @@ import {
   type SkillImportPreview,
   type SkillScope
 } from '@shared/skills'
+import { AppError } from '@shared/errors'
 import { extractZipSafely } from '../components/zip-extract'
 import { isWithin, skillLocations } from './skills'
 import { isBinaryPath, listSkillAdmin, setSkillOverride } from './skills-admin'
@@ -72,21 +73,21 @@ function assertSafeSegment(segment: string): void {
     segment.endsWith(' ') ||
     WINDOWS_RESERVED.test(segment)
   ) {
-    throw new Error(`技能文件路径无效：${segment}`)
+    throw new AppError('skills.pathSegmentInvalid', { segment })
   }
 }
 
 function safeRelativePath(input: string): string {
   const normalized = input.replace(/\\/g, '/')
   if (!normalized || normalized.length > MAX_SKILL_PATH_LENGTH) {
-    throw new Error('技能文件路径无效')
+    throw new AppError('skills.pathInvalid')
   }
   if (normalized.startsWith('/') || /^[a-zA-Z]:/.test(normalized)) {
-    throw new Error('技能文件路径不能是绝对路径')
+    throw new AppError('skills.pathAbsolute')
   }
 
   const segments = normalized.split('/').filter(Boolean)
-  if (segments.length === 0) throw new Error('技能文件路径无效')
+  if (segments.length === 0) throw new AppError('skills.pathInvalid')
   for (const segment of segments) assertSafeSegment(segment)
   return segments.join('/')
 }
@@ -111,7 +112,7 @@ async function copyFolderSafely(
       const from = join(source, relativeDir, entry.name)
       const info = await fs.lstat(from)
       if (info.isSymbolicLink()) {
-        throw new Error(`技能目录不能包含符号链接：${relativePath}`)
+        throw new AppError('skills.symlinkNotAllowed', { path: relativePath })
       }
 
       if (info.isDirectory()) {
@@ -121,19 +122,23 @@ async function copyFolderSafely(
       }
 
       if (!info.isFile()) {
-        throw new Error(`不支持的文件类型：${relativePath}`)
+        throw new AppError('skills.fileTypeUnsupported', {
+          path: relativePath
+        })
       }
       if (info.size > MAX_SKILL_IMPORT_FILE_BYTES) {
-        throw new Error(`文件超过 20MB：${relativePath}`)
+        throw new AppError('skills.fileTooLarge', { path: relativePath })
       }
 
       fileCount += 1
       totalBytes += info.size
       if (fileCount > MAX_SKILL_IMPORT_FILES) {
-        throw new Error(`技能文件不能超过 ${MAX_SKILL_IMPORT_FILES} 个`)
+        throw new AppError('skills.importTooManyFiles', {
+          max: MAX_SKILL_IMPORT_FILES
+        })
       }
       if (totalBytes > MAX_SKILL_IMPORT_TOTAL_BYTES) {
-        throw new Error('技能总大小不能超过 50MB')
+        throw new AppError('skills.importTotalTooLarge')
       }
 
       await fs.mkdir(dirname(join(destination, relativePath)), {
@@ -168,21 +173,19 @@ async function resolveSkillRoot(base: string): Promise<string> {
 
   if (candidates.length === 1) return candidates[0]
   if (candidates.length === 0) {
-    throw new Error(
-      '未找到 SKILL.md；请选择技能根目录，或包含单个技能的 ZIP 压缩包'
-    )
+    throw new AppError('skills.manifestMissing')
   }
-  throw new Error('一次只能导入一个技能；当前来源包含多个 SKILL.md')
+  throw new AppError('skills.multipleManifests')
 }
 
 async function validateSkillRoot(root: string): Promise<ValidatedSkill> {
   const skillFile = join(root, 'SKILL.md')
   const skillInfo = await fs.lstat(skillFile).catch(() => null)
   if (!skillInfo?.isFile() || skillInfo.isSymbolicLink()) {
-    throw new Error('缺少 SKILL.md')
+    throw new AppError('skills.manifestRequired')
   }
   if (skillInfo.size <= 0 || skillInfo.size > MAX_SKILL_BODY_BYTES) {
-    throw new Error('SKILL.md 为空或超过 256KB')
+    throw new AppError('skills.manifestEmptyOrTooLarge')
   }
 
   const inspected = inspectSkillMarkdown(
@@ -194,7 +197,7 @@ async function validateSkillRoot(root: string): Promise<ValidatedSkill> {
     (inspected.frontmatter.version.length > 100 ||
       inspected.frontmatter.version.includes('\n'))
   ) {
-    throw new Error('版本号无效')
+    throw new AppError('skills.versionInvalid')
   }
 
   const files: SkillFileEntry[] = [
@@ -204,7 +207,7 @@ async function validateSkillRoot(root: string): Promise<ValidatedSkill> {
   let totalBytes = skillInfo.size
 
   const walk = async (relativeDir: string, depth: number): Promise<void> => {
-    if (depth > 4) throw new Error('技能目录层级过深')
+    if (depth > 4) throw new AppError('skills.directoryTooDeep')
     const entries = await fs.readdir(join(root, relativeDir), {
       withFileTypes: true
     })
@@ -219,20 +222,18 @@ async function validateSkillRoot(root: string): Promise<ValidatedSkill> {
       const absolute = join(root, relativeDir, entry.name)
       const info = await fs.lstat(absolute)
       if (info.isSymbolicLink()) {
-        throw new Error(`技能目录不能包含符号链接：${relativePath}`)
+        throw new AppError('skills.symlinkNotAllowed', { path: relativePath })
       }
 
       if (info.isDirectory()) {
         if (!relativeDir) {
           if (entry.name === 'scripts') {
-            throw new Error(
-              '当前版本不支持 scripts/；导入后不会执行脚本，请移除后重试'
-            )
+            throw new AppError('skills.scriptsUnsupported')
           }
           if (entry.name !== 'references' && entry.name !== 'assets') {
-            throw new Error(
-              `暂不支持目录 ${entry.name}/；当前只导入 references/ 和 assets/`
-            )
+            throw new AppError('skills.subdirectoryUnsupported', {
+              name: entry.name
+            })
           }
         }
         await walk(relativePath, depth + 1)
@@ -240,28 +241,30 @@ async function validateSkillRoot(root: string): Promise<ValidatedSkill> {
       }
 
       if (!info.isFile()) {
-        throw new Error(`不支持的文件类型：${relativePath}`)
+        throw new AppError('skills.fileTypeUnsupported', {
+          path: relativePath
+        })
       }
       if (!relativeDir) {
         if (ROOT_DOCS.has(entry.name)) continue
-        throw new Error(
-          `暂不支持根目录文件 ${entry.name}；请只保留 SKILL.md、references/ 和 assets/`
-        )
+        throw new AppError('skills.rootFileUnsupported', { name: entry.name })
       }
       if (!normalizeSkillPath(relativePath)) {
-        throw new Error(`技能文件路径不受支持：${relativePath}`)
+        throw new AppError('skills.pathUnsupported', { path: relativePath })
       }
       if (info.size > MAX_SKILL_IMPORT_FILE_BYTES) {
-        throw new Error(`文件超过 20MB：${relativePath}`)
+        throw new AppError('skills.fileTooLarge', { path: relativePath })
       }
 
       fileCount += 1
       totalBytes += info.size
       if (fileCount > MAX_SKILL_IMPORT_FILES) {
-        throw new Error(`技能文件不能超过 ${MAX_SKILL_IMPORT_FILES} 个`)
+        throw new AppError('skills.importTooManyFiles', {
+          max: MAX_SKILL_IMPORT_FILES
+        })
       }
       if (totalBytes > MAX_SKILL_IMPORT_TOTAL_BYTES) {
-        throw new Error('技能总大小不能超过 50MB')
+        throw new AppError('skills.importTotalTooLarge')
       }
 
       files.push({
@@ -312,16 +315,16 @@ export async function previewSkillImport(input: {
   projectRoot: string
 }): Promise<SkillImportPreview> {
   const sourceInfo = await fs.lstat(input.sourcePath).catch(() => null)
-  if (!sourceInfo) throw new Error('来源路径不存在')
+  if (!sourceInfo) throw new AppError('skills.sourceMissing')
   if (input.kind === 'folder' && !sourceInfo.isDirectory()) {
-    throw new Error('请选择技能文件夹')
+    throw new AppError('skills.sourceNotFolder')
   }
   if (input.kind === 'zip') {
     if (
       !sourceInfo.isFile() ||
       extname(input.sourcePath).toLowerCase() !== '.zip'
     ) {
-      throw new Error('请选择 ZIP 压缩包')
+      throw new AppError('skills.sourceNotZip')
     }
   }
 
@@ -376,21 +379,21 @@ export async function installSkillImport(input: {
   data: SkillImportInstallInput
 }): Promise<SkillAdminEntry> {
   const pending = pendingImports.get(input.data.token)
-  if (!pending) throw new Error('导入会话已失效，请重新选择技能来源')
+  if (!pending) throw new AppError('skills.importSessionExpired')
   if (input.data.scope === 'project' && !input.projectRoot) {
-    throw new Error('项目技能需要先打开项目')
+    throw new AppError('agent.projectSkillNeedsProject')
   }
 
   const location = skillLocations(input.projectRoot).find(
     (item) => item.scope === input.data.scope
   )
-  if (!location) throw new Error('目标作用域无效')
+  if (!location) throw new AppError('skills.targetScopeInvalid')
 
   const validated = await validateSkillRoot(pending.skillRoot)
   await fs.mkdir(location.directory, { recursive: true })
   const target = join(location.directory, validated.name)
   if (!isWithin(location.directory, target)) {
-    throw new Error('技能安装路径越界')
+    throw new AppError('skills.installPathOutsideRoot')
   }
 
   let backup: string | null = null
@@ -400,7 +403,7 @@ export async function installSkillImport(input: {
     .catch(() => false)
   if (targetExists) {
     if (!input.data.overwrite) {
-      throw new Error('目标作用域已存在同名技能，请确认覆盖')
+      throw new AppError('skills.targetSkillExists')
     }
     backup = join(
       location.directory,

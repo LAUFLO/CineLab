@@ -1,3 +1,4 @@
+import { sharedT } from './i18n'
 import {
   DEFAULT_PREVIEW_OPTIONS,
   STAGE_ASPECTS,
@@ -196,22 +197,22 @@ function validateTransform(
   for (const key of ['position', 'rotation', 'scale'] as const) {
     const value = transform[key]
     if (value !== undefined && !isVec3(value)) {
-      return `${key} 必须是 3 个有限数字`
+      return sharedT('errors', 'validation.stage.mustBeVec3', { path: key })
     }
   }
   return null
 }
 
 function validateCamera(camera: StageCamera): string | null {
-  if (!isName(camera.id) || !isName(camera.name)) return '机位 ID 或名称无效'
+  if (!isName(camera.id) || !isName(camera.name)) return sharedT('errors', 'validation.stage.cameraIdOrNameInvalid')
   if (!isVec3(camera.position) || !isVec3(camera.target)) {
-    return '机位位置和注视点必须是 3 个有限数字'
+    return sharedT('errors', 'validation.stage.cameraPositionInvalid')
   }
   if (!isFiniteNumber(camera.fov) || camera.fov < 10 || camera.fov > 120) {
-    return '机位 FOV 必须在 10-120 之间'
+    return sharedT('errors', 'validation.stage.cameraFovInvalid')
   }
   if (camera.aspect !== undefined && !STAGE_ASPECTS.includes(camera.aspect)) {
-    return '机位画幅无效'
+    return sharedT('errors', 'validation.stage.cameraAspectInvalid')
   }
   return null
 }
@@ -220,9 +221,11 @@ function validateCameraTrack(
   track: CameraKeyframe[],
   durationMs: number
 ): string | null {
-  if (!Array.isArray(track)) return 'cameraTrack 必须是数组'
+  if (!Array.isArray(track)) return sharedT('errors', 'validation.stage.mustBeArray', {
+      path: 'cameraTrack'
+    })
   if (track.length > STAGE_LIMITS.maxCameraTrackKeys) {
-    return '运镜关键帧过多'
+    return sharedT('errors', 'validation.stage.cameraTrackTooManyKeys')
   }
   for (const [index, key] of track.entries()) {
     if (
@@ -230,16 +233,24 @@ function validateCameraTrack(
       key.timeMs < 0 ||
       key.timeMs > durationMs
     ) {
-      return `运镜关键帧 ${index + 1} 的时间超出镜头时长`
+      return sharedT('errors', 'validation.stage.cameraKeyTimeExceedsShot', {
+        index: index + 1
+      })
     }
     if (!isVec3(key.position) || !isVec3(key.target)) {
-      return `运镜关键帧 ${index + 1} 的位置或注视点无效`
+      return sharedT('errors', 'validation.stage.cameraKeyPositionInvalid', {
+        index: index + 1
+      })
     }
     if (!isFiniteNumber(key.fov) || key.fov < 10 || key.fov > 120) {
-      return `运镜关键帧 ${index + 1} 的 FOV 无效`
+      return sharedT('errors', 'validation.stage.cameraKeyFovInvalid', {
+        index: index + 1
+      })
     }
     if (key.easing !== undefined && !STAGE_EASINGS.includes(key.easing)) {
-      return `运镜关键帧 ${index + 1} 的缓动无效`
+      return sharedT('errors', 'validation.stage.cameraKeyEasingInvalid', {
+        index: index + 1
+      })
     }
   }
   return null
@@ -250,10 +261,10 @@ function validateActionTrack(
   objectIds: Set<string>,
   durationMs: number
 ): string | null {
-  if (!objectIds.has(track.objectId)) return '动作轨引用的对象不存在'
-  if (!Array.isArray(track.keys)) return '动作轨关键帧必须是数组'
+  if (!objectIds.has(track.objectId)) return sharedT('errors', 'validation.stage.actionTrackObjectMissing')
+  if (!Array.isArray(track.keys)) return sharedT('errors', 'validation.stage.actionTrackKeysMustBeArray')
   if (track.keys.length > STAGE_LIMITS.maxActionTrackKeys) {
-    return '动作轨关键帧过多'
+    return sharedT('errors', 'validation.stage.actionTrackTooManyKeys')
   }
   for (const [index, key] of track.keys.entries()) {
     if (
@@ -261,19 +272,29 @@ function validateActionTrack(
       key.timeMs < 0 ||
       key.timeMs > durationMs
     ) {
-      return `动作关键帧 ${index + 1} 的时间超出镜头时长`
+      return sharedT('errors', 'validation.stage.actionKeyTimeExceedsShot', {
+        index: index + 1
+      })
     }
     if (key.position !== undefined && !isVec3(key.position)) {
-      return `动作关键帧 ${index + 1} 的位置无效`
+      return sharedT('errors', 'validation.stage.actionKeyPositionInvalid', {
+        index: index + 1
+      })
     }
     if (key.rotation !== undefined && !isVec3(key.rotation)) {
-      return `动作关键帧 ${index + 1} 的旋转无效`
+      return sharedT('errors', 'validation.stage.actionKeyRotationInvalid', {
+        index: index + 1
+      })
     }
     if (key.pose !== undefined && !isName(key.pose)) {
-      return `动作关键帧 ${index + 1} 的姿势无效`
+      return sharedT('errors', 'validation.stage.actionKeyPoseInvalid', {
+        index: index + 1
+      })
     }
     if (key.easing !== undefined && !STAGE_EASINGS.includes(key.easing)) {
-      return `动作关键帧 ${index + 1} 的缓动无效`
+      return sharedT('errors', 'validation.stage.actionKeyEasingInvalid', {
+        index: index + 1
+      })
     }
   }
   return null
@@ -284,20 +305,22 @@ function validateShot(
   cameraIds: Set<string>,
   objectIds: Set<string>
 ): string | null {
-  if (!isName(shot.id)) return '镜头 ID 无效'
-  if (shot.name !== undefined && !isName(shot.name)) return '镜头名称无效'
+  if (!isName(shot.id)) return sharedT('errors', 'validation.stage.shotIdInvalid')
+  if (shot.name !== undefined && !isName(shot.name)) return sharedT('errors', 'validation.stage.shotNameInvalid')
   if (shot.caption !== undefined && !isName(shot.caption, 500)) {
-    return '镜头字幕无效'
+    return sharedT('errors', 'validation.stage.shotCaptionInvalid')
   }
-  if (!cameraIds.has(shot.cameraId)) return '镜头引用的机位不存在'
+  if (!cameraIds.has(shot.cameraId)) return sharedT('errors', 'validation.stage.shotCameraMissing')
   if (
     !isFiniteNumber(shot.durationMs) ||
     shot.durationMs < 1 ||
     shot.durationMs > STAGE_LIMITS.maxDurationMs
   ) {
-    return `镜头时长必须在 1-${STAGE_LIMITS.maxDurationMs} 毫秒之间`
+    return sharedT('errors', 'validation.stage.shotDurationOutOfRange', {
+      max: STAGE_LIMITS.maxDurationMs
+    })
   }
-  if (!STAGE_ASPECTS.includes(shot.aspect)) return '镜头画幅无效'
+  if (!STAGE_ASPECTS.includes(shot.aspect)) return sharedT('errors', 'validation.stage.shotAspectInvalid')
 
   if (shot.cameraTrack !== undefined) {
     const error = validateCameraTrack(shot.cameraTrack, shot.durationMs)
@@ -318,21 +341,27 @@ function validateProgram(
   program: StageProgram,
   shots: StageShot[]
 ): string | null {
-  if (program.version !== 1) return '成片版本无效'
-  if (!Array.isArray(program.entries)) return '成片 entries 必须是数组'
+  if (program.version !== 1) return sharedT('errors', 'validation.stage.programVersionInvalid')
+  if (!Array.isArray(program.entries)) return sharedT('errors', 'validation.stage.programEntriesMustBeArray')
   if (program.entries.length > STAGE_LIMITS.maxProgramEntries) {
-    return `成片条数不能超过 ${STAGE_LIMITS.maxProgramEntries}`
+    return sharedT('errors', 'validation.stage.programTooManyEntries', {
+      max: STAGE_LIMITS.maxProgramEntries
+    })
   }
   const shotIds = new Set(shots.map((shot) => shot.id))
   for (const [index, entry] of program.entries.entries()) {
     if (!shotIds.has(entry.shotId)) {
-      return `成片第 ${index + 1} 条引用的镜头不存在`
+      return sharedT('errors', 'validation.stage.programShotMissing', {
+        index: index + 1
+      })
     }
     if (
       entry.startMs !== undefined &&
       (!isFiniteNumber(entry.startMs) || entry.startMs < 0)
     ) {
-      return `成片第 ${index + 1} 条的起点无效`
+      return sharedT('errors', 'validation.stage.programStartInvalid', {
+        index: index + 1
+      })
     }
     if (
       entry.front !== undefined &&
@@ -341,7 +370,9 @@ function validateProgram(
         entry.front < 0 ||
         entry.front > 1_000_000)
     ) {
-      return `成片第 ${index + 1} 条的优先级无效`
+      return sharedT('errors', 'validation.stage.programFrontInvalid', {
+        index: index + 1
+      })
     }
   }
   return null
@@ -391,16 +422,21 @@ export function applyStageCommand(
     case 'addObject': {
       const object = command.object
       if (!isName(object.id) || !isName(object.name)) {
-        return fail(doc, '对象 ID 或名称无效')
+        return fail(doc, sharedT('errors', 'validation.stage.objectIdOrNameInvalid'))
       }
       if (!STAGE_OBJECT_TYPES.includes(object.type)) {
-        return fail(doc, '对象类型无效')
+        return fail(doc, sharedT('errors', 'validation.stage.objectTypeInvalid'))
       }
       if (findObject(doc, object.id)) {
-        return fail(doc, `对象 ${object.id} 已存在`)
+        return fail(
+          doc,
+          sharedT('errors', 'validation.stage.objectExists', {
+            id: object.id
+          })
+        )
       }
       if (next.objects.length >= STAGE_LIMITS.maxObjects) {
-        return fail(doc, '对象数量超过上限')
+        return fail(doc, sharedT('errors', 'validation.stage.tooManyObjects'))
       }
       const transformError = validateTransform(object.transform)
       if (transformError) return fail(doc, transformError)
@@ -408,7 +444,7 @@ export function applyStageCommand(
         object.parentId !== undefined &&
         (!findObject(doc, object.parentId) || object.parentId === object.id)
       ) {
-        return fail(doc, '父对象不存在')
+        return fail(doc, sharedT('errors', 'validation.stage.parentMissing'))
       }
       if (object.count !== undefined) {
         if (
@@ -416,7 +452,7 @@ export function applyStageCommand(
           object.count < 1 ||
           object.count > 100
         ) {
-          return fail(doc, '群众数量必须是 1-100 的整数')
+          return fail(doc, sharedT('errors', 'validation.stage.crowdCountInvalid'))
         }
       }
       next.objects = [...next.objects, object]
@@ -426,7 +462,7 @@ export function applyStageCommand(
 
     case 'removeObject': {
       const target = findObject(doc, command.objectId)
-      if (!target) return fail(doc, '对象不存在')
+      if (!target) return fail(doc, sharedT('errors', 'validation.stage.objectMissing'))
       const children = doc.objects.filter(
         (object) => object.parentId === target.id
       )
@@ -468,7 +504,7 @@ export function applyStageCommand(
 
     case 'transformObject': {
       const target = findObject(doc, command.objectId)
-      if (!target) return fail(doc, '对象不存在')
+      if (!target) return fail(doc, sharedT('errors', 'validation.stage.objectMissing'))
       const error = validateTransform(command.transform)
       if (error) return fail(doc, error)
       next.objects = doc.objects.map((object) =>
@@ -491,8 +527,8 @@ export function applyStageCommand(
 
     case 'setPose': {
       const target = findObject(doc, command.objectId)
-      if (!target) return fail(doc, '对象不存在')
-      if (!isName(command.pose)) return fail(doc, '姿势无效')
+      if (!target) return fail(doc, sharedT('errors', 'validation.stage.objectMissing'))
+      if (!isName(command.pose)) return fail(doc, sharedT('errors', 'validation.stage.poseInvalid'))
       next.objects = doc.objects.map((object) =>
         object.id === target.id ? { ...object, pose: command.pose } : object
       )
@@ -502,8 +538,8 @@ export function applyStageCommand(
 
     case 'setColor': {
       const target = findObject(doc, command.objectId)
-      if (!target) return fail(doc, '对象不存在')
-      if (!isName(command.color, 40)) return fail(doc, '颜色无效')
+      if (!target) return fail(doc, sharedT('errors', 'validation.stage.objectMissing'))
+      if (!isName(command.color, 40)) return fail(doc, sharedT('errors', 'validation.stage.colorInvalid'))
       next.objects = doc.objects.map((object) =>
         object.id === target.id ? { ...object, color: command.color } : object
       )
@@ -513,7 +549,7 @@ export function applyStageCommand(
 
     case 'setVisible': {
       const target = findObject(doc, command.objectId)
-      if (!target) return fail(doc, '对象不存在')
+      if (!target) return fail(doc, sharedT('errors', 'validation.stage.objectMissing'))
       next.objects = doc.objects.map((object) =>
         object.id === target.id
           ? { ...object, visible: command.visible }
@@ -525,8 +561,8 @@ export function applyStageCommand(
 
     case 'setName': {
       const target = findObject(doc, command.objectId)
-      if (!target) return fail(doc, '对象不存在')
-      if (!isName(command.name, 60)) return fail(doc, '名称无效')
+      if (!target) return fail(doc, sharedT('errors', 'validation.stage.objectMissing'))
+      if (!isName(command.name, 60)) return fail(doc, sharedT('errors', 'validation.stage.nameInvalid'))
       next.objects = doc.objects.map((object) =>
         object.id === target.id ? { ...object, name: command.name } : object
       )
@@ -536,17 +572,17 @@ export function applyStageCommand(
 
     case 'setParent': {
       const target = findObject(doc, command.objectId)
-      if (!target) return fail(doc, '对象不存在')
+      if (!target) return fail(doc, sharedT('errors', 'validation.stage.objectMissing'))
       if (command.parentId === null) {
         next.objects = doc.objects.map((object) =>
           object.id === target.id ? { ...object, parentId: undefined } : object
         )
       } else {
         const parent = findObject(doc, command.parentId)
-        if (!parent || parent.id === target.id) return fail(doc, '父对象不存在')
+        if (!parent || parent.id === target.id) return fail(doc, sharedT('errors', 'validation.stage.parentMissing'))
         let cursor: string | null = parent.id
         while (cursor) {
-          if (cursor === target.id) return fail(doc, '不能把对象设为自己的子级')
+          if (cursor === target.id) return fail(doc, sharedT('errors', 'validation.stage.cannotParentSelf'))
           const current = findObject(doc, cursor)
           cursor = current?.parentId ?? null
         }
@@ -563,10 +599,15 @@ export function applyStageCommand(
       const error = validateCamera(camera)
       if (error) return fail(doc, error)
       if (findCamera(doc, camera.id)) {
-        return fail(doc, `机位 ${camera.id} 已存在`)
+        return fail(
+          doc,
+          sharedT('errors', 'validation.stage.cameraExists', {
+            id: camera.id
+          })
+        )
       }
       if (next.cameras.length >= STAGE_LIMITS.maxCameras) {
-        return fail(doc, '机位数量超过上限')
+        return fail(doc, sharedT('errors', 'validation.stage.tooManyCameras'))
       }
       next.cameras = [...next.cameras, camera]
       change.createdCameraIds.push(camera.id)
@@ -579,7 +620,7 @@ export function applyStageCommand(
 
     case 'updateCamera': {
       const target = findCamera(doc, command.cameraId)
-      if (!target) return fail(doc, '机位不存在')
+      if (!target) return fail(doc, sharedT('errors', 'validation.stage.cameraMissing'))
       const merged: StageCamera = {
         ...target,
         ...command.patch,
@@ -595,9 +636,9 @@ export function applyStageCommand(
     }
 
     case 'removeCamera': {
-      if (!findCamera(doc, command.cameraId)) return fail(doc, '机位不存在')
+      if (!findCamera(doc, command.cameraId)) return fail(doc, sharedT('errors', 'validation.stage.cameraMissing'))
       if (doc.shots.some((shot) => shot.cameraId === command.cameraId)) {
-        return fail(doc, '请先删除引用该机位的镜头')
+        return fail(doc, sharedT('errors', 'validation.stage.cameraInUse'))
       }
       next.cameras = doc.cameras.filter(
         (camera) => camera.id !== command.cameraId
@@ -626,10 +667,15 @@ export function applyStageCommand(
       const error = validateShot(shot, cameraIds, objectIds)
       if (error) return fail(doc, error)
       if (findShot(doc, shot.id)) {
-        return fail(doc, `镜头 ${shot.id} 已存在`)
+        return fail(
+          doc,
+          sharedT('errors', 'validation.stage.shotExists', {
+            id: shot.id
+          })
+        )
       }
       if (next.shots.length >= STAGE_LIMITS.maxShots) {
-        return fail(doc, '镜头数量超过上限')
+        return fail(doc, sharedT('errors', 'validation.stage.tooManyShots'))
       }
       next.shots = [...next.shots, shot]
       change.createdShotIds.push(shot.id)
@@ -638,7 +684,7 @@ export function applyStageCommand(
 
     case 'updateShot': {
       const target = findShot(doc, command.shotId)
-      if (!target) return fail(doc, '镜头不存在')
+      if (!target) return fail(doc, sharedT('errors', 'validation.stage.shotMissing'))
       const merged: StageShot = {
         ...target,
         ...command.patch,
@@ -667,7 +713,7 @@ export function applyStageCommand(
     }
 
     case 'removeShot': {
-      if (!findShot(doc, command.shotId)) return fail(doc, '镜头不存在')
+      if (!findShot(doc, command.shotId)) return fail(doc, sharedT('errors', 'validation.stage.shotMissing'))
       next.shots = doc.shots.filter((shot) => shot.id !== command.shotId)
       if (next.program) {
         const entries = next.program.entries.filter(
@@ -684,7 +730,7 @@ export function applyStageCommand(
 
     case 'setCameraTrack': {
       const target = findShot(doc, command.shotId)
-      if (!target) return fail(doc, '镜头不存在')
+      if (!target) return fail(doc, sharedT('errors', 'validation.stage.shotMissing'))
       const error = validateCameraTrack(command.track, target.durationMs)
       if (error) return fail(doc, error)
       next.shots = doc.shots.map((shot) =>
@@ -698,9 +744,9 @@ export function applyStageCommand(
 
     case 'setShotIntent': {
       const target = findShot(doc, command.shotId)
-      if (!target) return fail(doc, '镜头不存在')
+      if (!target) return fail(doc, sharedT('errors', 'validation.stage.shotMissing'))
       if (command.intent.keys.length === 0) {
-        return fail(doc, '语义镜头至少需要一个关键帧')
+        return fail(doc, sharedT('errors', 'validation.stage.intentNeedsKeyframe'))
       }
       for (let index = 0; index < command.intent.keys.length; index += 1) {
         const key = command.intent.keys[index]
@@ -709,10 +755,10 @@ export function applyStageCommand(
           key.timeMs < 0 ||
           key.timeMs > target.durationMs
         ) {
-          return fail(doc, '语义镜头关键帧时间超出镜头时长')
+          return fail(doc, sharedT('errors', 'validation.stage.intentKeyTimeExceedsShot'))
         }
         if (index > 0 && key.timeMs <= command.intent.keys[index - 1].timeMs) {
-          return fail(doc, '语义镜头关键帧时间必须递增')
+          return fail(doc, sharedT('errors', 'validation.stage.intentKeyTimeMustIncrease'))
         }
       }
       const error = validateCameraTrack(command.track, target.durationMs)
@@ -733,7 +779,7 @@ export function applyStageCommand(
 
     case 'clearShotIntent': {
       const target = findShot(doc, command.shotId)
-      if (!target) return fail(doc, '镜头不存在')
+      if (!target) return fail(doc, sharedT('errors', 'validation.stage.shotMissing'))
       next.shots = doc.shots.map((shot) => {
         if (shot.id !== target.id) return shot
         const cleared = { ...shot }
@@ -747,7 +793,7 @@ export function applyStageCommand(
 
     case 'setActionTrack': {
       const target = findShot(doc, command.shotId)
-      if (!target) return fail(doc, '镜头不存在')
+      if (!target) return fail(doc, sharedT('errors', 'validation.stage.shotMissing'))
       const objectIds = new Set(doc.objects.map((object) => object.id))
       const error = validateActionTrack(
         command.track,
@@ -778,7 +824,7 @@ export function applyStageCommand(
 
     case 'addPath': {
       const target = findShot(doc, command.shotId)
-      if (!target) return fail(doc, '镜头不存在')
+      if (!target) return fail(doc, sharedT('errors', 'validation.stage.shotMissing'))
       const objectIds = new Set(doc.objects.map((object) => object.id))
       const errors = validateStagePath(
         command.path,
@@ -788,10 +834,15 @@ export function applyStageCommand(
       if (errors.length > 0) return fail(doc, errors[0])
       const paths = target.paths ?? []
       if (paths.some((path) => path.id === command.path.id)) {
-        return fail(doc, `路径 ${command.path.id} 已存在`)
+        return fail(
+          doc,
+          sharedT('errors', 'validation.stage.pathExists', {
+            id: command.path.id
+          })
+        )
       }
       if (paths.length >= STAGE_LIMITS.maxPathsPerShot) {
-        return fail(doc, '路径数量超过上限')
+        return fail(doc, sharedT('errors', 'validation.stage.tooManyPaths'))
       }
       next.shots = doc.shots.map((shot) =>
         shot.id === target.id
@@ -804,9 +855,9 @@ export function applyStageCommand(
 
     case 'updatePath': {
       const target = findShot(doc, command.shotId)
-      if (!target) return fail(doc, '镜头不存在')
+      if (!target) return fail(doc, sharedT('errors', 'validation.stage.shotMissing'))
       const current = target.paths?.find((path) => path.id === command.pathId)
-      if (!current) return fail(doc, '路径不存在')
+      if (!current) return fail(doc, sharedT('errors', 'validation.stage.pathMissing'))
       const merged: StagePath = { ...current, ...command.patch, id: current.id }
       const objectIds = new Set(doc.objects.map((object) => object.id))
       const errors = validateStagePath(merged, target.durationMs, objectIds)
@@ -827,9 +878,9 @@ export function applyStageCommand(
 
     case 'removePath': {
       const target = findShot(doc, command.shotId)
-      if (!target) return fail(doc, '镜头不存在')
+      if (!target) return fail(doc, sharedT('errors', 'validation.stage.shotMissing'))
       if (!target.paths?.some((path) => path.id === command.pathId)) {
-        return fail(doc, '路径不存在')
+        return fail(doc, sharedT('errors', 'validation.stage.pathMissing'))
       }
       next.shots = doc.shots.map((shot) =>
         shot.id === target.id
@@ -847,9 +898,9 @@ export function applyStageCommand(
 
     case 'setPathVisible': {
       const target = findShot(doc, command.shotId)
-      if (!target) return fail(doc, '镜头不存在')
+      if (!target) return fail(doc, sharedT('errors', 'validation.stage.shotMissing'))
       if (!target.paths?.some((path) => path.id === command.pathId)) {
-        return fail(doc, '路径不存在')
+        return fail(doc, sharedT('errors', 'validation.stage.pathMissing'))
       }
       next.shots = doc.shots.map((shot) =>
         shot.id === target.id
@@ -872,7 +923,7 @@ export function applyStageCommand(
         command.cameraId !== null &&
         !findCamera(doc, command.cameraId)
       ) {
-        return fail(doc, '机位不存在')
+        return fail(doc, sharedT('errors', 'validation.stage.cameraMissing'))
       }
       next.activeCameraId = command.cameraId ?? undefined
       change.activeCameraChanged = true
@@ -881,14 +932,14 @@ export function applyStageCommand(
 
     case 'setBackground': {
       if (!['color', 'panorama', 'model'].includes(command.background.kind)) {
-        return fail(doc, '背景类型无效')
+        return fail(doc, sharedT('errors', 'validation.stage.backgroundKindInvalid'))
       }
       if (
         typeof command.background.value !== 'string' ||
         !command.background.value.trim() ||
         command.background.value.length > 2000
       ) {
-        return fail(doc, '背景值无效')
+        return fail(doc, sharedT('errors', 'validation.stage.backgroundValueInvalid'))
       }
       next.background = { ...command.background }
       change.backgroundChanged = true
@@ -934,7 +985,12 @@ export function applyStageCommand(
         const error = validateCamera(camera)
         if (error) return fail(doc, error)
         if (cameraIds.has(camera.id)) {
-          return fail(doc, `机位 ${camera.id} 已存在`)
+          return fail(
+          doc,
+          sharedT('errors', 'validation.stage.cameraExists', {
+            id: camera.id
+          })
+        )
         }
         next.cameras.push(camera)
         cameraIds.add(camera.id)
@@ -955,10 +1011,15 @@ export function applyStageCommand(
         const error = validateShot(normalized, cameraIds, objectIds)
         if (error) return fail(doc, error)
         if (next.shots.some((item) => item.id === normalized.id)) {
-          return fail(doc, `镜头 ${normalized.id} 已存在`)
+          return fail(
+            doc,
+            sharedT('errors', 'validation.stage.shotExists', {
+              id: normalized.id
+            })
+          )
         }
         if (next.shots.length >= STAGE_LIMITS.maxShots) {
-          return fail(doc, '镜头数量超过上限')
+          return fail(doc, sharedT('errors', 'validation.stage.tooManyShots'))
         }
         next.shots.push(normalized)
         change.createdShotIds.push(normalized.id)
@@ -1001,9 +1062,9 @@ export function applyStageCommand(
     }
 
     case 'captureFrame': {
-      if (!findCamera(doc, command.cameraId)) return fail(doc, '机位不存在')
+      if (!findCamera(doc, command.cameraId)) return fail(doc, sharedT('errors', 'validation.stage.cameraMissing'))
       if (command.shotId && !findShot(doc, command.shotId)) {
-        return fail(doc, '镜头不存在')
+        return fail(doc, sharedT('errors', 'validation.stage.shotMissing'))
       }
       effects.push({
         type: 'capture-frame',
@@ -1014,7 +1075,7 @@ export function applyStageCommand(
     }
 
     case 'renderPreview': {
-      if (!findShot(doc, command.shotId)) return fail(doc, '镜头不存在')
+      if (!findShot(doc, command.shotId)) return fail(doc, sharedT('errors', 'validation.stage.shotMissing'))
       effects.push({
         type: 'render-preview',
         shotId: command.shotId,
@@ -1027,7 +1088,12 @@ export function applyStageCommand(
 
     default: {
       const exhaustive: never = command
-      return fail(doc, `未知命令：${String(exhaustive)}`)
+      return fail(
+          doc,
+          sharedT('errors', 'validation.stage.unknownCommand', {
+            command: String(exhaustive)
+          })
+        )
     }
   }
 
@@ -1056,7 +1122,7 @@ export function applyStageCommands(
         change: emptyStageChange(),
         effects: [],
         applied: index,
-        error: result.error ?? '场景命令执行失败'
+        error: result.error ?? sharedT('errors', 'validation.stage.commandFailed')
       }
     }
     current = result.doc

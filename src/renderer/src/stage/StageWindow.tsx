@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { createPortal } from 'react-dom'
-import type { StageObjectType, StageVec3 } from '@shared/stage-schema'
+import type { StageVec3 } from '@shared/stage-schema'
 import { Icon } from '../components/Icon'
 import { isStageNode, nodeSize, useCanvasStore } from '../stores/canvas'
 import { useSettingsStore } from '../stores/settings'
@@ -33,20 +34,20 @@ import {
 } from '@shared/stage-lighting'
 import { modelInputs } from '@shared/provider-schema'
 
-const OBJECT_OPTIONS: Array<{ type: StageObjectType; label: string }> = [
-  { type: 'human', label: '人物' },
-  { type: 'box', label: '立方体' },
-  { type: 'sphere', label: '球体' },
-  { type: 'plane', label: '平面' },
-  { type: 'gltf', label: '模型' },
-  { type: 'crowd', label: '群众' }
-]
+const OBJECT_OPTIONS = [
+  { type: 'human', labelKey: 'window.objectHuman' },
+  { type: 'box', labelKey: 'window.objectBox' },
+  { type: 'sphere', labelKey: 'window.objectSphere' },
+  { type: 'plane', labelKey: 'window.objectPlane' },
+  { type: 'gltf', labelKey: 'window.objectGltf' },
+  { type: 'crowd', labelKey: 'window.objectCrowd' }
+] as const
 
 const TRANSFORM_OPTIONS = [
-  { mode: 'translate' as const, label: '移动' },
-  { mode: 'rotate' as const, label: '旋转' },
-  { mode: 'scale' as const, label: '缩放' }
-]
+  { mode: 'translate', labelKey: 'window.translate' },
+  { mode: 'rotate', labelKey: 'window.rotate' },
+  { mode: 'scale', labelKey: 'window.scale' }
+] as const
 
 const ICON_BUTTON_CLASS =
   'size-7 shrink-0 border border-transparent p-0 !rounded-md text-fg-muted hover:border-border hover:bg-surface-hover hover:text-fg'
@@ -67,6 +68,7 @@ const TRANSFORM_TOOL_CLASS =
   '!rounded-none border-0 bg-transparent px-2.5 py-[5px] text-[11px] !font-normal text-fg-subtle hover:bg-surface-hover hover:text-fg data-[active]:bg-surface-hover data-[active]:text-fg'
 
 export function StageWindow() {
+  const { t } = useTranslation('stage')
   const open = useStageStore((state) => state.open)
   const nodeId = useStageStore((state) => state.nodeId)
   const doc = useStageStore((state) => state.doc)
@@ -205,12 +207,14 @@ export function StageWindow() {
           useStageStore.setState({
             saving: false,
             error:
-              saveError instanceof Error ? saveError.message : '保存场景失败'
+              saveError instanceof Error
+                ? saveError.message
+                : t('window.errorSaveScene')
           })
         })
     }, 500)
     return () => window.clearTimeout(timer)
-  }, [open, doc, dirty])
+  }, [open, doc, dirty, t])
 
   useEffect(() => {
     return window.api.stage.onExportProgress((progress) => {
@@ -290,7 +294,7 @@ export function StageWindow() {
     if (exporting) return
     const state = useStageStore.getState()
     if (!state.doc) {
-      useStageStore.setState({ error: '请先打开场景' })
+      useStageStore.setState({ error: t('window.errorOpenScene') })
       return
     }
     const durationMs =
@@ -301,7 +305,7 @@ export function StageWindow() {
     const seconds = durationMs / 1000
     if (seconds > 1800) {
       useStageStore.setState({
-        error: '预演预计超过 30 分钟，请先减少镜头或缩短时长'
+        error: t('window.errorTooLong')
       })
       return
     }
@@ -316,19 +320,19 @@ export function StageWindow() {
     if (exporting) return
     const state = useStageStore.getState()
     if (!state.doc || !state.nodeId) {
-      useStageStore.setState({ error: '请先打开场景' })
+      useStageStore.setState({ error: t('window.errorOpenScene') })
       return
     }
     const scope = state.playbackScope
     if (scope === 'shot' && !state.selectedShotId) {
-      useStageStore.setState({ error: '请先选择一个镜头' })
+      useStageStore.setState({ error: t('window.errorNoShot') })
       return
     }
     if (
       scope === 'program' &&
       buildProgramTimeline(state.doc).durationMs <= 0
     ) {
-      useStageStore.setState({ error: '成片还没有镜头' })
+      useStageStore.setState({ error: t('window.errorNoProgramShots') })
       return
     }
 
@@ -349,7 +353,7 @@ export function StageWindow() {
     setExportProgress(0)
     useUIStore
       .getState()
-      .showToast('正在逐帧渲染 720p / 24fps，请耐心等待')
+      .showToast(t('window.exportingToast'))
     try {
       const result = await exportStagePreviewToCanvas({
         stageNodeId: stageNode.id,
@@ -368,15 +372,15 @@ export function StageWindow() {
       const message =
         result.nodeIds.length > 0
           ? scope === 'program'
-            ? '整片预演已导出并添加到画布'
-            : '白模预演已导出并添加到画布'
-          : '白模预演已导出'
+            ? t('window.exportProgramDone')
+            : t('window.exportShotDone')
+          : t('window.exportDone')
       useUIStore.getState().showToast(
         message,
         'info',
         firstNodeId
           ? {
-              label: '查看节点',
+              label: t('window.viewNode'),
               onClick: () => {
                 const canvas = useCanvasStore.getState()
                 canvas.clearSelection()
@@ -392,9 +396,10 @@ export function StageWindow() {
       const message =
         exportError instanceof Error
           ? exportError.message
-          : '导出白模预演失败'
+          : t('window.exportFailed')
+      // 主进程取消导出时抛出中文「导出已取消」，按原文匹配，不做翻译
       if (message.includes('取消')) {
-        useUIStore.getState().showToast('导出已取消')
+        useUIStore.getState().showToast(t('window.exportCanceled'))
       } else {
         useStageStore.setState({ error: message })
       }
@@ -425,7 +430,7 @@ export function StageWindow() {
       if (node.data.kind !== 'image') continue
       list.push({
         id: node.id,
-        label: node.data.title || '全景图',
+        label: node.data.title || t('window.panoramaImage'),
         url: assetUrl(output.path, output.scope)
       })
     }
@@ -471,11 +476,15 @@ export function StageWindow() {
 
   const drawHint =
     drawMode === 'camera'
-      ? '手绘相机路径 · 按住左键拖动 · 松开生成 · Esc 退出'
+      ? t('window.drawHintCamera')
       : drawMode === 'object'
-        ? `手绘「${doc?.objects.find((item) => item.id === selectedObjectId)?.name ?? '对象'}」路径 · 松开生成 · Esc 退出`
+        ? t('window.drawHintObject', {
+            name:
+              doc?.objects.find((item) => item.id === selectedObjectId)?.name ??
+              t('window.objectFallback')
+          })
         : drawMode === 'follow'
-          ? '手绘跟随目标路径 · 松开生成 · Esc 退出'
+          ? t('window.drawHintFollow')
           : ''
 
   const cancelDraw = (): void => {
@@ -575,7 +584,7 @@ export function StageWindow() {
     const canvas = useCanvasStore.getState()
     const stageNode = canvas.nodes.find((node) => node.id === state.nodeId)
     if (!stageNode || !isStageNode(stageNode)) {
-      useStageStore.setState({ error: '找不到导演台节点' })
+      useStageStore.setState({ error: t('window.errorNoStageNode') })
       return
     }
 
@@ -598,7 +607,7 @@ export function StageWindow() {
         true
       )
       const imageId = ids[0]
-      if (!imageId) throw new Error('参考图节点创建失败')
+      if (!imageId) throw new Error(t('window.errorReferenceNode'))
 
       useCanvasStore.getState().onConnect({
         source: imageId,
@@ -617,7 +626,7 @@ export function StageWindow() {
 
       useUIStore
         .getState()
-        .showToast('参考图已添加到画布并连接到导演台')
+        .showToast(t('window.importReferenceDone'))
     } catch (error) {
       useStageStore.setState({
         error: error instanceof Error ? error.message : String(error)
@@ -647,7 +656,7 @@ export function StageWindow() {
     if (capturing) return
     const dataUrl = capture()
     if (!dataUrl) {
-      useStageStore.setState({ error: '当前视口还没有准备好' })
+      useStageStore.setState({ error: t('window.errorCaptureViewport') })
       return
     }
 
@@ -678,10 +687,15 @@ export function StageWindow() {
       )
       useUIStore
         .getState()
-        .showToast(ids.length > 0 ? '截图已添加到画布' : '截图已保存')
+        .showToast(
+          ids.length > 0 ? t('window.captureAdded') : t('window.captureSaved')
+        )
     } catch (captureError) {
       useStageStore.setState({
-        error: captureError instanceof Error ? captureError.message : '截图失败'
+        error:
+          captureError instanceof Error
+            ? captureError.message
+            : t('window.captureFailed')
       })
     } finally {
       setCapturing(false)
@@ -689,18 +703,18 @@ export function StageWindow() {
   }
 
   const saveLabel = loading
-    ? '加载中…'
+    ? t('window.saveLoading')
     : saving
-      ? '保存中…'
+      ? t('window.saveSaving')
       : dirty
-        ? '未保存'
-        : '已保存'
+        ? t('window.saveDirty')
+        : t('window.saveSaved')
 
   return createPortal(
     <div
       className="fixed inset-0 z-[90] flex bg-overlay px-4 pt-12 pb-4 backdrop-blur-[4px] [-webkit-app-region:no-drag] max-[720px]:px-2 max-[720px]:pt-11 max-[720px]:pb-2"
       role="dialog"
-      aria-label="导演台"
+      aria-label={t('window.title')}
       data-scope="stage"
     >
       <WindowDragStrip />
@@ -710,7 +724,7 @@ export function StageWindow() {
             <Select
               value={lightingPreset}
               options={[
-                { value: '', label: '光照' },
+                { value: '', label: t('window.lighting') },
                 ...STAGE_LIGHTING_PRESETS.map((preset) => ({
                   value: preset.id,
                   label: preset.name
@@ -722,7 +736,7 @@ export function StageWindow() {
               }}
               className="!h-7 !min-w-[84px] !rounded-md !px-2 !text-[11px]"
               disabled={!doc}
-              title="切换日戏、黄昏、夜戏等光照预设"
+              title={t('window.lightingTitle')}
             />
             <Button
               type="button"
@@ -735,9 +749,9 @@ export function StageWindow() {
                 setPanoramaMenuOpen((open) => !open)
               }}
               disabled={!doc}
-              title="从画布选择全景图作为场景背景"
+              title={t('window.panoramaTitle')}
             >
-              全景背景
+              {t('window.panorama')}
             </Button>
             <Menu
               open={panoramaMenuOpen}
@@ -757,7 +771,7 @@ export function StageWindow() {
                 ))
               ) : (
                 <div className="px-2 py-2 text-[11px] text-fg-subtle">
-                  画布里没有可用的全景图
+                  {t('window.panoramaEmpty')}
                 </div>
               )}
             </Menu>
@@ -768,9 +782,9 @@ export function StageWindow() {
               className={TEXT_BUTTON_CLASS}
               onClick={() => void handleImportReference()}
               disabled={!doc || importing || generatingScene}
-              title="选择本地图片，上传到画布并连接到导演台"
+              title={t('window.importReferenceTitle')}
             >
-              {importing ? '导入中…' : '导入参考图'}
+              {importing ? t('window.importing') : t('window.importReference')}
             </Button>
             <Button
               type="button"
@@ -779,9 +793,9 @@ export function StageWindow() {
               className={TEXT_BUTTON_CLASS}
               onClick={() => void handleImportModel()}
               disabled={!doc || importing || generatingScene}
-              title="选择本地 GLB / glTF 模型加入导演台"
+              title={t('window.importModelTitle')}
             >
-              {importing ? '导入中…' : '导入模型'}
+              {importing ? t('window.importing') : t('window.importModel')}
             </Button>
             {sceneModelOptions.length > 0 ? (
               <NativeSelect
@@ -789,7 +803,7 @@ export function StageWindow() {
                 value={sceneModelKey}
                 onChange={(event) => setSceneModelKey(event.target.value)}
               >
-                <option value="">视觉模型：自动</option>
+                <option value="">{t('window.sceneModelAuto')}</option>
                 {sceneModelOptions.map((option) => (
                   <option key={option.value} value={option.value}>
                     {option.label}
@@ -806,19 +820,19 @@ export function StageWindow() {
               disabled={!doc || generatingScene || !stageReferenceImage()}
               title={
                 stageReferenceImage()
-                  ? '从上游第一张参考图生成白膜场景'
-                  : '需要先连接一张图片节点到导演台'
+                  ? t('window.generateTitle')
+                  : t('window.generateTitleDisabled')
               }
             >
               {generatingScene
-                ? '生成中…'
+                ? t('window.generateScene')
                 : stageReferenceImage()
-                  ? '从参考图生成'
-                  : '生成（需先连图）'}
+                  ? t('window.generateFromScene')
+                  : t('window.generateNeedsImage')}
             </Button>
             <div className="flex min-w-0 items-baseline gap-1.5">
               <span className="overflow-hidden text-ellipsis text-[13px] font-semibold whitespace-nowrap">
-                {doc?.name ?? '导演台'}
+                {doc?.name ?? t('window.title')}
               </span>
               <small className="shrink-0 text-[10px] text-fg-subtle">
                 {saveLabel}
@@ -830,7 +844,7 @@ export function StageWindow() {
             <div
               className="flex overflow-hidden rounded-md border border-border"
               role="group"
-              aria-label="视角"
+              aria-label={t('window.viewGroup')}
             >
               <Button
                 type="button"
@@ -840,7 +854,7 @@ export function StageWindow() {
                 data-active={viewMode === 'director' ? '' : undefined}
                 onClick={() => setViewMode('director')}
               >
-                导演视角
+                {t('window.directorView')}
               </Button>
               <Button
                 type="button"
@@ -851,13 +865,13 @@ export function StageWindow() {
                 onClick={() => setViewMode('camera')}
                 disabled={!doc || doc.cameras.length === 0}
               >
-                机位视角
+                {t('window.cameraView')}
               </Button>
             </div>
             <div
               className="flex overflow-hidden rounded-md border border-border"
               role="group"
-              aria-label="播放范围"
+              aria-label={t('window.playbackScope')}
             >
               <Button
                 type="button"
@@ -870,7 +884,7 @@ export function StageWindow() {
                   setPlaybackScope('shot')
                 }}
               >
-                镜头
+                {t('window.scopeShot')}
               </Button>
               <Button
                 type="button"
@@ -884,7 +898,7 @@ export function StageWindow() {
                 }}
                 disabled={!doc}
               >
-                整片
+                {t('window.scopeProgram')}
               </Button>
             </div>
             {activeCamera ? (
@@ -893,7 +907,7 @@ export function StageWindow() {
               </span>
             ) : (
               <span className="overflow-hidden text-ellipsis text-[11px] text-fg-subtle whitespace-nowrap">
-                暂无当前机位
+                {t('window.noCamera')}
               </span>
             )}
           </div>
@@ -906,8 +920,8 @@ export function StageWindow() {
               className={TEXT_BUTTON_CLASS}
               title={
                 exporting
-                  ? '点击取消本次导出'
-                  : '逐帧渲染 720p / 24fps，长片可能需要几分钟'
+                  ? t('window.exportCancelTitle')
+                  : t('window.exportTitle')
               }
               onClick={() => {
                 if (exporting) {
@@ -928,10 +942,12 @@ export function StageWindow() {
             >
               <Icon name={exporting ? 'close' : 'video'} size={14} />
               {exporting
-                ? `取消导出 ${Math.round(exportProgress * 100)}%`
+                ? t('window.exportCancel', {
+                    percent: Math.round(exportProgress * 100)
+                  })
                 : playbackScope === 'program'
-                  ? '导出整片'
-                  : '导出预演'}
+                  ? t('window.exportProgram')
+                  : t('window.exportShot')}
             </Button>
             <Button
               type="button"
@@ -942,19 +958,19 @@ export function StageWindow() {
               disabled={!doc || capturing}
             >
               <Icon name="image" size={14} />
-              {capturing ? '截图中…' : '截图到画布'}
+              {capturing ? t('window.capturing') : t('window.capture')}
             </Button>
             <Select
               value={drawMode}
               options={[
-                { value: 'off', label: '手绘：关闭' },
-                { value: 'camera', label: '相机路径' },
-                { value: 'object', label: '对象路径' },
-                { value: 'follow', label: '跟随路径' }
+                { value: 'off', label: t('window.drawOff') },
+                { value: 'camera', label: t('window.drawCamera') },
+                { value: 'object', label: t('window.drawObject') },
+                { value: 'follow', label: t('window.drawFollow') }
               ]}
               onChange={(value) => setDrawMode(value as StageDrawMode)}
               className="!h-7 !min-w-[116px] !rounded-md !px-2 !text-[11px]"
-              title="手绘路径"
+              title={t('window.drawTitle')}
             />
             <Button
               type="button"
@@ -962,7 +978,7 @@ export function StageWindow() {
               size="none"
               className={ICON_BUTTON_CLASS}
               onClick={closeStage}
-              title="关闭导演台"
+              title={t('window.close')}
             >
               <Icon name="close" size={16} />
             </Button>
@@ -972,7 +988,7 @@ export function StageWindow() {
         <aside className="flex min-h-0 flex-col gap-1.5 overflow-hidden rounded-card border border-border bg-surface p-2 [grid-area:left] max-[720px]:hidden">
           <div className="flex min-h-0 flex-1 flex-col">
             <div className="flex items-center justify-between px-1 pb-1.5 text-[11px] font-semibold text-fg-muted">
-              <span>对象</span>
+              <span>{t('window.objects')}</span>
               <div className="flex items-center gap-1.5">
                 <small className="font-normal text-fg-subtle">
                   {doc?.objects.length ?? 0}
@@ -982,18 +998,18 @@ export function StageWindow() {
                   variant="ghost"
                   size="none"
                   className={MINI_BUTTON_CLASS}
-                  title="打组（Ctrl/Shift 点击多选）"
+                  title={t('window.groupTitle')}
                   disabled={selectedForGroup.length < 2}
                   onClick={handleGroupSelected}
                 >
-                  组
+                  {t('window.group')}
                 </Button>
                 <Button
                   type="button"
                   variant="ghost"
                   size="none"
                   className={MINI_BUTTON_CLASS}
-                  title="添加对象"
+                  title={t('window.addObject')}
                   onClick={() => setAddObjectOpen((open) => !open)}
                 >
                   +
@@ -1014,7 +1030,7 @@ export function StageWindow() {
                       setAddObjectOpen(false)
                     }}
                   >
-                    {option.label}
+                    {t(option.labelKey)}
                   </Button>
                 ))}
               </div>
@@ -1049,7 +1065,7 @@ export function StageWindow() {
                 ))
               ) : (
                 <div className="px-1.5 py-2 text-[11px] text-fg-subtle">
-                  还没有对象
+                  {t('window.emptyObjects')}
                 </div>
               )}
             </div>
@@ -1057,7 +1073,7 @@ export function StageWindow() {
 
           <div className="[&+&]:mt-2 flex min-h-0 flex-1 flex-col [&+&]:border-t [&+&]:border-border [&+&]:pt-2">
             <div className="flex items-center justify-between px-1 pb-1.5 text-[11px] font-semibold text-fg-muted">
-              <span>机位</span>
+              <span>{t('window.cameras')}</span>
               <div className="flex items-center gap-1.5">
                 <small className="font-normal text-fg-subtle">
                   {doc?.cameras.length ?? 0}
@@ -1067,7 +1083,7 @@ export function StageWindow() {
                   variant="ghost"
                   size="none"
                   className={MINI_BUTTON_CLASS}
-                  title="添加机位"
+                  title={t('window.addCamera')}
                   onClick={() => addCamera()}
                 >
                   +
@@ -1084,7 +1100,7 @@ export function StageWindow() {
                     size="none"
                     className={LIST_ITEM_CLASS}
                     data-active={camera.id === activeCameraId ? '' : undefined}
-                    title="单击选中并编辑；双击预览此机位画面"
+                    title={t('window.cameraItemTitle')}
                     onClick={() => selectCamera(camera.id)}
                     onDoubleClick={() => {
                       selectCamera(camera.id)
@@ -1102,7 +1118,7 @@ export function StageWindow() {
                 ))
               ) : (
                 <div className="px-1.5 py-2 text-[11px] text-fg-subtle">
-                  还没有机位
+                  {t('window.emptyCameras')}
                 </div>
               )}
             </div>
@@ -1110,7 +1126,7 @@ export function StageWindow() {
 
           <div className="[&+&]:mt-2 flex min-h-0 flex-1 flex-col [&+&]:border-t [&+&]:border-border [&+&]:pt-2">
             <div className="flex items-center justify-between px-1 pb-1.5 text-[11px] font-semibold text-fg-muted">
-              <span>镜头</span>
+              <span>{t('window.shots')}</span>
               <small className="font-normal text-fg-subtle">
                 {doc?.shots.length ?? 0}
               </small>
@@ -1138,7 +1154,7 @@ export function StageWindow() {
                 ))
               ) : (
                 <div className="px-1.5 py-2 text-[11px] text-fg-subtle">
-                  还没有镜头
+                  {t('window.emptyShots')}
                 </div>
               )}
             </div>
@@ -1217,7 +1233,7 @@ export function StageWindow() {
             <div
               className="absolute top-2.5 left-1/2 flex -translate-x-1/2 overflow-hidden rounded-md border border-border bg-[color-mix(in_srgb,var(--surface)_92%,transparent)] shadow-float"
               role="group"
-              aria-label="变换工具"
+              aria-label={t('window.transformTools')}
             >
               {TRANSFORM_OPTIONS.map((option) => {
                 const cameraLocked =
@@ -1234,13 +1250,11 @@ export function StageWindow() {
                     data-active={transformMode === option.mode ? '' : undefined}
                     disabled={cameraLocked}
                     title={
-                      cameraLocked
-                        ? '相机朝向请拖视口里的注视点手柄'
-                        : undefined
+                      cameraLocked ? t('window.cameraLockedHint') : undefined
                     }
                     onClick={() => setTransformMode(option.mode)}
                   >
-                    {option.label}
+                    {t(option.labelKey)}
                   </Button>
                 )
               })}
@@ -1248,7 +1262,7 @@ export function StageWindow() {
           ) : null}
           {loading ? (
             <div className="pointer-events-none absolute top-1/2 left-1/2 max-w-[320px] -translate-x-1/2 -translate-y-1/2 rounded-card border border-border bg-[color-mix(in_srgb,var(--surface)_88%,transparent)] px-3.5 py-2.5 text-center text-xs leading-relaxed text-fg-muted">
-              正在加载场景…
+              {t('window.loadingScene')}
             </div>
           ) : null}
           {guideVisible ? (
@@ -1260,11 +1274,11 @@ export function StageWindow() {
             />
           ) : !loading && doc && doc.objects.length === 0 ? (
             <div className="pointer-events-none absolute bottom-4 left-1/2 max-w-[320px] -translate-x-1/2 rounded-card border border-border bg-[color-mix(in_srgb,var(--surface)_88%,transparent)] px-3.5 py-2.5 text-center text-xs leading-relaxed text-fg-muted">
-              场景还是空的；可以在左侧添加对象和机位，或让 CineBot 帮你搭景。
+              {t('window.emptyScene')}
             </div>
           ) : null}
           <div className="pointer-events-none absolute right-2.5 bottom-2 rounded-md bg-black/35 px-1.5 py-0.5 text-[10px] text-fg-subtle">
-            拖拽旋转 · 滚轮缩放 · 拖机身改位置 · 拖手柄改朝向（Alt 改高度）
+            {t('window.viewportHint')}
           </div>
         </main>
 
@@ -1287,7 +1301,7 @@ export function StageWindow() {
               className="shrink-0 border border-border bg-transparent px-2 py-[2px] !rounded-md text-[10px] !font-normal !text-danger hover:!bg-transparent hover:!text-danger"
               onClick={clearError}
             >
-              知道了
+              {t('window.dismissError')}
             </Button>
           </div>
         ) : null}
@@ -1295,7 +1309,7 @@ export function StageWindow() {
       <Dialog
         open={privacyOpen}
         onClose={() => setPrivacyOpen(false)}
-        title="图片会发送给模型"
+        title={t('window.privacyTitle')}
         size="sm"
         footer={
           <div className="flex items-center justify-end gap-2">
@@ -1304,7 +1318,7 @@ export function StageWindow() {
               size="sm"
               onClick={() => setPrivacyOpen(false)}
             >
-              取消
+              {t('window.cancel')}
             </Button>
             <Button
               variant="primary"
@@ -1318,20 +1332,19 @@ export function StageWindow() {
                 void runGenerateFromScene()
               }}
             >
-              继续
+              {t('window.continue')}
             </Button>
           </div>
         }
       >
         <p className="text-xs leading-relaxed text-fg-muted">
-          「从参考图生成」会把图片发送给你在设置中配置的多模态文本模型，用于解析场景。
-          图片不会上传到 CineLab 服务器；解析结果只写回当前项目。
+          {t('window.privacyBody')}
         </p>
       </Dialog>
       <Dialog
         open={exportConfirmOpen}
         onClose={() => setExportConfirmOpen(false)}
-        title="导出需要较长时间"
+        title={t('window.exportLongTitle')}
         size="sm"
         footer={
           <div className="flex items-center justify-end gap-2">
@@ -1340,7 +1353,7 @@ export function StageWindow() {
               size="sm"
               onClick={() => setExportConfirmOpen(false)}
             >
-              取消
+              {t('window.cancel')}
             </Button>
             <Button
               variant="primary"
@@ -1350,14 +1363,13 @@ export function StageWindow() {
                 void doExport()
               }}
             >
-              继续导出
+              {t('window.continueExport')}
             </Button>
           </div>
         }
       >
         <p className="text-xs leading-relaxed text-fg-muted">
-          当前预演超过 5 分钟，逐帧渲染可能需要几分钟。
-          导出期间可以点「取消导出」停止；结果会自动添加到画布。
+          {t('window.exportLongBody')}
         </p>
       </Dialog>
     </div>,

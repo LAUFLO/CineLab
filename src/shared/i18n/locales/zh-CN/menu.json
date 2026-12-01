@@ -1,0 +1,28 @@
+{
+  "app": {
+    "about": "关于 CineLab",
+    "hide": "隐藏 CineLab",
+    "hideOthers": "隐藏其他",
+    "quit": "退出 CineLab",
+    "showAll": "显示全部"
+  },
+  "edit": {
+    "copy": "复制",
+    "cut": "剪切",
+    "paste": "粘贴",
+    "redo": "重做",
+    "selectAll": "全选",
+    "title": "编辑",
+    "undo": "撤销"
+  },
+  "tray": {
+    "quit": "退出 CineLab",
+    "show": "显示主窗口"
+  },
+  "window": {
+    "front": "前置全部窗口",
+    "minimize": "最小化",
+    "title": "窗口",
+    "zoom": "缩放"
+  }
+}

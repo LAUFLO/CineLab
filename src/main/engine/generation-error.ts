@@ -1,3 +1,5 @@
+import { AppError } from '@shared/errors'
+
 const TRUNCATE = 160
 
 function truncate(message: string): string {
@@ -5,13 +7,12 @@ function truncate(message: string): string {
 }
 
 /**
- * 把主进程抛出的错误转成用户可读文案。
+ * 把生成错误映射成稳定错误码。
  *
- * 配额类错误可能以 402 或 403 返回（例如 Agnes 使用
- * `403 insufficient_user_quota`），必须在通用鉴权判断之前处理，
- * 否则会被误报成「Key 无效」。
+ * 匹配逻辑保留供应商返回的中英文原文（配额类可能以 402 或 403 返回），
+ * 只把最终展示文案交给 i18n。
  */
-export function formatGenerationError(error: unknown): string {
+export function toGenerationAppError(error: unknown): AppError {
   const message = error instanceof Error ? error.message : String(error)
 
   if (
@@ -19,36 +20,43 @@ export function formatGenerationError(error: unknown): string {
       message
     )
   ) {
-    return '账户余额或配额不足，请充值或更换密钥后重试'
+    return new AppError('generation.quotaExceeded', undefined, message)
   }
   if (/HTTP 402/i.test(message)) {
-    return '账户余额不足，请充值后重试'
+    return new AppError('generation.quotaExceeded', undefined, message)
   }
   if (/HTTP 401/i.test(message)) {
-    return 'API Key 无效，请在设置中检查密钥'
+    return new AppError('generation.invalidApiKey', undefined, message)
   }
   if (/HTTP 403/i.test(message)) {
-    return 'API Key 没有权限，请检查密钥和模型权限'
+    return new AppError('generation.forbidden', undefined, message)
   }
   if (/HTTP 429/i.test(message)) {
-    return '请求过于频繁（限流），请稍后重试'
+    return new AppError('generation.rateLimited', undefined, message)
   }
   if (/HTTP 404/i.test(message)) {
-    return '模型或接口不存在，请检查模型配置'
+    return new AppError('generation.modelNotFound', undefined, message)
   }
   if (/HTTP 5\d\d/i.test(message)) {
-    return '模型服务暂时不可用，请稍后重试'
+    return new AppError('generation.serviceUnavailable', undefined, message)
   }
   if (
     /ECONNRESET|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|fetch failed|socket hang up|连接超时/i.test(
       message
     )
   ) {
-    return '网络连接失败，请检查网络或代理后重试'
+    return new AppError('generation.networkFailed', undefined, message)
   }
   if (/aborted|已取消/i.test(message)) {
-    return '任务已取消'
+    return new AppError('generation.cancelled', undefined, message)
   }
 
-  return truncate(message.replace(/^Error:\s*/, '').trim())
+  // 适配器已经给出稳定错误码时，保留错误码交给 i18n 翻译
+  if (error instanceof AppError) return error
+
+  return new AppError(
+    'common.unknown',
+    undefined,
+    truncate(message.replace(/^Error:\s*/, '').trim())
+  )
 }

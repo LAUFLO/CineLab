@@ -1,6 +1,12 @@
 import type { AgentToolCallRequest, AgentTurnChange } from '@shared/agent'
 import type { ProjectTemplateId } from '@shared/project-templates'
 import { useProjectStore } from '../stores/project'
+import i18n from '../i18n'
+
+const at = i18n.getFixedT(null, 'agent-tools') as unknown as (
+  key: string,
+  options?: Record<string, unknown>
+) => string
 
 export interface ProjectToolResult {
   ok: boolean
@@ -48,11 +54,11 @@ const handlers: Record<
   project_export: async () => {
     const state = useProjectStore.getState()
     if (!state.name || !state.path) {
-      return { ok: false, error: '没有打开的项目' }
+      return { ok: false, error: at('project.noProjectOpen') }
     }
     const result = await window.api.export.project(state.name)
     if (result.canceled) {
-      return { ok: false, error: '导出已取消' }
+      return { ok: false, error: at('project.exportCanceled') }
     }
     return { ok: true, result }
   }
@@ -63,14 +69,18 @@ export async function executeProjectTool(
 ): Promise<ProjectToolResult> {
   const handler = handlers[call.name]
   if (!handler) {
-    return { ok: false, error: `未实现的项目工具：${call.name}` }
+    return {
+      ok: false,
+      error: at('project.toolNotImplemented', { name: call.name })
+    }
   }
   try {
     return await handler(call)
   } catch (error) {
     return {
       ok: false,
-      error: error instanceof Error ? error.message : '项目操作失败'
+      error:
+        error instanceof Error ? error.message : at('project.operationFailed')
     }
   }
 }

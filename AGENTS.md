@@ -86,6 +86,7 @@ corepack pnpm dist:mac     # 打包 macOS 安装包（需在 macOS 上运行）
 - 每次发版必须同步更新 `README.md` 与 `README.en.md`：当前版本、下载文件名、核心能力，并检查中英文结构与链接一致。
 - 每次发版前执行 `corepack pnpm audit:docs` 做机器预检，并让 agent 按 `scripts/audit-docs-prompt.md` 做语义审计：逐条核对文档声明与代码事实，产出偏移清单到 `scripts/tmp/`（不入库），修复后才能发版。
 - 新增功能必须评估 Agent 能力：开放则在 `src/main/agent/tools/` 登记并补 `mcp` 元数据与执行 handler；不开放则在 `agent-coverage-exempt.json` 写明理由。提交前运行 `corepack pnpm check:agent-coverage`。
+- 用户可见文案必须中英双语：新增或修改时同时补 `src/shared/i18n/locales/{zh-CN,en-US}`。组件内用 `useTranslation`，模块级用 `i18n.getFixedT`，主进程与共享层用 `AppError` + 错误码（禁止裸 `throw new Error('中文')`），新建的默认名称用 `sharedT` / `t` 按当前语言生成。不翻译 Agent prompt、`resources/skills`、用户数据、逻辑匹配常量与提交给模型的 prompt。单 namespace 超过 500 条时按领域拆分并在 `resources.ts` 注册。提交前运行 `corepack pnpm check:i18n`（已并入 `check:docs`）。
 
 ## 已知环境注意事项
 

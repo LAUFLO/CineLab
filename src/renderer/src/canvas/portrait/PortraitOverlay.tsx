@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type RefObject } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { OutputRef } from '@shared/canvas-schema'
 import { Button } from '../../components/ui'
 import { useSettingsStore } from '../../stores/settings'
@@ -37,6 +38,7 @@ export function PortraitOverlay({
 }: PortraitOverlayProps) {
   const providers = useSettingsStore((state) => state.providers)
   const showToast = useUIStore((state) => state.showToast)
+  const { t } = useTranslation('canvas-overlays')
   const models = useMemo(() => listImageModels(providers), [providers])
   const availableModels = useMemo(
     () => models.filter((item) => !item.disabled),
@@ -76,7 +78,7 @@ export function PortraitOverlay({
   const submit = (): void => {
     if (generating) return
     if (!activeModel || activeModel.disabled) {
-      setError('没有可用的图片模型')
+      setError(t('common.noImageModel'))
       return
     }
     setError(null)
@@ -86,7 +88,7 @@ export function PortraitOverlay({
         nodeId,
         current,
         opId: 'portrait',
-        label: '人像质感调节',
+        label: t('portrait.runLabel'),
         prompt: buildPortraitTexturePrompt('', settings),
         modelKey: activeModel.key,
         model: activeModel.model,
@@ -94,10 +96,10 @@ export function PortraitOverlay({
         metadata: { portraitTexture: settings }
       })
       if (!targetId) {
-        setError('无法创建结果节点')
+        setError(t('common.createNodeFailed'))
         return
       }
-      showToast('已提交「人像质感调节」生成')
+      showToast(t('portrait.submitted', { label: t('portrait.runLabel') }))
       onClose()
     } finally {
       setGenerating(false)
@@ -110,7 +112,7 @@ export function PortraitOverlay({
       nodeId={nodeId}
       cardRef={cardRef}
       mode="portrait"
-      title="人像质感"
+      title={t('portrait.title')}
       icon="sparkles"
       onClose={onClose}
       panelHeight={320}
@@ -125,7 +127,7 @@ export function PortraitOverlay({
           }
           disabled={generating}
         >
-          恢复默认
+          {t('portrait.reset')}
         </Button>
       }
       overlay={<img src={src} alt="" draggable={false} className="h-full w-full object-cover" />}

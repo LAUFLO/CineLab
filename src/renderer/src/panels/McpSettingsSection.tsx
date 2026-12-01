@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import type {
   McpConfigInfo,
   McpServerStatus,
@@ -40,6 +41,7 @@ function InfoRow({
 }
 
 export function McpSettingsSection(): React.JSX.Element {
+  const { t } = useTranslation('settings')
   const preferences = usePreferencesStore((state) => state.preferences)
   const updateMcp = usePreferencesStore((state) => state.updateMcp)
   const showToast = useUIStore((state) => state.showToast)
@@ -74,20 +76,20 @@ export function McpSettingsSection(): React.JSX.Element {
   const copy = async (text: string, label: string): Promise<void> => {
     if (!text) return
     await window.api.mcp.copy(text)
-    showToast(`${label}已复制`)
+    showToast(t('mcp.copied', { label }))
   }
 
   const resetToken = (): void => {
     requestConfirm({
-      title: '重置 MCP token',
+      title: t('mcp.resetToken'),
       message:
-        '旧 token 会立即失效，已连接的客户端需要更新配置后重新连接。重置后请重新复制客户端配置。',
-      confirmLabel: '重置',
+        t('mcp.resetTokenHint'),
+      confirmLabel: t('mcp.reset'),
       danger: true,
       onConfirm: async () => {
         await window.api.mcp.resetToken()
         await refresh()
-        showToast('MCP token 已重置')
+        showToast(t('mcp.resetTokenToast'))
       }
     })
   }
@@ -156,22 +158,22 @@ export function McpSettingsSection(): React.JSX.Element {
       <div>
         <div className="text-sm font-medium text-fg">MCP server</div>
         <p className="mt-1 text-xs leading-[1.6] text-fg-muted">
-          外部 Agent 通过 MCP 连接 CineLab，可读取项目与画布、操作节点、时间线、导演台和拉片。
-          只监听本机，使用 Bearer token 鉴权。写操作直接执行，不需要应用内确认；只读模式可禁止所有写操作。
+          {t('mcp.description')}
+          {t('mcp.description2')}
         </p>
       </div>
 
       <div className="flex flex-col gap-3 rounded-card border border-border bg-surface-raised p-4">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <div className="text-[12.5px] text-fg">启用 MCP server</div>
+            <div className="text-[12.5px] text-fg">{t('mcp.enable')}</div>
             <div className="mt-0.5 text-[11px] text-fg-subtle">
-              关闭后不再监听端口，已连接的会话会断开
+              {t('mcp.enableHint')}
             </div>
           </div>
           <Switch
             checked={preferences.mcp.enabled}
-            label="启用 MCP server"
+            label={t('mcp.enable')}
             onChange={(checked) => {
               void updateMcp({ enabled: checked }).then(refresh)
             }}
@@ -179,14 +181,14 @@ export function McpSettingsSection(): React.JSX.Element {
         </div>
         <div className="flex items-center justify-between gap-4">
           <div>
-            <div className="text-[12.5px] text-fg">只读模式</div>
+            <div className="text-[12.5px] text-fg">{t('mcp.readonlyMode')}</div>
             <div className="mt-0.5 text-[11px] text-fg-subtle">
-              开启后所有写工具直接拒绝，只保留查询能力
+              {t('mcp.readonlyHint')}
             </div>
           </div>
           <Switch
             checked={preferences.mcp.readOnly}
-            label="只读模式"
+            label={t('mcp.readonlyMode')}
             onChange={(checked) => {
               void updateMcp({ readOnly: checked }).then(refresh)
             }}
@@ -202,7 +204,7 @@ export function McpSettingsSection(): React.JSX.Element {
             }`}
           />
           <span className="text-[13px] text-fg">
-            {status?.running ? '运行中' : '已停止'}
+            {status?.running ? t('mcp.running') : t('mcp.stopped')}
           </span>
           {status ? (
             <span className="text-[11px] text-fg-subtle">
@@ -212,22 +214,22 @@ export function McpSettingsSection(): React.JSX.Element {
         </div>
 
         <div className="flex flex-col gap-2.5">
-          <InfoRow label="地址" value={config?.url ?? '尚未启动'}>
+          <InfoRow label={t('mcp.address')} value={config?.url ?? t('mcp.notStarted')}>
             <Button
               size="xs"
               variant="secondary"
-              onClick={() => void copy(config?.url ?? '', '地址')}
+              onClick={() => void copy(config?.url ?? '', t('mcp.address'))}
             >
-              复制
+              {t('mcp.copy')}
             </Button>
           </InfoRow>
-          <InfoRow label="配置" value={status?.configPath ?? '—'}>
+          <InfoRow label={t('mcp.config')} value={status?.configPath ?? '—'}>
             <Button
               size="xs"
               variant="secondary"
               onClick={() => void window.api.mcp.revealConfig()}
             >
-              打开目录
+              {t('mcp.openDir')}
             </Button>
           </InfoRow>
           <InfoRow
@@ -245,14 +247,14 @@ export function McpSettingsSection(): React.JSX.Element {
               variant="secondary"
               onClick={() => setTokenVisible((visible) => !visible)}
             >
-              {tokenVisible ? '隐藏' : '显示'}
+              {tokenVisible ? t('mcp.hide') : t('mcp.show')}
             </Button>
             <Button
               size="xs"
               variant="secondary"
               onClick={() => void copy(config?.token ?? '', 'Token')}
             >
-              复制
+              {t('mcp.copy')}
             </Button>
             <Button
               size="xs"
@@ -260,7 +262,7 @@ export function McpSettingsSection(): React.JSX.Element {
               disabled={!status?.running}
               onClick={resetToken}
             >
-              重置
+              {t('mcp.reset')}
             </Button>
           </InfoRow>
         </div>
@@ -268,71 +270,74 @@ export function McpSettingsSection(): React.JSX.Element {
 
       <div className="flex flex-col gap-2 rounded-card border border-border bg-surface-raised p-4">
         <div className="flex items-center justify-between gap-3">
-          <div className="text-[12.5px] text-fg">客户端配置</div>
+          <div className="text-[12.5px] text-fg">{t('mcp.clientConfig')}</div>
           <div className="flex gap-1.5">
             <Button
               size="xs"
               variant="secondary"
               disabled={!httpConfig}
-              onClick={() => void copy(httpConfig, 'HTTP 配置')}
+              onClick={() => void copy(httpConfig, t('mcp.copyHttp'))}
             >
-              复制 HTTP
+              {t('mcp.copyHttp')}
             </Button>
             <Button
               size="xs"
               variant="secondary"
               disabled={!stdioConfig}
-              onClick={() => void copy(stdioConfig, 'stdio 配置')}
+              onClick={() => void copy(stdioConfig, t('mcp.copyStdio'))}
             >
-              复制 stdio
+              {t('mcp.copyStdio')}
             </Button>
           </div>
         </div>
         <div className="flex flex-col gap-1.5 rounded-md bg-surface p-2.5 text-[11px] leading-[1.7] text-fg-subtle">
           <div>
             <span className="text-fg-muted">HTTP</span>
-            ：客户端直连本机端口，CineLab 需要保持运行；适合配置里能填
+            {t('mcp.httpHint')}
             <span className="font-mono">url</span>
-            的客户端。
+            {t('mcp.httpHintTail')}
           </div>
           <div>
             <span className="text-fg-muted">stdio</span>
-            ：由客户端启动桥接进程转发到本机；适合只能填
+            {t('mcp.stdioHint')}
             <span className="font-mono">command</span>
             /
             <span className="font-mono">args</span>
-            的客户端。
+            {t('mcp.stdioHintTail')}
           </div>
           <div>
-            不确定时看客户端文档：能填
+            {t('mcp.uncertain')}
             <span className="font-mono">url</span>
-            就选 HTTP，只能填
+            {t('mcp.uncertainHttp')}
             <span className="font-mono">command</span>
-            就选 stdio，两者能力一致。
+            {t('mcp.uncertainTail')}
           </div>
         </div>
         <p className="text-[11px] leading-[1.6] text-fg-subtle">
-          常用客户端：Claude Desktop、Cursor、Cline、Windsurf、Codex、Trae、Qoder、WorkBuddy 等。应用退出后地址与
-          token 会失效，下次启动以本页为准。
+          {t('mcp.clients')}
+          {t('mcp.clientsTail')}
         </p>
         <pre className="max-h-[180px] overflow-auto whitespace-pre-wrap break-all rounded-md bg-surface p-3 font-mono text-[10.5px] leading-[1.6] text-fg-muted">
-          {httpConfig || '启动 MCP server 后生成配置'}
+          {httpConfig || t('mcp.configPlaceholder')}
         </pre>
       </div>
 
       <div className="flex flex-col gap-3 rounded-card border border-border bg-surface-raised p-4">
         <div className="flex items-center justify-between gap-3">
-          <div className="text-[12.5px] text-fg">工具</div>
+          <div className="text-[12.5px] text-fg">{t('mcp.tools')}</div>
           <span className="text-[11px] text-fg-subtle">
-            {filteredCount} / {status?.tools.length ?? 0} 个 · 只读{' '}
-            {status?.tools.filter((tool) => tool.readOnly).length ?? 0}
+            {t('mcp.toolsCount', {
+              filtered: filteredCount,
+              total: status?.tools.length ?? 0,
+              readonly: status?.tools.filter((tool) => tool.readOnly).length ?? 0
+            })}
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <Input
             value={toolQuery}
             onChange={(event) => setToolQuery(event.target.value)}
-            placeholder="搜索工具名称或标题"
+            placeholder={t('mcp.toolSearch')}
             className="h-7 w-48 text-[11px]"
           />
           <Button
@@ -340,33 +345,33 @@ export function McpSettingsSection(): React.JSX.Element {
             variant={toolFilter === 'all' ? 'secondary' : 'ghost'}
             onClick={() => setToolFilter('all')}
           >
-            全部
+            {t('mcp.all')}
           </Button>
           <Button
             size="xs"
             variant={toolFilter === 'readonly' ? 'secondary' : 'ghost'}
             onClick={() => setToolFilter('readonly')}
           >
-            只读
+            {t('mcp.readonly')}
           </Button>
           <Button
             size="xs"
             variant={toolFilter === 'write' ? 'secondary' : 'ghost'}
             onClick={() => setToolFilter('write')}
           >
-            写
+            {t('mcp.write')}
           </Button>
           <Button
             size="xs"
             variant={toolFilter === 'danger' ? 'secondary' : 'ghost'}
             onClick={() => setToolFilter('danger')}
           >
-            危险
+            {t('mcp.danger')}
           </Button>
         </div>
         {groups.length === 0 ? (
           <div className="py-3 text-center text-xs text-fg-subtle">
-            暂无可用工具
+            {t('mcp.empty')}
           </div>
         ) : (
           <div className="flex flex-col gap-3">
@@ -392,7 +397,7 @@ export function McpSettingsSection(): React.JSX.Element {
         )}
         <div className="flex items-center gap-1.5 text-[11px] text-fg-subtle">
           <Icon name="help" size={12} />
-          灰色为只读工具，蓝色为写工具，红色为删除类危险操作；写操作直接执行，只读模式下全部拒绝
+          {t('mcp.toolLegend')}
         </div>
       </div>
     </div>

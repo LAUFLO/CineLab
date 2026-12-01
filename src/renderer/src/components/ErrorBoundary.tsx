@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
+import i18n from '../i18n'
 import { Button } from './ui'
 
 interface ErrorBoundaryProps {
@@ -44,12 +45,12 @@ export class ErrorBoundary extends Component<
     return (
       <div className="flex h-full w-full flex-col items-center justify-center gap-3 p-6 text-center">
         <div className="text-sm font-medium text-fg">
-          {this.props.label ?? '这个区域出错了'}
+          {this.props.label ?? i18n.t('error.regionFailed')}
         </div>
         <div className="max-w-[420px] break-words text-xs text-fg-muted">
           {error.message}
         </div>
-        <Button onClick={this.reset}>重试</Button>
+        <Button onClick={this.reset}>{i18n.t('actions.retry')}</Button>
       </div>
     )
   }

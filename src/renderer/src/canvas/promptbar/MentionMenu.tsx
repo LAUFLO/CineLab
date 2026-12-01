@@ -1,4 +1,5 @@
 import type { RefObject } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Icon } from '../../components/Icon'
 import { Input, MenuItem, Popover } from '../../components/ui'
 import { assetUrl } from '../../lib/asset-url'
@@ -48,6 +49,17 @@ export function MentionMenu({
   onCommit,
   anchorRef
 }: MentionMenuProps) {
+  const { t } = useTranslation('canvas-menu')
+
+  /** 分组名是逻辑值，渲染时再映射文案 */
+  const groupLabel = (name: string): string => {
+    if (name === '已引用') return t('mention.groupReferenced')
+    if (name === '画布') return t('mention.groupCanvas')
+    if (name === '资产库') return t('mention.groupLibrary')
+    if (name === '角色') return t('mention.groupCharacter')
+    return name
+  }
+
   return (
     <Popover
       open={open}
@@ -61,8 +73,8 @@ export function MentionMenu({
         <Input
           className={SEARCH}
           value={query}
-          placeholder="搜索画布、资产库和角色"
-          aria-label="搜索提及素材"
+          placeholder={t('mention.searchPlaceholder')}
+          aria-label={t('mention.searchLabel')}
           onChange={(event) => onQueryChange(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
@@ -87,7 +99,7 @@ export function MentionMenu({
       <div className={LIST}>
         {groups.map((group) => (
           <div className={SECTION} key={group.name}>
-            <div className={SECTION_TITLE}>{group.name}</div>
+            <div className={SECTION_TITLE}>{groupLabel(group.name)}</div>
 
             {group.items.map((item) => {
               const index = flat.findIndex((entry) => entry.key === item.key)
@@ -139,14 +151,14 @@ export function MentionMenu({
                   trailing={
                     <span className="shrink-0 text-[10px] text-fg-subtle">
                       {item.group === '角色'
-                        ? '角色卡'
+                        ? t('mention.trailingCharacter')
                         : item.kind === 'text'
-                          ? '文本'
+                          ? t('mention.trailingText')
                           : item.kind === 'video'
-                            ? '视频'
+                            ? t('mention.trailingVideo')
                             : item.kind === 'audio'
-                              ? '音频'
-                              : '图片'}
+                              ? t('mention.trailingAudio')
+                              : t('mention.trailingImage')}
                     </span>
                   }
                 >
@@ -157,7 +169,9 @@ export function MentionMenu({
           </div>
         ))}
 
-        {flat.length === 0 ? <div className={EMPTY}>没有匹配的素材</div> : null}
+        {flat.length === 0 ? (
+          <div className={EMPTY}>{t('mention.empty')}</div>
+        ) : null}
       </div>
     </Popover>
   )

@@ -131,7 +131,9 @@ describe('uploadToCloudStorage', () => {
   it('rejects when cloud storage is not configured', async () => {
     mocks.getCloudStorageConfig.mockResolvedValue(null)
 
-    await expect(uploadToCloudStorage(file)).rejects.toThrow('云端存储未启用')
+    await expect(uploadToCloudStorage(file)).rejects.toMatchObject({
+      code: 'common.cloudStorageNotConfigured'
+    })
     expect(received).toHaveLength(0)
   })
 })

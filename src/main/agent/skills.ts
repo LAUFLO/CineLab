@@ -10,6 +10,7 @@ import {
   type SkillScope,
   type SkillSummary
 } from '@shared/skills'
+import { AppError } from '@shared/errors'
 import {
   loadSkillOverrides,
   skillOverrideKey,
@@ -144,14 +145,14 @@ export async function readSkill(input: {
   limit?: number
 }): Promise<SkillReadResult> {
   const skill = await findSkill(input.root, input.name)
-  if (!skill) throw new Error(`找不到技能：${input.name}`)
+  if (!skill) throw new AppError('agent.skillNotFound', { name: input.name })
 
   const relativePath = normalizeSkillPath(input.path)
-  if (!relativePath) throw new Error('技能文件路径无效')
+  if (!relativePath) throw new AppError('agent.skillPathInvalid')
 
   const target = resolve(skill.directory, relativePath)
   if (!isWithin(skill.directory, target)) {
-    throw new Error('技能文件路径超出技能目录')
+    throw new AppError('agent.skillPathOutsideDirectory')
   }
 
   let realDirectory: string
@@ -160,28 +161,28 @@ export async function readSkill(input: {
     realDirectory = await fs.realpath(skill.directory)
     realTarget = await fs.realpath(target)
   } catch {
-    throw new Error('技能文件不存在')
+    throw new AppError('agent.skillFileNotFound')
   }
   if (!isWithin(realDirectory, realTarget)) {
-    throw new Error('技能文件路径超出技能目录')
+    throw new AppError('agent.skillPathOutsideDirectory')
   }
 
   const info = await fs.lstat(realTarget)
-  if (!info.isFile()) throw new Error('技能路径不是文件')
+  if (!info.isFile()) throw new AppError('agent.skillPathNotFile')
 
   const maxBytes =
     relativePath === 'SKILL.md'
       ? MAX_SKILL_BODY_BYTES
       : MAX_SKILL_REFERENCE_BYTES
   if (info.size <= 0 || info.size > maxBytes) {
-    throw new Error('技能文件为空或超过大小限制')
+    throw new AppError('agent.skillFileEmptyOrTooLarge')
   }
 
   const raw = await fs.readFile(realTarget, 'utf8')
   let content = raw
   if (relativePath === 'SKILL.md') {
     const parsed = parseSkillMarkdown(raw)
-    if (!parsed) throw new Error('SKILL.md 格式无效')
+    if (!parsed) throw new AppError('agent.skillManifestInvalid')
     content = parsed.body
   }
 

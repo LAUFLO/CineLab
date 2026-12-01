@@ -6,6 +6,7 @@ import {
   type MouseEvent,
   type RefObject
 } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   STYLE_CATEGORIES,
   type StyleCard,
@@ -64,6 +65,7 @@ export function StyleLibraryDialog({
   onClose,
   onSelect
 }: StyleLibraryDialogProps) {
+  const { t } = useTranslation('library')
   const styles = useLibraryStore((state) => state.styles)
   const error = useLibraryStore((state) => state.error)
   const loadStyles = useLibraryStore((state) => state.loadStyles)
@@ -144,9 +146,9 @@ export function StyleLibraryDialog({
 
   const remove = (style: StyleCard): void => {
     requestConfirm({
-      title: '删除自定义风格',
-      message: `确定删除「${style.name}」吗？`,
-      confirmLabel: '删除',
+      title: t('style.deleteTitle'),
+      message: t('style.deleteMessage', { name: style.name }),
+      confirmLabel: t('common.delete'),
       danger: true,
       onConfirm: () => void deleteStyle(style.id)
     })
@@ -171,13 +173,17 @@ export function StyleLibraryDialog({
       gap={14}
       follow
       bare
-      ariaLabel="风格库"
+      ariaLabel={t('style.title')}
       className="overflow-hidden"
     >
       <div className="flex h-full flex-col">
         <div className="flex shrink-0 items-center gap-2 px-3 py-2">
           <div className="shrink-0 whitespace-nowrap text-sm font-medium text-fg">
-            {view === 'list' ? '风格库' : editing ? '编辑风格' : '新建风格'}
+            {view === 'list'
+              ? t('style.title')
+              : editing
+                ? t('style.formEdit')
+                : t('style.formCreate')}
           </div>
           <div className="flex-1" />
           {view === 'list' ? (
@@ -188,9 +194,9 @@ export function StyleLibraryDialog({
                   onChange={(event: ChangeEvent<HTMLInputElement>) =>
                     setQuery(event.target.value)
                   }
-                  placeholder="搜索风格或提示词"
+                  placeholder={t('style.searchPlaceholder')}
                   className="!h-7"
-                  aria-label="搜索风格"
+                  aria-label={t('style.search')}
                 />
               </div>
               <Button
@@ -200,12 +206,12 @@ export function StyleLibraryDialog({
                 onClick={startCreate}
               >
                 <Icon name="plus" size={12} />
-                新建
+                {t('style.create')}
               </Button>
             </>
           ) : null}
           <IconButton
-            label="关闭"
+            label={t('common.close')}
             size="sm"
             className="shrink-0"
             onClick={onClose}
@@ -224,7 +230,7 @@ export function StyleLibraryDialog({
                   variant={category === item ? 'primary' : 'ghost'}
                   onClick={() => setCategory(item)}
                 >
-                  {item}
+                  {item === '全部' ? t('common.all') : item}
                 </Button>
               ))}
             </div>
@@ -232,7 +238,7 @@ export function StyleLibraryDialog({
             <div className="min-h-0 flex-1 overflow-y-auto p-3">
               {filtered.length === 0 ? (
                 <div className="flex h-full items-center justify-center text-sm text-fg-muted">
-                  {styles.length === 0 ? '风格库加载中…' : '没有匹配的风格'}
+                  {styles.length === 0 ? t('style.loading') : t('style.empty')}
                 </div>
               ) : (
                 <div className="grid grid-cols-8 gap-1.5">
@@ -253,7 +259,7 @@ export function StyleLibraryDialog({
                           />
                           {style.source === 'user' ? (
                             <span className="absolute left-0.5 top-0.5 rounded-full bg-surface/85 px-1 py-px text-[8px] text-fg-muted">
-                              自定义
+                              {t('common.custom')}
                             </span>
                           ) : null}
                         </div>
@@ -267,7 +273,7 @@ export function StyleLibraryDialog({
                       {style.source === 'user' ? (
                         <div className="absolute right-0.5 top-0.5 flex gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
                           <IconButton
-                            label="编辑风格"
+                            label={t('style.edit')}
                             unstyled
                             className="flex h-5 w-5 items-center justify-center rounded bg-surface/90 text-fg-muted hover:bg-surface-hover hover:text-fg"
                             onClick={(event: MouseEvent<HTMLButtonElement>) => {
@@ -278,7 +284,7 @@ export function StyleLibraryDialog({
                             <Icon name="edit" size={11} />
                           </IconButton>
                           <IconButton
-                            label="删除风格"
+                            label={t('style.deleteLabel')}
                             unstyled
                             className="flex h-5 w-5 items-center justify-center rounded bg-surface/90 text-fg-muted hover:bg-surface-hover hover:text-fg"
                             onClick={(event: MouseEvent<HTMLButtonElement>) => {
@@ -300,7 +306,9 @@ export function StyleLibraryDialog({
           <div className="min-h-0 flex-1 overflow-y-auto p-3">
             <div className="grid gap-4 lg:grid-cols-[180px_minmax(0,1fr)]">
               <div>
-                <div className="mb-1.5 text-xs text-fg-muted">封面</div>
+                <div className="mb-1.5 text-xs text-fg-muted">
+                  {t('style.cover')}
+                </div>
                 <Button
                   unstyled
                   onClick={() => void chooseCover()}
@@ -309,7 +317,7 @@ export function StyleLibraryDialog({
                   {form.cover ? (
                     <img
                       src={form.cover.dataUrl}
-                      alt="风格封面预览"
+                      alt={t('style.coverAlt')}
                       className="h-full w-full object-cover"
                     />
                   ) : editing ? (
@@ -321,18 +329,20 @@ export function StyleLibraryDialog({
                   ) : (
                     <span className="flex flex-col items-center gap-1.5 text-xs">
                       <Icon name="image" size={20} />
-                      选择图片
+                      {t('style.chooseCover')}
                     </span>
                   )}
                 </Button>
                 <div className="mt-1 text-[11px] text-fg-muted">
-                  1:1 图片，仅用于展示，不参与生成
+                  {t('style.coverHint')}
                 </div>
               </div>
 
               <div className="space-y-3">
                 <label className="block">
-                  <div className="mb-1.5 text-xs text-fg-muted">名称</div>
+                  <div className="mb-1.5 text-xs text-fg-muted">
+                    {t('style.name')}
+                  </div>
                   <Input
                     value={form.name}
                     onChange={(event: ChangeEvent<HTMLInputElement>) =>
@@ -341,13 +351,15 @@ export function StyleLibraryDialog({
                         name: event.target.value
                       }))
                     }
-                    placeholder="例如：赛博朋克"
+                    placeholder={t('style.namePlaceholder')}
                     maxLength={30}
                   />
                 </label>
 
                 <label className="block">
-                  <div className="mb-1.5 text-xs text-fg-muted">分类</div>
+                  <div className="mb-1.5 text-xs text-fg-muted">
+                    {t('style.category')}
+                  </div>
                   <Select
                     value={form.category}
                     options={CATEGORY_OPTIONS}
@@ -363,9 +375,9 @@ export function StyleLibraryDialog({
 
                 <label className="block">
                   <div className="mb-1.5 text-xs text-fg-muted">
-                    风格提示词
+                    {t('style.prompt')}
                     <span className="ml-2 text-fg-muted">
-                      只写画风，不写具体主体
+                      {t('style.promptHint')}
                     </span>
                   </div>
                   <Textarea
@@ -378,7 +390,7 @@ export function StyleLibraryDialog({
                     }
                     rows={5}
                     maxLength={300}
-                    placeholder="例如：霓虹雨夜，湿地面强反射，青蓝与品红主色，体积雾，高对比。"
+                    placeholder={t('style.promptPlaceholder')}
                   />
                 </label>
 
@@ -396,7 +408,7 @@ export function StyleLibraryDialog({
                       setEditing(null)
                     }}
                   >
-                    返回
+                    {t('style.back')}
                   </Button>
                   <Button
                     size="sm"
@@ -404,7 +416,7 @@ export function StyleLibraryDialog({
                     disabled={saving}
                     onClick={() => void submit()}
                   >
-                    {saving ? '保存中…' : '保存'}
+                    {saving ? t('style.saving') : t('common.save')}
                   </Button>
                 </div>
               </div>

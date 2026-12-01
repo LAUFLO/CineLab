@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
+import { useTranslation } from 'react-i18next'
 import { createPortal } from 'react-dom'
 import { NODE_META, type NodeKind, type OutputRef } from '@shared/canvas-schema'
 import type { ModelDef } from '@shared/provider-schema'
 import { outpaintRatioOf, planOutpaint } from '@shared/outpaint'
 import { Icon } from '../../components/Icon'
 import { Button, MenuItem } from '../../components/ui'
+import i18n from '../../i18n'
 import { assetUrl } from '../../lib/asset-url'
 import {
   absolutePosition,
@@ -32,19 +34,25 @@ import { NodeInlineEditorHost } from './NodeInlineEditorHost'
 import { PortraitOverlay } from '../portrait/PortraitOverlay'
 import { EmotionOverlay } from '../emotion/EmotionOverlay'
 import {
-  OPERATION_SECTIONS,
+  OPERATION_SECTION_KEYS,
   buildOperationPrompt,
   defaultPrimaryForKind,
   operationsForKind,
   type NodeOperation,
   type OperationContext,
   type OperationMenuItem,
+  type OperationRequires,
   type OperationSection
 } from './node-operations'
 import {
   executeNodeOperation,
   type NodeOperationUiEffect
 } from './node-operation-runner'
+
+const nt = i18n.getFixedT(null, 'node-operations') as unknown as (
+  key: string,
+  options?: Record<string, unknown>
+) => string
 
 interface NodeToolbarProps {
   nodeId: string
@@ -93,6 +101,7 @@ export function NodeToolbar({
   onAudioSpeed,
   libraryAction
 }: NodeToolbarProps) {
+  const { t } = useTranslation('canvas')
   const pinned = useToolbarStore((state) => state.pinned)
   const openSettings = useToolbarStore((state) => state.openSettings)
   const showToast = useUIStore((state) => state.showToast)
@@ -170,7 +179,7 @@ export function NodeToolbar({
   const [subtitleMode, setSubtitleMode] = useState<'delogo' | 'vision'>(
     'delogo'
   )
-  const [subtitleTitle, setSubtitleTitle] = useState('框选去字幕')
+  const [subtitleTitle, setSubtitleTitle] = useState(t('nodeToolbar.subtitle'))
   const [sphereDialog, setSphereDialog] = useState<'light' | 'camera' | null>(
     null
   )
@@ -179,6 +188,23 @@ export function NodeToolbar({
     kind,
     hasOutput: true,
     hasAudio: current.hasAudio
+  }
+
+  // 操作定义保留中文 label 作为 Agent 与旧数据回退，界面优先用 labelKey
+  const opLabel = (op: NodeOperation): string =>
+    op.labelKey ? nt(op.labelKey) : op.label
+  const itemLabel = (item?: OperationMenuItem): string =>
+    item ? (item.labelKey ? nt(item.labelKey) : item.label) : ''
+  const itemHint = (item: OperationMenuItem): string | undefined =>
+    item.hintKey ? nt(item.hintKey) : item.hint
+  const opHint = (op: NodeOperation): string | undefined =>
+    op.hintKey ? nt(op.hintKey) : op.hint
+  const requiresLabel = (requires: OperationRequires): string =>
+    requires.labelKey ? nt(requires.labelKey) : requires.label
+  const disabledReasonOf = (op: NodeOperation): string | null => {
+    const reason = op.disabledReason?.(ctx) ?? null
+    if (!reason) return null
+    return op.disabledReasonKey ? nt(op.disabledReasonKey) : reason
   }
 
   const ops = operationsForKind(kind)
@@ -348,7 +374,7 @@ export function NodeToolbar({
   const ensureVision = async (): Promise<boolean> => {
     if (await visionReady()) return true
     showToast(
-      '需要先安装「本地 AI 运行时」和「视觉模型（RVM + LaMa）」',
+      t('nodeToolbar.installRuntime'),
       'error'
     )
     useSettingsStore.getState().openPanel('components')
@@ -389,7 +415,7 @@ export function NodeToolbar({
         nodeId
       )
 
-    showToast(`已开始${title}，完成后自动写入节点`)
+    showToast(t('nodeToolbar.started', { title }))
     await startVisionTask(
       { kind: 'repair-video', path: current.path, maskMode, rect },
       {
@@ -417,11 +443,11 @@ export function NodeToolbar({
         'image',
         source.origin,
         1,
-        `${source.title} · 自由裁剪`,
+        `${source.title} · ${t('nodeToolbar.crop')}`,
         nodeId
       )[0]
     setRunning(true)
-    showToast('正在裁剪…')
+    showToast(t('nodeToolbar.cropping'))
 
     try {
       const result = await window.api.media.cropImageRect({
@@ -432,7 +458,10 @@ export function NodeToolbar({
         .getState()
         .applyOutput(pendingId, result.asset, 'crop-free')
       showToast(
-        `裁剪完成：${result.asset.width ?? 0} × ${result.asset.height ?? 0}`
+        t('nodeToolbar.cropDone', {
+        width: result.asset.width ?? 0,
+        height: result.asset.height ?? 0
+      })
       )
     } catch (error) {
       markFailed(pendingId, error)
@@ -450,7 +479,7 @@ export function NodeToolbar({
     const source = sourceNode()
     if (!source || !(await ensureVision())) return
 
-    const label = '框选抠图'
+    const label = t('nodeToolbar.cutout')
     const pendingIds = useCanvasStore
       .getState()
       .addPendingNodes(
@@ -461,7 +490,7 @@ export function NodeToolbar({
         nodeId
       )
 
-    showToast(`已开始${label}，完成后自动写入节点`)
+    showToast(t('nodeToolbar.started', { label }))
     await startVisionTask(
       {
         kind: 'matte-image',
@@ -506,7 +535,7 @@ export function NodeToolbar({
         nodeId
       )[0]
     setRunning(true)
-    showToast('正在框选去字幕…')
+    showToast(t('nodeToolbar.subtitleRunning'))
 
     try {
       const result = await window.api.media.removeSubtitles({
@@ -516,7 +545,7 @@ export function NodeToolbar({
       useCanvasStore
         .getState()
         .applyOutput(pendingId, result.asset, 'subtitle-box')
-      showToast('去字幕完成')
+      showToast(t('nodeToolbar.subtitleDone'))
     } catch (error) {
       markFailed(pendingId, error)
       showToast(error instanceof Error ? error.message : String(error), 'error')
@@ -535,11 +564,11 @@ export function NodeToolbar({
         'video',
         source.origin,
         1,
-        `${source.title} · 截取`,
+        `${source.title} · ${t('nodeToolbar.trim')}`,
         nodeId
       )[0]
     setRunning(true)
-    showToast('正在截取…')
+    showToast(t('nodeToolbar.trimRunning'))
 
     try {
       const result = await window.api.media.trimVideo({
@@ -549,7 +578,9 @@ export function NodeToolbar({
       })
       useCanvasStore.getState().applyOutput(pendingId, result.asset, 'trim')
       showToast(
-        `截取完成：${(result.asset.duration ?? end - start).toFixed(1)} 秒`
+        t('nodeToolbar.trimDone', {
+        seconds: (result.asset.duration ?? end - start).toFixed(1)
+      })
       )
     } catch (error) {
       markFailed(pendingId, error)
@@ -569,7 +600,7 @@ export function NodeToolbar({
   }): void => {
     const dialog = layerDialog
     if (!dialog) return
-    const pendingId = createOutputNode(dialog.op, '图层分离')
+    const pendingId = createOutputNode(dialog.op, opLabel(dialog.op))
     if (!pendingId) return
 
     const params: Record<string, unknown> = {
@@ -590,7 +621,7 @@ export function NodeToolbar({
     }
 
     setLayerDialog(null)
-    showToast('已提交「图层分离」生成')
+    showToast(t('nodeToolbar.layerSplitSubmitted'))
     const state = useCanvasStore.getState()
     state.clearSelection()
     state.onNodesChange([{ type: 'select', id: pendingId, selected: true }])
@@ -628,7 +659,7 @@ export function NodeToolbar({
   ): void => {
     if (!aiDialog) return
 
-    const label = aiDialog.item?.label ?? aiDialog.op.label
+    const label = itemLabel(aiDialog.item) || opLabel(aiDialog.op)
     const opId = aiDialog.op.id
 
     if (opId === 'reverse-prompt') {
@@ -640,12 +671,12 @@ export function NodeToolbar({
           'text',
           source.origin,
           1,
-          `${source.title} · 提示词`,
+          `${source.title} · ${t('nodeToolbar.prompt')}`,
           nodeId
         )[0]
       setAiDialog(null)
       if (!targetId) return
-      showToast('已提交「反推提示词」')
+      showToast(t('nodeToolbar.promptSubmitted'))
 
       void useGenerationStore.getState().run({
         nodeId: targetId,
@@ -677,7 +708,7 @@ export function NodeToolbar({
     if (targetRatio) {
       const plan = planOutpaint(model, prompt, targetRatio, baseParams)
       if (!plan.supported) {
-        showToast(plan.reason ?? '当前模型不支持这个扩图比例', 'error')
+        showToast(plan.reason ?? t('nodeToolbar.outpaintUnsupported'), 'error')
         return
       }
       params = plan.params
@@ -693,8 +724,8 @@ export function NodeToolbar({
     if (!targetNodeId) return
     showToast(
       approximateNote
-        ? `已提交「${label}」生成，将按 ${approximateNote} 近似输出`
-        : `已提交「${label}」生成`
+        ? t('nodeToolbar.submittedApprox', { label, note: approximateNote })
+        : t('nodeToolbar.submitted', { label })
     )
 
     void useGenerationStore.getState().run({
@@ -719,7 +750,10 @@ export function NodeToolbar({
     modelKey: string,
     model: ModelDef
   ): void => {
-    const label = sphereDialog === 'light' ? '自定义光位' : '自定义机位'
+    const label =
+      sphereDialog === 'light'
+        ? t('nodeToolbar.customLight')
+        : t('nodeToolbar.customCamera')
     const targetOp =
       sphereDialog === 'camera'
         ? ops.find((entry) => entry.id === 'multi-angle')
@@ -727,7 +761,7 @@ export function NodeToolbar({
     const targetNodeId = targetOp ? createOutputNode(targetOp, label) : nodeId
     setSphereDialog(null)
     if (!targetNodeId) return
-    showToast(`已提交「${label}」生成`)
+    showToast(t('nodeToolbar.submitted', { label }))
 
     void useGenerationStore.getState().run({
       nodeId: targetNodeId,
@@ -761,7 +795,7 @@ export function NodeToolbar({
         'video',
         source.origin,
         1,
-        `${source.title} · 深度`,
+        `${source.title} · ${t('nodeToolbar.depth')}`,
         nodeId
       )[0]
 
@@ -776,7 +810,7 @@ export function NodeToolbar({
         pendingNodeId: pendingId,
         title: source.title
       })
-      showToast('已开始深度动作捕捉，完成后自动写入节点')
+      showToast(t('nodeToolbar.depthStarted'))
     } catch (error) {
       markFailed(pendingId, error)
       showToast(error instanceof Error ? error.message : String(error), 'error')
@@ -921,7 +955,7 @@ export function NodeToolbar({
   const activate = (op: NodeOperation, item?: OperationMenuItem): void => {
     if (running) return
 
-    const reason = op.disabledReason?.(ctx)
+    const reason = disabledReasonOf(op)
     if (reason) {
       showToast(reason, 'error')
       return
@@ -1085,14 +1119,14 @@ export function NodeToolbar({
     }
 
     if (!op.implemented) {
-      const label = item?.label ?? op.label
+      const label = itemLabel(item) || opLabel(op)
       if (op.requires) {
-        showToast(`《${label}》${op.requires.label}`, 'error')
+        showToast(`《${label}》${requiresLabel(op.requires)}`, 'error')
         if (op.requires.panel) {
           useSettingsStore.getState().openPanel(op.requires.panel)
         }
       } else {
-        showToast(`《${label}》暂不可用`, 'error')
+        showToast(t('nodeToolbar.unavailable', { label }), 'error')
       }
       return
     }
@@ -1121,7 +1155,7 @@ export function NodeToolbar({
   }
 
   const togglePrimaryMenu = (op: NodeOperation): void => {
-    const reason = op.disabledReason?.(ctx)
+    const reason = disabledReasonOf(op)
     if (reason) {
       showToast(reason, 'error')
       return
@@ -1185,7 +1219,7 @@ export function NodeToolbar({
         }`}
       >
         {primaryOps.map((op) => {
-          const reason = op.disabledReason?.(ctx) ?? null
+          const reason = disabledReasonOf(op)
           const hasMenu = Boolean(op.menu)
 
           return (
@@ -1205,7 +1239,7 @@ export function NodeToolbar({
                     ? '!text-fg-subtle cursor-not-allowed hover:!bg-transparent hover:!text-fg-subtle'
                     : ''
                 }`}
-                title={reason ?? op.label}
+                title={reason ?? opLabel(op)}
                 aria-disabled={Boolean(reason)}
                 onClick={(event) => {
                   event.stopPropagation()
@@ -1214,7 +1248,7 @@ export function NodeToolbar({
                 }}
               >
                 <Icon name={op.icon} size={14} />
-                <span>{op.label}</span>
+                <span>{opLabel(op)}</span>
                 {hasMenu ? <Icon name="chevron-down" size={10} /> : null}
               </Button>
 
@@ -1226,14 +1260,14 @@ export function NodeToolbar({
                       className={TOOLBAR_MENU_ITEM}
                       onSelect={() => activate(op, item)}
                       trailing={
-                        item.hint ? (
+                        itemHint(item) ? (
                           <span className="block max-w-[118px] truncate text-[11px]">
-                            {item.hint}
+                            {itemHint(item)}
                           </span>
                         ) : undefined
                       }
                     >
-                      {item.label}
+                      {itemLabel(item)}
                     </MenuItem>
                   ))}
                 </div>
@@ -1258,7 +1292,7 @@ export function NodeToolbar({
               }}
             >
               <Icon name="more" size={14} />
-              <span>更多</span>
+              <span>{t('nodeToolbar.more')}</span>
               <Icon name="chevron-down" size={10} />
             </Button>
 
@@ -1267,18 +1301,18 @@ export function NodeToolbar({
                 {moreGroups.map((group) => (
                   <div key={group.section}>
                     <div className="px-2 pt-1.5 pb-1 text-[11px] text-fg-subtle">
-                      {OPERATION_SECTIONS[group.section]}
+                      {nt(OPERATION_SECTION_KEYS[group.section])}
                     </div>
 
                     {group.items.map((op) => {
-                      const reason = op.disabledReason?.(ctx) ?? null
+                      const reason = disabledReasonOf(op)
                       const hasMenu = Boolean(op.menu)
 
                       return (
                         <div key={op.id}>
                           <MenuItem
                             icon={<Icon name={op.icon} size={14} />}
-                            title={reason ?? op.label}
+                            title={reason ?? opLabel(op)}
                             className={`${TOOLBAR_MENU_ITEM} ${
                               reason ? TOOLBAR_MENU_ITEM_DISABLED : ''
                             }`}
@@ -1309,9 +1343,9 @@ export function NodeToolbar({
                             }
                             trailing={
                               <>
-                                {op.hint ? (
+                                {opHint(op) ? (
                                   <span className="block max-w-[118px] truncate text-[11px]">
-                                    {op.hint}
+                                    {opHint(op)}
                                   </span>
                                 ) : null}
                                 {hasMenu ? (
@@ -1320,7 +1354,7 @@ export function NodeToolbar({
                               </>
                             }
                           >
-                            {op.label}
+                            {opLabel(op)}
                           </MenuItem>
                         </div>
                       )
@@ -1338,7 +1372,7 @@ export function NodeToolbar({
                       openSettings(kind)
                     }}
                   >
-                    自定义工具栏
+                    {t('nodeToolbar.customToolbar')}
                   </MenuItem>
                 </div>
               </div>
@@ -1357,14 +1391,14 @@ export function NodeToolbar({
               variant="ghost"
               size="none"
               className={TOOLBAR_BTN}
-              title="编辑文本（支持 Markdown）"
+              title={t('nodeToolbar.editText')}
               onClick={(event) => {
                 event.stopPropagation()
                 onEdit()
               }}
             >
               <Icon name="edit" size={14} />
-              <span>编辑</span>
+              <span>{t('nodeToolbar.edit')}</span>
             </Button>
             <span className="mx-1 h-5 w-px bg-divider" />
           </>
@@ -1377,28 +1411,28 @@ export function NodeToolbar({
               variant="ghost"
               size="none"
               className={TOOLBAR_BTN}
-              title="截取音频片段"
+              title={t('nodeToolbar.trimAudio')}
               onClick={(event) => {
                 event.stopPropagation()
                 onAudioTrim?.()
               }}
             >
               <Icon name="scissors" size={14} />
-              <span>截取</span>
+              <span>{t('nodeToolbar.trim')}</span>
             </Button>
             <Button
               type="button"
               variant="ghost"
               size="none"
               className={TOOLBAR_BTN}
-              title="调整播放速度"
+              title={t('nodeToolbar.speedTitle')}
               onClick={(event) => {
                 event.stopPropagation()
                 onAudioSpeed?.()
               }}
             >
               <Icon name="audio" size={14} />
-              <span>变速</span>
+              <span>{t('nodeToolbar.speed')}</span>
             </Button>
             <span className="mx-1 h-5 w-px bg-divider" />
           </>
@@ -1409,14 +1443,14 @@ export function NodeToolbar({
           variant="ghost"
           size="none"
           className={TOOLBAR_BTN}
-          title="用当前节点创建剪辑室"
+          title={t('nodeToolbar.studioTitle')}
           onClick={(event) => {
             event.stopPropagation()
             openStudioFromNode()
           }}
         >
           <Icon name="film" size={14} />
-          <span>剪辑室</span>
+          <span>{t('nodeToolbar.studio')}</span>
         </Button>
 
         <Button
@@ -1424,8 +1458,8 @@ export function NodeToolbar({
           variant="ghost"
           size="none"
           className={TOOLBAR_BTN}
-          title="下载素材"
-          aria-label="下载素材"
+          title={t('nodeToolbar.download')}
+          aria-label={t('nodeToolbar.download')}
           onClick={(event) => {
             event.stopPropagation()
             onDownload()
@@ -1440,8 +1474,8 @@ export function NodeToolbar({
             variant="ghost"
             size="none"
             className={TOOLBAR_BTN}
-            title={kind === 'text' ? '放大编辑' : '查看大图'}
-            aria-label={kind === 'text' ? '放大编辑' : '查看大图'}
+            title={kind === 'text' ? t('nodeToolbar.zoom') : t('nodeToolbar.viewLarge')}
+            aria-label={kind === 'text' ? t('nodeToolbar.zoom') : t('nodeToolbar.viewLarge')}
             onClick={(event) => {
               event.stopPropagation()
               onExpand()
@@ -1489,14 +1523,14 @@ export function NodeToolbar({
                       if (op) activate(op, item)
                     }}
                     trailing={
-                      item.hint ? (
+                      itemHint(item) ? (
                         <span className="block max-w-[118px] truncate text-[11px]">
-                          {item.hint}
+                          {itemHint(item)}
                         </span>
                       ) : undefined
                     }
                   >
-                    {item.label}
+                    {itemLabel(item)}
                   </MenuItem>
                 ))}
             </div>,
@@ -1531,8 +1565,8 @@ export function NodeToolbar({
         open={Boolean(aiDialog)}
         title={
           aiDialog
-            ? `${aiDialog.op.label}${
-                aiDialog.item ? ` · ${aiDialog.item.label}` : ''
+            ? `${opLabel(aiDialog.op)}${
+                aiDialog.item ? ` · ${itemLabel(aiDialog.item)}` : ''
               }`
             : ''
         }
@@ -1567,17 +1601,17 @@ export function NodeToolbar({
         open={Boolean(maskDialog)}
         title={
           maskDialog
-            ? `${maskDialog.op.label}${
-                maskDialog.item ? ` · ${maskDialog.item.label}` : ''
+            ? `${opLabel(maskDialog.op)}${
+                maskDialog.item ? ` · ${itemLabel(maskDialog.item)}` : ''
               }`
             : ''
         }
         subtitle={
           maskDialog?.op.id === 'erase'
-            ? '涂抹要移除的对象，模型会用周围背景补全'
+            ? t('nodeToolbar.removeObjectHint')
             : maskDialog?.op.id === 'element-edit'
-              ? '框选或涂抹要修改的元素，然后描述希望变成什么样'
-              : '涂抹要重绘的区域，透明区域会交给模型编辑'
+              ? t('nodeToolbar.editElementHint')
+              : t('nodeToolbar.repaintHint')
         }
         src={assetUrl(current.path, current.scope)}
         imageWidth={current.width ?? 1024}
@@ -1598,13 +1632,13 @@ export function NodeToolbar({
         imageWidth={cropDialog?.width ?? 1}
         imageHeight={cropDialog?.height ?? 1}
         busy={running}
-        title={cropPurpose === 'cutout' ? '框选抠图' : undefined}
+        title={cropPurpose === 'cutout' ? t('nodeToolbar.cutout') : undefined}
         subtitle={
-          cropPurpose === 'cutout' ? '拖拽选框，框住要保留的物体' : undefined
+          cropPurpose === 'cutout' ? t('nodeToolbar.cutoutHint') : undefined
         }
-        confirmLabel={cropPurpose === 'cutout' ? '开始抠图' : undefined}
-        busyLabel={cropPurpose === 'crop' ? undefined : '处理中…'}
-        sizeLabel={cropPurpose === 'crop' ? undefined : '选区尺寸'}
+        confirmLabel={cropPurpose === 'cutout' ? t('nodeToolbar.startCutout') : undefined}
+        busyLabel={cropPurpose === 'crop' ? undefined : t('nodeToolbar.processing')}
+        sizeLabel={cropPurpose === 'crop' ? undefined : t('nodeToolbar.selectionSize')}
         onClose={() => setCropDialog(null)}
         onConfirm={(rect) => {
           if (cropPurpose === 'crop') {

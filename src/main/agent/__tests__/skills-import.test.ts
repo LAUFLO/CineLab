@@ -173,7 +173,7 @@ describe('skill import', () => {
         sourcePath: source,
         projectRoot: project
       })
-    ).rejects.toThrow(/SKILL\.md/)
+    ).rejects.toThrow('skills.manifestMissing')
 
     await write(join(source, 'SKILL.md'), '# no frontmatter')
     await expect(
@@ -207,7 +207,7 @@ describe('skill import', () => {
         sourcePath: source,
         projectRoot: project
       })
-    ).rejects.toThrow(/scripts/)
+    ).rejects.toThrow('skills.scriptsUnsupported')
 
     await fs.rm(join(source, 'scripts'), { recursive: true, force: true })
     await write(join(source, 'notes.txt'), 'notes')
@@ -217,7 +217,7 @@ describe('skill import', () => {
         sourcePath: source,
         projectRoot: project
       })
-    ).rejects.toThrow(/根目录文件/)
+    ).rejects.toThrow('skills.rootFileUnsupported')
   })
 
   it('requires explicit overwrite for an existing same-scope skill', async () => {
@@ -247,7 +247,7 @@ describe('skill import', () => {
         projectRoot: project,
         data: { token: secondPreview.token, scope: 'global' }
       })
-    ).rejects.toThrow(/同名技能/)
+    ).rejects.toThrow('skills.targetSkillExists')
 
     await installSkillImport({
       projectRoot: project,
@@ -309,6 +309,6 @@ describe('skill import', () => {
         projectRoot: project,
         data: { token: preview.token, scope: 'global' }
       })
-    ).rejects.toThrow(/失效/)
+    ).rejects.toThrow('skills.importSessionExpired')
   })
 })

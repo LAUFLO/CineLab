@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Handle, Position, type NodeProps } from '@xyflow/react'
 import { Icon } from '../../components/Icon'
 import { useCanvasStore, type StageNode } from '../../stores/canvas'
@@ -14,6 +15,7 @@ const TITLE_CLASS =
   'flex h-7 shrink-0 items-center gap-[5px] overflow-hidden pl-1 text-xs whitespace-nowrap text-fg-muted group-data-[selected]:text-fg'
 
 export function StageNodeView({ id, data, selected }: NodeProps<StageNode>) {
+  const { t } = useTranslation('canvas-overlays')
   const patchStageNode = useCanvasStore((state) => state.patchStageNode)
   const openStage = useStageStore((state) => state.openStage)
   const [editingTitle, setEditingTitle] = useState(false)
@@ -58,7 +60,7 @@ export function StageNodeView({ id, data, selected }: NodeProps<StageNode>) {
           <span>{data.title}</span>
         )}
         <span className="ml-auto rounded-pill bg-surface-hover px-[7px] py-px text-[10px] leading-4 whitespace-nowrap text-fg-muted">
-          场景
+          {t('stageNode.badge')}
         </span>
       </div>
 
@@ -74,15 +76,15 @@ export function StageNodeView({ id, data, selected }: NodeProps<StageNode>) {
       >
         <div className="flex flex-col items-center gap-1 text-[11px] text-fg-subtle">
           <Icon name="grid" size={32} />
-          <span>3D 片场</span>
+          <span>{t('stageNode.stage')}</span>
         </div>
 
         <div className="flex items-center gap-1.5 text-xs text-fg-muted">
-          <span>{data.objectCount ?? 0} 对象</span>
+          <span>{t('stageNode.objects', { count: data.objectCount ?? 0 })}</span>
           <span className="text-fg-subtle">·</span>
-          <span>{data.cameraCount ?? 0} 机位</span>
+          <span>{t('stageNode.cameras', { count: data.cameraCount ?? 0 })}</span>
           <span className="text-fg-subtle">·</span>
-          <span>{data.shotCount ?? 0} 镜头</span>
+          <span>{t('stageNode.shots', { count: data.shotCount ?? 0 })}</span>
         </div>
 
         <Button
@@ -96,7 +98,7 @@ export function StageNodeView({ id, data, selected }: NodeProps<StageNode>) {
           }}
         >
           <Icon name="frame" size={13} />
-          打开导演台
+          {t('stageNode.open')}
         </Button>
       </div>
 
@@ -104,7 +106,7 @@ export function StageNodeView({ id, data, selected }: NodeProps<StageNode>) {
         type="target"
         position={Position.Left}
         data-handle="left"
-        title="接收参考素材"
+        title={t('stageNode.inputTitle')}
       >
         <Icon name="plus" size={12} />
       </Handle>
@@ -114,7 +116,7 @@ export function StageNodeView({ id, data, selected }: NodeProps<StageNode>) {
         position={Position.Right}
         data-handle="right" data-derived
         isConnectable={false}
-        title="截图与预演由导演台派生"
+        title={t('stageNode.outputTitle')}
       />
     </div>
   )

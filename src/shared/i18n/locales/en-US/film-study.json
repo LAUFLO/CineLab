@@ -1,0 +1,40 @@
+{
+  "field": {
+    "coreCreativeIntent": "Creative intent",
+    "informationStrategy": "Information strategy",
+    "narrativeStrategy": "Narrative strategy",
+    "overallStructure": "Overall structure",
+    "rhythmPattern": "Rhythm pattern"
+  },
+  "label": {
+    "emotionCurve": "Audience emotion curve",
+    "emotionTable": "| Time | Emotion point | Type | Intensity |",
+    "levelHigh": "High",
+    "levelLow": "Low",
+    "levelMedium": "Medium",
+    "macroAnalysis": "Macro analysis",
+    "noEmotionData": "No emotion curve data",
+    "noMacroData": "No macro analysis",
+    "noSegments": "No segments",
+    "noStoryLines": "No story line data",
+    "noStructureData": "No structure role data",
+    "storyLane": "Story lanes",
+    "storyLineTable": "| Story line | Time | Segment |",
+    "structureTree": "Structure tree",
+    "uncategorized": "Uncategorized",
+    "writingLessons": "Writing lessons"
+  },
+  "parse": {
+    "analysisFailed": "Storyboard generated, but AI description failed: {{message}}",
+    "failed": "Film study failed",
+    "noAudio": "No audio data yet",
+    "noCast": "No cast data yet",
+    "noResult": "Film study returned no result",
+    "noScenes": "No scene data yet",
+    "noShotNodes": "No shot nodes yet",
+    "noSourceVideo": "The film study node has no source video",
+    "noStyle": "No style data yet",
+    "shotsAnalyzed": "Split into {{count}} shots and finished AI description",
+    "shotsCreated": "Split into {{count}} shots"
+  }
+}

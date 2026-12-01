@@ -7,6 +7,7 @@ import {
   type CSSProperties,
   type ReactNode
 } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Icon } from '../../components/Icon'
 import { timeLabel } from './AudioPlayer'
 import { Button, Input } from '../../components/ui'
@@ -60,6 +61,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
     },
     ref
   ) {
+    const { t } = useTranslation('canvas-overlays')
     const videoRef = useRef<HTMLVideoElement>(null)
     const containerRef = useRef<HTMLDivElement>(null)
     const muteVideoPlayback = usePreferencesStore(
@@ -262,7 +264,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
             size="none"
             className="nodrag nopan !absolute top-1/2 left-1/2 !h-[46px] !w-[46px] -translate-x-1/2 -translate-y-1/2 !rounded-pill !border !border-[var(--media-control-border)] !bg-[var(--media-control-bg)] !text-media-text shadow-float backdrop-blur-[10px] hover:!bg-[color-mix(in_srgb,var(--media-control-bg)_75%,var(--media-text))] hover:!text-media-text"
             onClick={toggle}
-            title="播放"
+            title={t('player.play')}
           >
             <Icon name="play" size={18} />
           </Button>
@@ -278,7 +280,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
             value={Math.min(currentTime, duration || 0)}
             style={progressStyle}
             onChange={(event) => seek(Number(event.target.value))}
-            aria-label="播放进度"
+            aria-label={t('player.progress')}
           />
 
           <div className="flex min-h-7 items-center gap-[5px] text-media-text @max-[360px]:gap-[3px]">
@@ -288,7 +290,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
               size="none"
               className={BTN_CLASS}
               onClick={toggle}
-              title={playing ? '暂停' : '播放'}
+              title={playing ? t('player.pause') : t('player.play')}
             >
               <Icon name={playing ? 'pause' : 'play'} size={14} />
             </Button>
@@ -298,7 +300,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
               size="none"
               className={BTN_CLASS}
               onClick={() => stepFrame(-1)}
-              title="上一帧"
+              title={t('player.prevFrame')}
             >
               <Icon name="step-back" size={14} />
             </Button>
@@ -308,7 +310,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
               size="none"
               className={BTN_CLASS}
               onClick={() => stepFrame(1)}
-              title="下一帧"
+              title={t('player.nextFrame')}
             >
               <Icon name="step-forward" size={14} />
             </Button>
@@ -332,7 +334,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
               size="none"
               className={BTN_CLASS}
               onClick={toggleMute}
-              title={muted ? '取消静音' : '静音'}
+              title={muted ? t('player.unmute') : t('player.mute')}
             >
               <Icon name={muted ? 'volume-mute' : 'volume'} size={15} />
             </Button>
@@ -342,7 +344,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
               size="none"
               className={BTN_CLASS}
               onClick={toggleFullscreen}
-              title={fullscreen ? '退出全屏' : '全屏'}
+              title={fullscreen ? t('player.exitFullscreen') : t('player.fullscreen')}
             >
               <Icon name="fullscreen" size={14} />
             </Button>

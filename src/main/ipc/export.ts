@@ -1,3 +1,6 @@
+import { dialogText } from './dialog'
+import { AppError } from '@shared/errors'
+import { handle } from './handle'
 import {
   app,
   BrowserWindow,
@@ -34,7 +37,7 @@ function errorMessage(error: unknown): string {
 }
 
 export function registerExportIpc(): void {
-  ipcMain.handle(
+  handle(
     'export:project',
     async (event, projectName: string): Promise<ExportResult> => {
       const root = getCurrentProjectRoot()
@@ -42,9 +45,9 @@ export function registerExportIpc(): void {
 
       const win = BrowserWindow.fromWebContents(event.sender)
       const options = {
-        title: '导出项目',
+        title: dialogText('exportProject'),
         defaultPath: join(app.getPath('documents'), `${safeName(projectName)}-${stamp()}.zip`),
-        filters: [{ name: 'ZIP 压缩包', extensions: ['zip'] }]
+        filters: [{ name: dialogText('filters.zip'), extensions: ['zip'] }]
       }
       const result = win
         ? await dialog.showSaveDialog(win, options)
@@ -65,7 +68,7 @@ export function registerExportIpc(): void {
     }
   )
 
-  ipcMain.handle(
+  handle(
     'export:canvas-png',
     async (event, projectName: string, canvasName: string): Promise<ExportResult> => {
       const win = BrowserWindow.fromWebContents(event.sender)
@@ -79,12 +82,12 @@ export function registerExportIpc(): void {
       }
 
       const options = {
-        title: '导出当前画布',
+        title: dialogText('exportCanvas'),
         defaultPath: join(
           app.getPath('pictures'),
           `${safeName(projectName)}-${safeName(canvasName)}-${stamp()}.png`
         ),
-        filters: [{ name: 'PNG 图片', extensions: ['png'] }]
+        filters: [{ name: dialogText('filters.png'), extensions: ['png'] }]
       }
       const result = await dialog.showSaveDialog(win, options)
       if (result.canceled || !result.filePath) return { ok: false, canceled: true }
@@ -98,7 +101,7 @@ export function registerExportIpc(): void {
     }
   )
 
-  ipcMain.handle(
+  handle(
     'export:pick-file',
     async (event, kind: 'subtitle' | 'audio'): Promise<string | null> => {
       const win = BrowserWindow.fromWebContents(event.sender)
@@ -107,10 +110,10 @@ export function registerExportIpc(): void {
         properties: ['openFile'],
         filters:
           kind === 'subtitle'
-            ? [{ name: '字幕文件', extensions: ['srt', 'ass', 'vtt'] }]
+            ? [{ name: dialogText('filters.subtitle'), extensions: ['srt', 'ass', 'vtt'] }]
             : [
                 {
-                  name: '音频文件',
+                  name: dialogText('filters.audio'),
                   extensions: ['mp3', 'wav', 'm4a', 'aac', 'ogg', 'flac']
                 }
               ]
@@ -125,7 +128,7 @@ export function registerExportIpc(): void {
     }
   )
 
-  ipcMain.handle(
+  handle(
     'export:concat-videos',
     async (
       event,
@@ -147,9 +150,9 @@ export function registerExportIpc(): void {
 
       const win = BrowserWindow.fromWebContents(event.sender)
       const optionsDialog = {
-        title: '合成视频',
+        title: dialogText('composeVideo'),
         defaultPath: join(app.getPath('videos'), `CineLab-合成视频-${stamp()}.mp4`),
-        filters: [{ name: 'MP4 视频', extensions: ['mp4'] }]
+        filters: [{ name: dialogText('filters.video'), extensions: ['mp4'] }]
       }
       const result = win
         ? await dialog.showSaveDialog(win, optionsDialog)
@@ -168,7 +171,7 @@ export function registerExportIpc(): void {
     }
   )
 
-  ipcMain.handle(
+  handle(
     'export:asset',
     async (event, relPath: string, fileName: string, scope?: AssetScope): Promise<ExportResult> => {
       const root = scope === 'global' ? await getLibraryRoot() : getCurrentProjectRoot()
@@ -191,7 +194,7 @@ export function registerExportIpc(): void {
 
       const win = BrowserWindow.fromWebContents(event.sender)
       const options = {
-        title: '导出素材',
+        title: dialogText('exportAsset'),
         defaultPath: join(app.getPath('documents'), `${safeName(fileName)}${extname(absolute)}`)
       }
       const result = win
@@ -209,24 +212,24 @@ export function registerExportIpc(): void {
     }
   )
 
-  ipcMain.handle(
+  handle(
     'export:delete-file',
     async (_event, relPath: string): Promise<void> => {
       const root = getCurrentProjectRoot()
-      if (!root) throw new Error('没有打开的项目')
+      if (!root) throw new AppError('project.notOpen')
       const rootPath = resolve(root)
       const absolute = resolve(rootPath, relPath)
       if (
         !absolute.startsWith(`${rootPath}\\`) &&
         !absolute.startsWith(`${rootPath}/`)
       ) {
-        throw new Error('资源路径无效')
+        throw new AppError('project.resourcePathInvalid')
       }
       await rm(absolute, { force: true })
     }
   )
 
-  ipcMain.handle(
+  handle(
     'export:assets',
     async (
       event,
@@ -264,12 +267,12 @@ export function registerExportIpc(): void {
 
       const win = BrowserWindow.fromWebContents(event.sender)
       const options = {
-        title: '导出选中素材',
+        title: dialogText('exportSelectedAssets'),
         defaultPath: join(
           app.getPath('documents'),
           `${safeName(fileName)}-${stamp()}.zip`
         ),
-        filters: [{ name: 'ZIP 压缩包', extensions: ['zip'] }]
+        filters: [{ name: dialogText('filters.zip'), extensions: ['zip'] }]
       }
       const result = win
         ? await dialog.showSaveDialog(win, options)

@@ -1,4 +1,5 @@
 import type { VisionRect } from '@shared/media'
+import i18n from '../../i18n'
 
 export type LayerSplitMode = 'auto' | 'box' | 'prompt' | 'box-prompt'
 
@@ -7,6 +8,11 @@ export interface LayerSplitSource {
   height?: number
   path: string
 }
+
+const ox = i18n.getFixedT(null, 'canvas-overlays') as unknown as (
+  key: string,
+  options?: Record<string, unknown>
+) => string
 
 const MIN_TOTAL_PIXELS = 512 * 512
 const MAX_EDGE = 6000
@@ -112,23 +118,23 @@ export function validateLayerSource(
 ): string | null {
   const width = Math.round(Number(source.width) || 0)
   const height = Math.round(Number(source.height) || 0)
-  if (width <= 0 || height <= 0) return '无法读取源图尺寸'
+  if (width <= 0 || height <= 0) return ox('layerPrompt.readSizeFailed')
   if (width < MIN_EDGE || height < MIN_EDGE) {
-    return '源图尺寸过小，无法进行图层分离'
+    return ox('layerPrompt.tooSmall')
   }
   if (width > MAX_EDGE || height > MAX_EDGE) {
-    return `源图最长边需不超过 ${MAX_EDGE}px`
+    return ox('layerPrompt.edgeTooLong', { edge: MAX_EDGE })
   }
   if (width * height < MIN_TOTAL_PIXELS) {
-    return '源图总像素过小，图层分离要求至少 512 × 512'
+    return ox('layerPrompt.pixelsTooSmall')
   }
   if (width / height > MAX_ASPECT || height / width > MAX_ASPECT) {
-    return `源图宽高比需在 1:${MAX_ASPECT} 到 ${MAX_ASPECT}:1 之间`
+    return ox('layerPrompt.aspectInvalid', { max: MAX_ASPECT })
   }
 
   const extension = source.path.split('.').pop()?.toLowerCase()
   if (extension && !['png', 'jpg', 'jpeg'].includes(extension)) {
-    return '图层分离只支持 PNG / JPEG 源图'
+    return ox('layerPrompt.unsupportedFormat')
   }
 
   return null

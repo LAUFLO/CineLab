@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { ExportResult } from '@shared/ipc-contract'
 import type { RecentProject } from '@shared/project-schema'
 import { BrandWordmark } from '../components/Brand'
@@ -18,6 +19,7 @@ import { useSettingsStore } from '../stores/settings'
 import { useUpdateStore } from '../stores/update'
 
 export function TopBar() {
+  const { t } = useTranslation('canvas')
   const name = useProjectStore((state) => state.name)
   const saving = useProjectStore((state) => state.saving)
   const lastSavedAt = useProjectStore((state) => state.lastSavedAt)
@@ -54,7 +56,11 @@ export function TopBar() {
   const projectTriggerRef = useRef<HTMLButtonElement>(null)
   const canvasTriggerRef = useRef<HTMLButtonElement>(null)
   const exportTriggerRef = useRef<HTMLButtonElement>(null)
-  const saveLabel = saving ? '保存中…' : lastSavedAt ? '已自动保存' : '就绪'
+  const saveLabel = saving
+    ? t('topBar.saving')
+    : lastSavedAt
+      ? t('topBar.autosaved')
+      : t('topBar.ready')
 
   const closeAll = (): void => {
     setProjectMenuOpen(false)
@@ -88,10 +94,9 @@ export function TopBar() {
   const handleDeleteProject = (): void => {
     closeAll()
     requestConfirm({
-      title: '删除当前项目？',
-      message:
-        '项目文件夹及其中所有画布和资产会被永久删除，无法恢复。删除后将打开其他最近项目，或回到项目中心。',
-      confirmLabel: '删除',
+      title: t('topBar.deleteProjectTitle'),
+      message: t('topBar.deleteProjectMessage'),
+      confirmLabel: t('topBar.delete'),
       danger: true,
       onConfirm: async () => {
         await deleteProject()
@@ -106,7 +111,7 @@ export function TopBar() {
     if (result.ok) {
       setExportNotice(`${successText}：${result.path ?? ''}`)
     } else if (!result.canceled) {
-      setExportNotice(result.error ?? '导出失败')
+      setExportNotice(result.error ?? t('topBar.exportFailed'))
     } else {
       return
     }
@@ -115,7 +120,7 @@ export function TopBar() {
 
   const exportProject = async (): Promise<void> => {
     setExportMenuOpen(false)
-    showExportResult(await window.api.export.project(name), '项目已导出')
+    showExportResult(await window.api.export.project(name), t('topBar.projectExported'))
   }
 
   const exportCanvas = async (): Promise<void> => {
@@ -127,7 +132,7 @@ export function TopBar() {
       })
       showExportResult(
         await window.api.export.canvasPng(name, canvasName),
-        '画布已导出'
+        t('topBar.canvasExported')
       )
     } finally {
       delete document.body.dataset.exporting
@@ -177,7 +182,7 @@ export function TopBar() {
             ) : (
               <span
                 className="max-w-[180px] overflow-hidden text-ellipsis whitespace-nowrap text-[13px] text-fg"
-                title="双击重命名"
+                title={t('topBar.doubleClickRename')}
                 onDoubleClick={() => {
                   setProjectDraft(name)
                   setEditingProject(true)
@@ -206,7 +211,7 @@ export function TopBar() {
                   onClick={() => void openProjects()}
                 >
                   <Icon name="folder" size={16} />
-                  <span>全部项目</span>
+                  {t('topBar.allProjects')}
                 </Button>
                 <Button
                   type="button"
@@ -219,7 +224,7 @@ export function TopBar() {
                   }}
                 >
                   <Icon name="chevron-left" size={16} />
-                  <span>关闭项目</span>
+                  <span>{t('topBar.closeProject')}</span>
                 </Button>
                 <Button
                   type="button"
@@ -232,7 +237,7 @@ export function TopBar() {
                   }}
                 >
                   <Icon name="plus" size={16} />
-                  <span>创建新项目</span>
+                  <span>{t('topBar.createProject')}</span>
                 </Button>
                 <div className="mx-1.5 my-1 h-px bg-divider" />
                 <Button
@@ -247,7 +252,7 @@ export function TopBar() {
                   }}
                 >
                   <Icon name="text" size={16} />
-                  <span>重命名项目</span>
+                  <span>{t('topBar.renameProject')}</span>
                 </Button>
                 <Button
                   type="button"
@@ -260,7 +265,7 @@ export function TopBar() {
                   }}
                 >
                   <Icon name="folder-plus" size={16} />
-                  <span>保存当前画布为工作流</span>
+                  <span>{t('topBar.saveWorkflow')}</span>
                 </Button>
                 <div className="mx-1.5 my-1 h-px bg-divider" />
                 <Button
@@ -271,7 +276,7 @@ export function TopBar() {
                   onClick={() => void handleDeleteProject()}
                 >
                   <Icon name="close" size={16} />
-                  <span>删除项目</span>
+                  <span>{t('topBar.deleteProject')}</span>
                 </Button>
               </Popover>
             ) : null}
@@ -341,7 +346,7 @@ export function TopBar() {
                         variant="ghost"
                         size="none"
                         className="h-7 w-7 shrink-0 rounded-md p-0"
-                        title="重命名画布"
+                        title={t('topBar.renameCanvas')}
                         onClick={() => {
                           setEditingCanvasId(canvas.id)
                           setCanvasDraft(canvas.name)
@@ -354,7 +359,7 @@ export function TopBar() {
                         variant="ghost"
                         size="none"
                         className="h-7 w-7 shrink-0 rounded-md p-0"
-                        title="删除画布"
+                        title={t('topBar.deleteCanvas')}
                         disabled={canvases.length <= 1}
                         onClick={() => void deleteCanvas(canvas.id)}
                       >
@@ -375,7 +380,7 @@ export function TopBar() {
                     }}
                   >
                     <Icon name="plus" size={16} />
-                    <span>新建画布</span>
+                    <span>{t('topBar.newCanvas')}</span>
                   </Button>
                 </Popover>
               ) : null}
@@ -394,8 +399,8 @@ export function TopBar() {
               className="relative h-7 w-7 rounded-md p-0"
               title={
                 updateStatus.state === 'downloaded'
-                  ? '新版本已下载，点击打开更新'
-                  : `发现新版本 ${updateStatus.latestVersion ?? ''}`
+                  ? t('topBar.newVersionDownloaded')
+                  : t('topBar.newVersionAvailable', { version: updateStatus.latestVersion ?? '' })
               }
               onClick={() => openSettings('about')}
             >
@@ -409,7 +414,7 @@ export function TopBar() {
               variant="ghost"
               size="none"
               className="h-7 w-7 rounded-md p-0"
-              title="导出"
+              title={t('topBar.export')}
               ref={exportTriggerRef}
               onClick={() => setExportMenuOpen((open) => !open)}
             >
@@ -432,7 +437,7 @@ export function TopBar() {
                   onClick={() => void exportProject()}
                 >
                   <Icon name="folder" size={16} />
-                  <span>导出项目（.zip）</span>
+                  <span>{t('topBar.exportProject')}</span>
                 </Button>
                 <Button
                   type="button"
@@ -442,7 +447,7 @@ export function TopBar() {
                   onClick={() => void exportCanvas()}
                 >
                   <Icon name="image" size={16} />
-                  <span>导出当前画布 PNG</span>
+                  <span>{t('topBar.exportCanvasPng')}</span>
                 </Button>
               </Popover>
             ) : null}
@@ -455,12 +460,12 @@ export function TopBar() {
           open
           onClose={() => setProjectsOpen(false)}
           bare
-          ariaLabel="全部项目"
+          ariaLabel={t('topBar.allProjects')}
           overlayClassName="fixed inset-0 z-[160] flex items-center justify-center bg-overlay p-8 [-webkit-app-region:no-drag]"
           panelClassName={`flex h-[min(800px,100%)] w-[min(1600px,100%)] flex-col overflow-hidden ${DIALOG_SURFACE}`}
         >
             <header className="flex h-14 shrink-0 items-center justify-between border-b border-divider px-5 text-[15px] text-fg">
-              <span>全部项目</span>
+              {t('topBar.allProjects')}
               <Button
                 type="button"
                 variant="ghost"
@@ -489,7 +494,7 @@ export function TopBar() {
                   ))}
                 </div>
               ) : (
-                <div className="px-2 py-12 text-center text-[13px] text-fg-subtle">还没有项目</div>
+                <div className="px-2 py-12 text-center text-[13px] text-fg-subtle">{t('topBar.noProjects')}</div>
               )}
             </div>
 
@@ -504,7 +509,7 @@ export function TopBar() {
                   void startNew()
                 }}
               >
-                新建项目
+                {t('topBar.createProject')}
               </Button>
               <Button
                 type="button"
@@ -516,7 +521,7 @@ export function TopBar() {
                   void openExisting()
                 }}
               >
-                打开已有项目
+                {t('topBar.openProject')}
               </Button>
             </footer>
         </Dialog>

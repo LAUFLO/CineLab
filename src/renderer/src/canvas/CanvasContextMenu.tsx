@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useCanvasStore } from '../stores/canvas'
 import { useStudioStore } from '../stores/studio'
 import { useUIStore } from '../stores/ui'
@@ -11,6 +12,7 @@ import { Button, Menu } from '../components/ui'
 import { useShortcutLabel } from '../shortcuts/useShortcut'
 
 export function CanvasContextMenu() {
+  const { t } = useTranslation('canvas-menu')
   const menu = useUIStore((state) => state.contextMenu)
   const close = useUIStore((state) => state.closeContextMenu)
   const openMenu = useUIStore((state) => state.openMenu)
@@ -50,7 +52,7 @@ export function CanvasContextMenu() {
           void uploadMaterialsAt(menu.flow)
         }}
       >
-        <span>上传</span>
+        <span>{t('canvasMenu.upload')}</span>
       </Button>
 
       <Button
@@ -59,13 +61,13 @@ export function CanvasContextMenu() {
         size="none"
         className="!flex h-[38px] w-full items-center !justify-between gap-3 rounded-md px-3 text-[13px] !font-normal !text-fg disabled:!text-fg-subtle disabled:!opacity-100"
         disabled={selectedCount === 0}
-        title={selectedCount === 0 ? '先选择节点' : undefined}
+        title={selectedCount === 0 ? t('canvasMenu.selectFirst') : undefined}
         onClick={() => {
           close()
           void saveSelectionToLibrary()
         }}
       >
-        <span>保存到我的资产</span>
+        <span>{t('canvasMenu.saveToAssets')}</span>
       </Button>
 
       <Button
@@ -78,7 +80,7 @@ export function CanvasContextMenu() {
           openMenu({ screen: menu.screen, flow: menu.flow })
         }}
       >
-        <span>添加节点</span>
+        <span>{t('canvasMenu.addNode')}</span>
       </Button>
 
       <Button
@@ -92,7 +94,7 @@ export function CanvasContextMenu() {
           openStudio(studioId)
         }}
       >
-        <span>剪辑室</span>
+        <span>{t('canvasMenu.studio')}</span>
       </Button>
 
       <Button
@@ -106,7 +108,7 @@ export function CanvasContextMenu() {
             .getState()
             .nodes.filter((node) => node.type === 'stage').length
           void window.api.stage
-            .create(`导演台 ${count + 1}`)
+            .create(t('canvasMenu.stageName', { index: count + 1 }))
             .then((doc) => {
               useCanvasStore.getState().addStageNode(doc, menu.flow)
             })
@@ -114,13 +116,15 @@ export function CanvasContextMenu() {
               useUIStore
                 .getState()
                 .showToast(
-                  error instanceof Error ? error.message : '创建导演台失败',
+                  error instanceof Error
+                    ? error.message
+                    : t('canvasMenu.stageFailed'),
                   'error'
                 )
             })
         }}
       >
-        <span>导演台</span>
+        <span>{t('canvasMenu.stage')}</span>
       </Button>
 
       <div className="mx-2 my-[5px] h-px bg-divider" />
@@ -136,7 +140,7 @@ export function CanvasContextMenu() {
           close()
         }}
       >
-        <span>撤销</span>
+        <span>{t('canvasMenu.undo')}</span>
         <span className="text-xs text-fg-subtle">{undoLabel}</span>
       </Button>
 
@@ -151,7 +155,7 @@ export function CanvasContextMenu() {
           close()
         }}
       >
-        <span>重做</span>
+        <span>{t('canvasMenu.redo')}</span>
         <span className="text-xs text-fg-subtle">{redoLabel}</span>
       </Button>
 
@@ -167,7 +171,7 @@ export function CanvasContextMenu() {
           void pasteAt(menu.flow)
         }}
       >
-        <span>粘贴</span>
+        <span>{t('canvasMenu.paste')}</span>
         <span className="text-xs text-fg-subtle">{pasteLabel}</span>
       </Button>
 
@@ -189,7 +193,7 @@ export function CanvasContextMenu() {
           })
         }}
       >
-        <span>保存为工作流</span>
+        <span>{t('canvasMenu.saveWorkflow')}</span>
       </Button>
     </Menu>
   )

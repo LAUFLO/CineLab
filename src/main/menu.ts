@@ -1,25 +1,26 @@
 import { app, BrowserWindow, Menu, type MenuItemConstructorOptions } from 'electron'
+import { t, translate } from './i18n'
 
 export function installApplicationMenu(): void {
   if (process.platform !== 'darwin') return
 
   app.setAboutPanelOptions({
-    applicationName: 'CineLab',
+    applicationName: t('app.name'),
     applicationVersion: app.getVersion()
   })
 
   const template: MenuItemConstructorOptions[] = [
     {
-      label: 'CineLab',
+      label: t('app.name'),
       submenu: [
-        { role: 'about', label: '关于 CineLab' },
+        { role: 'about', label: translate('menu', 'app.about') },
         { type: 'separator' },
-        { role: 'hide', label: '隐藏 CineLab' },
-        { role: 'hideOthers', label: '隐藏其他' },
-        { role: 'unhide', label: '显示全部' },
+        { role: 'hide', label: translate('menu', 'app.hide') },
+        { role: 'hideOthers', label: translate('menu', 'app.hideOthers') },
+        { role: 'unhide', label: translate('menu', 'app.showAll') },
         { type: 'separator' },
         {
-          label: '退出 CineLab',
+          label: translate('menu', 'app.quit'),
           click: () => {
             const win = BrowserWindow.getAllWindows()[0]
             if (!win || win.isDestroyed()) {
@@ -35,24 +36,24 @@ export function installApplicationMenu(): void {
       ]
     },
     {
-      label: '编辑',
+      label: translate('menu', 'edit.title'),
       submenu: [
-        { role: 'undo', label: '撤销' },
-        { role: 'redo', label: '重做' },
+        { role: 'undo', label: translate('menu', 'edit.undo') },
+        { role: 'redo', label: translate('menu', 'edit.redo') },
         { type: 'separator' },
-        { role: 'cut', label: '剪切' },
-        { role: 'copy', label: '复制' },
-        { role: 'paste', label: '粘贴' },
-        { role: 'selectAll', label: '全选' }
+        { role: 'cut', label: translate('menu', 'edit.cut') },
+        { role: 'copy', label: translate('menu', 'edit.copy') },
+        { role: 'paste', label: translate('menu', 'edit.paste') },
+        { role: 'selectAll', label: translate('menu', 'edit.selectAll') }
       ]
     },
     {
-      label: '窗口',
+      label: translate('menu', 'window.title'),
       submenu: [
-        { role: 'minimize', label: '最小化' },
-        { role: 'zoom', label: '缩放' },
+        { role: 'minimize', label: translate('menu', 'window.minimize') },
+        { role: 'zoom', label: translate('menu', 'window.zoom') },
         { type: 'separator' },
-        { role: 'front', label: '前置全部窗口' }
+        { role: 'front', label: translate('menu', 'window.front') }
       ]
     }
   ]

@@ -1,3 +1,4 @@
+import { AppError } from '@shared/errors'
 import { httpFetch } from './http'
 import type { ModelDef } from '@shared/provider-schema'
 import type {
@@ -142,7 +143,11 @@ async function parseImageResponse(
 ): Promise<ImageOutput[]> {
   if (!response.ok) {
     const text = await response.text().catch(() => '')
-    throw new Error(`HTTP ${response.status}: ${text.slice(0, 2000)}`)
+    throw new AppError(
+      'provider.httpError',
+      { status: response.status, message: text.slice(0, 2000) },
+      `HTTP ${response.status}: ${text.slice(0, 2000)}`
+    )
   }
 
   const json = (await response.json()) as {
@@ -160,7 +165,7 @@ async function parseImageResponse(
 
   const items = json.data ?? []
   if (items.length === 0) {
-    throw new Error('接口返回了空结果')
+    throw new AppError('provider.emptyResult', undefined, '接口返回了空结果')
   }
 
   ctx.onProgress(60, '下载结果')
@@ -192,7 +197,11 @@ async function parseImageResponse(
     } else if (item.url) {
       const download = await httpFetch(item.url, { signal: ctx.signal })
       if (!download.ok) {
-        throw new Error(`下载图片失败：HTTP ${download.status}`)
+        throw new AppError(
+          'provider.downloadImageHttpError',
+          { status: download.status },
+          `下载图片失败：HTTP ${download.status}`
+        )
       }
       const mime = download.headers.get('content-type')?.split(';')[0] ?? 'image/png'
       outputs.push({
@@ -311,7 +320,11 @@ function buildEditForm(
   if (mask) {
     const parsed = parseDataUrl(mask, 0)
     if (!parsed) {
-      throw new Error('蒙版解析失败，无法发起局部编辑请求')
+      throw new AppError(
+        'provider.maskParseFailed',
+        undefined,
+        '蒙版解析失败，无法发起局部编辑请求'
+      )
     }
     form.append('mask', parsed.blob, 'mask.png')
   }
@@ -389,13 +402,25 @@ export async function generateImage(
 
   if (layerMode) {
     if (refs.length === 0) {
-      throw new Error('图层拆分需要一张参考图')
+      throw new AppError(
+        'provider.layerDecompositionNeedsReference',
+        undefined,
+        '图层拆分需要一张参考图'
+      )
     }
     if (refs.length > 1) {
-      throw new Error('图层拆分只支持一张参考图')
+      throw new AppError(
+        'provider.layerDecompositionSingleReference',
+        undefined,
+        '图层拆分只支持一张参考图'
+      )
     }
     if (mask) {
-      throw new Error('图层拆分不支持蒙版')
+      throw new AppError(
+        'provider.layerDecompositionNoMask',
+        undefined,
+        '图层拆分不支持蒙版'
+      )
     }
 
     const body: Record<string, unknown> = {
@@ -424,14 +449,22 @@ export async function generateImage(
   }
 
   if (mask && refs.length === 0) {
-    throw new Error('蒙版编辑需要一张参考图')
+    throw new AppError(
+      'provider.maskEditNeedsReference',
+      undefined,
+      '蒙版编辑需要一张参考图'
+    )
   }
 
   if (refs.length > 0) {
     ctx.onProgress(5, '提交图生图请求')
     const form = buildEditForm(model, prompt, params, refs, false, mask)
     if (!form) {
-      throw new Error('参考图解析失败，无法发起图生图请求')
+      throw new AppError(
+        'provider.referenceParseFailed',
+        undefined,
+        '参考图解析失败，无法发起图生图请求'
+      )
     }
 
     const response = await httpFetch(`${baseUrl}/images/edits`, {
@@ -444,9 +477,18 @@ export async function generateImage(
     if (mask && !response.ok) {
       const status = response.status
       const text = await response.text().catch(() => '')
-      throw new Error(
-        `蒙版请求失败（HTTP ${status}）：${text.slice(0, 2000) || '厂商未返回错误详情'}`
-      )
+      const detail = text.slice(0, 2000)
+      throw detail
+        ? new AppError(
+            'provider.maskRequestFailed',
+            { status, message: detail },
+            `蒙版请求失败（HTTP ${status}）：${detail}`
+          )
+        : new AppError(
+            'provider.maskRequestFailedNoDetail',
+            { status },
+            `蒙版请求失败（HTTP ${status}）：厂商未返回错误详情`
+          )
     }
 
     return parseImageResponse(response, ctx)
@@ -529,7 +571,11 @@ export async function generateSpeech(
 
   if (!response.ok) {
     const message = await response.text().catch(() => '')
-    throw new Error(`HTTP ${response.status}: ${message.slice(0, 2000)}`)
+    throw new AppError(
+      'provider.httpError',
+      { status: response.status, message: message.slice(0, 2000) },
+      `HTTP ${response.status}: ${message.slice(0, 2000)}`
+    )
   }
 
   const mime = response.headers.get('content-type')?.split(';')[0] ?? 'audio/mpeg'
@@ -593,7 +639,11 @@ export async function generateText(
 
   if (!response.ok) {
     const text = await response.text().catch(() => '')
-    throw new Error(`HTTP ${response.status}: ${text.slice(0, 2000)}`)
+    throw new AppError(
+      'provider.httpError',
+      { status: response.status, message: text.slice(0, 2000) },
+      `HTTP ${response.status}: ${text.slice(0, 2000)}`
+    )
   }
 
   const json = (await response.json()) as {
@@ -602,7 +652,7 @@ export async function generateText(
   const content = json.choices?.[0]?.message?.content?.trim()
 
   if (!content) {
-    throw new Error('接口没有返回文本内容')
+    throw new AppError('provider.missingText', undefined, '接口没有返回文本内容')
   }
 
   ctx.onProgress(85, '写入文本')
@@ -666,7 +716,11 @@ async function downloadAudio(
   const response = await httpFetch(url, { signal: ctx.signal })
 
   if (!response.ok) {
-    throw new Error(`下载音频失败：HTTP ${response.status}`)
+    throw new AppError(
+      'provider.downloadAudioHttpError',
+      { status: response.status },
+      `下载音频失败：HTTP ${response.status}`
+    )
   }
 
   const mime = response.headers.get('content-type')?.split(';')[0] ?? 'audio/mpeg'
@@ -711,7 +765,11 @@ export async function generateMusic(
 
   if (!response.ok) {
     const text = await response.text().catch(() => '')
-    throw new Error(`HTTP ${response.status}: ${text.slice(0, 2000)}`)
+    throw new AppError(
+      'provider.httpError',
+      { status: response.status, message: text.slice(0, 2000) },
+      `HTTP ${response.status}: ${text.slice(0, 2000)}`
+    )
   }
 
   const contentType = response.headers.get('content-type') ?? ''
@@ -734,7 +792,11 @@ export async function generateMusic(
 
   const taskId = musicTaskId(task)
   if (!taskId) {
-    throw new Error('接口没有返回音乐任务 ID')
+    throw new AppError(
+      'provider.missingMusicTaskId',
+      undefined,
+      '接口没有返回音乐任务 ID'
+    )
   }
 
   ctx.onProgress(10, '任务已创建，等待生成')
@@ -753,7 +815,11 @@ export async function generateMusic(
 
       if (!poll.ok) {
         const text = await poll.text().catch(() => '')
-        throw new Error(`查询任务失败 HTTP ${poll.status}: ${text.slice(0, 200)}`)
+        throw new AppError(
+          'provider.queryHttpError',
+          { status: poll.status, message: text.slice(0, 200) },
+          `查询任务失败 HTTP ${poll.status}: ${text.slice(0, 200)}`
+        )
       }
 
       task = (await poll.json()) as MusicTask
@@ -771,8 +837,10 @@ export async function generateMusic(
       const message =
         typeof task.error === 'string'
           ? task.error
-          : task.error?.message ?? task.message ?? '音乐任务失败'
-      throw new Error(message)
+          : task.error?.message ?? task.message
+      throw message
+        ? new AppError('provider.upstreamError', { message }, message)
+        : new AppError('provider.musicTaskFailed')
     }
 
     const url = musicUrl(task)
@@ -792,5 +860,5 @@ export async function generateMusic(
     ctx.onProgress(percent, `生成中（${status ?? 'processing'}）`)
   }
 
-  throw new Error('音乐任务超时')
+  throw new AppError('provider.musicTaskTimeout', undefined, '音乐任务超时')
 }

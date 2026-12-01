@@ -4,6 +4,7 @@ import { registerAssetProtocol, registerAssetScheme } from './protocol'
 import { createMainWindow, allowAllWindowClose } from './window'
 import { installTray, destroyTray } from './tray'
 import { installApplicationMenu } from './menu'
+import { initMainI18n } from './i18n'
 import { ensureLibrary } from './library/config'
 import { cleanupThumbCache } from './library/thumbs'
 import { cleanupStaleCloudUploads } from './storage/s3'
@@ -106,6 +107,22 @@ if (!hasLock) {
     .then(async () => {
       diagLog('whenReady')
       log.info('app ready')
+
+      let startupPreferences: Awaited<
+        ReturnType<typeof getPreferences>
+      > | null = null
+
+      try {
+        startupPreferences = await getPreferences()
+        diagLog('preferences loaded')
+      } catch (error) {
+        console.warn('[settings] failed to load preferences', error)
+        diagLog(`load preferences failed ${String(error)}`)
+      }
+
+      await initMainI18n(startupPreferences?.ui.language ?? 'system')
+      diagLog('main i18n ready')
+
       installApplicationMenu()
 
       try {
@@ -125,18 +142,6 @@ if (!hasLock) {
       }
 
       void reportCapabilityGaps()
-
-      let startupPreferences: Awaited<
-        ReturnType<typeof getPreferences>
-      > | null = null
-
-      try {
-        startupPreferences = await getPreferences()
-        diagLog('preferences loaded')
-      } catch (error) {
-        console.warn('[settings] failed to load preferences', error)
-        diagLog(`load preferences failed ${String(error)}`)
-      }
 
       if (
         startupPreferences &&

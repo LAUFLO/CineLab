@@ -2,6 +2,7 @@ import { app } from 'electron'
 import { promises as fs } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { dirname, join } from 'node:path'
+import { AppError } from '@shared/errors'
 import type {
   FilmStudy,
   FilmStudyExtractRequest,
@@ -64,7 +65,7 @@ export async function loadFilmStudy(
   ) as FilmStudy
 
   if (raw.schemaVersion !== 1 || !Array.isArray(raw.frames)) {
-    throw new Error('拉片数据格式不正确')
+    throw new AppError('filmStudy.dataInvalid', undefined, '拉片数据格式不正确')
   }
 
   return raw
@@ -80,7 +81,7 @@ export async function saveFilmStudy(
     !Array.isArray(study.frames) ||
     !Array.isArray(study.segments)
   ) {
-    throw new Error('拉片数据格式不正确')
+    throw new AppError('filmStudy.dataInvalid', undefined, '拉片数据格式不正确')
   }
 
   const next: FilmStudy = {
@@ -101,7 +102,7 @@ export async function createFilmStudyContactSheet(
 ): Promise<GeneratedAsset> {
   const study = await loadFilmStudy(root, studyId)
   const frames = study.frames
-  if (frames.length === 0) throw new Error('拉片还没有帧')
+  if (frames.length === 0) throw new AppError('filmStudy.noFrames', undefined, '拉片还没有帧')
 
   const count = Math.min(12, frames.length)
   const picks: FilmStudyFrame[] =
@@ -260,16 +261,20 @@ export async function extractFilmStudySubtitles(
     const text = await fs.readFile(output, 'utf8')
     const subtitles = parseSrt(text)
     if (subtitles.length === 0) {
-      throw new Error('没有解析到字幕内容')
+      throw new AppError('filmStudy.subtitleNotFound', undefined, '没有解析到字幕内容')
     }
     return saveFilmStudy(root, { ...study, subtitles })
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
-    throw new Error(
-      message.includes('ffmpeg 失败') || message.includes('字幕')
-        ? `未能提取内嵌字幕：${message.slice(0, 200)}`
-        : message
-    )
+    if (message.includes('ffmpeg 失败') || message.includes('字幕')) {
+      const detail = message.slice(0, 200)
+      throw new AppError(
+        'filmStudy.embeddedSubtitleExtractFailed',
+        { message: detail },
+        `未能提取内嵌字幕：${detail}`
+      )
+    }
+    throw error
   } finally {
     await fs.rm(tempDir, { recursive: true, force: true }).catch(() => undefined)
   }
@@ -283,7 +288,7 @@ export async function importFilmStudySubtitles(
   const study = await loadFilmStudy(root, studyId)
   const subtitles = parseSrt(text)
   if (subtitles.length === 0) {
-    throw new Error('SRT 文件里没有解析到字幕')
+    throw new AppError('filmStudy.srtNoSubtitles', undefined, 'SRT 文件里没有解析到字幕')
   }
   return saveFilmStudy(root, { ...study, subtitles })
 }
@@ -295,17 +300,17 @@ export async function analyzeFilmStudy(
 ): Promise<FilmStudy> {
   const study = await loadFilmStudy(root, studyId)
   const slash = modelKey.indexOf('/')
-  if (slash <= 0) throw new Error('模型标识无效')
+  if (slash <= 0) throw new AppError('filmStudy.modelKeyInvalid', undefined, '模型标识无效')
   const provider = await resolveProvider(modelKey.slice(0, slash))
-  if (!provider) throw new Error('找不到模型供应商，请先在设置中配置')
-  if (!provider.apiKey) throw new Error('该供应商没有配置 API Key')
+  if (!provider) throw new AppError('filmStudy.providerNotFound', undefined, '找不到模型供应商，请先在设置中配置')
+  if (!provider.apiKey) throw new AppError('filmStudy.providerApiKeyMissing', undefined, '该供应商没有配置 API Key')
 
   const model = provider.models.find(
     (item) => item.id === modelKey.slice(slash + 1)
   )
-  if (!model) throw new Error('找不到该模型')
+  if (!model) throw new AppError('filmStudy.modelNotFound', undefined, '找不到该模型')
   if (model.capability !== 'text.chat') {
-    throw new Error('直连拉片分析需要文本模型')
+    throw new AppError('filmStudy.analyzeNeedsTextModel', undefined, '直连拉片分析需要文本模型')
   }
 
   const limit = 12
@@ -319,7 +324,7 @@ export async function analyzeFilmStudy(
           return study.frames[sourceIndex]
         })
 
-  if (picks.length === 0) throw new Error('拉片还没有帧')
+  if (picks.length === 0) throw new AppError('filmStudy.noFrames', undefined, '拉片还没有帧')
 
   const content: Array<Record<string, unknown>> = []
   const timeList: string[] = []
@@ -373,14 +378,18 @@ export async function analyzeFilmStudy(
 
   if (!response.ok) {
     const text = await response.text().catch(() => '')
-    throw new Error(`模型返回 HTTP ${response.status}：${text.slice(0, 300)}`)
+    throw new AppError(
+      'filmStudy.modelHttpError',
+      { status: response.status, message: text.slice(0, 300) },
+      `模型返回 HTTP ${response.status}：${text.slice(0, 300)}`
+    )
   }
 
   const json = (await response.json()) as {
     choices?: Array<{ message?: { content?: string } }>
   }
   const raw = json.choices?.[0]?.message?.content?.trim()
-  if (!raw) throw new Error('模型没有返回分析内容')
+  if (!raw) throw new AppError('filmStudy.emptyAnalysis', undefined, '模型没有返回分析内容')
 
   const cleaned = raw
     .replace(/^\uFEFF/, '')
@@ -426,7 +435,7 @@ export async function resplitFilmStudyScenes(
 ): Promise<FilmStudy> {
   const study = await loadFilmStudy(root, studyId)
   const shot = study.shots?.find((item) => item.index === index)
-  if (!shot) throw new Error('找不到该镜头')
+  if (!shot) throw new AppError('filmStudy.shotNotFound', undefined, '找不到该镜头')
 
   const absolute = await resolveMediaPath(
     root,
@@ -693,7 +702,7 @@ export async function extractFilmStudy(
   const absolute = await resolveMediaPath(root, input.path, input.scope)
   const probe = await probeMedia(absolute)
   if (!probe.duration || probe.duration <= 0) {
-    throw new Error('无法读取视频时长')
+    throw new AppError('filmStudy.videoDurationReadFailed', undefined, '无法读取视频时长')
   }
 
   const requested = clamp(
@@ -806,7 +815,7 @@ export async function extractFilmStudy(
       error: message,
       interval
     })
-    throw new Error(message)
+    throw new AppError('filmStudy.noFramesExtracted', undefined, message)
   }
 
   const frames: FilmStudyFrame[] = names.map((name, index) => ({

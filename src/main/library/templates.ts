@@ -1,4 +1,5 @@
 import { promises as fs, type Dirent } from 'node:fs'
+import { AppError } from '@shared/errors'
 import { basename, extname, join, sep } from 'node:path'
 import { app } from 'electron'
 import type {
@@ -24,7 +25,7 @@ function safeTemplatePath(root: string, relPath: string): string {
   const target = join(root, ...relPath.split('/'))
   const base = templateDir(root)
   if (target !== base && !target.startsWith(`${base}${sep}`)) {
-    throw new Error('模板路径超出资产库范围')
+    throw new AppError('library.templatePathOutside')
   }
   return target
 }
@@ -143,7 +144,7 @@ export async function listTemplates(): Promise<PromptTemplate[]> {
 
 export async function saveTemplate(input: TemplateInput): Promise<PromptTemplate> {
   if (input.id?.startsWith(OFFICIAL_PREFIX)) {
-    throw new Error('官方预设提示词不能修改')
+    throw new AppError('library.officialTemplateReadOnly')
   }
 
   const root = await getLibraryRoot()
@@ -153,7 +154,7 @@ export async function saveTemplate(input: TemplateInput): Promise<PromptTemplate
   const name = sanitizeName(input.name.trim() || '未命名模板')
   const official = await listOfficialTemplates()
   if (official.some((item) => item.name === name)) {
-    throw new Error(`与官方预设提示词「${name}」重名，请换一个名称`)
+    throw new AppError('library.templateNameDuplicate', { name })
   }
 
   const target = join(dir, `${name}${TEMPLATE_EXT}`)
@@ -186,10 +187,12 @@ export async function saveTemplate(input: TemplateInput): Promise<PromptTemplate
 
 export async function deleteTemplate(id: string): Promise<void> {
   if (id.startsWith(OFFICIAL_PREFIX)) {
-    throw new Error('官方预设提示词不能删除')
+    throw new AppError('library.officialTemplateNotDeletable')
   }
   const root = await getLibraryRoot()
-  if (!id.endsWith(TEMPLATE_EXT)) throw new Error('模板路径无效')
+  if (!id.endsWith(TEMPLATE_EXT)) {
+    throw new AppError('library.templatePathInvalid')
+  }
 
   const target = safeTemplatePath(root, id)
   await fs.rm(target, { force: true })

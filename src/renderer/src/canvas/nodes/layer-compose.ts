@@ -1,5 +1,11 @@
 import type { LayerTransform, OutputRef } from '@shared/canvas-schema'
+import i18n from '../../i18n'
 import { assetUrl } from '../../lib/asset-url'
+
+const ox = i18n.getFixedT(null, 'canvas-overlays') as unknown as (
+  key: string,
+  options?: Record<string, unknown>
+) => string
 
 export interface LayerGroup {
   groupId: string
@@ -91,13 +97,14 @@ export function resolveLayerGroup(
 
 async function loadImage(src: string): Promise<HTMLImageElement> {
   const response = await fetch(src)
-  if (!response.ok) throw new Error('图层图片加载失败')
+  if (!response.ok) throw new Error(ox('layerCompose.imageLoadFailed'))
   const objectUrl = URL.createObjectURL(await response.blob())
   try {
     return await new Promise<HTMLImageElement>((resolve, reject) => {
       const image = new Image()
       image.onload = () => resolve(image)
-      image.onerror = () => reject(new Error('图层图片加载失败'))
+      image.onerror = () =>
+        reject(new Error(ox('layerCompose.imageLoadFailed')))
       image.src = objectUrl
     })
   } finally {
@@ -134,7 +141,7 @@ export async function drawLayerGroup(
     | CanvasRenderingContext2D
     | OffscreenCanvasRenderingContext2D
     | null
-  if (!context) throw new Error('无法创建合成画布')
+  if (!context) throw new Error(ox('layerCompose.canvasCreateFailed'))
 
   context.clearRect(0, 0, group.width, group.height)
   const base = await loadImageCached(
@@ -191,7 +198,10 @@ export async function composeLayerGroup(group: LayerGroup): Promise<Blob> {
 
   return new Promise((resolve, reject) => {
     canvas.toBlob(
-      (blob) => (blob ? resolve(blob) : reject(new Error('图层合成失败'))),
+      (blob) =>
+        blob
+          ? resolve(blob)
+          : reject(new Error(ox('layerCompose.composeFailed'))),
       'image/png'
     )
   })

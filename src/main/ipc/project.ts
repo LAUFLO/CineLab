@@ -1,3 +1,7 @@
+import { dialogText } from './dialog'
+import { AppError } from '@shared/errors'
+import { translate } from '../i18n'
+import { handle } from './handle'
 import {
   BrowserWindow,
   dialog,
@@ -32,31 +36,31 @@ import {
 } from '../project/manager'
 
 export function registerProjectIpc(): void {
-  ipcMain.handle('project:bootstrap', () => bootstrapOnce())
+  handle('project:bootstrap', () => bootstrapOnce())
 
-  ipcMain.handle('project:create', (_event, name: string, parentDir?: string, templateId?: ProjectTemplateId) =>
+  handle('project:create', (_event, name: string, parentDir?: string, templateId?: ProjectTemplateId) =>
     createProject(name, parentDir, templateId)
   )
 
-  ipcMain.handle('project:open', (_event, path: string) => openProject(path))
+  handle('project:open', (_event, path: string) => openProject(path))
 
-  ipcMain.handle('project:save-canvas', (_event, path: string, canvas: CanvasData) =>
+  handle('project:save-canvas', (_event, path: string, canvas: CanvasData) =>
     saveCanvas(path, canvas)
   )
 
-  ipcMain.handle('project:recent', () => readRecent())
+  handle('project:recent', () => readRecent())
 
-  ipcMain.handle('project:cover-read', (_event, path: string) =>
+  handle('project:cover-read', (_event, path: string) =>
     readProjectCover(path)
   )
 
-  ipcMain.handle('project:cover-set-local', async (event, path: string) => {
+  handle('project:cover-set-local', async (event, path: string) => {
     const win = BrowserWindow.fromWebContents(event.sender)
     const options: OpenDialogOptions = {
-      title: '选择项目封面',
+      title: dialogText('chooseProjectCover'),
       properties: ['openFile'],
       filters: [
-        { name: '图片', extensions: ['png', 'jpg', 'jpeg', 'webp', 'bmp'] }
+        { name: dialogText('filters.image'), extensions: ['png', 'jpg', 'jpeg', 'webp', 'bmp'] }
       ]
     }
     const result = win
@@ -71,7 +75,7 @@ export function registerProjectIpc(): void {
     return { ok: true }
   })
 
-  ipcMain.handle(
+  handle(
     'project:cover-set-asset',
     async (_event, path: string, assetPath: string) => {
       await writeProjectCoverFromAsset(path, assetPath)
@@ -79,19 +83,22 @@ export function registerProjectIpc(): void {
     }
   )
 
-  ipcMain.handle('project:cover-remove', (_event, path: string) =>
+  handle('project:cover-remove', (_event, path: string) =>
     removeProjectCover(path)
   )
 
 
 
-  ipcMain.handle('project:pick-create', async (event, templateId?: ProjectTemplateId) => {
+  handle('project:pick-create', async (event, templateId?: ProjectTemplateId) => {
     const win = BrowserWindow.fromWebContents(event.sender)
     const options: SaveDialogOptions = {
-      title: '新建 CineLab 项目',
-      defaultPath: join(await defaultProjectsDir(), '未命名项目.cinelab'),
+      title: dialogText('createProject'),
+      defaultPath: join(
+        await defaultProjectsDir(),
+        `${translate('common', 'project.untitled')}.cinelab`
+      ),
       buttonLabel: '创建',
-      filters: [{ name: 'CineLab 项目', extensions: ['cinelab'] }]
+      filters: [{ name: dialogText('filters.cinelabProject'), extensions: ['cinelab'] }]
     }
 
     const result = win
@@ -104,10 +111,10 @@ export function registerProjectIpc(): void {
     return createProject(name, dirname(result.filePath), templateId)
   })
 
-  ipcMain.handle('project:pick-open', async (event) => {
+  handle('project:pick-open', async (event) => {
     const win = BrowserWindow.fromWebContents(event.sender)
     const options: OpenDialogOptions = {
-      title: '打开 CineLab 项目',
+      title: dialogText('openProject'),
       defaultPath: await defaultProjectsDir(),
       properties: ['openDirectory']
     }
@@ -120,40 +127,40 @@ export function registerProjectIpc(): void {
     return openProject(result.filePaths[0])
   })
 
-  ipcMain.handle('project:reveal', async (_event, path: string) => {
+  handle('project:reveal', async (_event, path: string) => {
     await shell.openPath(path)
   })
 
-  ipcMain.handle('project:rename', (_event, path: string, name: string) =>
+  handle('project:rename', (_event, path: string, name: string) =>
     renameProject(path, name)
   )
 
-  ipcMain.handle('project:create-canvas', (_event, path: string, name?: string) =>
+  handle('project:create-canvas', (_event, path: string, name?: string) =>
     createCanvas(path, name)
   )
 
-  ipcMain.handle(
+  handle(
     'project:switch-canvas',
     (_event, path: string, canvasId: string) => switchCanvas(path, canvasId)
   )
 
-  ipcMain.handle(
+  handle(
     'project:rename-canvas',
     (_event, path: string, canvasId: string, name: string) =>
       renameCanvas(path, canvasId, name)
   )
 
-  ipcMain.handle(
+  handle(
     'project:delete-canvas',
     (_event, path: string, canvasId: string) => deleteCanvas(path, canvasId)
   )
 
-  ipcMain.handle('project:delete', async () => {
+  handle('project:delete', async () => {
     const root = getCurrentProjectRoot()
-    if (!root) throw new Error('没有打开的项目')
+    if (!root) throw new AppError('project.notOpen')
     await deleteProject(root)
     return true
   })
 
-  ipcMain.handle('project:close', () => closeProject())
+  handle('project:close', () => closeProject())
 }

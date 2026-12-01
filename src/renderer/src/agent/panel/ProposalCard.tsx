@@ -1,6 +1,7 @@
 import type { AgentProposal } from '@shared/agent'
 import { proposalStatusLabel } from '@shared/agent-proposal'
 import { nodeOperationOutputTarget } from '@shared/node-operation-specs'
+import { useTranslation } from 'react-i18next'
 import { Button } from '../../components/ui'
 
 const ROW = 'flex items-baseline justify-between gap-3 py-0.5'
@@ -36,6 +37,8 @@ export function ProposalCard({
   onSubmit: () => void
   onCancel: () => void
 }) {
+  const { t } = useTranslation('agent')
+  const separator = t('proposal.nameSeparator')
   const pending = proposal.status === 'pending'
   const outputTarget =
     proposal.outputTarget ?? nodeOperationOutputTarget(proposal.request.op)
@@ -68,7 +71,9 @@ export function ProposalCard({
       }`}
     >
       <header className="mb-[7px] flex items-center justify-between gap-2">
-        <span className="text-xs font-semibold text-fg">生成提案</span>
+        <span className="text-xs font-semibold text-fg">
+          {t('proposal.title')}
+        </span>
         <span
           className={`rounded-full px-1.5 py-px text-[10px] ${
             STATUS_CLASS[proposal.status] ?? 'bg-surface-hover text-fg-subtle'
@@ -78,38 +83,43 @@ export function ProposalCard({
         </span>
       </header>
       <div className={ROW}>
-        <span className={ROW_LABEL}>节点</span>
+        <span className={ROW_LABEL}>{t('proposal.node')}</span>
         <strong className={ROW_VALUE}>
           {proposal.nodeTitle || proposal.request.nodeId}
         </strong>
       </div>
       <div className={ROW}>
-        <span className={ROW_LABEL}>输出</span>
+        <span className={ROW_LABEL}>{t('proposal.output')}</span>
         <strong className={ROW_VALUE}>
-          {outputTarget === 'new-node' ? '新建节点并连线' : '写回当前节点版本'}
+          {outputTarget === 'new-node'
+            ? t('proposal.outputNewNode')
+            : t('proposal.outputWriteBack')}
         </strong>
       </div>
       <div className={ROW}>
-        <span className={ROW_LABEL}>模型</span>
+        <span className={ROW_LABEL}>{t('proposal.model')}</span>
         <strong className={ROW_VALUE}>{proposal.modelName}</strong>
       </div>
       {refNames.length > 0 ? (
         <div className={ROW}>
-          <span className={ROW_LABEL}>引用</span>
-          <strong className={ROW_VALUE} title={refNames.join('、')}>
-            {refNames.length} 个 · {refNames.slice(0, 2).join('、')}
+          <span className={ROW_LABEL}>{t('proposal.references')}</span>
+          <strong className={ROW_VALUE} title={refNames.join(separator)}>
+            {t('proposal.refSummary', {
+              count: refNames.length,
+              names: refNames.slice(0, 2).join(separator)
+            })}
             {refNames.length > 2 ? ' …' : ''}
           </strong>
         </div>
       ) : null}
       {params.length > 0 ? (
         <div className={ROW}>
-          <span className={ROW_LABEL}>参数</span>
+          <span className={ROW_LABEL}>{t('proposal.params')}</span>
           <strong className={ROW_VALUE}>{params.join(' · ')}</strong>
         </div>
       ) : null}
       <div className={ROW}>
-        <span className={ROW_LABEL}>数量</span>
+        <span className={ROW_LABEL}>{t('proposal.count')}</span>
         <strong className={ROW_VALUE}>{proposal.count}</strong>
       </div>
       <div className="mt-1.5 max-h-[66px] overflow-auto whitespace-pre-wrap break-words rounded-md border border-border bg-surface-raised px-2 py-1.5 leading-[1.5] text-fg-muted">
@@ -128,7 +138,7 @@ export function ProposalCard({
             variant="primary"
             size="none"
           >
-            {busy ? '提交中…' : '确认生成'}
+            {busy ? t('proposal.submitting') : t('proposal.submit')}
           </Button>
           <Button
             type="button"
@@ -138,22 +148,22 @@ export function ProposalCard({
             variant="secondary"
             size="none"
           >
-            取消
+            {t('proposal.cancel')}
           </Button>
         </div>
       ) : proposal.status === 'submitted' ? (
         <div className="mt-1.5 leading-[1.5] text-fg-subtle">
           {outputTarget === 'new-node'
-            ? '已提交，生成完成后会写入新节点并连线。'
-            : '已提交，生成完成后会自动写回节点。'}
+            ? t('proposal.statusSubmittedNewNode')
+            : t('proposal.statusSubmittedWriteBack')}
         </div>
       ) : proposal.status === 'failed' ? (
         <div className="mt-1.5 leading-[1.5] text-fg-subtle">
-          该提案已提交过，不会重复扣费；请让 CineBot 重新生成。
+          {t('proposal.statusFailed')}
         </div>
       ) : proposal.status === 'expired' ? (
         <div className="mt-1.5 leading-[1.5] text-fg-subtle">
-          提案已失效，请让 CineBot 重新生成。
+          {t('proposal.statusExpired')}
         </div>
       ) : null}
     </section>

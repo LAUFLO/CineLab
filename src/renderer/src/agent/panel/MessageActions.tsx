@@ -1,8 +1,10 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Icon } from '../../components/Icon'
 import { Button } from '../../components/ui'
 
 export function MessageActions({ content }: { content: string }) {
+  const { t } = useTranslation('agent')
   const [copied, setCopied] = useState(false)
 
   return (
@@ -10,7 +12,7 @@ export function MessageActions({ content }: { content: string }) {
       <Button
         type="button"
         className="h-[22px] w-6 !rounded-md p-0 !font-normal !text-fg-subtle"
-        title="复制"
+        title={t('message.copy')}
         onClick={() => {
           void navigator.clipboard
             .writeText(content)

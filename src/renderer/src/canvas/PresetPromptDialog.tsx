@@ -1,4 +1,5 @@
 import { useEffect, useState, type RefObject } from 'react'
+import { useTranslation } from 'react-i18next'
 import { NODE_META, type NodeKind } from '@shared/canvas-schema'
 import type { PromptTemplate, TemplateInput } from '@shared/library-schema'
 import { Icon } from '../components/Icon'
@@ -31,6 +32,7 @@ export function PresetPromptDialog({
   onClose,
   onInsert
 }: PresetPromptDialogProps) {
+  const { t } = useTranslation('library')
   const templates = useLibraryStore((state) => state.templates)
   const loadTemplates = useLibraryStore((state) => state.loadTemplates)
   const saveTemplate = useLibraryStore((state) => state.saveTemplate)
@@ -71,7 +73,7 @@ export function PresetPromptDialog({
   const handleSave = (input: TemplateInput): void => {
     void saveTemplate(input).then((ok) => {
       if (!ok) {
-        showToast('保存预设提示词失败，请查看资产库提示', 'error')
+        showToast(t('preset.saveFailed'), 'error')
         return
       }
       setEditing(null)
@@ -80,13 +82,13 @@ export function PresetPromptDialog({
 
   const handleDelete = (template: PromptTemplate): void => {
     if (template.source === 'official') {
-      showToast('官方预设提示词不能删除', 'error')
+      showToast(t('preset.officialDeleteBlocked'), 'error')
       return
     }
     requestConfirm({
-      title: '删除预设提示词',
-      message: `确定删除「${template.name}」吗？`,
-      confirmLabel: '删除',
+      title: t('preset.deleteTitle'),
+      message: t('preset.deleteMessage', { name: template.name }),
+      confirmLabel: t('common.delete'),
       danger: true,
       onConfirm: () => void deleteTemplate(template.id)
     })
@@ -114,22 +116,22 @@ export function PresetPromptDialog({
         gap={14}
         follow
         bare
-        ariaLabel="预设提示词"
+        ariaLabel={t('preset.title')}
         className="overflow-hidden"
       >
         <div className="flex h-full flex-col">
           <div className="flex shrink-0 items-center gap-2 px-3 py-2">
             <div className="shrink-0 whitespace-nowrap text-sm font-medium text-fg">
-              预设提示词
+              {t('preset.title')}
             </div>
             <div className="flex-1" />
             <div className="w-[180px] shrink-0">
               <Input
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="搜索预设"
+                placeholder={t('preset.searchPlaceholder')}
                 className="!h-7"
-                aria-label="搜索预设提示词"
+                aria-label={t('preset.search')}
               />
             </div>
             <Button
@@ -139,10 +141,10 @@ export function PresetPromptDialog({
               onClick={() => setEditing({ name: '', kind, prompt: '' })}
             >
               <Icon name="plus" size={12} />
-              新建
+              {t('preset.new')}
             </Button>
             <IconButton
-              label="关闭"
+              label={t('common.close')}
               size="sm"
               className="shrink-0"
               onClick={onClose}
@@ -155,8 +157,8 @@ export function PresetPromptDialog({
             {ordered.length === 0 ? (
               <div className="flex h-full items-center justify-center px-4 text-center text-xs text-fg-muted">
                 {templates.length === 0
-                  ? '还没有预设提示词，点击右上角新建'
-                  : '没有匹配的预设提示词'}
+                  ? t('preset.empty')
+                  : t('preset.emptySearch')}
               </div>
             ) : (
               <div className="grid grid-cols-3 gap-2">
@@ -182,12 +184,12 @@ export function PresetPromptDialog({
                       </div>
                       {template.source === 'official' ? (
                         <span className="shrink-0 rounded-md border border-border bg-surface px-1 py-px text-[9px] text-fg-subtle">
-                          官方
+                          {t('common.official')}
                         </span>
                       ) : null}
                       <div className="flex shrink-0 gap-0.5 opacity-60 transition-opacity group-hover:opacity-100">
                         <IconButton
-                          label="预览预设"
+                          label={t('preset.previewLabel')}
                           unstyled
                           className="flex h-6 w-6 items-center justify-center rounded-md text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg"
                           onClick={(event) => {
@@ -200,7 +202,7 @@ export function PresetPromptDialog({
                         {template.source !== 'official' ? (
                           <>
                             <IconButton
-                              label="编辑预设"
+                              label={t('preset.editLabel')}
                               unstyled
                               className="flex h-6 w-6 items-center justify-center rounded-md text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg"
                               onClick={(event) => {
@@ -216,7 +218,7 @@ export function PresetPromptDialog({
                               <Icon name="edit" size={13} />
                             </IconButton>
                             <IconButton
-                              label="删除预设"
+                              label={t('preset.deleteLabel')}
                               unstyled
                               className="flex h-6 w-6 items-center justify-center rounded-md text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg"
                               onClick={(event) => {
@@ -231,7 +233,7 @@ export function PresetPromptDialog({
                       </div>
                     </div>
                     <div className="line-clamp-3 min-h-[50px] text-[11px] leading-[1.5] text-fg-muted">
-                      {template.prompt || '空预设'}
+                      {template.prompt || t('preset.emptyPrompt')}
                     </div>
                   </div>
                 ))}
@@ -246,7 +248,7 @@ export function PresetPromptDialog({
           open
           onClose={() => setPreviewing(null)}
           bare
-          ariaLabel="预设提示词全文"
+          ariaLabel={t('preset.previewTitle')}
           overlayClassName="fixed inset-0 z-[1100] flex items-center justify-center bg-overlay p-4"
           panelClassName={`w-[min(560px,100%)] ${DIALOG_PANEL}`}
         >
@@ -255,7 +257,7 @@ export function PresetPromptDialog({
               {previewing.name}
             </div>
             <IconButton
-              label="关闭"
+              label={t('common.close')}
               size="sm"
               onClick={() => setPreviewing(null)}
             >
@@ -263,10 +265,10 @@ export function PresetPromptDialog({
             </IconButton>
           </div>
           <p className="max-h-[55vh] overflow-y-auto whitespace-pre-wrap text-[13px] leading-6 text-fg-muted">
-            {previewing.prompt || '空预设'}
+            {previewing.prompt || t('preset.emptyPrompt')}
           </p>
           <div className="mt-3 text-[11px] text-fg-subtle">
-            适用节点：{NODE_META[previewing.kind].label}
+            {t('preset.nodeLabel', { name: NODE_META[previewing.kind].label })}
           </div>
         </Dialog>
       ) : null}

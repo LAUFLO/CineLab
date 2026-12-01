@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Icon } from '../components/Icon'
 import { useStageStore } from './stageStore'
 import {
@@ -50,6 +51,7 @@ const SHOT_BUTTON_CLASS =
   'flex w-full min-w-0 !justify-start items-center gap-1.5 border border-transparent px-1.5 py-[5px] !rounded-md text-left text-[11px] !font-normal text-fg-muted hover:bg-surface-hover data-[active]:border-border-strong data-[active]:bg-surface-hover data-[active]:text-fg'
 
 export function StageTimeline() {
+  const { t } = useTranslation('stage')
   const doc = useStageStore((state) => state.doc)
   const selectedShotId = useStageStore((state) => state.selectedShotId)
   const selectedKeyframeIndex = useStageStore(
@@ -211,7 +213,7 @@ export function StageTimeline() {
       state.doc?.objects.filter((object) => object.type === 'human') ?? []
     if (people.length === 0) {
       useStageStore.setState({
-        error: '场景里还没有人物，请先点左侧「+」添加人物，或让 CineBot 帮你搭景'
+        error: t('timeline.errorNoPeople')
       })
       return
     }
@@ -252,7 +254,7 @@ export function StageTimeline() {
       .slice(0, 8)
     if (subjectIds.length === 0) {
       useStageStore.setState({
-        error: '请至少选择一个人物'
+        error: t('timeline.errorNoSubject')
       })
       return
     }
@@ -337,13 +339,13 @@ export function StageTimeline() {
     <section className="flex min-h-0 flex-col overflow-hidden rounded-card border border-border bg-surface [grid-area:timeline]">
       <header className="flex shrink-0 items-center gap-3 border-b border-border px-2.5 py-1.5">
         <div className="flex min-w-0 items-center gap-1.5">
-          <span className="text-[11px] text-fg-subtle">镜头</span>
+          <span className="text-[11px] text-fg-subtle">{t('timeline.shot')}</span>
           <NativeSelect
             className="!h-[26px] !w-auto !max-w-[180px] !rounded-md !px-1.5 !text-[11px]"
             value={selectedShotId ?? ''}
             onChange={(event) => selectShot(event.target.value || null)}
           >
-            <option value="">未选择</option>
+            <option value="">{t('timeline.none')}</option>
             {doc?.shots.map((item) => (
               <option key={item.id} value={item.id}>
                 {item.name ?? item.id}
@@ -355,7 +357,7 @@ export function StageTimeline() {
             variant="ghost"
             size="none"
             className={MINI_BUTTON_CLASS}
-            title="添加镜头"
+            title={t('timeline.addShot')}
             onClick={() => addShot()}
           >
             +
@@ -365,7 +367,7 @@ export function StageTimeline() {
             variant="ghost"
             size="none"
             className={MINI_BUTTON_CLASS}
-            title="删除镜头"
+            title={t('timeline.removeShot')}
             disabled={!shot}
             onClick={() => removeSelectedShot()}
           >
@@ -383,19 +385,21 @@ export function StageTimeline() {
             disabled={!canPlay}
           >
             <Icon name={playing ? 'pause' : 'play'} size={12} />
-            {playing ? '暂停' : '播放'}
+            {playing ? t('timeline.pause') : t('timeline.play')}
           </Button>
           <span className="min-w-24 font-mono text-[10px] text-fg-muted">
             {formatTime(scopeTime)} / {formatTime(scopeDuration)}
           </span>
           <span className="rounded-md border border-border px-1.5 py-0.5 text-[9px] text-fg-subtle">
-            {playbackScope === 'program' ? '整片' : '镜头'}
+            {playbackScope === 'program'
+              ? t('timeline.scopeProgram')
+              : t('timeline.scopeShot')}
           </span>
         </div>
 
         <div className="flex min-w-0 items-center gap-1.5">
           <label className="flex items-center gap-1 text-[11px] text-fg-subtle">
-            时长
+            {t('timeline.duration')}
             <Input
               className="!h-[26px] !w-[54px] !rounded-md !px-1.5 !text-[10px] font-mono"
               value={durationDraft}
@@ -406,7 +410,7 @@ export function StageTimeline() {
                 if (event.key === 'Enter') event.currentTarget.blur()
               }}
             />
-            秒
+            {t('timeline.seconds')}
           </label>
         </div>
 
@@ -428,9 +432,9 @@ export function StageTimeline() {
                 openAutoCoverage()
               }}
               disabled={!doc}
-              title="选择人物后自动排全景、中景、近景；重复生成会替换上次自动分镜"
+              title={t('timeline.autoCoverageTitle')}
             >
-              自动分镜
+              {t('timeline.autoCoverage')}
             </Button>
             <Menu
               open={autoCoverageOpen}
@@ -440,7 +444,7 @@ export function StageTimeline() {
               width={224}
             >
               <div className="px-2 py-1 text-[10px] text-fg-subtle">
-                选择主体（1–8 人）
+                {t('timeline.subjectsPick')}
               </div>
               {humans.map((object) => (
                 <MenuItem
@@ -459,10 +463,10 @@ export function StageTimeline() {
                 disabled={autoSubjects.length === 0}
                 onSelect={() => handleAutoCoverage()}
               >
-                生成分镜
+                {t('timeline.generate')}
               </MenuItem>
               <MenuItem onSelect={() => setAutoCoverageOpen(false)}>
-                取消
+                {t('timeline.cancel')}
               </MenuItem>
             </Menu>
           </div>
@@ -473,9 +477,9 @@ export function StageTimeline() {
             className={TEXT_BUTTON_CLASS}
             onClick={() => setDialogueOpen(true)}
             disabled={!doc}
-            title="粘贴「角色：台词」，按每句台词切镜并配字幕"
+            title={t('timeline.byDialogueTitle')}
           >
-            按对白
+            {t('timeline.byDialogue')}
           </Button>
           <NativeSelect
             className="!h-7 !min-w-[76px] !rounded-md !px-2 !text-[11px]"
@@ -485,9 +489,9 @@ export function StageTimeline() {
               applyCameraMove(event.target.value)
               event.target.value = ''
             }}
-            title="按当前机位生成运镜预设"
+            title={t('timeline.cameraMoveTitle')}
           >
-            <option value="">运镜预设</option>
+            <option value="">{t('timeline.cameraMovePreset')}</option>
             {CAMERA_MOVE_PRESETS.map((item) => (
               <option key={item.id} value={item.id}>
                 {item.label}
@@ -503,7 +507,7 @@ export function StageTimeline() {
             disabled={!shot}
           >
             <Icon name="pin" size={12} />
-            捕获关键帧
+            {t('timeline.captureKeyframe')}
           </Button>
           <Button
             type="button"
@@ -514,7 +518,7 @@ export function StageTimeline() {
             disabled={selectedKeyframeIndex === null}
           >
             <Icon name="trash" size={12} />
-            删除关键帧
+            {t('timeline.removeKeyframe')}
           </Button>
         </div>
       </header>
@@ -564,7 +568,7 @@ export function StageTimeline() {
                     variant="ghost"
                     size="none"
                     className={MINI_BUTTON_CLASS}
-                    title="上移"
+                    title={t('timeline.moveUp')}
                     disabled={index === 0}
                     onClick={() => moveEntry(index, -1)}
                   >
@@ -575,7 +579,7 @@ export function StageTimeline() {
                     variant="ghost"
                     size="none"
                     className={MINI_BUTTON_CLASS}
-                    title="下移"
+                    title={t('timeline.moveDown')}
                     disabled={index === entries.length - 1}
                     onClick={() => moveEntry(index, 1)}
                   >
@@ -586,7 +590,7 @@ export function StageTimeline() {
                     variant="ghost"
                     size="none"
                     className={MINI_BUTTON_CLASS}
-                    title="移出成片"
+                    title={t('timeline.removeFromProgram')}
                     onClick={() => removeEntry(index)}
                   >
                     ×
@@ -596,7 +600,7 @@ export function StageTimeline() {
             })
           ) : (
             <div className="px-1.5 py-2.5 text-[11px] leading-relaxed text-fg-subtle">
-              成片还没有镜头，点上方「+」创建，或从素材库加入
+              {t('timeline.programEmpty')}
             </div>
           )}
 
@@ -609,7 +613,7 @@ export function StageTimeline() {
                 className="flex w-full items-center justify-between px-1.5 py-1 text-[10px] !font-normal text-fg-subtle hover:text-fg"
                 onClick={() => setLibraryOpen((open) => !open)}
               >
-                <span>素材库（{library.length}）</span>
+                <span>{t('timeline.library', { count: library.length })}</span>
                 <span>{libraryOpen ? '−' : '+'}</span>
               </Button>
               {libraryOpen
@@ -626,7 +630,7 @@ export function StageTimeline() {
                         variant="ghost"
                         size="none"
                         className={MINI_BUTTON_CLASS}
-                        title="加入成片"
+                        title={t('timeline.addToProgram')}
                         onClick={() => addEntry(item.id)}
                       >
                         +
@@ -656,7 +660,7 @@ export function StageTimeline() {
 
           <div
             className="relative h-[28px] overflow-hidden rounded-md border border-border bg-surface-raised"
-            aria-label="成片"
+            aria-label={t('timeline.programAria')}
           >
             {timeline.segments.map((segment) => {
               const left =
@@ -693,7 +697,22 @@ export function StageTimeline() {
                     left: `${left}%`,
                     width: `${Math.max(0.6, width)}%`
                   }}
-                  title={`第${segment.entryIndex + 1}条 · ${item?.name ?? segment.shotId} · ${formatTime(segment.startMs)}–${formatTime(segment.endMs)}${overlaps > 1 ? ` · ${overlaps} 条重叠` : ''}`}
+                  title={
+                    overlaps > 1
+                      ? t('timeline.segmentTitleOverlap', {
+                          index: segment.entryIndex + 1,
+                          name: item?.name ?? segment.shotId,
+                          start: formatTime(segment.startMs),
+                          end: formatTime(segment.endMs),
+                          count: overlaps
+                        })
+                      : t('timeline.segmentTitle', {
+                          index: segment.entryIndex + 1,
+                          name: item?.name ?? segment.shotId,
+                          start: formatTime(segment.startMs),
+                          end: formatTime(segment.endMs)
+                        })
+                  }
                   onPointerDown={(event) => event.stopPropagation()}
                   onClick={() => selectSegment(segment)}
                 >
@@ -725,7 +744,7 @@ export function StageTimeline() {
 
           {playbackScope === 'program' ? (
             <div className="mt-2 flex h-[82px] items-center justify-center rounded-md border border-dashed border-border text-[10px] text-fg-subtle">
-              整片播放中，切到「镜头」编辑运镜
+              {t('timeline.programPlaying')}
             </div>
           ) : (
             <div
@@ -769,11 +788,11 @@ export function StageTimeline() {
 
           {!shot ? (
             <div className="pointer-events-none absolute top-[58%] left-1/2 -translate-x-1/2 -translate-y-1/2 text-[10px] whitespace-nowrap text-fg-subtle">
-              选择一个镜头查看运镜
+              {t('timeline.selectShotHint')}
             </div>
           ) : playbackScope === 'shot' && track.length === 0 ? (
             <div className="pointer-events-none absolute top-[58%] left-1/2 -translate-x-1/2 -translate-y-1/2 text-[10px] whitespace-nowrap text-fg-subtle">
-              调整视角后点「捕获关键帧」，至少两个关键帧才能形成运镜
+              {t('timeline.captureHint')}
             </div>
           ) : null}
         </div>
@@ -782,8 +801,8 @@ export function StageTimeline() {
       <Dialog
         open={dialogueOpen}
         onClose={() => setDialogueOpen(false)}
-        title="按对白分镜"
-        description="每行一句「角色：台词」，角色名要和场景里的人物名一致；长句会按标点切分。"
+        title={t('timeline.dialogueTitle')}
+        description={t('timeline.dialogueDescription')}
         size="md"
         footer={
           <>
@@ -792,10 +811,10 @@ export function StageTimeline() {
               variant="secondary"
               onClick={() => setDialogueOpen(false)}
             >
-              取消
+              {t('timeline.cancel')}
             </Button>
             <Button type="button" onClick={handleDialogueCoverage}>
-              生成分镜
+              {t('timeline.generate')}
             </Button>
           </>
         }
@@ -804,7 +823,7 @@ export function StageTimeline() {
           value={dialogueScript}
           onChange={(event) => setDialogueScript(event.target.value)}
           rows={8}
-          placeholder={'林冲：这风雪，怕是要下一夜了。\n陆谦：兄长且饮一杯。'}
+          placeholder={t('timeline.dialoguePlaceholder')}
         />
       </Dialog>
     </section>

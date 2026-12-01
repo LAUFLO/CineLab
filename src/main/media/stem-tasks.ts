@@ -1,3 +1,4 @@
+import { AppError } from '@shared/errors'
 import {
   BrowserWindow,
   Notification,
@@ -134,7 +135,7 @@ export function startStemTask(
   request: StemTaskRequest
 ): StemTaskStartResult {
   if (request.mode !== 'vocal' && request.mode !== 'background') {
-    throw new Error('不支持的分离模式')
+    throw new AppError('media.unsupportedStemMode', undefined, '不支持的分离模式')
   }
 
   const task: StemTask = {

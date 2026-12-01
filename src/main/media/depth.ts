@@ -1,3 +1,4 @@
+import { AppError } from '@shared/errors'
 import { app } from 'electron'
 import { spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
@@ -35,10 +36,18 @@ export async function captureDepth(
   const probe = await probeMedia(absolute)
 
   if (!probe.width || !probe.height || !probe.duration) {
-    throw new Error('无法读取视频尺寸或时长')
+    throw new AppError(
+      'media.videoMetadataReadFailed',
+      undefined,
+      '无法读取视频尺寸或时长'
+    )
   }
   if (probe.duration > MAX_SECONDS) {
-    throw new Error(`深度动作捕捉最长支持 ${MAX_SECONDS} 秒`)
+    throw new AppError(
+      'media.depthMaxDuration',
+      { seconds: MAX_SECONDS },
+      `深度动作捕捉最长支持 ${MAX_SECONDS} 秒`
+    )
   }
 
   const [runtimeReady, modelReady] = await Promise.all([
@@ -46,7 +55,11 @@ export async function captureDepth(
     isComponentInstalled('depth-model')
   ])
   if (!runtimeReady || !modelReady) {
-    throw new Error('深度组件未安装，请先在设置中下载')
+    throw new AppError(
+      'media.depthComponentMissing',
+      undefined,
+      '深度组件未安装，请先在设置中下载'
+    )
   }
 
   const quality = QUALITY[input.quality ?? 'fast']
@@ -184,7 +197,13 @@ function runWorker(
             message?: string
           }
           if (event.stage === 'error') {
-            finish(new Error(event.message || '深度处理失败'))
+            finish(
+              new AppError(
+                event.message ? 'media.workerError' : 'media.depthFailed',
+                event.message ? { message: event.message } : undefined,
+                event.message || '深度处理失败'
+              )
+            )
             return
           }
           if (typeof event.percent === 'number') {
@@ -213,7 +232,13 @@ function runWorker(
         stderr: stderr.slice(-2000)
       })
       finish(
-        new Error(stderr.trim() || `深度处理失败（退出码 ${code}）`)
+        new AppError(
+          stderr.trim() ? 'media.workerError' : 'media.depthWorkerFailed',
+          stderr.trim()
+            ? { message: stderr.trim() }
+            : { code: String(code) },
+          stderr.trim() || `深度处理失败（退出码 ${code}）`
+        )
       )
     })
   })

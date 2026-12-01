@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 import type {
   CineNodeData,
   GroupNodeData,
@@ -6,7 +6,23 @@ import type {
   VideoOpNodeData
 } from '@shared/canvas-schema'
 import type { CanvasNode } from '../stores/canvas-model'
+import { resources } from '@shared/i18n/resources'
+import i18n from '../i18n'
 import { buildNodeSearchIndex } from './node-search'
+
+// 索引里的字段名走 canvas-menu 文案，需要先初始化 i18n
+beforeAll(async () => {
+  if (i18n.isInitialized) return
+  await i18n.init({
+    resources,
+    lng: 'zh-CN',
+    fallbackLng: 'zh-CN',
+    ns: ['common', 'canvas-menu'],
+    defaultNS: 'common',
+    interpolation: { escapeValue: false },
+    returnNull: false
+  })
+})
 
 function cine(
   id: string,
@@ -77,6 +93,7 @@ describe('buildNodeSearchIndex', () => {
     ])
 
     expect(entries[0].isGroup).toBe(true)
+    expect(entries[0].kind).toBe('group')
     expect(entries[0].kindLabel).toBe('分组')
     expect(entries[0].childCount).toBe(1)
   })

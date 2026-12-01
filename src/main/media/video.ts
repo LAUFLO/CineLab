@@ -1,3 +1,4 @@
+import { AppError } from '@shared/errors'
 import { promises as fs } from 'node:fs'
 import { join } from 'node:path'
 import type { GeneratedAsset } from '@shared/generation'
@@ -27,12 +28,14 @@ export async function trimVideo(
   const probe = await probeMedia(absolute)
   const duration = probe.duration
 
-  if (!duration) throw new Error('无法读取视频时长')
+  if (!duration)
+    throw new AppError('media.videoDurationReadFailed', undefined, '无法读取视频时长')
 
   const start = Math.max(0, Math.min(input.start, duration))
   const end = Math.min(input.end, duration)
 
-  if (end - start < 0.1) throw new Error('截取区间太短')
+  if (end - start < 0.1)
+    throw new AppError('media.trimRangeTooShort', undefined, '截取区间太短')
 
   return withTempDir('cinelab-trim', async (dir) => {
     const outPath = join(dir, 'trim.mp4')
@@ -98,9 +101,14 @@ export async function splitAv(
   const absolute = await resolveMediaPath(projectRoot, input.path)
   const probe = await probeMedia(absolute)
 
-  if (!probe.hasAudio) throw new Error('当前视频无音轨，无法分离音视频')
+  if (!probe.hasAudio)
+    throw new AppError('media.splitAvNoAudio', undefined, '当前视频无音轨，无法分离音视频')
   if (!probe.width || !probe.height) {
-    throw new Error('当前素材没有视频流，无法分离音视频')
+    throw new AppError(
+      'media.splitAvNoVideo',
+      undefined,
+      '当前素材没有视频流，无法分离音视频'
+    )
   }
 
   return withTempDir('cinelab-split', async (dir) => {
@@ -139,13 +147,18 @@ export async function cropVideo(
 ): Promise<GeneratedAsset> {
   const parsedRatio = parseAspectRatio(input.ratio)
   if (!parsedRatio) {
-    throw new Error('裁切比例格式无效，请用 4:5 这样的格式')
+    throw new AppError(
+      'media.invalidCropRatioFormat',
+      undefined,
+      '裁切比例格式无效，请用 4:5 这样的格式'
+    )
   }
 
   const absolute = await resolveMediaPath(projectRoot, input.path)
   const probe = await probeMedia(absolute)
 
-  if (!probe.width || !probe.height) throw new Error('无法读取视频尺寸')
+  if (!probe.width || !probe.height)
+    throw new AppError('media.videoSizeReadFailed', undefined, '无法读取视频尺寸')
 
   const { width, height, x, y } = centerCropRect(
     probe.width,
@@ -192,7 +205,8 @@ export async function removeSubtitles(
   const absolute = await resolveMediaPath(projectRoot, input.path)
   const probe = await probeMedia(absolute)
 
-  if (!probe.width || !probe.height) throw new Error('无法读取视频尺寸')
+  if (!probe.width || !probe.height)
+    throw new AppError('media.videoSizeReadFailed', undefined, '无法读取视频尺寸')
 
   const x = clamp(input.x, 1, probe.width - 2)
   const y = clamp(input.y, 1, probe.height - 2)

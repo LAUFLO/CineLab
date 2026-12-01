@@ -101,6 +101,7 @@
 | 04 | 舞台对象资产 | 只有 human/box/sphere/plane/gltf/crowd；无家具/建筑/自然资产库 | `src/shared/scene-object-presets.ts` |
 
 | 06 | Agent 运行时 v3（pi） | M1–M3 已接入动态 import、v2 会话、确认、撤销、自动续跑、前端新事件；M4 四空间回归通过（canvas/stage 真模型，timeline/film 桥接），正式 asar 待复测 | `src/main/agent/pi/` |
+| 12 | 界面中英双语 | 全量完成：P0 基础设施、P1 壳层与设置、P2 画布与节点、P3 剪辑室与导演台、P4 节点操作 labelKey + CineBot + 内置内容、P5 英文 e2e 8 页面与 `check:i18n --strict`；561 处主进程裸 Error 已错误码化（仅剩 7 处取消语义），`errors` 拆为 `errors` + `errors-app`（21 namespace）；新建默认名称按当前语言生成，旧数据保留原名；资产库目录固定英文并自动迁移 | `src/shared/i18n/`、`src/main/i18n/`、`src/renderer/src/i18n/`、`scripts/check-i18n.mjs` |
 
 ## 仅文档 / 计划中
 

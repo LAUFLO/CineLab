@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useTranslation } from 'react-i18next'
 import type { AgentModelInfo } from '@shared/agent'
 import type { SkillAdminEntry } from '@shared/skills'
 import { Icon } from '../components/Icon'
@@ -36,6 +37,7 @@ import {
 } from './panel/utils'
 
 export function AgentPanel() {
+  const { t } = useTranslation('agent')
   const visible = useAgentStore((state) => state.visible)
   const agentShortcut = useShortcutLabel('app.agent.toggle')
   const sessionId = useAgentStore((state) => state.sessionId)
@@ -167,36 +169,40 @@ export function AgentPanel() {
   }
 
   const suggestion = stageMode
-    ? '把这个场景搭成雨夜街道，加两个人物，排一段 10 秒推拉镜头并导出预演'
+    ? t('panel.suggestionStage')
     : clipMode
-      ? '把选中片段整体前移 1 秒'
+      ? t('panel.suggestionClip')
       : attachments.length > 0 || references.length > 0
-        ? '用引用的素材生成一段视频'
-        : '帮我整理一下当前选中的节点'
+        ? t('panel.suggestionRefs')
+        : t('panel.suggestionNodes')
   const changedCount = agentTurnChangeCount(lastTurn)
   const contextStats = useMemo(
     () => agentContextStats(messages, contextSummary),
     [messages, contextSummary]
   )
   const contextTitle = compacting
-    ? '正在压缩上下文…'
-    : `对话上下文约 ${contextStats.usedTokens.toLocaleString()} / ${Math.round(
-        AGENT_CONTEXT_BUDGET_TOKENS / 1000
-      )}K tokens${
-        contextStats.coveredMessages > 0
-          ? `，已压缩 ${contextStats.coveredMessages} 条旧消息`
-          : ''
-      }；点击手动压缩`
+    ? t('context.compacting')
+    : t('context.stats', {
+        used: contextStats.usedTokens.toLocaleString(),
+        budget: Math.round(AGENT_CONTEXT_BUDGET_TOKENS / 1000),
+        compacted:
+          contextStats.coveredMessages > 0
+            ? t('context.compacted', { count: contextStats.coveredMessages })
+            : ''
+      })
   const requestCompact = (): void => {
     if (running || compacting) return
     if (contextStats.compactableMessages === 0) {
-      showToast('当前上下文较短，不需要压缩', 'info')
+      showToast(t('context.tooShort'), 'info')
       return
     }
     requestConfirm({
-      title: '压缩上下文',
-      message: `当前约 ${contextStats.usedTokens.toLocaleString()} tokens。将把较早的 ${contextStats.compactableMessages} 条对话总结成摘要，后续对话使用摘要；原始消息仍保留在会话记录中。`,
-      confirmLabel: '压缩',
+      title: t('context.compactTitle'),
+      message: t('context.compactMessage', {
+        tokens: contextStats.usedTokens.toLocaleString(),
+        count: contextStats.compactableMessages
+      }),
+      confirmLabel: t('context.compact'),
       onConfirm: () => {
         void compactContext()
       }
@@ -271,7 +277,9 @@ export function AgentPanel() {
       }
       push({
         key: `node:${node.id}`,
-        name: String((node.data as { title?: unknown }).title ?? '未命名素材'),
+        name: String(
+          (node.data as { title?: unknown }).title ?? t('panel.untitledAsset')
+        ),
         kind: output.kind,
         path: output.path,
         scope: output.scope ?? 'project',
@@ -358,9 +366,9 @@ export function AgentPanel() {
 
   const confirmDeleteSession = (session: (typeof sessions)[number]): void => {
     requestConfirm({
-      title: '删除对话',
-      message: `确定删除「${session.title}」？该对话的消息和生成提案会被删除，无法恢复。`,
-      confirmLabel: '删除',
+      title: t('session.deleteTitle'),
+      message: t('session.deleteMessage', { title: session.title }),
+      confirmLabel: t('session.delete'),
       onConfirm: () => {
         setSessionMenuOpen(false)
         void deleteSession(session.sessionId)
@@ -379,36 +387,36 @@ export function AgentPanel() {
   }> = [
     {
       key: 'text',
-      tabLabel: '文本',
-      label: '文本对话',
-      desc: '用于 CineBot 对话和工具调用',
+      tabLabel: t('panel.modelTabText'),
+      label: t('panel.modelText'),
+      desc: t('panel.modelTextDesc'),
       selected: modelKey,
       models: allModels.filter((model) => model.output === 'text'),
       setModel: setModelKey
     },
     {
       key: 'image',
-      tabLabel: '图片',
-      label: '生图',
-      desc: 'CineBot 登记图片生成时使用',
+      tabLabel: t('panel.modelTabImage'),
+      label: t('panel.modelImage'),
+      desc: t('panel.modelImageDesc'),
       selected: generationModels.image ?? null,
       models: allModels.filter((model) => model.output === 'image'),
       setModel: (key) => setGenerationModel('image', key)
     },
     {
       key: 'video',
-      tabLabel: '视频',
-      label: '生视频',
-      desc: 'CineBot 登记视频生成时使用',
+      tabLabel: t('panel.modelTabVideo'),
+      label: t('panel.modelVideo'),
+      desc: t('panel.modelVideoDesc'),
       selected: generationModels.video ?? null,
       models: allModels.filter((model) => model.output === 'video'),
       setModel: (key) => setGenerationModel('video', key)
     },
     {
       key: 'audio',
-      tabLabel: '音频',
-      label: '音频',
-      desc: 'CineBot 登记音频生成时使用',
+      tabLabel: t('panel.modelTabAudio'),
+      label: t('panel.modelAudio'),
+      desc: t('panel.modelAudioDesc'),
       selected: generationModels.audio ?? null,
       models: allModels.filter((model) => model.output === 'audio'),
       setModel: (key) => setGenerationModel('audio', key)
@@ -432,14 +440,14 @@ export function AgentPanel() {
               type="button"
               className="min-w-0 max-w-[280px] justify-start gap-[5px] px-2 py-1 text-[13px] !font-semibold !text-fg"
               onClick={() => setSessionMenuOpen((open) => !open)}
-              title="CineBot 历史对话"
+              title={t('session.historyTooltip')}
               variant="ghost"
               size="none"
             >
               <span className="shrink-0 font-bold text-fg">CineBot</span>
               <span className="shrink-0 text-fg-subtle">·</span>
               <span className="truncate font-medium text-fg-muted">
-                {sessionTitle || '新对话'}
+                {sessionTitle || t('session.newChat')}
               </span>
               <Icon name="chevron-down" size={12} />
             </Button>
@@ -450,7 +458,7 @@ export function AgentPanel() {
               <Button
                 type="button"
                 className="size-[30px] p-0"
-                title="新对话"
+                title={t('session.newChat')}
                 onClick={() => void newSession()}
                 disabled={running}
                 variant="ghost"
@@ -461,7 +469,7 @@ export function AgentPanel() {
               <Button
                 type="button"
                 className="size-[30px] p-0"
-                title="收起 CineBot"
+                title={t('panel.collapse')}
                 onClick={close}
                 variant="ghost"
                 size="none"
@@ -480,14 +488,16 @@ export function AgentPanel() {
               width={400}
               className="!p-2.5 flex !max-h-[420px] flex-col gap-2 !overflow-hidden"
             >
-              <div className="text-xs font-semibold text-fg">历史对话</div>
+              <div className="text-xs font-semibold text-fg">
+                {t('session.history')}
+              </div>
               <div className="flex shrink-0 items-center gap-1.5 rounded-md border border-border bg-surface px-2 py-1.5 text-fg-subtle">
                 <Icon name="search" size={13} />
                 <Input
                   autoFocus
                   value={sessionSearch}
                   onChange={(event) => setSessionSearch(event.target.value)}
-                  placeholder="搜索历史对话"
+                  placeholder={t('session.search')}
                   className="!h-auto min-w-0 flex-1 !rounded-none !border-0 !bg-transparent !p-0 !text-xs !text-fg placeholder:!text-fg-subtle"
                 />
               </div>
@@ -503,12 +513,12 @@ export function AgentPanel() {
                 size="none"
               >
                 <Icon name="plus" size={13} />
-                新对话
+                {t('session.newChat')}
               </Button>
               <div className="flex min-h-0 flex-col gap-0.5 overflow-y-auto">
                 {filteredSessions.length === 0 ? (
                   <div className="px-1.5 py-2.5 text-[11px] text-fg-subtle">
-                    没有匹配的对话
+                    {t('session.noMatches')}
                   </div>
                 ) : (
                   filteredSessions.map((session) => (
@@ -533,7 +543,7 @@ export function AgentPanel() {
                       >
                         <span className="truncate">{session.title}</span>
                         <small className="shrink-0 text-[10px] text-fg-subtle">
-                          {relativeTime(session.updatedAt)}
+                          {relativeTime(session.updatedAt, t)}
                         </small>
                       </Button>
                       <Button
@@ -543,7 +553,7 @@ export function AgentPanel() {
                             ? 'opacity-100'
                             : 'opacity-0 group-hover:opacity-100'
                         }`}
-                        title="删除对话"
+                        title={t('session.deleteTitle')}
                         disabled={running}
                         onClick={(event) => {
                           event.stopPropagation()
@@ -573,14 +583,14 @@ export function AgentPanel() {
                   alt=""
                 />
                 <div className="mt-1 text-lg font-semibold text-fg">
-                  我是 CineBot
+                  {t('panel.greeting')}
                 </div>
                 <div className="max-w-[330px] text-xs leading-[1.7] text-fg-subtle">
                   {stageMode
-                    ? '当前在导演台。我可以按你的描述搭景、摆人物、设机位与运镜、编排动作轨，导出白模预演并回画布当生成参考。'
+                    ? t('panel.introStage')
                     : clipMode
-                      ? '我可以读取时间线、移动片段、自动字幕、删静音、设置转场或导出成片。'
-                      : '我可以整理画布、引用画布或资产库素材、登记生成提案，也可以读取你的技能。先点下方「上传」添加本地素材。'}
+                      ? t('panel.introClip')
+                      : t('panel.introCanvas')}
                 </div>
                 <Button
                   type="button"
@@ -609,9 +619,9 @@ export function AgentPanel() {
           {pendingConfirm ? (
             <section className="mx-3 mb-2 shrink-0 rounded-card border border-[color-mix(in_srgb,var(--warning)_55%,var(--border-strong))] bg-surface p-2.5 text-[11px]">
               <header className="flex items-center justify-between gap-2 text-xs font-semibold text-warning">
-                <span>需要确认</span>
+                <span>{t('panel.confirmRequired')}</span>
                 <span className="text-[10px] font-normal text-fg-subtle">
-                  {toolLabel(pendingConfirm.call.name)}
+                  {toolLabel(pendingConfirm.call.name, t)}
                 </span>
               </header>
               <div className="mt-1.5 leading-[1.5] text-fg">
@@ -626,7 +636,7 @@ export function AgentPanel() {
                   variant="primary"
                   size="none"
                 >
-                  {confirming ? '处理中…' : '允许一次'}
+                  {confirming ? t('panel.processing') : t('panel.allowOnce')}
                 </Button>
                 <Button
                   type="button"
@@ -636,7 +646,7 @@ export function AgentPanel() {
                   variant="secondary"
                   size="none"
                 >
-                  取消
+                  {t('panel.cancel')}
                 </Button>
               </div>
             </section>
@@ -668,7 +678,7 @@ export function AgentPanel() {
                   variant="secondary"
                   size="none"
                 >
-                  重试
+                  {t('error.retry')}
                 </Button>
                 <Button
                   type="button"
@@ -677,7 +687,7 @@ export function AgentPanel() {
                   variant="secondary"
                   size="none"
                 >
-                  知道了
+                  {t('error.dismiss')}
                 </Button>
               </div>
             </div>
@@ -685,7 +695,7 @@ export function AgentPanel() {
 
           {changedCount > 0 ? (
             <div className="mx-3 mb-2 flex shrink-0 items-center justify-between gap-2 rounded-card border border-border px-2.5 py-[7px] text-[11px] text-fg-muted">
-              <span>本轮修改了 {changedCount} 处</span>
+              <span>{t('panel.turnChanges', { count: changedCount })}</span>
               <Button
                 type="button"
                 className="!rounded-md px-2 py-[3px] text-[11px] !font-normal !text-fg"
@@ -694,7 +704,7 @@ export function AgentPanel() {
                 variant="secondary"
                 size="none"
               >
-                撤销这一轮
+                {t('panel.undoTurn')}
               </Button>
             </div>
           ) : null}
@@ -705,18 +715,22 @@ export function AgentPanel() {
           activity.steering.length > 0 ||
           activity.followUp.length > 0 ? (
             <div className="mx-3 mb-2 flex shrink-0 flex-col gap-1 rounded-card border border-border px-2.5 py-[7px] text-[11px] text-fg-muted">
-              {activity.compaction ? <span>正在压缩上下文…</span> : null}
+              {activity.compaction ? (
+                <span>{t('context.compacting')}</span>
+              ) : null}
               {activity.retry ? <span>{activity.retry}</span> : null}
               {activity.steering.length > 0 || activity.followUp.length > 0 ? (
                 <span>
-                  排队：引导 {activity.steering.length} · 后续{' '}
-                  {activity.followUp.length}
+                  {t('panel.queue', {
+                    steering: activity.steering.length,
+                    followUp: activity.followUp.length
+                  })}
                 </span>
               ) : null}
               {activity.thinking.trim() ? (
                 <details className="group">
                   <summary className="cursor-pointer select-none text-fg-subtle">
-                    思考过程
+                    {t('panel.thinking')}
                   </summary>
                   <div className="mt-1 max-h-32 overflow-y-auto whitespace-pre-wrap break-words text-fg-subtle">
                     {activity.thinking}
@@ -748,7 +762,7 @@ export function AgentPanel() {
                     <Button
                       type="button"
                       className="size-4 !rounded-md !p-0 !text-fg-subtle disabled:!opacity-40"
-                      title="移除附件"
+                      title={t('panel.removeAttachment')}
                       disabled={running}
                       onClick={() => removeAttachment(item.nodeId)}
                       variant="ghost"
@@ -777,7 +791,7 @@ export function AgentPanel() {
                     <Button
                       type="button"
                       className="size-4 !rounded-md !p-0 !text-fg-subtle disabled:!opacity-40"
-                      title="移除引用"
+                      title={t('panel.removeReference')}
                       disabled={running}
                       onClick={() => removeReference(item)}
                       variant="ghost"
@@ -798,11 +812,13 @@ export function AgentPanel() {
                 width={400}
                 className="!p-2.5 flex !max-h-[300px] flex-col gap-2"
               >
-                <div className="text-xs font-semibold text-fg">引用素材</div>
+                <div className="text-xs font-semibold text-fg">
+                  {t('panel.mentionTitle')}
+                </div>
                 <div className="flex min-h-0 flex-col gap-0.5 overflow-y-auto">
                   {filteredMentionItems.length === 0 ? (
                     <div className="px-2 py-3.5 text-[11px] leading-[1.6] text-fg-subtle">
-                      没有匹配的素材
+                      {t('panel.noMatchingAssets')}
                     </div>
                   ) : (
                     filteredMentionItems.map((item, index) => (
@@ -831,7 +847,9 @@ export function AgentPanel() {
                         />
                         <span className="flex-1 truncate">{item.name}</span>
                         <small className="shrink-0 text-[10px] text-fg-subtle">
-                          {item.nodeId ? '画布' : '资产库'}
+                          {item.nodeId
+                            ? t('panel.canvasScope')
+                            : t('panel.libraryScope')}
                         </small>
                       </Button>
                     ))
@@ -886,8 +904,8 @@ export function AgentPanel() {
               }}
               placeholder={
                 clipMode
-                  ? '描述你想怎么剪，例如：把选中片段前移 1 秒'
-                  : '输入 @ 引用素材，输入 / 选择技能'
+                  ? t('panel.composerClipPlaceholder')
+                  : t('panel.composerPlaceholder')
               }
               disabled={running}
               rows={2}
@@ -903,12 +921,12 @@ export function AgentPanel() {
                   className="max-w-[150px] truncate !justify-start gap-1 !rounded-md px-[7px] py-1 text-[10px] !font-normal !text-fg-subtle hover:!bg-transparent disabled:!opacity-45"
                   onClick={() => void attachLocalAssets()}
                   disabled={running}
-                  title="上传本地素材到画布"
+                  title={t('panel.uploadTitle')}
                   variant="ghost"
                   size="none"
                 >
                   <Icon name="paperclip" size={12} />
-                  上传
+                  {t('panel.upload')}
                 </Button>
                 <Button
                   type="button"
@@ -917,12 +935,12 @@ export function AgentPanel() {
                     setModelTab('text')
                     setModelPickerOpen(true)
                   }}
-                  title="选择模型"
+                  title={t('panel.selectModel')}
                   variant="ghost"
                   size="none"
                 >
                   <Icon name="robot" size={12} />
-                  {modelNameOf(modelInfo)}
+                  {modelNameOf(modelInfo, t)}
                 </Button>
                 <span className="relative inline-flex">
                   <Button
@@ -930,12 +948,14 @@ export function AgentPanel() {
                     type="button"
                     className="max-w-[150px] truncate !justify-start gap-1 !rounded-md px-[7px] py-1 text-[10px] !font-normal !text-fg-subtle hover:!bg-transparent disabled:!opacity-45"
                     onClick={() => setPermissionMenuOpen((open) => !open)}
-                    title="权限范围"
+                    title={t('panel.permissionScope')}
                     variant="ghost"
                     size="none"
                   >
                     <Icon name="target" size={12} />
-                    {permissionMode === 'read-only' ? '只读' : '当前空间'}
+                    {permissionMode === 'read-only'
+                      ? t('panel.permissionReadOnly')
+                      : t('panel.permissionCurrent')}
                   </Button>
                   {permissionMenuOpen ? (
                     <Popover
@@ -959,9 +979,11 @@ export function AgentPanel() {
                         variant="ghost"
                         size="none"
                       >
-                        <span className="text-xs">只读</span>
+                        <span className="text-xs">
+                          {t('panel.permissionReadOnly')}
+                        </span>
                         <small className="text-[10px] leading-[1.4] text-fg-subtle">
-                          只读取，不修改画布或时间线
+                          {t('panel.permissionReadOnlyDesc')}
                         </small>
                       </Button>
                       <Button
@@ -978,9 +1000,11 @@ export function AgentPanel() {
                         variant="ghost"
                         size="none"
                       >
-                        <span className="text-xs">当前空间</span>
+                        <span className="text-xs">
+                          {t('panel.permissionCurrent')}
+                        </span>
                         <small className="text-[10px] leading-[1.4] text-fg-subtle">
-                          允许修改当前画布或时间线
+                          {t('panel.permissionCurrentDesc')}
                         </small>
                       </Button>
                     </Popover>
@@ -992,12 +1016,12 @@ export function AgentPanel() {
                     type="button"
                     className="max-w-[150px] truncate !justify-start gap-1 !rounded-md px-[7px] py-1 text-[10px] !font-normal !text-fg-subtle hover:!bg-transparent disabled:!opacity-45"
                     onClick={openSkillPicker}
-                    title="选择技能"
+                    title={t('panel.selectSkill')}
                     variant="ghost"
                     size="none"
                   >
                     <Icon name="sparkles" size={12} />
-                    技能
+                    {t('panel.skillButton')}
                   </Button>
                   {skillPickerOpen ? (
                     <Popover
@@ -1009,7 +1033,7 @@ export function AgentPanel() {
                       className="!p-2.5 flex !max-h-[360px] flex-col gap-2"
                     >
                       <div className="text-xs font-semibold text-fg">
-                        选择技能
+                        {t('panel.selectSkill')}
                       </div>
                       <div className="flex shrink-0 items-center gap-1.5 rounded-md border border-border bg-surface px-2 py-1.5 text-fg-subtle">
                         <Icon name="search" size={13} />
@@ -1049,14 +1073,14 @@ export function AgentPanel() {
                               setSkillPickerOpen(false)
                             }
                           }}
-                          placeholder="搜索技能"
+                          placeholder={t('panel.searchSkill')}
                           className="!h-auto min-w-0 flex-1 !rounded-none !border-0 !bg-transparent !p-0 !text-xs !text-fg placeholder:!text-fg-subtle"
                         />
                       </div>
                       <div className="flex min-h-0 flex-col gap-0.5 overflow-y-auto">
                         {filteredSkills.length === 0 ? (
                           <div className="px-2 py-3.5 text-[11px] leading-[1.6] text-fg-subtle">
-                            没有可用技能
+                            {t('panel.noSkills')}
                           </div>
                         ) : (
                           filteredSkills.map((skill, index) => (
@@ -1097,7 +1121,7 @@ export function AgentPanel() {
                         size="none"
                       >
                         <Icon name="settings" size={12} />
-                        管理技能
+                        {t('panel.manageSkills')}
                       </Button>
                     </Popover>
                   ) : null}
@@ -1115,7 +1139,7 @@ export function AgentPanel() {
                   type="button"
                   className="size-[30px] shrink-0 !rounded-full !border-0 !bg-danger p-0 !text-accent-text hover:!bg-danger/90 disabled:!opacity-[0.35]"
                   onClick={() => void cancel()}
-                  title="停止"
+                  title={t('panel.stop')}
                   variant="primary"
                   size="none"
                 >
@@ -1127,7 +1151,7 @@ export function AgentPanel() {
                   className="size-[30px] shrink-0 !rounded-full p-0 disabled:!opacity-[0.35]"
                   onClick={submit}
                   disabled={!draft.trim()}
-                  title="发送"
+                  title={t('panel.send')}
                   variant="primary"
                   size="none"
                 >
@@ -1148,9 +1172,11 @@ export function AgentPanel() {
               >
                 <header className="flex items-start justify-between gap-2.5 border-b border-border p-3">
                   <div>
-                    <div className="text-sm font-semibold">选择模型</div>
+                    <div className="text-sm font-semibold">
+                      {t('panel.selectModel')}
+                    </div>
                     <div className="mt-[3px] text-[10px] text-fg-subtle">
-                      文本模型用于对话，图片 / 视频 / 音频模型用于 CineBot 生成
+                      {t('panel.modelPickerDesc')}
                     </div>
                   </div>
                   <Button
@@ -1213,9 +1239,11 @@ export function AgentPanel() {
                       size="none"
                     >
                       <div className="flex min-w-0 flex-col gap-0.5">
-                        <span className="text-xs text-fg">自动选择</span>
+                        <span className="text-xs text-fg">
+                          {t('panel.autoModel')}
+                        </span>
                         <small className="truncate text-[10px] leading-[1.4] text-fg-subtle">
-                          使用该能力下第一个可用模型
+                          {t('panel.autoModelDesc')}
                         </small>
                       </div>
                       {!activeModelGroup.selected ? (
@@ -1255,7 +1283,9 @@ export function AgentPanel() {
                     })}
                     {activeModelGroup.models.length === 0 ? (
                       <div className="px-2 py-3.5 text-[11px] leading-[1.6] text-fg-subtle">
-                        没有配置可用的{activeModelGroup.label}模型
+                        {t('panel.noModels', {
+                          capability: activeModelGroup.label
+                        })}
                       </div>
                     ) : null}
                   </section>
@@ -1269,8 +1299,8 @@ export function AgentPanel() {
           type="button"
           className="fixed bottom-[26px] right-[26px] z-[95] size-11 !rounded-full !border-0 !bg-transparent p-0 shadow-float hover:-translate-y-px hover:!bg-transparent hover:shadow-float"
           onClick={toggle}
-          aria-label="打开 CineBot"
-          title={`CineBot（${agentShortcut}）`}
+          aria-label={t('panel.open')}
+          title={t('panel.openShortcut', { shortcut: agentShortcut })}
           variant="secondary"
           size="none"
         >

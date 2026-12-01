@@ -1,4 +1,5 @@
 import aws4 from 'aws4'
+import { AppError } from '@shared/errors'
 import { createHash } from 'node:crypto'
 import { createReadStream, promises as fs } from 'node:fs'
 import { extname } from 'node:path'
@@ -167,8 +168,11 @@ async function putObject(
   )
   if (!response.ok) {
     const text = await response.text().catch(() => '')
-    throw new Error(
-      `云端存储上传失败：HTTP ${response.status}${text ? ` ${text.slice(0, 200)}` : ''}`
+    const detail = text ? ` ${text.slice(0, 200)}` : ''
+    throw new AppError(
+      'common.cloudUploadFailed',
+      { status: response.status, detail },
+      `HTTP ${response.status}${detail}`
     )
   }
 }
@@ -217,8 +221,11 @@ async function putFile(
   )
   if (!response.ok) {
     const text = await response.text().catch(() => '')
-    throw new Error(
-      `云端存储上传失败：HTTP ${response.status}${text ? ` ${text.slice(0, 200)}` : ''}`
+    const detail = text ? ` ${text.slice(0, 200)}` : ''
+    throw new AppError(
+      'common.cloudUploadFailed',
+      { status: response.status, detail },
+      `HTTP ${response.status}${detail}`
     )
   }
   return body.length
@@ -249,7 +256,9 @@ async function deleteObject(config: Config, key: string): Promise<void> {
     }
   )
   if (!response.ok) {
-    throw new Error(`删除云端文件失败：HTTP ${response.status}`)
+    throw new AppError('common.cloudDeleteFailed', {
+      status: response.status
+    })
   }
 }
 
@@ -273,7 +282,7 @@ export async function uploadToCloudStorage(
 ): Promise<CloudUploadResult> {
   const config = await getCloudStorageConfig()
   if (!config) {
-    throw new Error('云端存储未启用或配置不完整')
+    throw new AppError('common.cloudStorageNotConfigured')
   }
 
   const hash = await hashFile(path)

@@ -69,10 +69,14 @@ describe('library store', () => {
 
   it('rejects duplicate folders and non-empty deletes', async () => {
     await createFolder('', '重复')
-    await expect(createFolder('', '重复')).rejects.toThrow('同名文件夹已存在')
+    await expect(createFolder('', '重复')).rejects.toMatchObject({
+      code: 'library.folderExists'
+    })
 
     await fs.writeFile(join(root, '重复', 'source.png'), 'fake')
-    await expect(deleteFolder('重复')).rejects.toThrow('文件夹不为空')
+    await expect(deleteFolder('重复')).rejects.toMatchObject({
+      code: 'library.folderNotEmpty'
+    })
   })
 
   it('adds, lists, renames, moves and deletes assets', async () => {

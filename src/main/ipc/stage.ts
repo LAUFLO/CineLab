@@ -1,4 +1,6 @@
-import { BrowserWindow, ipcMain } from 'electron'
+import { handle } from './handle'
+import { BrowserWindow } from 'electron'
+import { AppError } from '@shared/errors'
 import type {
   StageExportInput,
   StageExportProgress
@@ -17,13 +19,13 @@ import {
 
 function requireProjectRoot(): string {
   const root = getCurrentProjectRoot()
-  if (!root) throw new Error('当前没有打开的项目')
+  if (!root) throw new AppError('stage.projectNotOpen', undefined, '当前没有打开的项目')
   return root
 }
 
 function readStageId(value: unknown): string {
   if (typeof value !== 'string' || !value.trim()) {
-    throw new Error('缺少场景 ID')
+    throw new AppError('stage.idMissing', undefined, '缺少场景 ID')
   }
   return value.trim()
 }
@@ -31,47 +33,47 @@ function readStageId(value: unknown): string {
 const activeExports = new Map<string, AbortController>()
 
 export function registerStageIpc(): void {
-  ipcMain.handle('stage:create', async (_event, name: unknown) => {
+  handle('stage:create', async (_event, name: unknown) => {
     const root = requireProjectRoot()
     const title =
       typeof name === 'string' ? name.trim().slice(0, 200) : ''
     return createStageFile(root, title || undefined)
   })
 
-  ipcMain.handle('stage:load', async (_event, stageId: unknown) => {
+  handle('stage:load', async (_event, stageId: unknown) => {
     const root = requireProjectRoot()
     return loadStageFile(root, readStageId(stageId))
   })
 
-  ipcMain.handle('stage:save', async (_event, doc: unknown) => {
+  handle('stage:save', async (_event, doc: unknown) => {
     if (!doc || typeof doc !== 'object') {
-      throw new Error('场景文档无效')
+      throw new AppError('stage.docInvalid', undefined, '场景文档无效')
     }
     const root = requireProjectRoot()
     await saveStageFile(root, doc as DirectorStageDoc)
   })
 
-  ipcMain.handle('stage:delete', async (_event, stageId: unknown) => {
+  handle('stage:delete', async (_event, stageId: unknown) => {
     const root = requireProjectRoot()
     await deleteStageFile(root, readStageId(stageId))
   })
 
-  ipcMain.handle('stage:duplicate', async (_event, stageId: unknown) => {
+  handle('stage:duplicate', async (_event, stageId: unknown) => {
     const root = requireProjectRoot()
     return duplicateStageFile(root, readStageId(stageId))
   })
 
-  ipcMain.handle('stage:export-preview', async (event, input: unknown) => {
+  handle('stage:export-preview', async (event, input: unknown) => {
     if (!input || typeof input !== 'object') {
-      throw new Error('导出参数无效')
+      throw new AppError('stage.exportInputInvalid', undefined, '导出参数无效')
     }
     const value = input as Partial<StageExportInput>
     if (typeof value.stageId !== 'string') {
-      throw new Error('缺少场景 ID')
+      throw new AppError('stage.idMissing', undefined, '缺少场景 ID')
     }
     const scope = value.scope === 'program' ? 'program' : 'shot'
     if (scope === 'shot' && typeof value.shotId !== 'string') {
-      throw new Error('缺少镜头 ID')
+      throw new AppError('stage.shotIdMissing', undefined, '缺少镜头 ID')
     }
 
     const win = BrowserWindow.fromWebContents(event.sender)
@@ -113,32 +115,32 @@ export function registerStageIpc(): void {
     }
   })
 
-  ipcMain.handle('stage:export-cancel', async (_event, stageId: unknown) => {
+  handle('stage:export-cancel', async (_event, stageId: unknown) => {
     const id = readStageId(stageId)
     activeExports.get(id)?.abort()
   })
 
-  ipcMain.handle('stage:capture', async (_event, input: unknown) => {
+  handle('stage:capture', async (_event, input: unknown) => {
     if (!input || typeof input !== 'object') {
-      throw new Error('截图参数无效')
+      throw new AppError('stage.captureInputInvalid', undefined, '截图参数无效')
     }
     const { stageId, dataUrl } = input as {
       stageId?: unknown
       dataUrl?: unknown
     }
     const id = readStageId(stageId)
-    if (typeof dataUrl !== 'string') throw new Error('截图数据无效')
+    if (typeof dataUrl !== 'string') throw new AppError('stage.captureDataInvalid', undefined, '截图数据无效')
 
     const match = /^data:image\/png;base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl)
-    if (!match) throw new Error('只支持 PNG 截图')
+    if (!match) throw new AppError('stage.capturePngOnly', undefined, '只支持 PNG 截图')
     const data = Buffer.from(match[1], 'base64')
     if (data.length > 20 * 1024 * 1024) {
-      throw new Error('截图不能超过 20MB')
+      throw new AppError('stage.captureTooLarge', undefined, '截图不能超过 20MB')
     }
 
     const root = requireProjectRoot()
     const doc = await loadStageFile(root, id)
-    if (!doc) throw new Error('场景文件不存在')
+    if (!doc) throw new AppError('stage.docNotFound', undefined, '场景文件不存在')
 
     return ingestAsset({
       projectPath: root,

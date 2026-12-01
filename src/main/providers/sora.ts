@@ -1,3 +1,4 @@
+import { AppError } from '@shared/errors'
 import { httpFetch } from './http'
 import type { ModelDef } from '@shared/provider-schema'
 import { mergeHeaders } from './headers'
@@ -131,11 +132,19 @@ export async function generateVideoSora(
         /input_reference|content[-_ ]?type|multipart|reference/i.test(text)
 
       if (!referenceError) {
-        throw new Error(`HTTP ${status}: ${text.slice(0, 400)}`)
+        throw new AppError(
+          'provider.httpError',
+          { status, message: text.slice(0, 400) },
+          `HTTP ${status}: ${text.slice(0, 400)}`
+        )
       }
 
       if (!parsed) {
-        throw new Error(`HTTP ${status}: ${text.slice(0, 400)}`)
+        throw new AppError(
+          'provider.httpError',
+          { status, message: text.slice(0, 400) },
+          `HTTP ${status}: ${text.slice(0, 400)}`
+        )
       }
 
       // 部分中转只接受 JSON 里的 data URL，回退到 JSON 提交
@@ -162,12 +171,21 @@ export async function generateVideoSora(
 
   if (!submit.ok) {
     const text = await submit.text().catch(() => '')
-    throw new Error(`HTTP ${submit.status}: ${text.slice(0, 400)}`)
+    throw new AppError(
+      'provider.httpError',
+      { status: submit.status, message: text.slice(0, 400) },
+      `HTTP ${submit.status}: ${text.slice(0, 400)}`
+    )
   }
 
   const created = (await submit.json()) as SoraTask
   const taskId = taskIdOf(created)
-  if (!taskId) throw new Error('接口没有返回任务 ID')
+  if (!taskId)
+    throw new AppError(
+      'provider.missingTaskIdGeneric',
+      undefined,
+      '接口没有返回任务 ID'
+    )
 
   ctx.onProgress(10, '任务已创建，等待生成')
 
@@ -188,7 +206,9 @@ export async function generateVideoSora(
 
       if (!poll.ok) {
         const text = await poll.text().catch(() => '')
-        throw new Error(
+        throw new AppError(
+          'provider.queryHttpError',
+          { status: poll.status, message: text.slice(0, 200) },
           `查询任务失败 HTTP ${poll.status}: ${text.slice(0, 200)}`
         )
       }
@@ -203,7 +223,8 @@ export async function generateVideoSora(
     }
 
     if (task.status === 'failed' || task.status === 'cancelled') {
-      throw new Error(errorMessage(task))
+      const message = errorMessage(task)
+      throw new AppError('provider.upstreamError', { message }, message)
     }
 
     if (task.status === 'completed') {
@@ -215,7 +236,11 @@ export async function generateVideoSora(
       )
 
       if (!download.ok) {
-        throw new Error(`下载视频失败：HTTP ${download.status}`)
+        throw new AppError(
+          'provider.downloadVideoHttpError',
+          { status: download.status },
+          `下载视频失败：HTTP ${download.status}`
+        )
       }
 
       const mime =
@@ -227,5 +252,5 @@ export async function generateVideoSora(
     ctx.onProgress(percent, `生成中（${task.status ?? 'processing'}）`)
   }
 
-  throw new Error('视频任务超时')
+  throw new AppError('provider.videoTaskTimeout', undefined, '视频任务超时')
 }

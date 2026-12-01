@@ -1,7 +1,13 @@
 import { NODE_META, type NodeKind } from '@shared/canvas-schema'
+import i18n from '../../i18n'
 import type { FilmStudyOutputOptions } from '@shared/film-study'
 import { selectedNodeOutput, useCanvasStore } from '../../stores/canvas'
 import { useFilmStudyStore } from '../../stores/film-study'
+
+const ox = i18n.getFixedT(null, 'canvas-overlays') as unknown as (
+  key: string,
+  options?: Record<string, unknown>
+) => string
 
 /**
  * 从视频节点创建拉片节点并接线。
@@ -33,7 +39,7 @@ export function createStudyNodeFromVideo(
   })
 
   state.patchNodeData(studyNodeId, {
-    title: `${sourceEntry.data.title} · 拉片`,
+    title: ox('filmStudyRun.nodeTitle', { title: sourceEntry.data.title }),
     status: 'queued',
     progress: 0,
     error: undefined,

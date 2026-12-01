@@ -6,6 +6,12 @@ import type {
 } from '@shared/ipc-contract'
 import { STAGE_PREVIS_REFERENCE_PROMPT } from '@shared/stage-previs-reference'
 import { isStageNode, nodeSize, useCanvasStore } from '../stores/canvas'
+import i18n from '../i18n'
+
+const st = i18n.getFixedT(null, 'stage') as unknown as (
+  key: string,
+  options?: Record<string, unknown>
+) => string
 
 export interface StagePreviewExportResult extends StageExportResult {
   nodeIds: string[]
@@ -51,12 +57,12 @@ export async function exportStagePreviewToCanvas(input: {
     .getState()
     .nodes.find((node) => node.id === input.stageNodeId)
   if (!stageNode || !isStageNode(stageNode)) {
-    throw new Error('找不到导演台节点')
+    throw new Error(st('preview.errorNoStageNode'))
   }
 
   const scope = input.scope === 'program' ? 'program' : 'shot'
   if (scope === 'shot' && !input.shotId) {
-    throw new Error('请先选择一个镜头')
+    throw new Error(st('preview.errorSelectShot'))
   }
 
   const result = await window.api.stage.exportPreview({

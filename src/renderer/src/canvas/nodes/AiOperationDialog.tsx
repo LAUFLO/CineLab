@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { ModelDef } from '@shared/provider-schema'
 import { modelInputs } from '@shared/provider-schema'
 import {
@@ -51,6 +52,7 @@ export function AiOperationDialog({
   onClose,
   onConfirm
 }: AiOperationDialogProps) {
+  const { t } = useTranslation('canvas')
   const providers = useSettingsStore((state) => state.providers)
   const openSettings = useSettingsStore((state) => state.openPanel)
   const promptOverrides = usePreferencesStore(
@@ -91,9 +93,11 @@ export function AiOperationDialog({
                 : null
             let reason: string | undefined
             if (!supportsImage) {
-              reason = wantsText ? '不支持图片输入' : '不支持参考图'
+              reason = wantsText
+      ? t('aiOperation.noImageInput')
+      : t('aiOperation.noReferenceImage')
             } else if (support && !support.supported) {
-              reason = support.reason ?? `不支持 ${outpaintRatio}`
+              reason = support.reason ?? t('aiOperation.unsupportedRatio', { ratio: outpaintRatio })
             }
             return {
               key: `${provider.id}/${model.id}`,
@@ -167,16 +171,16 @@ export function AiOperationDialog({
           <div className="text-[15px] font-semibold">{title}</div>
           <div className="mt-1 text-xs text-fg-subtle">
             {masked
-              ? '只修改涂抹区域，结果作为当前节点的新版本'
+              ? t('aiOperation.maskVersion')
               : createsNode
                 ? wantsText
-                  ? '结果会创建一个文本节点，并自动连到当前节点'
-                  : '结果会创建一个新节点，并自动连到当前节点'
-                : '结果作为当前节点的新版本，保留原图'}
+                  ? t('aiOperation.newTextNode')
+                  : t('aiOperation.newVersion')
+                : t('aiOperation.canvasVersion')}
           </div>
         </div>
         <IconButton
-          label="关闭"
+          label={t('aiOperation.close')}
           size="sm"
           className="disabled:!opacity-100"
           disabled={busy}
@@ -190,17 +194,17 @@ export function AiOperationDialog({
         <div className="mt-4 flex flex-col gap-2 rounded-card border border-border bg-surface-hover p-[14px] text-xs text-fg-muted">
           <p>
             {wantsText
-              ? '还没有可用的文本模型。'
+              ? t('aiOperation.noTextModel')
               : outpaintRatio
-                ? '还没有可用于扩图的图片模型。'
-                : '还没有可用的图片模型。'}
+                ? t('aiOperation.outpaintModelMissing')
+                : t('aiOperation.imageModelMissing')}
           </p>
           <p>
             {wantsText
-              ? '反推提示词需要支持图片输入的文本模型，请先在设置中添加。'
+              ? t('aiOperation.noTextModelHint')
               : outpaintRatio
-                ? '扩图需要模型支持参考图，并提供 ratio / aspect_ratio / size / width / height 参数。'
-                : '该操作需要支持图生图的模型，请先在设置中添加。'}
+                ? t('aiOperation.outpaintHint')
+                : t('aiOperation.imageModelHint')}
           </p>
           <Button
             type="button"
@@ -211,13 +215,13 @@ export function AiOperationDialog({
               openSettings()
             }}
           >
-            打开设置
+            {t('aiOperation.openSettings')}
           </Button>
         </div>
       ) : (
         <>
           <label className="flex flex-col gap-1.5 text-xs text-fg-muted">
-            <span>使用模型</span>
+            <span>{t('aiOperation.model')}</span>
             <Select
               value={modelKey}
               options={models.map((item) => ({
@@ -227,7 +231,7 @@ export function AiOperationDialog({
                 ...(item.disabled && item.reason
                   ? { hint: item.reason }
                   : item.exact === false && item.effective
-                    ? { hint: `将按 ${item.effective} 近似生成` }
+                    ? { hint: t('aiOperation.approximate', { ratio: item.effective }) }
                     : {})
               }))}
               onChange={(next) => setModelKey(next)}
@@ -237,13 +241,15 @@ export function AiOperationDialog({
 
           {activeApproximate?.effective ? (
             <div className="text-[11px] leading-[1.6] text-fg-subtle">
-              该模型没有精确的 {outpaintRatio} 选项，将按{' '}
-              {activeApproximate.effective} 近似生成。
+              {t('aiOperation.approximateHint', {
+                ratio: outpaintRatio,
+                effective: activeApproximate.effective
+              })}
             </div>
           ) : null}
 
           <label className="flex flex-col gap-1.5 text-xs text-fg-muted">
-            <span>提示词</span>
+            <span>{t('aiOperation.prompt')}</span>
             <Textarea
               className="!min-h-[132px] !rounded-md !border-border-strong !bg-surface-hover !px-2 !py-2 !text-xs leading-[1.6] focus:!border-border-selected"
               rows={7}
@@ -261,9 +267,9 @@ export function AiOperationDialog({
               <span className="truncate">
                 {savedPrompt
                   ? savedNotice
-                    ? '已保存'
-                    : '已保存自定义提示词'
-                  : '当前使用默认提示词'}
+                    ? t('aiOperation.promptSaved')
+                    : t('aiOperation.promptSavedCustom')
+                  : t('aiOperation.defaultPrompt')}
               </span>
               <div className="flex shrink-0 items-center gap-1.5">
                 {savedPrompt ? (
@@ -280,7 +286,7 @@ export function AiOperationDialog({
                       void resetOperationPrompt(operationKey)
                     }}
                   >
-                    恢复默认
+                    {t('aiOperation.resetDefault')}
                   </Button>
                 ) : null}
                 <Button
@@ -296,7 +302,7 @@ export function AiOperationDialog({
                     )
                   }}
                 >
-                  保存
+                  {t('aiOperation.save')}
                 </Button>
               </div>
             </div>
@@ -304,12 +310,12 @@ export function AiOperationDialog({
 
           <div className="mt-3 text-[11px] leading-[1.6] text-fg-subtle">
             {wantsText
-              ? '建议选择支持图片输入的文本模型；提示词可以按需微调。'
+              ? t('aiOperation.suggestText')
               : outpaintRatio
-                ? `优先选择能精确输出 ${outpaintRatio} 的模型；没有精确选项时会自动选最接近的尺寸。`
-                : '建议选择支持图生图的模型；提示词可以按需微调。'}
+                ? t('aiOperation.outpaintModelHint', { ratio: outpaintRatio })
+                : t('aiOperation.suggestImage')}
             {masked
-              ? ' 当前操作会把蒙版一起提交，模型需要支持 /images/edits mask。'
+              ? t('aiOperation.maskHint')
               : ''}
           </div>
         </>
@@ -322,7 +328,7 @@ export function AiOperationDialog({
           disabled={busy}
           onClick={onClose}
         >
-          取消
+          {t('aiOperation.cancel')}
         </Button>
         <Button
           type="button"
@@ -333,7 +339,11 @@ export function AiOperationDialog({
             onConfirm(prompt.trim(), modelKey, active.model)
           }}
         >
-          {busy ? '提交中…' : wantsText ? '开始分析' : '开始生成'}
+          {busy
+            ? t('aiOperation.submitting')
+            : wantsText
+              ? t('aiOperation.analyze')
+              : t('aiOperation.generate')}
         </Button>
       </div>
     </Dialog>

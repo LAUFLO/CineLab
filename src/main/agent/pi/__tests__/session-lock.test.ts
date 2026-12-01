@@ -22,7 +22,7 @@ describe('pi session lock', () => {
     const release = await acquirePiSessionLock(root, 'session-1', 1)
     await expect(
       acquirePiSessionLock(root, 'session-1', 2)
-    ).rejects.toThrow('该会话已在另一窗口使用')
+    ).rejects.toThrow('agent.sessionLocked')
 
     await release()
 

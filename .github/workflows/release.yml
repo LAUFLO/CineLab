@@ -166,7 +166,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           $tag = "${{ github.ref_name }}"
-          $notes = ".tmp/release-notes.md"
+          $notes = ".tmp/release-notes.github.md"
           if (-not (Test-Path $notes)) {
             throw "release notes are missing"
           }

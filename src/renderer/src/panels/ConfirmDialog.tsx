@@ -1,8 +1,10 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Button, DIALOG_PANEL, Dialog } from '../components/ui'
 import { useUIStore } from '../stores/ui'
 
 export function ConfirmDialog() {
+  const { t } = useTranslation()
   const confirm = useUIStore((state) => state.confirm)
   const closeConfirm = useUIStore((state) => state.closeConfirm)
   const [busy, setBusy] = useState(false)
@@ -59,7 +61,7 @@ export function ConfirmDialog() {
           onClick={() => void handleCancel()}
           disabled={busy}
         >
-          取消
+          {t('actions.cancel')}
         </Button>
         {confirm.onSecondary ? (
           <Button
@@ -67,7 +69,9 @@ export function ConfirmDialog() {
             onClick={() => void handleSecondary()}
             disabled={busy}
           >
-            {busy ? '处理中…' : (confirm.secondaryLabel ?? '其他操作')}
+            {busy
+              ? t('actions.processing')
+              : (confirm.secondaryLabel ?? t('actions.secondary'))}
           </Button>
         ) : null}
         <Button
@@ -75,7 +79,9 @@ export function ConfirmDialog() {
           onClick={() => void handleConfirm()}
           disabled={busy}
         >
-          {busy ? '处理中…' : (confirm.confirmLabel ?? '确认')}
+          {busy
+            ? t('actions.processing')
+            : (confirm.confirmLabel ?? t('actions.confirm'))}
         </Button>
       </div>
     </Dialog>

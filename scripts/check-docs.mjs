@@ -32,6 +32,7 @@ const CODE_MAP_DOCS = [
   'docs/code-map/09-dev-workflow.md',
   'docs/code-map/10-ui.md',
   'docs/code-map/11-feature-index.md',
+  'docs/code-map/12-i18n.md',
   'docs/code-map/_generated.md'
 ]
 

@@ -1,0 +1,445 @@
+{
+  "about": {
+    "checkUpdate": "检查更新",
+    "checking": "检查中…",
+    "communityHint": "配置模型、使用问题或创作交流，欢迎加入官方群。",
+    "communityTitle": "官方社群",
+    "copyGroup": "复制群号",
+    "copyLink": "复制链接",
+    "description": "本地 AI 创作无限画布。模型完全自定义，数据存在你自己的硬盘上。",
+    "downloadUpdate": "下载更新",
+    "feishu": "飞书交流群",
+    "feishuCopied": "飞书群链接已复制",
+    "feishuInvite": "邀请链接",
+    "githubDirect": "GitHub 直连",
+    "installer": "安装包",
+    "license": "协议",
+    "log": "日志",
+    "openFeishu": "打开飞书群",
+    "openGroup": "打开群链接",
+    "openLogs": "打开日志目录",
+    "openRelease": "打开发布页",
+    "qq": "QQ 群",
+    "qqCopied": "QQ 群号已复制",
+    "releaseSource": "经 {{source}}",
+    "repo": "仓库",
+    "restartInstall": "重启并安装",
+    "softwareUpdate": "软件更新",
+    "updateDownloadHint": "· 下载后请核对 SHA256SUMS.txt",
+    "updateFallback": "在浏览器里选择对应平台的安装包",
+    "useBrowser": "用浏览器下载",
+    "version": "版本"
+  },
+  "advanced": {
+    "backup": {
+      "hint": "导出或导入 preferences.json，不含模型密钥",
+      "title": "备份通用设置"
+    },
+    "reset": {
+      "hint": "恢复默认值；模型配置和资产库路径不受影响",
+      "title": "重置通用设置"
+    },
+    "section": "高级"
+  },
+  "assets": {
+    "chooseFolder": "选择文件夹",
+    "defaultHint": "默认路径是「文档 / CineLab Assets」。可以直接在资源管理器里整理文件夹和文件，应用以磁盘内容为准。",
+    "globalLibrary": "全局资产库",
+    "hint": "所有项目共用这个文件夹。删除项目不会删除资产库，图片、视频和提示词模板都可以跨项目使用。",
+    "hint2": "更改位置时可以选择把现有内容一起迁移，迁移完成后旧目录会移入回收站。",
+    "loading": "加载中…",
+    "openFolder": "打开目录",
+    "reset": "恢复默认"
+  },
+  "canvas": {
+    "doubleClickZoom": {
+      "hint": "双击空白区域放大画布",
+      "title": "双击画布缩放"
+    },
+    "edgesVisible": {
+      "hint": "关闭后隐藏所有节点连线",
+      "title": "显示连线"
+    },
+    "gridStyle": {
+      "hint": "画布背景的点阵、线格或隐藏",
+      "title": "网格样式"
+    },
+    "minimapVisible": {
+      "hint": "在画布左下角显示节点缩略图",
+      "title": "显示小地图"
+    },
+    "muteVideoPlayback": {
+      "hint": "开启后视频节点播放默认静音；关闭后默认带声音播放",
+      "title": "视频节点播放静音"
+    },
+    "reduceMotion": {
+      "hint": "关闭菜单、面板和提示的过渡动画",
+      "title": "减少动效"
+    },
+    "scrollMode": {
+      "hint": "触控板或鼠标滚轮在画布上的动作",
+      "title": "滚轮行为"
+    },
+    "section": "画布与交互",
+    "snapToGrid": {
+      "hint": "拖动节点时按 16px 网格对齐",
+      "title": "网格吸附"
+    }
+  },
+  "cloud": {
+    "accessKeyHint": "留空表示沿用已保存的密钥。",
+    "bucketHint": "MinIO、阿里云 OSS、火山 TOS 通常需要开启。",
+    "clear": "清除",
+    "clearConfirm": "确认清理",
+    "clearHint": "清理会删除 CineLab 上传到 bucket 的文件，正在生成的云端任务可能失败。",
+    "clearUploads": "清理已上传文件",
+    "cleared": "已清理 {{count}} 个云端文件",
+    "clearedFailed": "{{count}} 个失败",
+    "clearedSkipped": "{{count}} 个正在使用，已跳过",
+    "clearedToast": "云端存储配置已清除",
+    "clearing": "清理中…",
+    "description": "视频编辑模型需要公网视频 URL。配置 S3 兼容存储后，CineLab 会在使用云端主体编辑时上传本次源视频，生成结束后自动删除；异常退出可能残留，可在这里手动清理。不会上传项目中的其他素材。",
+    "enable": "启用云端存储",
+    "enableHint": "关闭后，需要公网视频输入的模型会置灰。",
+    "endpointHint": "例如 https://s3.us-east-1.amazonaws.com",
+    "expires": "预签名有效期（秒）",
+    "pathPrefix": "路径前缀",
+    "publicUrl": "公共访问地址",
+    "publicUrlHint": "公共读 bucket 可填；私有 bucket 留空，使用预签名 URL。",
+    "save": "保存",
+    "saved": "云端存储已保存",
+    "secretHint": "留空表示沿用已保存的密钥。",
+    "section": "云端存储",
+    "test": "测试连接",
+    "uploadedCount": "已上传 {{count}} 个文件"
+  },
+  "generation": {
+    "autoLink": {
+      "hint": "默认开启提示词中的节点、素材和角色自动匹配",
+      "title": "智能引用 AutoLink"
+    },
+    "autoRetry": {
+      "hint": "只对标记为可重试的生成错误生效",
+      "title": "失败自动重试"
+    },
+    "concurrency": {
+      "hint": "同时进行的生成任务数量",
+      "title": "生成并发数"
+    },
+    "defaultModel": {
+      "hint": "不指定时使用最近一次选择的模型",
+      "title": "默认模型"
+    },
+    "historyLimit": {
+      "hint": "只影响本地历史记录，不删除已生成素材",
+      "title": "生成历史保留"
+    },
+    "section": "生成与提示词",
+    "watermark": {
+      "hint": "新建生成任务时默认开启水印",
+      "title": "默认 AI 水印"
+    }
+  },
+  "interface": {
+    "language": {
+      "hint": "切换后立即生效；「跟随系统」在下次启动时重新识别",
+      "sectionTitle": "界面",
+      "system": "跟随系统",
+      "title": "界面语言"
+    },
+    "scale": {
+      "hint": "主题在「外观与画布」顶部调整",
+      "title": "界面缩放"
+    },
+    "section": "界面"
+  },
+  "mcp": {
+    "address": "地址",
+    "all": "全部",
+    "clientConfig": "客户端配置",
+    "clients": "常用客户端：Claude Desktop、Cursor、Cline、Windsurf、Codex、Trae、Qoder、WorkBuddy 等。应用退出后地址与",
+    "clientsTail": "token 会失效，下次启动以本页为准。",
+    "config": "配置",
+    "configPlaceholder": "启动 MCP server 后生成配置",
+    "copied": "{{label}}已复制",
+    "copy": "复制",
+    "copyHttp": "复制 HTTP",
+    "copyStdio": "复制 stdio",
+    "danger": "危险",
+    "description": "外部 Agent 通过 MCP 连接 CineLab，可读取项目与画布、操作节点、时间线、导演台和拉片。",
+    "description2": "只监听本机，使用 Bearer token 鉴权。写操作直接执行，不需要应用内确认；只读模式可禁止所有写操作。",
+    "empty": "暂无可用工具",
+    "enable": "启用 MCP server",
+    "enableHint": "关闭后不再监听端口，已连接的会话会断开",
+    "hide": "隐藏",
+    "httpHint": "：客户端直连本机端口，CineLab 需要保持运行；适合配置里能填",
+    "httpHintTail": "的客户端。",
+    "notStarted": "尚未启动",
+    "openDir": "打开目录",
+    "readonly": "只读",
+    "readonlyHint": "开启后所有写工具直接拒绝，只保留查询能力",
+    "readonlyMode": "只读模式",
+    "reset": "重置",
+    "resetToken": "重置 MCP token",
+    "resetTokenHint": "旧 token 会立即失效，已连接的客户端需要更新配置后重新连接。重置后请重新复制客户端配置。",
+    "resetTokenToast": "MCP token 已重置",
+    "running": "运行中",
+    "show": "显示",
+    "stdioHint": "：由客户端启动桥接进程转发到本机；适合只能填",
+    "stdioHintTail": "的客户端。",
+    "stopped": "已停止",
+    "toolLegend": "灰色为只读工具，蓝色为写工具，红色为删除类危险操作；写操作直接执行，只读模式下全部拒绝",
+    "toolSearch": "搜索工具名称或标题",
+    "tools": "工具",
+    "toolsCount": "{{filtered}} / {{total}} 个 · 只读 {{readonly}}",
+    "uncertain": "不确定时看客户端文档：能填",
+    "uncertainHttp": "就选 HTTP，只能填",
+    "uncertainTail": "就选 stdio，两者能力一致。",
+    "write": "写"
+  },
+  "modelGap": {
+    "capabilitiesMissing": "{{count}} 项能力未实现",
+    "capabilityUnavailable": "以下能力当前不可用",
+    "hint": "模型声明与适配器实现不一致，保存时可能被拦截。",
+    "paramsHint": "生成时不会传给接口。可在模型配置里删除该参数，或等待适配器支持。",
+    "paramsIgnored": "{{count}} 个参数不会生效",
+    "paramsUnavailable": "以下参数不会生效",
+    "tooltip": "模型配置提示"
+  },
+  "models": {
+    "adapterEmpty": "还没有本地适配器。创建目录并放入 manifest.json、models.json、adapter.ts 后会自动加载。",
+    "adapterError": "错误",
+    "adapterHint": "放到适配器目录后自动加载，完全信任本地代码。",
+    "adapterLoaded": "已加载",
+    "adapterLoading": "加载中",
+    "add": "添加",
+    "addHeader": "+ 添加",
+    "addModel": "添加 {{model}}",
+    "addProvider": "+ 添加供应商",
+    "added": "已添加",
+    "advanced": "高级",
+    "agentHint": "下载「模型配置 Skill」，交给 WorkBuddy、ChatGPT、豆包、Claude 等能读取本地文件或粘贴文档的工具，按 Skill 规则生成配置。",
+    "agentRecommended": "推荐：用外部 Agent 配置模型",
+    "apiKeyPlaceholderKling": "Access Key 或 API Key",
+    "apiKeyRequired": "请先填写 API Key",
+    "appliedToast": "模型配置已应用",
+    "applyConfig": "应用配置",
+    "applyFailed": "应用失败",
+    "available": "可用",
+    "backToList": "← 返回列表",
+    "baseUrlRequired": "请先填写 Base URL",
+    "configNotFound": "未找到配置文件",
+    "copyPrompt": "复制配置指令",
+    "copyPromptButton": "复制提示词",
+    "currentProvider": "当前供应商",
+    "customHeaders": "自定义请求头",
+    "delete": "删除",
+    "deleteHeader": "删除请求头",
+    "deleteModel": "删除模型",
+    "deleteModelMessage": "确定从「{{provider}}」移除「{{model}}」吗？保存后生效。",
+    "deleteModelTitle": "删除模型",
+    "deleteProvider": "删除供应商",
+    "deleteProviderMessage": "确定删除「{{name}}」吗？该供应商下的 {{count}} 个模型会一起移除，此操作不可撤销。",
+    "deleteProviderTitle": "删除供应商",
+    "downloadSkill": "下载配置 Skill",
+    "draftApplied": "模型已应用到草稿；填写供应商名称和 Base URL 后再保存",
+    "editProvider": "编辑供应商",
+    "emptyModels": "还没有添加模型。填好 Key 后点「获取模型列表」，或手动输入模型 ID 添加。",
+    "fetchModels": "获取模型列表",
+    "fetching": "获取中…",
+    "fileOpened": "已打开 {{file}}",
+    "firstProviderToast": "模型配置完成，回到画布开始创作",
+    "headerHint": "可选。部分服务需要固定请求头；值支持 ${ENV_NAME} 环境变量。",
+    "headerName": "Header 名称",
+    "headerValue": "值，支持 ${ENV_NAME}",
+    "ignore": "忽略",
+    "input": "· 输入",
+    "interfaceId": "· 接口 ID：",
+    "keyHelp": "Key 获取地址：{{url}}",
+    "keyMissing": "未设置 Key",
+    "keySaved": "Key 已保存",
+    "kling": "可灵",
+    "klingSecretPlaceholder": "可灵 Secret Key",
+    "leaveEmpty": "（留空则不修改）",
+    "localAdapters": "本地适配器",
+    "localCode": "本地代码",
+    "manualHint": "也可以继续在下方手动添加供应商和模型。",
+    "manualPlaceholder": "没有想要的模型？手动输入模型 ID",
+    "modelConfig": "模型配置",
+    "modelsCount": "{{count}} 个模型",
+    "modelsLabel": "模型",
+    "modesCount": "{{count}} 个模式",
+    "more": "等",
+    "moreProviders": "更多供应商",
+    "name": "名称",
+    "namePlaceholder": "例如：我的中转站",
+    "nameRequired": "名称和 Base URL 不能为空",
+    "needsAdapter": "需适配",
+    "newConfig": "发现新的模型配置",
+    "openDir": "打开目录",
+    "openFile": "打开文件",
+    "openaiCompat": "OpenAI 兼容",
+    "operationLabel": "操作",
+    "paramLabel": "参数",
+    "popularProviders": "热门供应商",
+    "previewApply": "预览并应用",
+    "previewConfig": "预览新的模型配置",
+    "promptCopied": "提示词已复制",
+    "providerConfig": "模型供应商配置",
+    "providersCount": "{{count}} 个供应商",
+    "reload": "重新加载",
+    "reloadAdapter": "重载",
+    "reloaded": "已重新加载模型配置",
+    "save": "保存",
+    "saved": "已保存",
+    "secretKeyLabel": "Secret Key（填了则生成 JWT，留空使用 API Key）",
+    "secretSaved": "Secret 已保存",
+    "sidecar": "Sidecar",
+    "skillDownloaded": "配置 Skill 已下载",
+    "skillHint": "把文件交给任意 AI Agent（OpenCode / Claude Code / Cursor / 其他），附上下面的提示词，让 Agent 读文档并生成配置。",
+    "skillStepBack": "回到 CineLab，模型配置会自动校验并应用。",
+    "skillStepPrompt": "附上下面的提示词，让 Agent 读文档并生成配置。",
+    "skillStepReload": "回到这里点「重新加载」或应用新配置",
+    "skillStepSave": "按 Agent 的说明保存 models.json",
+    "skillStepSend": "把 SKILL.md 发给外部 Agent",
+    "stepConnect": "1 连接",
+    "stepModels": "2 选模型",
+    "stepSave": "3 保存",
+    "testConnection": "测试连接",
+    "type": "类型",
+    "unverified": "未验证",
+    "written": "模型配置已写入 models.json"
+  },
+  "network": {
+    "proxyMode": {
+      "hint": "模型接口和素材下载使用的网络代理",
+      "title": "模型请求代理"
+    },
+    "proxyUrl": {
+      "hint": "例如 http://127.0.0.1:7890，支持 HTTP/SOCKS",
+      "title": "代理地址"
+    },
+    "section": "网络与请求",
+    "timeout": {
+      "hint": "单次模型请求的最长等待时间",
+      "title": "请求超时"
+    }
+  },
+  "notification": {
+    "onComplete": {
+      "hint": "窗口不在前台时，生成完成会发送系统通知",
+      "title": "生成完成通知"
+    },
+    "section": "通知"
+  },
+  "sections": {
+    "about": "关于与更新",
+    "appearance": "外观与画布",
+    "general": "通用",
+    "generation": "创作与生成",
+    "mcp": "MCP",
+    "models": "模型与运行时",
+    "shortcuts": "快捷键",
+    "skills": "技能",
+    "storage": "资产与存储"
+  },
+  "shortcuts": {
+    "cancelRecording": "取消录制",
+    "conflict": "与「{{label}}」冲突",
+    "description": "点击「录制」后按下组合键；Esc 取消。应用、画布、剪辑室和导演台分别检测冲突。",
+    "empty": "没有匹配的快捷键",
+    "fixedHint": "固定快捷键不参与自定义：",
+    "fixedItems": {
+      "enter": "输入框发送或确认",
+      "esc": "关闭弹窗、设置、剪辑室或导演台",
+      "save": "文本编辑器保存",
+      "tab": "在弹窗控件之间移动焦点"
+    },
+    "invalidKey": "这个按键不能用于快捷键，请换一个组合键",
+    "record": "录制",
+    "recording": "按下组合键…",
+    "reset": "恢复默认",
+    "resetAll": "全部恢复默认",
+    "resetAllMessage": "所有自定义快捷键都会恢复默认，确定继续？",
+    "resetAllTitle": "恢复默认快捷键",
+    "searchPlaceholder": "搜索动作或按键",
+    "title": "快捷键"
+  },
+  "startup": {
+    "autoSaveDelay": {
+      "hint": "画布变化后延迟多久写入磁盘",
+      "title": "自动保存间隔"
+    },
+    "closeDefaultAction": {
+      "hint": "确认框默认高亮的操作",
+      "title": "关闭时默认动作"
+    },
+    "confirmBeforeClose": {
+      "hint": "每次关闭时弹出确认；选择「后台运行」可不再提示",
+      "title": "关闭前确认"
+    },
+    "defaultDir": {
+      "hint": "新建项目时的默认位置",
+      "title": "默认项目目录"
+    },
+    "openRecentProject": {
+      "hint": "关闭后启动进入项目中心，不自动打开上次的项目",
+      "title": "启动时打开最近项目"
+    },
+    "resetClose": {
+      "hint": "清除「不再提示」记忆，恢复每次关闭都确认",
+      "title": "重置关闭确认偏好"
+    },
+    "section": "启动与项目"
+  },
+  "storage": {
+    "autoClean": {
+      "hint": "按修改时间清理旧的缩略图，访问时会重新生成",
+      "title": "自动清理缓存"
+    },
+    "dataDir": {
+      "hint": "包含 models.json、settings.json、preferences.json 和日志",
+      "title": "数据目录"
+    },
+    "history": {
+      "title": "生成历史"
+    },
+    "section": "存储与数据",
+    "thumbCache": {
+      "title": "缩略图缓存"
+    }
+  },
+  "theme": {
+    "dark": "深色",
+    "darkHint": "默认主题",
+    "light": "浅色",
+    "lightHint": "明亮环境使用",
+    "section": "主题",
+    "system": "跟随系统",
+    "systemHint": "随系统外观切换"
+  },
+  "update": {
+    "checkOnStartup": {
+      "hint": "启动 8 秒后静默检查一次",
+      "title": "启动时检查更新"
+    },
+    "section": "更新"
+  },
+  "updateNotes": {
+    "changelog": "更新内容",
+    "empty": "本次更新未提供说明。",
+    "fullLog": "完整日志",
+    "released": "发布 {{date}}"
+  },
+  "updateStatus": {
+    "checking": "正在检查更新…",
+    "downloaded": "新版本 {{version}} 已下载",
+    "downloading": "正在下载 {{percent}}%",
+    "failed": "检查更新失败",
+    "latest": "已是最新版本",
+    "newVersion": "发现新版本 {{version}}",
+    "notSupported": "当前构建不支持自动更新",
+    "reading": "正在读取更新状态…",
+    "unknown": "尚未检查更新"
+  }
+}

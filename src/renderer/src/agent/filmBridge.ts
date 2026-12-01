@@ -17,6 +17,12 @@ import {
   useFilmStudyStore
 } from '../stores/film-study'
 import { useStudioStore } from '../stores/studio'
+import i18n from '../i18n'
+
+const at = i18n.getFixedT(null, 'agent-tools') as unknown as (
+  key: string,
+  options?: Record<string, unknown>
+) => string
 
 export interface FilmToolResult {
   ok: boolean
@@ -74,15 +80,15 @@ function downstreamStudyNodeId(videoNodeId: string): string | undefined {
 function resolveStudy(nodeId?: string, studyId?: string): StudyRef {
   if (studyId) return { studyId }
 
-  if (!nodeId) throw new Error('需要 nodeId 或 studyId')
+  if (!nodeId) throw new Error(at('film.nodeOrStudyRequired'))
   const node = nodeById(nodeId)
   if (!node || node.type !== 'cine') {
-    throw new Error('找不到这个画布节点')
+    throw new Error(at('film.nodeNotFound'))
   }
 
   if (node.data.kind === 'study') {
     if (!node.data.studyId) {
-      throw new Error('这个拉片节点还没有拉片结果')
+      throw new Error(at('film.studyResultMissing'))
     }
     return { studyId: node.data.studyId, studyNodeId: node.id }
   }
@@ -90,18 +96,18 @@ function resolveStudy(nodeId?: string, studyId?: string): StudyRef {
   if (node.data.kind === 'video') {
     const studyNodeId = downstreamStudyNodeId(node.id)
     if (!studyNodeId) {
-      throw new Error('这个视频还没有拉片，请先执行逐帧拉片')
+      throw new Error(at('film.videoNotAnalyzed'))
     }
     const studyNode = nodeById(studyNodeId)
     const id =
       studyNode && studyNode.type === 'cine'
         ? String(studyNode.data.studyId ?? '')
         : ''
-    if (!id) throw new Error('拉片节点缺少拉片数据')
+    if (!id) throw new Error(at('film.studyDataMissing'))
     return { studyId: id, studyNodeId }
   }
 
-  throw new Error('只能从视频节点或拉片节点读取拉片数据')
+  throw new Error(at('film.unsupportedSourceNode'))
 }
 
 function truncate(value: string | undefined, max = 300): string | undefined {
@@ -211,7 +217,7 @@ async function exportStudy(
   } catch (error) {
     return {
       ok: false,
-      error: error instanceof Error ? error.message : '导出拉片结果失败'
+      error: error instanceof Error ? error.message : at('film.exportFailed')
     }
   }
 }
@@ -244,14 +250,14 @@ export async function executeFilmTool(
       },
 
       film_study_create_insights: async (call) => {
-        if (!nodeId) return { ok: false, error: '缺少 nodeId' }
+        if (!nodeId) return { ok: false, error: at('film.nodeIdRequired') }
         const node = nodeById(nodeId)
         if (!node || node.type !== 'cine') {
-          return { ok: false, error: '找不到这个画布节点' }
+          return { ok: false, error: at('film.nodeNotFound') }
         }
         const studyId = node.data.studyId
         if (!studyId) {
-          return { ok: false, error: '这个拉片节点还没有结果' }
+          return { ok: false, error: at('film.studyResultMissing') }
         }
         const existing = useCanvasStore.getState().nodes.filter(
           (item) =>
@@ -292,7 +298,7 @@ export async function executeFilmTool(
         const index = Number(call.args.index)
         const shot = study.shots?.find((item) => item.index === index)
         if (!shot) {
-          return { ok: false, error: '找不到该镜头' }
+          return { ok: false, error: at('film.shotNotFound') }
         }
         const scene = study.scenes?.find(
           (item) => index >= item.shots[0] && index <= item.shots[1]
@@ -320,11 +326,11 @@ export async function executeFilmTool(
         const study = await window.api.filmStudy.load(ref.studyId)
         const index = Number(call.args.index)
         const shot = study.shots?.find((item) => item.index === index)
-        if (!shot) return { ok: false, error: '找不到该镜头' }
+        if (!shot) return { ok: false, error: at('film.shotNotFound') }
 
         const raw = call.args.patch
         if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
-          return { ok: false, error: 'patch 不能为空' }
+          return { ok: false, error: at('film.patchRequired') }
         }
         const fields = [
           'shotSize',
@@ -351,7 +357,7 @@ export async function executeFilmTool(
           patch.status = status
         }
         if (Object.keys(patch).length === 0) {
-          return { ok: false, error: 'patch 没有可修改的字段' }
+          return { ok: false, error: at('film.patchEmpty') }
         }
 
         useFilmStudyStore.getState().rememberFilmTurn(call.turnId, study)
@@ -401,7 +407,7 @@ export async function executeFilmTool(
           })
           .map((node) => node.id)
         if (targets.length === 0) {
-          return { ok: false, error: '没有镜头文本节点，请先拉片' }
+          return { ok: false, error: at('film.noShotTextNodes') }
         }
 
         const choices =
@@ -519,11 +525,13 @@ export async function executeFilmTool(
           .sort((a, b) => (shotIndexOf(a) ?? 0) - (shotIndexOf(b) ?? 0))
           .map((node) => node.id)
         if (videos.length === 0) {
-          return { ok: false, error: '还没有复刻生成的视频节点' }
+          return { ok: false, error: at('film.noRemakeVideos') }
         }
 
         const studioId = createStudioFromNodes(videos)
-        if (!studioId) return { ok: false, error: '创建剪辑室失败' }
+        if (!studioId) {
+          return { ok: false, error: at('film.createStudioFailed') }
+        }
         useStudioStore.getState().openStudio(studioId)
         return {
           ok: true,
@@ -555,7 +563,7 @@ export async function executeFilmTool(
         const segmentId = String(call.args.segmentId ?? '')
         const segment = study.segments.find((item) => item.id === segmentId)
         if (!segment) {
-          return { ok: false, error: '找不到这个拉片段落' }
+          return { ok: false, error: at('film.segmentNotFound') }
         }
         const patch =
           call.args.patch &&
@@ -564,7 +572,7 @@ export async function executeFilmTool(
             ? (call.args.patch as Partial<FilmStudySegment>)
             : {}
         if (Object.keys(patch).length === 0) {
-          return { ok: false, error: 'patch 不能为空' }
+          return { ok: false, error: at('film.patchRequired') }
         }
 
         useFilmStudyStore.getState().rememberFilmTurn(call.turnId, study)
@@ -611,16 +619,16 @@ export async function executeFilmTool(
       },
 
       film_study_auto: async (call) => {
-        if (!nodeId) return { ok: false, error: '缺少 nodeId' }
+        if (!nodeId) return { ok: false, error: at('film.nodeIdRequired') }
         const node = nodeById(nodeId)
         if (!node || node.type !== 'cine') {
-          return { ok: false, error: '找不到这个画布节点' }
+          return { ok: false, error: at('film.nodeNotFound') }
         }
 
         const isStudy = node.data.kind === 'study'
         const isVideo = node.data.kind === 'video'
         if (!isStudy && !isVideo) {
-          return { ok: false, error: '只能对视频节点或拉片节点执行拉片' }
+          return { ok: false, error: at('film.unsupportedAutoNode') }
         }
 
         const interval =
@@ -665,7 +673,7 @@ export async function executeFilmTool(
             if (!created) {
               return {
                 ok: false,
-                error: '当前视频还没有可用的视频输出'
+                error: at('film.videoOutputMissing')
               }
             }
             studyNodeId = created
@@ -685,7 +693,7 @@ export async function executeFilmTool(
           if (!data?.studyId) {
             return {
               ok: false,
-              error: data?.error ?? '拉片没有返回结果',
+              error: data?.error ?? at('film.noStudyResult'),
               change
             }
           }
@@ -713,11 +721,14 @@ export async function executeFilmTool(
     const handler = handlers[call.name]
     if (handler) return handler(call)
 
-    return { ok: false, error: `未实现的拉片工具：${call.name}` }
+    return {
+      ok: false,
+      error: at('film.toolNotImplemented', { name: call.name })
+    }
   } catch (error) {
     return {
       ok: false,
-      error: error instanceof Error ? error.message : '拉片工具执行失败'
+      error: error instanceof Error ? error.message : at('film.toolFailed')
     }
   }
 }

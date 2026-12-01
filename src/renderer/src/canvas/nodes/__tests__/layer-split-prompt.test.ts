@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { resources } from '@shared/i18n/resources'
+import i18n from '../../../i18n'
 import {
   buildLayerSplitPrompt,
   clampAutoMax,
@@ -9,6 +11,20 @@ import {
 } from '../layer-split-prompt'
 
 const RECT = { x: 0, y: 0, width: 10, height: 10 }
+
+// 模块级 getFixedT 依赖 i18n 初始化，否则取不到 canvas-overlays 文案
+beforeAll(async () => {
+  if (i18n.isInitialized) return
+  await i18n.init({
+    resources,
+    lng: 'zh-CN',
+    fallbackLng: 'zh-CN',
+    ns: ['common', 'canvas-overlays'],
+    defaultNS: 'common',
+    interpolation: { escapeValue: false },
+    returnNull: false
+  })
+})
 
 describe('layer-split-prompt', () => {
   it('infers all four input modes', () => {

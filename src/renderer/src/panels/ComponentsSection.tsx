@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 import type { ComponentKind, ComponentStatus } from '@shared/components'
 import { useSettingsStore } from '../stores/settings'
 import { useComponentsStore } from '../stores/components'
@@ -14,53 +16,41 @@ const KIND_ORDER: ComponentKind[] = [
   'whisper-model'
 ]
 
-const COMPONENT_META: Record<
-  ComponentKind,
-  { name: string; description: string; uninstallHint: string }
-> = {
+const COMPONENT_META = {
   'depth-runtime': {
-    name: '本地 AI 运行时',
-    description:
-      '包含 Python 运行时与 PyTorch。深度动作捕捉、视觉增强、人声/背景音分离共用这一套运行时，请勿重复下载。',
-    uninstallHint:
-      '卸载后，深度动作捕捉、视觉增强和人声/背景音分离都将无法使用。已生成的素材节点不受影响，可随时重新下载。'
+    nameKey: 'components.meta.depthRuntime.name',
+    descriptionKey: 'components.meta.depthRuntime.description',
+    uninstallHintKey: 'components.meta.depthRuntime.uninstallHint'
   },
   'depth-model': {
-    name: 'Video Depth Anything Small 模型',
-    description:
-      'ByteDance 开源的视频深度模型权重（Apache-2.0）。负责逐帧估计深度并保持全片时序一致，输出近白远黑的控制视频。',
-    uninstallHint:
-      '卸载后，深度推理缺少模型权重，「深度动作捕捉」将无法使用。已生成的深度视频节点不受影响，可随时重新下载。'
+    nameKey: 'components.meta.depthModel.name',
+    descriptionKey: 'components.meta.depthModel.description',
+    uninstallHintKey: 'components.meta.depthModel.uninstallHint'
   },
   'whisper-runtime': {
-    name: '本地字幕运行时',
-    description:
-      'whisper.cpp v1.7.6 本地运行时，用于本地语音转写。安装后「自动字幕」才能离线运行，不上传音频。',
-    uninstallHint:
-      '卸载后，「自动字幕」将无法使用。已生成的字幕轨不受影响，可随时重新下载。'
+    nameKey: 'components.meta.whisperRuntime.name',
+    descriptionKey: 'components.meta.whisperRuntime.description',
+    uninstallHintKey: 'components.meta.whisperRuntime.uninstallHint'
   },
   'whisper-model': {
-    name: 'Whisper Base 模型',
-    description:
-      'OpenAI Whisper base 多语言模型（MIT）。约 148MB，CPU 转写中文和英文，首次转写会比后续慢。',
-    uninstallHint:
-      '卸载后，本地转写缺少模型权重，「自动字幕」将无法使用。已生成的字幕轨不受影响，可随时重新下载。'
+    nameKey: 'components.meta.whisperModel.name',
+    descriptionKey: 'components.meta.whisperModel.description',
+    uninstallHintKey: 'components.meta.whisperModel.uninstallHint'
   },
   'vision-models': {
-    name: '视觉模型（InSPyReNet + LaMa）',
-    description:
-      'InSPyReNet 抠像与 LaMa 修复模型，约 570MB。复用「本地 AI 运行时」的 Python/PyTorch 环境，请先安装运行时。安装后可解锁抠图、视频抠像、智能去字幕和主体消除；图层分离使用声明 layer 模式的模型，不依赖本组件。',
-    uninstallHint:
-      '卸载后，抠图、视频抠像、智能修复和主体消除将无法使用。已生成的素材节点不受影响，可随时重新下载。'
+    nameKey: 'components.meta.visionModels.name',
+    descriptionKey: 'components.meta.visionModels.description',
+    uninstallHintKey: 'components.meta.visionModels.uninstallHint'
   },
   'stem-model': {
-    name: 'HTDemucs 人声分离模型',
-    description:
-      'Demucs v4 HTDemucs 权重，约 84MB。用于人声提取和背景音提取，复用「本地 AI 运行时」的 Python/PyTorch 环境，请先安装运行时。',
-    uninstallHint:
-      '卸载后，人声提取和背景音提取将无法使用。已生成的音频节点不受影响，可随时重新下载。'
+    nameKey: 'components.meta.stemModel.name',
+    descriptionKey: 'components.meta.stemModel.description',
+    uninstallHintKey: 'components.meta.stemModel.uninstallHint'
   }
-}
+} as const satisfies Record<
+  ComponentKind,
+  { nameKey: string; descriptionKey: string; uninstallHintKey: string }
+>
 
 function formatBytes(value?: number): string {
   if (!value || value <= 0) return '—'
@@ -73,30 +63,31 @@ function formatBytes(value?: number): string {
   return `${Math.round(value / 1024)} KB`
 }
 
-function stateLabel(item: ComponentStatus): string {
+function stateLabel(item: ComponentStatus, t: TFunction<'panels'>): string {
   switch (item.state) {
     case 'installed':
-      return `已安装${item.version ? ` · v${item.version}` : ''}${
+      return t('components.installed') + `${item.version ? ` · v${item.version}` : ''}${
         item.installedSize ? ` · ${formatBytes(item.installedSize)}` : ''
       }`
     case 'downloading':
-      return `下载中 ${item.percent ?? 0}%${
+      return t('components.downloading', { percent: item.percent ?? 0 }) + `${
         item.totalBytes ? ` · ${formatBytes(item.totalBytes)}` : ''
       }`
     case 'installing':
-      return '正在安装'
+      return t('components.installing')
     case 'verifying':
-      return '正在校验'
+      return t('components.verifying')
     case 'paused':
-      return '已暂停'
+      return t('components.paused')
     case 'error':
-      return '安装失败'
+      return t('components.failed')
     default:
-      return '未安装'
+      return t('components.notInstalled')
   }
 }
 
 export function ComponentsSection() {
+  const { t } = useTranslation('panels')
   const requestConfirm = useUIStore((state) => state.requestConfirm)
   const focusStem = useSettingsStore(
     (state) => state.panelSection === 'components'
@@ -115,7 +106,7 @@ export function ComponentsSection() {
           (kind) =>
             status.find((item) => item.kind === kind) ?? {
               kind,
-              label: COMPONENT_META[kind].name,
+              label: t(COMPONENT_META[kind].nameKey),
               state: 'not-installed'
             }
         )
@@ -124,7 +115,7 @@ export function ComponentsSection() {
       setItems(
         KIND_ORDER.map((kind) => ({
           kind,
-          label: COMPONENT_META[kind].name,
+          label: t(COMPONENT_META[kind].nameKey),
           state: 'not-installed'
         }))
       )
@@ -175,9 +166,11 @@ export function ComponentsSection() {
 
   const uninstall = (item: ComponentStatus): void => {
     requestConfirm({
-      title: `卸载「${COMPONENT_META[item.kind].name}」？`,
-      message: COMPONENT_META[item.kind].uninstallHint,
-      confirmLabel: '卸载',
+      title: t('components.uninstallTitle', {
+        name: t(COMPONENT_META[item.kind].nameKey)
+      }),
+      message: t(COMPONENT_META[item.kind].uninstallHintKey),
+      confirmLabel: t('components.uninstall'),
       danger: true,
       onConfirm: async () => {
         try {
@@ -199,14 +192,19 @@ export function ComponentsSection() {
     item: ComponentStatus,
     info: NonNullable<(typeof updates)[ComponentKind]>
   ): void => {
-    const current = item.version ? `v${item.version}` : '当前版本'
+    const current = item.version ? `v${item.version}` : t('components.currentVersion')
     const latest = `v${info.latestVersion ?? '?'}`
     requestConfirm({
-      title: `更新「${COMPONENT_META[item.kind].name}」到 ${latest}？`,
-      message: `${current} → ${latest}${
-        info.latestSize ? ` · ${formatBytes(info.latestSize)}` : ''
-      }。更新失败会保留旧版本。`,
-      confirmLabel: '更新',
+      title: t('components.updateTitle', {
+        name: t(COMPONENT_META[item.kind].nameKey),
+        latest
+      }),
+      message: t('components.updateMessage', {
+        current,
+        latest,
+        size: info.latestSize ? ` · ${formatBytes(info.latestSize)}` : ''
+      }),
+      confirmLabel: t('components.update'),
       onConfirm: async () => {
         try {
           await install(item.kind)
@@ -227,7 +225,7 @@ export function ComponentsSection() {
   return (
     <div className="flex flex-col">
       <div className="mb-3 flex items-center justify-between">
-        <div className="text-[13px] font-semibold text-fg">组件</div>
+        <div className="text-[13px] font-semibold text-fg">{t('components.section')}</div>
         <Button
           type="button"
           variant="ghost"
@@ -236,17 +234,17 @@ export function ComponentsSection() {
           disabled={checking}
           onClick={() => void check(true)}
         >
-          {checking ? '检查中…' : '检查更新'}
+          {checking ? t('components.checking') : t('components.checkUpdates')}
         </Button>
       </div>
       <p className="mb-3 mt-2 text-xs leading-[1.7] text-fg-subtle">
-        组件按需下载，不使用对应功能时不会占用磁盘。后续其他本地能力也会以组件形式接入。
+        {t('components.description')}
       </p>
 
       {focusStem ? (
         <div className="mb-2.5 rounded-card border border-border-strong bg-surface-hover px-3 py-2 text-xs leading-[1.6] text-fg">
-          人声/背景音分离需要先安装「本地 AI 运行时」和「HTDemucs 人声分离模型」。
-          两个组件都已高亮，安装后回到画布重试即可。
+          {t('components.stemHint')}
+          {t('components.stemHint2')}
         </div>
       ) : null}
 
@@ -268,17 +266,19 @@ export function ComponentsSection() {
           >
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5 text-[13px] font-semibold text-fg">
-                {meta.name}
+                {t(meta.nameKey)}
                 {hasUpdate ? (
                   <span className="h-1.5 w-1.5 rounded-full bg-accent" />
                 ) : null}
               </div>
               <p className="mb-0 mt-1.5 text-xs leading-[1.5] text-fg-subtle">
-                {meta.description}
+                {t(meta.descriptionKey)}
               </p>
               <div className="mt-1 text-xs text-fg-subtle">
-                {stateLabel(item)}
-                {hasUpdate ? ` · 有更新 v${updateInfo.latestVersion}` : ''}
+                {stateLabel(item, t)}
+                {hasUpdate
+                  ? ` · ${t('components.hasUpdate', { version: updateInfo.latestVersion })}`
+                  : ''}
               </div>
               {item.state === 'downloading' ? (
                 <div className="mt-2 h-1 overflow-hidden rounded-full bg-border">
@@ -301,7 +301,7 @@ export function ComponentsSection() {
                   disabled={pending === item.kind}
                   onClick={() => void install(item.kind)}
                 >
-                  {item.state === 'error' ? '重试' : '下载'}
+                  {item.state === 'error' ? t('components.retry') : t('components.download')}
                 </Button>
               ) : null}
 
@@ -312,7 +312,7 @@ export function ComponentsSection() {
                   disabled={pending === item.kind}
                   onClick={() => void install(item.kind)}
                 >
-                  继续
+                  {t('components.continue')}
                 </Button>
               ) : null}
 
@@ -322,7 +322,7 @@ export function ComponentsSection() {
                   variant="secondary"
                   onClick={() => void pause(item.kind)}
                 >
-                  暂停
+                  {t('components.pause')}
                 </Button>
               ) : null}
 
@@ -335,7 +335,7 @@ export function ComponentsSection() {
                       disabled={pending === item.kind}
                       onClick={() => update(item, updateInfo)}
                     >
-                      更新
+                      {t('components.update')}
                     </Button>
                   ) : null}
                   <Button
@@ -343,7 +343,7 @@ export function ComponentsSection() {
                     variant="secondary"
                     onClick={() => uninstall(item)}
                   >
-                    卸载
+                    {t('components.uninstall')}
                   </Button>
                 </>
               ) : null}

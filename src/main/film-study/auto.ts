@@ -10,6 +10,7 @@ import type {
   FilmStudyProgress,
   FilmStudySegment
 } from '@shared/film-study'
+import { AppError } from '@shared/errors'
 import type { FilmStudyShot } from '@shared/film-study-v2'
 import { modelInputs, type ModelDef } from '@shared/provider-schema'
 import { probeMedia, runFfmpeg } from '../media/ffmpeg'
@@ -241,7 +242,7 @@ function applyAnalysis(
       ? (payload as Record<string, unknown>)
       : {}
   const rawSegments = Array.isArray(record.segments) ? record.segments : []
-  if (rawSegments.length === 0) throw new Error('模型没有返回分镜数据')
+  if (rawSegments.length === 0) throw new AppError('filmStudy.noStoryboardData', undefined, '模型没有返回分镜数据')
 
   const entries: AutoAnalysisSegment[] = []
   for (const item of rawSegments) {
@@ -341,16 +342,16 @@ async function requestAnalysis(
   modelKey: string
 ): Promise<FilmStudy> {
   const slash = modelKey.indexOf('/')
-  if (slash <= 0) throw new Error('模型标识无效')
+  if (slash <= 0) throw new AppError('filmStudy.modelKeyInvalid', undefined, '模型标识无效')
   const provider = await resolveProvider(modelKey.slice(0, slash))
-  if (!provider) throw new Error('找不到模型供应商，请先在设置中配置')
-  if (!provider.apiKey) throw new Error('该供应商没有配置 API Key')
+  if (!provider) throw new AppError('filmStudy.providerNotFound', undefined, '找不到模型供应商，请先在设置中配置')
+  if (!provider.apiKey) throw new AppError('filmStudy.providerApiKeyMissing', undefined, '该供应商没有配置 API Key')
 
   const model = provider.models.find(
     (item) => item.id === modelKey.slice(slash + 1)
   )
-  if (!model) throw new Error('找不到该模型')
-  if (model.capability !== 'text.chat') throw new Error('分镜分析需要文本模型')
+  if (!model) throw new AppError('filmStudy.modelNotFound', undefined, '找不到该模型')
+  if (model.capability !== 'text.chat') throw new AppError('filmStudy.storyboardTextModelRequired', undefined, '分镜分析需要文本模型')
 
   const content: Array<Record<string, unknown>> = []
   for (const frame of frames) {
@@ -391,14 +392,18 @@ async function requestAnalysis(
 
   if (!response.ok) {
     const text = await response.text().catch(() => '')
-    throw new Error(`模型返回 HTTP ${response.status}：${text.slice(0, 300)}`)
+    throw new AppError(
+      'filmStudy.modelHttpError',
+      { status: response.status, message: text.slice(0, 300) },
+      `模型返回 HTTP ${response.status}：${text.slice(0, 300)}`
+    )
   }
 
   const json = (await response.json()) as {
     choices?: Array<{ message?: { content?: string } }>
   }
   const raw = json.choices?.[0]?.message?.content?.trim()
-  if (!raw) throw new Error('模型没有返回分析内容')
+  if (!raw) throw new AppError('filmStudy.emptyAnalysis', undefined, '模型没有返回分析内容')
 
   return applyAnalysis(study, parseJson(raw), cuts, frames)
 }
@@ -411,7 +416,7 @@ export async function autoFilmStudy(
   const absolute = await resolveMediaPath(root, input.path, input.scope)
   const probe = await probeMedia(absolute)
   if (!probe.duration || probe.duration <= 0) {
-    throw new Error('无法读取视频时长')
+    throw new AppError('filmStudy.videoDurationReadFailed', undefined, '无法读取视频时长')
   }
 
   const controller = new AbortController()

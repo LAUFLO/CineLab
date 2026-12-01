@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { OutputRef } from '@shared/canvas-schema'
 import {
   OUTPAINT_RATIOS,
@@ -48,6 +49,7 @@ export function InlineOutpaintEditor({
   current,
   rect
 }: InlineOutpaintEditorProps) {
+  const { t } = useTranslation('canvas-overlays')
   const providers = useSettingsStore((state) => state.providers)
   const showToast = useUIStore((state) => state.showToast)
   const close = useUIStore((state) => state.closeInlineEditor)
@@ -81,12 +83,12 @@ export function InlineOutpaintEditor({
   const submit = (): void => {
     if (running) return
     if (!activeModel || activeModel.disabled) {
-      setError('没有可用的图片模型')
+      setError(t('common.noImageModel'))
       return
     }
     const targetRatio = outpaintRatioOf(ratio)
     if (!targetRatio) {
-      setError('不支持的扩图比例')
+      setError(t('outpaint.unsupportedRatio'))
       return
     }
     const plan = planOutpaint(
@@ -96,7 +98,7 @@ export function InlineOutpaintEditor({
       { ...defaultParams(activeModel.model), watermark: false }
     )
     if (!plan.supported) {
-      setError(plan.reason ?? '当前模型不支持这个扩图比例')
+      setError(plan.reason ?? t('outpaint.unsupportedModelRatio'))
       return
     }
     setError(null)
@@ -106,20 +108,20 @@ export function InlineOutpaintEditor({
         nodeId: editor.nodeId,
         current,
         opId: 'outpaint',
-        label: '扩图',
+        label: t('outpaint.title'),
         prompt: plan.prompt,
         modelKey: activeModel.key,
         model: activeModel.model,
         params: { ...plan.params, watermark: false }
       })
       if (!targetId) {
-        setError('无法创建结果节点')
+        setError(t('common.createNodeFailed'))
         return
       }
       showToast(
         plan.exact === false
-          ? `已提交扩图，将按 ${plan.effective} 近似输出`
-          : '已提交扩图'
+          ? t('outpaint.submittedApprox', { ratio: plan.effective })
+          : t('outpaint.submitted')
       )
       close()
     } finally {
@@ -133,7 +135,7 @@ export function InlineOutpaintEditor({
       nodeId={editor.nodeId}
       rect={rect}
       mode="outpaint"
-      title="扩图"
+      title={t('outpaint.title')}
       icon="expand"
       onClose={close}
       panelWidth={Math.min(560, Math.max(360, rect.width))}
@@ -142,7 +144,7 @@ export function InlineOutpaintEditor({
       overlay={<div className="absolute inset-0" />}
       toolbarActions={
         <IconButton
-          label="重置比例"
+          label={t('outpaint.resetRatio')}
           size="md"
           onClick={() => setRatio('16:9')}
         >
@@ -152,7 +154,7 @@ export function InlineOutpaintEditor({
       panel={
         <>
           <div className="flex items-center justify-between gap-2">
-            <div className="text-[12px] font-medium">扩图</div>
+            <div className="text-[12px] font-medium">{t('outpaint.title')}</div>
             <div className="text-[11px] text-fg-subtle">
               {Math.round(rect.width)} × {Math.round(rect.height)} →{' '}
               {Math.round(frame.width)} × {Math.round(frame.height)}
@@ -179,7 +181,7 @@ export function InlineOutpaintEditor({
             models={models}
             value={activeModel?.key ?? ''}
             onChange={setModelKey}
-            label="扩图模型"
+            label={t('outpaint.model')}
             disabled={running}
           />
 
@@ -187,8 +189,8 @@ export function InlineOutpaintEditor({
             value={prompt}
             placeholder={
               editor.prompt
-                ? '可选：补充描述，留空使用默认提示词'
-                : '可选：描述扩展区域希望出现的内容'
+                ? t('common.promptOptional')
+                : t('outpaint.promptPlaceholder')
             }
             onChange={(event) => setPrompt(event.target.value)}
             className="!h-[44px] !min-h-[44px] !resize-none !text-[12px]"
@@ -203,7 +205,7 @@ export function InlineOutpaintEditor({
 
           <div className="flex shrink-0 items-center justify-between gap-2 pt-2">
             <div className="text-[10.5px] text-fg-subtle">
-              按所选比例向四周扩展
+              {t('outpaint.expandHint')}
             </div>
             <div className="flex items-center gap-1.5">
               <Button
@@ -213,7 +215,7 @@ export function InlineOutpaintEditor({
                 onClick={close}
                 disabled={running}
               >
-                取消
+                {t('common.cancel')}
               </Button>
               <Button
                 type="button"
@@ -222,7 +224,7 @@ export function InlineOutpaintEditor({
                 onClick={submit}
                 disabled={running || !activeModel || activeModel.disabled}
               >
-                {running ? '提交中…' : '生成扩图'}
+                {running ? t('common.submitting') : t('outpaint.generate')}
               </Button>
             </div>
           </div>

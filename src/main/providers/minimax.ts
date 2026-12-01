@@ -1,3 +1,4 @@
+import { AppError } from '@shared/errors'
 import { httpFetch } from './http'
 import type { ModelDef } from '@shared/provider-schema'
 import type {
@@ -62,7 +63,8 @@ async function downloadVideo(
     await sleep(1500, ctx.signal)
   }
 
-  if (!response) throw new Error('下载视频失败')
+  if (!response)
+    throw new AppError('provider.downloadVideoFailed', undefined, '下载视频失败')
 
   const mime = response.headers.get('content-type')?.split(';')[0] ?? 'video/mp4'
   return [{ data: Buffer.from(await response.arrayBuffer()), mime }]
@@ -136,12 +138,17 @@ async function generateH3(
 
   if (!submit.ok) {
     const text = await submit.text().catch(() => '')
-    throw new Error(`HTTP ${submit.status}: ${text.slice(0, 400)}`)
+    throw new AppError(
+      'provider.httpError',
+      { status: submit.status, message: text.slice(0, 400) },
+      `HTTP ${submit.status}: ${text.slice(0, 400)}`
+    )
   }
 
   const created = (await submit.json()) as MiniMaxTask
   const taskId = created.task_id ?? created.task?.id
-  if (!taskId) throw new Error('接口没有返回 task_id')
+  if (!taskId)
+    throw new AppError('provider.missingTaskId', undefined, '接口没有返回 task_id')
 
   ctx.onProgress(10, '任务已创建，等待生成')
 
@@ -155,21 +162,34 @@ async function generateH3(
 
     if (!response.ok) {
       const text = await response.text().catch(() => '')
-      throw new Error(`查询任务失败 HTTP ${response.status}: ${text.slice(0, 1000)}`)
+      throw new AppError(
+        'provider.queryHttpError',
+        { status: response.status, message: text.slice(0, 1000) },
+        `查询任务失败 HTTP ${response.status}: ${text.slice(0, 1000)}`
+      )
     }
 
     const task = (await response.json()) as MiniMaxTask
     const status = task.task?.status ?? task.status ?? ''
 
     if (status === 'failed' || status === 'Failed') {
-      throw new Error(
-        task.task?.error?.message ?? task.base_resp?.status_msg ?? '视频任务失败'
-      )
+      const message =
+        task.task?.error?.message ??
+        task.base_resp?.status_msg ??
+        '视频任务失败'
+      throw task.task?.error?.message || task.base_resp?.status_msg
+        ? new AppError('provider.upstreamError', { message }, message)
+        : new AppError('provider.videoTaskFailed', undefined, message)
     }
 
     if (status === 'succeeded' || status === 'Success') {
       const url = task.task?.content?.url
-      if (!url) throw new Error('任务成功但没有返回视频地址')
+      if (!url)
+        throw new AppError(
+          'provider.videoUrlMissing',
+          undefined,
+          '任务成功但没有返回视频地址'
+        )
       return downloadVideo(url, ctx)
     }
 
@@ -177,7 +197,7 @@ async function generateH3(
     ctx.onProgress(percent, `生成中（${status || 'processing'}）`)
   }
 
-  throw new Error('视频任务超时')
+  throw new AppError('provider.videoTaskTimeout', undefined, '视频任务超时')
 }
 
 async function generateLegacy(
@@ -216,16 +236,24 @@ async function generateLegacy(
 
   if (!submit.ok) {
     const text = await submit.text().catch(() => '')
-    throw new Error(`HTTP ${submit.status}: ${text.slice(0, 400)}`)
+    throw new AppError(
+      'provider.httpError',
+      { status: submit.status, message: text.slice(0, 400) },
+      `HTTP ${submit.status}: ${text.slice(0, 400)}`
+    )
   }
 
   const created = (await submit.json()) as MiniMaxTask
   if (created.base_resp?.status_code && created.base_resp.status_code !== 0) {
-    throw new Error(created.base_resp.status_msg ?? '提交任务失败')
+    const message = created.base_resp?.status_msg ?? '提交任务失败'
+    throw created.base_resp?.status_msg
+      ? new AppError('provider.upstreamError', { message }, message)
+      : new AppError('provider.submitFailed', undefined, message)
   }
 
   const taskId = created.task_id
-  if (!taskId) throw new Error('接口没有返回 task_id')
+  if (!taskId)
+    throw new AppError('provider.missingTaskId', undefined, '接口没有返回 task_id')
 
   ctx.onProgress(10, '任务已创建，等待生成')
 
@@ -241,14 +269,21 @@ async function generateLegacy(
 
     if (!response.ok) {
       const text = await response.text().catch(() => '')
-      throw new Error(`查询任务失败 HTTP ${response.status}: ${text.slice(0, 1000)}`)
+      throw new AppError(
+        'provider.queryHttpError',
+        { status: response.status, message: text.slice(0, 1000) },
+        `查询任务失败 HTTP ${response.status}: ${text.slice(0, 1000)}`
+      )
     }
 
     const task = (await response.json()) as MiniMaxTask
     const status = task.status ?? ''
 
     if (status === 'Fail' || status === 'failed') {
-      throw new Error(task.base_resp?.status_msg ?? '视频任务失败')
+      const message = task.base_resp?.status_msg ?? '视频任务失败'
+      throw task.base_resp?.status_msg
+        ? new AppError('provider.upstreamError', { message }, message)
+        : new AppError('provider.videoTaskFailed', undefined, message)
     }
 
     if (status === 'Success' || status === 'succeeded') {
@@ -260,7 +295,8 @@ async function generateLegacy(
     ctx.onProgress(percent, `生成中（${status || 'processing'}）`)
   }
 
-  if (!fileId) throw new Error('视频任务超时')
+  if (!fileId)
+    throw new AppError('provider.videoTaskTimeout', undefined, '视频任务超时')
 
   ctx.onProgress(90, '获取视频文件')
 
@@ -271,12 +307,21 @@ async function generateLegacy(
 
   if (!fileResponse.ok) {
     const text = await fileResponse.text().catch(() => '')
-    throw new Error(`获取文件失败 HTTP ${fileResponse.status}: ${text.slice(0, 1000)}`)
+    throw new AppError(
+      'provider.fetchFileHttpError',
+      { status: fileResponse.status, message: text.slice(0, 1000) },
+      `获取文件失败 HTTP ${fileResponse.status}: ${text.slice(0, 1000)}`
+    )
   }
 
   const file = (await fileResponse.json()) as MiniMaxTask
   const url = file.file?.download_url ?? file.file?.backup_download_url
-  if (!url) throw new Error('文件接口没有返回下载地址')
+  if (!url)
+    throw new AppError(
+      'provider.fileMissingDownloadUrl',
+      undefined,
+      '文件接口没有返回下载地址'
+    )
 
   return downloadVideo(url, ctx)
 }

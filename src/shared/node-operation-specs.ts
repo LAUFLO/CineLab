@@ -31,9 +31,12 @@ export type NodeOperationParamType = 'number' | 'string' | 'boolean' | 'rect'
 export interface NodeOperationParamSpec {
   key: string
   label: string
+  /** 界面语言 key；label 保留为回退，P5 后删除 */
+  labelKey?: string
   type: NodeOperationParamType
   required?: boolean
   description?: string
+  descriptionKey?: string
   min?: number
   max?: number
   options?: string[]
@@ -42,8 +45,10 @@ export interface NodeOperationParamSpec {
 const RECT_PARAM: NodeOperationParamSpec = {
   key: 'rect',
   label: '矩形区域',
+  labelKey: 'param.rect.label',
   type: 'rect',
-  description: '原图像素坐标：{ x, y, width, height }'
+  description: '原图像素坐标：{ x, y, width, height }',
+  descriptionKey: 'param.rect.description'
 }
 
 export type NodeOperationOutputTarget = 'version' | 'new-node'
@@ -179,17 +184,21 @@ export const NODE_OPERATION_AGENT_SPECS: Record<
       {
         key: 'quality',
         label: '档位',
+        labelKey: 'param.quality.label',
         type: 'string',
         options: ['fast', 'standard', 'long'],
-        description: '默认 fast'
+        description: '默认 fast',
+        descriptionKey: 'param.quality.description'
       },
       {
         key: 'fps',
         label: '帧率',
+        labelKey: 'param.fps.label',
         type: 'number',
         min: 0,
         max: 60,
-        description: '0 表示跟随源视频，或固定 24'
+        description: '0 表示跟随源视频，或固定 24',
+        descriptionKey: 'param.fps.description'
       }
     ]
   },
@@ -199,6 +208,7 @@ export const NODE_OPERATION_AGENT_SPECS: Record<
       {
         key: 'start',
         label: '开始秒数',
+        labelKey: 'param.start.label',
         type: 'number',
         required: true,
         min: 0
@@ -206,6 +216,7 @@ export const NODE_OPERATION_AGENT_SPECS: Record<
       {
         key: 'end',
         label: '结束秒数',
+        labelKey: 'param.end.label',
         type: 'number',
         required: true,
         min: 0
@@ -225,9 +236,11 @@ export const NODE_OPERATION_AGENT_SPECS: Record<
       {
         key: 'time',
         label: '当前帧秒数',
+        labelKey: 'param.time.label',
         type: 'number',
         min: 0,
-        description: '仅 current 模式使用'
+        description: '仅 current 模式使用',
+        descriptionKey: 'param.time.description'
       }
     ]
   },
@@ -238,10 +251,12 @@ export const NODE_OPERATION_AGENT_SPECS: Record<
       {
         key: 'interval',
         label: '分镜间隔秒数',
+        labelKey: 'param.interval.label',
         type: 'number',
         min: 0,
         max: 300,
-        description: '0 表示自动镜头检测'
+        description: '0 表示自动镜头检测',
+        descriptionKey: 'param.interval.description'
       }
     ]
   },
@@ -253,8 +268,10 @@ export const NODE_OPERATION_AGENT_SPECS: Record<
       {
         key: 'ratio',
         label: '自定义比例',
+        labelKey: 'param.ratio.label',
         type: 'string',
-        description: '仅 itemId=custom 使用，例如 4:5 或 2.35:1'
+        description: '仅 itemId=custom 使用，例如 4:5 或 2.35:1',
+        descriptionKey: 'param.ratio.description'
       }
     ]
   },
@@ -268,8 +285,10 @@ export const NODE_OPERATION_AGENT_SPECS: Record<
       {
         key: 'title',
         label: '操作名称',
+        labelKey: 'param.title.label',
         type: 'string',
-        description: '可选，用于节点标题'
+        description: '可选，用于节点标题',
+        descriptionKey: 'param.title.description'
       }
     ]
   },

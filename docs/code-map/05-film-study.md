@@ -132,18 +132,18 @@ StudyNodeCard → FilmStudyApi.auto
 <!-- AUTO:files:start -->
 | 文件 | 行数 |
 |---|---|
-| `src/main/film-study/analysis.ts` | 362 |
-| `src/main/film-study/auto.ts` | 851 |
+| `src/main/film-study/analysis.ts` | 367 |
+| `src/main/film-study/auto.ts` | 856 |
 | `src/main/film-study/cast.ts` | 266 |
 | `src/main/film-study/production-review.ts` | 304 |
 | `src/main/film-study/production.ts` | 239 |
 | `src/main/film-study/scenes.ts` | 245 |
-| `src/main/film-study/service.ts` | 868 |
+| `src/main/film-study/service.ts` | 877 |
 | `src/main/film-study/shot-detect.ts` | 529 |
 | `src/main/film-study/shots.ts` | 297 |
 | `src/main/film-study/style.ts` | 190 |
-| `src/renderer/src/stores/film-study.ts` | 1140 |
-| `src/shared/film-study-v2.ts` | 341 |
+| `src/renderer/src/stores/film-study.ts` | 1168 |
+| `src/shared/film-study-v2.ts` | 346 |
 | `src/shared/film-study.ts` | 221 |
 <!-- AUTO:files:end -->
 

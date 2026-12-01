@@ -1,3 +1,4 @@
+import { AppError } from '@shared/errors'
 import { utilityProcess, type UtilityProcess } from 'electron'
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
@@ -76,7 +77,9 @@ export class LocalAdapterHost {
 
   start(): Promise<void> {
     if (this.disposed) {
-      return Promise.reject(new Error('本地适配器进程已关闭'))
+      return Promise.reject(
+        new AppError('provider.processClosed', undefined, '本地适配器进程已关闭')
+      )
     }
     if (this.ready && this.child) return Promise.resolve()
     if (this.startPromise) return this.startPromise
@@ -111,7 +114,7 @@ export class LocalAdapterHost {
       }
 
       const timer = setTimeout(() => {
-        finish(new Error('本地适配器启动超时'))
+        finish(new AppError('provider.startTimeout', undefined, '本地适配器启动超时'))
         child.kill()
       }, 15_000)
 
@@ -121,7 +124,13 @@ export class LocalAdapterHost {
           return
         }
         if (message.type === 'load-error') {
-          finish(new Error(message.message))
+          finish(
+            new AppError(
+              'provider.adapterLoadFailed',
+              { message: message.message },
+              message.message
+            )
+          )
           return
         }
         if (message.type === 'log') {
@@ -158,7 +167,13 @@ export class LocalAdapterHost {
           if (!request) return
           this.pending.delete(message.id)
           request.removeAbort?.()
-          request.reject(new Error(message.message))
+          request.reject(
+            new AppError(
+              'provider.adapterError',
+              { message: message.message },
+              message.message
+            )
+          )
         }
       })
 
@@ -166,7 +181,11 @@ export class LocalAdapterHost {
         this.ready = false
         this.child = null
         this.startPromise = null
-        const error = new Error(`本地适配器进程已退出（${code}）`)
+        const error = new AppError(
+          'provider.processExited',
+          { code: String(code) },
+          `本地适配器进程已退出（${code}）`
+        )
         for (const request of this.pending.values()) {
           request.removeAbort?.()
           request.reject(error)
@@ -195,7 +214,8 @@ export class LocalAdapterHost {
     options: LocalAdapterGenerateOptions = {}
   ): Promise<LocalAdapterOutput[]> {
     await this.start()
-    if (!this.child) throw new Error('本地适配器进程不可用')
+    if (!this.child)
+      throw new AppError('provider.processUnavailable', undefined, '本地适配器进程不可用')
 
     const id = randomUUID()
     return new Promise<LocalAdapterOutput[]>((resolve, reject) => {
@@ -237,7 +257,13 @@ export class LocalAdapterHost {
     this.child = null
     for (const request of this.pending.values()) {
       request.removeAbort?.()
-      request.reject(new Error('本地适配器已关闭'))
+      request.reject(
+        new AppError(
+          'provider.adapterClosed',
+          undefined,
+          '本地适配器已关闭'
+        )
+      )
     }
     this.pending.clear()
 

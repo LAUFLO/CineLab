@@ -1,0 +1,182 @@
+{
+  "addNode": {
+    "assets": "Add assets",
+    "creating": "Creating...",
+    "history": "Generation history",
+    "kindAudio": "Audio",
+    "kindFilm": "Film",
+    "kindImage": "Image",
+    "kindStage": "Director Stage",
+    "kindStudio": "Clip Studio",
+    "kindStudy": "Film Study",
+    "kindText": "Text",
+    "kindVideo": "Video",
+    "kindVideoOp": "Video operation",
+    "noMatch": "No matching nodes",
+    "referenceGroup": "Reference {{count}} nodes",
+    "referenceNode": "Generate from this node",
+    "scene": "Scene",
+    "searchPlaceholder": "Search nodes...",
+    "stage": "Director Stage",
+    "stageFailed": "Failed to create Director Stage",
+    "stageName": "Director Stage {{index}}",
+    "studio": "Clip Studio",
+    "title": "Add node",
+    "upload": "Upload assets"
+  },
+  "canvas": {
+    "emptyHint": "Double-click the canvas to create a node",
+    "generateAudio": "Generate audio",
+    "generateImage": "Generate image",
+    "generateScript": "Generate script",
+    "generateVideo": "Generate video",
+    "layerReturned": "Layer returned to base image"
+  },
+  "canvasMenu": {
+    "addNode": "Add node",
+    "paste": "Paste",
+    "redo": "Redo",
+    "saveToAssets": "Save to my assets",
+    "saveWorkflow": "Save as workflow",
+    "selectFirst": "Select a node first",
+    "stage": "Director Stage",
+    "stageFailed": "Failed to create Director Stage",
+    "stageName": "Director Stage {{index}}",
+    "studio": "Clip Studio",
+    "undo": "Undo",
+    "upload": "Upload"
+  },
+  "contextActions": {
+    "clipboardEmpty": "Clipboard is empty",
+    "copied": "Copied {{count}} nodes",
+    "defaultAssetName": "Canvas asset",
+    "noMedia": "Selected nodes have no media output to save",
+    "pasted": "Pasted {{count}} nodes",
+    "pastedImage": "Pasted image",
+    "pastedText": "Pasted text",
+    "saved": "Saved {{saved}} assets to the library",
+    "savedPartial": "Saved {{saved}} assets, {{failed}} failed",
+    "selectFirst": "Select a node first",
+    "uploaded": "Uploaded {{count}} assets"
+  },
+  "deleteActions": {
+    "confirm": "Delete",
+    "deleteTogether": "Delete together",
+    "deleted": "Deleted {{count}} nodes",
+    "groupHint": "Child nodes in the group are deleted too.",
+    "groupTitle": "Delete group and its nodes",
+    "irreversibleHint": "This cannot be undone.",
+    "keepOutput": "Keep final cut",
+    "message": "Delete the {{count}} selected nodes? {{groupHint}}{{timelineHint}}",
+    "nodeTitle": "Delete node",
+    "studioDeleted": "Deleted {{count}} nodes, final cut kept",
+    "studioMessage": "Delete {{count}} Clip Studios? The final cut is kept as a regular video node, or you can delete it too. Clip Studio timeline files are deleted immediately and cannot be recovered.",
+    "studioTitle": "Delete Clip Studio",
+    "timelineCleanupFailed": "Failed to clean up timeline files",
+    "timelineHint": "Clip Studio timeline files are deleted immediately and cannot be recovered."
+  },
+  "edgeMenu": {
+    "deleteEdge": "Delete edge"
+  },
+  "group": {
+    "arrange": "Arrange",
+    "arrangeColumn": "Column",
+    "arrangeGrid": "Grid",
+    "arrangeRow": "Row",
+    "color": "Color",
+    "delete": "Delete",
+    "deleteConfirm": "Delete",
+    "deleteMessage": "Delete \"{{title}}\" and all its child nodes? This cannot be undone.",
+    "deleteTitle": "Delete group and its nodes",
+    "deleted": "Deleted {{count}} nodes",
+    "rename": "Rename",
+    "ungroup": "Ungroup"
+  },
+  "mention": {
+    "empty": "No matching assets",
+    "groupCanvas": "Canvas",
+    "groupCharacter": "Character",
+    "groupLibrary": "Library",
+    "groupReferenced": "Referenced",
+    "searchLabel": "Search mentionable assets",
+    "searchPlaceholder": "Search canvas, library, and characters",
+    "trailingAudio": "Audio",
+    "trailingCharacter": "Character card",
+    "trailingImage": "Image",
+    "trailingText": "Text",
+    "trailingVideo": "Video"
+  },
+  "modelMenu": {
+    "missingInputs": "This model does not accept {{inputs}} input",
+    "unsupportedInput": "Current input not supported"
+  },
+  "multiSelect": {
+    "groupDirect": "Group"
+  },
+  "paramPanel": {
+    "custom": "Custom",
+    "customRatioPlaceholder": "e.g. 2:1",
+    "customSizePlaceholder": "e.g. 2048x1152",
+    "customValuePlaceholder": "Enter a custom value",
+    "off": "Off",
+    "on": "On",
+    "watermark": "AI watermark"
+  },
+  "promptBar": {
+    "materialGroup": "Asset group {{index}}"
+  },
+  "promptModel": {
+    "booleanOff": "Off",
+    "booleanOn": "On",
+    "groupOther": "Other",
+    "groupRatio": "Aspect ratio",
+    "groupResolution": "Resolution",
+    "groupSize": "Size",
+    "placeholderAudio": "Enter the text to read aloud, or describe the music you want",
+    "placeholderImage": "Generate from text directly, or upload an image and describe the edit, e.g. change the background to a snowy night",
+    "placeholderStudy": "Film study node",
+    "placeholderText": "Write the story, scene, or characters you want. Example: a robot from the future watching the stars on a city rooftop.",
+    "placeholderVideo": "Describe the visuals you want, use @ to reference assets",
+    "removePreset": "Remove preset {{name}}"
+  },
+  "search": {
+    "fieldId": "Node ID",
+    "fieldModel": "Model",
+    "fieldOperation": "Video operation",
+    "fieldOutput": "Output file",
+    "fieldPrompt": "Prompt",
+    "fieldSource": "Source asset",
+    "fieldText": "Body",
+    "fieldTitle": "Title",
+    "fieldType": "Type",
+    "group": "Group"
+  },
+  "storyboard": {
+    "clear": "Clear",
+    "clearConfirm": "Clear",
+    "clearMessage": "Delete all {{count}} nodes in this group? This cannot be undone.",
+    "clearTitle": "Clear shot list group",
+    "cleared": "Cleared {{count}} nodes",
+    "emptyGroup": "No nodes in this group",
+    "grid": "Grid {{cols}}×{{rows}}",
+    "index": "Numbers",
+    "indexTooltip": "Show or hide sequence numbers",
+    "noOutputs": "No image output in this group yet",
+    "stitch": "Stitch (2K)",
+    "stitchDone": "Stitched and written to a new node",
+    "stitchTitle": "Shot list stitch",
+    "stitchTooltip": "Stitch using the shot list ratio and the current grid (including gaps) at 2K by default",
+    "stitching": "Stitching...",
+    "studio": "Clip Studio",
+    "studioCreated": "Clip Studio created with shot list assets",
+    "studioEmpty": "No assets in this group can be sent to Clip Studio",
+    "studioName": "{{title}} · Clip Studio",
+    "studioTooltip": "Send the assets in this shot list group to Clip Studio",
+    "toNormalGroup": "Convert to normal group",
+    "ungroup": "Ungroup"
+  },
+  "uploadMenu": {
+    "library": "Library upload",
+    "local": "Local upload"
+  }
+}

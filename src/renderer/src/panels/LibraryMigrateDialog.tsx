@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { LibraryMigrateProgress } from '@shared/library-migration'
 import { Button, Dialog } from '../components/ui'
 import { useLibraryStore } from '../stores/library'
@@ -18,6 +19,7 @@ export function LibraryMigrateDialog({
   target,
   onClose
 }: LibraryMigrateDialogProps) {
+  const { t } = useTranslation('library')
   const root = useLibraryStore((state) => state.root)
   const refresh = useLibraryStore((state) => state.refresh)
   const showToast = useUIStore((state) => state.showToast)
@@ -32,7 +34,7 @@ export function LibraryMigrateDialog({
   if (!target) return null
 
   const targetLabel =
-    target.kind === 'default' ? '默认资产库目录' : target.path
+    target.kind === 'default' ? t('migrate.defaultRoot') : target.path
   const percent =
     progress && progress.totalBytes > 0
       ? Math.min(
@@ -51,7 +53,10 @@ export function LibraryMigrateDialog({
           : await window.api.library.migrateRoot(target.path)
       await refresh()
       showToast(
-        `资产库已迁移：${result.files} 个文件，${(result.bytes / 1024 / 1024).toFixed(1)} MB`
+        t('migrate.transferred', {
+          files: result.files,
+          size: (result.bytes / 1024 / 1024).toFixed(1)
+        })
       )
       if (result.warnings.length > 0) {
         showToast(result.warnings[0], 'error')
@@ -79,7 +84,7 @@ export function LibraryMigrateDialog({
         await window.api.library.setRoot(target.path)
       }
       await refresh()
-      showToast('资产库位置已切换，旧内容未迁移')
+      showToast(t('migrate.switchDone'))
       onClose()
     } catch (switchError) {
       setError(
@@ -96,18 +101,18 @@ export function LibraryMigrateDialog({
       onClose={() => {
         if (!busy) onClose()
       }}
-      title="更改资产库位置"
-      description="旧位置的内容可以选择一起迁移。迁移完成后旧目录会移入回收站。"
-      ariaLabel="更改资产库位置"
+      title={t('migrate.title')}
+      description={t('migrate.description')}
+      ariaLabel={t('migrate.title')}
       panelClassName="w-[min(520px,100%)] p-5"
     >
       <div className="mb-3 flex flex-col gap-1 rounded-md bg-surface-hover px-2.5 py-2 text-[11px] leading-[1.6] text-fg-muted">
         <div>
-          <span className="text-fg-subtle">当前：</span>
-          <span className="break-all">{root || '读取中…'}</span>
+          <span className="text-fg-subtle">{t('migrate.current')}</span>
+          <span className="break-all">{root || t('migrate.reading')}</span>
         </div>
         <div>
-          <span className="text-fg-subtle">新位置：</span>
+          <span className="text-fg-subtle">{t('migrate.newLocation')}</span>
           <span className="break-all">{targetLabel}</span>
         </div>
       </div>
@@ -117,12 +122,15 @@ export function LibraryMigrateDialog({
           <div className="mb-1.5 flex items-center justify-between text-[11px] text-fg-subtle">
             <span>
               {progress.phase === 'scan'
-                ? '正在统计文件…'
+                ? t('migrate.scanning')
                 : progress.phase === 'verify'
-                  ? '正在校验…'
+                  ? t('migrate.verifying')
                   : progress.phase === 'switch'
-                    ? '正在切换…'
-                    : `正在迁移 ${progress.copiedFiles}/${progress.totalFiles}`}
+                    ? t('migrate.switchPhase')
+                    : t('migrate.migrating', {
+                        copied: progress.copiedFiles,
+                        total: progress.totalFiles
+                      })}
             </span>
             <span>{percent}%</span>
           </div>
@@ -147,18 +155,18 @@ export function LibraryMigrateDialog({
             variant="secondary"
             onClick={() => void window.api.library.cancelMigrate()}
           >
-            取消迁移
+            {t('migrate.cancel')}
           </Button>
         ) : (
           <>
             <Button variant="secondary" onClick={onClose}>
-              取消
+              {t('common.cancel')}
             </Button>
             <Button variant="secondary" onClick={() => void switchOnly()}>
-              仅切换位置
+              {t('migrate.onlySwitch')}
             </Button>
             <Button variant="primary" onClick={() => void migrate()}>
-              迁移全部内容
+              {t('migrate.transferAll')}
             </Button>
           </>
         )}

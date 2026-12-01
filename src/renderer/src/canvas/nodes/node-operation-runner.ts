@@ -1,4 +1,14 @@
+import i18n from '../../i18n'
 import type { AgentTurnChange } from '@shared/agent'
+
+const nr = i18n.getFixedT(null, 'canvas-node-runner') as unknown as (
+  key: string,
+  options?: Record<string, unknown>
+) => string
+const nt = i18n.getFixedT(null, 'node-operations') as unknown as (
+  key: string,
+  options?: Record<string, unknown>
+) => string
 import { GRID_SPLIT_CELL_WIDTH, type NodeKind } from '@shared/canvas-schema'
 import {
   isVideoOperation,
@@ -30,6 +40,7 @@ import {
   buildOperationPrompt,
   operationsForKind,
   type NodeOperation,
+  type OperationContext,
   type OperationMenuItem
 } from './node-operations'
 import { createStudyNodeFromVideo, runFilmStudyAuto } from './film-study-runner'
@@ -314,13 +325,13 @@ function needsVision(host?: NodeOperationUiHost): NodeOperationResult {
     host.effect({
       type: 'settings',
       panel: 'components',
-      message: '需要先安装「本地 AI 运行时」和「视觉模型（InSPyReNet + LaMa）」'
+      message: nr('nodeRunner.visionRuntimeMissing')
     })
-    return { ok: false, needsUi: true, error: '需要安装视觉组件' }
+    return { ok: false, needsUi: true, error: nr('nodeRunner.visionComponentRequired') }
   }
   return {
     ok: false,
-    error: '需要先安装「本地 AI 运行时」和「视觉模型（InSPyReNet + LaMa）」'
+    error: nr('nodeRunner.visionRuntimeMissing')
   }
 }
 
@@ -344,8 +355,8 @@ async function stemReady(
   if (runtime && model) return null
 
   const message = !runtime
-    ? '人声分离需要「本地 AI 运行时」和「HTDemucs 人声分离模型」，请先在 设置 → 模型与运行时 → 组件 中安装'
-    : '人声分离需要「HTDemucs 人声分离模型」（约 84MB），请先在 设置 → 模型与运行时 → 组件 中安装'
+    ? nr('nodeRunner.stemRuntimeMissing')
+    : nr('nodeRunner.stemModelMissing')
 
   if (host) {
     host.effect({ type: 'settings', panel: 'components', message })
@@ -355,7 +366,31 @@ async function stemReady(
 }
 
 function stemModeLabel(mode: StemMode): string {
-  return mode === 'vocal' ? '人声提取' : '背景音提取'
+  return mode === 'vocal' ? nr('nodeRunner.vocal') : nr('nodeRunner.background')
+}
+
+// 操作定义保留中文 label 给 Agent 与回退，界面文案优先用 labelKey
+function opLabel(op: NodeOperation): string {
+  return op.labelKey ? nt(op.labelKey) : op.label
+}
+
+function itemLabel(item: OperationMenuItem | undefined, fallback = ''): string {
+  if (!item) return fallback
+  return item.labelKey ? nt(item.labelKey) : item.label
+}
+
+function requiresLabel(requires: NodeOperation['requires']): string {
+  if (!requires) return ''
+  return requires.labelKey ? nt(requires.labelKey) : requires.label
+}
+
+function disabledReasonOf(
+  op: NodeOperation,
+  ctx: OperationContext
+): string | null {
+  const reason = op.disabledReason?.(ctx) ?? null
+  if (!reason) return null
+  return op.disabledReasonKey ? nt(op.disabledReasonKey) : reason
 }
 
 function openAiDialog(
@@ -368,11 +403,18 @@ function openAiDialog(
     return {
       ok: false,
       needsGeneration: true,
-      error: `《${item?.label ?? op.label}》需要选择生成模型，请用 generation_propose 并传入提示词`
+      error: nr('nodeRunner.needsModelPropose', {
+        label: itemLabel(item) || opLabel(op)
+      })
     }
   }
   if (!prompt) {
-    return { ok: false, error: `《${item?.label ?? op.label}》缺少提示词配置` }
+    return {
+      ok: false,
+      error: nr('nodeRunner.missingPrompt', {
+        label: itemLabel(item) || opLabel(op)
+      })
+    }
   }
   host.effect({
     type: op.mask ? 'mask-dialog' : 'ai-dialog',
@@ -394,18 +436,18 @@ async function executeGridSplit(
       ok: false,
       error:
         item?.id === 'custom'
-          ? '自定义行列暂未开放'
-          : '宫格切分需要选择 2×2 / 3×3 / 4×4 / 5×5'
+          ? nr('nodeRunner.gridCustomNotOpen')
+          : nr('nodeRunner.gridNeedSize')
     }
   }
   const [rows, cols] = item.id.split('x').map(Number)
-  if (!rows || !cols) return { ok: false, error: '宫格行列无效' }
+  if (!rows || !cols) return { ok: false, error: nr('nodeRunner.gridInvalid') }
 
   const output = selectedNodeOutput(node)
-  if (!output) return { ok: false, error: '节点还没有可用输出' }
+  if (!output) return { ok: false, error: nr('nodeRunner.noOutput') }
 
   host?.setRunning?.(true)
-  consumeToast(host, `正在切分 ${rows} × ${cols}…`)
+  consumeToast(host, nr('nodeRunner.splitting', { rows, cols }))
 
   const groupCount = useCanvasStore.getState().nodes.filter(isGroupNode).length
   const pendingIds = useCanvasStore
@@ -414,12 +456,12 @@ async function executeGridSplit(
       'image',
       originFor(node),
       rows * cols,
-      `${node.data.title} · 切分`,
+      `${node.data.title} · ${nr('nodeRunner.splitTitle')}`,
       node.id,
       {
         columns: cols,
         cellWidth: GRID_SPLIT_CELL_WIDTH,
-        groupTitle: `宫格组 ${groupCount + 1}`,
+        groupTitle: nr('nodeRunner.gridGroup', { index: groupCount + 1 }),
         groupColor: 'green'
       }
     )
@@ -435,7 +477,7 @@ async function executeGridSplit(
       const pendingId = pendingIds[index]
       if (pendingId) state.applyOutput(pendingId, asset, 'grid-split')
     })
-    consumeToast(host, `已生成 ${result.assets.length} 个切分节点`)
+    consumeToast(host, nr('nodeRunner.splitDone', { count: result.assets.length }))
     return {
       ok: true,
       result: {
@@ -447,7 +489,7 @@ async function executeGridSplit(
     }
   } catch (error) {
     pendingIds.forEach((id) => markFailed(id, error))
-    const message = errorMessage(error, '宫格切分失败')
+    const message = errorMessage(error, nr('nodeRunner.splitFailed'))
     host?.toast(message, 'error')
     return { ok: false, error: message }
   } finally {
@@ -471,7 +513,7 @@ async function executeCrop(
   host?: NodeOperationUiHost
 ): Promise<NodeOperationResult> {
   const output = selectedNodeOutput(node)
-  if (!output) return { ok: false, error: '节点还没有可用输出' }
+  if (!output) return { ok: false, error: nr('nodeRunner.noOutput') }
   const rect = rectParam(params)
 
   if (!item || item.id === 'free') {
@@ -480,7 +522,7 @@ async function executeCrop(
         return {
           ok: false,
           needsUi: true,
-          error: '自由裁剪需要 params.rect'
+          error: nr('nodeRunner.cropNeedRect')
         }
       }
       const probe =
@@ -488,7 +530,7 @@ async function executeCrop(
           ? { width: output.width, height: output.height }
           : await window.api.media.probe(output.path)
       if (!probe.width || !probe.height) {
-        return { ok: false, error: '无法读取图片尺寸' }
+        return { ok: false, error: nr('nodeRunner.imageSizeFailed') }
       }
       host.effect({
         type: 'crop-dialog',
@@ -501,7 +543,9 @@ async function executeCrop(
     }
   }
 
-  const targetTitle = rect ? '自由裁剪' : (item?.label ?? '裁剪')
+  const targetTitle = rect
+    ? nr('nodeRunner.cropFree')
+    : itemLabel(item, nr('nodeRunner.crop'))
   const pendingId = useCanvasStore
     .getState()
     .addPendingNodes(
@@ -513,7 +557,12 @@ async function executeCrop(
     )[0]
 
   host?.setRunning?.(true)
-  consumeToast(host, rect ? '正在裁剪…' : `正在裁剪为 ${item?.label}…`)
+  consumeToast(
+    host,
+    rect
+      ? nr('nodeRunner.cropping')
+      : nr('nodeRunner.croppingTo', { label: itemLabel(item) })
+  )
 
   try {
     const result = rect
@@ -527,7 +576,10 @@ async function executeCrop(
       .applyOutput(pendingId, result.asset, rect ? 'crop-free' : 'crop')
     consumeToast(
       host,
-      `裁剪完成：${result.asset.width ?? 0} × ${result.asset.height ?? 0}`
+      nr('nodeRunner.cropDone', {
+        width: result.asset.width ?? 0,
+        height: result.asset.height ?? 0
+      })
     )
     return {
       ok: true,
@@ -540,7 +592,7 @@ async function executeCrop(
     }
   } catch (error) {
     markFailed(pendingId, error)
-    const message = errorMessage(error, '裁剪失败')
+    const message = errorMessage(error, nr('nodeRunner.cropFailed'))
     host?.toast(message, 'error')
     return { ok: false, error: message }
   } finally {
@@ -555,8 +607,8 @@ async function executeVideoCrop(
   host?: NodeOperationUiHost
 ): Promise<NodeOperationResult> {
   const output = selectedNodeOutput(node)
-  if (!output) return { ok: false, error: '节点还没有可用输出' }
-  if (!item) return { ok: false, error: '画面裁切需要选择比例' }
+  if (!output) return { ok: false, error: nr('nodeRunner.noOutput') }
+  if (!item) return { ok: false, error: nr('nodeRunner.needRatio') }
 
   const customRatio =
     typeof params.ratio === 'string' ? params.ratio.trim() : ''
@@ -566,29 +618,29 @@ async function executeVideoCrop(
       return {
         ok: false,
         needsUi: true,
-        error: '自定义画面裁切需要 params.ratio 或界面输入'
+        error: nr('nodeRunner.customCropNeedRatio')
       }
     }
     host.effect({ type: 'video-crop-dialog', defaultRatio: '16:9' })
     return { ok: true, result: { dialog: 'video-crop' } }
   }
   if (!parseAspectRatio(ratio)) {
-    return { ok: false, error: '裁切比例格式无效，请用 4:5 这样的格式' }
+    return { ok: false, error: nr('nodeRunner.invalidRatio') }
   }
 
-  const cropLabel = item.id === 'custom' ? ratio : item.label
+  const cropLabel = item.id === 'custom' ? ratio : itemLabel(item)
   const pendingId = useCanvasStore
     .getState()
     .addPendingNodes(
       'video',
       originFor(node),
       1,
-      `${node.data.title} · 裁切 ${cropLabel}`,
+      `${node.data.title} · ${nr('nodeRunner.cropRatioTitle', { label: cropLabel })}`,
       node.id
     )[0]
 
   host?.setRunning?.(true)
-  consumeToast(host, `正在裁切为 ${cropLabel}…`)
+  consumeToast(host, nr('nodeRunner.croppingToLabel', { label: cropLabel }))
   try {
     const result = await window.api.media.cropVideo({
       path: output.path,
@@ -597,7 +649,10 @@ async function executeVideoCrop(
     useCanvasStore.getState().applyOutput(pendingId, result.asset, 'video-crop')
     consumeToast(
       host,
-      `裁切完成：${result.asset.width ?? 0} × ${result.asset.height ?? 0}`
+      nr('nodeRunner.cropRatioDone', {
+        width: result.asset.width ?? 0,
+        height: result.asset.height ?? 0
+      })
     )
     return {
       ok: true,
@@ -610,7 +665,7 @@ async function executeVideoCrop(
     }
   } catch (error) {
     markFailed(pendingId, error)
-    const message = errorMessage(error, '画面裁切失败')
+    const message = errorMessage(error, nr('nodeRunner.cropRatioFailed'))
     host?.toast(message, 'error')
     return { ok: false, error: message }
   } finally {
@@ -626,8 +681,8 @@ async function executeFrame(
   host?: NodeOperationUiHost
 ): Promise<NodeOperationResult> {
   const output = selectedNodeOutput(node)
-  if (!output) return { ok: false, error: '节点还没有可用输出' }
-  if (!item) return { ok: false, error: '抽帧需要选择首帧 / 尾帧 / 当前帧' }
+  if (!output) return { ok: false, error: nr('nodeRunner.noOutput') }
+  if (!item) return { ok: false, error: nr('nodeRunner.extractNeedFrame') }
 
   const time =
     item.id === 'current'
@@ -637,14 +692,14 @@ async function executeFrame(
       : undefined
 
   host?.setRunning?.(true)
-  consumeToast(host, `正在截取${item.label}…`)
+  consumeToast(host, nr('nodeRunner.extracting', { label: itemLabel(item) }))
   const pendingId = useCanvasStore
     .getState()
     .addPendingNodes(
       'image',
       originFor(node),
       1,
-      `${node.data.title} · ${item.label}`,
+      `${node.data.title} · ${itemLabel(item)}`,
       node.id
     )[0]
 
@@ -657,7 +712,7 @@ async function executeFrame(
     useCanvasStore
       .getState()
       .applyOutput(pendingId, result.asset, `frame-${item.id}`)
-    consumeToast(host, `已生成${item.label}`)
+    consumeToast(host, nr('nodeRunner.extractDone', { label: itemLabel(item) }))
     return {
       ok: true,
       result: {
@@ -668,7 +723,7 @@ async function executeFrame(
     }
   } catch (error) {
     markFailed(pendingId, error)
-    const message = errorMessage(error, '抽帧失败')
+    const message = errorMessage(error, nr('nodeRunner.extractFailed'))
     host?.toast(message, 'error')
     return { ok: false, error: message }
   } finally {
@@ -683,16 +738,16 @@ async function executeSplitAv(
   host?: NodeOperationUiHost
 ): Promise<NodeOperationResult> {
   const output = selectedNodeOutput(node)
-  if (!output) return { ok: false, error: '节点还没有可用输出' }
+  if (!output) return { ok: false, error: nr('nodeRunner.noOutput') }
 
   const mode = (item?.id as SplitAvMode | undefined) ?? 'av'
   if (mode !== 'av' && mode !== 'vocal' && mode !== 'background') {
-    return { ok: false, error: `不支持的分离模式：${mode}` }
+    return { ok: false, error: nr('nodeRunner.unsupportedSeparate', { mode }) }
   }
   if (node.data.kind === 'audio' && mode === 'av') {
     return {
       ok: false,
-      error: '音频节点不支持分离音视频，请选择人声提取或背景音提取'
+      error: nr('nodeRunner.audioNodeNoSeparate')
     }
   }
 
@@ -712,27 +767,27 @@ async function executeSplitAv(
       'video',
       origin,
       1,
-      `${sourceTitle} · 无声`,
+      `${sourceTitle} · ${nr('nodeRunner.silent')}`,
       node.id
     )[0]
     const pendingAudioId = state.addPendingNodes(
       'audio',
       { x: origin.x, y: origin.y + 420 },
       1,
-      `${sourceTitle} · 音轨`,
+      `${sourceTitle} · ${nr('nodeRunner.audioTrack')}`,
       node.id
     )[0]
     const groupId = state.createGroupFromNodes(
       [pendingVideoId, pendingAudioId],
       {
         columns: 1,
-        title: `音视频组 ${groupCount + 1}`,
+        title: nr('nodeRunner.avGroup', { index: groupCount + 1 }),
         color: 'cyan'
       }
     )
 
     host?.setRunning?.(true)
-    consumeToast(host, '正在分离音视频…')
+    consumeToast(host, nr('nodeRunner.separating'))
 
     try {
       const result = await window.api.media.splitAv({ path: output.path })
@@ -744,11 +799,11 @@ async function executeSplitAv(
           .getState()
           .applyOutput(pendingAudioId, result.audio, 'split-av-audio')
       } else {
-        markFailed(pendingAudioId, '当前视频无音轨')
+        markFailed(pendingAudioId, nr('nodeRunner.noAudioTrack'))
       }
       consumeToast(
         host,
-        result.audio ? '已生成无声视频和音轨节点' : '已生成无声视频节点'
+        result.audio ? nr('nodeRunner.separatedBoth') : nr('nodeRunner.separatedSilent')
       )
       return {
         ok: true,
@@ -761,7 +816,7 @@ async function executeSplitAv(
     } catch (error) {
       markFailed(pendingVideoId, error)
       markFailed(pendingAudioId, error)
-      const message = errorMessage(error, '分离音视频失败')
+      const message = errorMessage(error, nr('nodeRunner.separateFailed'))
       host?.toast(message, 'error')
       return { ok: false, error: message }
     } finally {
@@ -774,7 +829,7 @@ async function executeSplitAv(
         'video',
         origin,
         1,
-        `${sourceTitle} · 无声`,
+        `${sourceTitle} · ${nr('nodeRunner.silent')}`,
         node.id
       )[0]
     : undefined
@@ -782,7 +837,7 @@ async function executeSplitAv(
     'audio',
     hasVideo ? { x: origin.x, y: origin.y + 420 } : origin,
     1,
-    `${sourceTitle} · ${mode === 'vocal' ? '人声' : '背景音'}`,
+    `${sourceTitle} · ${mode === 'vocal' ? nr('nodeRunner.vocalShort') : nr('nodeRunner.backgroundShort')}`,
     node.id
   )[0]
   const pendingIds = [pendingVideoId, pendingAudioId].filter(
@@ -793,7 +848,7 @@ async function executeSplitAv(
     hasVideo && pendingVideoId
       ? state.createGroupFromNodes([pendingVideoId, pendingAudioId], {
           columns: 1,
-          title: `${stemModeLabel(mode)}组 ${groupCount + 1}`,
+          title: nr('nodeRunner.stemGroup', { label: stemModeLabel(mode), index: groupCount + 1 }),
           color: 'cyan'
         })
       : null
@@ -837,7 +892,7 @@ async function executeSplitAv(
       })
     }
 
-    consumeToast(host, `已开始${stemModeLabel(mode)}`)
+    consumeToast(host, nr('nodeRunner.stemStarted', { label: stemModeLabel(mode) }))
     return {
       ok: true,
       result: {
@@ -849,7 +904,7 @@ async function executeSplitAv(
     }
   } catch (error) {
     for (const id of pendingIds) markFailed(id, error)
-    const message = errorMessage(error, `${stemModeLabel(mode)}失败`)
+    const message = errorMessage(error, nr('nodeRunner.stemFailed', { label: stemModeLabel(mode) }))
     host?.toast(message, 'error')
     return { ok: false, error: message }
   }
@@ -862,7 +917,7 @@ async function executeTrim(
   host?: NodeOperationUiHost
 ): Promise<NodeOperationResult> {
   const output = selectedNodeOutput(node)
-  if (!output) return { ok: false, error: '节点还没有可用输出' }
+  if (!output) return { ok: false, error: nr('nodeRunner.noOutput') }
 
   const start = typeof params.start === 'number' ? params.start : undefined
   const end = typeof params.end === 'number' ? params.end : undefined
@@ -871,19 +926,19 @@ async function executeTrim(
       return {
         ok: false,
         needsUi: true,
-        error: '片段截取需要 params.start 和 params.end（秒）'
+        error: nr('nodeRunner.trimNeedParams')
       }
     }
     const duration =
       output.duration && output.duration > 0
         ? output.duration
         : (await window.api.media.probe(output.path)).duration
-    if (!duration) return { ok: false, error: '无法读取视频时长' }
+    if (!duration) return { ok: false, error: nr('nodeRunner.durationFailed') }
     host.effect({ type: 'trim-dialog', duration })
     return { ok: true, result: { dialog: 'trim' } }
   }
   if (end <= start) {
-    return { ok: false, error: '结束时间必须大于开始时间' }
+    return { ok: false, error: nr('nodeRunner.endBeforeStart') }
   }
 
   const pendingId = useCanvasStore
@@ -892,12 +947,12 @@ async function executeTrim(
       'video',
       originFor(node),
       1,
-      `${node.data.title} · 截取`,
+      `${node.data.title} · ${nr('nodeRunner.trimTitle')}`,
       node.id
     )[0]
 
   host?.setRunning?.(true)
-  consumeToast(host, '正在截取…')
+  consumeToast(host, nr('nodeRunner.trimming'))
   try {
     const result = await window.api.media.trimVideo({
       path: output.path,
@@ -907,7 +962,9 @@ async function executeTrim(
     useCanvasStore.getState().applyOutput(pendingId, result.asset, 'trim')
     consumeToast(
       host,
-      `截取完成：${(result.asset.duration ?? end - start).toFixed(1)} 秒`
+      nr('nodeRunner.trimDone', {
+        seconds: (result.asset.duration ?? end - start).toFixed(1)
+      })
     )
     return {
       ok: true,
@@ -919,7 +976,7 @@ async function executeTrim(
     }
   } catch (error) {
     markFailed(pendingId, error)
-    const message = errorMessage(error, '片段截取失败')
+    const message = errorMessage(error, nr('nodeRunner.trimFailed'))
     host?.toast(message, 'error')
     return { ok: false, error: message }
   } finally {
@@ -934,19 +991,19 @@ async function executeFilmStudy(
   host?: NodeOperationUiHost
 ): Promise<NodeOperationResult> {
   if (node.type !== 'cine' || node.data.kind !== 'video') {
-    return { ok: false, error: '逐帧拉片只支持视频节点' }
+    return { ok: false, error: nr('nodeRunner.studyVideoOnly') }
   }
   const interval = typeof params.interval === 'number' ? params.interval : 0
   const studyNodeId = createStudyNodeFromVideo(node.id, interval)
   if (!studyNodeId) {
-    return { ok: false, error: '当前视频还没有可用的视频输出' }
+    return { ok: false, error: nr('nodeRunner.studyNoVideo') }
   }
 
   consumeToast(
     host,
     interval > 0
-      ? `已创建拉片节点，按 ${interval} 秒/镜拆分…`
-      : '已创建拉片节点，正在自动拆解分镜…'
+      ? nr('nodeRunner.studyCreatedInterval', { interval })
+      : nr('nodeRunner.studyCreated')
   )
   if (request.turnId) {
     await runFilmStudyAuto(studyNodeId, {
@@ -961,8 +1018,8 @@ async function executeFilmStudy(
         ok: false,
         error:
           finished?.type === 'cine'
-            ? String(finished.data.error ?? '拉片没有返回结果')
-            : '拉片节点已不存在'
+            ? String(finished.data.error ?? nr('nodeRunner.studyNoResult'))
+            : nr('nodeRunner.studyNodeGone')
       }
     }
   } else {
@@ -984,7 +1041,7 @@ async function executeMotionCapture(
   host?: NodeOperationUiHost
 ): Promise<NodeOperationResult> {
   const output = selectedNodeOutput(node)
-  if (!output) return { ok: false, error: '节点还没有可用输出' }
+  if (!output) return { ok: false, error: nr('nodeRunner.noOutput') }
 
   const quality =
     params.quality === 'standard' || params.quality === 'long'
@@ -1000,13 +1057,13 @@ async function executeMotionCapture(
         type: 'settings',
         panel: 'components',
         message:
-          '「深度动作捕捉」需要「本地 AI 运行时」和「Video Depth Anything Small 模型」'
+          nr('nodeRunner.depthRuntimeMissing')
       })
-      return { ok: false, needsUi: true, error: '需要安装深度组件' }
+      return { ok: false, needsUi: true, error: nr('nodeRunner.depthComponentRequired') }
     }
     const probe = await window.api.media.probe(output.path)
     if (!probe.duration) {
-      return { ok: false, error: '无法读取视频时长' }
+      return { ok: false, error: nr('nodeRunner.durationFailed') }
     }
     host.effect({ type: 'depth-dialog', duration: probe.duration })
     return { ok: true, result: { dialog: 'depth' } }
@@ -1018,13 +1075,13 @@ async function executeMotionCapture(
         type: 'settings',
         panel: 'components',
         message:
-          '需要先安装「本地 AI 运行时」和「Video Depth Anything Small 模型」'
+          nr('nodeRunner.depthRuntimeMissing2')
       })
-      return { ok: false, error: '需要安装深度组件' }
+      return { ok: false, error: nr('nodeRunner.depthComponentRequired') }
     }
     return {
       ok: false,
-      error: '需要先安装「本地 AI 运行时」和「Video Depth Anything Small 模型」'
+      error: nr('nodeRunner.depthRuntimeMissing2')
     }
   }
 
@@ -1034,7 +1091,7 @@ async function executeMotionCapture(
       'video',
       originFor(node),
       1,
-      `${node.data.title} · 深度`,
+      `${node.data.title} · ${nr('nodeRunner.depthTitle')}`,
       node.id
     )[0]
   try {
@@ -1048,14 +1105,14 @@ async function executeMotionCapture(
       pendingNodeId: pendingId,
       title: String(node.data.title ?? '')
     })
-    consumeToast(host, '已开始深度动作捕捉，完成后自动写入节点')
+    consumeToast(host, nr('nodeRunner.depthStarted'))
     return {
       ok: true,
       result: { taskId, pendingNodeId: pendingId, quality, fps }
     }
   } catch (error) {
     markFailed(pendingId, error)
-    const message = errorMessage(error, '深度动作捕捉启动失败')
+    const message = errorMessage(error, nr('nodeRunner.depthStartFailed'))
     host?.toast(message, 'error')
     return { ok: false, error: message }
   }
@@ -1069,15 +1126,15 @@ async function executeSubtitle(
   host?: NodeOperationUiHost
 ): Promise<NodeOperationResult> {
   const output = selectedNodeOutput(node)
-  if (!output) return { ok: false, error: '节点还没有可用输出' }
-  if (!item) return { ok: false, error: '去字幕需要选择智能或框选' }
+  if (!output) return { ok: false, error: nr('nodeRunner.noOutput') }
+  if (!item) return { ok: false, error: nr('nodeRunner.subtitleNeedMode') }
 
   const title =
     typeof params.title === 'string' && params.title.trim()
       ? params.title.trim()
       : item.id === 'box'
-        ? '框选去字幕'
-        : '智能去字幕'
+        ? nr('nodeRunner.subtitleBox')
+        : nr('nodeRunner.subtitleSmart')
   let rect = rectParam(params)
 
   if (item.id === 'box' && !rect) {
@@ -1085,7 +1142,7 @@ async function executeSubtitle(
       return {
         ok: false,
         needsUi: true,
-        error: '框选去字幕需要 params.rect'
+        error: nr('nodeRunner.subtitleNeedRect')
       }
     }
     host.effect({
@@ -1110,7 +1167,7 @@ async function executeSubtitle(
         if (!host) {
           return {
             ok: false,
-            error: '未检测到字幕区域，请改用 itemId=box 并提供 rect'
+            error: nr('nodeRunner.subtitleNoRegion')
           }
         }
         host.effect({
@@ -1151,17 +1208,17 @@ async function executeSubtitle(
         op: title,
         title
       })
-      consumeToast(host, `已开始${title}，完成后自动写入节点`)
+      consumeToast(host, nr('nodeRunner.subtitleStarted', { title }))
       return { ok: true, result: { taskId, pendingNodeId: pendingId } }
     } catch (error) {
       markFailed(pendingId, error)
-      const message = errorMessage(error, `${title}失败`)
+      const message = errorMessage(error, nr('nodeRunner.subtitleFailed', { title }))
       host?.toast(message, 'error')
       return { ok: false, error: message }
     }
   }
 
-  if (!rect) return { ok: false, error: '缺少字幕区域 rect' }
+  if (!rect) return { ok: false, error: nr('nodeRunner.subtitleMissingRect') }
   const pendingId = useCanvasStore
     .getState()
     .addPendingNodes(
@@ -1172,7 +1229,7 @@ async function executeSubtitle(
       node.id
     )[0]
   host?.setRunning?.(true)
-  consumeToast(host, '正在框选去字幕…')
+  consumeToast(host, nr('nodeRunner.subtitleRunning'))
   try {
     const result = await window.api.media.removeSubtitles({
       path: output.path,
@@ -1181,14 +1238,14 @@ async function executeSubtitle(
     useCanvasStore
       .getState()
       .applyOutput(pendingId, result.asset, 'subtitle-box')
-    consumeToast(host, '去字幕完成')
+    consumeToast(host, nr('nodeRunner.subtitleDone'))
     return {
       ok: true,
       result: { createdNodeId: pendingId, outputId: result.asset.id }
     }
   } catch (error) {
     markFailed(pendingId, error)
-    const message = errorMessage(error, '去字幕失败')
+    const message = errorMessage(error, nr('nodeRunner.subtitleFailed2'))
     host?.toast(message, 'error')
     return { ok: false, error: message }
   } finally {
@@ -1202,7 +1259,7 @@ async function executeMatting(
   host?: NodeOperationUiHost
 ): Promise<NodeOperationResult> {
   const output = selectedNodeOutput(node)
-  if (!output) return { ok: false, error: '节点还没有可用输出' }
+  if (!output) return { ok: false, error: nr('nodeRunner.noOutput') }
   if (!(await visionReady())) return needsVision(host)
 
   const pendingId = useCanvasStore
@@ -1211,7 +1268,7 @@ async function executeMatting(
       'video',
       originFor(node),
       1,
-      `${node.data.title} · 抠像`,
+      `${node.data.title} · ${nr('nodeRunner.mattingShort')}`,
       node.id
     )[0]
   try {
@@ -1225,13 +1282,13 @@ async function executeMatting(
       nodeId: node.id,
       pendingIds: [pendingId],
       op: 'matting',
-      title: '视频抠像'
+      title: nr('nodeRunner.mattingTitle')
     })
-    consumeToast(host, '已开始视频抠像，完成后自动写入节点')
+    consumeToast(host, nr('nodeRunner.mattingStarted'))
     return { ok: true, result: { taskId, createdNodeId: pendingId } }
   } catch (error) {
     markFailed(pendingId, error)
-    const message = errorMessage(error, '视频抠像失败')
+    const message = errorMessage(error, nr('nodeRunner.mattingFailed'))
     host?.toast(message, 'error')
     return { ok: false, error: message }
   }
@@ -1244,12 +1301,12 @@ async function executeObjectRemove(
   host?: NodeOperationUiHost
 ): Promise<NodeOperationResult> {
   const output = selectedNodeOutput(node)
-  if (!output) return { ok: false, error: '节点还没有可用输出' }
+  if (!output) return { ok: false, error: nr('nodeRunner.noOutput') }
   if (!host) {
     return {
       ok: false,
       needsUi: true,
-      error: '主体编辑需要打开界面框选主体并选择模型'
+      error: nr('nodeRunner.subjectNeedUi')
     }
   }
   const mode =
@@ -1261,7 +1318,7 @@ async function executeObjectRemove(
   host.effect({
     type: 'subject-dialog',
     mode,
-    title: item?.label ?? '主体消除',
+    title: itemLabel(item, nr('nodeRunner.subjectRemove')),
     path: output.path,
     ...(output.scope ? { scope: output.scope } : {}),
     ...(output.width ? { width: output.width } : {}),
@@ -1278,7 +1335,7 @@ async function executeCutout(
   host?: NodeOperationUiHost
 ): Promise<NodeOperationResult> {
   const output = selectedNodeOutput(node)
-  if (!output) return { ok: false, error: '节点还没有可用输出' }
+  if (!output) return { ok: false, error: nr('nodeRunner.noOutput') }
 
   if (!(await visionReady())) {
     return openAiDialog(host, op, item)
@@ -1290,7 +1347,7 @@ async function executeCutout(
       return {
         ok: false,
         needsUi: true,
-        error: '框选抠图需要 params.rect 或框选界面'
+        error: nr('nodeRunner.cutoutNeedRect')
       }
     }
     host.effect({
@@ -1311,7 +1368,7 @@ async function executeCutout(
     ...(boxRect ? { rect: boxRect } : {})
   }
 
-  const label = item?.id === 'box' ? '框选抠图' : op.label
+  const label = item?.id === 'box' ? nr('nodeRunner.cutout') : opLabel(op)
   const pendingId = useCanvasStore
     .getState()
     .addPendingNodes(
@@ -1331,11 +1388,14 @@ async function executeCutout(
       op: op.id,
       title: label
     })
-    consumeToast(host, `已开始${label}`)
+    consumeToast(host, nr('nodeRunner.stemStarted', { label }))
     return { ok: true, result: { taskId, createdNodeId: pendingId } }
   } catch (error) {
     markFailed(pendingId, error)
-    const message = errorMessage(error, `${op.label}失败`)
+    const message = errorMessage(
+      error,
+      nr('nodeRunner.stemFailed', { label: opLabel(op) })
+    )
     host?.toast(message, 'error')
     return { ok: false, error: message }
   }
@@ -1347,24 +1407,24 @@ export async function executeNodeOperation(
 ): Promise<NodeOperationResult> {
   const node = findNode(request.nodeId)
   if (!node || node.type !== 'cine') {
-    return { ok: false, error: '找不到这个画布节点' }
+    return { ok: false, error: nr('nodeRunner.nodeNotFound') }
   }
   const op = operationsForKind(node.data.kind as NodeKind).find(
     (entry) => entry.id === request.operationId
   )
   if (!op) {
-    return { ok: false, error: `当前节点不支持操作：${request.operationId}` }
+    return { ok: false, error: nr('nodeRunner.unsupportedOperation', { id: request.operationId }) }
   }
 
   const ctx = operationContext(node)
-  const disabled = op.disabledReason?.(ctx) ?? null
+  const disabled = disabledReasonOf(op, ctx)
   if (disabled) return { ok: false, error: disabled }
   if (!op.implemented) {
     return {
       ok: false,
       error: op.requires
-        ? `${op.label}：${op.requires.label}`
-        : `${op.label}暂不可用`
+        ? `${opLabel(op)}：${requiresLabel(op.requires)}`
+        : nr('nodeRunner.unavailable', { label: opLabel(op) })
     }
   }
 
@@ -1372,7 +1432,10 @@ export async function executeNodeOperation(
     ? op.menu?.find((entry) => entry.id === request.itemId)
     : undefined
   if (request.itemId && !item) {
-    return { ok: false, error: `操作 ${op.id} 不支持 itemId=${request.itemId}` }
+    return { ok: false, error: nr('nodeRunner.unsupportedItem', {
+        id: op.id,
+        itemId: request.itemId
+      }) }
   }
 
   const spec = nodeOperationAgentSpec(op.id)
@@ -1388,7 +1451,7 @@ export async function executeNodeOperation(
       return {
         ok: false,
         needsGeneration: true,
-        error: spec.reason ?? `${op.label}需要界面交互`
+        error: spec.reason ?? nr('nodeRunner.needUi', { label: opLabel(op) })
       }
     }
   }
@@ -1402,7 +1465,10 @@ export async function executeNodeOperation(
     let result: NodeOperationResult
 
     if (item?.disabled) {
-      return { ok: false, error: `${item.label}暂不可用` }
+      return {
+        ok: false,
+        error: nr('nodeRunner.unavailable', { label: itemLabel(item) })
+      }
     }
 
     if (op.id === 'grid-split') {
@@ -1427,7 +1493,7 @@ export async function executeNodeOperation(
       result = {
         ok: false,
         needsGeneration: true,
-        error: '图层分离需要支持 layer 模式的模型，请在工具栏入口选择模型'
+        error: nr('nodeRunner.layerNeedModel')
       }
     } else if (op.id === 'matting') {
       result = await executeMatting(request, node, host)
@@ -1455,7 +1521,7 @@ export async function executeNodeOperation(
       result = {
         ok: false,
         needsGeneration: true,
-        error: `${op.label}需要选择生成模型，请用 generation_propose`
+        error: nr('nodeRunner.needsModel', { label: opLabel(op) })
       }
     } else {
       result = openAiDialog(host, op, item)

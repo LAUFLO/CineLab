@@ -1,4 +1,5 @@
 import { net } from 'electron'
+import { AppError } from '@shared/errors'
 import { createHash } from 'node:crypto'
 import { createReadStream, createWriteStream, promises as fs } from 'node:fs'
 import { dirname } from 'node:path'
@@ -14,7 +15,7 @@ export interface DownloadOptions {
 export async function downloadFile(options: DownloadOptions): Promise<void> {
   const { urls, destination, expectedSha256, signal, onProgress } = options
   if (urls.length === 0) {
-    throw new Error('组件下载地址为空，请检查组件清单')
+    throw new AppError('common.componentDownloadUrlMissing')
   }
 
   await fs.mkdir(dirname(destination), { recursive: true })
@@ -44,7 +45,7 @@ export async function downloadFile(options: DownloadOptions): Promise<void> {
     const actual = await sha256File(part)
     if (actual !== expectedSha256) {
       await fs.rm(part, { force: true })
-      throw new Error('组件校验失败：文件哈希不匹配')
+      throw new AppError('common.componentChecksumFailed')
     }
   }
 
@@ -69,7 +70,9 @@ async function downloadFrom(
   })
 
   if (!response.ok) {
-    throw new Error(`下载失败（HTTP ${response.status}）`)
+    throw new AppError('common.downloadFailedHttp', {
+      status: response.status
+    })
   }
 
   const isResume = response.status === 206
@@ -78,7 +81,7 @@ async function downloadFrom(
   const total = length > 0 ? offset + length : 0
 
   if (!response.body) {
-    throw new Error('下载响应为空')
+    throw new AppError('common.downloadResponseEmpty')
   }
 
   const writer = createWriteStream(part, { flags: offset > 0 ? 'a' : 'w' })

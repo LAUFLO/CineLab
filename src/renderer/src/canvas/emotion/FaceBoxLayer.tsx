@@ -3,6 +3,7 @@ import {
   useState,
   type PointerEvent as ReactPointerEvent
 } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Button } from '../../components/ui'
 import type { CanvasFaceBox } from './face-detection'
 
@@ -31,6 +32,7 @@ export function FaceBoxLayer({
   onManualBox,
   onImageSize
 }: FaceBoxLayerProps) {
+  const { t } = useTranslation('canvas-overlays')
   const [draft, setDraft] = useState<CanvasFaceBox | null>(null)
   const startRef = useRef<{ x: number; y: number } | null>(null)
   const imageRef = useRef<HTMLImageElement>(null)
@@ -164,14 +166,18 @@ export function FaceBoxLayer({
             }}
             onPointerDown={(event) => event.stopPropagation()}
             onClick={() => onSelect(face, index)}
-            aria-label={faceNames[face.id] ?? `角色${index + 1}`}
+            aria-label={
+              faceNames[face.id] ??
+              t('emotion.characterName', { index: index + 1 })
+            }
           >
             <span
               className={`pointer-events-none absolute left-0 inline-flex h-[17px] items-center rounded-pill bg-media-control-bg px-1.5 text-[10px] font-medium leading-none text-media-text shadow-float ${
                 labelInside ? 'top-0.5' : '-top-[21px]'
               }`}
             >
-              {faceNames[face.id] ?? `角色${index + 1}`}
+              {faceNames[face.id] ??
+                t('emotion.characterName', { index: index + 1 })}
             </span>
           </Button>
         )

@@ -1,3 +1,4 @@
+import { AppError } from '@shared/errors'
 import { promises as fs } from 'node:fs'
 import { join } from 'node:path'
 import type { ModelDef } from '@shared/provider-schema'
@@ -58,7 +59,11 @@ async function readJson(file: string): Promise<unknown> {
     return JSON.parse(await fs.readFile(file, 'utf8')) as unknown
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error)
-    throw new Error(`读取 ${file} 失败：${reason}`)
+    throw new AppError(
+      'provider.manifestReadFailed',
+      { file, message: reason },
+      `读取 ${file} 失败：${reason}`
+    )
   }
 }
 
@@ -72,14 +77,27 @@ function parseStringRecord(value: unknown): Record<string, string> | undefined {
 
 export function parseManifest(raw: unknown): LocalAdapterManifest {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
-    throw new Error('manifest.json 必须是对象')
+    throw new AppError(
+      'provider.manifestMustBeObject',
+      undefined,
+      'manifest.json 必须是对象'
+    )
   }
 
   const item = raw as Record<string, unknown>
   const id = asString(item.id)
-  if (!id) throw new Error('manifest.id 不能为空')
+  if (!id)
+    throw new AppError(
+      'provider.manifestIdRequired',
+      undefined,
+      'manifest.id 不能为空'
+    )
   if (!/^[a-z0-9][a-z0-9-]*$/i.test(id)) {
-    throw new Error('manifest.id 只能包含字母、数字和连字符')
+    throw new AppError(
+      'provider.manifestIdInvalid',
+      undefined,
+      'manifest.id 只能包含字母、数字和连字符'
+    )
   }
 
   const version = asString(item.version) ?? '0.0.0'
@@ -90,7 +108,11 @@ export function parseManifest(raw: unknown): LocalAdapterManifest {
     type !== 'code' &&
     type !== 'sidecar'
   ) {
-    throw new Error('manifest.type 必须是 config / template / code / sidecar')
+    throw new AppError(
+      'provider.manifestTypeInvalid',
+      undefined,
+      'manifest.type 必须是 config / template / code / sidecar'
+    )
   }
 
   const protocol = asString(item.protocol) as
@@ -102,12 +124,20 @@ export function parseManifest(raw: unknown): LocalAdapterManifest {
     protocol !== 'openai' &&
     protocol !== 'http-template'
   ) {
-    throw new Error('manifest.protocol 必须是 openai / http-template')
+    throw new AppError(
+      'provider.manifestProtocolInvalid',
+      undefined,
+      'manifest.protocol 必须是 openai / http-template'
+    )
   }
 
   const baseUrl = asString(item.baseUrl)
   if (type === 'sidecar' && !baseUrl) {
-    throw new Error('sidecar 必须配置 manifest.baseUrl')
+    throw new AppError(
+      'provider.sidecarBaseUrlRequired',
+      undefined,
+      'sidecar 必须配置 manifest.baseUrl'
+    )
   }
 
   const healthRaw =
@@ -184,7 +214,11 @@ function parseModel(
   protocol: 'openai' | 'http-template'
 ): ModelDef {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
-    throw new Error(`models[${index}] 必须是对象`)
+    throw new AppError(
+      'provider.modelMustBeObject',
+      { index },
+      `models[${index}] 必须是对象`
+    )
   }
 
   const item = raw as Record<string, unknown>
@@ -192,10 +226,30 @@ function parseModel(
   const name = asString(item.name)
   const capability = asString(item.capability)
   const remoteModel = asString(item.remoteModel)
-  if (!id) throw new Error(`models[${index}].id 不能为空`)
-  if (!name) throw new Error(`models[${index}].name 不能为空`)
-  if (!capability) throw new Error(`models[${index}].capability 不能为空`)
-  if (!remoteModel) throw new Error(`models[${index}].remoteModel 不能为空`)
+  if (!id)
+    throw new AppError(
+      'provider.modelIdRequired',
+      { index },
+      `models[${index}].id 不能为空`
+    )
+  if (!name)
+    throw new AppError(
+      'provider.modelNameRequired',
+      { index },
+      `models[${index}].name 不能为空`
+    )
+  if (!capability)
+    throw new AppError(
+      'provider.modelCapabilityRequired',
+      { index },
+      `models[${index}].capability 不能为空`
+    )
+  if (!remoteModel)
+    throw new AppError(
+      'provider.modelRemoteIdRequired',
+      { index },
+      `models[${index}].remoteModel 不能为空`
+    )
 
   const params = Array.isArray(item.params) ? item.params : []
   const modes = Array.isArray(item.modes) ? item.modes : undefined
@@ -241,9 +295,18 @@ export function parseModelsFile(
     : raw && typeof raw === 'object'
       ? (raw as Record<string, unknown>)
       : null
-  if (!item) throw new Error('models.json 必须是对象或模型数组')
+  if (!item)
+    throw new AppError(
+      'provider.modelsMustBeObjectOrArray',
+      undefined,
+      'models.json 必须是对象或模型数组'
+    )
   if (!Array.isArray(item.models)) {
-    throw new Error('models.json 缺少 models 数组')
+    throw new AppError(
+      'provider.modelsMissingArray',
+      undefined,
+      'models.json 缺少 models 数组'
+    )
   }
 
   return {
@@ -272,7 +335,11 @@ export async function readLocalAdapter(dir: string): Promise<LocalAdapterData> {
     const templateFile = join(dir, manifest.template ?? 'template.json')
     const template = await readJson(templateFile)
     if (!template || typeof template !== 'object' || Array.isArray(template)) {
-      throw new Error(`${templateFile} 必须是 http-template 对象`)
+      throw new AppError(
+        'provider.templateMustBeObject',
+        { file: templateFile },
+        `${templateFile} 必须是 http-template 对象`
+      )
     }
     parsed.models = parsed.models.map((model) => ({
       ...model,

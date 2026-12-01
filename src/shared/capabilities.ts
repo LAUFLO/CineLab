@@ -1,7 +1,8 @@
 import type { MediaInput, ModelDef } from './provider-schema'
 import { inferModelInputs, modelModeIds } from './provider-schema'
 import type { ModelModeId } from './model-modes'
-import { MODEL_MODE_LABEL } from './model-modes'
+import { modelModeLabel } from './model-modes'
+import { sharedT } from './i18n'
 import { findProtocolTemplate } from './protocol-templates'
 import {
   contractForAdapter,
@@ -267,7 +268,12 @@ export function effectiveCapabilities(model: ModelDef): EffectiveCapabilities {
     gaps.push({
       kind: 'input',
       value: item,
-      message: `模型声明了 ${item} 输入，但 ${adapter} 适配器未实现`
+      message: sharedT(
+      'errors',
+      'validation.capability.inputNotImplemented',
+      { item, adapter },
+      `模型声明了 ${item} 输入，但 ${adapter} 适配器未实现`
+    )
     })
     return false
   })
@@ -277,7 +283,12 @@ export function effectiveCapabilities(model: ModelDef): EffectiveCapabilities {
     gaps.push({
       kind: 'mode',
       value: item,
-      message: `模型声明了「${MODEL_MODE_LABEL[item] ?? item}」模式，但 ${adapter} 适配器未实现`
+      message: sharedT(
+      'errors',
+      'validation.capability.modeNotImplemented',
+      { mode: modelModeLabel(item), adapter },
+      `模型声明了「${modelModeLabel(item)}」模式，但 ${adapter} 适配器未实现`
+    )
     })
     return false
   })
@@ -287,7 +298,12 @@ export function effectiveCapabilities(model: ModelDef): EffectiveCapabilities {
     gaps.push({
       kind: 'input-feature',
       value: item,
-      message: `模型声明了 ${item} 输入特性，但 ${adapter} 适配器未实现`
+      message: sharedT(
+      'errors',
+      'validation.capability.inputFeatureNotImplemented',
+      { item, adapter },
+      `模型声明了 ${item} 输入特性，但 ${adapter} 适配器未实现`
+    )
     })
     return false
   })
@@ -297,7 +313,12 @@ export function effectiveCapabilities(model: ModelDef): EffectiveCapabilities {
     gaps.push({
       kind: 'output-feature',
       value: item,
-      message: `模型声明了 ${item} 输出特性，但 ${adapter} 适配器未实现`
+      message: sharedT(
+      'errors',
+      'validation.capability.outputFeatureNotImplemented',
+      { item, adapter },
+      `模型声明了 ${item} 输出特性，但 ${adapter} 适配器未实现`
+    )
     })
     return false
   })
@@ -309,7 +330,12 @@ export function effectiveCapabilities(model: ModelDef): EffectiveCapabilities {
       gaps.push({
         kind: 'param',
         value: param.key,
-        message: `模型声明了参数 ${param.key}，但 ${adapter} 适配器未读取`
+        message: sharedT(
+      'errors',
+      'validation.capability.paramNotRead',
+      { key: param.key, adapter },
+      `模型声明了参数 ${param.key}，但 ${adapter} 适配器未读取`
+    )
       })
     }
   }

@@ -13,6 +13,7 @@ import type {
   StageExportResult,
   StageFrameDensity
 } from '@shared/ipc-contract'
+import { AppError } from '@shared/errors'
 import type { GeneratedAsset } from '@shared/generation'
 import {
   previewSizeForShot,
@@ -34,6 +35,7 @@ import {
 import { ingestAsset } from '../assets/ingest'
 import { ffmpegBinary } from '../media/ffmpeg'
 import { loadStageFile } from './storage'
+import { translate } from '../i18n'
 
 function writeFrame(stdin: Writable, buffer: Buffer): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -80,7 +82,7 @@ function startFfmpeg(args: string[]): {
     })
   })
 
-  if (!child.stdin) throw new Error('无法创建 ffmpeg 输入管道')
+  if (!child.stdin) throw new AppError('stage.ffmpegPipeFailed', undefined, '无法创建 ffmpeg 输入管道')
   return {
     stdin: child.stdin,
     done,
@@ -97,12 +99,12 @@ export async function exportStagePreview(
   signal?: AbortSignal
 ): Promise<StageExportResult> {
   const doc = await loadStageFile(projectRoot, input.stageId)
-  if (!doc) throw new Error('场景文件不存在')
+  if (!doc) throw new AppError('stage.docNotFound', undefined, '场景文件不存在')
 
   const shot = doc.shots.find((item) => item.id === input.shotId)
-  if (!shot) throw new Error('镜头不存在')
+  if (!shot) throw new AppError('stage.shotNotFound', undefined, '镜头不存在')
   if (!doc.cameras.some((camera) => camera.id === shot.cameraId)) {
-    throw new Error('镜头引用的机位不存在')
+    throw new AppError('stage.shotCameraMissing', undefined, '镜头引用的机位不存在')
   }
 
   const size = previewSizeForShot(shot, input.resolution)
@@ -177,7 +179,7 @@ export async function exportStagePreview(
           `window.__renderStageFrame(${timeMs})`
         )
         const base64 = String(dataUrl).split(',')[1] ?? ''
-        if (!base64) throw new Error('渲染帧为空')
+        if (!base64) throw new AppError('stage.frameEmpty', undefined, '渲染帧为空')
         await writeFrame(ffmpeg.stdin, Buffer.from(base64, 'base64'))
 
         if (index % 10 === 0 || index === total - 1) {
@@ -208,7 +210,7 @@ export async function exportStagePreview(
     }
 
     const data = await fs.readFile(output)
-    if (data.length === 0) throw new Error('导出的视频为空')
+    if (data.length === 0) throw new AppError('stage.exportedVideoEmpty', undefined, '导出的视频为空')
 
     const asset = await ingestAsset({
       projectPath: projectRoot,
@@ -347,7 +349,7 @@ async function finishStageClip(
   await clip.ffmpeg.done
 
   const data = await fs.readFile(clip.output)
-  if (data.length === 0) throw new Error('导出的镜头片段为空')
+  if (data.length === 0) throw new AppError('stage.exportedClipEmpty', undefined, '导出的镜头片段为空')
   const asset = await ingestAsset({
     projectPath: projectRoot,
     data,
@@ -372,10 +374,10 @@ export async function exportStageProgram(
   signal?: AbortSignal
 ): Promise<StageExportResult> {
   const doc = await loadStageFile(projectRoot, input.stageId)
-  if (!doc) throw new Error('场景文件不存在')
+  if (!doc) throw new AppError('stage.docNotFound', undefined, '场景文件不存在')
 
   const timeline = buildProgramTimeline(doc)
-  if (timeline.segments.length === 0) throw new Error('成片还没有镜头')
+  if (timeline.segments.length === 0) throw new AppError('stage.programNoShots', undefined, '成片还没有镜头')
 
   const fps = input.fps === 30 ? 30 : 24
   // UI 只提供「导出预演」按钮，缺省只生成白模预演视频；
@@ -394,7 +396,7 @@ export async function exportStageProgram(
   const firstShot = doc.shots.find(
     (item) => item.id === timeline.segments[0]!.shotId
   )
-  if (!firstShot) throw new Error('成片镜头不存在')
+  if (!firstShot) throw new AppError('stage.programShotMissing', undefined, '成片镜头不存在')
 
   const size = previewSizeForShot(firstShot, input.resolution)
   const total = stagePreviewFrameCount(timeline.durationMs, fps)
@@ -478,8 +480,10 @@ export async function exportStageProgram(
       const order = shotId ? orderById.get(shotId) : undefined
       const overlay = order
         ? {
-            shotNumber: order.index,
-            totalShots: shotOrder.length,
+            shotLabel: translate('stage', 'render.shotLabel', {
+              number: order.index,
+              total: shotOrder.length
+            }),
             timecode: formatTimecode(timeMs, fps),
             caption: order.shot.caption
           }
@@ -487,7 +491,7 @@ export async function exportStageProgram(
       const frame = (await win.webContents.executeJavaScript(
         `window.__renderProgramFrame(${JSON.stringify(timeMs)}, ${JSON.stringify(overlay)})`
       )) as { frame?: string; clean?: string }
-      if (!frame?.frame || !frame.clean) throw new Error('渲染帧为空')
+      if (!frame?.frame || !frame.clean) throw new AppError('stage.frameEmpty', undefined, '渲染帧为空')
 
       const frameBuffer = Buffer.from(
         frame.frame.split(',')[1] ?? '',
@@ -549,7 +553,7 @@ export async function exportStageProgram(
           `window.__renderShotFrame(${JSON.stringify(order.shotId)}, ${JSON.stringify(timeMs)})`
         )) as string
         const buffer = Buffer.from(dataUrl.split(',')[1] ?? '', 'base64')
-        if (buffer.length === 0) throw new Error('补录帧为空')
+        if (buffer.length === 0) throw new AppError('stage.refillFrameEmpty', undefined, '补录帧为空')
         await writeFrame(clip.ffmpeg.stdin, buffer)
         clip.frames += 1
         clip.lastFrame = buffer
@@ -591,7 +595,7 @@ export async function exportStageProgram(
             `window.__renderShotFrame(${JSON.stringify(order.shotId)}, ${JSON.stringify(times[labelIndex])})`
           )) as string
           const buffer = Buffer.from(dataUrl.split(',')[1] ?? '', 'base64')
-          if (buffer.length === 0) throw new Error('分镜图为空')
+          if (buffer.length === 0) throw new AppError('stage.storyboardFrameEmpty', undefined, '分镜图为空')
           buffers.push(buffer)
 
           const fileName = `第${String(order.index).padStart(2, '0')}镜-${label}.jpg`
@@ -630,7 +634,7 @@ export async function exportStageProgram(
         `window.__renderOverview(${size.width}, ${size.height})`
       )) as string
       const buffer = Buffer.from(dataUrl.split(',')[1] ?? '', 'base64')
-      if (buffer.length === 0) throw new Error('场景鸟瞰为空')
+      if (buffer.length === 0) throw new AppError('stage.overviewEmpty', undefined, '场景鸟瞰为空')
       await fs.writeFile(join(dir, '鸟瞰.jpg'), buffer)
       const asset = await ingestAsset({
         projectPath: projectRoot,
@@ -671,7 +675,7 @@ export async function exportStageProgram(
     }
 
     const data = await fs.readFile(output)
-    if (data.length === 0) throw new Error('导出的视频为空')
+    if (data.length === 0) throw new AppError('stage.exportedVideoEmpty', undefined, '导出的视频为空')
     const asset = await ingestAsset({
       projectPath: projectRoot,
       data,

@@ -84,16 +84,20 @@ export interface TemplateInput {
   prompt: string
 }
 
+/** 资产库目录使用英文名，避免中文路径兼容问题；界面显示走 folderLabel() */
 export const DEFAULT_LIBRARY_FOLDERS = [
-  '角色',
-  '场景',
-  '道具',
-  '风格',
-  '音频',
-  '提示词',
-  '工作流'
+  'characters',
+  'scenes',
+  'props',
+  'styles',
+  'audio',
+  'prompts',
+  'workflows'
 ] as const
 
-export const CHARACTER_FOLDER = '角色'
-export const PROMPT_FOLDER = '提示词'
+export const CHARACTER_FOLDER = 'characters'
+export const SCENE_FOLDER = 'scenes'
+export const AUDIO_FOLDER = 'audio'
+export const PROMPT_FOLDER = 'prompts'
+export const STYLE_FOLDER = 'styles'
 export const TEMPLATE_EXT = '.prompt.json'

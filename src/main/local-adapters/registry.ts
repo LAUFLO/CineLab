@@ -1,3 +1,4 @@
+import { AppError } from '@shared/errors'
 import { app, BrowserWindow } from 'electron'
 import {
   existsSync,
@@ -208,13 +209,25 @@ function assertLocalBaseUrl(baseUrl: string): void {
   try {
     url = new URL(baseUrl)
   } catch {
-    throw new Error('sidecar.baseUrl 不是合法 URL')
+    throw new AppError(
+      'provider.sidecarInvalidUrl',
+      undefined,
+      'sidecar.baseUrl 不是合法 URL'
+    )
   }
   if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-    throw new Error('sidecar.baseUrl 只支持 http / https')
+    throw new AppError(
+      'provider.sidecarProtocolUnsupported',
+      undefined,
+      'sidecar.baseUrl 只支持 http / https'
+    )
   }
   if (!isLocalHost(url.hostname)) {
-    throw new Error('sidecar.baseUrl 只允许 127.0.0.1 / localhost')
+    throw new AppError(
+      'provider.sidecarLocalhostOnly',
+      undefined,
+      'sidecar.baseUrl 只允许 127.0.0.1 / localhost'
+    )
   }
 }
 
@@ -245,7 +258,11 @@ async function checkSidecar(record: LocalAdapterRecord): Promise<void> {
       signal: AbortSignal.timeout(3_000)
     })
     if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`)
+      throw new AppError(
+        'provider.httpStatus',
+        { status: response.status },
+        `HTTP ${response.status}`
+      )
     }
 
     const body = (await response.json().catch(() => null)) as
@@ -314,7 +331,11 @@ async function loadAdapter(dir: string): Promise<void> {
   try {
     const data = await readLocalAdapter(dir)
     if (data.manifest.id !== id) {
-      throw new Error('manifest.id 必须与适配器目录名一致')
+      throw new AppError(
+        'provider.manifestIdMismatch',
+        undefined,
+        'manifest.id 必须与适配器目录名一致'
+      )
     }
 
     record.manifest = data.manifest
@@ -353,11 +374,20 @@ async function loadAdapter(dir: string): Promise<void> {
       record.provider = data.provider
 
       if (data.manifest.type !== 'code') {
-        throw new Error('当前版本只支持 L3 code 适配器')
+        throw new AppError(
+          'provider.adapterTypeUnsupported',
+          undefined,
+          '当前版本只支持 L3 code 适配器'
+        )
       }
 
       const built = await buildLocalAdapter(dir, data.manifest)
-      if (!built.ok) throw new Error(built.error)
+      if (!built.ok)
+        throw new AppError(
+          'provider.adapterBuildFailed',
+          { message: built.error },
+          built.error
+        )
 
       record.host = new LocalAdapterHost(id, built.outfile, dir, (message) =>
         recordLog(id, message)

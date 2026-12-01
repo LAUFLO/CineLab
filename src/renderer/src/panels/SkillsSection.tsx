@@ -16,12 +16,18 @@ import {
   Textarea
 } from '../components/ui'
 import { MARKDOWN_CLASS, renderMarkdown } from '../canvas/nodes/text-markdown'
+import { useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 import { SkillImportDialog } from './skills/SkillImportDialog'
 
-const SCOPE_LABEL: Record<SkillScope, string> = {
-  builtin: '内置',
-  global: '全局',
-  project: '项目'
+function scopeLabel(scope: SkillScope, t: TFunction<'panels'>): string {
+  return t(
+    scope === 'builtin'
+      ? 'skills.scope.builtin'
+      : scope === 'global'
+        ? 'skills.scope.global'
+        : 'skills.scope.project'
+  )
 }
 
 const SCOPES: SkillScope[] = ['builtin', 'global', 'project']
@@ -57,6 +63,7 @@ function SkillPreviewDialog({
 }: SkillPreviewDialogProps) {
   const [body, setBody] = useState('')
   const [loading, setLoading] = useState(false)
+  const { t } = useTranslation('panels')
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -73,7 +80,7 @@ function SkillPreviewDialog({
       .catch((readError: unknown) => {
         if (!cancelled) {
           setError(
-            readError instanceof Error ? readError.message : '读取技能失败'
+            readError instanceof Error ? readError.message : t('skills.readFailed')
           )
         }
       })
@@ -92,9 +99,10 @@ function SkillPreviewDialog({
       open
       onClose={onClose}
       title={entry.name}
-      description={`${SCOPE_LABEL[entry.scope]}技能${
-        entry.version ? ` · v${entry.version}` : ''
-      }`}
+      description={t('skills.previewDescription', {
+        scope: scopeLabel(entry.scope, t),
+        version: entry.version ? ` · v${entry.version}` : ''
+      })}
       size="lg"
       footer={
         <>
@@ -106,7 +114,7 @@ function SkillPreviewDialog({
               void window.api.skills.openDirectory(entry.scope, entry.name)
             }
           >
-            打开目录
+            {t('skills.openDir')}
           </Button>
           <Button
             type="button"
@@ -114,7 +122,7 @@ function SkillPreviewDialog({
             size="sm"
             onClick={onClose}
           >
-            关闭
+            {t('skills.close')}
           </Button>
           {entry.editable ? (
             <Button
@@ -123,7 +131,7 @@ function SkillPreviewDialog({
               size="sm"
               onClick={() => onEdit(entry)}
             >
-              编辑技能
+              {t('skills.editSkill')}
             </Button>
           ) : null}
         </>
@@ -131,7 +139,7 @@ function SkillPreviewDialog({
     >
       <div className="max-h-[60vh] overflow-y-auto rounded-card border border-border bg-surface-raised p-4">
         {loading ? (
-          <div className="text-xs text-fg-subtle">正在读取 SKILL.md…</div>
+          <div className="text-xs text-fg-subtle">{t('skills.loadingBody')}</div>
         ) : error ? (
           <div className="break-all text-xs leading-[1.6] text-danger">
             {error}
@@ -142,17 +150,18 @@ function SkillPreviewDialog({
             dangerouslySetInnerHTML={{ __html: renderMarkdown(body) }}
           />
         ) : (
-          <div className="text-xs text-fg-subtle">这个技能还没有正文。</div>
+          <div className="text-xs text-fg-subtle">{t('skills.noBody')}</div>
         )}
       </div>
       <div className="mt-2 text-[11px] leading-[1.6] text-fg-subtle">
-        技能正文中的相对图片暂不预览。
+        {t('skills.relativeImages')}
       </div>
     </Dialog>
   )
 }
 
 export function SkillsSection() {
+  const { t } = useTranslation('panels')
   const projectPath = useProjectStore((state) => state.path)
   const requestConfirm = useUIStore((state) => state.requestConfirm)
   const showToast = useUIStore((state) => state.showToast)
@@ -213,7 +222,7 @@ export function SkillsSection() {
       }
     } catch (refreshError) {
       setError(
-        refreshError instanceof Error ? refreshError.message : '读取技能失败'
+        refreshError instanceof Error ? refreshError.message : t('skills.readFailed')
       )
     } finally {
       setLoading(false)
@@ -250,7 +259,7 @@ export function SkillsSection() {
       .catch((loadError: unknown) => {
         if (cancelled) return
         setError(
-          loadError instanceof Error ? loadError.message : '读取技能失败'
+          loadError instanceof Error ? loadError.message : t('skills.readFailed')
         )
       })
     return () => {
@@ -279,7 +288,7 @@ export function SkillsSection() {
       updateEntry(saved)
       setPreview(null)
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : '保存失败')
+      setError(saveError instanceof Error ? saveError.message : t('skills.saveFailed'))
     } finally {
       setSaving(false)
     }
@@ -306,7 +315,7 @@ export function SkillsSection() {
       await refresh()
       setView('grid')
     } catch (removeError) {
-      setError(removeError instanceof Error ? removeError.message : '删除失败')
+      setError(removeError instanceof Error ? removeError.message : t('skills.deleteFailed'))
     } finally {
       setSaving(false)
     }
@@ -327,7 +336,7 @@ export function SkillsSection() {
       updateEntry(updated)
     } catch (toggleError) {
       setError(
-        toggleError instanceof Error ? toggleError.message : '更新状态失败'
+        toggleError instanceof Error ? toggleError.message : t('skills.toggleFailed')
       )
     } finally {
       setTogglingKey(null)
@@ -349,13 +358,17 @@ export function SkillsSection() {
       setPreview(null)
       const overwritten = result.overwritten.length
       showToast(
-        `已上传 ${result.uploaded.length} 个文件${
-          overwritten > 0 ? `，覆盖 ${overwritten} 个` : ''
-        }`
+        t('skills.uploaded', {
+          count: result.uploaded.length,
+          overwritten:
+            overwritten > 0
+              ? t('skills.overwritten', { count: overwritten })
+              : ''
+        })
       )
     } catch (uploadError) {
       setError(
-        uploadError instanceof Error ? uploadError.message : '上传文件失败'
+        uploadError instanceof Error ? uploadError.message : t('skills.uploadFailed')
       )
     } finally {
       setUploading(false)
@@ -365,9 +378,9 @@ export function SkillsSection() {
   const removeFile = (file: SkillFileEntry): void => {
     if (!selected || !selected.editable) return
     requestConfirm({
-      title: '删除技能文件',
-      message: `确定删除「${file.path}」？此操作无法撤销。`,
-      confirmLabel: '删除',
+      title: t('skills.deleteConfirmTitle'),
+      message: t('skills.deleteConfirmMessage', { path: file.path }),
+      confirmLabel: t('skills.delete'),
       onConfirm: async () => {
         setError(null)
         try {
@@ -380,7 +393,7 @@ export function SkillsSection() {
           if (preview?.path === file.path) setPreview(null)
         } catch (removeError) {
           setError(
-            removeError instanceof Error ? removeError.message : '删除文件失败'
+            removeError instanceof Error ? removeError.message : t('skills.deleteFileFailed')
           )
         }
       }
@@ -390,7 +403,7 @@ export function SkillsSection() {
   const cloneTo = async (targetScope: 'global' | 'project'): Promise<void> => {
     if (!selected || cloning) return
     if (targetScope === 'project' && !projectPath) {
-      setError('请先打开项目，再创建项目覆盖')
+      setError(t('skills.projectRequired'))
       return
     }
     setCloning(true)
@@ -403,10 +416,10 @@ export function SkillsSection() {
       })
       await refresh({ scope: created.scope, name: created.name })
       setView('detail')
-      showToast(`已创建${SCOPE_LABEL[targetScope]}覆盖：${created.name}`)
+      showToast(t('skills.createdOverride', { scope: scopeLabel(targetScope, t), name: created.name }))
     } catch (cloneError) {
       setError(
-        cloneError instanceof Error ? cloneError.message : '创建覆盖失败'
+        cloneError instanceof Error ? cloneError.message : t('skills.cloneFailed')
       )
     } finally {
       setCloning(false)
@@ -431,7 +444,7 @@ export function SkillsSection() {
         )
       }
     } catch (openError) {
-      setError(openError instanceof Error ? openError.message : '读取文件失败')
+      setError(openError instanceof Error ? openError.message : t('skills.readFileFailed'))
     }
   }
 
@@ -439,9 +452,9 @@ export function SkillsSection() {
     <div className="flex min-h-0 flex-col gap-3">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <div className="text-[15px] font-semibold">技能</div>
+          <div className="text-[15px] font-semibold">{t('skills.title')}</div>
           <div className="mt-1 max-w-[560px] text-[11px] leading-[1.6] text-fg-subtle">
-            内置技能随应用提供；全局技能在本机所有项目可用；项目技能只属于当前项目。关闭卡片上的开关后，CineBot 不会引用该技能。
+            {t('skills.description')}
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-2">
@@ -454,7 +467,7 @@ export function SkillsSection() {
               onClick={() => setView('grid')}
             >
               <Icon name="chevron-left" size={13} />
-              返回卡片
+              {t('skills.back')}
             </Button>
           ) : null}
           <Button
@@ -468,7 +481,7 @@ export function SkillsSection() {
             }}
           >
             <Icon name="download" size={13} />
-            导入技能
+            {t('skills.import')}
           </Button>
         </div>
       </div>
@@ -483,14 +496,14 @@ export function SkillsSection() {
         <div className="min-h-[460px] flex-1 overflow-y-auto rounded-card border border-border bg-surface p-3">
           {loading ? (
             <div className="p-3.5 text-[11px] leading-[1.6] text-fg-subtle">
-              正在读取技能…
+              {t('skills.loading')}
             </div>
           ) : skills.length === 0 ? (
             <div className="flex min-h-[420px] flex-col items-center justify-center gap-2 text-center">
               <Icon name="sparkles" size={26} className="text-fg-subtle" />
-              <div className="text-xs text-fg-muted">还没有技能</div>
+              <div className="text-xs text-fg-muted">{t('skills.empty')}</div>
               <div className="max-w-[360px] text-[11px] leading-[1.6] text-fg-subtle">
-                点击右上角「导入技能」，选择包含 SKILL.md 的文件夹或 ZIP 压缩包。
+                {t('skills.emptyHint')}
               </div>
             </div>
           ) : (
@@ -513,26 +526,26 @@ export function SkillsSection() {
                           {entry.name}
                         </span>
                         <span className="shrink-0 whitespace-nowrap rounded-full bg-surface-hover px-1.5 py-px text-[9px] leading-[14px] text-fg-muted">
-                          {SCOPE_LABEL[entry.scope]}
+                          {scopeLabel(entry.scope, t)}
                         </span>
                       </div>
                       <div className="line-clamp-2 text-[11px] leading-[1.5] text-fg-muted">
-                        {entry.description || '暂无描述'}
+                        {entry.description || t('skills.noDescription')}
                       </div>
                       <div className="mt-auto flex w-full flex-wrap items-center gap-1.5 pr-[68px] text-[10px] text-fg-subtle">
                         {entry.version ? <span>v{entry.version}</span> : null}
                         {!entry.enabled ? (
-                          <span className="text-warning">已禁用</span>
+                          <span className="text-warning">{t('skills.disabled')}</span>
                         ) : null}
                         {entry.shadowedBy ? (
                           <span>
-                            被{SCOPE_LABEL[entry.shadowedBy]}覆盖
+                            {t('skills.shadowed', { scope: scopeLabel(entry.shadowedBy, t) })}
                           </span>
                         ) : null}
                       </div>
                     </Button>
                     <div className="absolute bottom-2.5 right-2.5 z-10 flex items-center gap-1.5">
-                      <span className="text-[10px] text-fg-subtle">启用</span>
+                      <span className="text-[10px] text-fg-subtle">{t('skills.enable')}</span>
                       <Switch
                         checked={entry.enabled}
                         onChange={(next) =>
@@ -540,7 +553,7 @@ export function SkillsSection() {
                         }
                         disabled={togglingKey === key}
                         size="sm"
-                        label={`启用技能 ${entry.name}`}
+                        label={t('skills.enableSkill', { name: entry.name })}
                       />
                     </div>
                   </div>
@@ -554,11 +567,11 @@ export function SkillsSection() {
           <aside className="min-h-0 min-w-0 overflow-y-auto rounded-card border border-border bg-surface p-2">
           {loading ? (
             <div className="p-3.5 text-[11px] leading-[1.6] text-fg-subtle">
-              正在读取技能…
+              {t('skills.loading')}
             </div>
           ) : grouped.length === 0 ? (
             <div className="p-3.5 text-[11px] leading-[1.6] text-fg-subtle">
-              还没有技能
+              {t('skills.empty')}
             </div>
           ) : (
             grouped.map((group) => (
@@ -568,7 +581,7 @@ export function SkillsSection() {
               >
                 <div className="flex items-center justify-between gap-2 px-1 pb-1.5 text-[10px] font-semibold text-fg-subtle">
                   <span>
-                    {SCOPE_LABEL[group.scope]} · {group.entries.length}
+                    {scopeLabel(group.scope, t)} · {group.entries.length}
                   </span>
                   <Button
                     type="button"
@@ -579,7 +592,7 @@ export function SkillsSection() {
                       void window.api.skills.openDirectory(group.scope)
                     }
                   >
-                    打开目录
+                    {t('skills.openDir')}
                   </Button>
                 </div>
                 {group.entries.map((entry) => {
@@ -604,12 +617,12 @@ export function SkillsSection() {
                         </span>
                         {!entry.enabled ? (
                           <span className="shrink-0 whitespace-nowrap rounded-full bg-[color-mix(in_srgb,var(--warning)_15%,transparent)] px-1.5 py-px text-[9px] leading-[14px] text-warning">
-                            已禁用
+                            {t('skills.disabled')}
                           </span>
                         ) : null}
                         {entry.shadowedBy ? (
                           <span className="shrink-0 whitespace-nowrap rounded-full bg-[color-mix(in_srgb,var(--text-3)_14%,transparent)] px-1.5 py-px text-[9px] leading-[14px] text-fg-subtle">
-                            被{SCOPE_LABEL[entry.shadowedBy]}覆盖
+                            {t('skills.shadowed', { scope: scopeLabel(entry.shadowedBy, t) })}
                           </span>
                         ) : null}
                       </div>
@@ -627,7 +640,7 @@ export function SkillsSection() {
         <section className="flex min-h-0 min-w-0 flex-col gap-2.5 overflow-y-auto rounded-card border border-border bg-surface p-3">
           {!selected ? (
             <div className="p-3.5 text-[11px] leading-[1.6] text-fg-subtle">
-              选择一个技能查看详情，或导入新技能。
+              {t('skills.selectHint')}
             </div>
           ) : (
             <>
@@ -638,16 +651,16 @@ export function SkillsSection() {
                   </div>
                   <div className="mt-[5px] flex flex-wrap gap-1">
                     <span className="shrink-0 whitespace-nowrap rounded-full bg-surface-hover px-1.5 py-px text-[9px] leading-[14px] text-fg-muted">
-                      {SCOPE_LABEL[selected.scope]}
+                      {scopeLabel(selected.scope, t)}
                     </span>
                     {selected.editable ? null : (
                       <span className="shrink-0 whitespace-nowrap rounded-full bg-[color-mix(in_srgb,var(--warning)_15%,transparent)] px-1.5 py-px text-[9px] leading-[14px] text-warning">
-                        只读
+                        {t('skills.readonly')}
                       </span>
                     )}
                     {selected.shadowedBy ? (
                       <span className="shrink-0 whitespace-nowrap rounded-full bg-[color-mix(in_srgb,var(--text-3)_14%,transparent)] px-1.5 py-px text-[9px] leading-[14px] text-fg-subtle">
-                        被{SCOPE_LABEL[selected.shadowedBy]}同名技能覆盖
+                        {t('skills.shadowedSame', { scope: scopeLabel(selected.shadowedBy, t) })}
                       </span>
                     ) : null}
                     {selected.version ? (
@@ -672,7 +685,7 @@ export function SkillsSection() {
                       disabled={!projectPath || cloning}
                     >
                       <Icon name="copy" size={13} />
-                      创建项目覆盖
+                      {t('skills.cloneProject')}
                     </Button>
                   ) : null}
                   {selected.scope === 'builtin' &&
@@ -689,7 +702,7 @@ export function SkillsSection() {
                       disabled={cloning}
                     >
                       <Icon name="copy" size={13} />
-                      创建全局覆盖
+                      {t('skills.cloneGlobal')}
                     </Button>
                   ) : null}
                   <Button
@@ -705,7 +718,7 @@ export function SkillsSection() {
                     }
                   >
                     <Icon name="folder" size={13} />
-                    打开目录
+                    {t('skills.openDir')}
                   </Button>
                   {selected.editable ? (
                     <Button
@@ -721,7 +734,7 @@ export function SkillsSection() {
                       disabled={saving}
                     >
                       <Icon name="trash" size={13} />
-                      {confirmRemove ? '确认删除' : '删除'}
+                      {confirmRemove ? t('skills.confirmDelete') : t('skills.delete')}
                     </Button>
                   ) : null}
                 </div>
@@ -739,7 +752,7 @@ export function SkillsSection() {
                       })
                     }
                   />
-                  <span>启用（CineBot 可引用）</span>
+                  <span>{t('skills.enableCineBot')}</span>
                 </label>
                 <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-fg-muted">
                   <Input
@@ -752,13 +765,13 @@ export function SkillsSection() {
                       })
                     }
                   />
-                  <span>禁止模型自动调用</span>
+                  <span>{t('skills.disableModelInvocation')}</span>
                 </label>
               </div>
 
               <div className="flex flex-col gap-2">
                 <label className="flex flex-col gap-1.5 [&>span]:mb-1 [&>span]:block [&>span]:text-[11px] [&>span]:text-fg-subtle">
-                  <span>描述</span>
+                  <span>{t('skills.descriptionLabel')}</span>
                   <Input
                     className="!h-auto w-full !rounded-md border-border bg-surface !px-2 !py-1.5 !text-[11px] text-fg focus:border-border-strong"
                     value={description}
@@ -768,7 +781,7 @@ export function SkillsSection() {
                   />
                 </label>
                 <label className="flex flex-col gap-1.5 [&>span]:mb-1 [&>span]:block [&>span]:text-[11px] [&>span]:text-fg-subtle">
-                  <span>版本</span>
+                  <span>{t('skills.version')}</span>
                   <Input
                     className="!h-auto w-full !rounded-md border-border bg-surface !px-2 !py-1.5 !text-[11px] text-fg focus:border-border-strong"
                     value={version}
@@ -777,7 +790,7 @@ export function SkillsSection() {
                   />
                 </label>
                 <label className="flex flex-col gap-1.5 [&>span]:mb-1 [&>span]:block [&>span]:text-[11px] [&>span]:text-fg-subtle">
-                  <span>SKILL.md 正文</span>
+                  <span>{t('skills.body')}</span>
                   <Textarea
                     className="min-h-[120px] w-full resize-none !rounded-md border-border bg-surface !px-2 !py-1.5 !text-[11px] font-mono leading-[1.55] text-fg focus:border-border-strong"
                     value={body}
@@ -795,22 +808,22 @@ export function SkillsSection() {
                       onClick={() => void save()}
                       disabled={saving}
                     >
-                      {saving ? '保存中…' : '保存技能'}
+                      {saving ? t('skills.saving') : t('skills.save')}
                     </Button>
                   </div>
                 ) : (
                   <div className="rounded-md border border-dashed border-border px-2.5 py-2 text-[11px] leading-[1.6] text-fg-subtle">
-                    内置技能只读。需要修改时，请在全局或项目中创建同名技能覆盖它。
+                    {t('skills.builtinReadonly')}
                   </div>
                 )}
               </div>
 
               <div className="flex flex-col gap-1.5 border-t border-border pt-2.5">
                 <div className="flex items-center justify-between text-[11px] font-semibold text-fg-muted">
-                  <span>文件</span>
+                  <span>{t('skills.files')}</span>
                   <div className="flex items-center gap-2">
                     <small className="font-normal text-fg-subtle">
-                      {files.length} 个
+                      {t('skills.filesCount', { count: files.length })}
                     </small>
                     {selected.editable ? (
                       <>
@@ -875,7 +888,7 @@ export function SkillsSection() {
                             className={`!h-[22px] !w-[22px] shrink-0 rounded-md p-0 text-fg-subtle hover:bg-surface-raised hover:text-danger ${
                               active ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
                             }`}
-                            title="删除文件"
+                            title={t('skills.deleteFile')}
                             onClick={() => removeFile(file)}
                           >
                             <Icon name="trash" size={12} />
@@ -902,12 +915,12 @@ export function SkillsSection() {
                           )
                         }
                       >
-                        用系统打开
+                        {t('skills.openSystem')}
                       </Button>
                     </div>
                     {preview.binary ? (
                       <div className="p-3.5 text-[11px] leading-[1.6] text-fg-subtle">
-                        二进制文件，请用系统打开。
+                        {t('skills.binaryHint')}
                       </div>
                     ) : (
                       <pre className="m-0 max-h-[240px] overflow-auto whitespace-pre-wrap break-words px-2.5 py-2 font-mono text-[10px] leading-[1.55] text-fg-muted">

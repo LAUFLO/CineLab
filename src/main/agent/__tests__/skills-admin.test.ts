@@ -179,7 +179,7 @@ describe('skill admin', () => {
         scope: 'project',
         name: 'new-skill'
       })
-    ).rejects.toThrow('技能文件不存在')
+    ).rejects.toThrow('skills.fileNotFound')
   })
 
   it('uploads, overwrites and removes skill files', async () => {
@@ -271,6 +271,6 @@ describe('skill admin', () => {
         sourceName: 'builtin-skill',
         targetScope: 'project'
       })
-    ).rejects.toThrow('目标作用域已有同名技能')
+    ).rejects.toThrow('skills.targetExists')
   })
 })

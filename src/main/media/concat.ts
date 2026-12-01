@@ -1,3 +1,4 @@
+import { AppError } from '@shared/errors'
 import { app } from 'electron'
 import { promises as fs } from 'node:fs'
 import { randomUUID } from 'node:crypto'
@@ -46,7 +47,11 @@ async function buildSegments(
     const input = inputs[index]
     const probe = await probeMedia(input)
     if (!probe.duration) {
-      throw new Error(`无法读取视频时长：${basename(input)}`)
+      throw new AppError(
+        'media.videoDurationReadFailedFile',
+        { file: basename(input) },
+        `无法读取视频时长：${basename(input)}`
+      )
     }
 
     const segment = join(tempDir, `segment-${index}.mp4`)
@@ -139,7 +144,7 @@ export async function concatVideoFiles(
   } = {}
 ): Promise<void> {
   if (inputs.length < 2) {
-    throw new Error('至少需要两个视频')
+    throw new AppError('media.concatNeedsTwoVideos', undefined, '至少需要两个视频')
   }
 
   const probe = await probeMedia(inputs[0])
@@ -174,7 +179,7 @@ export async function concatVideos(
   options: ConcatOptions = {}
 ): Promise<void> {
   if (relativePaths.length < 2) {
-    throw new Error('至少需要两个视频')
+    throw new AppError('media.concatNeedsTwoVideos', undefined, '至少需要两个视频')
   }
 
   const root = await getLibraryRoot()

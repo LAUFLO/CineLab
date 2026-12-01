@@ -444,7 +444,7 @@ describe('stage batch and effects', () => {
     expect(result.doc).toBe(doc)
     expect(result.applied).toBe(1)
     expect(result.change).toEqual(emptyStageChange())
-    expect(result.error).toContain('对象不存在')
+    expect(result.error).toContain('validation.stage.objectMissing')
   })
 
   it('returns capture and preview effects without mutating the doc', () => {
@@ -506,7 +506,7 @@ describe('stage batch and effects', () => {
     })
 
     expect(result.ok).toBe(false)
-    expect(result.error).toContain('背景值无效')
+    expect(result.error).toContain('validation.stage.backgroundValueInvalid')
     expect(result.doc).toBe(doc)
   })
 })

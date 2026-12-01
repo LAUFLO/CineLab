@@ -1,0 +1,131 @@
+{
+  "actions": {
+    "cancel": "Cancel",
+    "close": "Close",
+    "confirm": "Confirm",
+    "copy": "Copy",
+    "copyDetails": "Copy error details",
+    "ok": "OK",
+    "processing": "Working...",
+    "retry": "Retry",
+    "secondary": "Other action"
+  },
+  "app": {
+    "name": "CineLab",
+    "openingProject": "Opening project...",
+    "projectOpenFailed": "Failed to open project",
+    "saveFailedBeforeClose": "Save failed, close cancelled: {{message}}",
+    "stageLoadFailed": "Failed to load Director Stage",
+    "taskInterrupted": "Task interrupted: the queue was cleared after restart. Generate again."
+  },
+  "closeConfirm": {
+    "background": "Run in background",
+    "body": "The current project will be saved before closing. \"Run in background\" hides the window and keeps tasks running; you will still be notified when they finish.",
+    "dontAskAgain": "Don't ask again (background only)",
+    "quit": "Quit",
+    "title": "Close CineLab"
+  },
+  "error": {
+    "detailsCopied": "Error details copied",
+    "regionFailed": "This section failed to render",
+    "title": "Something went wrong",
+    "unknown": "An unknown error occurred"
+  },
+  "feedback": {
+    "audioPlaybackLimit": "Only one audio track can play at a time; the previous one was paused",
+    "autoRetry": "Generation failed. Retrying automatically {{attempt}}/{{total}}",
+    "cancelled": "Cancelled",
+    "cancelledTask": "Cancelled {{name}}",
+    "depthCaptureCancelled": "Depth motion capture cancelled",
+    "depthCaptureDone": "Depth motion capture complete",
+    "depthCaptureFailed": "Depth motion capture failed",
+    "generationDoneBody": "{{name}} is ready",
+    "generationDoneTitle": "Generation complete",
+    "generationFailed": "Generation failed: {{message}}",
+    "generationFailedRetryable": "Generation failed: {{message}} (retryable)",
+    "generationTask": "Generation task",
+    "layerGroupEmpty": "No layer group to merge",
+    "layerGroupMissing": "The source layer group no longer exists",
+    "layerHasDownstream": "This layer is connected to a downstream node. Disconnect it first.",
+    "layerImageEdited": "This image has been edited and can't be restored as the original layer",
+    "layerSourceMissing": "The source layer no longer exists",
+    "projectCloseCancel": "Close and cancel",
+    "projectCloseMessage": "{{count}} generation tasks are still running. Closing the project will cancel them.",
+    "projectCloseTitle": "Close project?",
+    "projectSwitchCancelled": "Cancelled: media processing tasks are still running",
+    "sourceOutputMissing": "The source node has no output yet",
+    "stemPlaceholderIncomplete": "The placeholder nodes are incomplete. Start the extraction again.",
+    "stemRestartedBackground": "Background audio extraction restarted",
+    "stemRestartedVocal": "Vocal extraction restarted",
+    "stemRunningConfirm": "Cancel tasks and continue",
+    "stemRunningMessage": "Switching projects or canvases cancels running separation tasks. Existing assets are unaffected, but the tasks must be restarted.",
+    "stemRunningTitle": "Separation tasks are running",
+    "stemSourceMissing": "The source video no longer exists. Can't retry.",
+    "taskDone": "{{name}} complete",
+    "taskFailed": "{{name}} failed",
+    "videoPlaybackLimit": "Up to {{limit}} videos can play at once; the earliest preview was paused"
+  },
+  "project": {
+    "untitled": "Untitled project"
+  },
+  "projectCard": {
+    "changeCover": "Change cover",
+    "chooseFromCanvas": "Choose from canvas",
+    "chooseFromLocal": "Choose from local",
+    "close": "Close",
+    "noCanvasImages": "No image assets on the current canvas",
+    "open": "Open {{name}}",
+    "pickCanvasImage": "Pick a canvas image",
+    "removeCover": "Remove cover",
+    "reveal": "Show in folder"
+  },
+  "projectCenter": {
+    "blank": "Blank project",
+    "blankHint": "Start from an empty canvas",
+    "close": "Close",
+    "configModel": "Configure models →",
+    "createProject": "New project",
+    "delete": "Delete",
+    "deleteWorkflowMessage": "\"{{name}}\" will be permanently removed from the library. Projects created from it are unaffected.",
+    "deleteWorkflowTitle": "Delete workflow?",
+    "empty": "No projects yet. Create one to get started.",
+    "exportFailed": "Export failed",
+    "exported": "Workflow exported",
+    "importWorkflow": "Import workflow...",
+    "importing": "Importing...",
+    "manageWorkflows": "Manage workflows",
+    "noModel": "No model configured",
+    "noModelHint": "Add a provider to start generating",
+    "noWorkflows": "No saved workflows yet. Select nodes on the canvas and right-click \"Save as workflow\".",
+    "openProject": "Open project",
+    "readingRecent": "Reading recent projects...",
+    "searchWorkflow": "Search workflows",
+    "selectWorkflow": "Select a workflow",
+    "selectWorkflowHint": "A blank project or one of your saved workflows; models and assets are not preset",
+    "tagline": "Local AI creation canvas · your data stays on your drive",
+    "workflowImported": "Imported workflow \"{{name}}\""
+  },
+  "status": {
+    "loading": "Loading..."
+  },
+  "window": {
+    "close": "Close",
+    "maximize": "Maximize",
+    "minimize": "Minimize",
+    "settings": "Settings",
+    "toggleTheme": "Toggle theme"
+  },
+  "workflowManage": {
+    "delete": "Delete",
+    "deleteMessage": "\"{{name}}\" will be permanently removed from the library. Projects created from it are unaffected.",
+    "deleteTitle": "Delete workflow?",
+    "empty": "No saved workflows yet",
+    "export": "Export",
+    "exportFailed": "Export failed",
+    "exported": "Workflow exported",
+    "generationCount": "{{count}} generations",
+    "nodeCount": "{{count}} nodes",
+    "rename": "Rename",
+    "title": "Manage workflows"
+  }
+}

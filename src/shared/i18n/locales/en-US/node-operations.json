@@ -1,0 +1,237 @@
+{
+  "op": {
+    "characterSheet": {
+      "hint": "Front, side, and back views plus a face close-up",
+      "label": "Character sheet"
+    },
+    "clipTrim": {
+      "label": "Trim clip"
+    },
+    "colorGrade": {
+      "label": "Cinematic relight"
+    },
+    "crop": {
+      "label": "Crop",
+      "menu": {
+        "free": "Free crop"
+      }
+    },
+    "cutout": {
+      "label": "Cutout",
+      "menu": {
+        "auto": "Auto cutout",
+        "autoHint": "Detect the subject",
+        "box": "Box cutout",
+        "boxHint": "Pick an object"
+      }
+    },
+    "elementEdit": {
+      "hint": "Box-select an area to edit",
+      "label": "Element edit"
+    },
+    "emotion": {
+      "hint": "5×5 emotions",
+      "label": "Expression"
+    },
+    "erase": {
+      "hint": "Paint to remove",
+      "label": "Erase"
+    },
+    "extend": {
+      "hint": "Dedicated API",
+      "label": "Smart extend"
+    },
+    "filmStudy": {
+      "hint": "Creates a film study node",
+      "label": "Frame-by-frame study"
+    },
+    "frameStudy": {
+      "label": "Extract frame",
+      "menu": {
+        "current": "Current frame",
+        "currentHint": "Playhead position",
+        "first": "First frame",
+        "last": "Last frame"
+      }
+    },
+    "gridGenerate": {
+      "hint": "Multi-camera / story",
+      "label": "Grid",
+      "menu": {
+        "multiCamera": "Multi-camera grid",
+        "story": "Story grid (2×2)"
+      }
+    },
+    "gridSplit": {
+      "label": "Split grid",
+      "menu": {
+        "custom": "Custom",
+        "customHint": "Rows and columns",
+        "fourPanels": "2×2 grid (4 panels)",
+        "ninePanels": "3×3 grid (9 panels)",
+        "sixteenPanels": "4×4 grid (16 panels)",
+        "twentyFivePanels": "5×5 grid (25 panels)"
+      }
+    },
+    "inpaint": {
+      "hint": "Paint to change content",
+      "label": "Inpaint"
+    },
+    "layerSplit": {
+      "label": "Split layers"
+    },
+    "matting": {
+      "label": "Smart matting"
+    },
+    "motionCapture": {
+      "label": "Depth motion capture"
+    },
+    "multiAngle": {
+      "hint": "Preset camera angles",
+      "label": "Multi-angle",
+      "menu": {
+        "back": "Back",
+        "custom": "Custom angle...",
+        "front": "Front",
+        "high": "High angle",
+        "left": "Front left 45°",
+        "low": "Low angle",
+        "right": "Front right 45°"
+      }
+    },
+    "objectRemove": {
+      "hint": "Cloud video editing",
+      "label": "Element edit",
+      "menu": {
+        "modify": "Modify element",
+        "modifyHint": "Modify the subject from a description",
+        "remove": "Remove element",
+        "removeHint": "Remove the subject and blend the background",
+        "replace": "Replace element",
+        "replaceHint": "Replace the subject with a reference image"
+      }
+    },
+    "outpaint": {
+      "hint": "Expand on all sides",
+      "label": "Outpaint",
+      "menu": {
+        "ratio": "Expand to {{ratio}}"
+      }
+    },
+    "panorama": {
+      "hint": "Creates a 2:1 panorama",
+      "label": "720° panorama"
+    },
+    "portrait": {
+      "hint": "Five texture groups",
+      "label": "Portrait"
+    },
+    "portraitTexture": {
+      "label": "Portrait texture",
+      "menu": {
+        "emotion": "Expression",
+        "emotionHint": "5×5 emotions",
+        "portrait": "Portrait",
+        "portraitHint": "Five texture groups"
+      }
+    },
+    "relight": {
+      "hint": "Preset lighting",
+      "label": "Relight",
+      "menu": {
+        "back": "Backlight",
+        "blue": "Blue hour",
+        "custom": "Custom light...",
+        "golden": "Golden hour",
+        "left": "Left light",
+        "right": "Right light",
+        "top": "Top light"
+      }
+    },
+    "reversePrompt": {
+      "hint": "Creates a text node",
+      "label": "Reverse prompt"
+    },
+    "shotRetake": {
+      "hint": "Dedicated API",
+      "label": "Retake clip"
+    },
+    "splitAv": {
+      "label": "Split audio/video",
+      "labelByKind": {
+        "audio": "Separate audio"
+      },
+      "menu": {
+        "av": "Split audio/video",
+        "background": "Extract background audio",
+        "vocal": "Extract vocals"
+      },
+      "noAudio": "This video has no audio track, so it cannot be split"
+    },
+    "subtitle": {
+      "label": "Remove subtitles",
+      "menu": {
+        "box": "Box subtitle removal",
+        "smart": "Smart subtitle removal"
+      }
+    },
+    "timeShift": {
+      "label": "Time shift",
+      "menu": {
+        "after": "3 seconds later",
+        "before": "5 seconds earlier"
+      }
+    },
+    "videoCrop": {
+      "label": "Crop video",
+      "menu": {
+        "custom": "Custom..."
+      }
+    }
+  },
+  "param": {
+    "end": {
+      "label": "End (seconds)"
+    },
+    "fps": {
+      "description": "0 follows the source video, or use a fixed 24",
+      "label": "Frame rate"
+    },
+    "interval": {
+      "description": "0 enables automatic shot detection",
+      "label": "Shot interval (seconds)"
+    },
+    "quality": {
+      "description": "Defaults to fast",
+      "label": "Quality"
+    },
+    "ratio": {
+      "description": "Only for itemId=custom, e.g. 4:5 or 2.35:1",
+      "label": "Custom ratio"
+    },
+    "rect": {
+      "description": "Pixel coordinates in the source image: { x, y, width, height }",
+      "label": "Rectangle"
+    },
+    "start": {
+      "label": "Start (seconds)"
+    },
+    "time": {
+      "description": "Only used in current mode",
+      "label": "Current frame (seconds)"
+    },
+    "title": {
+      "description": "Optional, used as the node title",
+      "label": "Operation name"
+    }
+  },
+  "requires": {
+    "visionComponents": "Requires vision components (batch 2)"
+  },
+  "section": {
+    "audio": "Audio",
+    "edit": "Edit",
+    "generate": "Generate",
+    "video": "Video"
+  }
+}

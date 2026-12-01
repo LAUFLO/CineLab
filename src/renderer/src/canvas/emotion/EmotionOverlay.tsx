@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState, type RefObject } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { OutputRef } from '@shared/canvas-schema'
 import type { ReferenceInput } from '@shared/generation'
 import { Button } from '../../components/ui'
+import i18n from '../../i18n'
 import { useSettingsStore } from '../../stores/settings'
 import { useUIStore } from '../../stores/ui'
 import { listImageModels, runImageOperation } from '../nodes/inline-generation'
@@ -17,6 +19,11 @@ import {
   neutralEmotionPreset,
   type CanvasEmotionPreset
 } from './emotion-presets'
+
+const ox = i18n.getFixedT(null, 'canvas-overlays') as unknown as (
+  key: string,
+  options?: Record<string, unknown>
+) => string
 
 interface EmotionOverlayProps {
   open: boolean
@@ -37,6 +44,7 @@ export function EmotionOverlay({
 }: EmotionOverlayProps) {
   const providers = useSettingsStore((state) => state.providers)
   const showToast = useUIStore((state) => state.showToast)
+  const { t } = useTranslation('canvas-overlays')
   const models = useMemo(() => listImageModels(providers), [providers])
   const [faces, setFaces] = useState<CanvasFaceBox[]>([])
   const [characters, setCharacters] = useState<EmotionCharacter[]>([])
@@ -82,7 +90,7 @@ export function EmotionOverlay({
         setActiveCharacterId('')
         if (result.faces.length === 0) {
           setManualMode(true)
-          setError('未识别到清晰人脸，请手动框选')
+          setError(t('emotion.faceNotDetected'))
         } else {
           setError(null)
         }
@@ -94,8 +102,8 @@ export function EmotionOverlay({
         setManualMode(true)
         setError(
           reason instanceof Error
-            ? `${reason.message}，请手动框选`
-            : '人脸识别失败，请手动框选'
+            ? t('emotion.detectFailedHint', { message: reason.message })
+            : t('emotion.faceDetectFailed')
         )
       })
     return () => controller.abort()
@@ -124,10 +132,12 @@ export function EmotionOverlay({
       characters.map((character) => [character.faceBox.id, character.name])
     )
     faces.forEach((face, index) => {
-      names[face.id] = byFaceId.get(face.id) ?? `角色${index + 1}`
+      names[face.id] =
+        byFaceId.get(face.id) ??
+        t('emotion.characterName', { index: index + 1 })
     })
     return names
-  }, [characters, faces])
+  }, [characters, faces, t])
 
   const addManualFace = (box: CanvasFaceBox): void => {
     const previousManual = [...characters]
@@ -153,7 +163,7 @@ export function EmotionOverlay({
     }
     const character = {
       id: `character-${box.id}`,
-      name: `角色${faces.length + 1}`,
+      name: t('emotion.characterName', { index: faces.length + 1 }),
       faceBox: box
     }
     setFaces((current) => [...current, box])
@@ -166,11 +176,11 @@ export function EmotionOverlay({
   const submit = async (): Promise<void> => {
     if (generating) return
     if (!activeCharacter) {
-      setError('请先选择或框选一个人物')
+      setError(t('emotion.selectPersonFirst'))
       return
     }
     if (!activeModel || activeModel.disabled) {
-      setError('没有可用的图片模型')
+      setError(t('common.noImageModel'))
       return
     }
     setError(null)
@@ -228,13 +238,15 @@ export function EmotionOverlay({
         }
       })
       if (!targetId) {
-        setError('无法创建结果节点')
+        setError(t('common.createNodeFailed'))
         return
       }
-      showToast('已提交表情调整生成')
+      showToast(t('emotion.submitted'))
       onClose()
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : '生成失败')
+      setError(
+        reason instanceof Error ? reason.message : t('emotion.generateFailed')
+      )
     } finally {
       setGenerating(false)
     }
@@ -246,7 +258,7 @@ export function EmotionOverlay({
       nodeId={nodeId}
       cardRef={cardRef}
       mode="emotion"
-      title="表情调整"
+      title={t('emotion.title')}
       icon="target"
       onClose={onClose}
       panelWidth={480}
@@ -265,7 +277,7 @@ export function EmotionOverlay({
             setError(null)
           }}
         >
-          {manualMode ? '退出框选' : '手动框选'}
+          {manualMode ? t('emotion.exitSelect') : t('emotion.manualSelect')}
         </Button>
       }
       overlay={
@@ -288,7 +300,9 @@ export function EmotionOverlay({
             }
             const next: EmotionCharacter = {
               id: `character-${face.id}`,
-              name: faceNames[face.id] ?? `角色${index + 1}`,
+              name:
+                faceNames[face.id] ??
+                t('emotion.characterName', { index: index + 1 }),
               faceBox: face
             }
             setCharacters((current) => [...current, next])
@@ -365,7 +379,7 @@ async function buildFaceMask(
   canvas.width = width
   canvas.height = height
   const context = canvas.getContext('2d')
-  if (!context) throw new Error('无法创建人脸蒙版')
+  if (!context) throw new Error(ox('emotion.maskCreateFailed'))
   context.fillStyle = '#ffffff'
   context.fillRect(0, 0, width, height)
   context.globalCompositeOperation = 'destination-out'

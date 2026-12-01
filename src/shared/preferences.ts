@@ -1,3 +1,4 @@
+import { LANGUAGE_PREFERENCES, type LanguagePreference } from './i18n'
 import {
   isShortcutActionId,
   isValidShortcutBinding,
@@ -67,6 +68,8 @@ export interface Preferences {
   ui: {
     /** 界面缩放百分比 */
     scale: number
+    /** 界面语言；system 表示跟随系统 */
+    language: LanguagePreference
   }
   /** 快捷键覆盖项；只保存用户改过的动作 */
   shortcuts: {
@@ -143,7 +146,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
     autoCleanCacheDays: 90
   },
   ui: {
-    scale: 100
+    scale: 100,
+    language: 'system'
   },
   shortcuts: {
     bindings: {}
@@ -361,6 +365,11 @@ export function normalizePreferences(input: unknown): Preferences {
         ui.scale,
         UI_SCALES,
         DEFAULT_PREFERENCES.ui.scale
+      ),
+      language: readEnum(
+        ui.language,
+        LANGUAGE_PREFERENCES,
+        DEFAULT_PREFERENCES.ui.language
       )
     },
     shortcuts: { bindings: shortcutBindings },

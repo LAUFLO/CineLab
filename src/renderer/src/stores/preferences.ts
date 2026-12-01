@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import type { LanguageCode } from '@shared/i18n'
 import {
   DEFAULT_PREFERENCES,
   normalizePreferences,
@@ -6,6 +7,7 @@ import {
   type Preferences
 } from '@shared/preferences'
 import type { ShortcutBinding } from '@shared/shortcuts'
+import i18n, { changeRendererLanguage } from '../i18n'
 import { useUIStore } from './ui'
 
 interface PreferencesState {
@@ -48,6 +50,16 @@ function applySideEffects(preferences: Preferences): void {
     edgesVisible: preferences.canvas.edgesVisible
   })
   void window.api.app.setZoom(preferences.ui.scale / 100)
+
+  // system 表示「跟随系统」，启动时已由主进程解析（含 CINELAB_LANGUAGE）；
+  // 运行中不重新读 navigator.language，否则会覆盖强制语言。
+  const nextLanguage =
+    preferences.ui.language === 'system'
+      ? (i18n.language as LanguageCode)
+      : preferences.ui.language
+  if (i18n.language !== nextLanguage) {
+    void changeRendererLanguage(nextLanguage)
+  }
 }
 
 export const usePreferencesStore = create<PreferencesState>((set, get) => {

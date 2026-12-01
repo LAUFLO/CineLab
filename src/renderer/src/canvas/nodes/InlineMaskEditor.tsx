@@ -4,6 +4,13 @@ import {
   useState,
   type PointerEvent as ReactPointerEvent
 } from 'react'
+import { useTranslation } from 'react-i18next'
+import i18n from '../../i18n'
+
+const mo = i18n.getFixedT(null, 'canvas-overlays') as unknown as (
+  key: string,
+  options?: Record<string, unknown>
+) => string
 import type { OutputRef } from '@shared/canvas-schema'
 import { Icon } from '../../components/Icon'
 import { Button, IconButton, Input, Textarea } from '../../components/ui'
@@ -25,18 +32,18 @@ const MAX_HISTORY = 24
 const BRUSH_COLOR = '#ff3b5c'
 
 function titleOf(operationId: string): string {
-  if (operationId === 'inpaint') return '重绘'
-  if (operationId === 'erase') return '擦除'
-  if (operationId === 'element-edit') return '元素编辑'
-  return '蒙版编辑'
+  if (operationId === 'inpaint') return mo('maskEditor.inpaint')
+  if (operationId === 'erase') return mo('maskEditor.erase')
+  if (operationId === 'element-edit') return mo('maskEditor.elementEdit')
+  return mo('maskEditor.maskEdit')
 }
 
 function hintOf(operationId: string): string {
-  if (operationId === 'erase') return '涂抹要移除的对象，模型会用周围背景补全'
+  if (operationId === 'erase') return mo('maskEditor.eraseHint')
   if (operationId === 'element-edit') {
-    return '涂抹或框选要修改的元素，然后描述希望变成什么样'
+    return mo('maskEditor.elementHint')
   }
-  return '涂抹要重绘的区域，透明区域会交给模型编辑'
+  return mo('maskEditor.repaintHint')
 }
 
 export function InlineMaskEditor({
@@ -44,6 +51,7 @@ export function InlineMaskEditor({
   current,
   rect
 }: InlineMaskEditorProps) {
+  const { t } = useTranslation('canvas-overlays')
   const providers = useSettingsStore((state) => state.providers)
   const showToast = useUIStore((state) => state.showToast)
   const close = useUIStore((state) => state.closeInlineEditor)
@@ -250,11 +258,11 @@ export function InlineMaskEditor({
     if (running) return
     const mask = buildMask()
     if (!mask) {
-      setError('请先涂抹要编辑的区域')
+      setError(t('maskEditor.paintFirst'))
       return
     }
     if (!activeModel || activeModel.disabled) {
-      setError('没有可用的图片模型')
+      setError(t('maskEditor.noImageModel'))
       return
     }
     setError(null)
@@ -271,10 +279,10 @@ export function InlineMaskEditor({
         mask
       })
       if (!targetId) {
-        setError('无法创建结果节点')
+        setError(t('maskEditor.createNodeFailed'))
         return
       }
-      showToast(`已提交「${label}」生成`)
+      showToast(t('maskEditor.submitted', { label }))
       close()
     } finally {
       setRunning(false)
@@ -309,7 +317,7 @@ export function InlineMaskEditor({
       toolbarActions={
         <>
           <IconButton
-            label="撤销"
+            label={t('maskEditor.undo')}
             size="md"
             disabled={historySize === 0}
             onClick={undo}
@@ -317,7 +325,7 @@ export function InlineMaskEditor({
             <Icon name="undo" size={14} />
           </IconButton>
           <IconButton
-            label="清空蒙版"
+            label={t('maskEditor.clear')}
             size="md"
             disabled={!hasMask}
             onClick={clear}
@@ -331,11 +339,11 @@ export function InlineMaskEditor({
           <div className="flex flex-wrap items-center gap-1.5">
             {(
               [
-                ['brush', '画笔'],
-                ['rect', '矩形'],
-                ['eraser', '橡皮']
-              ] as const
-            ).map(([value, text]) => (
+                { value: 'brush' as const, text: t('maskEditor.brush') },
+                { value: 'rect' as const, text: t('maskEditor.rect') },
+                { value: 'eraser' as const, text: t('maskEditor.eraser') }
+              ]
+            ).map(({ value, text }) => (
               <Button
                 key={value}
                 type="button"
@@ -349,7 +357,7 @@ export function InlineMaskEditor({
               </Button>
             ))}
             <label className="ml-1 inline-flex items-center gap-1.5 text-[11px] text-fg-subtle">
-              笔刷
+              {t('maskEditor.brushSize')}
               <Input
                 type="range"
                 min={4}
@@ -366,7 +374,7 @@ export function InlineMaskEditor({
             models={models}
             value={activeModel?.key ?? ''}
             onChange={setModelKey}
-            label={`${label}模型`}
+            label={`${label} ${t('maskEditor.model')}`}
             disabled={running}
           />
 
@@ -374,10 +382,10 @@ export function InlineMaskEditor({
             value={prompt}
             placeholder={
               editor.prompt
-                ? '可选：补充描述，留空使用默认提示词'
+                ? t('maskEditor.promptOptional')
                 : editor.operationId === 'erase'
-                  ? '可选：补充要移除的对象描述'
-                  : '描述希望改成什么样'
+                  ? t('maskEditor.eraseOptional')
+                  : t('maskEditor.elementPrompt')
             }
             onChange={(event) => setPrompt(event.target.value)}
             className="!h-[44px] !min-h-[44px] !resize-none !text-[12px]"
@@ -396,7 +404,7 @@ export function InlineMaskEditor({
 
           <div className="flex shrink-0 items-center justify-between gap-2 pt-2">
             <div className="text-[10.5px] text-fg-subtle">
-              红色区域为编辑范围
+              {t('maskEditor.redHint')}
             </div>
             <div className="flex items-center gap-1.5">
               <Button
@@ -406,7 +414,7 @@ export function InlineMaskEditor({
                 onClick={close}
                 disabled={running}
               >
-                取消
+                {t('maskEditor.cancel')}
               </Button>
               <Button
                 type="button"
@@ -417,7 +425,7 @@ export function InlineMaskEditor({
                   !hasMask || running || !activeModel || activeModel.disabled
                 }
               >
-                {running ? '提交中…' : '生成'}
+                {running ? t('maskEditor.submitting') : t('maskEditor.generate')}
               </Button>
             </div>
           </div>

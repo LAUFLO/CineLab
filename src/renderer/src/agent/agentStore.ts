@@ -1,3 +1,4 @@
+import { SCENE_FOLDER } from '@shared/library-schema'
 import { create } from 'zustand'
 import type {
   AgentAttachment,
@@ -34,6 +35,12 @@ import { useStageStore } from '../stage/stageStore'
 import { buildStageSnapshot } from '@shared/stage-snapshot'
 import { useStudioStore } from '../stores/studio'
 import { useTimelineStore } from '../stores/timeline'
+import i18n from '../i18n'
+
+const at = i18n.getFixedT(null, 'agent') as unknown as (
+  key: string,
+  options?: Record<string, unknown>
+) => string
 
 export interface AgentMessage {
   id: string
@@ -408,11 +415,11 @@ export const useAgentStore = create<AgentState>((set, get) => ({
     try {
       const available = 8 - get().attachments.length
       if (available <= 0) {
-        set({ error: '每轮最多附加 8 个素材' })
+        set({ error: at('store.attachLimit') })
         return
       }
 
-      const assets = await window.api.library.importAssets('场景')
+      const assets = await window.api.library.importAssets(SCENE_FOLDER)
       if (assets.length === 0) return
       const selectedAssets = assets.slice(0, available)
       const created: AgentAttachment[] = []
@@ -476,12 +483,15 @@ export const useAgentStore = create<AgentState>((set, get) => ({
         attachments: [...state.attachments, ...created].slice(0, 8),
         error:
           assets.length > selectedAssets.length
-            ? '每轮最多附加 8 个素材，超出的文件未添加'
+            ? at('store.attachLimitExtra')
             : null
       }))
     } catch (error) {
       set({
-        error: error instanceof Error ? error.message : '上传素材失败'
+        error:
+          error instanceof Error
+            ? error.message
+            : at('store.uploadAssetsFailed')
       })
     }
   },
@@ -534,7 +544,10 @@ export const useAgentStore = create<AgentState>((set, get) => ({
     } catch (error) {
       set({
         compacting: false,
-        error: error instanceof Error ? error.message : '压缩上下文失败'
+        error:
+          error instanceof Error
+            ? error.message
+            : at('store.compactFailed')
       })
     }
   },
@@ -563,7 +576,12 @@ export const useAgentStore = create<AgentState>((set, get) => ({
       set({ sessions })
       await get().syncContextSession()
     } catch (error) {
-      set({ error: error instanceof Error ? error.message : '读取会话失败' })
+      set({
+        error:
+          error instanceof Error
+            ? error.message
+            : at('store.loadSessionFailed')
+      })
     }
   },
 
@@ -634,7 +652,12 @@ export const useAgentStore = create<AgentState>((set, get) => ({
         error: null
       })
     } catch (error) {
-      set({ error: error instanceof Error ? error.message : '读取会话失败' })
+      set({
+        error:
+          error instanceof Error
+            ? error.message
+            : at('store.loadSessionFailed')
+      })
     }
   },
 
@@ -661,7 +684,12 @@ export const useAgentStore = create<AgentState>((set, get) => ({
       }))
       await get().loadSession(info.sessionId)
     } catch (error) {
-      set({ error: error instanceof Error ? error.message : '新建会话失败' })
+      set({
+        error:
+          error instanceof Error
+            ? error.message
+            : at('store.createSessionFailed')
+      })
     }
   },
 
@@ -691,7 +719,10 @@ export const useAgentStore = create<AgentState>((set, get) => ({
       }
     } catch (error) {
       set({
-        error: error instanceof Error ? error.message : '删除会话失败'
+        error:
+          error instanceof Error
+            ? error.message
+            : at('store.deleteSessionFailed')
       })
     }
   },
@@ -781,7 +812,7 @@ export const useAgentStore = create<AgentState>((set, get) => ({
       .getState()
       .nodes.some((node) => node.id === proposal.request.nodeId)
     if (!nodeExists) {
-      set({ error: '目标节点已不在画布中，请让 CineBot 重新生成提案' })
+      set({ error: at('store.proposalNodeMissing') })
       try {
         const next = await window.api.agent.proposalCancel(proposal.id)
         set({ proposal: next })
@@ -797,7 +828,7 @@ export const useAgentStore = create<AgentState>((set, get) => ({
     if (outputTarget === 'new-node') {
       targetNodeId = createProposalTargetNode(proposal) ?? undefined
       if (!targetNodeId) {
-        set({ error: '无法创建新节点，请确认目标节点仍在画布中' })
+        set({ error: at('store.proposalCreateFailed') })
         return
       }
     }
@@ -811,7 +842,9 @@ export const useAgentStore = create<AgentState>((set, get) => ({
       set({ proposal: next })
     } catch (error) {
       const message =
-        error instanceof Error ? error.message : '提交生成失败'
+        error instanceof Error
+          ? error.message
+          : at('store.submitProposalFailed')
       if (targetNodeId) {
         useCanvasStore
           .getState()
@@ -833,7 +866,10 @@ export const useAgentStore = create<AgentState>((set, get) => ({
       set({ proposal: next })
     } catch (error) {
       set({
-        error: error instanceof Error ? error.message : '取消提案失败'
+        error:
+          error instanceof Error
+            ? error.message
+            : at('store.cancelProposalFailed')
       })
     } finally {
       set({ proposalBusy: false })
@@ -853,7 +889,10 @@ export const useAgentStore = create<AgentState>((set, get) => ({
       set({ pendingConfirm: null })
     } catch (error) {
       set({
-        error: error instanceof Error ? error.message : '确认操作失败'
+        error:
+          error instanceof Error
+            ? error.message
+            : at('store.confirmToolFailed')
       })
     } finally {
       set({ confirming: false })
@@ -868,13 +907,13 @@ export const useAgentStore = create<AgentState>((set, get) => ({
     }
     const state = get()
     if (!state.sessionId) {
-      set({ error: 'CineBot 会话还没有准备好，请稍后重试' })
+      set({ error: at('store.sessionNotReady') })
       return
     }
     const project = useProjectStore.getState()
     const canvas = useCanvasStore.getState()
     if (!project.canvasId) {
-      set({ error: '请先打开一个项目' })
+      set({ error: at('store.noProject') })
       return
     }
 
@@ -899,7 +938,7 @@ export const useAgentStore = create<AgentState>((set, get) => ({
         ? studioNode.data.timelineId
         : undefined
     if (studio.open && !timelineId) {
-      set({ error: '剪辑室时间线还没有加载' })
+      set({ error: at('store.timelineNotLoaded') })
       return
     }
     const stageSnapshot = stageNodeId
@@ -965,7 +1004,7 @@ export const useAgentStore = create<AgentState>((set, get) => ({
       set({
         running: false,
         currentTurnId: null,
-        error: error instanceof Error ? error.message : '发送失败'
+        error: error instanceof Error ? error.message : at('store.sendFailed')
       })
     }
   },
@@ -1023,7 +1062,7 @@ export const useAgentStore = create<AgentState>((set, get) => ({
         set((state) => ({
           activity: {
             ...state.activity,
-            retry: event.message ?? '正在重试'
+            retry: event.message ?? at('store.retrying')
           }
         }))
         break
@@ -1092,7 +1131,7 @@ export const useAgentStore = create<AgentState>((set, get) => ({
               toolStatus: event.result.ok ? 'ok' : 'error',
               content: event.result.ok
                 ? JSON.stringify(event.result.result ?? { ok: true })
-                : event.result.error ?? '工具执行失败'
+                : event.result.error ?? at('store.toolFailed')
             }
           }
           const errorText = event.result.ok
@@ -1106,7 +1145,7 @@ export const useAgentStore = create<AgentState>((set, get) => ({
               ? {
                   activity: {
                     ...state.activity,
-                    retry: '输出超限，正在重试…'
+                    retry: at('store.retryOutputLimit')
                   }
                 }
               : {}),
@@ -1143,7 +1182,7 @@ export const useAgentStore = create<AgentState>((set, get) => ({
                   content:
                     event.turn.status === 'completed'
                       ? message.content
-                      : '本轮已结束'
+                      : at('store.turnEnded')
                 }
               : message
           )
@@ -1168,13 +1207,13 @@ export const useAgentStore = create<AgentState>((set, get) => ({
                     {
                       id: nextMessageId(),
                       role: 'assistant' as const,
-                      content: '已停止本轮。'
+                      content: at('store.turnStopped')
                     }
                   ]
                 : messages,
             error:
               event.turn.status === 'error'
-                ? event.turn.error ?? '本轮执行失败'
+                ? event.turn.error ?? at('store.turnFailed')
                 : state.error
           }
         })
@@ -1228,12 +1267,12 @@ export const useAgentStore = create<AgentState>((set, get) => ({
           role: 'assistant',
           content:
             change.filmUpdated && !filmUndone
-              ? '已撤销画布/时间线/场景修改；拉片修改没有可恢复的快照。'
+              ? at('store.undoFilmPartial')
               : change.timelineUpdated ||
                   change.stageUpdated ||
                   change.filmUpdated
-                ? '已撤销本轮修改。'
-                : '已撤销本轮画布修改。'
+                ? at('store.undoTurn')
+                : at('store.undoCanvasTurn')
         }
       ]
     }))

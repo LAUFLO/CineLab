@@ -147,7 +147,7 @@ describe('stageProjectExport', () => {
 
     await expect(
       stageProjectExport(projectRoot, staging, libraryRoot)
-    ).rejects.toThrow('全局素材缺失')
+    ).rejects.toMatchObject({ code: 'project.globalAssetMissing' })
   })
 
   it('excludes agent data but keeps project skills', async () => {

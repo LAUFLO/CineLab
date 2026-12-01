@@ -1,4 +1,5 @@
 import type { OutputRef } from '@shared/canvas-schema'
+import { useTranslation } from 'react-i18next'
 import { Icon } from '../../components/Icon'
 import { Button, IconButton, Select } from '../../components/ui'
 import { assetUrl } from '../../lib/asset-url'
@@ -28,6 +29,7 @@ export function LayerEditorPanel({
   onUpdateLayer,
   onRestore
 }: LayerEditorPanelProps) {
+  const { t } = useTranslation('canvas-overlays')
   return (
     <div className="nodrag nopan rounded-card border border-border bg-surface-raised p-2 text-[10.5px] shadow-float">
       {groups.length > 1 ? (
@@ -41,13 +43,13 @@ export function LayerEditorPanel({
             }))}
             onChange={onSelectGroup}
             className="!w-full"
-            ariaLabel="图层组"
+            ariaLabel={t('layerEditor.groupAria')}
           />
         </div>
       ) : null}
 
       <div className="mb-1 flex items-center justify-between text-fg-subtle">
-        <span>图层</span>
+        <span>{t('layerEditor.layers')}</span>
         <span>
           {
             group.layers.filter((layer) => layer.layerAttached !== false)
@@ -84,10 +86,16 @@ export function LayerEditorPanel({
                 </span>
                 <span className="min-w-0 flex-1 truncate">
                   {layer.layer?.name?.trim() ||
-                    `图层 ${layer.layer?.zIndex ?? ''}`}
+                    t('layerEditor.layerN', {
+                      index: layer.layer?.zIndex ?? ''
+                    })}
                 </span>
                 <IconButton
-                  label={visible ? '隐藏图层' : '显示图层'}
+                  label={
+                    visible
+                      ? t('layerEditor.hideLayer')
+                      : t('layerEditor.showLayer')
+                  }
                   size="xs"
                   onClick={(event) => {
                     event.stopPropagation()
@@ -101,7 +109,11 @@ export function LayerEditorPanel({
                   />
                 </IconButton>
                 <IconButton
-                  label={locked ? '解锁图层' : '锁定图层'}
+                  label={
+                    locked
+                      ? t('layerEditor.unlockLayer')
+                      : t('layerEditor.lockLayer')
+                  }
                   size="xs"
                   onClick={(event) => {
                     event.stopPropagation()
@@ -117,7 +129,9 @@ export function LayerEditorPanel({
 
       {detachedLayers.length > 0 ? (
         <>
-          <div className="mb-1 mt-2 text-fg-subtle">已分离</div>
+          <div className="mb-1 mt-2 text-fg-subtle">
+            {t('layerEditor.detachedSection')}
+          </div>
           <div className="flex max-h-[110px] flex-col gap-0.5 overflow-y-auto">
             {detachedLayers.map((output) => (
               <div
@@ -134,7 +148,9 @@ export function LayerEditorPanel({
                 </span>
                 <span className="min-w-0 flex-1 truncate">
                   {output.layer?.name?.trim() ||
-                    `图层 ${output.layer?.zIndex ?? ''}`}
+                    t('layerEditor.layerN', {
+                      index: output.layer?.zIndex ?? ''
+                    })}
                 </span>
                 <Button
                   type="button"
@@ -146,7 +162,7 @@ export function LayerEditorPanel({
                     onRestore(output)
                   }}
                 >
-                  放回
+                  {t('layerEditor.restore')}
                 </Button>
               </div>
             ))}

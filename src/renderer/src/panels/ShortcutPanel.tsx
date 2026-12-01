@@ -1,7 +1,8 @@
 import { useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   SHORTCUT_ACTIONS,
-  SHORTCUT_SCOPES,
+  SHORTCUT_SCOPE_KEYS,
   effectiveShortcutBinding,
   formatShortcut,
   type ShortcutScope
@@ -15,6 +16,7 @@ import { shortcutPlatform } from '../shortcuts/useShortcut'
 const SCOPES: ShortcutScope[] = ['global', 'canvas', 'timeline', 'stage']
 
 export function ShortcutPanel() {
+  const { t } = useTranslation('panels')
   const open = useUIStore((state) => state.shortcutsOpen)
   const close = useUIStore((state) => state.closeShortcuts)
   const bindings = usePreferencesStore(
@@ -23,29 +25,32 @@ export function ShortcutPanel() {
   const isMac = shortcutPlatform() === 'mac'
   const groups: { title: string; items: [string, string][] }[] = [
     ...SCOPES.map((scope) => ({
-      title: SHORTCUT_SCOPES[scope],
+      title: t(SHORTCUT_SCOPE_KEYS[scope]),
       items: SHORTCUT_ACTIONS.filter((action) => action.scope === scope).map(
         (action): [string, string] => [
           formatShortcut(
             effectiveShortcutBinding(action.id, bindings),
             isMac ? 'mac' : 'win'
           ),
-          action.label
+          t(action.labelKey)
         ]
       )
     })),
     {
-      title: '鼠标',
+      title: t('shortcut.mouse'),
       items: [
-        ['双击画布', '添加节点'],
-        ['右键画布', '画布菜单'],
-        ['滚轮', '平移画布'],
-        [isMac ? '⌘ + 滚轮' : 'Ctrl + 滚轮', '缩放画布']
+        [t('shortcut.doubleClickCanvas'), t('shortcut.addNode')],
+        [t('shortcut.rightClickCanvas'), t('shortcut.canvasMenu')],
+        [t('shortcut.wheel'), t('shortcut.panCanvas')],
+        [
+          isMac ? t('shortcut.modWheelMac') : t('shortcut.modWheelWin'),
+          t('shortcut.zoomCanvas')
+        ]
       ] as [string, string][]
     },
     {
-      title: '固定行为',
-      items: [['Esc', '关闭浮窗或弹窗']] as [string, string][]
+      title: t('shortcut.fixed'),
+      items: [['Esc', t('shortcut.closeOverlay')]] as [string, string][]
     }
   ].filter((group) => group.items.length > 0)
 
@@ -72,9 +77,9 @@ export function ShortcutPanel() {
         onPointerDown={(event) => event.stopPropagation()}
       >
         <header className="flex h-[54px] shrink-0 items-center justify-between border-b border-divider pl-5 pr-3.5 text-[15px] font-semibold">
-          <span>快捷键</span>
+          <span>{t('shortcut.title')}</span>
           <IconButton
-            label="关闭"
+            label={t('shortcut.close')}
             size="sm"
             className="!h-[30px] !w-[30px]"
             onClick={close}

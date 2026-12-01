@@ -95,7 +95,7 @@ describe('extractZipSafely', () => {
 
     await expect(
       extractZipSafely(zipPath, output, { maxFiles: 1 })
-    ).rejects.toThrow('文件数量超过限制')
+    ).rejects.toMatchObject({ code: 'common.zipTooManyFiles' })
   })
 
   it('enforces the total-size limit', async () => {
@@ -107,6 +107,6 @@ describe('extractZipSafely', () => {
 
     await expect(
       extractZipSafely(zipPath, output, { maxTotalBytes: 5 })
-    ).rejects.toThrow('体积超过限制')
+    ).rejects.toMatchObject({ code: 'common.zipTooLarge' })
   })
 })

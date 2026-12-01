@@ -1,11 +1,14 @@
+import { useTranslation } from 'react-i18next'
 import { Icon } from '../components/Icon'
 import { useCanvasStore } from '../stores/canvas'
 import { useLibraryStore } from '../stores/library'
 import { usePreferencesStore } from '../stores/preferences'
 import { useUIStore } from '../stores/ui'
 import { Button } from '../components/ui'
+import { CHARACTER_FOLDER } from '@shared/library-schema'
 
 export function StatusBar() {
+  const { t } = useTranslation('canvas')
   const openLibrary = useLibraryStore((state) => state.openPanel)
   const zoom = useCanvasStore((state) => state.viewport.zoom)
   const snapToGrid = useUIStore((state) => state.snapToGrid)
@@ -24,10 +27,10 @@ export function StatusBar() {
         variant="ghost"
         size="none"
         className="h-[30px] gap-1.5 rounded-md px-2 !font-normal"
-        onClick={() => openLibrary('角色')}
+        onClick={() => openLibrary(CHARACTER_FOLDER)}
       >
         <Icon name="folder" size={15} />
-        资产管理
+        {t('statusBar.assets')}
       </Button>
 
       <Button
@@ -35,7 +38,7 @@ export function StatusBar() {
         variant="ghost"
         size="none"
         className="h-[30px] w-[30px] rounded-md"
-        title="整理画布 Alt+Shift+F"
+        title={t('statusBar.tidy', { shortcut: 'Alt+Shift+F' })}
         onClick={requestArrange}
       >
         <Icon name="grid" size={15} />
@@ -46,7 +49,7 @@ export function StatusBar() {
         variant="ghost"
         size="none"
         className="h-[30px] w-[30px] rounded-md"
-        title="适应视图"
+        title={t('statusBar.fitView')}
         onClick={requestFitView}
       >
         <Icon name="target" size={15} />
@@ -59,7 +62,7 @@ export function StatusBar() {
         className={`h-[30px] w-[30px] rounded-md ${
           edgesVisible ? '' : '!bg-surface-hover !text-fg'
         }`}
-        title={edgesVisible ? '隐藏节点连线' : '显示节点连线'}
+        title={t(edgesVisible ? 'statusBar.hideEdges' : 'statusBar.showEdges')}
         onClick={toggleEdges}
       >
         <Icon name="link" size={15} />
@@ -72,7 +75,7 @@ export function StatusBar() {
         className={`h-[30px] w-[30px] rounded-md ${
           snapToGrid ? '!bg-surface-hover !text-fg' : ''
         }`}
-        title="网格吸附"
+        title={t('statusBar.snap')}
         onClick={toggleSnap}
       >
         <Icon name="magnet" size={15} />
@@ -85,7 +88,7 @@ export function StatusBar() {
         className={`h-[30px] w-[30px] rounded-md ${
           minimapVisible ? '!bg-surface-hover !text-fg' : ''
         }`}
-        title="小地图"
+        title={t('statusBar.minimap')}
         onClick={toggleMinimap}
       >
         <Icon name="minimap" size={15} />

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { OutputRef } from '@shared/canvas-schema'
 import { Button, Input, Textarea } from '../../components/ui'
 import { NodeEditOverlayShell } from './NodeEditOverlayShell'
@@ -52,7 +53,8 @@ export function InlinePanelEditor({
   current,
   rect
 }: InlinePanelEditorProps) {
-  const label = '电影级光影校正'
+  const { t } = useTranslation('canvas-overlays')
+  const label = t('panel.title')
   const providers = useSettingsStore((state) => state.providers)
   const showToast = useUIStore((state) => state.showToast)
   const close = useUIStore((state) => state.closeInlineEditor)
@@ -86,7 +88,7 @@ export function InlinePanelEditor({
   const submit = (): void => {
     if (running) return
     if (!activeModel || activeModel.disabled) {
-      setError('没有可用的图片模型')
+      setError(t('common.noImageModel'))
       return
     }
     setError(null)
@@ -102,10 +104,10 @@ export function InlinePanelEditor({
         model: activeModel.model
       })
       if (!targetId) {
-        setError('无法创建结果节点')
+        setError(t('common.createNodeFailed'))
         return
       }
-      showToast(`已提交「${label}」生成`)
+      showToast(t('panel.submitted', { label }))
       close()
     } finally {
       setRunning(false)
@@ -131,7 +133,7 @@ export function InlinePanelEditor({
 
           <div className="flex flex-col gap-1.5">
             <SliderRow
-              label="曝光"
+              label={t('panel.exposure')}
               value={exposure}
               min={-100}
               max={100}
@@ -139,7 +141,7 @@ export function InlinePanelEditor({
               disabled={running}
             />
             <SliderRow
-              label="对比"
+              label={t('panel.contrast')}
               value={contrast}
               min={-100}
               max={100}
@@ -147,7 +149,7 @@ export function InlinePanelEditor({
               disabled={running}
             />
             <SliderRow
-              label="色温"
+              label={t('panel.temperature')}
               value={temperature}
               min={-100}
               max={100}
@@ -155,7 +157,7 @@ export function InlinePanelEditor({
               disabled={running}
             />
             <SliderRow
-              label="饱和"
+              label={t('panel.saturation')}
               value={saturation}
               min={-100}
               max={100}
@@ -168,7 +170,7 @@ export function InlinePanelEditor({
             models={models}
             value={activeModel?.key ?? ''}
             onChange={setModelKey}
-            label={`${label}模型`}
+            label={t('panel.model', { label })}
             disabled={running}
           />
 
@@ -176,8 +178,8 @@ export function InlinePanelEditor({
             value={prompt}
             placeholder={
               editor.prompt
-                ? '可选：补充描述，留空使用默认提示词'
-                : '可选：补充风格或质感描述'
+                ? t('common.promptOptional')
+                : t('panel.promptPlaceholder')
             }
             onChange={(event) => setPrompt(event.target.value)}
             className="!h-[44px] !min-h-[44px] !resize-none !text-[12px]"
@@ -192,7 +194,7 @@ export function InlinePanelEditor({
 
           <div className="flex shrink-0 items-center justify-between gap-2 pt-2">
             <div className="text-[10.5px] text-fg-subtle">
-              参数会拼入提示词，最终由模型生成
+              {t('panel.hint')}
             </div>
             <div className="flex items-center gap-1.5">
               <Button
@@ -202,7 +204,7 @@ export function InlinePanelEditor({
                 onClick={close}
                 disabled={running}
               >
-                取消
+                {t('common.cancel')}
               </Button>
               <Button
                 type="button"
@@ -211,7 +213,7 @@ export function InlinePanelEditor({
                 onClick={submit}
                 disabled={running || !activeModel || activeModel.disabled}
               >
-                {running ? '提交中…' : '生成'}
+                {running ? t('common.submitting') : t('common.generate')}
               </Button>
             </div>
           </div>

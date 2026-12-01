@@ -1,6 +1,12 @@
 import type { DepthTaskEvent } from '@shared/media'
 import { useCanvasStore } from './canvas'
 import { useUIStore } from './ui'
+import i18n from '../i18n'
+
+const ft = i18n.getFixedT(null, 'common') as unknown as (
+  key: string,
+  options?: Record<string, unknown>
+) => string
 
 interface DepthTaskMeta {
   nodeId: string
@@ -44,15 +50,15 @@ function handleDepthEvent(event: DepthTaskEvent): void {
 
   if (event.status === 'error') {
     metas.delete(event.taskId)
-    if (meta) markFailed(meta, event.error ?? '深度动作捕捉失败')
-    showToast(event.error ?? '深度动作捕捉失败', 'error')
+    if (meta) markFailed(meta, event.error ?? ft('feedback.depthCaptureFailed'))
+    showToast(event.error ?? ft('feedback.depthCaptureFailed'), 'error')
     return
   }
 
   if (event.status === 'cancelled') {
     metas.delete(event.taskId)
-    if (meta) markFailed(meta, '已取消')
-    showToast('已取消深度动作捕捉')
+    if (meta) markFailed(meta, ft('feedback.cancelled'))
+    showToast(ft('feedback.depthCaptureCancelled'))
     return
   }
 
@@ -65,5 +71,5 @@ function handleDepthEvent(event: DepthTaskEvent): void {
     .getState()
     .applyOutput(meta.pendingNodeId, event.result.asset, '深度动作捕捉')
 
-  showToast('深度动作捕捉完成')
+  showToast(ft('feedback.depthCaptureDone'))
 }

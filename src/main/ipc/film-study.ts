@@ -1,4 +1,7 @@
-import { BrowserWindow, app, dialog, ipcMain } from 'electron'
+import { dialogText } from './dialog'
+import { AppError } from '@shared/errors'
+import { handle } from './handle'
+import { BrowserWindow, app, dialog } from 'electron'
 import { promises as fs } from 'node:fs'
 import { join } from 'node:path'
 import type {
@@ -31,12 +34,12 @@ function safeName(value: string): string {
 
 function requireProjectRoot(): string {
   const root = getCurrentProjectRoot()
-  if (!root) throw new Error('没有打开的项目')
+  if (!root) throw new AppError('project.notOpen')
   return root
 }
 
 export function registerFilmStudyIpc(): void {
-  ipcMain.handle(
+  handle(
     'film-study:extract',
     async (event, input: FilmStudyExtractRequest) => {
       return extractFilmStudy(requireProjectRoot(), input, (progress) => {
@@ -47,7 +50,7 @@ export function registerFilmStudyIpc(): void {
     }
   )
 
-  ipcMain.handle(
+  handle(
     'film-study:auto',
     async (event, input: FilmStudyAutoRequest) => {
       return autoFilmStudy(requireProjectRoot(), input, (progress) => {
@@ -58,28 +61,28 @@ export function registerFilmStudyIpc(): void {
     }
   )
 
-  ipcMain.handle('film-study:cancel', (_event, nodeId: string) => {
+  handle('film-study:cancel', (_event, nodeId: string) => {
     cancelAutoFilmStudy(nodeId)
     cancelFilmStudy(nodeId)
   })
 
-  ipcMain.handle('film-study:load', (_event, studyId: string) =>
+  handle('film-study:load', (_event, studyId: string) =>
     loadFilmStudy(requireProjectRoot(), studyId)
   )
 
-  ipcMain.handle(
+  handle(
     'film-study:save',
     (_event, study: FilmStudy) =>
       saveFilmStudy(requireProjectRoot(), study)
   )
 
-  ipcMain.handle(
+  handle(
     'film-study:export-markdown',
     async (event, studyId: string) => {
       const study = await loadFilmStudy(requireProjectRoot(), studyId)
       const win = BrowserWindow.fromWebContents(event.sender)
       const options = {
-        title: '导出拉片笔记',
+        title: dialogText('exportFilmStudyNotes'),
         defaultPath: join(
           app.getPath('documents'),
           `${safeName(study.sourceName)}-拉片.md`
@@ -101,13 +104,13 @@ export function registerFilmStudyIpc(): void {
     }
   )
 
-  ipcMain.handle(
+  handle(
     'film-study:export-analysis-package',
     async (event, studyId: string) => {
       const study = await loadFilmStudy(requireProjectRoot(), studyId)
       const win = BrowserWindow.fromWebContents(event.sender)
       const options = {
-        title: '导出 AI 拉片分析包',
+        title: dialogText('exportFilmStudyPackage'),
         defaultPath: join(
           app.getPath('documents'),
           `${safeName(study.sourceName)}-AI分析包.zip`
@@ -129,13 +132,13 @@ export function registerFilmStudyIpc(): void {
     }
   )
 
-  ipcMain.handle(
+  handle(
     'film-study:export-bundle',
     async (event, studyId: string) => {
       const study = await loadFilmStudy(requireProjectRoot(), studyId)
       const win = BrowserWindow.fromWebContents(event.sender)
       const options = {
-        title: '导出拉片包',
+        title: dialogText('exportFilmStudyBundle'),
         defaultPath: join(
           app.getPath('documents'),
           `${safeName(study.sourceName)}-拉片包.zip`
@@ -157,12 +160,12 @@ export function registerFilmStudyIpc(): void {
     }
   )
 
-  ipcMain.handle(
+  handle(
     'film-study:import-analysis',
     async (event, studyId: string) => {
       const win = BrowserWindow.fromWebContents(event.sender)
       const options = {
-        title: '导入 AI 拉片结果',
+        title: dialogText('importFilmStudyResult'),
         properties: ['openFile' as const],
         filters: [{ name: 'JSON', extensions: ['json'] }]
       }
@@ -187,20 +190,20 @@ export function registerFilmStudyIpc(): void {
     }
   )
 
-  ipcMain.handle(
+  handle(
     'film-study:extract-subtitles',
     (_event, studyId: string) =>
       extractFilmStudySubtitles(requireProjectRoot(), studyId)
   )
 
-  ipcMain.handle(
+  handle(
     'film-study:import-subtitles',
     async (event, studyId: string) => {
       const win = BrowserWindow.fromWebContents(event.sender)
       const options = {
-        title: '导入 SRT 字幕',
+        title: dialogText('importSrt'),
         properties: ['openFile' as const],
-        filters: [{ name: '字幕', extensions: ['srt'] }]
+        filters: [{ name: dialogText('filters.subtitleShort'), extensions: ['srt'] }]
       }
       const result = win
         ? await dialog.showOpenDialog(win, options)
@@ -217,25 +220,25 @@ export function registerFilmStudyIpc(): void {
     }
   )
 
-  ipcMain.handle(
+  handle(
     'film-study:analyze',
     (_event, studyId: string, modelKey: string) =>
       analyzeFilmStudy(requireProjectRoot(), studyId, modelKey)
   )
 
-  ipcMain.handle(
+  handle(
     'film-study:rerun-shot',
     (_event, studyId: string, index: number, modelKey?: string) =>
       rerunFilmStudyShot(requireProjectRoot(), studyId, index, modelKey)
   )
 
-  ipcMain.handle(
+  handle(
     'film-study:split-scenes',
     (_event, studyId: string, modelKey?: string) =>
       resplitFilmStudyScenes(requireProjectRoot(), studyId, modelKey)
   )
 
-  ipcMain.handle(
+  handle(
     'film-study:contact-sheet',
     (_event, studyId: string) =>
       createFilmStudyContactSheet(requireProjectRoot(), studyId)

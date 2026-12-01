@@ -285,8 +285,21 @@ export const GROUP_HEADER_HEIGHT = 36
 export const GROUP_PADDING = 24
 export const GROUP_GAP = 24
 
+export type NodeLabelKey =
+  | 'addNode.kindText'
+  | 'addNode.kindImage'
+  | 'addNode.kindVideo'
+  | 'addNode.kindAudio'
+  | 'addNode.kindStudio'
+  | 'addNode.kindFilm'
+  | 'addNode.kindVideoOp'
+  | 'addNode.kindStage'
+  | 'addNode.kindStudy'
+
 export interface NodeMeta {
   label: string
+  /** 界面显示名的 i18n key；label 保留为默认标题等数据回退 */
+  labelKey: NodeLabelKey
   width: number
   height: number
   templates: string[]
@@ -295,54 +308,63 @@ export interface NodeMeta {
 export const NODE_META: Record<CanvasNodeKind, NodeMeta> = {
   text: {
     label: '文本',
+    labelKey: 'addNode.kindText',
     width: 348,
     height: 348,
     templates: ['自己编写内容', '文生视频', '图片反推提示词', '文学生成音乐']
   },
   image: {
     label: '图片',
+    labelKey: 'addNode.kindImage',
     width: 400,
     height: 225,
     templates: ['图生图', '图片高清', '局部重绘']
   },
   video: {
     label: '视频',
+    labelKey: 'addNode.kindVideo',
     width: 400,
     height: 225,
     templates: ['首尾帧生成视频', '音效生成视频', '5 秒视频']
   },
   audio: {
     label: '音频',
+    labelKey: 'addNode.kindAudio',
     width: 200,
     height: 127,
     templates: ['文字转语音', '音乐生成']
   },
   studio: {
     label: '剪辑室',
+    labelKey: 'addNode.kindStudio',
     width: 480,
     height: 340,
     templates: []
   },
   film: {
     label: '成片',
+    labelKey: 'addNode.kindFilm',
     width: 480,
     height: 320,
     templates: []
   },
   'video-op': {
     label: '视频操作',
+    labelKey: 'addNode.kindVideoOp',
     width: 360,
     height: 200,
     templates: []
   },
   stage: {
     label: '导演台',
+    labelKey: 'addNode.kindStage',
     width: 420,
     height: 280,
     templates: []
   },
   study: {
     label: '拉片',
+    labelKey: 'addNode.kindStudy',
     width: 400,
     height: 250,
     templates: []

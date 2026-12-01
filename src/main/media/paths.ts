@@ -1,3 +1,4 @@
+import { AppError } from '@shared/errors'
 import { promises as fs } from 'node:fs'
 import { resolve } from 'node:path'
 import { getLibraryRoot } from '../library/config'
@@ -11,7 +12,8 @@ export function resolveInside(root: string, relative: string): string {
     absolute.startsWith(`${rootResolved}\\`) ||
     absolute.startsWith(`${rootResolved}/`)
 
-  if (!inside) throw new Error('路径不在当前项目内')
+  if (!inside)
+    throw new AppError('media.pathOutsideProject', undefined, '路径不在当前项目内')
   return absolute
 }
 
@@ -39,5 +41,5 @@ export async function resolveMediaPath(
     }
   }
 
-  throw new Error('素材文件不存在或已被移动')
+  throw new AppError('media.assetFileMissing', undefined, '素材文件不存在或已被移动')
 }

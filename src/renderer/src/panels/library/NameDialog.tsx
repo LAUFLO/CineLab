@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Button, DIALOG_PANEL, Dialog, Input } from '../../components/ui'
 
 interface NameDialogProps {
@@ -18,6 +19,7 @@ export function NameDialog({
   onCancel,
   onConfirm
 }: NameDialogProps) {
+  const { t } = useTranslation('library')
   const [value, setValue] = useState(initial)
   const inputRef = useRef<HTMLInputElement>(null)
 
@@ -58,7 +60,7 @@ export function NameDialog({
 
       <div className="mt-4 flex justify-end gap-2">
         <Button variant="secondary" onClick={onCancel}>
-          取消
+          {t('common.cancel')}
         </Button>
         <Button variant="primary" onClick={submit} disabled={!value.trim()}>
           {confirmLabel}

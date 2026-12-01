@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { sharedT } from '@shared/i18n'
 import type {
   DirectorStageDoc,
   StageCamera,
@@ -40,7 +41,13 @@ import {
   type StageHistoryState
 } from '@shared/stage-commands'
 import { isStageNode, useCanvasStore } from '../stores/canvas'
+import i18n from '../i18n'
 import { setActiveStageNode } from './stage-active'
+
+const st = i18n.getFixedT(null, 'stage') as unknown as (
+  key: string,
+  options?: Record<string, unknown>
+) => string
 
 export type StagePlaybackScope = 'shot' | 'program'
 export type StageViewMode = 'director' | 'camera'
@@ -284,7 +291,7 @@ export const useStageStore = create<StageState>((set, get) => ({
       .getState()
       .nodes.find((item) => item.id === nodeId)
     if (!node || !isStageNode(node)) {
-      set({ error: '找不到导演台节点' })
+      set({ error: st('store.errorStageNode') })
       return
     }
 
@@ -338,7 +345,7 @@ export const useStageStore = create<StageState>((set, get) => ({
     } catch (error) {
       set({
         loading: false,
-        error: error instanceof Error ? error.message : '打开场景失败'
+        error: error instanceof Error ? error.message : st('store.errorOpenScene')
       })
     }
   },
@@ -383,7 +390,7 @@ export const useStageStore = create<StageState>((set, get) => ({
 
     const result = applyStageCommands(doc, commands)
     if (!result.ok) {
-      set({ error: result.error ?? '场景命令执行失败' })
+      set({ error: result.error ?? st('store.errorCommandFailed') })
       return false
     }
 
@@ -478,11 +485,11 @@ export const useStageStore = create<StageState>((set, get) => ({
 
   setDrawMode: (mode) => {
     if ((mode === 'object' || mode === 'follow') && !get().selectedObjectId) {
-      set({ error: '请先选择一个对象' })
+      set({ error: st('store.errorSelectObject') })
       return
     }
     if (mode === 'camera' && !get().selectedShotId) {
-      set({ error: '请先选择一个镜头' })
+      set({ error: st('store.errorSelectShot') })
       return
     }
     set({
@@ -498,11 +505,11 @@ export const useStageStore = create<StageState>((set, get) => ({
     const { doc, selectedShotId } = get()
     const shot = doc?.shots.find((item) => item.id === selectedShotId)
     if (!doc || !shot) {
-      set({ error: '请先选择一个镜头' })
+      set({ error: st('store.errorSelectShot') })
       return null
     }
     if (draft.points.length < 2) {
-      set({ error: '路径至少需要 2 个点' })
+      set({ error: st('store.errorPathTooShort') })
       return null
     }
     const paths = shot.paths ?? []
@@ -658,13 +665,18 @@ export const useStageStore = create<StageState>((set, get) => ({
     const cameraId =
       selectedCameraId ?? doc.activeCameraId ?? doc.cameras[0]?.id
     if (!cameraId) {
-      set({ error: '请先添加机位，再创建镜头' })
+      set({ error: st('store.errorNoCameraForShot') })
       return null
     }
 
     const shot: StageShot = {
       id: `shot_${crypto.randomUUID().slice(0, 8)}`,
-      name: `镜头 ${doc.shots.length + 1}`,
+      name: sharedT(
+        'stage',
+        'titles.shot',
+        { index: doc.shots.length + 1 },
+        `镜头 ${doc.shots.length + 1}`
+      ),
       cameraId,
       durationMs: 5000,
       aspect: '16:9'
@@ -684,7 +696,7 @@ export const useStageStore = create<StageState>((set, get) => ({
     if (!doc) return false
     const plan = buildAutoCoverage(doc, options)
     if (plan.shots.length === 0) {
-      set({ error: plan.notes[0] ?? '自动分镜没有生成镜头' })
+      set({ error: plan.notes[0] ?? st('store.errorAutoCoverage') })
       return false
     }
     const applied = get().applyCommands([
@@ -711,12 +723,12 @@ export const useStageStore = create<StageState>((set, get) => ({
     if (!doc) return false
     const lines = parseDialogue(script)
     if (lines.length === 0) {
-      set({ error: '没有识别到对白，请按「角色：台词」每行一句' })
+      set({ error: st('store.errorDialogueEmpty') })
       return false
     }
     const plan = buildDialogueCoverage(doc, lines, options)
     if (plan.shots.length === 0) {
-      set({ error: plan.notes[0] ?? '按对白分镜没有生成镜头' })
+      set({ error: plan.notes[0] ?? st('store.errorDialogueCoverage') })
       return false
     }
     const applied = get().applyCommands([
@@ -761,7 +773,7 @@ export const useStageStore = create<StageState>((set, get) => ({
 
     const duration = Math.round(durationMs)
     if (!Number.isFinite(duration) || duration < 100 || duration > 15000) {
-      set({ error: '镜头时长需要在 0.1-15 秒之间' })
+      set({ error: st('store.errorDuration') })
       return false
     }
 
@@ -844,7 +856,7 @@ export const useStageStore = create<StageState>((set, get) => ({
       viewCaptureHandler
     } = get()
     if (!doc || !selectedShotId) {
-      set({ error: '请先选择一个镜头' })
+      set({ error: st('store.errorSelectShot') })
       return false
     }
     const shot = doc.shots.find((item) => item.id === selectedShotId)
@@ -852,7 +864,7 @@ export const useStageStore = create<StageState>((set, get) => ({
 
     const capture = viewCaptureHandler?.()
     if (!capture) {
-      set({ error: '当前视口无法捕获机位' })
+      set({ error: st('store.errorCaptureView') })
       return false
     }
 
@@ -959,13 +971,13 @@ export const useStageStore = create<StageState>((set, get) => ({
   play: () => {
     const { doc, playbackScope, selectedShotId, playbackMs, programMs } = get()
     if (!doc) {
-      set({ error: '请先打开场景' })
+      set({ error: st('store.errorNoScene') })
       return
     }
     if (playbackScope === 'program') {
       const timeline = buildProgramTimeline(doc)
       if (timeline.durationMs <= 0) {
-        set({ error: '成片还没有镜头' })
+        set({ error: st('store.errorProgramEmpty') })
         return
       }
       set({
@@ -976,7 +988,7 @@ export const useStageStore = create<StageState>((set, get) => ({
     }
     const shot = doc.shots.find((item) => item.id === selectedShotId)
     if (!shot) {
-      set({ error: '请先选择一个镜头' })
+      set({ error: st('store.errorSelectShot') })
       return
     }
     set({
@@ -991,7 +1003,7 @@ export const useStageStore = create<StageState>((set, get) => ({
 
   setViewMode: (mode) => {
     if (mode === 'camera' && !get().selectedCameraId && !get().doc?.cameras[0]) {
-      set({ error: '场景还没有机位' })
+      set({ error: st('store.errorNoCameras') })
       return
     }
     if (mode === 'camera') {
@@ -1046,7 +1058,12 @@ export const useStageStore = create<StageState>((set, get) => ({
 
     const camera: StageCamera = {
       id: `camera_${crypto.randomUUID().slice(0, 8)}`,
-      name: `机位 ${doc.cameras.length + 1}`,
+      name: sharedT(
+        'stage',
+        'titles.camera',
+        { index: doc.cameras.length + 1 },
+        `机位 ${doc.cameras.length + 1}`
+      ),
       position: [5, 2.4, 6],
       target: [0, 1, 0],
       fov: 50

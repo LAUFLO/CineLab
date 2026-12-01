@@ -1,13 +1,20 @@
 import {
-  MEDIA_INPUT_LABEL,
+  mediaInputText,
   missingInputsFor,
   modelModeCompatibility,
   type MediaInput,
   type ModeContext
 } from '@shared/provider-schema'
 import type { RefObject } from 'react'
+import { useTranslation } from 'react-i18next'
 import { MenuItem, Popover } from '../../components/ui'
+import i18n from '../../i18n'
 import type { ModelOption } from '../promptbar-model'
+
+const te = i18n.getFixedT(null, 'errors') as unknown as (
+  key: string,
+  options?: Record<string, unknown>
+) => string
 
 interface ModelMenuProps {
   open: boolean
@@ -26,7 +33,7 @@ interface ModelMenuProps {
 }
 
 const inputLabel = (inputs: MediaInput[]): string =>
-  inputs.map((input) => MEDIA_INPUT_LABEL[input]).join('·')
+  inputs.map((input) => mediaInputText(input)).join('·')
 
 const MENU = '!max-h-[280px]'
 const ITEM = '!h-8 !rounded-md !px-2 !py-0 text-xs'
@@ -45,6 +52,8 @@ export function ModelMenu({
   onClose,
   anchorRef
 }: ModelMenuProps) {
+  const { t } = useTranslation('canvas-menu')
+
   return (
     <Popover
       open={open}
@@ -59,8 +68,10 @@ export function ModelMenu({
         const unavailable = missing.length > 0 || !compatibility.ok
         const reason =
           missing.length > 0
-            ? `该模型不支持${inputLabel(missing)}输入`
+            ? t('modelMenu.missingInputs', { inputs: inputLabel(missing) })
             : compatibility.reason
+              ? te(compatibility.reason)
+              : undefined
         const active = item.key === activeKey
 
         return (
@@ -76,7 +87,7 @@ export function ModelMenu({
               <span className="flex flex-col items-end gap-px">
                 {unavailable ? (
                   <span className="whitespace-nowrap text-[10px] text-danger">
-                    {reason ?? '不支持当前输入'}
+                    {reason ?? t('modelMenu.unsupportedInput')}
                   </span>
                 ) : null}
                 <span className="text-[11px] text-fg-subtle">

@@ -1,4 +1,6 @@
-import { ipcMain } from 'electron'
+import { handle } from './handle'
+import { AppError } from '@shared/errors'
+
 import type { ComponentKind } from '@shared/components'
 import { COMPONENTS } from '../components/manifest'
 import {
@@ -16,7 +18,7 @@ import { hasActiveTranscriptions } from '../timeline/transcribe'
 
 function assertKind(value: unknown): ComponentKind {
   if (typeof value !== 'string' || !Object.hasOwn(COMPONENTS, value)) {
-    throw new Error('未知的组件类型')
+    throw new AppError('common.componentKindUnknown')
   }
   return value as ComponentKind
 }
@@ -49,35 +51,35 @@ function componentInUse(kind: ComponentKind): boolean {
 }
 
 export function registerComponentsIpc(): void {
-  ipcMain.handle('components:status', () => listComponentStatus())
+  handle('components:status', () => listComponentStatus())
 
-  ipcMain.handle('components:check-updates', (_event, force?: unknown) =>
+  handle('components:check-updates', (_event, force?: unknown) =>
     checkComponentUpdates(force === true)
   )
 
-  ipcMain.handle('components:install', async (_event, kind: unknown) => {
+  handle('components:install', async (_event, kind: unknown) => {
     const target = assertKind(kind)
     if (
       (await isComponentInstalled(target)) &&
       componentInUse(target)
     ) {
-      throw new Error('组件正在使用中，请等待任务完成后再更新')
+      throw new AppError('common.componentInUse')
     }
     void installComponent(target).catch(() => undefined)
     return { started: true }
   })
 
-  ipcMain.handle('components:pause', (_event, kind: unknown) =>
+  handle('components:pause', (_event, kind: unknown) =>
     pauseComponent(assertKind(kind))
   )
 
-  ipcMain.handle('components:remove', (_event, kind: unknown) => {
+  handle('components:remove', (_event, kind: unknown) => {
     const target = assertKind(kind)
     if (
       (target === 'stem-model' || target === 'depth-runtime') &&
       hasActiveStemTasks()
     ) {
-      throw new Error('有分离任务正在使用，请先取消任务')
+      throw new AppError('common.componentStemTaskActive')
     }
     return removeComponent(target)
   })

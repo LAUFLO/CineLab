@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { createPortal } from 'react-dom'
 import {
   Handle,
@@ -60,6 +61,7 @@ const VERSION_BTN_CLASS =
   '!h-5 !w-5 shrink-0 !rounded-md !p-0 !text-fg-muted enabled:hover:!bg-surface-hover enabled:hover:!text-fg disabled:!cursor-default disabled:!opacity-25'
 
 export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
+  const { t } = useTranslation('canvas')
   const meta = NODE_META[data.kind]
   const { screenToFlowPosition, fitView } = useReactFlow()
   const openMenu = useUIStore((state) => state.openMenu)
@@ -148,7 +150,7 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
   const uploadPlaceholderAsset = (): void => {
     const kind = data.kind
     if (kind !== 'image' && kind !== 'video' && kind !== 'audio') {
-      showToast('这个节点不支持上传素材', 'error')
+      showToast(t('node.uploadUnsupported'), 'error')
       return
     }
 
@@ -192,7 +194,7 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
             workflowSlot: undefined
           })
           useUIStore.getState().requestFitView()
-          showToast('素材已上传')
+          showToast(t('node.uploaded'))
         } catch (error) {
           showToast(
             error instanceof Error ? error.message : String(error),
@@ -209,7 +211,7 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
       .getState()
       .entries.find((item) => item.nodeId === id)
     if (!entry) {
-      showToast('找不到上次生成参数，请在提示词栏重新生成', 'error')
+      showToast(t('node.paramsMissing'), 'error')
       return
     }
     patchNodeData(id, { status: 'queued', progress: 0, error: undefined })
@@ -245,7 +247,7 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
     }
     return [...map.entries()].map(([groupId, base], index) => ({
       id: groupId,
-      label: base.layer?.name?.trim() || `图层组 ${index + 1}`
+      label: base.layer?.name?.trim() || t('node.layerGroup', { index: index + 1 })
     }))
   })()
   const activeLayer =
@@ -274,13 +276,13 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
     typeof data.progress === 'number' ? Math.round(data.progress) : null
   const busyLabel =
     data.status === 'queued'
-      ? `排队中${
+      ? `${t('node.queued')}${
           typeof data.stemQueuePosition === 'number'
-            ? ` · 第 ${data.stemQueuePosition} 位`
+            ? ` · ${t('node.queuePosition', { position: data.stemQueuePosition })}`
             : '…'
         }`
       : stemMode
-        ? `分离中${stemProgress !== null ? ` ${stemProgress}%` : '…'}`
+        ? `${t('node.separating')}${stemProgress !== null ? ` ${stemProgress}%` : '…'}`
         : null
   const cancelBusy = (): void => {
     if (cancelStemTaskFromNode(id)) return
@@ -291,7 +293,7 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
     setLayerMerging(true)
     try {
       await useCanvasStore.getState().mergeLayerGroup(id, layerGroup.groupId)
-      showToast('图层已合并')
+      showToast(t('node.merged'))
     } catch (error) {
       showToast(error instanceof Error ? error.message : String(error), 'error')
     } finally {
@@ -338,9 +340,9 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
       current.scope
     )
     if (result.ok) {
-      showToast(`已导出：${result.path ?? ''}`)
+      showToast(t('node.exported', { path: result.path ?? '' }))
     } else if (!result.canceled) {
-      showToast(result.error ?? '导出失败', 'error')
+      showToast(result.error ?? t('node.exportFailed'), 'error')
     }
   }
 
@@ -348,7 +350,7 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
     if (!current) return
     const duration = current.duration ?? 0
     if (!duration) {
-      showToast('无法读取音频时长', 'error')
+      showToast(t('node.audioDurationFailed'), 'error')
       return
     }
     setAudioSelection({ start: 0, end: duration })
@@ -371,12 +373,14 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
       audioMode === 'trim' &&
       audioSelection.end - audioSelection.start < 0.1
     ) {
-      showToast('截取区间太短', 'error')
+      showToast(t('node.trimTooShort'), 'error')
       return
     }
 
     const label =
-      audioMode === 'trim' ? '截取' : `变速 ${audioRate.toFixed(2)}x`
+      audioMode === 'trim'
+          ? t('node.trim')
+          : t('node.speed', { rate: audioRate.toFixed(2) })
     const targetId = useCanvasStore
       .getState()
       .addPendingNodes(
@@ -399,7 +403,9 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
         })
         applyOutput(targetId, asset, 'audio-trim')
         showToast(
-          `已截取 ${timeLabel(audioSelection.end - audioSelection.start)} 音频`
+          t('node.trimmed', {
+        duration: timeLabel(audioSelection.end - audioSelection.start)
+      })
         )
       } else {
         const { asset } = await window.api.media.audioSpeed({
@@ -408,7 +414,7 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
           rate: audioRate
         })
         applyOutput(targetId, asset, 'audio-speed')
-        showToast(`已变速 ${audioRate.toFixed(2)}x`)
+        showToast(t('node.speedChanged', { rate: audioRate.toFixed(2) }))
       }
       setAudioMode(null)
     } catch (error) {
@@ -495,11 +501,13 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
             libraryAction={
               current.kind !== 'text'
                 ? {
-                    label: current.scope === 'global' ? '已入库' : '入库',
+                    label: current.scope === 'global'
+        ? t('node.inLibrary')
+        : t('node.addToLibrary'),
                     title:
                       current.scope === 'global'
-                        ? '已在资产库，点击再存一份'
-                        : '添加到资产库',
+                        ? t('node.alreadyInLibrary')
+                        : t('node.addToLibraryHint'),
                     onClick: () =>
                       openLibraryPicker([
                         {
@@ -525,14 +533,14 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
                 variant="ghost"
                 size="none"
                 className="!h-7 gap-[3px] !rounded-md !px-[5px] !text-xs !font-normal"
-                title="编辑文本（支持 Markdown）"
+                title={t('node.editText')}
                 onClick={(event) => {
                   event.stopPropagation()
                   openTextEditor()
                 }}
               >
                 <Icon name="edit" size={14} />
-                <span>编辑</span>
+                <span>{t('node.edit')}</span>
               </Button>
             ) : null}
             <Button
@@ -540,11 +548,11 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
               variant="ghost"
               size="none"
               className="!h-7 gap-[3px] !rounded-md !px-[5px] !text-xs !font-normal"
-              title="用当前节点创建剪辑室"
+              title={t('node.createStudio')}
               onClick={createStudio}
             >
               <Icon name="film" size={14} />
-              <span>剪辑室</span>
+              <span>{t('node.studio')}</span>
             </Button>
           </div>
         ) : null}
@@ -576,12 +584,12 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
           )}
           {data.kind !== 'audio' && data.status === 'done' ? (
             <span className="ml-1.5 shrink-0 text-[10px] text-success">
-              已完成
+              {t('node.completed')}
             </span>
           ) : null}
           {data.status === 'error' || isInterrupted ? (
             <span className="ml-1.5 shrink-0 text-[10px] text-danger">
-              失败
+              {t('node.failed')}
             </span>
           ) : null}
           <div className="ml-auto flex shrink-0 items-center gap-1 pl-1">
@@ -600,7 +608,7 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
                   variant="ghost"
                   size="none"
                   className={VERSION_BTN_CLASS}
-                  title="更早的版本"
+                  title={t('node.earlierVersions')}
                   disabled={currentIndex >= outputs.length - 1}
                   onClick={() => shiftVersion(1)}
                 >
@@ -614,7 +622,7 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
                   variant="ghost"
                   size="none"
                   className={VERSION_BTN_CLASS}
-                  title="更新的版本"
+                  title={t('node.laterVersions')}
                   disabled={currentIndex <= 0}
                   onClick={() => shiftVersion(-1)}
                 >
@@ -632,7 +640,7 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
             showLayerComposite ? 'overflow-visible' : 'overflow-hidden'
           } ${
             selected && !nodeEditorActive
-              ? 'border border-border ring-2 ring-inset ring-border-selected'
+              ? 'border-2 border-border-selected'
               : 'border border-border group-hover:border-border-strong'
           } ${attachTargetNodeId === id ? 'ring-2 ring-accent ring-offset-2 ring-offset-canvas' : ''}`}
         >
@@ -666,7 +674,7 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
                   <div
                     className={MARKDOWN_CLASS}
                     dangerouslySetInnerHTML={{
-                      __html: renderMarkdown(data.text ?? '文本已生成')
+                      __html: renderMarkdown(data.text ?? t('node.textGenerated'))
                     }}
                   />
                 ) : assetSrc &&
@@ -704,7 +712,7 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
                     <img
                       src={assetSrc}
                       alt=""
-                      className="h-full w-full object-contain"
+                      className="h-full w-full object-cover"
                       loading="lazy"
                       onLoad={(event) =>
                         syncNodeSizeToMedia(
@@ -727,12 +735,12 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
                     }}
                   >
                     <Icon name="plus" size={20} />
-                    <span>点击上传素材</span>
+                    <span>{t('node.clickUpload')}</span>
                   </Button>
                 ) : data.workflowSlot === 'generate' ? (
                   <div className="flex flex-col items-center gap-1.5 text-[11px] text-fg-subtle">
                     <Icon name="image" size={28} />
-                    <span>待生成</span>
+                    <span>{t('node.pending')}</span>
                   </div>
                 ) : data.kind === 'text' && data.text ? null : (
                   <Icon
@@ -756,7 +764,7 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
                     data-node-chrome
                     className="nodrag nopan pointer-events-none absolute left-2 top-2 z-[4] max-w-[calc(100%-16px)] truncate rounded-pill bg-black/[0.46] px-2 py-0.5 text-[10px] leading-4 whitespace-nowrap text-white backdrop-blur-[4px]"
                   >
-                    背景已锁定
+                    {t('node.backgroundLocked')}
                   </span>
                 ) : !nodeEditorActive &&
                   !inlineActive &&
@@ -767,9 +775,9 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
                     className="nodrag nopan pointer-events-none absolute top-2 left-2 z-[4] max-w-[calc(100%-16px)] truncate rounded-pill bg-black/[0.46] px-2 py-0.5 text-[10px] leading-4 whitespace-nowrap text-white backdrop-blur-[4px]"
                   >
                     {current.layer.zIndex === 0
-                      ? '底图'
+                      ? t('node.baseImage')
                       : current.layer.name?.trim() ||
-                        `图层 ${current.layer.zIndex}`}
+                        t('node.layerIndex', { index: current.layer.zIndex })}
                   </span>
                 ) : null}
 
@@ -780,7 +788,7 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
                     variant="ghost"
                     size="none"
                     className="nodrag nopan !absolute top-2 right-2 z-[5] !h-[22px] !rounded-pill !bg-black/[0.46] !px-2 !text-[10px] !font-normal !tracking-[0.04em] !text-white backdrop-blur-[4px] hover:!bg-black/[0.62] hover:!text-white"
-                    title="查看文字识别结果"
+                    title={t('node.viewOcr')}
                     onClick={(event) => {
                       event.stopPropagation()
                       setOcrOpen(true)
@@ -793,7 +801,7 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
                 {isBusy && data.kind !== 'audio' ? (
                   <div className="absolute inset-0 z-[2] flex flex-col items-center justify-center bg-surface-raised">
                     <div className="rounded-card border border-border bg-canvas px-3.5 py-2 text-xs text-fg">
-                      {busyLabel ?? '生成中…'}
+                      {busyLabel ?? t('node.generating')}
                     </div>
                     <Button
                       type="button"
@@ -805,7 +813,7 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
                         cancelBusy()
                       }}
                     >
-                      取消任务
+                      {t('node.cancelTask')}
                     </Button>
                   </div>
                 ) : null}
@@ -814,8 +822,8 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
                   <div className="absolute right-2 bottom-2 left-2 flex max-h-[52px] max-w-[520px] items-center gap-2 overflow-hidden rounded-md bg-[color-mix(in_srgb,var(--danger)_14%,transparent)] px-2 py-1.5 text-[11px] leading-[1.5] text-danger">
                     <span className="line-clamp-2 min-w-0 flex-1">
                       {isInterrupted
-                        ? '任务已中断：应用重启后生成队列已清空，请重新生成'
-                        : (data.error ?? '生成失败')}
+                        ? t('node.interrupted')
+                        : (data.error ?? t('node.generateFailed'))}
                     </span>
                     {stemMode ? (
                       <Button
@@ -828,7 +836,7 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
                           useSettingsStore.getState().openPanel('components')
                         }}
                       >
-                        检查组件
+                        {t('node.checkComponents')}
                       </Button>
                     ) : (
                       <Button
@@ -841,7 +849,7 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
                           useSettingsStore.getState().openPanel('models')
                         }}
                       >
-                        检查模型配置
+                        {t('node.checkModelConfig')}
                       </Button>
                     )}
                     <Button
@@ -855,7 +863,7 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
                         else retryGeneration()
                       }}
                     >
-                      {stemMode ? '重试分离' : '重新生成'}
+                      {stemMode ? t('node.retrySeparate') : t('node.regenerate')}
                     </Button>
                   </div>
                 ) : null}
@@ -866,7 +874,7 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
           {attachTargetNodeId === id ? (
             <div className="pointer-events-none absolute inset-x-0 top-3 z-[13] flex justify-center">
               <div className="rounded-pill bg-accent px-3 py-1 text-[11px] text-accent-text shadow-float">
-                松手放回图层
+                {t('node.dropToRestore')}
               </div>
             </div>
           ) : null}
@@ -912,7 +920,7 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
                       useCanvasStore
                         .getState()
                         .restoreDetachedLayer(id, output.id)
-                      showToast('图层已放回底图')
+                      showToast(t('node.layerRestored'))
                     } catch (error) {
                       showToast(
                         error instanceof Error ? error.message : String(error),
@@ -936,21 +944,21 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
                 }}
               >
                 <Icon name="layers" size={12} />
-                <span className="ml-1">图层 {visibleLayerCount}</span>
+                <span className="ml-1">{t('node.layerCount', { count: visibleLayerCount })}</span>
               </Button>
               {activeLayer ? (
                 <span className="max-w-[180px] min-w-0 truncate text-[10px] text-fg-subtle">
                   {activeLayer.layer?.name?.trim() ||
-                    `图层 ${activeLayer.layer?.zIndex ?? ''}`}
+                    t('node.layerIndex', { index: activeLayer.layer?.zIndex ?? '' })}
                 </span>
               ) : (
                 <span className="max-w-[180px] min-w-0 truncate text-[10px] text-fg-subtle">
-                  调整图层位置或尺寸，合并生成新图片
+                  {t('node.adjustLayer')}
                 </span>
               )}
               {detachedLayers.length > 0 ? (
                 <span className="shrink-0 rounded-pill bg-surface-hover px-1.5 py-0.5 text-[9.5px] text-fg-muted">
-                  {detachedLayers.length} 已分离
+                  {t('node.detached', { count: detachedLayers.length })}
                 </span>
               ) : null}
               <Button
@@ -964,7 +972,7 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
                   void mergeLayers()
                 }}
               >
-                {layerMerging ? '合并中…' : '合并'}
+                {layerMerging ? t('node.merging') : t('node.merge')}
               </Button>
             </div>
           </div>
@@ -991,7 +999,7 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
           type="target"
           position={Position.Left}
           data-handle="left"
-          title="接收上游连线"
+          title={t('node.receiveUpstream')}
         >
           <Icon name="plus" size={12} />
         </Handle>
@@ -1000,7 +1008,7 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
           type="source"
           position={Position.Right}
           data-handle="right"
-          title="生成下游节点"
+          title={t('node.createDownstream')}
           onClick={openFromHandle}
         >
           <Icon name="plus" size={12} />
@@ -1016,7 +1024,7 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
       <Dialog
         open={ocrOpen}
         onClose={() => setOcrOpen(false)}
-        title="文字识别结果"
+        title={t('node.ocrResult')}
         size="md"
       >
         <div className="max-h-[50vh] overflow-y-auto text-[13px] leading-[1.8] break-words whitespace-pre-wrap text-fg">
@@ -1043,7 +1051,7 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
                     setPanoramaOpen(true)
                   }}
                 >
-                  全景查看
+                  {t('node.panorama')}
                 </Button>
               ) : null}
               {current.kind === 'image' ? (
@@ -1086,7 +1094,7 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
             ? () => {
                 const state = useStageStore.getState()
                 if (!state.doc) {
-                  useUIStore.getState().showToast('请先打开导演台', 'error')
+                  useUIStore.getState().showToast(t('node.openStageFirst'), 'error')
                   return
                 }
                 state.applyCommands([
@@ -1099,7 +1107,7 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
                   }
                 ])
                 setPanoramaOpen(false)
-                useUIStore.getState().showToast('已设为导演台全景背景')
+                useUIStore.getState().showToast(t('node.setStageBackground'))
               }
             : undefined
         }

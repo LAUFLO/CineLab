@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   GROUP_RATIOS,
   GROUP_RATIO_LABEL,
@@ -29,6 +30,7 @@ const GRID_OPTIONS: [number, number][] = [
 ]
 
 export function StoryboardToolbar() {
+  const { t } = useTranslation('canvas-menu')
   const nodes = useCanvasStore((state) => state.nodes)
   const viewport = useCanvasStore((state) => state.viewport)
   const setStoryboardRatio = useCanvasStore((state) => state.setStoryboardRatio)
@@ -107,7 +109,7 @@ export function StoryboardToolbar() {
     }
 
     if (paths.length === 0) {
-      showToast('组内节点还没有图片输出', 'error')
+      showToast(t('storyboard.noOutputs'), 'error')
       return
     }
 
@@ -121,7 +123,7 @@ export function StoryboardToolbar() {
         y: group.position.y + groupHeight + 80
       },
       1,
-      '分镜拼接'
+      t('storyboard.stitchTitle')
     )[0]
 
     try {
@@ -134,7 +136,7 @@ export function StoryboardToolbar() {
       })
 
       applyOutput(pendingId, result.asset, 'storyboard-stitch')
-      showToast('拼接完成，已写入新节点')
+      showToast(t('storyboard.stitchDone'))
     } catch (error) {
       patchNodeData(pendingId, {
         status: 'error',
@@ -151,18 +153,18 @@ export function StoryboardToolbar() {
       .getState()
       .nodes.filter((node) => node.parentId === group.id).length
     if (count === 0) {
-      showToast('组内没有节点')
+      showToast(t('storyboard.emptyGroup'))
       return
     }
 
     requestConfirm({
-      title: '清空分镜组',
-      message: `确定删除组内全部 ${count} 个节点吗？此操作不可撤销。`,
-      confirmLabel: '清空',
+      title: t('storyboard.clearTitle'),
+      message: t('storyboard.clearMessage', { count }),
+      confirmLabel: t('storyboard.clearConfirm'),
       danger: true,
       onConfirm: () => {
         const removed = clearGroupChildren(group.id)
-        if (removed > 0) showToast(`已清空 ${removed} 个节点`)
+        if (removed > 0) showToast(t('storyboard.cleared', { count: removed }))
       }
     })
   }
@@ -170,14 +172,14 @@ export function StoryboardToolbar() {
   const makeStudio = (): void => {
     const studioId = createStudioFromNodes(
       [group.id],
-      `${group.data.title} · 剪辑室`
+      t('storyboard.studioName', { title: group.data.title })
     )
     if (!studioId) {
-      showToast('组内没有可送入剪辑室的素材', 'error')
+      showToast(t('storyboard.studioEmpty'), 'error')
       return
     }
     openStudio(studioId)
-    showToast('已创建剪辑室并送入分镜素材')
+    showToast(t('storyboard.studioCreated'))
   }
 
   return (
@@ -244,9 +246,7 @@ export function StoryboardToolbar() {
           onClick={() => setMenu(menu === 'grid' ? null : 'grid')}
         >
           <Icon name="grid" size={14} />
-          <span>
-            宫格 {cols}×{rows}
-          </span>
+          <span>{t('storyboard.grid', { cols, rows })}</span>
           <Icon name="chevron-down" size={12} />
         </Button>
         {menu === 'grid' ? (
@@ -286,12 +286,14 @@ export function StoryboardToolbar() {
         variant="ghost"
         size="none"
         className="h-8 gap-1.5 rounded-md px-2.5 text-[13px] !font-normal"
-        title="按分镜比例与当前宫格（含间距）拼接，默认 2K 分辨率"
+        title={t('storyboard.stitchTooltip')}
         disabled={stitching}
         onClick={() => void stitch()}
       >
         <Icon name="layers" size={14} />
-        <span>{stitching ? '拼接中…' : '拼接(2K)'}</span>
+        <span>
+          {stitching ? t('storyboard.stitching') : t('storyboard.stitch')}
+        </span>
       </Button>
 
       <Button
@@ -299,11 +301,11 @@ export function StoryboardToolbar() {
         variant="ghost"
         size="none"
         className="h-8 gap-1.5 rounded-md px-2.5 text-[13px] !font-normal"
-        title="把分镜组内素材送入剪辑室"
+        title={t('storyboard.studioTooltip')}
         onClick={makeStudio}
       >
         <Icon name="film" size={14} />
-        <span>剪辑室</span>
+        <span>{t('storyboard.studio')}</span>
       </Button>
 
       <Button
@@ -313,11 +315,11 @@ export function StoryboardToolbar() {
         className={`h-8 gap-1.5 rounded-md px-2.5 text-[13px] !font-normal ${
           group.data.showIndex === false ? '' : 'bg-surface-hover !text-fg'
         }`}
-        title="显示或隐藏序号"
+        title={t('storyboard.indexTooltip')}
         onClick={() => toggleStoryboardIndex(group.id)}
       >
         <Icon name="text" size={14} />
-        <span>序号</span>
+        <span>{t('storyboard.index')}</span>
       </Button>
 
       <Button
@@ -328,7 +330,7 @@ export function StoryboardToolbar() {
         onClick={clearChildren}
       >
         <Icon name="trash" size={14} />
-        <span>清空</span>
+        <span>{t('storyboard.clear')}</span>
       </Button>
 
       <div className="mx-1 h-[18px] w-px bg-divider" />
@@ -341,7 +343,7 @@ export function StoryboardToolbar() {
         onClick={() => setGroupMode(group.id, 'normal')}
       >
         <Icon name="grid" size={14} />
-        <span>转普通组</span>
+        <span>{t('storyboard.toNormalGroup')}</span>
       </Button>
 
       <Button
@@ -352,7 +354,7 @@ export function StoryboardToolbar() {
         onClick={() => ungroup(group.id)}
       >
         <Icon name="minimize" size={14} />
-        <span>解组</span>
+        <span>{t('storyboard.ungroup')}</span>
       </Button>
     </div>
   )

@@ -1,3 +1,4 @@
+import { handle } from './handle'
 import {
   app,
   BrowserWindow,
@@ -58,17 +59,17 @@ export function registerIpc(): void {
   registerMcpCommandIpc()
   registerMcpIpc()
 
-  ipcMain.handle('app:get-info', () => ({
+  handle('app:get-info', () => ({
     version: app.getVersion(),
     platform: process.platform,
     dataDir: app.getPath('userData')
   }))
 
-  ipcMain.handle('app:set-theme', (_event, theme: ThemeMode) => {
+  handle('app:set-theme', (_event, theme: ThemeMode) => {
     nativeTheme.themeSource = theme
   })
 
-  ipcMain.handle('app:set-zoom', (event, factor: number) => {
+  handle('app:set-zoom', (event, factor: number) => {
     const win = windowFromEvent(event.sender)
     if (!win || !Number.isFinite(factor)) return
     win.webContents.setZoomFactor(Math.min(2, Math.max(0.5, factor)))
@@ -108,17 +109,17 @@ export function registerIpc(): void {
     win.webContents.send('app:quit-requested')
   })
 
-  ipcMain.handle('app:open-logs', async () => {
+  handle('app:open-logs', async () => {
     await shell.openPath(logDirectory())
   })
 
-  ipcMain.handle('app:open-external', async (_event, url: string) => {
+  handle('app:open-external', async (_event, url: string) => {
     if (!isAllowedExternalUrl(url)) return false
     await shell.openExternal(url)
     return true
   })
 
-  ipcMain.handle(
+  handle(
     'app:log',
     (_event, level: 'info' | 'warn' | 'error', message: string) => {
       const text = `[renderer] ${String(message).slice(0, 2000)}`

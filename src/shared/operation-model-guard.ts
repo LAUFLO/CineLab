@@ -1,4 +1,5 @@
 import type { ProviderConfig } from './provider-schema'
+import { sharedT } from './i18n'
 import { OPERATION_MODEL_PRESETS } from './operation-model-presets'
 
 /**
@@ -40,6 +41,16 @@ export function isModelAllowed(
 export function modelNotAllowedReason(operationId: string): string {
   const preset = OPERATION_MODEL_PRESETS[operationId]
   return preset
-    ? '当前模型不支持图生图，请在模型配置中改用支持图片编辑的模型'
-    : '当前模型不支持该操作'
+    ? sharedT(
+        'node-operations',
+        'modelGuard.needI2i',
+        undefined,
+        '当前模型不支持图生图，请在模型配置中改用支持图片编辑的模型'
+      )
+    : sharedT(
+        'node-operations',
+        'modelGuard.unsupported',
+        undefined,
+        '当前模型不支持该操作'
+      )
 }

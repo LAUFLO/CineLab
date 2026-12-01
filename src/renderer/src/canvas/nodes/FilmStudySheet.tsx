@@ -1,11 +1,11 @@
 import { createPortal } from 'react-dom'
+import { useTranslation } from 'react-i18next'
 import { useFilmStudyStore } from '../../stores/film-study'
 import { useUIStore } from '../../stores/ui'
 import { Icon } from '../../components/Icon'
 import {
   buildStudyTableMarkdown,
   buildStudyTableRows,
-  STUDY_TABLE_HEADERS,
   studyClock
 } from './study-sheet'
 import { Button, IconButton } from '../../components/ui'
@@ -13,9 +13,26 @@ import { Button, IconButton } from '../../components/ui'
 const TH_CLASS =
   'sticky top-0 z-[1] whitespace-nowrap border-b border-border bg-surface p-2 text-left font-medium text-fg-subtle'
 const TD_CLASS = 'border-b border-divider p-2 align-top leading-[1.55]'
+
+// 与 study-sheet.ts 的 STUDY_TABLE_HEADERS 一一对应；导出 Markdown 仍用中文表头。
+const HEADER_KEYS = [
+  'filmStudy.headers.shotIndex',
+  'filmStudy.headers.time',
+  'filmStudy.headers.duration',
+  'filmStudy.headers.shotSize',
+  'filmStudy.headers.cameraAngle',
+  'filmStudy.headers.cameraMove',
+  'filmStudy.headers.lighting',
+  'filmStudy.headers.visual',
+  'filmStudy.headers.dialogue',
+  'filmStudy.headers.production',
+  'filmStudy.headers.prompt',
+  'filmStudy.headers.audio'
+] as const
 const TEXT_CLASS = `max-w-[340px] min-w-[180px] ${TD_CLASS}`
 
 export function FilmStudySheet() {
+  const { t } = useTranslation('canvas-overlays')
   const nodeId = useFilmStudyStore((state) => state.sheetNodeId)
   const study = useFilmStudyStore((state) => state.sheetStudy)
   const loading = useFilmStudyStore((state) => state.sheetLoading)
@@ -29,26 +46,25 @@ export function FilmStudySheet() {
   const copy = async (text: string): Promise<void> => {
     try {
       await navigator.clipboard.writeText(text)
-      showToast('已复制')
+      showToast(t('filmStudy.copied'))
     } catch {
-      showToast('复制失败', 'error')
+      showToast(t('filmStudy.copyFailed'), 'error')
     }
   }
 
   const body = loading ? (
     <div className="p-10 text-center text-xs text-fg-subtle">
-      正在读取分镜表…
+      {t('filmStudy.loading')}
     </div>
   ) : !study ? (
     <div className="p-10 text-center text-xs text-fg-subtle">
-      没有可用的拉片结果
+      {t('filmStudy.empty')}
     </div>
   ) : (
     <>
       {!study.autoAnalyzedAt ? (
         <div className="mb-2.5 rounded-card border border-[color-mix(in_srgb,var(--warning)_40%,transparent)] bg-[color-mix(in_srgb,var(--warning)_8%,transparent)] px-2.5 py-2 text-[11px] leading-[1.55] text-warning">
-          当前只有基础分镜，景别 / 运镜 / 提示词尚未生成。可在拉片节点选择 AI
-          描述后重新拉片。
+          {t('filmStudy.partial')}
         </div>
       ) : null}
 
@@ -56,9 +72,9 @@ export function FilmStudySheet() {
         <table className="w-full border-collapse text-[11.5px]">
           <thead>
             <tr>
-              {STUDY_TABLE_HEADERS.map((header) => (
-                <th key={header} className={TH_CLASS}>
-                  {header}
+              {HEADER_KEYS.map((key) => (
+                <th key={key} className={TH_CLASS}>
+                  {t(key)}
                 </th>
               ))}
               <th className={TH_CLASS} />
@@ -91,12 +107,15 @@ export function FilmStudySheet() {
                 <td className={TEXT_CLASS}>{row.sound || '—'}</td>
                 <td className={TD_CLASS}>
                   <IconButton
-                    label="复制这一镜的提示词"
+                    label={t('filmStudy.copyShotPrompt')}
                     size="sm"
                     onClick={() =>
                       void copy(
                         [
-                          `镜 ${String(row.index).padStart(2, '0')} · ${row.time}`,
+                          t('filmStudy.shotLine', {
+                            index: String(row.index).padStart(2, '0'),
+                            time: row.time
+                          }),
                           [
                             row.shotSize,
                             row.cameraAngle,
@@ -134,7 +153,7 @@ export function FilmStudySheet() {
         <header className="flex h-[52px] shrink-0 items-center gap-4 border-b border-divider pr-3.5 pl-[18px]">
           <div className="flex min-w-0 items-center gap-[7px] text-[13px] text-fg">
             <Icon name="film" size={15} />
-            <span>分镜表</span>
+            <span>{t('filmStudy.title')}</span>
             <span className="max-w-[320px] truncate text-xs text-fg-subtle">
               {study?.sourceName ?? ''}
             </span>
@@ -142,8 +161,10 @@ export function FilmStudySheet() {
           <div className="ml-auto flex items-center gap-2.5 whitespace-nowrap text-[11px] text-fg-subtle">
             {study ? (
               <>
-                <span>{rows.length} 个镜头</span>
-                <span>{study.frames.length} 张代表帧</span>
+                <span>{t('filmStudy.shotCount', { count: rows.length })}</span>
+                <span>
+                  {t('filmStudy.frameCount', { count: study.frames.length })}
+                </span>
                 <span>{studyClock(study.duration)}</span>
               </>
             ) : null}
@@ -156,7 +177,7 @@ export function FilmStudySheet() {
                 void copy(study ? buildStudyTableMarkdown(study) : '')
               }
             >
-              复制整表
+              {t('filmStudy.copyTable')}
             </Button>
             <Button
               type="button"
@@ -178,9 +199,9 @@ export function FilmStudySheet() {
                   : undefined
               }
             >
-              导出 Markdown
+              {t('filmStudy.exportMarkdown')}
             </Button>
-            <IconButton label="关闭" size="sm" onClick={close}>
+            <IconButton label={t('common.close')} size="sm" onClick={close}>
               <Icon name="close" size={14} />
             </IconButton>
           </div>

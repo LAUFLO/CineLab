@@ -7,7 +7,14 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
   type RefObject
-} from 'react'
+} from 'react'
+import { useTranslation } from 'react-i18next'
+import i18n from '../../i18n'
+
+const so = i18n.getFixedT(null, 'canvas-overlays') as unknown as (
+  key: string,
+  options?: Record<string, unknown>
+) => string
 import { useViewport } from '@xyflow/react'
 import type { OutputRef } from '@shared/canvas-schema'
 import { modelSupportsOperation } from '@shared/provider-schema'
@@ -51,15 +58,15 @@ interface ReplaceOption {
 }
 
 const MODE_TITLE: Record<SubjectEditMode, string> = {
-  remove: '元素消除',
-  modify: '元素修改',
-  replace: '元素替换'
+  remove: 'subjectEdit.actionRemove',
+  modify: 'subjectEdit.actionModify',
+  replace: 'subjectEdit.actionReplace'
 }
 
 const MODE_ACTION: Record<SubjectEditMode, string> = {
-  remove: '消除',
-  modify: '修改',
-  replace: '替换'
+  remove: 'subjectEdit.remove',
+  modify: 'subjectEdit.modify',
+  replace: 'subjectEdit.replace'
 }
 
 const MIN_BOX = 8
@@ -118,6 +125,7 @@ function SubjectBoxLayer({
   onAdd: (mark: SubjectEditMark) => void
   onUpdate: (id: string, rect: SubjectEditMark['rect']) => void
 }): ReactNode {
+  const { t } = useTranslation('canvas-overlays')
   const containerRef = useRef<HTMLDivElement>(null)
   const interactionRef = useRef<Interaction | null>(null)
   const [draft, setDraft] = useState<{
@@ -397,7 +405,7 @@ function SubjectBoxLayer({
 
       {capturing ? (
         <span className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-pill bg-black/55 px-3 py-1.5 text-xs text-white backdrop-blur-[4px]">
-          截取中…
+          {t('subjectEdit.capture')}
         </span>
       ) : null}
     </div>
@@ -412,6 +420,7 @@ export function SubjectEditOverlay({
   cardRef,
   onClose
 }: SubjectEditOverlayProps): ReactNode {
+  const { t } = useTranslation('canvas-overlays')
   const playerRef = useRef<VideoPlayerHandle>(null)
   const { x: viewX, y: viewY, zoom } = useViewport()
   const [cardRect, setCardRect] = useState<ScreenRect | null>(null)
@@ -585,23 +594,23 @@ export function SubjectEditOverlay({
   const confirm = (): void => {
     setError(null)
     if (!modelKey) {
-      setError('当前没有可用的视频编辑模型')
+      setError(t('subjectEdit.noVideoModel'))
       return
     }
     if (!storageReady) {
-      setError('请先配置云端存储')
+      setError(t('subjectEdit.cloudRequired'))
       return
     }
     if (marks.length === 0) {
-      setError('请先在视频画面上框选主体')
+      setError(t('subjectEdit.selectSubjectFirst'))
       return
     }
     if (mode === 'modify' && marks.some((mark) => !mark.description?.trim())) {
-      setError('请为每个主体填写修改描述')
+      setError(t('subjectEdit.describeEach'))
       return
     }
     if (mode === 'replace' && marks.some((mark) => !mark.replaceImageDataUrl)) {
-      setError('请为每个主体上传替换参考图')
+      setError(t('subjectEdit.uploadEach'))
       return
     }
     setSubmitting(true)
@@ -661,7 +670,7 @@ export function SubjectEditOverlay({
           nodeId={nodeId}
           rect={cardRect}
           mode="subject"
-          title={MODE_TITLE[mode]}
+          title={so(MODE_TITLE[mode])}
           icon="target"
           onClose={onClose}
           panelWidth={Math.min(720, Math.max(520, cardRect.width))}
@@ -671,7 +680,7 @@ export function SubjectEditOverlay({
           overlay={null}
           toolbarActions={
             <IconButton
-              label="删除最后一个框"
+              label={t('subjectEdit.deleteLastBox')}
               size="md"
               disabled={marks.length === 0}
               onClick={() => {
@@ -685,7 +694,7 @@ export function SubjectEditOverlay({
           panel={
             <>
                 <div className="flex items-center gap-2">
-                  <span className="shrink-0 text-xs text-fg-muted">模型</span>
+                  <span className="shrink-0 text-xs text-fg-muted">{t('subjectEdit.model')}</span>
                   {models.length > 0 ? (
                     <Select
                       value={modelKey}
@@ -697,11 +706,11 @@ export function SubjectEditOverlay({
                       size="sm"
                       menuWidth="trigger"
                       className="w-[220px] max-w-full"
-                      ariaLabel="视频编辑模型"
+                      ariaLabel={t('subjectEdit.model')}
                     />
                   ) : (
                     <span className="text-xs text-danger">
-                      当前没有可用的视频编辑模型
+                      {t('subjectEdit.noVideoModelLong')}
                     </span>
                   )}
                 </div>
@@ -714,7 +723,7 @@ export function SubjectEditOverlay({
                         className="relative w-[184px] shrink-0 rounded-card border border-border bg-surface p-2 pr-7"
                       >
                         <IconButton
-                          label="删除标记"
+                          label={t('subjectEdit.deleteMark')}
                           size="xs"
                           className="absolute right-1 top-1"
                           onClick={() => removeMark(mark.id)}
@@ -735,10 +744,10 @@ export function SubjectEditOverlay({
                           />
                           <div className="min-w-0">
                             <div className="truncate text-xs text-fg">
-                              元素 {index + 1}
+                              {t('subjectEdit.elementN', { index: index + 1 })}
                             </div>
                             <div className="text-[9px] text-fg-subtle">
-                              帧 {mark.frameTime.toFixed(2)}s
+                              {t('subjectEdit.frameN', { time: mark.frameTime.toFixed(2) })}
                             </div>
                           </div>
                         </Button>
@@ -747,7 +756,7 @@ export function SubjectEditOverlay({
                             className="mt-2"
                             size="sm"
                             value={mark.description ?? ''}
-                            placeholder="修改描述"
+                            placeholder={t('subjectEdit.modifyPlaceholder')}
                             onChange={(event) =>
                               updateMark(mark.id, {
                                 description: event.target.value
@@ -778,8 +787,8 @@ export function SubjectEditOverlay({
                               onClick={() => setPickerMarkId(mark.id)}
                             >
                               {mark.replaceImageDataUrl
-                                ? '更换替换图'
-                                : '选择替换图'}
+                                ? t('subjectEdit.changeImage')
+                                : t('subjectEdit.selectImage')}
                             </Button>
                           </div>
                         ) : null}
@@ -788,23 +797,24 @@ export function SubjectEditOverlay({
                   </div>
                 ) : (
                   <div className="rounded-card border border-dashed border-border px-3 py-4 text-center text-xs text-fg-subtle">
-                    在视频画面上拖拽框选要编辑的元素，框选完成会自动截取参考帧
+                    {t('subjectEdit.dragHint')}
                   </div>
                 )}
 
                 <div className="rounded-card border border-border bg-surface-hover px-3 py-2 text-[11px] leading-relaxed text-fg-muted">
-                  元素标记取自框选时的参考帧，仅用于确定元素外观；
-                  {MODE_ACTION[mode]}
-                  会作用于整段视频。
+                  {t('subjectEdit.markHint', {
+                    action: so(MODE_ACTION[mode])
+                  })}
                   {autoResolution
-                    ? `输出分辨率按源视频自动匹配为 ${autoResolution.toUpperCase()}，不会额外升档。`
+                    ? t('subjectEdit.resolutionHint', {
+                        resolution: autoResolution.toUpperCase()
+                      })
                     : ''}
                 </div>
 
                 {!storageReady ? (
                   <div className="text-[11px] leading-relaxed text-danger">
-                    未配置云端存储。请先在「设置 → 资产与存储 →
-                    云端存储」完成配置。
+                    {t('subjectEdit.cloudHint')}
                   </div>
                 ) : null}
 
@@ -819,7 +829,7 @@ export function SubjectEditOverlay({
                     disabled={submitting}
                     onClick={onClose}
                   >
-                    取消
+                    {t('subjectEdit.cancel')}
                   </Button>
                   <Button
                     type="button"
@@ -830,12 +840,12 @@ export function SubjectEditOverlay({
                     onClick={confirm}
                   >
                     {submitting
-                      ? '提交中…'
+                      ? t('subjectEdit.submitting')
                       : mode === 'remove'
-                        ? '开始消除'
+                        ? t('subjectEdit.startRemove')
                         : mode === 'modify'
-                          ? '开始修改'
-                          : '开始替换'}
+                          ? t('subjectEdit.startModify')
+                          : t('subjectEdit.startReplace')}
                   </Button>
                 </div>
             </>
@@ -846,7 +856,7 @@ export function SubjectEditOverlay({
       <Dialog
         open={Boolean(pickerMarkId)}
         onClose={() => setPickerMarkId(null)}
-        title="选择替换图"
+        title={t('subjectEdit.pickImage')}
         size="lg"
         overlayClassName="!z-[1200]"
       >
@@ -858,7 +868,7 @@ export function SubjectEditOverlay({
               variant={pickerTab === 'canvas' ? 'primary' : 'secondary'}
               onClick={() => setPickerTab('canvas')}
             >
-              画布
+              {t('subjectEdit.canvas')}
             </Button>
             <Button
               type="button"
@@ -866,7 +876,7 @@ export function SubjectEditOverlay({
               variant={pickerTab === 'library' ? 'primary' : 'secondary'}
               onClick={() => setPickerTab('library')}
             >
-              资产库
+              {t('subjectEdit.library')}
             </Button>
             <Button
               type="button"
@@ -877,7 +887,7 @@ export function SubjectEditOverlay({
                 if (pickerMarkId) void pickLocalReplaceImage(pickerMarkId)
               }}
             >
-              本地上传
+              {t('subjectEdit.local')}
             </Button>
           </div>
 
@@ -906,7 +916,9 @@ export function SubjectEditOverlay({
 
           {currentReplaceOptions.length === 0 ? (
             <div className="py-8 text-center text-xs text-fg-subtle">
-              {pickerTab === 'canvas' ? '画布上没有图片' : '资产库没有图片'}
+              {pickerTab === 'canvas'
+                  ? t('subjectEdit.noCanvasImages')
+                  : t('subjectEdit.noLibraryImages')}
             </div>
           ) : null}
         </div>

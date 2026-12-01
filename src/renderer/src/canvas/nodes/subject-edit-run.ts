@@ -1,4 +1,5 @@
 import { NODE_META, type NodeKind } from '@shared/canvas-schema'
+import i18n from '../../i18n'
 import type { VideoSubjectMark } from '@shared/generation'
 import type { VideoOperationId } from '@shared/operation-schema'
 import { buildVideoSubjectPrompt, type SubjectEditMode } from '@shared/subject-edit-prompt'
@@ -29,10 +30,15 @@ export interface SubjectModelOption {
   resolutions?: Array<{ value: string; label: string }>
 }
 
-const MODE_LABEL: Record<SubjectEditMode, string> = {
-  remove: '元素消除',
-  modify: '元素修改',
-  replace: '元素替换'
+const ox = i18n.getFixedT(null, 'canvas-overlays') as unknown as (
+  key: string,
+  options?: Record<string, unknown>
+) => string
+
+const MODE_LABEL_KEY: Record<SubjectEditMode, string> = {
+  remove: 'subjectRun.modeRemove',
+  modify: 'subjectRun.modeModify',
+  replace: 'subjectRun.modeReplace'
 }
 
 const MODE_OPERATION: Record<SubjectEditMode, VideoOperationId> = {
@@ -65,7 +71,7 @@ export function runSubjectEdit(input: RunSubjectEditInput): boolean {
   const width = node.measured?.width ?? NODE_META[node.data.kind].width
   const base = absolutePosition(node, state.nodes)
   const origin = { x: base.x + width + 48, y: base.y }
-  const label = MODE_LABEL[input.mode]
+  const label = ox(MODE_LABEL_KEY[input.mode])
   const kind: NodeKind = 'video'
   const targetId =
     state.addPendingNodes(
@@ -78,7 +84,7 @@ export function runSubjectEdit(input: RunSubjectEditInput): boolean {
   if (!targetId) return false
 
   const operation = MODE_OPERATION[input.mode]
-  useUIStore.getState().showToast(`已提交「${label}」`)
+  useUIStore.getState().showToast(ox('subjectRun.submitted', { label }))
   void useGenerationStore.getState().run({
     nodeId: targetId,
     modelKey: input.modelKey,

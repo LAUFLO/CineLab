@@ -2,6 +2,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { WORKFLOW_FOLDER } from '@shared/workflow-schema'
 
 vi.mock('../config', () => ({
   getLibraryRoot: vi.fn()
@@ -55,7 +56,7 @@ describe('workflow library', () => {
     const items = await listWorkflows()
     expect(items).toHaveLength(1)
     expect(items[0]?.name).toBe('测试')
-    expect(items[0]?.thumbnail).toBe('工作流/测试/thumbnail.svg')
+    expect(items[0]?.thumbnail).toBe(`${WORKFLOW_FOLDER}/测试/thumbnail.svg`)
   })
 
   it('adds a suffix for duplicate names', async () => {

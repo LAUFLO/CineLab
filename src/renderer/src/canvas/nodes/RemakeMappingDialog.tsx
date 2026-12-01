@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Button, Dialog, Select } from '../../components/ui'
 import { useFilmStudyStore } from '../../stores/film-study'
 import { useLibraryStore } from '../../stores/library'
@@ -8,6 +9,7 @@ const NAME = 'min-w-0 flex-1 truncate text-xs text-fg'
 const ROLE = 'ml-1.5 text-[11px] text-fg-subtle'
 
 export function RemakeMappingDialog() {
+  const { t } = useTranslation('canvas-overlays')
   const remake = useFilmStudyStore((state) => state.remake)
   const confirmRemake = useFilmStudyStore((state) => state.confirmRemake)
   const cancelRemake = useFilmStudyStore((state) => state.cancelRemake)
@@ -31,34 +33,41 @@ export function RemakeMappingDialog() {
     () =>
       allAssets.filter(
         (asset) =>
-          asset.kind === 'image' && asset.path.startsWith('场景/')
+          asset.kind === 'image' &&
+          (asset.path.startsWith('scenes/') ||
+            asset.path.startsWith('场景/'))
       ),
     [allAssets]
   )
 
   const castOptions = useMemo(() => {
     const base = [
-      { value: 'original', label: '保持原片' },
-      { value: 'new', label: '新建空白节点' }
+      { value: 'original', label: t('remake.keepOriginal') },
+      { value: 'new', label: t('remake.newBlank') }
     ]
     const assets = characters.flatMap((card) => {
       const path = card.avatarPath ?? card.referencePaths[0]
       return path
-        ? [{ value: `asset:${path}`, label: `资产 · ${card.name}` }]
+        ? [
+            {
+              value: `asset:${path}`,
+              label: t('remake.assetOption', { name: card.name })
+            }
+          ]
         : []
     })
     return [...base, ...assets]
-  }, [characters])
+  }, [characters, t])
 
   const sceneOptions = useMemo(
     () => [
-      { value: 'original', label: '保持原片' },
+      { value: 'original', label: t('remake.keepOriginal') },
       ...sceneAssets.map((asset) => ({
         value: `asset:${asset.path}`,
-        label: `资产 · ${asset.name}`
+        label: t('remake.assetOption', { name: asset.name })
       }))
     ],
-    [sceneAssets]
+    [sceneAssets, t]
   )
 
   if (!remake) return null
@@ -70,13 +79,13 @@ export function RemakeMappingDialog() {
     <Dialog
       open
       onClose={cancelRemake}
-      title="复刻 · 选角与选景"
-      description="原片角色和场景默认保留；也可以换成资产库里的资产，或新建一个空白节点后续生成。"
+      title={t('remake.title')}
+      description={t('remake.description')}
       size="lg"
       footer={
         <div className="flex items-center justify-end gap-2">
           <Button type="button" variant="secondary" size="sm" onClick={cancelRemake}>
-            取消
+            {t('common.cancel')}
           </Button>
           <Button
             type="button"
@@ -84,7 +93,7 @@ export function RemakeMappingDialog() {
             size="sm"
             onClick={() => void confirmRemake(choices)}
           >
-            开始复刻
+            {t('remake.start')}
           </Button>
         </div>
       }
@@ -92,10 +101,10 @@ export function RemakeMappingDialog() {
       <div className="max-h-[60vh] space-y-5 overflow-y-auto pr-1">
         <section>
           <h3 className="mb-1.5 text-[11px] font-semibold text-fg-subtle">
-            角色
+            {t('remake.cast')}
           </h3>
           {cast.length === 0 ? (
-            <p className="text-xs text-fg-subtle">没有识别到角色，直接复刻。</p>
+            <p className="text-xs text-fg-subtle">{t('remake.noCast')}</p>
           ) : (
             <div className="divide-y divide-divider">
               {cast.map((item) => (
@@ -122,10 +131,10 @@ export function RemakeMappingDialog() {
 
         <section>
           <h3 className="mb-1.5 text-[11px] font-semibold text-fg-subtle">
-            场景
+            {t('remake.scene')}
           </h3>
           {scenes.length === 0 ? (
-            <p className="text-xs text-fg-subtle">没有识别到场景，直接复刻。</p>
+            <p className="text-xs text-fg-subtle">{t('remake.noScene')}</p>
           ) : (
             <div className="divide-y divide-divider">
               {scenes.map((scene) => (

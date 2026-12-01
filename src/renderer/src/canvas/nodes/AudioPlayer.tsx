@@ -6,6 +6,7 @@ import {
   type MouseEvent,
   type PointerEvent
 } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Button } from '../../components/ui'
 import {
   acquireAudioPlayback,
@@ -112,6 +113,7 @@ export function AudioPlayer({
   selection,
   onSelect
 }: AudioPlayerProps) {
+  const { t } = useTranslation('canvas-overlays')
   const audioRef = useRef<HTMLAudioElement>(null)
   const dragStart = useRef<number | null>(null)
   const playbackId = useId()
@@ -323,8 +325,8 @@ export function AudioPlayer({
               {busyLabel
                 ? busyLabel
                 : busyProgress !== null && busyProgress !== undefined
-                  ? `分离中 ${busyProgress}%`
-                  : '生成中…'}
+                  ? t('audio.separating', { percent: busyProgress })
+                  : t('audio.generating')}
             </span>
             <Button
               type="button"
@@ -336,7 +338,7 @@ export function AudioPlayer({
                 onCancel?.()
               }}
             >
-              取消
+              {t('common.cancel')}
             </Button>
           </div>
         </div>
@@ -353,7 +355,7 @@ export function AudioPlayer({
           className="nodrag nopan !h-7 !w-7 !rounded-pill !text-fg hover:!bg-surface-hover disabled:!opacity-45"
           onClick={toggle}
           disabled={busy || !src}
-          title={playing ? '暂停' : '播放'}
+          title={playing ? t('audio.pause') : t('audio.play')}
         >
           {playing ? (
             <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">

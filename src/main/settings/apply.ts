@@ -1,5 +1,9 @@
-import { session } from 'electron'
+import { app, BrowserWindow, session } from 'electron'
+import { resolveLanguage } from '@shared/i18n'
 import type { Preferences } from '@shared/preferences'
+import { currentMainLanguage, setMainLanguage } from '../i18n'
+import { installApplicationMenu } from '../menu'
+import { rebuildTrayMenu } from '../tray'
 import { generationQueue } from '../engine/queue'
 import { mcpStatus, startMcpServer, stopMcpServer } from '../mcp/server'
 
@@ -42,5 +46,21 @@ export async function applyRuntimePreferences(
     await applyProxy(preferences)
   } catch (error) {
     console.warn('[settings] failed to apply proxy preferences', error)
+  }
+
+  const nextLanguage = resolveLanguage(
+    preferences.ui.language,
+    app.getLocale(),
+    process.env.CINELAB_LANGUAGE
+  )
+  if (nextLanguage !== currentMainLanguage()) {
+    await setMainLanguage(nextLanguage)
+    installApplicationMenu()
+    rebuildTrayMenu()
+    for (const win of BrowserWindow.getAllWindows()) {
+      if (!win.isDestroyed()) {
+        win.webContents.send('settings:language-changed', nextLanguage)
+      }
+    }
   }
 }

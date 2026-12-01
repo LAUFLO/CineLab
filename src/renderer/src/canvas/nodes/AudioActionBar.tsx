@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { createPortal } from 'react-dom'
 import { Icon } from '../../components/Icon'
 import { Button, Input } from '../../components/ui'
@@ -54,6 +55,7 @@ export function AudioActionBar({
   onClose,
   onSubmit
 }: AudioActionBarProps) {
+  const { t } = useTranslation('canvas-overlays')
   const [startText, setStartText] = useState(formatClock(selection.start))
   const [endText, setEndText] = useState(formatClock(selection.end))
   const [rateText, setRateText] = useState(rate.toFixed(2))
@@ -126,14 +128,14 @@ export function AudioActionBar({
         variant="ghost"
         size="none"
         className="h-6 w-6 shrink-0 !rounded-md p-0 text-fg-subtle hover:text-fg"
-        title="关闭"
+        title={t('common.close')}
         onClick={onClose}
       >
         <Icon name="close" size={14} />
       </Button>
 
       <span className="shrink-0 text-fg">
-        {mode === 'trim' ? '截取' : '变速'}
+        {mode === 'trim' ? t('audioBar.trim') : t('audioBar.speed')}
       </span>
 
       {mode === 'trim' ? (
@@ -216,7 +218,7 @@ export function AudioActionBar({
         disabled={busy}
         onClick={onSubmit}
       >
-        {busy ? '生成中…' : '生成'}
+        {busy ? t('audioBar.generating') : t('common.generate')}
       </Button>
     </div>,
     document.body

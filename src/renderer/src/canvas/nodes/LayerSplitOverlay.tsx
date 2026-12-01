@@ -7,6 +7,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type RefObject
 } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useViewport } from '@xyflow/react'
 import type { VisionRect } from '@shared/media'
 import { modelSupportsMode, type ModelDef } from '@shared/provider-schema'
@@ -155,6 +156,7 @@ export function LayerSplitOverlay({
   onClose,
   onConfirm
 }: LayerSplitOverlayProps) {
+  const { t } = useTranslation('canvas-overlays')
   const providers = useSettingsStore((state) => state.providers)
   const requestConfirm = useUIStore((state) => state.requestConfirm)
   const showToast = useUIStore((state) => state.showToast)
@@ -191,7 +193,7 @@ export function LayerSplitOverlay({
             providerName: provider.name,
             model,
             disabled: !provider.hasKey,
-            reason: provider.hasKey ? undefined : '未配置 API Key'
+            reason: provider.hasKey ? undefined : t('layerSplit.noApiKey')
           }))
       ),
     [providers]
@@ -422,7 +424,7 @@ export function LayerSplitOverlay({
 
   const startDraw = (event: ReactPointerEvent): void => {
     if (boxesRef.current.length >= MAX_BOXES) {
-      showToast(`最多框选 ${MAX_BOXES} 个区域`, 'error')
+      showToast(t('layerSplit.maxBoxes', { count: MAX_BOXES }), 'error')
       return
     }
     event.preventDefault()
@@ -520,11 +522,12 @@ export function LayerSplitOverlay({
       !confirmedRef.current.has(currentMax)
     ) {
       requestConfirm({
-        title: '确认自动拆分数量',
-        message: `最多生成 ${currentMax + 1} 张图片（底图 + ${
-          currentMax
-        } 个图层），生成时间取决于模型和图片尺寸。`,
-        confirmLabel: '继续',
+        title: t('layerSplit.confirmTitle'),
+        message: t('layerSplit.confirmMessage', {
+          count: currentMax + 1,
+          layers: currentMax
+        }),
+        confirmLabel: t('layerSplit.continue'),
         onConfirm: () => {
           confirmedRef.current.add(currentMax)
           submitNow()
@@ -557,7 +560,7 @@ export function LayerSplitOverlay({
       cardRef={cardRef}
       rect={rect}
       mode="layer-split"
-      title="图层分离"
+      title={t('layerSplit.title')}
       icon="layers"
       onClose={onClose}
       panelHeight={340}
@@ -565,7 +568,7 @@ export function LayerSplitOverlay({
       toolbarActions={
         <>
           <IconButton
-            label="撤销框选"
+            label={t('layerSplit.undo')}
             size="md"
             disabled={undoRef.current.length === 0}
             onClick={undo}
@@ -573,7 +576,7 @@ export function LayerSplitOverlay({
             <Icon name="undo" size={14} />
           </IconButton>
           <IconButton
-            label="重做框选"
+            label={t('layerSplit.redo')}
             size="md"
             disabled={redoRef.current.length === 0}
             onClick={redo}
@@ -660,7 +663,7 @@ export function LayerSplitOverlay({
           {boxes.length === 0 ? (
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
               <div className="flex items-center rounded-pill bg-[var(--media-control-bg)] px-4 py-2 text-[13px] text-[var(--media-text)] shadow-float backdrop-blur-[4px]">
-                框选你想要拆分的物体
+                {t('layerSplit.drawHint')}
               </div>
             </div>
           ) : null}
@@ -669,7 +672,7 @@ export function LayerSplitOverlay({
       panel={
         <div className="flex flex-col gap-2.5">
           <div className="flex items-center justify-between gap-2">
-            <div className="text-[13px] font-semibold">图层分离</div>
+            <div className="text-[13px] font-semibold">{t('layerSplit.title')}</div>
             {models.length === 0 ? null : (
               <Select
                 size="sm"
@@ -678,14 +681,14 @@ export function LayerSplitOverlay({
                   value: String(value),
                   label:
                     mode === 'auto'
-                      ? `自动 · 最多 ${value} 个主体`
-                      : `${Math.max(1, boxes.length)} 个选区`,
+                      ? t('layerSplit.autoMax', { count: value })
+                      : t('layerSplit.selectionCount', { count: Math.max(1, boxes.length) }),
                   disabled: mode !== 'auto'
                 }))}
                 onChange={(value) => setAutoMax(clampAutoMax(value))}
                 disabled={mode !== 'auto'}
                 className="w-[116px] shrink-0"
-                ariaLabel="分离数量"
+                ariaLabel={t('layerSplit.countAria')}
               />
             )}
           </div>
@@ -693,7 +696,7 @@ export function LayerSplitOverlay({
           {models.length === 0 ? (
             <div className="flex items-center justify-between gap-3 rounded-card border border-border px-3 py-3">
               <div className="text-xs leading-[1.6] text-fg-muted">
-                没有可用的图层分离模型。请先配置声明 `layer` 模式的模型（推荐
+                {t('layerSplit.noModel')}
                 Seedream 5.5 / 5.0）。
               </div>
               <Button
@@ -706,7 +709,7 @@ export function LayerSplitOverlay({
                   openSettings('models')
                 }}
               >
-                去配置
+                {t('layerSplit.configure')}
               </Button>
             </div>
           ) : (
@@ -723,7 +726,7 @@ export function LayerSplitOverlay({
                 onChange={setModelKey}
                 className="w-[220px] max-w-full"
                 menuWidth="trigger"
-                ariaLabel="图层分离模型"
+                ariaLabel={t('layerSplit.modelAria')}
               />
 
               {boxes.length > 0 ? (
@@ -765,11 +768,11 @@ export function LayerSplitOverlay({
                             />
                           </span>
                           <span className="truncate text-[11px] text-fg">
-                            选区 {index + 1}
+                            {t('layerSplit.selectionN', { index: index + 1 })}
                           </span>
                         </Button>
                         <IconButton
-                          label={`删除选区 ${index + 1}`}
+                          label={t('layerSplit.deleteSelection', { index: index + 1 })}
                           size="xs"
                           onClick={(event) => {
                             event.stopPropagation()
@@ -783,7 +786,7 @@ export function LayerSplitOverlay({
                   })}
                   {boxes.length < MAX_BOXES ? (
                     <span className="text-[11px] text-fg-subtle">
-                      可继续框选，最多 {MAX_BOXES} 个
+                      {t('layerSplit.continueHint', { count: MAX_BOXES })}
                     </span>
                   ) : null}
                 </div>
@@ -792,14 +795,14 @@ export function LayerSplitOverlay({
               <Textarea
                 value={prompt}
                 onChange={(event) => setPrompt(event.target.value)}
-                placeholder="描述或框选希望拆分的图层，留空将自动识别并拆分"
+                placeholder={t('layerSplit.promptPlaceholder')}
                 rows={3}
                 className="!min-h-[84px] !resize-none !rounded-card !bg-canvas !text-xs"
               />
 
               {mode === 'box-prompt' ? (
                 <div className="text-[11px] text-fg-subtle">
-                  提示词用于描述框选主体；bbox 优先。
+                  {t('layerSplit.promptHint')}
                 </div>
               ) : null}
               {sourceError ? (
@@ -807,7 +810,7 @@ export function LayerSplitOverlay({
               ) : null}
               {activeModel?.disabled ? (
                 <div className="text-[11px] text-danger">
-                  当前模型未配置 API Key，请先在设置中补全。
+                  {t('layerSplit.apiKeyHint')}
                 </div>
               ) : null}
 
@@ -819,7 +822,7 @@ export function LayerSplitOverlay({
                   className="flex-1"
                   onClick={onClose}
                 >
-                  取消
+                  {t('layerSplit.cancel')}
                 </Button>
                 <Button
                   type="button"
@@ -829,7 +832,7 @@ export function LayerSplitOverlay({
                   disabled={!canSubmit}
                   onClick={submit}
                 >
-                  拆分
+                  {t('layerSplit.split')}
                 </Button>
               </div>
             </>

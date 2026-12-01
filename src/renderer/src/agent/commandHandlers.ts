@@ -7,6 +7,12 @@ import { executeFilmTool } from './filmBridge'
 import { executeProjectTool } from './projectBridge'
 import { executeStageTool } from './stageBridge'
 import { executeTimelineTool } from './timelineBridge'
+import i18n from '../i18n'
+
+const at = i18n.getFixedT(null, 'agent-tools') as unknown as (
+  key: string,
+  options?: Record<string, unknown>
+) => string
 
 /**
  * 统一工具入口。
@@ -54,7 +60,8 @@ export function initAgentBridge(): () => void {
           turnId: call.turnId,
           callId: call.callId,
           ok: false,
-          error: error instanceof Error ? error.message : '工具执行失败'
+          error:
+            error instanceof Error ? error.message : at('command.toolFailed')
         })
       })
   })

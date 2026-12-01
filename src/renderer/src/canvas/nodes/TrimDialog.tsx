@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Icon } from '../../components/Icon'
 import { Button, DIALOG_PANEL, Dialog, IconButton, Input } from '../../components/ui'
 
@@ -17,6 +18,7 @@ export function TrimDialog({
   onClose,
   onConfirm
 }: TrimDialogProps) {
+  const { t } = useTranslation('canvas-overlays')
   const [start, setStart] = useState('0')
   const [end, setEnd] = useState(duration.toFixed(1))
 
@@ -42,19 +44,19 @@ export function TrimDialog({
       open={open}
       onClose={busy ? () => {} : onClose}
       bare
-      ariaLabel="片段截取"
+      ariaLabel={t('trim.title')}
       overlayClassName="fixed inset-0 z-[240] flex items-center justify-center bg-overlay px-6 py-12"
       panelClassName={`w-[380px] ${DIALOG_PANEL}`}
     >
       <div className="flex items-start justify-between gap-3">
         <div>
-          <div className="text-[15px] font-semibold">片段截取</div>
+          <div className="text-[15px] font-semibold">{t('trim.title')}</div>
           <div className="mt-1 text-xs text-fg-subtle">
-            原片时长 {duration.toFixed(1)} 秒
+            {t('trim.duration', { seconds: duration.toFixed(1) })}
           </div>
         </div>
         <IconButton
-          label="关闭"
+          label={t('common.close')}
           size="sm"
           className="disabled:!opacity-100"
           disabled={busy}
@@ -66,7 +68,7 @@ export function TrimDialog({
 
       <div className="mt-4 grid grid-cols-2 gap-2.5">
         <label className="flex flex-col gap-1.5 text-xs text-fg-muted">
-          <span>开始（秒）</span>
+          <span>{t('trim.start')}</span>
           <Input
             type="number"
             min="0"
@@ -78,7 +80,7 @@ export function TrimDialog({
           />
         </label>
         <label className="flex flex-col gap-1.5 text-xs text-fg-muted">
-          <span>结束（秒）</span>
+          <span>{t('trim.end')}</span>
           <Input
             type="number"
             min="0"
@@ -92,7 +94,7 @@ export function TrimDialog({
       </div>
 
       <div className="mt-3 text-[11px] leading-[1.6] text-fg-subtle">
-        使用流复制快速截取，起点可能对齐到最近关键帧。
+        {t('trim.hint')}
       </div>
 
       <div className="mt-4 flex justify-end gap-2 pt-3.5">
@@ -102,7 +104,7 @@ export function TrimDialog({
           disabled={busy}
           onClick={onClose}
         >
-          取消
+          {t('common.cancel')}
         </Button>
         <Button
           type="button"
@@ -110,7 +112,7 @@ export function TrimDialog({
           disabled={!valid || busy}
           onClick={() => onConfirm(startValue, endValue)}
         >
-          {busy ? '截取中…' : '开始截取'}
+          {busy ? t('trim.trimming') : t('trim.confirm')}
         </Button>
       </div>
     </Dialog>

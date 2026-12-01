@@ -1,4 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 import type {
   WorkflowPackage,
   WorkflowSummary
@@ -19,13 +21,18 @@ interface WorkflowGridProps {
   onCreateProject: (workflow: WorkflowSummary) => void
 }
 
-function statsOf(workflow: WorkflowSummary): string {
+function statsOf(
+  workflow: WorkflowSummary,
+  t: TFunction<'canvas'>
+): string {
   const parts = [
-    `${workflow.meta.nodeCount} 节点`,
-    `${workflow.meta.generationCount} 生成`
+    t('workflowGrid.nodeCount', { count: workflow.meta.nodeCount }),
+    t('workflowGrid.generationCount', { count: workflow.meta.generationCount })
   ]
   if (workflow.meta.uploadSlotCount > 0) {
-    parts.push(`${workflow.meta.uploadSlotCount} 待上传`)
+    parts.push(
+      t('workflowGrid.uploadSlotCount', { count: workflow.meta.uploadSlotCount })
+    )
   }
   return parts.join(' · ')
 }
@@ -41,6 +48,7 @@ export function WorkflowGrid({
   onExport,
   onCreateProject
 }: WorkflowGridProps) {
+  const { t } = useTranslation('canvas')
   const [renaming, setRenaming] = useState<WorkflowSummary | null>(null)
   const [draft, setDraft] = useState('')
   const [preview, setPreview] = useState<WorkflowPackage | null>(null)
@@ -57,8 +65,8 @@ export function WorkflowGrid({
     return (
       <div className="flex flex-col items-center gap-2 py-16 text-center text-xs leading-[1.8] text-fg-subtle">
         <Icon name="folder" size={28} className="text-fg-subtle" />
-        <div>还没有保存的工作流</div>
-        <div>在画布中选中节点，右键「保存为工作流」</div>
+        <div>{t('workflowGrid.empty')}</div>
+        <div>{t('workflowGrid.emptyHint')}</div>
       </div>
     )
   }
@@ -77,11 +85,11 @@ export function WorkflowGrid({
                 {workflow.name}
               </span>
               <span className="shrink-0 text-[10.5px] text-fg-subtle">
-                {statsOf(workflow)}
+                {statsOf(workflow, t)}
               </span>
               {workflow.meta.missingGlobalAssets > 0 ? (
                 <span className="shrink-0 text-[10.5px] text-danger">
-                  缺 {workflow.meta.missingGlobalAssets}
+                  {t('workflowGrid.missing', { count: workflow.meta.missingGlobalAssets })}
                 </span>
               ) : null}
             </div>
@@ -113,7 +121,7 @@ export function WorkflowGrid({
                   className="!h-6 !px-1.5 !text-[10.5px] !font-normal"
                   onClick={() => onAddToCanvas(workflow)}
                 >
-                  添加到画布
+                  {t('workflowGrid.addToCanvas')}
                 </Button>
               ) : null}
               <Button
@@ -122,14 +130,14 @@ export function WorkflowGrid({
                 className="!h-6 !px-1.5 !text-[10.5px] !font-normal"
                 onClick={() => onCreateProject(workflow)}
               >
-                新建项目
+                {t('workflowGrid.newProject')}
               </Button>
               <div className="ml-auto flex items-center gap-0.5">
                 <Button
                   variant="ghost"
                   size="none"
                   className="!h-6 !w-6"
-                  title="预览"
+                  title={t('workflowGrid.preview')}
                   onClick={() => {
                     void window.api.workflow
                       .read(workflow.slug)
@@ -142,7 +150,7 @@ export function WorkflowGrid({
                   variant="ghost"
                   size="none"
                   className="!h-6 !w-6"
-                  title="重命名"
+                  title={t('workflowGrid.rename')}
                   onClick={() => {
                     setRenaming(workflow)
                     setDraft(workflow.name)
@@ -154,7 +162,7 @@ export function WorkflowGrid({
                   variant="ghost"
                   size="none"
                   className="!h-6 !w-6"
-                  title="导出"
+                  title={t('workflowGrid.export')}
                   onClick={() => onExport(workflow)}
                 >
                   <Icon name="download" size={12} />
@@ -163,7 +171,7 @@ export function WorkflowGrid({
                   variant="ghost"
                   size="none"
                   className="!h-6 !w-6"
-                  title="删除"
+                  title={t('workflowGrid.delete')}
                   onClick={() => onDelete(workflow)}
                 >
                   <Icon name="close" size={12} />
@@ -176,7 +184,7 @@ export function WorkflowGrid({
 
       {filtered.length === 0 ? (
         <div className="mt-3 text-center text-[11px] leading-[1.7] text-fg-subtle">
-          没有匹配的工作流
+          {t('workflowGrid.noMatch')}
         </div>
       ) : null}
 
@@ -184,8 +192,8 @@ export function WorkflowGrid({
         <Dialog
           open
           onClose={() => setRenaming(null)}
-          title="重命名工作流"
-          ariaLabel="重命名工作流"
+          title={t('workflowGrid.renameTitle')}
+          ariaLabel={t('workflowGrid.renameTitle')}
           panelClassName="w-[min(380px,100%)] p-5"
         >
           <Input
@@ -203,7 +211,7 @@ export function WorkflowGrid({
           />
           <div className="mt-4 flex justify-end gap-2">
             <Button variant="secondary" onClick={() => setRenaming(null)}>
-              取消
+              {t('workflowGrid.cancel')}
             </Button>
             <Button
               variant="primary"
@@ -214,7 +222,7 @@ export function WorkflowGrid({
                 setRenaming(null)
               }}
             >
-              保存
+              {t('workflowGrid.save')}
             </Button>
           </div>
         </Dialog>
@@ -225,7 +233,7 @@ export function WorkflowGrid({
           open
           onClose={() => setPreview(null)}
           title={preview.name}
-          ariaLabel="工作流预览"
+          ariaLabel={t('workflowGrid.previewAria')}
           panelClassName="w-[min(560px,100%)] p-5"
         >
           <div className="mb-3 flex aspect-video items-center justify-center overflow-hidden rounded-md border border-border bg-surface">
@@ -246,8 +254,11 @@ export function WorkflowGrid({
           </div>
 
           <div className="mb-2 text-[11px] leading-[1.7] text-fg-subtle">
-            {preview.meta.nodeCount} 个节点 · {preview.meta.generationCount}{' '}
-            个生成节点 · {preview.meta.uploadSlotCount} 个待上传
+            {t('workflowGrid.detail', {
+              nodes: preview.meta.nodeCount,
+              generations: preview.meta.generationCount,
+              uploads: preview.meta.uploadSlotCount
+            })}
           </div>
 
           <div className="mb-4 max-h-[170px] overflow-y-auto rounded-md border border-border">
@@ -268,7 +279,7 @@ export function WorkflowGrid({
 
           <div className="flex justify-end gap-2">
             <Button variant="secondary" onClick={() => setPreview(null)}>
-              关闭
+              {t('workflowGrid.close')}
             </Button>
             <Button
               variant="primary"
@@ -280,7 +291,7 @@ export function WorkflowGrid({
                 if (summary) onAddToCanvas(summary)
               }}
             >
-              添加到画布
+              {t('workflowGrid.addToCanvas')}
             </Button>
           </div>
         </Dialog>

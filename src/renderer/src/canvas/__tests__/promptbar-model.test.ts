@@ -1,10 +1,26 @@
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 import type { ParamDef } from '@shared/provider-schema'
+import { resources } from '@shared/i18n/resources'
+import i18n from '../../i18n'
 import {
   matchTitleSpans,
   paramGroupName,
   paramLabel
 } from '../promptbar-model'
+
+// 模块级 getFixedT 依赖 i18n 初始化，否则取不到 canvas-menu 文案
+beforeAll(async () => {
+  if (i18n.isInitialized) return
+  await i18n.init({
+    resources,
+    lng: 'zh-CN',
+    fallbackLng: 'zh-CN',
+    ns: ['common', 'canvas-menu'],
+    defaultNS: 'common',
+    interpolation: { escapeValue: false },
+    returnNull: false
+  })
+})
 
 function param(overrides: Partial<ParamDef>): ParamDef {
   return {
@@ -104,6 +120,7 @@ describe('paramLabel', () => {
 
   it('keeps text and boolean formatting', () => {
     expect(paramLabel(param({ type: 'boolean' }), true)).toBe('开')
+    expect(paramLabel(param({ type: 'boolean' }), false)).toBe('关')
     expect(paramLabel(param({ type: 'text' }), '自定义')).toBe('自定义')
   })
 })

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { ComponentStatus } from '@shared/components'
 import { Icon } from '../../components/Icon'
 import { Button, DIALOG_PANEL, Dialog, IconButton, Select } from '../../components/ui'
@@ -12,11 +13,16 @@ interface DepthCaptureDialogProps {
   onConfirm: (quality: Quality, fps: number) => void
 }
 
-const QUALITY_OPTIONS: Array<{ value: Quality; label: string }> = [
-  { value: 'fast', label: '快速 · 长边 854 · ≤15 秒' },
-  { value: 'standard', label: '标准 · 长边 1280 · ≤15 秒' },
-  { value: 'long', label: '长片 · 长边 854 · ≤30 秒' }
-]
+const QUALITY_OPTIONS = [
+  { value: 'fast', labelKey: 'depth.qualityFast' },
+  { value: 'standard', labelKey: 'depth.qualityStandard' },
+  { value: 'long', labelKey: 'depth.qualityLong' }
+] as const
+
+const FPS_OPTIONS = [
+  { value: 'source', labelKey: 'depth.fpsSource' },
+  { value: '24', labelKey: 'depth.fpsFixed' }
+] as const
 
 export function DepthCaptureDialog({
   open,
@@ -24,6 +30,7 @@ export function DepthCaptureDialog({
   onClose,
   onConfirm
 }: DepthCaptureDialogProps) {
+  const { t } = useTranslation('canvas-overlays')
   const [quality, setQuality] = useState<Quality>('fast')
   const [fpsMode, setFpsMode] = useState<'source' | '24'>('source')
   const [components, setComponents] = useState<ComponentStatus[] | null>(null)
@@ -52,64 +59,68 @@ export function DepthCaptureDialog({
   const tooLong = duration > maxSeconds
   const estimatedFrames = Math.round(duration * (fpsMode === '24' ? 24 : 24))
   const estimatedMinutes = Math.max(1, Math.round((estimatedFrames * 1.4) / 60))
+  const qualityOptions = QUALITY_OPTIONS.map((item) => ({
+    value: item.value,
+    label: t(item.labelKey)
+  }))
+  const fpsOptions = FPS_OPTIONS.map((item) => ({
+    value: item.value,
+    label: t(item.labelKey)
+  }))
 
   return (
     <Dialog
       open={open}
       onClose={checking ? () => {} : onClose}
       bare
-      ariaLabel="深度捕捉"
+      ariaLabel={t('depth.aria')}
       overlayClassName="fixed inset-0 z-[240] flex items-center justify-center bg-overlay px-6 py-12"
       panelClassName={`w-[380px] ${DIALOG_PANEL}`}
     >
       <div className="flex items-start justify-between gap-3">
         <div>
-          <div className="text-[15px] font-semibold">深度动作捕捉</div>
+          <div className="text-[15px] font-semibold">{t('depth.title')}</div>
           <div className="mt-1 text-xs text-fg-subtle">
-            源视频 {duration.toFixed(1)} 秒 · 输出比例跟随源视频
+            {t('depth.subtitle', { seconds: duration.toFixed(1) })}
           </div>
         </div>
-        <IconButton label="关闭" size="sm" onClick={onClose}>
+        <IconButton label={t('common.close')} size="sm" onClick={onClose}>
           <Icon name="close" size={14} />
         </IconButton>
       </div>
 
       <div className="mt-4 grid grid-cols-2 gap-2.5">
         <label className="flex flex-col gap-1.5 text-xs text-fg-muted">
-          <span>档位</span>
+          <span>{t('depth.quality')}</span>
           <Select
             value={quality}
-            options={QUALITY_OPTIONS}
-            onChange={(next) => setQuality(next)}
+            options={qualityOptions}
+            onChange={(next) => setQuality(next as Quality)}
           />
         </label>
         <label className="flex flex-col gap-1.5 text-xs text-fg-muted">
-          <span>帧率</span>
+          <span>{t('depth.fps')}</span>
           <Select
             value={fpsMode}
-            options={[
-              { value: 'source', label: '跟随源视频' },
-              { value: '24', label: '固定 24fps' }
-            ]}
-            onChange={(next) => setFpsMode(next)}
+            options={fpsOptions}
+            onChange={(next) => setFpsMode(next as 'source' | '24')}
           />
         </label>
       </div>
 
       <div className="mt-3 text-[11px] leading-[1.6] text-fg-subtle">
-        预计耗时约 {estimatedMinutes}{' '}
-        分钟。任务在后台执行，完成后会自动创建节点。
+        {t('depth.estimate', { minutes: estimatedMinutes })}
       </div>
 
       {!checking && !installed ? (
         <div className="mt-3 text-[11px] leading-[1.6] text-fg-subtle">
-          深度组件未安装。请先在设置中下载「本地 AI 运行时」和「VDA Small 模型」。
+          {t('depth.notInstalled')}
         </div>
       ) : null}
 
       {tooLong ? (
         <div className="mt-3 text-[11px] leading-[1.6] text-fg-subtle">
-          当前档位最长支持 {maxSeconds} 秒，请先裁短视频。
+          {t('depth.tooLong', { seconds: maxSeconds })}
         </div>
       ) : null}
 
@@ -119,7 +130,7 @@ export function DepthCaptureDialog({
           variant="secondary"
           onClick={onClose}
         >
-          取消
+          {t('common.cancel')}
         </Button>
         <Button
           type="button"
@@ -127,7 +138,7 @@ export function DepthCaptureDialog({
           disabled={checking || !installed || tooLong}
           onClick={() => onConfirm(quality, fpsMode === '24' ? 24 : 0)}
         >
-          开始提取
+          {t('depth.start')}
         </Button>
       </div>
     </Dialog>

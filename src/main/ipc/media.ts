@@ -1,4 +1,6 @@
-import { ipcMain } from 'electron'
+import { handle } from './handle'
+import { AppError } from '@shared/errors'
+
 import { promises as fs } from 'node:fs'
 import { extname } from 'node:path'
 import type {
@@ -46,7 +48,7 @@ import { getLibraryRoot } from '../library/config'
 
 function requireProjectRoot(): string {
   const root = getCurrentProjectRoot()
-  if (!root) throw new Error('没有打开的项目')
+  if (!root) throw new AppError('project.notOpen')
   return root
 }
 
@@ -81,16 +83,16 @@ async function mediaExists(
 }
 
 export function registerMediaIpc(): void {
-  ipcMain.handle(
+  handle(
     'media:subject-candidates',
     (_event, request: SubjectCandidatesRequest) =>
       subjectCandidates(requireProjectRoot(), request)
   )
-  ipcMain.handle('media:subject-crop', (_event, request: SubjectCropRequest) =>
+  handle('media:subject-crop', (_event, request: SubjectCropRequest) =>
     subjectCrop(requireProjectRoot(), request)
   )
 
-  ipcMain.handle(
+  handle(
     'media:save-composite',
     async (_event, input: SaveCompositeRequest) =>
       ingestAsset({
@@ -102,76 +104,76 @@ export function registerMediaIpc(): void {
       })
   )
 
-  ipcMain.handle(
+  handle(
     'media:capture-depth',
     async (_event, input: DepthCaptureRequest) => {
       return captureDepth(requireProjectRoot(), input)
     }
   )
 
-  ipcMain.handle(
+  handle(
     'media:depth-capture-start',
     async (_event, input: DepthCaptureRequest) => {
       return startDepthTask(requireProjectRoot(), input)
     }
   )
 
-  ipcMain.handle(
+  handle(
     'media:depth-capture-cancel',
     async (_event, taskId: string) => {
       cancelDepthTask(taskId)
     }
   )
 
-  ipcMain.handle(
+  handle(
     'media:split-grid',
     async (_event, input: GridSplitRequest) => {
       return { assets: await splitGrid(requireProjectRoot(), input) }
     }
   )
 
-  ipcMain.handle('media:stitch', async (_event, input: StitchRequest) => {
+  handle('media:stitch', async (_event, input: StitchRequest) => {
     return { asset: await stitchGrid(requireProjectRoot(), input) }
   })
 
-  ipcMain.handle(
+  handle(
     'media:extract-frame',
     async (_event, input: ExtractFrameRequest) => {
       return extractFrame(requireProjectRoot(), input)
     }
   )
 
-  ipcMain.handle('media:split-av', async (_event, input: SplitAvRequest) => {
+  handle('media:split-av', async (_event, input: SplitAvRequest) => {
     return splitAv(requireProjectRoot(), input)
   })
 
-  ipcMain.handle('media:stem-start', async (_event, input: StemTaskRequest) =>
+  handle('media:stem-start', async (_event, input: StemTaskRequest) =>
     startStemTask(requireProjectRoot(), input)
   )
 
-  ipcMain.handle('media:stem-cancel', (_event, taskId: string) => {
+  handle('media:stem-cancel', (_event, taskId: string) => {
     cancelStemTask(taskId)
   })
 
-  ipcMain.handle(
+  handle(
     'media:crop-video',
     async (_event, input: CropVideoRequest) => {
       return { asset: await cropVideo(requireProjectRoot(), input) }
     }
   )
 
-  ipcMain.handle('media:probe', async (_event, path: string) => {
+  handle('media:probe', async (_event, path: string) => {
     return probeMedia(await resolveMediaPath(requireProjectRoot(), path))
   })
 
-  ipcMain.handle(
+  handle(
     'media:exists',
     async (_event, path: string, scope?: 'project' | 'global') => {
       return mediaExists(path, scope)
     }
   )
 
-  ipcMain.handle(
+  handle(
     'media:exists-many',
     async (
       _event,
@@ -183,7 +185,7 @@ export function registerMediaIpc(): void {
     }
   )
 
-  ipcMain.handle(
+  handle(
     'media:thumbnail',
     async (
       _event,
@@ -195,7 +197,7 @@ export function registerMediaIpc(): void {
     }
   )
 
-  ipcMain.handle(
+  handle(
     'media:read-image-data-url',
     async (_event, path: string, scope?: 'project' | 'global') => {
       const absolute = await resolveMediaPath(requireProjectRoot(), path, scope)
@@ -208,78 +210,78 @@ export function registerMediaIpc(): void {
           '.gif': 'image/gif',
           '.bmp': 'image/bmp'
         }[extname(absolute).toLowerCase()] ?? ''
-      if (!mime) throw new Error('不支持的图片格式')
+      if (!mime) throw new AppError('common.unsupportedImageFormat')
       const stats = await fs.stat(absolute)
       if (stats.size > 20 * 1024 * 1024) {
-        throw new Error('图片超过 20MB，请压缩后再试')
+        throw new AppError('common.imageTooLarge', { max: 20 })
       }
       const data = await fs.readFile(absolute)
       return { dataUrl: `data:${mime};base64,${data.toString('base64')}` }
     }
   )
 
-  ipcMain.handle('media:proxy', async (_event, path: string) => {
+  handle('media:proxy', async (_event, path: string) => {
     return ensureProxy(requireProjectRoot(), path)
   })
 
-  ipcMain.handle(
+  handle(
     'media:audio-peaks',
     async (_event, input: AudioPeaksRequest) => {
       return computeAudioPeaks(requireProjectRoot(), input)
     }
   )
 
-  ipcMain.handle('media:list-sounds', async () => {
+  handle('media:list-sounds', async () => {
     return listSounds()
   })
 
-  ipcMain.handle('media:import-sound', async (_event, id: string) => {
+  handle('media:import-sound', async (_event, id: string) => {
     return importSound(requireProjectRoot(), id)
   })
 
-  ipcMain.handle(
+  handle(
     'media:crop-image',
     async (_event, input: CropImageRequest) => {
       return { asset: await cropImage(requireProjectRoot(), input) }
     }
   )
 
-  ipcMain.handle(
+  handle(
     'media:crop-image-rect',
     async (_event, input: CropImageRectRequest) => {
       return { asset: await cropImageRect(requireProjectRoot(), input) }
     }
   )
 
-  ipcMain.handle(
+  handle(
     'media:trim-video',
     async (_event, input: TrimVideoRequest) => {
       return { asset: await trimVideo(requireProjectRoot(), input) }
     }
   )
 
-  ipcMain.handle(
+  handle(
     'media:trim-audio',
     async (_event, input: AudioTrimRequest) => {
       return { asset: await trimAudio(requireProjectRoot(), input) }
     }
   )
 
-  ipcMain.handle(
+  handle(
     'media:audio-speed',
     async (_event, input: AudioSpeedRequest) => {
       return { asset: await changeAudioSpeed(requireProjectRoot(), input) }
     }
   )
 
-  ipcMain.handle(
+  handle(
     'media:remove-subtitles',
     async (_event, input: RemoveSubtitlesRequest) => {
       return { asset: await removeSubtitles(requireProjectRoot(), input) }
     }
   )
 
-  ipcMain.handle(
+  handle(
     'media:detect-subtitle-rect',
     async (_event, path: string, scope?: 'project' | 'global') => {
       const absolute = await resolveMediaPath(requireProjectRoot(), path, scope)
@@ -287,11 +289,11 @@ export function registerMediaIpc(): void {
     }
   )
 
-  ipcMain.handle('media:vision-start', (_event, input: VisionTaskRequest) =>
+  handle('media:vision-start', (_event, input: VisionTaskRequest) =>
     startVisionTask(requireProjectRoot(), input)
   )
 
-  ipcMain.handle('media:vision-cancel', (_event, taskId: string) => {
+  handle('media:vision-cancel', (_event, taskId: string) => {
     cancelVisionTask(taskId)
   })
 }

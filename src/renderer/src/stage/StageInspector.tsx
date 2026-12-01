@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   STAGE_POSE_PRESETS,
   type StageAspect,
@@ -12,14 +13,14 @@ import { StagePathInspector } from './StagePathInspector'
 import { useStageStore } from './stageStore'
 import { Input, NativeSelect, Button } from '../components/ui'
 
-const TYPE_LABEL: Record<StageObject['type'], string> = {
-  human: '人物',
-  box: '立方体',
-  sphere: '球体',
-  plane: '平面',
-  gltf: '模型',
-  crowd: '群众'
-}
+const TYPE_LABEL_KEYS = {
+  human: 'inspector.typeHuman',
+  box: 'inspector.typeBox',
+  sphere: 'inspector.typeSphere',
+  plane: 'inspector.typePlane',
+  gltf: 'inspector.typeGltf',
+  crowd: 'inspector.typeCrowd'
+} as const
 
 const ASPECTS: StageAspect[] = ['16:9', '9:16', '1:1']
 
@@ -199,6 +200,7 @@ function TextField({
 }
 
 function ObjectInspector({ object }: { object: StageObject }) {
+  const { t } = useTranslation('stage')
   const updateObject = useStageStore((state) => state.updateObject)
   const removeSelectedObject = useStageStore(
     (state) => state.removeSelectedObject
@@ -207,7 +209,9 @@ function ObjectInspector({ object }: { object: StageObject }) {
   return (
     <section className="flex flex-col gap-1">
       <header className="mb-1 flex flex-col gap-0.5 border-b border-border pb-2">
-        <span className="text-[10px] text-fg-subtle">对象</span>
+        <span className="text-[10px] text-fg-subtle">
+          {t('inspector.object')}
+        </span>
         <Input
           className="!h-7 !text-[13px]"
           value={object.name}
@@ -216,27 +220,27 @@ function ObjectInspector({ object }: { object: StageObject }) {
           }
         />
       </header>
-      <Row label="类型" value={TYPE_LABEL[object.type]} />
+      <Row label={t('inspector.type')} value={t(TYPE_LABEL_KEYS[object.type])} />
       {object.type === 'gltf' ? (
         <Row
-          label="模型"
+          label={t('inspector.model')}
           value={
             object.assetPath
               ? object.assetPath.split('/').pop() ?? object.assetPath
-              : '未指定模型'
+              : t('inspector.modelNone')
           }
         />
       ) : null}
 
       <Vec3Field
-        label="位置"
+        label={t('inspector.position')}
         value={object.transform.position}
         onCommit={(position) =>
           updateObject(object.id, { transform: { position } })
         }
       />
       <Vec3Field
-        label="旋转"
+        label={t('inspector.rotation')}
         value={object.transform.rotation}
         scale={180 / Math.PI}
         suffix="°"
@@ -251,13 +255,13 @@ function ObjectInspector({ object }: { object: StageObject }) {
         }
       />
       <Vec3Field
-        label="缩放"
+        label={t('inspector.scale')}
         value={object.transform.scale}
         onCommit={(scale) => updateObject(object.id, { transform: { scale } })}
       />
 
       <label className={FIELD_GROUP_CLASS}>
-        <span className={FIELD_LABEL_CLASS}>姿势</span>
+        <span className={FIELD_LABEL_CLASS}>{t('inspector.pose')}</span>
         <NativeSelect
           className={FIELD_CLASS}
           value={object.pose ?? 'stand'}
@@ -274,7 +278,7 @@ function ObjectInspector({ object }: { object: StageObject }) {
       </label>
 
       <label className={FIELD_GROUP_CLASS}>
-        <span className={FIELD_LABEL_CLASS}>颜色</span>
+        <span className={FIELD_LABEL_CLASS}>{t('inspector.color')}</span>
         <Input
           className="!h-7 !rounded-md !p-0.5 cursor-pointer"
           type="color"
@@ -288,7 +292,7 @@ function ObjectInspector({ object }: { object: StageObject }) {
       <label
         className={`${FIELD_GROUP_CLASS} !flex-row items-center justify-between`}
       >
-        <span className={FIELD_LABEL_CLASS}>可见</span>
+        <span className={FIELD_LABEL_CLASS}>{t('inspector.visible')}</span>
         <Input
           className="!h-[13px] !w-[13px] !rounded-none !border-0 !bg-transparent !p-0 accent-pick-bar"
           type="checkbox"
@@ -306,13 +310,14 @@ function ObjectInspector({ object }: { object: StageObject }) {
         className={DANGER_BUTTON_CLASS}
         onClick={() => removeSelectedObject()}
       >
-        删除对象
+        {t('inspector.deleteObject')}
       </Button>
     </section>
   )
 }
 
 function CameraInspector({ camera }: { camera: StageCamera }) {
+  const { t } = useTranslation('stage')
   const updateCamera = useStageStore((state) => state.updateCamera)
   const removeSelectedCamera = useStageStore(
     (state) => state.removeSelectedCamera
@@ -322,24 +327,26 @@ function CameraInspector({ camera }: { camera: StageCamera }) {
   return (
     <section className="flex flex-col gap-1">
       <header className="mb-1 flex flex-col gap-0.5 border-b border-border pb-2">
-        <span className="text-[10px] text-fg-subtle">机位</span>
+        <span className="text-[10px] text-fg-subtle">
+          {t('inspector.camera')}
+        </span>
         <strong className="overflow-hidden text-ellipsis whitespace-nowrap text-[13px]">
           {camera.name}
         </strong>
       </header>
 
       <TextField
-        label="名称"
+        label={t('inspector.name')}
         value={camera.name}
         onCommit={(name) => updateCamera(camera.id, { name })}
       />
       <Vec3Field
-        label="位置"
+        label={t('inspector.position')}
         value={camera.position}
         onCommit={(position) => updateCamera(camera.id, { position })}
       />
       <Vec3Field
-        label="注视点"
+        label={t('inspector.target')}
         value={camera.target}
         onCommit={(target) => updateCamera(camera.id, { target })}
       />
@@ -352,7 +359,7 @@ function CameraInspector({ camera }: { camera: StageCamera }) {
       />
 
       <label className={FIELD_GROUP_CLASS}>
-        <span className={FIELD_LABEL_CLASS}>画幅</span>
+        <span className={FIELD_LABEL_CLASS}>{t('inspector.aspect')}</span>
         <NativeSelect
           className={FIELD_CLASS}
           value={camera.aspect ?? '16:9'}
@@ -377,7 +384,7 @@ function CameraInspector({ camera }: { camera: StageCamera }) {
         className={ACTION_BUTTON_CLASS}
         onClick={() => selectCamera(camera.id)}
       >
-        切换到此机位
+        {t('inspector.switchCamera')}
       </Button>
       <Button
         type="button"
@@ -386,13 +393,14 @@ function CameraInspector({ camera }: { camera: StageCamera }) {
         className={DANGER_BUTTON_CLASS}
         onClick={() => removeSelectedCamera()}
       >
-        删除机位
+        {t('inspector.deleteCamera')}
       </Button>
     </section>
   )
 }
 
 export function StageInspector() {
+  const { t } = useTranslation('stage')
   const doc = useStageStore((state) => state.doc)
   const selectedObjectId = useStageStore((state) => state.selectedObjectId)
   const selectedCameraId = useStageStore((state) => state.selectedCameraId)
@@ -411,18 +419,20 @@ export function StageInspector() {
   ) : (
     <section className="flex flex-col gap-1">
       <header className="mb-1 flex flex-col gap-0.5 border-b border-border pb-2">
-        <span className="text-[10px] text-fg-subtle">场景</span>
+        <span className="text-[10px] text-fg-subtle">
+          {t('inspector.scene')}
+        </span>
         <strong className="overflow-hidden text-ellipsis whitespace-nowrap text-[13px]">
           {doc.name}
         </strong>
       </header>
-      <Row label="对象" value={`${doc.objects.length}`} />
-      <Row label="机位" value={`${doc.cameras.length}`} />
-      <Row label="镜头" value={`${doc.shots.length}`} />
-      <Row label="背景" value={doc.background.kind} />
+      <Row label={t('inspector.object')} value={`${doc.objects.length}`} />
+      <Row label={t('inspector.camera')} value={`${doc.cameras.length}`} />
+      <Row label={t('inspector.shots')} value={`${doc.shots.length}`} />
+      <Row label={t('inspector.background')} value={doc.background.kind} />
       {doc.background.kind === 'color' ? (
         <label className="mt-2 flex items-center justify-between gap-2 text-[11px] text-fg-subtle">
-          <span>背景颜色</span>
+          <span>{t('inspector.backgroundColor')}</span>
           <Input
             type="color"
             className="!h-6 !w-10 !p-0.5"
@@ -443,11 +453,11 @@ export function StageInspector() {
       ) : null}
       {doc.background.kind === 'model' ? (
         <p className="text-[10px] leading-relaxed text-warning">
-          模型背景暂不支持显示，请改用全景图或纯色。
+          {t('inspector.backgroundModelWarning')}
         </p>
       ) : null}
       <p className="mt-2.5 text-[10px] leading-relaxed text-fg-subtle">
-        选中对象可拖拽变换；选中机位后拖机身改位置、拖注视点手柄改朝向。
+        {t('inspector.tip')}
       </p>
     </section>
   )

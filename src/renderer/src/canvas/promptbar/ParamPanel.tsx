@@ -1,5 +1,10 @@
 import type { RefObject } from 'react'
-import type { ParamDef } from '@shared/provider-schema'
+import { useTranslation } from 'react-i18next'
+import {
+  optionLabelText,
+  paramLabelText,
+  type ParamDef
+} from '@shared/provider-schema'
 import { Button, Input, Popover, Switch } from '../../components/ui'
 import { paramLabel, ratioOf } from '../promptbar-model'
 
@@ -55,6 +60,8 @@ export function ParamPanel({
   onClose,
   anchorRef
 }: ParamPanelProps) {
+  const { t } = useTranslation('canvas-menu')
+
   return (
     <Popover
       open
@@ -105,7 +112,7 @@ export function ParamPanel({
                             style={{ aspectRatio: ratio }}
                           />
                         ) : null}
-                        {option.label}
+                        {optionLabelText(option)}
                       </Button>
                     )
                   })}
@@ -120,7 +127,7 @@ export function ParamPanel({
                       }`}
                       onClick={() => onEnableCustom(param)}
                     >
-                      自定义
+                      {t('paramPanel.custom')}
                     </Button>
                   ) : null}
 
@@ -131,10 +138,10 @@ export function ParamPanel({
                       placeholder={
                         param.key === 'ratio' ||
                         param.key === 'aspect_ratio'
-                          ? '例如 2:1'
+                          ? t('paramPanel.customRatioPlaceholder')
                           : param.key === 'size'
-                            ? '例如 2048x1152'
-                            : '输入自定义值'
+                            ? t('paramPanel.customSizePlaceholder')
+                            : t('paramPanel.customValuePlaceholder')
                       }
                       onChange={(event) =>
                         onChangeValue(param.key, event.target.value)
@@ -161,7 +168,7 @@ export function ParamPanel({
                       }`}
                       onClick={() => onChangeValue(param.key, value)}
                     >
-                      {value ? '开启' : '关闭'}
+                      {value ? t('paramPanel.on') : t('paramPanel.off')}
                     </Button>
                   ))}
                 </div>
@@ -196,7 +203,7 @@ export function ParamPanel({
 
             return (
               <div key={param.key} className={INPUT_ROW}>
-                <span>{param.label}</span>
+                <span>{paramLabelText(param)}</span>
                 <Input
                   className={ROW_INPUT}
                   type={param.type === 'number' ? 'number' : 'text'}
@@ -220,9 +227,9 @@ export function ParamPanel({
       ))}
 
       <div className={SWITCH_ROW}>
-        <span>AI 水印</span>
+        <span>{t('paramPanel.watermark')}</span>
         <Switch
-          label="AI 水印"
+          label={t('paramPanel.watermark')}
           size="sm"
           checked={watermark}
           onChange={onWatermarkChange}

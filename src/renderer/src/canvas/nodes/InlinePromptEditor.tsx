@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { OutputRef } from '@shared/canvas-schema'
 import { OPERATION_MODEL_PRESETS } from '@shared/operation-model-presets'
 import { Button, Textarea } from '../../components/ui'
+import i18n from '../../i18n'
 import { NodeEditOverlayShell } from './NodeEditOverlayShell'
 import { usePreferencesStore } from '../../stores/preferences'
 import { useSettingsStore } from '../../stores/settings'
@@ -9,29 +11,32 @@ import { useUIStore, type InlineEditorState } from '../../stores/ui'
 import { listImageModels, runImageOperation } from './inline-generation'
 import { InlineModelField } from './InlineModelField'
 
+const nt = i18n.getFixedT(null, 'node-operations') as unknown as (
+  key: string,
+  options?: Record<string, unknown>
+) => string
+
 interface InlinePromptEditorProps {
   editor: InlineEditorState
   current: OutputRef
   rect: { left: number; top: number; width: number; height: number }
 }
 
-const OPERATION_LABEL: Record<string, string> = {
-  panorama: '720 度全景图',
-  'time-shift': '画面推演',
-  'grid-generate': '九宫格'
+const OP_LABEL_KEY: Record<string, string> = {
+  panorama: 'op.panorama.label',
+  'time-shift': 'op.timeShift.label',
+  'grid-generate': 'op.gridGenerate.label'
 }
 
-const ITEM_LABEL: Record<string, string> = {
-  after: '3 秒后',
-  before: '5 秒前',
-  multi: '多机位九宫格',
-  story: '剧情推演四宫格'
-}
-
-function labelOf(editor: InlineEditorState): string {
-  const base = OPERATION_LABEL[editor.operationId] ?? '生成'
-  const item = editor.itemId ? ITEM_LABEL[editor.itemId] : undefined
-  return item ? `${base} · ${item}` : base
+const ITEM_LABEL_KEY: Record<string, Record<string, string>> = {
+  'time-shift': {
+    after: 'op.timeShift.menu.after',
+    before: 'op.timeShift.menu.before'
+  },
+  'grid-generate': {
+    multi: 'op.gridGenerate.menu.multiCamera',
+    story: 'op.gridGenerate.menu.story'
+  }
 }
 
 /** 只需要「模型 + 提示词」的生成操作，统一走节点原位面板而不是居中弹窗。 */
@@ -40,6 +45,7 @@ export function InlinePromptEditor({
   current,
   rect
 }: InlinePromptEditorProps) {
+  const { t } = useTranslation('canvas-overlays')
   const providers = useSettingsStore((state) => state.providers)
   const showToast = useUIStore((state) => state.showToast)
   const close = useUIStore((state) => state.closeInlineEditor)
@@ -53,9 +59,17 @@ export function InlinePromptEditor({
     (state) => state.resetOperationPrompt
   )
 
-  const label = labelOf(editor)
+  const label = useMemo(() => {
+    const baseKey = OP_LABEL_KEY[editor.operationId]
+    const base = baseKey ? nt(baseKey) : t('common.generate')
+    const itemKey = editor.itemId
+      ? ITEM_LABEL_KEY[editor.operationId]?.[editor.itemId]
+      : undefined
+    const item = itemKey ? nt(itemKey) : undefined
+    return item ? `${base} · ${item}` : base
+  }, [editor.operationId, editor.itemId, t])
   const nodeLabel = editor.itemId
-    ? (ITEM_LABEL[editor.itemId] ?? label)
+    ? nt(ITEM_LABEL_KEY[editor.operationId]?.[editor.itemId] ?? OP_LABEL_KEY[editor.operationId] ?? '')
     : label
   const operationKey = `${editor.operationId}:${editor.itemId ?? 'default'}`
   const initialPrompt = editor.prompt ?? ''
@@ -92,11 +106,11 @@ export function InlinePromptEditor({
     if (running) return
     const text = prompt.trim()
     if (!text) {
-      setError('请填写提示词')
+      setError(t('promptPanel.promptRequired'))
       return
     }
     if (!activeModel || activeModel.disabled) {
-      setError(activeModel?.reason ?? '没有可用的图片模型')
+      setError(activeModel?.reason ?? t('common.noImageModel'))
       return
     }
     setError(null)
@@ -114,13 +128,13 @@ export function InlinePromptEditor({
         ...(preset ? { params: { ratio: preset.ratio } } : {})
       })
       if (!targetId) {
-        setError('无法创建结果节点')
+        setError(t('common.createNodeFailed'))
         return
       }
-      showToast(`已提交「${label}」生成`)
+      showToast(t('promptPanel.submitted', { label }))
       close()
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : '提交失败')
+      setError(cause instanceof Error ? cause.message : t('promptPanel.submitFailed'))
     } finally {
       setRunning(false)
     }
@@ -145,14 +159,14 @@ export function InlinePromptEditor({
         <>
           <div className="text-[12px] font-medium">{label}</div>
           <div className="text-[10.5px] text-fg-subtle">
-            结果会创建一个新节点，并自动连到当前节点
+            {t('promptPanel.newNodeHint')}
           </div>
 
           <InlineModelField
             models={models}
             value={activeModel?.key ?? ''}
             onChange={setModelKey}
-            label={`${label}模型`}
+            label={t('promptPanel.model', { label })}
             disabled={running}
           />
 
@@ -162,7 +176,7 @@ export function InlinePromptEditor({
               setPrompt(event.target.value)
               setSavedNotice(false)
             }}
-            placeholder="可微调提示词"
+            placeholder={t('promptPanel.promptPlaceholder')}
             className="!h-[112px] !min-h-[112px] !resize-none !text-[12px]"
             disabled={running}
           />
@@ -171,9 +185,9 @@ export function InlinePromptEditor({
             <span className="truncate">
               {savedPrompt
                 ? savedNotice
-                  ? '已保存'
-                  : '已保存自定义提示词'
-                : '当前使用默认提示词'}
+                  ? t('promptPanel.saved')
+                  : t('promptPanel.savedPrompt')
+                : t('promptPanel.defaultPrompt')}
             </span>
             <div className="flex shrink-0 items-center gap-1.5">
               {savedPrompt ? (
@@ -189,7 +203,7 @@ export function InlinePromptEditor({
                     void resetOperationPrompt(operationKey)
                   }}
                 >
-                  恢复默认
+                  {t('promptPanel.reset')}
                 </Button>
               ) : null}
               <Button
@@ -204,15 +218,14 @@ export function InlinePromptEditor({
                   )
                 }}
               >
-                保存
+                {t('promptPanel.save')}
               </Button>
             </div>
           </div>
 
           {!activeModel || activeModel.disabled ? (
             <div className="rounded-md bg-[color-mix(in_srgb,var(--danger)_12%,transparent)] px-2 py-1.5 text-[11px] text-danger">
-              {activeModel?.reason ??
-                '没有可用的图片模型，请在设置中配置模型供应商'}
+              {activeModel?.reason ?? t('common.noImageModel')}
             </div>
           ) : null}
 
@@ -224,7 +237,7 @@ export function InlinePromptEditor({
 
           <div className="flex shrink-0 items-center justify-between gap-2 pt-2">
             <div className="text-[10.5px] text-fg-subtle">
-              建议选择支持图生图的模型；提示词可以按需微调
+              {t('promptPanel.hint')}
             </div>
             <div className="flex items-center gap-1.5">
               <Button
@@ -234,7 +247,7 @@ export function InlinePromptEditor({
                 onClick={close}
                 disabled={running}
               >
-                取消
+                {t('common.cancel')}
               </Button>
               <Button
                 type="button"
@@ -243,7 +256,7 @@ export function InlinePromptEditor({
                 onClick={submit}
                 disabled={running || !activeModel || activeModel.disabled}
               >
-                {running ? '提交中…' : '生成'}
+                {running ? t('common.submitting') : t('common.generate')}
               </Button>
             </div>
           </div>

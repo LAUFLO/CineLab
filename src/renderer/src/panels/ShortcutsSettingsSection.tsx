@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   SHORTCUT_ACTIONS,
-  SHORTCUT_SCOPES,
+  SHORTCUT_SCOPE_KEYS,
   effectiveShortcutBinding,
   findShortcutConflict,
   formatShortcut,
@@ -21,14 +22,16 @@ const SCOPES: ShortcutScope[] = ['global', 'canvas', 'timeline', 'stage']
 const KEYCAP =
   'min-w-[54px] whitespace-nowrap rounded-md border border-border bg-surface-hover px-2 py-1 text-center font-sans text-[11px] text-fg-muted'
 
-const FIXED_SHORTCUTS: Array<[string, string]> = [
-  ['Esc', '关闭弹窗、设置、剪辑室或导演台'],
-  ['Enter', '输入框发送或确认'],
-  ['Ctrl / ⌘ + Enter', '文本编辑器保存'],
-  ['Tab', '在弹窗控件之间移动焦点']
-]
+const FIXED_SHORTCUTS = [
+  ['Esc', 'shortcuts.fixedItems.esc'],
+  ['Enter', 'shortcuts.fixedItems.enter'],
+  ['Ctrl / ⌘ + Enter', 'shortcuts.fixedItems.save'],
+  ['Tab', 'shortcuts.fixedItems.tab']
+] as const
 
 export function ShortcutsSettingsSection() {
+  const { t } = useTranslation('settings')
+  const { t: pt } = useTranslation('panels')
   const bindings = usePreferencesStore(
     (state) => state.preferences.shortcuts.bindings
   )
@@ -49,7 +52,7 @@ export function ShortcutsSettingsSection() {
     const query = search.trim().toLowerCase()
     return SCOPES.map((scope) => ({
       scope,
-      label: SHORTCUT_SCOPES[scope],
+      label: pt(SHORTCUT_SCOPE_KEYS[scope]),
       actions: SHORTCUT_ACTIONS.filter((action) => {
         if (action.scope !== scope) return false
         if (!query) return true
@@ -58,12 +61,12 @@ export function ShortcutsSettingsSection() {
           isMac ? 'mac' : 'win'
         ).toLowerCase()
         return (
-          action.label.toLowerCase().includes(query) ||
+          pt(action.labelKey).toLowerCase().includes(query) ||
           keys.includes(query)
         )
       })
     })).filter((group) => group.actions.length > 0)
-  }, [bindings, isMac, search])
+  }, [bindings, isMac, search, pt])
 
   useEffect(() => {
     if (!recordingId) {
@@ -87,7 +90,7 @@ export function ShortcutsSettingsSection() {
       if (!normalized) {
         setError({
           id: recordingId,
-          message: '这个按键不能用于快捷键，请换一个组合键'
+          message: t('shortcuts.invalidKey')
         })
         return
       }
@@ -96,7 +99,7 @@ export function ShortcutsSettingsSection() {
       if (conflict) {
         setError({
           id: recordingId,
-          message: `与「${conflict.label}」冲突`
+          message: t('shortcuts.conflict', { label: conflict.label })
         })
         return
       }
@@ -116,9 +119,9 @@ export function ShortcutsSettingsSection() {
 
   const resetAll = (): void => {
     requestConfirm({
-      title: '恢复默认快捷键',
-      message: '所有自定义快捷键都会恢复默认，确定继续？',
-      confirmLabel: '恢复默认',
+      title: t('shortcuts.resetAllTitle'),
+      message: t('shortcuts.resetAllMessage'),
+      confirmLabel: t('shortcuts.reset'),
       onConfirm: async () => {
         await resetAllShortcuts()
         setRecordingId(null)
@@ -131,16 +134,16 @@ export function ShortcutsSettingsSection() {
     <div className="flex flex-col gap-3">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <div className="text-[15px] font-semibold">快捷键</div>
+          <div className="text-[15px] font-semibold">{t('shortcuts.title')}</div>
           <div className="mt-1 max-w-[560px] text-[11px] leading-[1.6] text-fg-subtle">
-            点击「录制」后按下组合键；Esc 取消。应用、画布、剪辑室和导演台分别检测冲突。
+            {t('shortcuts.description')}
           </div>
         </div>
         <div className="w-[190px] shrink-0">
           <Input
             className="!h-8 !rounded-md !border-border !bg-surface !px-2.5 !text-xs"
             value={search}
-            placeholder="搜索动作或按键"
+            placeholder={t('shortcuts.searchPlaceholder')}
             onChange={(event) => setSearch(event.target.value)}
           />
         </div>
@@ -170,7 +173,7 @@ export function ShortcutsSettingsSection() {
                     }`}
                   >
                     <span className="min-w-0 flex-1 truncate text-xs text-fg">
-                      {action.label}
+                      {pt(action.labelKey)}
                     </span>
                     {rowError ? (
                       <span className="shrink-0 text-[10.5px] text-danger">
@@ -183,7 +186,7 @@ export function ShortcutsSettingsSection() {
                       }`}
                     >
                       {recording
-                        ? '按下组合键…'
+                        ? t('shortcuts.recording')
                         : formatShortcut(binding, isMac ? 'mac' : 'win')}
                     </kbd>
                     <Button
@@ -196,7 +199,7 @@ export function ShortcutsSettingsSection() {
                         setError(null)
                       }}
                     >
-                      {recording ? '取消录制' : '录制'}
+                      {recording ? t('shortcuts.cancelRecording') : t('shortcuts.record')}
                     </Button>
                     <Button
                       type="button"
@@ -209,7 +212,7 @@ export function ShortcutsSettingsSection() {
                         setError(null)
                       }}
                     >
-                      恢复默认
+                      {t('shortcuts.reset')}
                     </Button>
                   </div>
                 )
@@ -219,20 +222,20 @@ export function ShortcutsSettingsSection() {
         ))}
         {groups.length === 0 ? (
           <div className="rounded-card border border-dashed border-border px-3 py-6 text-center text-xs text-fg-subtle">
-            没有匹配的快捷键
+            {t('shortcuts.empty')}
           </div>
         ) : null}
       </div>
 
       <div className="flex items-center justify-between gap-3 border-t border-divider pt-3">
         <div className="text-[11px] leading-[1.6] text-fg-subtle">
-          固定快捷键不参与自定义：
+          {t('shortcuts.fixedHint')}
           <div className="mt-1 flex flex-col gap-0.5">
             {FIXED_SHORTCUTS.map(([keys, label]) => (
               <span key={keys}>
                 <kbd className="font-sans text-fg-muted">{keys}</kbd>
                 {' · '}
-                {label}
+                {t(label)}
               </span>
             ))}
           </div>
@@ -244,7 +247,7 @@ export function ShortcutsSettingsSection() {
           className="shrink-0"
           onClick={resetAll}
         >
-          全部恢复默认
+          {t('shortcuts.resetAll')}
         </Button>
       </div>
     </div>

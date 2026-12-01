@@ -1,3 +1,5 @@
+import { dialogText } from './dialog'
+import { handle } from './handle'
 import {
   BrowserWindow,
   dialog,
@@ -14,6 +16,7 @@ import type {
   SkillUploadFolder,
   SkillWriteInput
 } from '@shared/skills'
+import { AppError } from '@shared/errors'
 import {
   cloneSkill,
   createSkill,
@@ -45,28 +48,28 @@ function currentRoot(): string {
 
 function readScope(value: unknown): SkillScope {
   if (typeof value !== 'string' || !SCOPES.includes(value as SkillScope)) {
-    throw new Error('技能作用域无效')
+    throw new AppError('skills.scopeInvalid')
   }
   return value as SkillScope
 }
 
 function readName(value: unknown): string {
   if (typeof value !== 'string' || !value.trim()) {
-    throw new Error('缺少技能名称')
+    throw new AppError('skills.nameMissing')
   }
   return value.trim()
 }
 
 function readFolder(value: unknown): SkillUploadFolder {
   if (value !== 'references' && value !== 'assets') {
-    throw new Error('只能上传到 references 或 assets')
+    throw new AppError('skills.uploadFolderInvalid')
   }
   return value
 }
 
 function readImportKind(value: unknown): SkillImportKind {
   if (value !== 'folder' && value !== 'zip') {
-    throw new Error('导入来源无效')
+    throw new AppError('skills.importKindInvalid')
   }
   return value
 }
@@ -74,16 +77,16 @@ function readImportKind(value: unknown): SkillImportKind {
 export function registerSkillsIpc(): void {
   void cleanupStaleSkillImports().catch(() => undefined)
 
-  ipcMain.handle('skills:list', () => listSkillAdmin(currentRoot()))
+  handle('skills:list', () => listSkillAdmin(currentRoot()))
 
-  ipcMain.handle('skills:files', (_event, scope: unknown, name: unknown) => {
+  handle('skills:files', (_event, scope: unknown, name: unknown) => {
     return listSkillFiles(currentRoot(), {
       scope: readScope(scope),
       name: readName(name)
     })
   })
 
-  ipcMain.handle(
+  handle(
     'skills:read-file',
     (_event, scope: unknown, name: unknown, path: unknown) => {
       return readSkillFile(currentRoot(), {
@@ -94,21 +97,25 @@ export function registerSkillsIpc(): void {
     }
   )
 
-  ipcMain.handle('skills:create', (_event, input: unknown) => {
-    if (!input || typeof input !== 'object') throw new Error('技能数据无效')
+  handle('skills:create', (_event, input: unknown) => {
+    if (!input || typeof input !== 'object') {
+    throw new AppError('skills.dataInvalid')
+  }
     return createSkill(currentRoot(), input as SkillWriteInput)
   })
 
-  ipcMain.handle('skills:save', (_event, input: unknown) => {
-    if (!input || typeof input !== 'object') throw new Error('技能数据无效')
+  handle('skills:save', (_event, input: unknown) => {
+    if (!input || typeof input !== 'object') {
+    throw new AppError('skills.dataInvalid')
+  }
     return saveSkill(currentRoot(), input as SkillWriteInput)
   })
 
-  ipcMain.handle('skills:remove', (_event, scope: unknown, name: unknown) => {
+  handle('skills:remove', (_event, scope: unknown, name: unknown) => {
     return deleteSkill(currentRoot(), readScope(scope), readName(name))
   })
 
-  ipcMain.handle(
+  handle(
     'skills:upload-files',
     async (_event, scope: unknown, name: unknown, folder: unknown) => {
       const skillScope = readScope(scope)
@@ -129,11 +136,11 @@ export function registerSkillsIpc(): void {
     }
   )
 
-  ipcMain.handle(
+  handle(
     'skills:remove-file',
     (_event, scope: unknown, name: unknown, path: unknown) => {
       if (typeof path !== 'string' || !path.trim()) {
-        throw new Error('缺少文件路径')
+        throw new AppError('skills.filePathMissing')
       }
       return removeSkillFile(currentRoot(), {
         scope: readScope(scope),
@@ -143,7 +150,7 @@ export function registerSkillsIpc(): void {
     }
   )
 
-  ipcMain.handle(
+  handle(
     'skills:pick-import',
     async (event, kind: unknown) => {
       const importKind = readImportKind(kind)
@@ -151,13 +158,13 @@ export function registerSkillsIpc(): void {
       const options: OpenDialogOptions =
         importKind === 'folder'
           ? {
-              title: '选择技能文件夹',
+              title: dialogText('chooseSkillFolder'),
               properties: ['openDirectory']
             }
           : {
-              title: '选择技能 ZIP 压缩包',
+              title: dialogText('chooseSkillZip'),
               properties: ['openFile'],
-              filters: [{ name: 'ZIP 压缩包', extensions: ['zip'] }]
+              filters: [{ name: dialogText('filters.zip'), extensions: ['zip'] }]
             }
       const picked = win
         ? await dialog.showOpenDialog(win, options)
@@ -171,17 +178,19 @@ export function registerSkillsIpc(): void {
     }
   )
 
-  ipcMain.handle('skills:install-import', (_event, input: unknown) => {
-    if (!input || typeof input !== 'object') throw new Error('导入参数无效')
+  handle('skills:install-import', (_event, input: unknown) => {
+    if (!input || typeof input !== 'object') {
+    throw new AppError('skills.importParamsInvalid')
+  }
     const data = input as SkillImportInstallInput
     if (typeof data.token !== 'string' || !data.token.trim()) {
-      throw new Error('缺少导入会话')
+      throw new AppError('skills.importTokenMissing')
     }
     if (data.scope !== 'global' && data.scope !== 'project') {
-      throw new Error('目标作用域无效')
+      throw new AppError('skills.targetScopeInvalid')
     }
     if (data.overwrite !== undefined && typeof data.overwrite !== 'boolean') {
-      throw new Error('覆盖参数无效')
+      throw new AppError('skills.overwriteInvalid')
     }
     return installSkillImport({
       projectRoot: currentRoot(),
@@ -193,16 +202,18 @@ export function registerSkillsIpc(): void {
     })
   })
 
-  ipcMain.handle('skills:discard-import', (_event, token: unknown) => {
+  handle('skills:discard-import', (_event, token: unknown) => {
     if (typeof token !== 'string' || !token.trim()) return
     return discardSkillImport(token.trim())
   })
 
-  ipcMain.handle('skills:clone', (_event, input: unknown) => {
-    if (!input || typeof input !== 'object') throw new Error('覆盖参数无效')
+  handle('skills:clone', (_event, input: unknown) => {
+    if (!input || typeof input !== 'object') {
+    throw new AppError('skills.overwriteInvalid')
+  }
     const clone = input as SkillCloneInput
     if (clone.targetScope !== 'global' && clone.targetScope !== 'project') {
-      throw new Error('目标作用域无效')
+      throw new AppError('skills.targetScopeInvalid')
     }
     return cloneSkill(currentRoot(), {
       sourceScope: readScope(clone.sourceScope),
@@ -211,12 +222,14 @@ export function registerSkillsIpc(): void {
     })
   })
 
-  ipcMain.handle('skills:set-override', (_event, input: unknown) => {
-    if (!input || typeof input !== 'object') throw new Error('技能状态无效')
+  handle('skills:set-override', (_event, input: unknown) => {
+    if (!input || typeof input !== 'object') {
+    throw new AppError('skills.overrideInvalid')
+  }
     return setSkillOverride(currentRoot(), input as SkillOverrideInput)
   })
 
-  ipcMain.handle(
+  handle(
     'skills:open-directory',
     async (_event, scope: unknown, name: unknown) => {
       const skillScope = readScope(scope)
@@ -229,10 +242,12 @@ export function registerSkillsIpc(): void {
     }
   )
 
-  ipcMain.handle(
+  handle(
     'skills:open-file',
     async (_event, scope: unknown, name: unknown, path: unknown) => {
-      if (typeof path !== 'string') throw new Error('缺少文件路径')
+      if (typeof path !== 'string') {
+    throw new AppError('skills.filePathMissing')
+  }
       const file = await skillFileFor(currentRoot(), {
         scope: readScope(scope),
         name: readName(name),

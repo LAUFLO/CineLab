@@ -1,4 +1,5 @@
 import type { AgentModelInfo, AgentUsage } from '@shared/agent'
+import { AppError } from '@shared/errors'
 import type { ModelDef } from '@shared/provider-schema'
 import { httpFetch } from '../providers/http'
 import { mergeHeaders } from '../providers/headers'
@@ -170,7 +171,7 @@ async function readSse(
   onTextDelta?: (text: string) => void
 ): Promise<AgentChatResult> {
   const reader = response.body?.getReader()
-  if (!reader) throw new Error('模型没有返回流式响应')
+  if (!reader) throw new AppError('agent.streamUnavailable')
 
   const decoder = new TextDecoder()
   let buffer = ''

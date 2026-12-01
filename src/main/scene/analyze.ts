@@ -1,4 +1,5 @@
 import { promises as fs } from 'node:fs'
+import { AppError } from '@shared/errors'
 import { modelInputs, type ModelDef } from '@shared/provider-schema'
 import type { SceneAnalyzeInput, SceneAnalyzeResult } from '@shared/scene-analyze'
 import { parseSceneDraft } from '@shared/scene-draft'
@@ -63,12 +64,12 @@ async function resolveModel(modelKey?: string): Promise<{
 }> {
   if (modelKey) {
     const slash = modelKey.indexOf('/')
-    if (slash <= 0) throw new Error('模型标识无效')
+    if (slash <= 0) throw new AppError('scene.modelKeyInvalid', undefined, '模型标识无效')
     const provider = await resolveProvider(modelKey.slice(0, slash))
-    if (!provider) throw new Error('找不到模型供应商，请先在设置中配置')
-    if (!provider.apiKey) throw new Error('该供应商没有配置 API Key')
+    if (!provider) throw new AppError('scene.providerNotFound', undefined, '找不到模型供应商，请先在设置中配置')
+    if (!provider.apiKey) throw new AppError('scene.providerApiKeyMissing', undefined, '该供应商没有配置 API Key')
     const model = pickModel(provider, modelKey.slice(slash + 1))
-    if (!model) throw new Error('找不到支持图片输入的文本模型')
+    if (!model) throw new AppError('scene.visionTextModelNotFound', undefined, '找不到支持图片输入的文本模型')
     return { provider, model }
   }
 
@@ -80,7 +81,9 @@ async function resolveModel(modelKey?: string): Promise<{
     if (!provider || !provider.apiKey) continue
     return { provider, model }
   }
-  throw new Error(
+  throw new AppError(
+    'scene.visionTextModelMissing',
+    undefined,
     '还没有可用的视觉文本模型，请先在设置中配置支持图片输入的 text.chat 模型'
   )
 }
@@ -111,7 +114,7 @@ export async function analyzeScene(
       : 'image/jpeg'
 
   const { provider, model } = await resolveModel(input.modelKey)
-  if (!provider) throw new Error('模型供应商不可用')
+  if (!provider) throw new AppError('scene.providerUnavailable', undefined, '模型供应商不可用')
 
   let raw = ''
   for (let attempt = 0; attempt < 2; attempt += 1) {
@@ -158,14 +161,18 @@ export async function analyzeScene(
 
       if (!response.ok) {
         const text = await response.text().catch(() => '')
-        throw new Error(`模型返回 HTTP ${response.status}：${text.slice(0, 300)}`)
+        throw new AppError(
+          'scene.modelHttpError',
+          { status: response.status, message: text.slice(0, 300) },
+          `模型返回 HTTP ${response.status}：${text.slice(0, 300)}`
+        )
       }
 
       const json = (await response.json()) as {
         choices?: Array<{ message?: { content?: string } }>
       }
       const content = json.choices?.[0]?.message?.content?.trim()
-      if (!content) throw new Error('模型没有返回场景解析内容')
+      if (!content) throw new AppError('scene.emptyResponse', undefined, '模型没有返回场景解析内容')
       JSON.parse(stripJson(content))
       raw = content
       break

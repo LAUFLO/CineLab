@@ -1,3 +1,4 @@
+import i18n from '../../i18n'
 import type { FilmStudy, FilmStudySegment } from '@shared/film-study'
 import type {
   FilmStudyCast,
@@ -5,6 +6,11 @@ import type {
   FilmStudyShot,
   FilmStudyStyle
 } from '@shared/film-study-v2'
+
+const ox = i18n.getFixedT(null, 'canvas-overlays') as unknown as (
+  key: string,
+  options?: Record<string, unknown>
+) => string
 
 export function studyClock(seconds: number): string {
   const total = Math.max(0, seconds)
@@ -284,7 +290,7 @@ export function groupShotsByScene(
     const groups: ShotGroup[] = []
     for (let start = 0; start < shots.length; start += 10) {
       groups.push({
-        title: `第 ${groups.length + 1} 段`,
+        title: ox('studySheet.groupTitle', { index: groups.length + 1 }),
         shots: shots.slice(start, start + 10)
       })
     }

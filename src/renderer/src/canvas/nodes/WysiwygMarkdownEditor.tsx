@@ -5,6 +5,7 @@ import {
   useRef,
   useState
 } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   defaultValueCtx,
   Editor,
@@ -36,6 +37,7 @@ export const WysiwygMarkdownEditor = forwardRef<
   WysiwygMarkdownEditorHandle,
   WysiwygMarkdownEditorProps
 >(function WysiwygMarkdownEditor({ initialMarkdown, onChange }, ref) {
+  const { t } = useTranslation('canvas-overlays')
   const rootRef = useRef<HTMLDivElement>(null)
   const editorRef = useRef<Editor | null>(null)
   const onChangeRef = useRef(onChange)
@@ -151,7 +153,7 @@ export const WysiwygMarkdownEditor = forwardRef<
           className={FALLBACK_CLASS}
           value={fallback}
           spellCheck={false}
-          placeholder="在这里输入文本，支持 Markdown…"
+          placeholder={t('markdown.placeholder')}
           onChange={(event) => {
             dirtyRef.current = true
             setFallback(event.target.value)
@@ -167,7 +169,7 @@ export const WysiwygMarkdownEditor = forwardRef<
       <div ref={rootRef} className={`${MARKDOWN_CONTENT_CLASS} min-h-full flex-1`} />
       {empty ? (
         <div className="pointer-events-none absolute top-5 left-6 text-[13px] text-fg-subtle">
-          在这里输入文本，支持 Markdown…
+          {t('markdown.placeholder')}
         </div>
       ) : null}
     </div>

@@ -6,7 +6,7 @@ import {
 } from './project-schema'
 
 export const WORKFLOW_VERSION = 1
-export const WORKFLOW_FOLDER = '工作流'
+export const WORKFLOW_FOLDER = 'workflows'
 export const MAX_WORKFLOW_NODES = 500
 export const MAX_WORKFLOW_EDGES = 1000
 export const MAX_WORKFLOW_BYTES = 200 * 1024 * 1024

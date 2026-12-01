@@ -1,3 +1,4 @@
+import { AppError } from '@shared/errors'
 import { app } from 'electron'
 import { createHash } from 'node:crypto'
 import { promises as fs } from 'node:fs'
@@ -26,12 +27,16 @@ export async function importSound(
 ): Promise<ImportedSound> {
   const sounds = await listSounds()
   const sound = sounds.find((item) => item.id === id)
-  if (!sound) throw new Error('找不到该音效')
+  if (!sound) throw new AppError('media.soundNotFound', undefined, '找不到该音效')
 
   const data = await fs.readFile(join(soundsRoot(), sound.file))
   const digest = createHash('sha256').update(data).digest('hex')
   if (digest !== sound.sha256) {
-    throw new Error('音效文件校验失败，请重新安装应用')
+    throw new AppError(
+      'media.soundChecksumFailed',
+      undefined,
+      '音效文件校验失败，请重新安装应用'
+    )
   }
 
   const targetDir = join(projectRoot, 'assets', 'aud')

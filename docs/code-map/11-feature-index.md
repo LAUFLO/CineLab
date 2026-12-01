@@ -154,6 +154,15 @@
 | 主题 | `tokens.css` | `src/renderer/src/styles/tokens.css` | 已实现 |
 | 关闭确认与后台运行 | 每次关闭弹「后台运行/退出程序」，自动保存且失败拦截；「不再提示」仅记忆后台运行；托盘 logo + Electron 原生右键菜单（显示主窗口/退出） | `src/main/tray/`、`App.tsx`、`CloseConfirmDialog.tsx`、`GeneralSettingsSection.tsx` | 已实现 |
 
+## 界面与语言
+
+| 关键词 | 已有实现 | 入口 | 状态 |
+|---|---|---|---|
+| 界面语言、中英切换 | `ui.language`（system/zh-CN/en-US）、即时生效、重启保持、菜单/托盘重建 | `src/shared/i18n/`、`src/main/i18n/`、`src/renderer/src/i18n/`、`Preferences.ui.language` | 部分实现 |
+| 错误码翻译 | `AppError` / `IpcResult` / `handle`、`translateError`、`errors` namespace | `src/shared/errors.ts`、`src/main/ipc/handle.ts`、`src/renderer/src/i18n/translate-error.ts` | 部分实现 |
+| 翻译资源校验 | key 集合、占位符、空值、排序、单文件 500 条 | `scripts/check-i18n.mjs` | 已实现 |
+| 术语表 | 中英固定译法与排版规范 | `src/shared/i18n/GLOSSARY.md` | 已实现 |
+
 ## 维护规则
 
 1. 新增能力：在本表加一行，写清关键词、入口、状态。

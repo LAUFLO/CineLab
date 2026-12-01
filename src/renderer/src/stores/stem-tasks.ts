@@ -1,6 +1,12 @@
 import type { StemMode, StemTaskEvent } from '@shared/media'
 import { selectedNodeOutput, useCanvasStore } from './canvas'
 import { useUIStore } from './ui'
+import i18n from '../i18n'
+
+const ft = i18n.getFixedT(null, 'common') as unknown as (
+  key: string,
+  options?: Record<string, unknown>
+) => string
 
 interface StemTaskMeta {
   pendingVideoId?: string
@@ -63,10 +69,13 @@ function handleStemEvent(event: StemTaskEvent): void {
       clearTaskFields(id)
       useCanvasStore.getState().patchNodeData(id, {
         status: 'error',
-        error: event.error ?? `${meta.title}失败`
+        error: event.error ?? ft('feedback.taskFailed', { name: meta.title })
       })
     }
-    showToast(event.error ?? `${meta.title}失败`, 'error')
+    showToast(
+      event.error ?? ft('feedback.taskFailed', { name: meta.title }),
+      'error'
+    )
     return
   }
 
@@ -77,10 +86,10 @@ function handleStemEvent(event: StemTaskEvent): void {
       clearTaskFields(id)
       useCanvasStore.getState().patchNodeData(id, {
         status: 'error',
-        error: '已取消'
+        error: ft('feedback.cancelled')
       })
     }
-    showToast(`已取消${meta.title}`)
+    showToast(ft('feedback.cancelledTask', { name: meta.title }))
     return
   }
 
@@ -98,7 +107,7 @@ function handleStemEvent(event: StemTaskEvent): void {
   }
 
   for (const id of ids) clearTaskFields(id)
-  showToast(`${meta.title}完成`)
+  showToast(ft('feedback.taskDone', { name: meta.title }))
 }
 
 export function subscribeStemTasks(): () => void {
@@ -162,10 +171,9 @@ export async function confirmCancelStemTasks(): Promise<boolean> {
 
   const confirmed = await new Promise<boolean>((resolve) => {
     useUIStore.getState().requestConfirm({
-      title: '有分离任务正在进行',
-      message:
-        '切换项目或画布会取消正在进行的分离任务。已生成的素材不受影响，任务需要重新发起。',
-      confirmLabel: '取消任务并继续',
+      title: ft('feedback.stemRunningTitle'),
+      message: ft('feedback.stemRunningMessage'),
+      confirmLabel: ft('feedback.stemRunningConfirm'),
       danger: true,
       onConfirm: () => resolve(true),
       onCancel: () => resolve(false)
@@ -210,7 +218,7 @@ export async function retryStemTask(nodeId: string): Promise<boolean> {
   const showToast = useUIStore.getState().showToast
   const task = readNodeTask(nodeId)
   if (!task) {
-    showToast('占位节点不完整，请重新发起提取', 'error')
+    showToast(ft('feedback.stemPlaceholderIncomplete'), 'error')
     return false
   }
 
@@ -218,13 +226,13 @@ export async function retryStemTask(nodeId: string): Promise<boolean> {
     .getState()
     .nodes.find((item) => item.id === task.sourceNodeId)
   if (!source) {
-    showToast('源视频已不存在，无法重试', 'error')
+    showToast(ft('feedback.stemSourceMissing'), 'error')
     return false
   }
 
   const output = selectedNodeOutput(source)
   if (!output) {
-    showToast('源节点还没有可用输出', 'error')
+    showToast(ft('feedback.sourceOutputMissing'), 'error')
     return false
   }
 
@@ -276,7 +284,13 @@ export async function retryStemTask(nodeId: string): Promise<boolean> {
         stemPendingIds: task.pendingIds
       })
     }
-    showToast(task.mode === 'vocal' ? '已重新开始人声提取' : '已重新开始背景音提取')
+    showToast(
+      ft(
+        task.mode === 'vocal'
+          ? 'feedback.stemRestartedVocal'
+          : 'feedback.stemRestartedBackground'
+      )
+    )
     return true
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)

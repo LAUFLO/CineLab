@@ -55,6 +55,7 @@
 | [code-map/09-dev-workflow.md](code-map/09-dev-workflow.md) | 方案、实施、更新地图、校验 |
 | [code-map/10-ui.md](code-map/10-ui.md) | 通用 UI 组件、设置/素材库面板、主题与样式 |
 | [code-map/11-feature-index.md](code-map/11-feature-index.md) | 按关键词查已有实现，防重复造轮子 |
+| [code-map/12-i18n.md](code-map/12-i18n.md) | 界面语言、翻译资源、错误码 |
 | [code-map/_generated.md](code-map/_generated.md) | 自动生成的模块规模、IPC、Agent 工具、测试清单 |
 
 ## 4. 工程与协作

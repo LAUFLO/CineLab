@@ -6,6 +6,8 @@ import {
   useState,
   type ReactNode
 } from 'react'
+import { useTranslation } from 'react-i18next'
+import { translateError } from './i18n/translate-error'
 import { BottomBar } from './canvas/BottomBar'
 import { Canvas } from './canvas/Canvas'
 import { StatusBar } from './canvas/StatusBar'
@@ -69,6 +71,7 @@ import { useStageStore } from './stage/stageStore'
 import { Button, Toast as ToastView } from './components/ui'
 
 export default function App() {
+  const { t } = useTranslation()
   const { resolved, toggle } = useTheme()
 
   const phase = useProjectStore((state) => state.phase)
@@ -115,7 +118,7 @@ export default function App() {
         const message = error instanceof Error ? error.message : String(error)
         useUIStore
           .getState()
-          .showToast(`保存失败，已取消关闭：${message}`, 'error')
+          .showToast(t('app.saveFailedBeforeClose', { message }), 'error')
         return
       }
       if (remember) {
@@ -126,7 +129,7 @@ export default function App() {
       if (action === 'background') window.api.app.hideToTray()
       else window.api.app.quit()
     },
-    []
+    [t]
   )
 
   useEffect(() => {
@@ -235,10 +238,10 @@ export default function App() {
     for (const node of interrupted) {
       state.patchNodeData(node.id, {
         status: 'error',
-        error: '任务已中断：应用重启后生成队列已清空，请重新生成'
+        error: t('app.taskInterrupted')
       })
     }
-  }, [hydrated, phase])
+  }, [hydrated, phase, t])
 
   useEffect(() => {
     const onWheel = (event: WheelEvent): void => {
@@ -276,7 +279,7 @@ export default function App() {
           height={22}
           className="text-[20px] font-bold tracking-[0.02em]"
         />
-        <div className="text-[13px] text-fg-muted">正在打开项目…</div>
+        <div className="text-[13px] text-fg-muted">{t('app.openingProject')}</div>
       </div>
     )
   } else if (phase === 'welcome') {
@@ -288,9 +291,9 @@ export default function App() {
           height={22}
           className="text-[20px] font-bold tracking-[0.02em]"
         />
-        <div className="text-[13px] text-fg-muted">项目打开失败</div>
+        <div className="text-[13px] text-fg-muted">{t('app.projectOpenFailed')}</div>
         <div className="max-w-[520px] break-all text-center text-xs text-danger">
-          {error}
+          {translateError(error, t)}
         </div>
         <Button
           type="button"
@@ -299,7 +302,7 @@ export default function App() {
           className="h-11 gap-2 !rounded-card bg-surface px-4 text-[13px] !font-normal hover:bg-surface-hover"
           onClick={() => void bootstrap()}
         >
-          重试
+          {t('actions.retry')}
         </Button>
       </div>
     )
@@ -345,7 +348,7 @@ export default function App() {
         </Suspense>
       ) : null}
       {stageOpen ? (
-        <ErrorBoundary label="导演台加载失败">
+        <ErrorBoundary label={t('app.stageLoadFailed')}>
           <Suspense fallback={null}>
             <StageWindow />
           </Suspense>

@@ -1,4 +1,5 @@
 import { createWriteStream, promises as fs } from 'node:fs'
+import { AppError } from '@shared/errors'
 import { dirname, isAbsolute, relative, resolve } from 'node:path'
 import { pipeline } from 'node:stream/promises'
 import type { Readable } from 'node:stream'
@@ -74,15 +75,19 @@ export async function extractZipSafely(
         const name = entry.fileName.replace(/\\/g, '/')
 
         if (!isSafeZipEntryName(name)) {
-          throw new Error(`压缩包包含不安全路径：${entry.fileName}`)
+          throw new AppError('common.zipUnsafePath', {
+            file: entry.fileName
+          })
         }
         if (isSymlinkEntry(entry.externalFileAttributes)) {
-          throw new Error(`压缩包包含符号链接：${entry.fileName}`)
+          throw new AppError('common.zipSymlink', { file: entry.fileName })
         }
 
         const target = resolve(destination, name)
         if (!isInside(destination, target)) {
-          throw new Error(`压缩包路径越界：${entry.fileName}`)
+          throw new AppError('common.zipPathOutside', {
+            file: entry.fileName
+          })
         }
 
         if (isDirectoryEntry(entry, name)) {
@@ -93,12 +98,12 @@ export async function extractZipSafely(
 
         files += 1
         if (files > maxFiles) {
-          throw new Error('压缩包文件数量超过限制')
+          throw new AppError('common.zipTooManyFiles')
         }
 
         totalBytes += entry.uncompressedSize
         if (totalBytes > maxTotalBytes) {
-          throw new Error('压缩包解压后体积超过限制')
+          throw new AppError('common.zipTooLarge')
         }
 
         await fs.mkdir(dirname(target), { recursive: true })
@@ -125,7 +130,7 @@ function openZip(zipPath: string): Promise<yauzl.ZipFile> {
         if (error) {
           rejectPromise(error)
         } else if (!zip) {
-          rejectPromise(new Error('无法读取压缩包'))
+          rejectPromise(new AppError('common.zipOpenFailed'))
         } else {
           resolvePromise(zip)
         }
@@ -143,7 +148,7 @@ function openEntryStream(
       if (error) {
         rejectPromise(error)
       } else if (!stream) {
-        rejectPromise(new Error('无法读取压缩包条目'))
+        rejectPromise(new AppError('common.zipEntryOpenFailed'))
       } else {
         resolvePromise(stream)
       }

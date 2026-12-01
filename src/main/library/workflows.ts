@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { AppError } from '@shared/errors'
 import { existsSync, promises as fs } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -20,7 +21,7 @@ const SLUG_PATTERN = /^[^\\/:*?"<>|.]{1,80}$/
 
 export function assertWorkflowSlug(slug: string): string {
   if (!SLUG_PATTERN.test(slug) || slug === '..') {
-    throw new Error('无效的工作流目录名')
+    throw new AppError('library.workflowSlugInvalid')
   }
   return slug
 }
@@ -161,7 +162,7 @@ export async function listWorkflows(): Promise<WorkflowSummary[]> {
 export async function readWorkflow(slug: string): Promise<WorkflowPackage> {
   const root = await workflowRoot()
   const pkg = await readPackage(root, assertWorkflowSlug(slug))
-  if (!pkg) throw new Error('工作流不存在或已损坏')
+  if (!pkg) throw new AppError('library.workflowNotFound')
   return pkg
 }
 
@@ -208,10 +209,10 @@ export async function renameWorkflow(
   const root = await workflowRoot()
   const current = assertWorkflowSlug(slug)
   const pkg = await readPackage(root, current)
-  if (!pkg) throw new Error('工作流不存在或已损坏')
+  if (!pkg) throw new AppError('library.workflowNotFound')
 
   const trimmed = name.trim().slice(0, 60)
-  if (!trimmed) throw new Error('工作流名称不能为空')
+  if (!trimmed) throw new AppError('library.workflowNameEmpty')
 
   const nextSlug = await uniqueSlug(root, trimmed, current)
   const next: WorkflowPackage = {
@@ -274,7 +275,7 @@ export async function importWorkflowZip(
     } catch {
       const entries = await fs.readdir(temp, { withFileTypes: true })
       const nested = entries.find((entry) => entry.isDirectory())
-      if (!nested) throw new Error('工作流包缺少 workflow.json')
+      if (!nested) throw new AppError('library.workflowPackageMissing')
       sourceDir = join(temp, nested.name)
       await fs.access(join(sourceDir, 'workflow.json'))
     }

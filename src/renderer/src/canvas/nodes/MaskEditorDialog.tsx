@@ -4,6 +4,7 @@ import {
   useState,
   type PointerEvent as ReactPointerEvent
 } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Icon } from '../../components/Icon'
 import { Button, DIALOG_PANEL, Dialog, IconButton, Input } from '../../components/ui'
 import { useBoxEditor } from './useBoxEditor'
@@ -37,6 +38,7 @@ export function MaskEditorDialog({
   onClose,
   onConfirm
 }: MaskEditorDialogProps) {
+  const { t } = useTranslation('canvas-overlays')
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const historyRef = useRef<ImageData[]>([])
   const drawingRef = useRef(false)
@@ -245,11 +247,11 @@ export function MaskEditorDialog({
         <div>
           <div className="text-[15px] font-semibold">{title}</div>
           <div className="mt-1 text-xs text-fg-subtle">
-            {subtitle ?? '涂抹需要修改的区域，透明区域会交给模型编辑'}
+            {subtitle ?? t('maskDialog.defaultHint')}
           </div>
         </div>
         <IconButton
-          label="关闭"
+          label={t('common.close')}
           size="sm"
           className="disabled:!opacity-100"
           disabled={busy}
@@ -268,7 +270,7 @@ export function MaskEditorDialog({
           data-active={tool === 'brush' ? '' : undefined}
           onClick={() => setTool('brush')}
         >
-          画笔
+          {t('maskDialog.brush')}
         </Button>
         <Button
           type="button"
@@ -278,7 +280,7 @@ export function MaskEditorDialog({
           data-active={tool === 'rect' ? '' : undefined}
           onClick={() => setTool('rect')}
         >
-          矩形
+          {t('maskDialog.rect')}
         </Button>
         <Button
           type="button"
@@ -288,10 +290,10 @@ export function MaskEditorDialog({
           data-active={tool === 'eraser' ? '' : undefined}
           onClick={() => setTool('eraser')}
         >
-          橡皮
+          {t('maskDialog.eraser')}
         </Button>
         <label className="ml-1.5 inline-flex items-center gap-1.5 text-xs text-fg-subtle">
-          笔刷
+          {t('maskDialog.brushSize')}
           <Input
             type="range"
             min={4}
@@ -310,7 +312,7 @@ export function MaskEditorDialog({
           disabled={historySize === 0}
           onClick={undo}
         >
-          撤销
+          {t('maskDialog.undo')}
         </Button>
         <Button
           type="button"
@@ -320,7 +322,7 @@ export function MaskEditorDialog({
           disabled={!hasMask}
           onClick={clear}
         >
-          清空
+          {t('maskDialog.clear')}
         </Button>
       </div>
 
@@ -397,7 +399,7 @@ export function MaskEditorDialog({
       </div>
 
       <div className="text-[11px] leading-[1.6] text-fg-subtle">
-        标记区域为编辑范围。建议先把主体或要修改的部分完整框选或涂抹。
+        {t('maskDialog.redHint')}
       </div>
 
       <div className="flex justify-end gap-2">
@@ -407,7 +409,7 @@ export function MaskEditorDialog({
           disabled={busy}
           onClick={onClose}
         >
-          取消
+          {t('common.cancel')}
         </Button>
         <Button
           type="button"
@@ -415,7 +417,7 @@ export function MaskEditorDialog({
           disabled={!hasMask || busy}
           onClick={confirm}
         >
-          下一步
+          {t('maskDialog.next')}
         </Button>
       </div>
     </Dialog>

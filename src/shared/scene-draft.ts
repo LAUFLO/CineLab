@@ -1,3 +1,4 @@
+import { AppError } from '@shared/errors'
 
 export type SceneSetKind = 'indoor' | 'outdoor'
 export type SceneSizeClass = 'small' | 'medium' | 'large'
@@ -65,7 +66,7 @@ function pick<T extends string>(
 }
 
 export function parseSceneDraft(raw: unknown): SceneDraft {
-  if (!isRecord(raw)) throw new Error('场景草稿必须是对象')
+  if (!isRecord(raw)) throw new AppError('scene.draftMustBeObject', undefined, '场景草稿必须是对象')
   const set = isRecord(raw.set) ? raw.set : {}
   const kind = set.kind === 'indoor' ? 'indoor' : 'outdoor'
   const description =

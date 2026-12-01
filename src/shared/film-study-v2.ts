@@ -1,3 +1,4 @@
+import { AppError } from '@shared/errors'
 import type { AssetScope } from './asset-schema'
 
 /**
@@ -157,7 +158,11 @@ export interface FilmStudyV2Input {
 }
 
 function fail(path: string, message: string): never {
-  throw new Error(`拉片数据 v2 校验失败：${path} ${message}`)
+  throw new AppError(
+    'filmStudy.v2Invalid',
+    { path, message },
+    `拉片数据 v2 校验失败：${path} ${message}`
+  )
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

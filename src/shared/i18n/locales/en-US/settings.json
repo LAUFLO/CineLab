@@ -1,0 +1,445 @@
+{
+  "about": {
+    "checkUpdate": "Check for updates",
+    "checking": "Checking...",
+    "communityHint": "For model setup, usage questions, or creative exchange, join the official groups.",
+    "communityTitle": "Official community",
+    "copyGroup": "Copy group number",
+    "copyLink": "Copy link",
+    "description": "Local AI creation canvas. Bring your own models; your data stays on your drive.",
+    "downloadUpdate": "Download update",
+    "feishu": "Feishu group",
+    "feishuCopied": "Feishu group link copied",
+    "feishuInvite": "Invite link",
+    "githubDirect": "Direct from GitHub",
+    "installer": "Installer",
+    "license": "License",
+    "log": "Logs",
+    "openFeishu": "Open Feishu group",
+    "openGroup": "Open group link",
+    "openLogs": "Open logs folder",
+    "openRelease": "Open releases page",
+    "qq": "QQ group",
+    "qqCopied": "QQ group number copied",
+    "releaseSource": "via {{source}}",
+    "repo": "Repository",
+    "restartInstall": "Restart and install",
+    "softwareUpdate": "Software update",
+    "updateDownloadHint": "· verify SHA256SUMS.txt after download",
+    "updateFallback": "Pick the installer for your platform in the browser",
+    "useBrowser": "Download in browser",
+    "version": "Version"
+  },
+  "advanced": {
+    "backup": {
+      "hint": "Export or import preferences.json without model keys",
+      "title": "Back up settings"
+    },
+    "reset": {
+      "hint": "Restore defaults; model configs and library paths are unaffected",
+      "title": "Reset settings"
+    },
+    "section": "Advanced"
+  },
+  "assets": {
+    "chooseFolder": "Choose folder",
+    "defaultHint": "The default path is Documents / CineLab Assets. You can organize folders and files in Explorer; the app reads from disk.",
+    "globalLibrary": "Global library",
+    "hint": "All projects share this folder. Deleting a project does not delete the library; images, videos, and prompt templates are shared across projects.",
+    "hint2": "When changing the location you can migrate existing content; the old folder is moved to the recycle bin afterwards.",
+    "loading": "Loading...",
+    "openFolder": "Open folder",
+    "reset": "Restore default"
+  },
+  "canvas": {
+    "doubleClickZoom": {
+      "hint": "Double-click empty space to zoom in",
+      "title": "Double-click to zoom"
+    },
+    "edgesVisible": {
+      "hint": "Hide all node edges",
+      "title": "Show edges"
+    },
+    "gridStyle": {
+      "hint": "Dots, lines, or hidden canvas background",
+      "title": "Grid style"
+    },
+    "minimapVisible": {
+      "hint": "Show a node overview in the bottom-left corner",
+      "title": "Show minimap"
+    },
+    "muteVideoPlayback": {
+      "hint": "Mute video nodes by default; turn off to play with sound",
+      "title": "Mute video playback"
+    },
+    "reduceMotion": {
+      "hint": "Disable transition animations for menus, panels, and toasts",
+      "title": "Reduce motion"
+    },
+    "scrollMode": {
+      "hint": "What the wheel or trackpad does on the canvas",
+      "title": "Scroll wheel"
+    },
+    "section": "Canvas & Interaction",
+    "snapToGrid": {
+      "hint": "Align nodes to a 16px grid while dragging",
+      "title": "Snap to grid"
+    }
+  },
+  "cloud": {
+    "accessKeyHint": "Leave blank to keep the saved key.",
+    "bucketHint": "MinIO, Alibaba OSS, and Volcano TOS usually need this on.",
+    "clear": "Clear",
+    "clearConfirm": "Confirm clear",
+    "clearHint": "Clearing deletes files CineLab uploaded to the bucket and may fail running cloud tasks.",
+    "clearUploads": "Clear uploaded files",
+    "cleared": "Cleared {{count}} cloud files",
+    "clearedFailed": "{{count}} failed",
+    "clearedSkipped": "{{count}} in use, skipped",
+    "clearedToast": "Cloud storage config cleared",
+    "clearing": "Clearing...",
+    "description": "Video editing models need a public video URL. With S3-compatible storage configured, CineLab uploads the source video for cloud subject editing and deletes it when generation finishes; a crash may leave files, which you can clear here. Other assets are never uploaded.",
+    "enable": "Enable cloud storage",
+    "enableHint": "When off, models that need a public video input are disabled.",
+    "endpointHint": "For example https://s3.us-east-1.amazonaws.com",
+    "expires": "Presign expiry (seconds)",
+    "pathPrefix": "Path prefix",
+    "publicUrl": "Public base URL",
+    "publicUrlHint": "Set it for a public-read bucket; leave blank for private buckets to use presigned URLs.",
+    "save": "Save",
+    "saved": "Cloud storage saved",
+    "secretHint": "Leave blank to keep the saved key.",
+    "section": "Cloud storage",
+    "test": "Test connection",
+    "uploadedCount": "{{count}} files uploaded"
+  },
+  "generation": {
+    "autoLink": {
+      "hint": "Match nodes, assets, and characters in prompts by default",
+      "title": "Smart references (AutoLink)"
+    },
+    "autoRetry": {
+      "hint": "Only applies to generation errors marked retryable",
+      "title": "Auto-retry failures"
+    },
+    "concurrency": {
+      "hint": "Number of generation tasks running at once",
+      "title": "Concurrent generations"
+    },
+    "defaultModel": {
+      "hint": "Uses the most recently selected model when unset",
+      "title": "Default model"
+    },
+    "historyLimit": {
+      "hint": "Only affects local history; generated assets are kept",
+      "title": "Generation history"
+    },
+    "section": "Generation & Prompts",
+    "watermark": {
+      "hint": "Enable the watermark for new generation tasks",
+      "title": "AI watermark by default"
+    }
+  },
+  "interface": {
+    "language": {
+      "hint": "Changes apply immediately; \"Follow system\" is re-detected on next launch",
+      "sectionTitle": "Interface",
+      "system": "Follow system",
+      "title": "Language"
+    },
+    "scale": {
+      "hint": "Theme is adjusted at the top of \"Appearance & Canvas\"",
+      "title": "Interface scale"
+    },
+    "section": "Interface"
+  },
+  "mcp": {
+    "address": "Address",
+    "all": "All",
+    "clientConfig": "Client config",
+    "clients": "Common clients: Claude Desktop, Cursor, Cline, Windsurf, Codex, Trae, Qoder, WorkBuddy, and others. The address and",
+    "clientsTail": "token expire when the app exits; use this page after the next launch.",
+    "config": "Config",
+    "configPlaceholder": "The config is generated after the MCP server starts",
+    "copied": "{{label}} copied",
+    "copy": "Copy",
+    "copyHttp": "Copy HTTP",
+    "copyStdio": "Copy stdio",
+    "danger": "Danger",
+    "description": "External Agents connect to CineLab over MCP to read projects and canvases and operate nodes, timelines, Director Stage, and Film Study.",
+    "description2": "Listens on localhost only and authenticates with a Bearer token. Write operations run directly without in-app confirmation; read-only mode blocks all writes.",
+    "empty": "No tools available",
+    "enable": "Enable MCP server",
+    "enableHint": "When off, the port is closed and connected sessions are disconnected",
+    "hide": "Hide",
+    "httpHint": ": the client connects directly to the local port and CineLab must stay running; use it when the config accepts a",
+    "httpHintTail": "client.",
+    "notStarted": "Not started",
+    "openDir": "Open folder",
+    "readonly": "Read-only",
+    "readonlyHint": "All write tools are rejected; only queries remain",
+    "readonlyMode": "Read-only mode",
+    "reset": "Reset",
+    "resetToken": "Reset MCP token",
+    "resetTokenHint": "The old token expires immediately and connected clients must update their config and reconnect. Copy the client config again after resetting.",
+    "resetTokenToast": "MCP token reset",
+    "running": "Running",
+    "show": "Show",
+    "stdioHint": ": the client launches a bridge process that forwards to localhost; use it when the config only accepts a",
+    "stdioHintTail": "client.",
+    "stopped": "Stopped",
+    "toolLegend": "Gray = read-only, blue = write, red = destructive. Write operations run directly; read-only mode rejects all of them.",
+    "toolSearch": "Search tool names or titles",
+    "tools": "Tools",
+    "toolsCount": "{{filtered}} / {{total}} · read-only {{readonly}}",
+    "uncertain": "When unsure, check the client docs: if it accepts a",
+    "uncertainHttp": "use HTTP; if it only accepts a",
+    "uncertainTail": "use stdio; both have the same capabilities.",
+    "write": "Write"
+  },
+  "modelGap": {
+    "capabilitiesMissing": "{{count}} capabilities missing",
+    "capabilityUnavailable": "These capabilities are currently unavailable",
+    "hint": "The model declaration and adapter implementation differ; saving may be blocked.",
+    "paramsHint": "Not sent to the API during generation. Remove it in the model config or wait for adapter support.",
+    "paramsIgnored": "{{count}} parameters ignored",
+    "paramsUnavailable": "These parameters will not take effect",
+    "tooltip": "Model config notice"
+  },
+  "models": {
+    "adapterEmpty": "No local adapters yet. Create the folder and add manifest.json, models.json, and adapter.ts to load one automatically.",
+    "adapterError": "Error",
+    "adapterHint": "Loaded automatically from the adapter folder; local code is fully trusted.",
+    "adapterLoaded": "Loaded",
+    "adapterLoading": "Loading",
+    "add": "Add",
+    "addHeader": "+ Add",
+    "addModel": "Add {{model}}",
+    "addProvider": "+ Add provider",
+    "added": "Added",
+    "advanced": "Advanced",
+    "agentHint": "Download the Model Config Skill and give it to WorkBuddy, ChatGPT, Doubao, Claude, or any tool that can read local files or pasted documents, and let it generate the config by the Skill rules.",
+    "agentRecommended": "Recommended: configure models with an external Agent",
+    "apiKeyPlaceholderKling": "Access Key or API Key",
+    "apiKeyRequired": "Enter an API key first",
+    "appliedToast": "Model config applied",
+    "applyConfig": "Apply config",
+    "applyFailed": "Apply failed",
+    "available": "Available",
+    "backToList": "← Back to list",
+    "baseUrlRequired": "Enter a Base URL first",
+    "configNotFound": "Config file not found",
+    "copyPrompt": "Copy config instructions",
+    "copyPromptButton": "Copy prompt",
+    "currentProvider": "Current provider",
+    "customHeaders": "Custom headers",
+    "delete": "Delete",
+    "deleteHeader": "Delete header",
+    "deleteModel": "Delete model",
+    "deleteModelMessage": "Remove \"{{model}}\" from \"{{provider}}\"? Changes take effect after saving.",
+    "deleteModelTitle": "Delete model",
+    "deleteProvider": "Delete provider",
+    "deleteProviderMessage": "Delete \"{{name}}\"? Its {{count}} models will be removed too. This cannot be undone.",
+    "deleteProviderTitle": "Delete provider",
+    "downloadSkill": "Download config Skill",
+    "draftApplied": "The model was added to the draft; fill in the provider name and Base URL before saving",
+    "editProvider": "Edit provider",
+    "emptyModels": "No models yet. Enter a key and click \"Fetch models\", or type a model ID manually.",
+    "fetchModels": "Fetch models",
+    "fetching": "Fetching...",
+    "fileOpened": "Opened {{file}}",
+    "firstProviderToast": "Model config complete. Go back to the canvas and start creating.",
+    "headerHint": "Optional. Some services require fixed headers; values support ${ENV_NAME} variables.",
+    "headerName": "Header name",
+    "headerValue": "Value, supports ${ENV_NAME}",
+    "ignore": "Ignore",
+    "input": "· Input",
+    "interfaceId": "· Endpoint ID:",
+    "keyHelp": "Get a key: {{url}}",
+    "keyMissing": "No key set",
+    "keySaved": "Key saved",
+    "kling": "Kling",
+    "klingSecretPlaceholder": "Kling Secret Key",
+    "leaveEmpty": "(leave blank to keep current)",
+    "localAdapters": "Local adapters",
+    "localCode": "Local code",
+    "manualHint": "You can also add providers and models manually below.",
+    "manualPlaceholder": "Missing a model? Type its ID",
+    "modelConfig": "Model config",
+    "modelsCount": "{{count}} models",
+    "modelsLabel": "Models",
+    "modesCount": "{{count}} modes",
+    "more": "more",
+    "moreProviders": "More providers",
+    "name": "Name",
+    "namePlaceholder": "For example: My gateway",
+    "nameRequired": "Name and Base URL are required",
+    "needsAdapter": "Needs adapter",
+    "newConfig": "New model config found",
+    "openDir": "Open folder",
+    "openFile": "Open file",
+    "openaiCompat": "OpenAI compatible",
+    "operationLabel": "Operations",
+    "paramLabel": "Parameters",
+    "popularProviders": "Popular providers",
+    "previewApply": "Preview and apply",
+    "previewConfig": "Preview new model config",
+    "promptCopied": "Prompt copied",
+    "providerConfig": "Model provider config",
+    "providersCount": "{{count}} providers",
+    "reload": "Reload",
+    "reloadAdapter": "Reload",
+    "reloaded": "Model config reloaded",
+    "save": "Save",
+    "saved": "Saved",
+    "secretKeyLabel": "Secret Key (generates a JWT; leave blank to use the API key)",
+    "secretSaved": "Secret saved",
+    "sidecar": "Sidecar",
+    "skillDownloaded": "Config Skill downloaded",
+    "skillHint": "Give the file to any AI Agent (OpenCode, Claude Code, Cursor, or others) and include the prompt below so it can read the docs and generate a config.",
+    "skillStepBack": "Back in CineLab, the config is validated and applied automatically.",
+    "skillStepPrompt": "Include the prompt below so the Agent can read the docs and generate a config.",
+    "skillStepReload": "Come back and click \"Reload\" or apply the new config",
+    "skillStepSave": "Save models.json as instructed by the Agent",
+    "skillStepSend": "Send SKILL.md to the external Agent",
+    "stepConnect": "1 Connect",
+    "stepModels": "2 Select models",
+    "stepSave": "3 Save",
+    "testConnection": "Test connection",
+    "type": "Type",
+    "unverified": "Unverified",
+    "written": "Model config written to models.json"
+  },
+  "network": {
+    "proxyMode": {
+      "hint": "Proxy used for model APIs and asset downloads",
+      "title": "Model request proxy"
+    },
+    "proxyUrl": {
+      "hint": "For example http://127.0.0.1:7890; HTTP/SOCKS supported",
+      "title": "Proxy URL"
+    },
+    "section": "Network & Requests",
+    "timeout": {
+      "hint": "Maximum wait for a single model request",
+      "title": "Request timeout"
+    }
+  },
+  "notification": {
+    "onComplete": {
+      "hint": "Send a system notification when generation finishes in the background",
+      "title": "Notify when generation completes"
+    },
+    "section": "Notifications"
+  },
+  "sections": {
+    "about": "About & Updates",
+    "appearance": "Appearance & Canvas",
+    "general": "General",
+    "generation": "Create & Generate",
+    "mcp": "MCP",
+    "models": "Models & Runtime",
+    "shortcuts": "Shortcuts",
+    "skills": "Skills",
+    "storage": "Assets & Storage"
+  },
+  "shortcuts": {
+    "cancelRecording": "Cancel recording",
+    "conflict": "Conflicts with \"{{label}}\"",
+    "description": "Click \"Record\" and press a key combination; Esc cancels. Conflicts are checked per scope: app, canvas, timeline, and stage.",
+    "empty": "No matching shortcuts",
+    "fixedHint": "Fixed shortcuts cannot be customized:",
+    "fixedItems": {
+      "enter": "Send or confirm in inputs",
+      "esc": "Close dialogs, settings, Clip Studio, or Director Stage",
+      "save": "Save in the text editor",
+      "tab": "Move focus between dialog controls"
+    },
+    "invalidKey": "This key cannot be used for a shortcut. Try another combination.",
+    "record": "Record",
+    "recording": "Press a key combination...",
+    "reset": "Reset",
+    "resetAll": "Reset all",
+    "resetAllMessage": "All custom shortcuts will be reset to defaults. Continue?",
+    "resetAllTitle": "Reset shortcuts",
+    "searchPlaceholder": "Search actions or keys",
+    "title": "Shortcuts"
+  },
+  "startup": {
+    "autoSaveDelay": {
+      "hint": "Delay before canvas changes are written to disk",
+      "title": "Auto-save interval"
+    },
+    "closeDefaultAction": {
+      "hint": "Action highlighted by default in the dialog",
+      "title": "Default close action"
+    },
+    "confirmBeforeClose": {
+      "hint": "Ask every time the window closes; \"Run in background\" can remember the choice",
+      "title": "Confirm before closing"
+    },
+    "defaultDir": {
+      "hint": "Default location for new projects",
+      "title": "Default project folder"
+    },
+    "openRecentProject": {
+      "hint": "When off, launch opens the project center instead of the last project",
+      "title": "Open the most recent project on launch"
+    },
+    "resetClose": {
+      "hint": "Clear the \"don't ask again\" memory and confirm on every close",
+      "title": "Reset close confirmation"
+    },
+    "section": "Startup & Projects"
+  },
+  "storage": {
+    "autoClean": {
+      "hint": "Remove old thumbnails by modified time; they are regenerated on access",
+      "title": "Auto-clean cache"
+    },
+    "dataDir": {
+      "hint": "Contains models.json, settings.json, preferences.json, and logs",
+      "title": "Data folder"
+    },
+    "history": {
+      "title": "Generation history"
+    },
+    "section": "Storage & Data",
+    "thumbCache": {
+      "title": "Thumbnail cache"
+    }
+  },
+  "theme": {
+    "dark": "Dark",
+    "darkHint": "Default theme",
+    "light": "Light",
+    "lightHint": "For bright environments",
+    "section": "Theme",
+    "system": "Follow system",
+    "systemHint": "Match the system appearance"
+  },
+  "update": {
+    "checkOnStartup": {
+      "hint": "Silently check once, 8 seconds after launch",
+      "title": "Check for updates on launch"
+    },
+    "section": "Updates"
+  },
+  "updateNotes": {
+    "changelog": "What's new",
+    "empty": "No release notes provided.",
+    "fullLog": "Full changelog",
+    "released": "Released {{date}}"
+  },
+  "updateStatus": {
+    "checking": "Checking for updates...",
+    "downloaded": "Version {{version}} downloaded",
+    "downloading": "Downloading {{percent}}%",
+    "failed": "Update check failed",
+    "latest": "You are up to date",
+    "newVersion": "Version {{version}} available",
+    "notSupported": "This build does not support auto-update",
+    "reading": "Reading update status...",
+    "unknown": "Not checked yet"
+  }
+}

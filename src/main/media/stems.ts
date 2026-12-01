@@ -1,3 +1,4 @@
+import { AppError } from '@shared/errors'
 import { app } from 'electron'
 import { createHash } from 'node:crypto'
 import { spawn } from 'node:child_process'
@@ -119,12 +120,16 @@ async function ensureComponents(): Promise<void> {
   ])
 
   if (!runtime) {
-    throw new Error(
+    throw new AppError(
+      'media.stemsRuntimeMissing',
+      undefined,
       '人声分离需要「本地 AI 运行时」，请先在 设置 → 模型与运行时 → 组件 中安装'
     )
   }
   if (!model) {
-    throw new Error(
+    throw new AppError(
+      'media.stemsModelMissing',
+      undefined,
       '人声分离需要「HTDemucs 人声分离模型」（约 84MB），请先在 设置 → 模型与运行时 → 组件 中安装'
     )
   }
@@ -213,7 +218,13 @@ function runStemWorker(
         try {
           const event = JSON.parse(line) as WorkerOutput
           if (event.stage === 'error') {
-            finish(new Error(event.message || '人声分离失败'))
+            finish(
+              new AppError(
+                event.message ? 'media.workerError' : 'media.stemsFailed',
+                event.message ? { message: event.message } : undefined,
+                event.message || '人声分离失败'
+              )
+            )
             return
           }
           if (event.stage === 'progress' && typeof event.percent === 'number') {
@@ -249,7 +260,9 @@ function runStemWorker(
         stderr: stderr.slice(-1200)
       })
       finish(
-        new Error(
+        new AppError(
+          'media.stemsWorkerFailed',
+          { code: String(code) },
           `人声分离进程失败（退出码 ${code}）${
             stderr.trim() ? `：${stderr.slice(-500)}` : ''
           }`
@@ -364,8 +377,14 @@ export async function separateStems(
   const probe = await probeMedia(absolute)
 
   if (!probe.hasAudio) {
-    throw new Error(
-      request.mode === 'vocal' ? '当前素材无音轨，无法提取人声' : '当前素材无音轨，无法提取背景音'
+    throw new AppError(
+      request.mode === 'vocal'
+        ? 'media.stemsNoAudioVocal'
+        : 'media.stemsNoAudioBackground',
+      undefined,
+      request.mode === 'vocal'
+        ? '当前素材无音轨，无法提取人声'
+        : '当前素材无音轨，无法提取背景音'
     )
   }
 

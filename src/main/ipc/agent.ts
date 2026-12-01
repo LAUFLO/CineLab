@@ -1,4 +1,5 @@
-import { BrowserWindow, ipcMain } from 'electron'
+import { handle } from './handle'
+import { BrowserWindow } from 'electron'
 import type {
   AgentAttachment,
   AgentChatRequest,
@@ -11,6 +12,7 @@ import type {
   AgentToolCallRequest,
   AgentToolResultInput
 } from '@shared/agent'
+import { AppError } from '@shared/errors'
 import { listAgentModels, listTextModels, resolveTextModel } from '../agent/model'
 import {
   activeProposal,
@@ -47,26 +49,26 @@ function broadcastProposal(proposal: AgentProposal): void {
 
 function assertChatRequest(input: unknown): AgentChatRequest {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
-    throw new Error('请求格式无效')
+    throw new AppError('agent.requestInvalid')
   }
   const request = input as Partial<AgentChatRequest>
   if (typeof request.message !== 'string' || !request.message.trim()) {
-    throw new Error('消息不能为空')
+    throw new AppError('agent.messageEmpty')
   }
   if (request.message.length > 8000) {
-    throw new Error('消息不能超过 8000 个字符')
+    throw new AppError('agent.messageTooLong', { max: 8000 })
   }
   if (typeof request.canvasId !== 'string') {
-    throw new Error('缺少画布 ID')
+    throw new AppError('agent.canvasIdMissing')
   }
   if (!Array.isArray(request.selectedNodeIds)) {
-    throw new Error('缺少选中节点')
+    throw new AppError('agent.selectedNodesMissing')
   }
   const selectedNodeIds = request.selectedNodeIds.filter(
     (id): id is string => typeof id === 'string'
   )
   if (selectedNodeIds.length > 50) {
-    throw new Error('选中节点过多')
+    throw new AppError('agent.selectedNodesTooMany')
   }
 
   const selectedClipIds = Array.isArray(request.selectedClipIds)
@@ -75,17 +77,17 @@ function assertChatRequest(input: unknown): AgentChatRequest {
       )
     : []
   if (selectedClipIds.length > 200) {
-    throw new Error('选中片段过多')
+    throw new AppError('agent.selectedClipsTooMany')
   }
 
   const attachments: AgentAttachment[] = []
   if (request.attachments !== undefined) {
     if (!Array.isArray(request.attachments) || request.attachments.length > 8) {
-      throw new Error('附件最多 8 个')
+      throw new AppError('agent.attachmentsTooMany', { max: 8 })
     }
     for (const item of request.attachments) {
       if (!item || typeof item !== 'object' || Array.isArray(item)) {
-        throw new Error('附件格式无效')
+        throw new AppError('agent.attachmentInvalid')
       }
       const attachment = item as Partial<AgentAttachment>
       if (
@@ -93,14 +95,14 @@ function assertChatRequest(input: unknown): AgentChatRequest {
         !attachment.nodeId.trim() ||
         attachment.nodeId.length > 120
       ) {
-        throw new Error('附件节点 ID 无效')
+        throw new AppError('agent.attachmentNodeIdInvalid')
       }
       if (
         typeof attachment.name !== 'string' ||
         !attachment.name.trim() ||
         attachment.name.length > 200
       ) {
-        throw new Error('附件名称无效')
+        throw new AppError('agent.attachmentNameInvalid')
       }
       const path = attachment.path
       if (
@@ -112,17 +114,17 @@ function assertChatRequest(input: unknown): AgentChatRequest {
         path.startsWith('\\') ||
         /^[a-zA-Z]:/.test(path)
       ) {
-        throw new Error('附件路径必须是相对路径')
+        throw new AppError('agent.attachmentPathNotRelative')
       }
       if (attachment.scope !== 'project' && attachment.scope !== 'global') {
-        throw new Error('附件作用域无效')
+        throw new AppError('agent.attachmentScopeInvalid')
       }
       if (
         attachment.kind !== 'image' &&
         attachment.kind !== 'video' &&
         attachment.kind !== 'audio'
       ) {
-        throw new Error('附件类型无效')
+        throw new AppError('agent.attachmentKindInvalid')
       }
       attachments.push({
         nodeId: attachment.nodeId.trim(),
@@ -141,7 +143,7 @@ function assertChatRequest(input: unknown): AgentChatRequest {
       request.generationModels === null ||
       Array.isArray(request.generationModels)
     ) {
-      throw new Error('生成模型选择无效')
+      throw new AppError('agent.generationModelsInvalid')
     }
     for (const output of ['image', 'video', 'audio'] as const) {
       const value = request.generationModels[output]
@@ -151,7 +153,7 @@ function assertChatRequest(input: unknown): AgentChatRequest {
         !value.includes('/') ||
         value.length > 300
       ) {
-        throw new Error(`${output} 模型标识无效`)
+        throw new AppError('agent.outputModelKeyInvalid', { output })
       }
       generationModels[output] = value
     }
@@ -160,11 +162,11 @@ function assertChatRequest(input: unknown): AgentChatRequest {
   const references: AgentReference[] = []
   if (request.references !== undefined) {
     if (!Array.isArray(request.references) || request.references.length > 8) {
-      throw new Error('引用素材最多 8 个')
+      throw new AppError('agent.referencesTooMany', { max: 8 })
     }
     for (const item of request.references) {
       if (!item || typeof item !== 'object' || Array.isArray(item)) {
-        throw new Error('引用素材格式无效')
+        throw new AppError('agent.referenceAssetInvalid')
       }
       const reference = item as Partial<AgentReference>
       if (
@@ -173,14 +175,14 @@ function assertChatRequest(input: unknown): AgentChatRequest {
           !reference.nodeId.trim() ||
           reference.nodeId.length > 120)
       ) {
-        throw new Error('引用素材节点 ID 无效')
+        throw new AppError('agent.referenceAssetNodeIdInvalid')
       }
       if (
         typeof reference.name !== 'string' ||
         !reference.name.trim() ||
         reference.name.length > 200
       ) {
-        throw new Error('引用素材名称无效')
+        throw new AppError('agent.referenceAssetNameInvalid')
       }
       const path = reference.path
       if (
@@ -192,17 +194,17 @@ function assertChatRequest(input: unknown): AgentChatRequest {
         path.startsWith('\\') ||
         /^[a-zA-Z]:/.test(path)
       ) {
-        throw new Error('引用素材路径必须是相对路径')
+        throw new AppError('agent.referenceAssetPathNotRelative')
       }
       if (reference.scope !== 'project' && reference.scope !== 'global') {
-        throw new Error('引用素材作用域无效')
+        throw new AppError('agent.referenceAssetScopeInvalid')
       }
       if (
         reference.kind !== 'image' &&
         reference.kind !== 'video' &&
         reference.kind !== 'audio'
       ) {
-        throw new Error('引用素材类型无效')
+        throw new AppError('agent.referenceAssetKindInvalid')
       }
       references.push({
         ...(reference.nodeId ? { nodeId: reference.nodeId.trim() } : {}),
@@ -218,21 +220,21 @@ function assertChatRequest(input: unknown): AgentChatRequest {
     (typeof request.timelineId !== 'string' ||
       request.timelineId.length > 120)
   ) {
-    throw new Error('时间线 ID 无效')
+    throw new AppError('agent.timelineIdInvalid')
   }
   if (
     request.studioNodeId !== undefined &&
     (typeof request.studioNodeId !== 'string' ||
       request.studioNodeId.length > 120)
   ) {
-    throw new Error('剪辑室节点 ID 无效')
+    throw new AppError('agent.studioNodeIdInvalid')
   }
   if (
     request.stageNodeId !== undefined &&
     (typeof request.stageNodeId !== 'string' ||
       request.stageNodeId.length > 120)
   ) {
-    throw new Error('导演台节点 ID 无效')
+    throw new AppError('agent.stageNodeIdInvalid')
   }
 
   const permissionMode =
@@ -281,7 +283,7 @@ function assertChatRequest(input: unknown): AgentChatRequest {
 export function registerAgentIpc(): void {
   setProposalChangeListener(broadcastProposal)
 
-  ipcMain.handle('agent:chat', async (event, input: unknown) => {
+  handle('agent:chat', async (event, input: unknown) => {
     const request = assertChatRequest(input)
     const win = BrowserWindow.fromWebContents(event.sender)
 
@@ -298,12 +300,12 @@ export function registerAgentIpc(): void {
     return startTurn(request, { sendEvent, sendToolCall }, event.sender.id)
   })
 
-  ipcMain.handle('agent:cancel', (event, turnId: unknown) => {
+  handle('agent:cancel', (event, turnId: unknown) => {
     if (typeof turnId !== 'string') return
     cancelTurn(turnId, event.sender.id)
   })
 
-  ipcMain.handle('agent:tool-result', (event, input: unknown) => {
+  handle('agent:tool-result', (event, input: unknown) => {
     if (!input || typeof input !== 'object' || Array.isArray(input)) return
     const result = input as AgentToolResultInput
     if (
@@ -316,7 +318,7 @@ export function registerAgentIpc(): void {
     resolveToolResult(result, event.sender.id)
   })
 
-  ipcMain.handle('agent:confirm', (event, input: unknown) => {
+  handle('agent:confirm', (event, input: unknown) => {
     if (!input || typeof input !== 'object' || Array.isArray(input)) return
     const value = input as Partial<AgentConfirmInput>
     if (
@@ -336,40 +338,40 @@ export function registerAgentIpc(): void {
     )
   })
 
-  ipcMain.handle('agent:session-load', async (_event, sessionId: unknown) => {
+  handle('agent:session-load', async (_event, sessionId: unknown) => {
     if (typeof sessionId !== 'string' || !sessionId.trim()) {
-      throw new Error('缺少会话 ID')
+      throw new AppError('agent.sessionIdMissing')
     }
     const root = requireProjectRoot()
     return loadPiSession(root, sessionId.trim())
   })
 
-  ipcMain.handle('agent:session-list', async () => {
+  handle('agent:session-list', async () => {
     return listPiSessions(requireProjectRoot())
   })
 
-  ipcMain.handle('agent:session-create', async (_event, title: unknown) => {
+  handle('agent:session-create', async (_event, title: unknown) => {
     return createPiSession(
       requireProjectRoot(),
       typeof title === 'string' ? title : '新对话'
     )
   })
 
-  ipcMain.handle(
+  handle(
     'agent:session-rename',
     async (_event, sessionId: unknown, title: unknown) => {
       if (typeof sessionId !== 'string' || typeof title !== 'string') {
-        throw new Error('会话参数无效')
+        throw new AppError('agent.sessionParamsInvalid')
       }
       return renamePiSession(requireProjectRoot(), sessionId, title)
     }
   )
 
-  ipcMain.handle(
+  handle(
     'agent:session-delete',
     async (_event, sessionId: unknown) => {
       if (typeof sessionId !== 'string' || !sessionId.trim()) {
-        throw new Error('缺少会话 ID')
+        throw new AppError('agent.sessionIdMissing')
       }
       const root = requireProjectRoot()
       await deletePiSession(root, sessionId.trim())
@@ -377,11 +379,11 @@ export function registerAgentIpc(): void {
     }
   )
 
-  ipcMain.handle(
+  handle(
     'agent:session-compact',
     async (_event, sessionId: unknown, modelKey: unknown) => {
       if (typeof sessionId !== 'string' || !sessionId.trim()) {
-        throw new Error('缺少会话 ID')
+        throw new AppError('agent.sessionIdMissing')
       }
       return compactPiSession(
         requireProjectRoot(),
@@ -391,27 +393,27 @@ export function registerAgentIpc(): void {
     }
   )
 
-  ipcMain.handle('agent:text-models', async () => listTextModels())
-  ipcMain.handle('agent:models', async () => listAgentModels())
+  handle('agent:text-models', async () => listTextModels())
+  handle('agent:models', async () => listAgentModels())
 
-  ipcMain.handle('agent:model-info', async (_event, modelKey: unknown) => {
+  handle('agent:model-info', async (_event, modelKey: unknown) => {
     const runtime = await resolveTextModel(
       typeof modelKey === 'string' ? modelKey : undefined
     )
     return runtime?.info ?? null
   })
 
-  ipcMain.handle('agent:proposal-create', async (_event, input: unknown) => {
+  handle('agent:proposal-create', async (_event, input: unknown) => {
     if (!input || typeof input !== 'object' || Array.isArray(input)) {
-      throw new Error('提案格式无效')
+      throw new AppError('agent.proposalInvalid')
     }
     const draft = input as AgentProposalDraft
     if (typeof draft.turnId !== 'string') {
-      throw new Error('缺少回合 ID')
+      throw new AppError('agent.turnIdMissing')
     }
     const info = getActiveTurnInfo(draft.turnId)
     if (!info) {
-      throw new Error('当前回合已结束，不能登记生成提案')
+      throw new AppError('agent.turnEnded')
     }
     if (
       !draft.request ||
@@ -419,13 +421,13 @@ export function registerAgentIpc(): void {
       typeof draft.request.nodeId !== 'string' ||
       !info.scope.selectedNodeIds.includes(draft.request.nodeId)
     ) {
-      throw new Error('目标节点不在当前操作范围')
+      throw new AppError('agent.targetNodeOutsideScope')
     }
     const root = requireProjectRoot()
     return createProposal(root, info.sessionId, draft)
   })
 
-  ipcMain.handle(
+  handle(
     'agent:proposal-active',
     async (_event, sessionId: unknown) => {
       const root = requireProjectRoot()
@@ -438,11 +440,11 @@ export function registerAgentIpc(): void {
     }
   )
 
-  ipcMain.handle(
+  handle(
     'agent:proposal-submit',
     async (_event, proposalId: unknown, targetNodeId?: unknown) => {
       if (typeof proposalId !== 'string' || !proposalId.trim()) {
-        throw new Error('提案 ID 无效')
+        throw new AppError('agent.proposalIdInvalid')
       }
       const root = requireProjectRoot()
       return submitProposal(
@@ -453,9 +455,9 @@ export function registerAgentIpc(): void {
     }
   )
 
-  ipcMain.handle('agent:proposal-cancel', async (_event, proposalId: unknown) => {
+  handle('agent:proposal-cancel', async (_event, proposalId: unknown) => {
     if (typeof proposalId !== 'string' || !proposalId.trim()) {
-      throw new Error('提案 ID 无效')
+      throw new AppError('agent.proposalIdInvalid')
     }
     const root = requireProjectRoot()
     return cancelProposal(root, proposalId)

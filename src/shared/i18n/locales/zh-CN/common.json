@@ -1,0 +1,131 @@
+{
+  "actions": {
+    "cancel": "取消",
+    "close": "关闭",
+    "confirm": "确认",
+    "copy": "复制",
+    "copyDetails": "复制错误详情",
+    "ok": "确定",
+    "processing": "处理中…",
+    "retry": "重试",
+    "secondary": "其他操作"
+  },
+  "app": {
+    "name": "CineLab",
+    "openingProject": "正在打开项目…",
+    "projectOpenFailed": "项目打开失败",
+    "saveFailedBeforeClose": "保存失败，已取消关闭：{{message}}",
+    "stageLoadFailed": "导演台加载失败",
+    "taskInterrupted": "任务已中断：应用重启后生成队列已清空，请重新生成"
+  },
+  "closeConfirm": {
+    "background": "后台运行",
+    "body": "关闭前将自动保存当前项目。选择「后台运行」后窗口会收起，后台任务将继续运行，完成时仍会通知你。",
+    "dontAskAgain": "不再提示（仅记住后台运行）",
+    "quit": "退出程序",
+    "title": "关闭 CineLab"
+  },
+  "error": {
+    "detailsCopied": "错误详情已复制",
+    "regionFailed": "这个区域出错了",
+    "title": "出错了",
+    "unknown": "发生未知错误"
+  },
+  "feedback": {
+    "audioPlaybackLimit": "同一时间只能播放一个音频，已暂停上一个",
+    "autoRetry": "生成失败，正在自动重试 {{attempt}}/{{total}}",
+    "cancelled": "已取消",
+    "cancelledTask": "已取消{{name}}",
+    "depthCaptureCancelled": "已取消深度动作捕捉",
+    "depthCaptureDone": "深度动作捕捉完成",
+    "depthCaptureFailed": "深度动作捕捉失败",
+    "generationDoneBody": "{{name}} 已完成",
+    "generationDoneTitle": "生成完成",
+    "generationFailed": "生成失败：{{message}}",
+    "generationFailedRetryable": "生成失败：{{message}}（可重试）",
+    "generationTask": "生成任务",
+    "layerGroupEmpty": "没有可合并的图层组",
+    "layerGroupMissing": "源图层组已不存在",
+    "layerHasDownstream": "该图层已连接下游，请先断开连线",
+    "layerImageEdited": "该图片已被编辑，不能作为原图层放回",
+    "layerSourceMissing": "源图层已不存在",
+    "projectCloseCancel": "关闭并取消",
+    "projectCloseMessage": "还有 {{count}} 个生成任务在进行中，关闭项目会取消这些任务。",
+    "projectCloseTitle": "关闭项目？",
+    "projectSwitchCancelled": "已取消：当前有进行中的素材处理任务",
+    "sourceOutputMissing": "源节点还没有可用输出",
+    "stemPlaceholderIncomplete": "占位节点不完整，请重新发起提取",
+    "stemRestartedBackground": "已重新开始背景音提取",
+    "stemRestartedVocal": "已重新开始人声提取",
+    "stemRunningConfirm": "取消任务并继续",
+    "stemRunningMessage": "切换项目或画布会取消正在进行的分离任务。已生成的素材不受影响，任务需要重新发起。",
+    "stemRunningTitle": "有分离任务正在进行",
+    "stemSourceMissing": "源视频已不存在，无法重试",
+    "taskDone": "{{name}}完成",
+    "taskFailed": "{{name}}失败",
+    "videoPlaybackLimit": "同时最多播放 {{limit}} 个视频，已暂停最早播放的预览"
+  },
+  "project": {
+    "untitled": "未命名项目"
+  },
+  "projectCard": {
+    "changeCover": "更换封面",
+    "chooseFromCanvas": "从画布选择",
+    "chooseFromLocal": "从本地选择",
+    "close": "关闭",
+    "noCanvasImages": "当前画布没有可用的图片素材",
+    "open": "打开 {{name}}",
+    "pickCanvasImage": "选择画布图片",
+    "removeCover": "移除封面",
+    "reveal": "在文件夹中显示"
+  },
+  "projectCenter": {
+    "blank": "空白项目",
+    "blankHint": "从空画布开始",
+    "close": "关闭",
+    "configModel": "配置模型 →",
+    "createProject": "新建项目",
+    "delete": "删除",
+    "deleteWorkflowMessage": "「{{name}}」会从资产库永久删除，已用它创建的项目不受影响。",
+    "deleteWorkflowTitle": "删除工作流？",
+    "empty": "还没有项目，新建一个开始创作",
+    "exportFailed": "导出失败",
+    "exported": "工作流已导出",
+    "importWorkflow": "导入工作流…",
+    "importing": "导入中…",
+    "manageWorkflows": "管理工作流",
+    "noModel": "还没有配置模型",
+    "noModelHint": "添加一个模型供应商后即可开始生成",
+    "noWorkflows": "还没有保存的工作流。在画布中选中节点，右键「保存为工作流」。",
+    "openProject": "打开已有项目",
+    "readingRecent": "正在读取最近项目…",
+    "searchWorkflow": "搜索工作流",
+    "selectWorkflow": "选择工作流",
+    "selectWorkflowHint": "空白项目或你保存的工作流；不会预置模型和素材",
+    "tagline": "本地 AI 创作画布 · 数据存在你自己的硬盘上",
+    "workflowImported": "已导入工作流「{{name}}」"
+  },
+  "status": {
+    "loading": "加载中…"
+  },
+  "window": {
+    "close": "关闭",
+    "maximize": "最大化",
+    "minimize": "最小化",
+    "settings": "设置",
+    "toggleTheme": "切换主题"
+  },
+  "workflowManage": {
+    "delete": "删除",
+    "deleteMessage": "「{{name}}」会从资产库永久删除，已用它创建的项目不受影响。",
+    "deleteTitle": "删除工作流？",
+    "empty": "还没有保存的工作流",
+    "export": "导出",
+    "exportFailed": "导出失败",
+    "exported": "工作流已导出",
+    "generationCount": "{{count}} 个生成",
+    "nodeCount": "{{count}} 个节点",
+    "rename": "重命名",
+    "title": "管理工作流"
+  }
+}

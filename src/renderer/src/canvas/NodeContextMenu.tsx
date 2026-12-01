@@ -1,3 +1,4 @@
+import { AUDIO_FOLDER, CHARACTER_FOLDER, SCENE_FOLDER } from '@shared/library-schema'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
@@ -9,7 +10,13 @@ import {
 import { useFilmStudyStore } from '../stores/film-study'
 import { useLibraryStore } from '../stores/library'
 import { useStudioStore } from '../stores/studio'
+import i18n from '../i18n'
 import { useUIStore } from '../stores/ui'
+
+const ct = i18n.getFixedT(null, 'canvas') as unknown as (
+  key: string,
+  options?: Record<string, unknown>
+) => string
 import {
   copySelection,
   duplicateSelectionDeep,
@@ -296,12 +303,12 @@ async function saveNodeToLibrary(
       folder
     )
     await useLibraryStore.getState().refresh()
-    useUIStore.getState().showToast(`已加入资产库 · ${folder}`)
+    useUIStore.getState().showToast(ct('contextMenu.savedToLibrary', { folder }))
   } catch (error) {
     useUIStore
       .getState()
       .showToast(
-        error instanceof Error ? error.message : '加入资产库失败',
+        error instanceof Error ? error.message : ct('contextMenu.saveFailed'),
         'error'
       )
   }
@@ -328,19 +335,19 @@ function buildSections(node: CanvasNode, ctx: MenuContext): MenuSection[] {
   const common: MenuAction[] = []
   if (cine) {
     common.push({
-      label: '查看大图 / 播放',
+      label: ct('contextMenu.view'),
       disabled: !hasOutput,
       run: () => command('expand')
     })
     common.push({
-      label: '下载',
+      label: ct('contextMenu.download'),
       disabled: !hasOutput,
       run: () => command('download')
     })
   }
   if (cine) {
     common.push({
-      label: '保存到资产库',
+      label: ct('contextMenu.saveToLibrary'),
       disabled: !hasOutput,
       run: () => command('library')
     })
@@ -351,28 +358,28 @@ function buildSections(node: CanvasNode, ctx: MenuContext): MenuSection[] {
     const libraryActions: MenuAction[] = []
     if (cine.data.studyRef?.kind === 'cast') {
       libraryActions.push({
-        label: '加入资产库（角色）',
-        run: () => void saveNodeToLibrary(node, '角色')
+        label: ct('contextMenu.addRole'),
+        run: () => void saveNodeToLibrary(node, CHARACTER_FOLDER)
       })
     }
     if (cine.data.studyRef?.kind === 'scene') {
       libraryActions.push({
-        label: '加入资产库（场景）',
-        run: () => void saveNodeToLibrary(node, '场景')
+        label: ct('contextMenu.addScene'),
+        run: () => void saveNodeToLibrary(node, SCENE_FOLDER)
       })
     }
     if (libraryActions.length > 0) {
-      sections.push({ title: '图像', actions: libraryActions })
+      sections.push({ title: ct('contextMenu.images'), actions: libraryActions })
     }
   }
 
   if (cine?.data.kind === 'audio') {
     sections.push({
-      title: '音频',
+      title: ct('contextMenu.audio'),
       actions: [
         {
-          label: '加入资产库（音频）',
-          run: () => void saveNodeToLibrary(node, '音频')
+          label: ct('contextMenu.addAudio'),
+          run: () => void saveNodeToLibrary(node, AUDIO_FOLDER)
         }
       ]
     })
@@ -380,16 +387,16 @@ function buildSections(node: CanvasNode, ctx: MenuContext): MenuSection[] {
 
   if (cine?.data.kind === 'text') {
     sections.push({
-      title: '文本',
+      title: ct('contextMenu.text'),
       actions: [
         ...(cine.data.studyRef?.kind === 'shot-text'
           ? [
               {
-                label: '复刻这一镜',
+                label: ct('contextMenu.remakeShot'),
                 run: () => void useFilmStudyStore.getState().remakeShot(node.id)
               },
               {
-                label: '只重跑这一镜',
+                label: ct('contextMenu.rerunShot'),
                 run: () => void useFilmStudyStore.getState().rerunShot(node.id)
               }
             ]
@@ -397,12 +404,12 @@ function buildSections(node: CanvasNode, ctx: MenuContext): MenuSection[] {
         ...(cine.data.studyRef?.kind === 'style'
           ? [
               {
-                label: '保存为提示词模板',
+                label: ct('contextMenu.saveAsPreset'),
                 disabled: !cine.data.text?.trim(),
                 run: () => {
                   void useLibraryStore.getState().saveTemplate({
                     kind: 'text',
-                    name: '风格档案',
+                    name: ct('contextMenu.styleProfile'),
                     prompt: cine.data.text ?? ''
                   })
                 }
@@ -410,23 +417,23 @@ function buildSections(node: CanvasNode, ctx: MenuContext): MenuSection[] {
             ]
           : []),
         {
-          label: '编辑文本',
+          label: ct('contextMenu.editText'),
           run: () => {
             useUIStore.getState().openTextEditor(node.id)
           }
         },
         {
-          label: '复制文本内容',
+          label: ct('contextMenu.copyText'),
           disabled: !cine.data.text?.trim(),
           run: () => {
             void navigator.clipboard
               .writeText(cine.data.text ?? '')
-              .then(() => ctx.showToast('已复制文本'))
-              .catch(() => ctx.showToast('复制失败', 'error'))
+              .then(() => ctx.showToast(ct('contextMenu.copied')))
+              .catch(() => ctx.showToast(ct('contextMenu.copyFailed'), 'error'))
           }
         },
         {
-          label: '作为提示词使用',
+          label: ct('contextMenu.useAsPrompt'),
           disabled: !cine.data.text?.trim(),
           run: () => {
             if (cine.data.text) {
@@ -440,20 +447,20 @@ function buildSections(node: CanvasNode, ctx: MenuContext): MenuSection[] {
 
   if (cine?.data.kind === 'study') {
     sections.push({
-      title: '拉片',
+      title: ct('contextMenu.filmStudy'),
       actions: [
         {
-          label: '查看分镜表',
+          label: ct('contextMenu.viewShotList'),
           disabled: !cine.data.studyId,
           run: () => void ctx.openSheet(node.id)
         },
         {
-          label: '重新拉片',
+          label: ct('contextMenu.reanalyze'),
           disabled: !cine.data.sourcePath,
           run: () => void ctx.runAuto(node.id)
         },
         {
-          label: '整片复刻',
+          label: ct('contextMenu.remakeFilm'),
           disabled: !cine.data.studyId,
           run: () => void useFilmStudyStore.getState().remakeAll(node.id)
         }
@@ -468,14 +475,14 @@ function buildSections(node: CanvasNode, ctx: MenuContext): MenuSection[] {
       outputs[0]
 
     sections.push({
-      title: '剪辑室',
+      title: ct('contextMenu.studio'),
       actions: [
         {
-          label: '进入剪辑室',
+          label: ct('contextMenu.enterStudio'),
           run: () => ctx.openStudio(node.id)
         },
         {
-          label: '另存成片',
+          label: ct('contextMenu.saveAsFilm'),
           disabled: !output,
           run: () => {
             if (!output) return
@@ -483,9 +490,9 @@ function buildSections(node: CanvasNode, ctx: MenuContext): MenuSection[] {
               .asset(output.path, studio.data.title)
               .then((result) => {
                 if (result.ok) {
-                  ctx.showToast(`已导出：${result.path ?? ''}`)
+                  ctx.showToast(ct('contextMenu.exported', { path: result.path ?? '' }))
                 } else if (!result.canceled) {
-                  ctx.showToast(result.error ?? '导出失败', 'error')
+                  ctx.showToast(result.error ?? ct('contextMenu.exportFailed'), 'error')
                 }
               })
           }
@@ -496,10 +503,12 @@ function buildSections(node: CanvasNode, ctx: MenuContext): MenuSection[] {
 
   if (videoOp) {
     sections.push({
-      title: '视频操作',
+      title: ct('contextMenu.videoOp'),
       actions: [
         {
-          label: videoOp.data.expanded ? '收起参数' : '展开参数',
+          label: videoOp.data.expanded
+            ? ct('contextMenu.collapseParams')
+            : ct('contextMenu.expandParams'),
           run: () =>
             useCanvasStore
               .getState()
@@ -512,33 +521,35 @@ function buildSections(node: CanvasNode, ctx: MenuContext): MenuSection[] {
   if (group) {
     const isStoryboard = group.data.mode === 'storyboard'
     sections.push({
-      title: '分组',
+      title: ct('contextMenu.group'),
       actions: [
         {
-          label: '重命名',
+          label: ct('contextMenu.rename'),
           run: () => ctx.startGroupRename(group.id)
         },
         {
-          label: '横排',
+          label: ct('contextMenu.arrangeRow'),
           run: () => useCanvasStore.getState().arrangeGroup(group.id, 'row')
         },
         {
-          label: '竖排',
+          label: ct('contextMenu.arrangeColumn'),
           run: () => useCanvasStore.getState().arrangeGroup(group.id, 'column')
         },
         {
-          label: '网格排列',
+          label: ct('contextMenu.arrangeGrid'),
           run: () => useCanvasStore.getState().arrangeGroup(group.id, 'grid')
         },
         {
-          label: isStoryboard ? '转为普通组' : '转为分镜组',
+          label: isStoryboard
+              ? ct('contextMenu.toNormalGroup')
+              : ct('contextMenu.toStoryboardGroup'),
           run: () =>
             useCanvasStore
               .getState()
               .setGroupMode(group.id, isStoryboard ? 'normal' : 'storyboard')
         },
         {
-          label: '解组',
+          label: ct('contextMenu.ungroup'),
           run: () => useCanvasStore.getState().ungroup(group.id)
         }
       ]
@@ -548,21 +559,21 @@ function buildSections(node: CanvasNode, ctx: MenuContext): MenuSection[] {
   sections.push({
     actions: [
       {
-        label: '创建副本',
+        label: ct('contextMenu.duplicate'),
         run: () => void duplicateSelectionDeep()
       },
       {
-        label: '复制',
+        label: ct('contextMenu.copy'),
         hint: ctx.shortcuts.copy,
         run: () => copySelection()
       },
       {
-        label: '粘贴',
+        label: ct('contextMenu.paste'),
         hint: ctx.shortcuts.paste,
         run: () => void pasteAt()
       },
       {
-        label: '删除',
+        label: ct('contextMenu.delete'),
         hint: ctx.shortcuts.delete,
         danger: true,
         run: () => requestDeleteSelection()

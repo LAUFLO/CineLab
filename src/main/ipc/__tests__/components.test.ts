@@ -59,7 +59,18 @@ registerComponentsIpc()
 function install(kind: string): Promise<unknown> {
   const handler = state.handlers.get('components:install')
   if (!handler) throw new Error('components:install 未注册')
-  return Promise.resolve(handler({}, kind))
+  return Promise.resolve(handler({}, kind)).then((result) => {
+    const envelope = result as
+      | { ok: true; data: unknown }
+      | { ok: false; error: { code: string; message: string } }
+    if (envelope && typeof envelope === 'object' && 'ok' in envelope) {
+      if (envelope.ok) return envelope.data
+      throw Object.assign(new Error(envelope.error.message), {
+        code: envelope.error.code
+      })
+    }
+    return result
+  })
 }
 
 beforeEach(() => {
@@ -80,15 +91,21 @@ describe('components install guard', () => {
   it('blocks updating a component in use', async () => {
     state.installed = true
     state.visionActive = true
-    await expect(install('vision-models')).rejects.toThrow('组件正在使用中')
+    await expect(install('vision-models')).rejects.toMatchObject({
+      code: 'common.componentInUse'
+    })
     expect(state.installComponent).not.toHaveBeenCalled()
   })
 
   it('blocks whisper updates while transcription is running', async () => {
     state.installed = true
     state.transcriptionActive = true
-    await expect(install('whisper-model')).rejects.toThrow('组件正在使用中')
-    await expect(install('whisper-runtime')).rejects.toThrow('组件正在使用中')
+    await expect(install('whisper-model')).rejects.toMatchObject({
+      code: 'common.componentInUse'
+    })
+    await expect(install('whisper-runtime')).rejects.toMatchObject({
+      code: 'common.componentInUse'
+    })
   })
 
   it('allows updating an idle component', async () => {

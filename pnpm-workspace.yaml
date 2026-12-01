@@ -7,3 +7,6 @@ allowBuilds:
   protobufjs: true
 minimumReleaseAgeExclude:
   - electron@45.2.2
+
+overrides:
+  cross-spawn@<7.1.0: ^7.1.0

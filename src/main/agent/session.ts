@@ -1,7 +1,8 @@
+import { AppError } from '@shared/errors'
 import { getCurrentProjectRoot } from '../project/manager'
 
 export function requireProjectRoot(): string {
   const root = getCurrentProjectRoot()
-  if (!root) throw new Error('当前没有打开的项目')
+  if (!root) throw new AppError('agent.projectNotOpen')
   return root
 }

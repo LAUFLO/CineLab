@@ -1,14 +1,30 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import i18n from '../../i18n'
+
+const mc = i18n.getFixedT(null, 'canvas-model-config') as unknown as (
+  key: string,
+  options?: Record<string, unknown>
+) => string
+const ct = i18n.getFixedT(null, 'content') as unknown as (
+  key: string,
+  options?: Record<string, unknown>
+) => string
+import type { TFunction } from 'i18next'
 import {
-  CAPABILITY_LABEL,
   MEDIA_INPUTS,
-  MEDIA_INPUT_LABEL,
   MODEL_PRESETS,
+  capabilityText,
   inferModelInputs,
+  mediaInputText,
   modelInputs,
   modelModeConfigs,
   modelModeIds,
   modelOperations,
+  optionLabelText,
+  paramDescriptionText,
+  paramGroupText,
+  paramLabelText,
   type MediaInput,
   type ModelDef,
   type ModelFeature,
@@ -17,8 +33,9 @@ import {
 } from '@shared/provider-schema'
 import {
   MODEL_MODE_DEFINITIONS,
-  MODEL_MODE_LABEL,
   getModelModeDefinition,
+  modelModeLabel,
+  slotLabelText,
   type ModelModeConfig,
   type ModelModeId
 } from '@shared/model-modes'
@@ -62,15 +79,27 @@ interface ModelConfigDialogProps {
 
 type VideoPurpose = 'generate' | 'edit' | 'subject'
 
-const VIDEO_PURPOSES: Array<{
+const VIDEO_PURPOSES = [
+  {
+    id: 'generate',
+    labelKey: 'modelConfig.presetGenerate',
+    hintKey: 'modelConfig.presetGenerateHint'
+  },
+  {
+    id: 'edit',
+    labelKey: 'modelConfig.presetEdit',
+    hintKey: 'modelConfig.presetEditHint'
+  },
+  {
+    id: 'subject',
+    labelKey: 'modelConfig.presetSubject',
+    hintKey: 'modelConfig.presetSubjectHint'
+  }
+] as const satisfies Array<{
   id: VideoPurpose
-  label: string
-  hint: string
-}> = [
-  { id: 'generate', label: '生成视频', hint: '文生 / 图生 / 参考' },
-  { id: 'edit', label: '视频编辑', hint: '片段重拍' },
-  { id: 'subject', label: '元素编辑', hint: '替换 / 消除 / 修改' }
-]
+  labelKey: string
+  hintKey: string
+}>
 
 type ParamRow = ParamDef
 
@@ -83,9 +112,9 @@ interface ExtraBodyRow {
 }
 
 const EXTRA_BODY_TYPE_LABEL: Record<ExtraBodyValueType, string> = {
-  text: '文本',
-  number: '数字',
-  boolean: '开关',
+  text: 'modelConfig.typeText',
+  number: 'modelConfig.typeNumber',
+  boolean: 'modelConfig.typeBoolean',
   json: 'JSON'
 }
 
@@ -132,42 +161,76 @@ function fromExtraBodyRows(
   return Object.keys(result).length > 0 ? result : undefined
 }
 
-const TYPE_LABEL: Record<ParamDef['type'], string> = {
-  select: '选项',
-  number: '数值',
-  text: '文本',
-  boolean: '开关'
+function typeLabel(type: ParamDef['type'], t: TFunction<'canvas-model-config'>): string {
+  return t(
+    type === 'select'
+      ? 'modelConfig.typeSelect'
+      : type === 'number'
+        ? 'modelConfig.typeNumber'
+        : type === 'text'
+          ? 'modelConfig.typeText'
+          : 'modelConfig.typeBoolean'
+  )
 }
 
-const TYPE_HINT: Record<ParamDef['type'], string> = {
-  select: '从预设值里选，例如比例 16:9',
-  number: '输入或拖动一个数，例如时长 5 秒',
-  text: '自由输入文字',
-  boolean: '开 / 关'
+function typeHint(type: ParamDef['type'], t: TFunction<'canvas-model-config'>): string {
+  return t(
+    type === 'select'
+      ? 'modelConfig.typeHintSelect'
+      : type === 'number'
+        ? 'modelConfig.typeHintNumber'
+        : type === 'text'
+          ? 'modelConfig.typeHintText'
+          : 'modelConfig.typeHintBoolean'
+  )
 }
 
 function cloneDef(def: ParamDef): ParamRow {
-  return structuredClone(def)
+  const row = structuredClone(def)
+  // 预设里的文案带 content key；打开对话框时按当前语言落到文本，
+  // 用户改过的内容作为模型配置保存，不再跟随界面语言。
+  row.label = paramLabelText(def)
+  if (def.group) row.group = paramGroupText(def)
+  if (def.description) row.description = paramDescriptionText(def)
+  if (def.options) {
+    row.options = def.options.map((option) => ({
+      value: option.value,
+      label: optionLabelText(option)
+    }))
+  }
+  delete row.labelKey
+  delete row.groupKey
+  delete row.descriptionKey
+  return row
 }
 
 function optionSummary(def: ParamDef): string {
   if (def.type === 'select') {
-    const count = def.options?.length ?? 0
-    return `${count} 个选项 · 默认 ${
-      def.options?.find((option) => option.value === def.defaultValue)?.label ??
-      def.options?.[0]?.label ??
-      '—'
-    }`
+    return mc('modelConfig.optionCount', { count: def.options?.length ?? 0 })
   }
-  if (def.type === 'number') return `默认 ${def.defaultValue ?? '—'}`
-  if (def.type === 'boolean') return def.defaultValue ? '默认开启' : '默认关闭'
-  return `默认 ${def.defaultValue || '空'}`
+  if (def.type === 'number') {
+    return mc('modelConfig.defaultLabel', { value: def.defaultValue ?? '—' })
+  }
+  if (def.type === 'boolean') {
+    return def.defaultValue
+      ? mc('modelConfig.defaultBooleanOn')
+      : mc('modelConfig.defaultBooleanOff')
+  }
+  return mc('modelConfig.defaultLabel', {
+    value: def.defaultValue || mc('modelConfig.defaultEmpty')
+  })
 }
 
 function chipSummary(def: ParamDef): string {
-  if (def.type === 'select') return `${def.options?.length ?? 0} 项`
-  if (def.type === 'boolean') return def.defaultValue ? '默认开' : '默认关'
-  return `默认 ${def.defaultValue ?? '—'}`
+  if (def.type === 'select') {
+    return mc('modelConfig.fieldsCount', { count: def.options?.length ?? 0 })
+  }
+  if (def.type === 'boolean') {
+    return def.defaultValue
+      ? mc('modelConfig.defaultOnShort')
+      : mc('modelConfig.defaultOffShort')
+  }
+  return mc('modelConfig.defaultLabel', { value: def.defaultValue ?? '—' })
 }
 
 /** 时长统一用滑条：旧的固定秒数下拉自动转成数值范围 */
@@ -214,6 +277,7 @@ export function ModelConfigDialog({
   onCancel,
   onSave
 }: ModelConfigDialogProps) {
+  const { t } = useTranslation('canvas-model-config')
   const [rows, setRows] = useState<ParamRow[]>([])
   const [inputs, setInputs] = useState<MediaInput[]>([])
   const [operations, setOperations] = useState<VideoOperationId[]>([])
@@ -313,7 +377,7 @@ export function ModelConfigDialog({
   const restorePreset = (): void => {
     if (!preset) return
     setError(null)
-    setOperationNotice('已恢复预设默认值，保存后生效')
+    setOperationNotice(t('modelConfig.resetPresetNotice'))
     setRows(preset.params.map(normalizeParam))
     const presetOperations = modelOperations(preset)
     setInputs(withVideoInput(modelInputs(preset), presetOperations))
@@ -345,11 +409,12 @@ export function ModelConfigDialog({
         setExtraBodyMode('json')
       } catch (advancedError) {
         setError(
-          `请求扩展有字段不是合法 JSON：${
-            advancedError instanceof Error
-              ? advancedError.message
-              : String(advancedError)
-          }`
+          t('modelConfig.requestExtNotJson', {
+            message:
+              advancedError instanceof Error
+                ? advancedError.message
+                : String(advancedError)
+          })
         )
       }
       return
@@ -358,17 +423,18 @@ export function ModelConfigDialog({
     try {
       const parsed = extraBodyText.trim() ? JSON.parse(extraBodyText) : {}
       if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-        throw new Error('必须是 JSON 对象')
+        throw new Error(t('modelConfig.jsonMustBeObject'))
       }
       setExtraBodyRows(toExtraBodyRows(parsed as Record<string, unknown>))
       setExtraBodyMode('rows')
     } catch (advancedError) {
       setError(
-        `JSON 格式不正确：${
-          advancedError instanceof Error
-            ? advancedError.message
-            : String(advancedError)
-        }`
+        t('modelConfig.jsonInvalid', {
+          message:
+            advancedError instanceof Error
+              ? advancedError.message
+              : String(advancedError)
+        })
       )
     }
   }
@@ -420,11 +486,12 @@ export function ModelConfigDialog({
       setError(null)
     } catch (advancedError) {
       setError(
-        `自定义协议 JSON 格式不正确：${
-          advancedError instanceof Error
-            ? advancedError.message
-            : String(advancedError)
-        }`
+        t('modelConfig.jsonInvalid', {
+          message:
+            advancedError instanceof Error
+              ? advancedError.message
+              : String(advancedError)
+        })
       )
     }
   }
@@ -435,7 +502,7 @@ export function ModelConfigDialog({
     if (input === 'video' && inputs.includes('video')) {
       if (operations.length > 0) {
         setOperations([])
-        setOperationNotice('已关闭视频输入，同时关闭视频操作')
+        setOperationNotice(t('modelConfig.videoInputClosed'))
       }
       setInputs((current) => current.filter((item) => item !== input))
       return
@@ -463,7 +530,7 @@ export function ModelConfigDialog({
     const exists = modes.some((mode) => mode.id === modeId)
 
     if (exists && modes.length === 1) {
-      setError('至少保留一个能力模式')
+      setError(t('modelConfig.atLeastOneMode'))
       return
     }
 
@@ -497,7 +564,7 @@ export function ModelConfigDialog({
 
   const applyPurpose = (next: VideoPurpose): void => {
     setError(null)
-    setOperationNotice('已切换用途，保存后生效')
+    setOperationNotice(t('modelConfig.switchNotice'))
     if (next === 'generate') {
       setModes([{ id: 't2v' }])
       setOperations([])
@@ -550,10 +617,10 @@ export function ModelConfigDialog({
       ...current,
       {
         key: `param_${index}`,
-        label: '自定义参数',
+        label: t('modelConfig.customParam'),
         type: 'text',
         defaultValue: '',
-        group: '其它'
+        group: t('modelConfig.customParamGroup')
       }
     ])
   }
@@ -572,7 +639,7 @@ export function ModelConfigDialog({
       const options =
         row.options && row.options.length > 0
           ? row.options
-          : [{ value: 'value', label: '选项 1' }]
+          : [{ value: 'value', label: t('modelConfig.option', { index: 1 }) }]
       updateRow(index, {
         type,
         options,
@@ -604,7 +671,7 @@ export function ModelConfigDialog({
       .filter((value) => Number.isFinite(value))
 
     if (values.length < 2) {
-      setError('时长选项不足两个，无法推导范围')
+      setError(t('modelConfig.durationSliderHint'))
       return
     }
 
@@ -622,7 +689,7 @@ export function ModelConfigDialog({
       min,
       max,
       allowCustom: false,
-      group: row.group?.trim() || '视频时长'
+      group: row.group?.trim() || t('modelConfig.durationGroup')
     })
   }
 
@@ -652,7 +719,9 @@ export function ModelConfigDialog({
           ...(row.options ?? []),
           {
             value: `value_${(row.options?.length ?? 0) + 1}`,
-            label: `选项 ${(row.options?.length ?? 0) + 2}`
+            label: t('modelConfig.option', {
+                  index: (row.options?.length ?? 0) + 2
+                })
           }
         ]
         return { ...row, options }
@@ -687,11 +756,11 @@ export function ModelConfigDialog({
     rows.forEach((row, index) => {
       const key = row.key.trim()
       const label = row.label.trim()
-      const position = `第 ${index + 1} 个参数`
+      const position = t('modelConfig.paramPosition', { index: index + 1 })
 
-      if (!label) problems.push(`${position}缺少显示名`)
-      if (!key) problems.push(`${position}缺少接口字段名`)
-      if (key && seen.has(key)) problems.push(`接口字段名重复：${key}`)
+      if (!label) problems.push(t('modelConfig.paramMissingName', { position }))
+      if (!key) problems.push(t('modelConfig.paramMissingKey', { position }))
+      if (key && seen.has(key)) problems.push(t('modelConfig.paramDuplicateKey', { key }))
       if (key) seen.add(key)
 
       let options: ParamOption[] | undefined
@@ -706,11 +775,11 @@ export function ModelConfigDialog({
           .filter((option) => option.value || option.label)
 
         if (options.length === 0) {
-          problems.push(`${position}至少需要一个选项`)
+          problems.push(t('modelConfig.paramNeedOption', { position }))
         } else if (options.some((option) => !option.value)) {
-          problems.push(`${position}有选项缺少接口值`)
+          problems.push(t('modelConfig.optionMissingValue', { position }))
         } else if (options.some((option) => !option.label)) {
-          problems.push(`${position}有选项缺少显示名`)
+          problems.push(t('modelConfig.optionMissingLabel', { position }))
         }
 
         const matched = options.find(
@@ -720,7 +789,7 @@ export function ModelConfigDialog({
       } else if (row.type === 'number') {
         const number = Number(defaultValue)
         if (!Number.isFinite(number)) {
-          problems.push(`${position}默认值必须是数字`)
+          problems.push(t('modelConfig.paramDefaultNotNumber', { position }))
         } else {
           defaultValue = number
         }
@@ -729,7 +798,7 @@ export function ModelConfigDialog({
           row.max !== undefined &&
           Number(row.min) > Number(row.max)
         ) {
-          problems.push(`${position}最小值不能大于最大值`)
+          problems.push(t('modelConfig.paramMinGreaterThanMax', { position }))
         }
       } else if (row.type === 'boolean') {
         defaultValue = Boolean(defaultValue)
@@ -757,7 +826,7 @@ export function ModelConfigDialog({
         const key = row.key.trim()
         if (!key) continue
         if (seenExtraKeys.has(key)) {
-          problems.push(`请求扩展字段重复：${key}`)
+          problems.push(t('modelConfig.requestExtDuplicate', { key }))
         }
         seenExtraKeys.add(key)
       }
@@ -765,27 +834,29 @@ export function ModelConfigDialog({
         extraBody = fromExtraBodyRows(extraBodyRows)
       } catch (advancedError) {
         problems.push(
-          `请求扩展有字段不是合法 JSON：${
-            advancedError instanceof Error
-              ? advancedError.message
-              : String(advancedError)
-          }`
+          t('modelConfig.requestExtNotJson', {
+            message:
+              advancedError instanceof Error
+                ? advancedError.message
+                : String(advancedError)
+          })
         )
       }
     } else if (extraBodyText.trim()) {
       try {
         const parsed = JSON.parse(extraBodyText) as unknown
         if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-          throw new Error('必须是 JSON 对象')
+          throw new Error(t('modelConfig.jsonMustBeObject'))
         }
         extraBody = parsed as Record<string, unknown>
       } catch (advancedError) {
         problems.push(
-          `请求扩展无效：${
-            advancedError instanceof Error
-              ? advancedError.message
-              : String(advancedError)
-          }`
+          t('modelConfig.requestExtInvalid', {
+            message:
+              advancedError instanceof Error
+                ? advancedError.message
+                : String(advancedError)
+          })
         )
       }
     }
@@ -797,7 +868,7 @@ export function ModelConfigDialog({
       try {
         const parsed = JSON.parse(templateText) as unknown
         if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-          throw new Error('必须是 JSON 对象')
+          throw new Error(t('modelConfig.jsonMustBeObject'))
         }
         const record = parsed as Record<string, unknown>
         if (
@@ -806,16 +877,17 @@ export function ModelConfigDialog({
           !record.poll ||
           typeof record.poll !== 'object'
         ) {
-          throw new Error('必须包含 submit 和 poll')
+          throw new Error(t('modelConfig.mustIncludeSubmitPoll'))
         }
         template = parsed as HttpTemplate
       } catch (advancedError) {
         problems.push(
-          `自定义协议无效：${
-            advancedError instanceof Error
-              ? advancedError.message
-              : String(advancedError)
-          }`
+          t('modelConfig.protocolInvalid', {
+            message:
+              advancedError instanceof Error
+                ? advancedError.message
+                : String(advancedError)
+          })
         )
       }
     }
@@ -846,21 +918,23 @@ export function ModelConfigDialog({
       open
       onClose={onCancel}
       bare
-      ariaLabel="模型配置"
+      ariaLabel={t('modelConfig.modelConfig')}
       overlayClassName="fixed inset-0 z-[90] flex items-center justify-center bg-overlay backdrop-blur-[2px] [-webkit-app-region:no-drag]"
       panelClassName={`flex max-h-[82vh] w-[720px] max-w-[calc(100vw_-_48px)] flex-col gap-3 overflow-y-auto [&>*]:flex-none ${DIALOG_PANEL}`}
     >
       <header className="flex items-start justify-between gap-3">
         <div>
-          <div className="text-[15px] font-semibold">模型配置</div>
+          <div className="text-[15px] font-semibold">{t('modelConfig.modelConfig')}</div>
           <div className="mt-1 text-xs text-fg-subtle">
             {model.name} ·{' '}
             {model.capability === 'video.t2v'
-              ? (VIDEO_PURPOSES.find((item) => item.id === purpose)?.label ??
-                '生成视频')
+              ? t(
+                  VIDEO_PURPOSES.find((item) => item.id === purpose)?.labelKey ??
+                    'modelConfig.presetGenerate'
+                )
               : modelModeIds(model)
-                  .map((id) => MODEL_MODE_LABEL[id])
-                  .join(' · ') || CAPABILITY_LABEL[model.capability]}
+                  .map((id) => modelModeLabel(id))
+                  .join(' · ') || capabilityText(model.capability)}
           </div>
           <div className="mt-1.5 flex flex-wrap gap-1">
             {modes.map((mode) => (
@@ -868,7 +942,7 @@ export function ModelConfigDialog({
                 key={mode.id}
                 className="rounded-full bg-surface px-1.5 py-px text-[10px] leading-4 text-fg-muted"
               >
-                {MODEL_MODE_LABEL[mode.id]}
+                {modelModeLabel(mode.id)}
               </span>
             ))}
             {operations.map((operation) => (
@@ -887,7 +961,7 @@ export function ModelConfigDialog({
           variant="ghost"
           size="none"
           className="h-7 w-7 !rounded-md"
-          title="关闭"
+          title={t('modelConfig.close')}
           onClick={onCancel}
         >
           <Icon name="close" size={14} />
@@ -896,9 +970,9 @@ export function ModelConfigDialog({
 
       {model.capability === 'video.t2v' ? (
         <div className="flex flex-col gap-2 rounded-card border border-border bg-surface p-3">
-          <div className="text-[13px] font-medium text-fg">用途</div>
+          <div className="text-[13px] font-medium text-fg">{t('modelConfig.purpose')}</div>
           <div className="text-xs leading-[1.7] text-fg-subtle">
-            选一个常用用途，自动带出模式和视频操作；保存后生效。仍可在下方继续微调。
+            {t('modelConfig.usePreset')}
           </div>
           <div className="grid grid-cols-3 gap-2">
             {VIDEO_PURPOSES.map((item) => (
@@ -916,18 +990,17 @@ export function ModelConfigDialog({
                 onClick={() => applyPurpose(item.id)}
               >
                 <span className="block text-xs font-semibold text-fg">
-                  {item.label}
+                  {t(item.labelKey)}
                 </span>
                 <span className="mt-0.5 block text-[10px] text-fg-subtle">
-                  {item.hint}
+                  {t(item.hintKey)}
                 </span>
               </Button>
             ))}
           </div>
           {purpose === 'subject' ? (
             <div className="text-[11px] leading-[1.7] text-warning">
-              主体编辑需要公网视频输入。CineLab 会先把源视频上传到「设置 →
-              资产与存储 → 云端存储」，再把 URL 交给模型。
+              {t('modelConfig.presetSubjectHint')}
             </div>
           ) : null}
         </div>
@@ -935,9 +1008,9 @@ export function ModelConfigDialog({
 
       {modeSectionVisible ? (
         <div className="flex flex-col gap-2 rounded-card border border-border bg-surface p-3">
-          <div className="text-[13px] font-medium text-fg">能力模式</div>
+          <div className="text-[13px] font-medium text-fg">{t('modelConfig.capabilityModes')}</div>
           <div className="text-xs leading-[1.7] text-fg-subtle">
-            这些是这个模型支持的生成方式。点击已启用的卡片可以取消。
+            {t('modelConfig.capabilityModesHint')}
           </div>
           {modes.length > 0 ? (
             <div className="grid grid-cols-2 gap-2">
@@ -950,7 +1023,7 @@ export function ModelConfigDialog({
                     tabIndex={0}
                     className="block w-full cursor-pointer rounded-card border border-link bg-[color-mix(in_srgb,var(--link)_10%,transparent)] px-2.5 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
                     key={mode.id}
-                    title="点击取消这个模式"
+                    title={t('modelConfig.modeRemove')}
                     onClick={() => toggleMode(mode.id)}
                     onKeyDown={(event) => {
                       if (event.key !== 'Enter' && event.key !== ' ') return
@@ -960,11 +1033,13 @@ export function ModelConfigDialog({
                   >
                     <span className="flex items-center justify-between gap-2">
                       <span className="text-xs font-semibold text-fg">
-                        {MODEL_MODE_LABEL[mode.id]}
+                        {modelModeLabel(mode.id)}
                       </span>
                       <span className="text-[10px] text-fg-subtle">
-                        {definition?.output === 'video' ? '视频' : '图片'} ·
-                        点击取消
+                        {definition?.output === 'video'
+                      ? t('modelConfig.modeVideo')
+                      : t('modelConfig.modeImage')} ·
+                        {t('modelConfig.modeRemoveShort')}
                       </span>
                     </span>
                     <span className="mt-1.5 flex flex-wrap gap-1">
@@ -975,8 +1050,8 @@ export function ModelConfigDialog({
                               className="rounded-full bg-surface px-1.5 py-px text-[10px] leading-4 text-fg-muted"
                               key={slot.id}
                             >
-                              {slot.label}
-                              {slot.required ? ' 必填' : ' 可选'}
+                              {slotLabelText(slot)}
+                              {slot.required ? t('modelConfig.required') : t('modelConfig.optional')}
                             </span>
                           )
                         }
@@ -989,7 +1064,9 @@ export function ModelConfigDialog({
                             role="checkbox"
                             aria-checked={checked}
                             title={
-                              checked ? '取消蒙版支持' : '声明支持蒙版输入'
+                              checked
+                    ? t('modelConfig.maskRemove')
+                    : t('modelConfig.maskDeclare')
                             }
                             className={cn(
                               'inline-flex items-center gap-1 rounded-full border px-1.5 py-px text-[10px] leading-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60',
@@ -1014,7 +1091,7 @@ export function ModelConfigDialog({
                             >
                               {checked ? '✓' : ''}
                             </span>
-                            蒙版
+                            {t('modelConfig.mask')}
                           </Button>
                         )
                       })}
@@ -1025,12 +1102,12 @@ export function ModelConfigDialog({
             </div>
           ) : (
             <div className="text-[11px] leading-[1.7] text-warning">
-              还没有启用任何模式。至少启用一个，否则这个模型不会出现在生成入口。
+              {t('modelConfig.allModesDisabled')}
             </div>
           )}
           {availableModes.length > 0 ? (
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
-              <span className="text-[11px] text-fg-subtle">添加模式</span>
+              <span className="text-[11px] text-fg-subtle">{t('modelConfig.addMode')}</span>
               {availableModes.map((definition) => (
                 <Button
                   type="button"
@@ -1040,7 +1117,7 @@ export function ModelConfigDialog({
                   key={definition.id}
                   onClick={() => toggleMode(definition.id)}
                 >
-                  + {MODEL_MODE_LABEL[definition.id]}
+                  + {modelModeLabel(definition.id)}
                 </Button>
               ))}
             </div>
@@ -1049,12 +1126,11 @@ export function ModelConfigDialog({
       ) : null}
 
       <div className="text-xs leading-[1.7] text-fg-subtle">
-        勾选这个模型实际能接收的素材。Prompt Bar
-        会根据当前节点已引用的图片或视频，自动置灰不支持的模型。
+        {t('modelConfig.inputHint')}
       </div>
 
       <div className="flex flex-col gap-2 rounded-card border border-border bg-surface p-3">
-        <div className="text-[13px] font-medium text-fg">输入能力</div>
+        <div className="text-[13px] font-medium text-fg">{t('modelConfig.inputCapabilities')}</div>
         <div className="grid grid-cols-2 gap-2">
           {MEDIA_INPUTS.map((input) => {
             const checked = inputs.includes(input)
@@ -1078,7 +1154,7 @@ export function ModelConfigDialog({
                 disabled={locked}
                 title={
                   requiredByOperation
-                    ? '取消视频输入会同时关闭视频操作'
+                    ? t('modelConfig.videoOperationDisabled')
                     : undefined
                 }
               >
@@ -1090,12 +1166,12 @@ export function ModelConfigDialog({
                 >
                   {checked ? '✓' : ''}
                 </span>
-                <span className="flex-1">{MEDIA_INPUT_LABEL[input]}</span>
+                <span className="flex-1">{mediaInputText(input)}</span>
                 {locked ? (
-                  <span className="text-[10px] text-fg-subtle">必选</span>
+                  <span className="text-[10px] text-fg-subtle">{t('modelConfig.requiredBadge')}</span>
                 ) : null}
                 {requiredByOperation ? (
-                  <span className="text-[10px] text-fg-subtle">操作需要</span>
+                  <span className="text-[10px] text-fg-subtle">{t('modelConfig.operationHint')}</span>
                 ) : null}
               </Button>
             )
@@ -1105,13 +1181,13 @@ export function ModelConfigDialog({
 
       {isVideo ? (
         <div className="flex flex-col gap-2 rounded-card border border-border bg-surface p-3">
-          <div className="text-[13px] font-medium text-fg">视频操作</div>
+          <div className="text-[13px] font-medium text-fg">{t('modelConfig.videoOperations')}</div>
           <div className="text-[11px] leading-[1.7] text-fg-subtle">
-            只有使用自定义协议的视频接口需要勾选。勾选后该模型会出现在片段重拍、智能续写的模型列表里。
+            {t('modelConfig.videoOperationsHint')}
           </div>
           {!operationAdapterReady ? (
             <div className="text-[11px] leading-[1.7] text-warning">
-              当前模型没有声明视频编辑或延长模式，勾选后操作节点仍会置灰。
+              {t('modelConfig.videoOperationsNoMode')}
             </div>
           ) : null}
           <div className="grid grid-cols-2 gap-2">
@@ -1153,10 +1229,9 @@ export function ModelConfigDialog({
         </div>
       ) : null}
 
-      <div className="text-[13px] font-medium text-fg">生成参数</div>
+      <div className="text-[13px] font-medium text-fg">{t('modelConfig.params')}</div>
       <div className="text-xs leading-[1.7] text-fg-subtle">
-        这些参数会显示在 Prompt Bar
-        的「生成设置」里。第一次配置可以直接添加常用参数，不需要了解接口字段名。
+        {t('modelConfig.paramsHint')}
       </div>
 
       {templates.length > 0 ? (
@@ -1173,13 +1248,13 @@ export function ModelConfigDialog({
                 name={templatesOpen ? 'chevron-down' : 'chevron-right'}
                 size={12}
               />
-              <span className="text-[13px] font-medium text-fg">常用参数</span>
+              <span className="text-[13px] font-medium text-fg">{t('modelConfig.commonParams')}</span>
               <span className="rounded-full bg-surface-hover px-1.5 text-[10px] leading-4 text-fg-subtle">
                 {addedCount}/{templates.length}
               </span>
             </Button>
             <div className="flex items-center gap-2.5">
-              <span className="text-[11px] text-fg-subtle">点击标签添加</span>
+              <span className="text-[11px] text-fg-subtle">{t('modelConfig.commonParamsHint')}</span>
               <Button
                 type="button"
                 variant="secondary"
@@ -1187,7 +1262,7 @@ export function ModelConfigDialog({
                 disabled={addedCount === templates.length}
                 onClick={addAllTemplates}
               >
-                全部添加
+                {t('modelConfig.allParams')}
               </Button>
             </div>
           </div>
@@ -1209,12 +1284,14 @@ export function ModelConfigDialog({
                         : 'hover:!border-border-selected hover:bg-surface-raised'
                     )}
                     disabled={added}
-                    title={`${template.description}\n${optionSummary(
-                      template.def
-                    )}`}
+                    title={`${
+                      template.descriptionKey
+                        ? ct(template.descriptionKey)
+                        : template.description
+                    }\n${optionSummary(template.def)}`}
                     onClick={() => addTemplate(template)}
                   >
-                    <span>{template.def.label}</span>
+                    <span>{paramLabelText(template.def)}</span>
                     <span className="text-[10px] text-fg-subtle">
                       {chipSummary(template.def)}
                     </span>
@@ -1232,8 +1309,8 @@ export function ModelConfigDialog({
       <div className="flex min-h-0 flex-none flex-col gap-2.5 overflow-visible pr-1">
         {rows.length === 0 ? (
           <div className="p-6 text-center text-xs leading-[1.8] text-fg-subtle">
-            <div>还没有参数</div>
-            <div>从上方常用参数添加，或点底部「自定义参数」</div>
+            <div>{t('modelConfig.noParams')}</div>
+            <div>{t('modelConfig.noParamsHint')}</div>
           </div>
         ) : (
           rows.map((row, index) => {
@@ -1259,10 +1336,10 @@ export function ModelConfigDialog({
                       size={12}
                     />
                     <span className="max-w-[170px] truncate text-xs text-fg">
-                      {row.label || '未命名参数'}
+                      {row.label || t('modelConfig.unnamedParam')}
                     </span>
                     <span className="shrink-0 rounded-full bg-surface-hover px-1.5 py-px text-[10px] leading-4 text-fg-subtle">
-                      {TYPE_LABEL[row.type]}
+                      {typeLabel(row.type, t)}
                     </span>
                     <span className="ml-auto min-w-0 truncate text-[11px] text-fg-subtle">
                       {optionSummary(row)}
@@ -1273,7 +1350,7 @@ export function ModelConfigDialog({
                     variant="ghost"
                     size="none"
                     className="h-7 w-7"
-                    title="删除参数"
+                    title={t('modelConfig.deleteParam')}
                     onClick={() => removeRow(index)}
                   >
                     <Icon name="close" size={12} />
@@ -1286,7 +1363,7 @@ export function ModelConfigDialog({
                       <Input
                         className="!h-8 min-w-0 flex-1 !rounded-md border-border-strong bg-surface !px-[9px] !text-[13px] font-medium focus:!border-border-selected"
                         value={row.label}
-                        placeholder="参数显示名，例如「画面比例」"
+                        placeholder={t('modelConfig.paramNamePlaceholder')}
                         onChange={(event) =>
                           updateRow(index, { label: event.target.value })
                         }
@@ -1295,10 +1372,10 @@ export function ModelConfigDialog({
                         className="!h-8 !min-w-[104px] !px-2.5 !text-[13px]"
                         value={row.type}
                         options={[
-                          { value: 'select', label: TYPE_LABEL.select },
-                          { value: 'number', label: TYPE_LABEL.number },
-                          { value: 'text', label: TYPE_LABEL.text },
-                          { value: 'boolean', label: TYPE_LABEL.boolean }
+                          { value: 'select', label: typeLabel('select', t) },
+                          { value: 'number', label: typeLabel('number', t) },
+                          { value: 'text', label: typeLabel('text', t) },
+                          { value: 'boolean', label: typeLabel('boolean', t) }
                         ]}
                         onChange={(next) =>
                           changeType(index, next as ParamDef['type'])
@@ -1306,16 +1383,16 @@ export function ModelConfigDialog({
                       />
                     </div>
                     <div className="text-[11px] text-fg-subtle">
-                      {TYPE_HINT[row.type]}
+                      {typeHint(row.type, t)}
                     </div>
 
                     <div className="grid grid-cols-1 gap-2">
                       <label className="flex flex-col gap-1 text-[10.5px] text-fg-subtle">
-                        <span>分组</span>
+                        <span>{t('modelConfig.paramGroup')}</span>
                         <Input
                           className="!h-[30px] !rounded-md border-border-strong bg-surface !px-2 !text-xs focus:!border-border-selected"
                           value={row.group ?? ''}
-                          placeholder="例如：比例 / 画质 / 数量"
+                          placeholder={t('modelConfig.paramGroupPlaceholder')}
                           onChange={(event) =>
                             updateRow(index, { group: event.target.value })
                           }
@@ -1325,14 +1402,14 @@ export function ModelConfigDialog({
 
                     <details className="mt-0.5 text-[10.5px] text-fg-subtle">
                       <summary className="cursor-pointer select-none hover:text-fg-muted">
-                        高级：接口字段名（通常不需要改）
+                        {t('modelConfig.advancedFieldHint')}
                       </summary>
                       <label className="mt-1.5 flex flex-col gap-1">
-                        <span>接口字段名</span>
+                        <span>{t('modelConfig.fieldName')}</span>
                         <Input
                           className="!h-[30px] !rounded-md border-border-strong bg-surface !px-2 !text-xs focus:!border-border-selected"
                           value={row.key}
-                          placeholder="例如：ratio"
+                          placeholder={t('modelConfig.fieldExample')}
                           onChange={(event) =>
                             updateRow(index, { key: event.target.value })
                           }
@@ -1343,8 +1420,7 @@ export function ModelConfigDialog({
                     {row.key === 'duration' && row.type === 'select' ? (
                       <div className="flex items-center justify-between gap-2.5 rounded-md border border-dashed border-border bg-surface px-[9px] py-2 text-[10.5px] leading-[1.55] text-fg-subtle">
                         <span>
-                          如果模型支持 4–12
-                          秒这类连续秒数，可以改为滑条；只支持固定档位的模型请保留下拉。
+                          {t('modelConfig.durationSliderHint')}
                         </span>
                         <Button
                           type="button"
@@ -1353,7 +1429,7 @@ export function ModelConfigDialog({
                           className="!h-[26px] flex-none !rounded-md bg-surface-hover px-[9px] !text-[10.5px] text-fg-muted hover:!border-border-selected hover:text-fg"
                           onClick={() => convertDurationToRange(index)}
                         >
-                          改为时长滑条
+                          {t('modelConfig.durationSlider')}
                         </Button>
                       </div>
                     ) : null}
@@ -1361,7 +1437,7 @@ export function ModelConfigDialog({
                     {row.type === 'select' ? (
                       <div className="flex flex-col gap-1.5 rounded-card border border-border bg-surface p-2">
                         <div className="flex items-center justify-between gap-2 text-[10.5px] text-fg-subtle">
-                          <span>可选项</span>
+                          <span>{t('modelConfig.options')}</span>
                           <Button
                             type="button"
                             variant="secondary"
@@ -1369,7 +1445,7 @@ export function ModelConfigDialog({
                             className="!h-6 !rounded-md bg-surface-hover px-2 !text-[10.5px] text-fg-muted hover:!border-border-selected hover:text-fg"
                             onClick={() => addOption(index)}
                           >
-                            + 添加选项
+                            {t('modelConfig.addOption')}
                           </Button>
                         </div>
 
@@ -1381,7 +1457,7 @@ export function ModelConfigDialog({
                             <Input
                               className="!h-7 !rounded-md border-border-strong bg-surface-hover !px-2 !text-[11px] focus:!border-border-selected"
                               value={option.label}
-                              placeholder="显示名，例如 16:9"
+                              placeholder={t('modelConfig.optionPlaceholder')}
                               onChange={(event) =>
                                 updateOption(index, optionIndex, {
                                   label: event.target.value
@@ -1391,7 +1467,7 @@ export function ModelConfigDialog({
                             <Input
                               className="!h-7 !rounded-md border-border-strong bg-surface-hover !px-2 !text-[11px] focus:!border-border-selected"
                               value={option.value}
-                              placeholder="接口值，例如 16:9"
+                              placeholder={t('modelConfig.optionValuePlaceholder')}
                               onChange={(event) =>
                                 updateOption(index, optionIndex, {
                                   value: event.target.value
@@ -1403,7 +1479,7 @@ export function ModelConfigDialog({
                               variant="ghost"
                               size="none"
                               className="h-7 w-7 disabled:!opacity-100"
-                              title="删除选项"
+                              title={t('modelConfig.deleteOption')}
                               disabled={(row.options?.length ?? 0) <= 1}
                               onClick={() => removeOption(index, optionIndex)}
                             >
@@ -1413,7 +1489,7 @@ export function ModelConfigDialog({
                         ))}
 
                         <div className="flex items-center justify-between gap-2 text-[11px] text-fg-subtle">
-                          <span>默认选项</span>
+                          <span>{t('modelConfig.defaultOption')}</span>
                           <Select
                             className="!h-7 !min-w-[92px] !px-2 !text-[11px]"
                             value={String(row.defaultValue ?? '')}
@@ -1438,7 +1514,7 @@ export function ModelConfigDialog({
                               })
                             }
                           />
-                          <span>允许在生成设置中自定义值</span>
+                          <span>{t('modelConfig.allowCustomValue')}</span>
                         </label>
                       </div>
                     ) : null}
@@ -1446,12 +1522,12 @@ export function ModelConfigDialog({
                     {row.type === 'number' ? (
                       <div className="grid grid-cols-3 gap-2">
                         <label className="flex flex-col gap-1 text-[10.5px] text-fg-subtle">
-                          <span>默认值</span>
+                          <span>{t('modelConfig.defaultValue')}</span>
                           <Input
                             type="number"
                             className="!h-[30px] !rounded-md border-border-strong bg-surface !px-2 !text-xs focus:!border-border-selected"
                             value={String(row.defaultValue ?? '')}
-                            placeholder="默认值"
+                            placeholder={t('modelConfig.defaultValue')}
                             onChange={(event) =>
                               updateRow(index, {
                                 defaultValue: event.target.value
@@ -1460,12 +1536,12 @@ export function ModelConfigDialog({
                           />
                         </label>
                         <label className="flex flex-col gap-1 text-[10.5px] text-fg-subtle">
-                          <span>最小值</span>
+                          <span>{t('modelConfig.minValue')}</span>
                           <Input
                             type="number"
                             className="!h-[30px] !rounded-md border-border-strong bg-surface !px-2 !text-xs focus:!border-border-selected"
                             value={row.min ?? ''}
-                            placeholder="最小值"
+                            placeholder={t('modelConfig.minValue')}
                             onChange={(event) =>
                               updateRow(index, {
                                 min:
@@ -1477,12 +1553,12 @@ export function ModelConfigDialog({
                           />
                         </label>
                         <label className="flex flex-col gap-1 text-[10.5px] text-fg-subtle">
-                          <span>最大值</span>
+                          <span>{t('modelConfig.maxValue')}</span>
                           <Input
                             type="number"
                             className="!h-[30px] !rounded-md border-border-strong bg-surface !px-2 !text-xs focus:!border-border-selected"
                             value={row.max ?? ''}
-                            placeholder="最大值"
+                            placeholder={t('modelConfig.maxValue')}
                             onChange={(event) =>
                               updateRow(index, {
                                 max:
@@ -1498,11 +1574,11 @@ export function ModelConfigDialog({
 
                     {row.type === 'text' ? (
                       <div className="flex items-center gap-2 text-[11px] text-fg-subtle">
-                        <span>默认值</span>
+                        <span>{t('modelConfig.defaultValue')}</span>
                         <Input
                           className="!h-[30px] flex-1 !rounded-md border-border-strong bg-surface !px-2 !text-xs"
                           value={String(row.defaultValue ?? '')}
-                          placeholder="默认文本"
+                          placeholder={t('modelConfig.defaultText')}
                           onChange={(event) =>
                             updateRow(index, {
                               defaultValue: event.target.value
@@ -1514,12 +1590,12 @@ export function ModelConfigDialog({
 
                     {row.type === 'boolean' ? (
                       <div className="flex items-center gap-2 text-[11px] text-fg-subtle">
-                        <span>默认值</span>
+                        <span>{t('modelConfig.defaultValue')}</span>
                         <Select
                           value={row.defaultValue === true ? 'true' : 'false'}
                           options={[
-                            { value: 'false', label: '关闭' },
-                            { value: 'true', label: '开启' }
+                            { value: 'false', label: t('modelConfig.booleanOff') },
+                            { value: 'true', label: t('modelConfig.booleanOn') }
                           ]}
                           onChange={(next) =>
                             updateRow(index, {
@@ -1549,19 +1625,17 @@ export function ModelConfigDialog({
             name={advancedOpen ? 'chevron-down' : 'chevron-right'}
             size={12}
           />
-          <span className="text-[13px] font-medium text-fg">高级</span>
+          <span className="text-[13px] font-medium text-fg">{t('modelConfig.advanced')}</span>
         </Button>
         <div className="text-[11px] leading-[1.7] text-fg-subtle">
-          开发者选项，普通模型保持默认即可。只有自定义接口或中转站需要改：
-          请求扩展把参数映射成接口字段，删除字段从默认请求体移除字段，
-          自定义协议用于提交任务并轮询结果。
+          {t('modelConfig.advancedHint')}
         </div>
 
         {advancedOpen ? (
           <>
             <div className="flex flex-col gap-1.5 text-[11px] text-fg-subtle">
               <div className="flex items-center justify-between gap-2">
-                <span>请求扩展 — 追加到请求体的字段</span>
+                <span>{t('modelConfig.requestExt')}</span>
                 <div className="inline-flex gap-0.5 rounded-md bg-surface-hover p-0.5">
                   <Button
                     type="button"
@@ -1575,7 +1649,7 @@ export function ModelConfigDialog({
                     )}
                     onClick={() => switchExtraBodyMode('rows')}
                   >
-                    键值对
+                    {t('modelConfig.keyValue')}
                   </Button>
                   <Button
                     type="button"
@@ -1597,9 +1671,9 @@ export function ModelConfigDialog({
               {extraBodyMode === 'rows' ? (
                 <div className="flex flex-col gap-1.5">
                   <div className="grid grid-cols-[minmax(100px,1fr)_minmax(140px,1.4fr)_72px_28px] items-center gap-1.5 text-[10px] text-fg-subtle">
-                    <span>字段名</span>
-                    <span>值</span>
-                    <span>类型</span>
+                    <span>{t('modelConfig.fieldName')}</span>
+                    <span>{t('modelConfig.fieldValue')}</span>
+                    <span>{t('modelConfig.fieldType')}</span>
                     <span />
                   </div>
                   {extraBodyRows.map((row, index) => (
@@ -1609,7 +1683,7 @@ export function ModelConfigDialog({
                     >
                       <Input
                         value={row.key}
-                        placeholder="例如 camera_fixed"
+                        placeholder={t('modelConfig.providerKeyPlaceholder')}
                         onChange={(event) =>
                           updateExtraBodyRow(index, {
                             key: event.target.value
@@ -1620,8 +1694,8 @@ export function ModelConfigDialog({
                         <Select
                           value={row.value}
                           options={[
-                            { value: 'true', label: '开启' },
-                            { value: 'false', label: '关闭' }
+                            { value: 'true', label: t('modelConfig.booleanOn') },
+                            { value: 'false', label: t('modelConfig.booleanOff') }
                           ]}
                           onChange={(next) =>
                             updateExtraBodyRow(index, { value: next })
@@ -1667,7 +1741,7 @@ export function ModelConfigDialog({
                         variant="ghost"
                         size="none"
                         className="h-7 w-7"
-                        title="删除字段"
+                        title={t('modelConfig.deleteField')}
                         onClick={() => removeExtraBodyRow(index)}
                       >
                         <Icon name="close" size={12} />
@@ -1680,7 +1754,7 @@ export function ModelConfigDialog({
                     size="xs"
                     onClick={addExtraBodyRow}
                   >
-                    + 添加字段
+                    {t('modelConfig.addField')}
                   </Button>
                 </div>
               ) : (
@@ -1698,7 +1772,7 @@ export function ModelConfigDialog({
             </div>
 
             <div className="flex flex-col gap-1.5 text-[11px] text-fg-subtle">
-              <span>删除字段 — 从默认请求体移除的字段</span>
+              <span>{t('modelConfig.deleteFieldTitle')}</span>
               <div className="flex flex-wrap items-center gap-1.5 rounded-card border border-border bg-surface-hover px-2 py-1.5">
                 {omitBodyTags.map((tag) => (
                   <span
@@ -1711,7 +1785,7 @@ export function ModelConfigDialog({
                       variant="ghost"
                       size="none"
                       className="h-3.5 w-3.5 rounded-full !text-fg-subtle hover:!bg-transparent hover:!text-danger"
-                      title={`移除 ${tag}`}
+                      title={t('modelConfig.removeTag', { tag })}
                       onClick={() => removeOmitTag(tag)}
                     >
                       <Icon name="close" size={10} />
@@ -1721,7 +1795,7 @@ export function ModelConfigDialog({
                 <Input
                   className="!h-6 min-w-[140px] flex-1 !border-0 bg-transparent !px-0 !text-[11px] focus:!border-0"
                   value={omitBodyInput}
-                  placeholder="输入字段名后回车，例如 n"
+                  placeholder={t('modelConfig.removeFieldPlaceholder')}
                   onChange={(event) => setOmitBodyInput(event.target.value)}
                   onKeyDown={(event) => {
                     if (event.key === 'Enter') {
@@ -1736,14 +1810,14 @@ export function ModelConfigDialog({
             {model.adapter === 'http-template' ? (
               <div className="flex flex-col gap-1.5 text-[11px] text-fg-subtle">
                 <div className="flex items-center justify-between gap-2">
-                  <span>自定义协议 — 提交任务并轮询结果</span>
+                  <span>{t('modelConfig.customProtocol')}</span>
                   <Button
                     type="button"
                     variant="secondary"
                     size="xs"
                     onClick={formatTemplate}
                   >
-                    格式化
+                    {t('modelConfig.format')}
                   </Button>
                 </div>
                 <Textarea
@@ -1776,19 +1850,19 @@ export function ModelConfigDialog({
 
       <footer className="flex items-center gap-2">
         <Button type="button" variant="secondary" onClick={addCustom}>
-          + 自定义参数
+          {t('modelConfig.customParam')}
         </Button>
         {preset ? (
           <Button type="button" variant="secondary" onClick={restorePreset}>
-            恢复预设默认值
+            {t('modelConfig.resetPreset')}
           </Button>
         ) : null}
         <div className="flex-1" />
         <Button type="button" variant="secondary" onClick={onCancel}>
-          取消
+          {t('modelConfig.cancel')}
         </Button>
         <Button type="button" variant="primary" onClick={submit}>
-          保存并写入
+          {t('modelConfig.saveWrite')}
         </Button>
       </footer>
     </Dialog>

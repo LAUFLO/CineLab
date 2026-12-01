@@ -63,7 +63,7 @@ function parseUnion(source, name) {
 function parseModeDefinitions() {
   const source = read('src/shared/model-modes.ts')
   const pattern =
-    /id: '([^']+)',\s*\n\s*label: '([^']+)',\s*\n\s*description: '([^']+)',\s*\n\s*output: '([^']+)'/g
+    /id: '([^']+)',\s*\n\s*label: '([^']+)',\s*\n(?:\s*labelKey: '[^']+',\s*\n)?\s*description: '([^']+)',\s*\n(?:\s*descriptionKey: '[^']+',\s*\n)?\s*output: '([^']+)'/g
 
   return [...source.matchAll(pattern)].map((match) => ({
     id: match[1],

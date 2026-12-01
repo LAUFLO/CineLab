@@ -1,10 +1,12 @@
 import { useRef, useState, type MouseEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Icon } from '../components/Icon'
 import { useUIStore } from '../stores/ui'
 import { Button, Popover } from '../components/ui'
 import { useShortcutLabel } from '../shortcuts/useShortcut'
 
 export function BottomBar() {
+  const { t } = useTranslation('canvas')
   const tool = useUIStore((state) => state.tool)
   const setTool = useUIStore((state) => state.setTool)
   const requestAddMenu = useUIStore((state) => state.requestAddMenu)
@@ -34,7 +36,7 @@ export function BottomBar() {
         variant="ghost"
         size="none"
         className="h-7 w-7 rounded-md !bg-accent !text-accent-text hover:!bg-accent-hover hover:!text-accent-text"
-        title="添加节点或资源"
+        title={t('bottomBar.addNode')}
         onClick={add}
       >
         <Icon name="plus" />
@@ -48,7 +50,7 @@ export function BottomBar() {
           variant="ghost"
           size="none"
           className={`h-7 w-7 rounded-md ${toolMenuOpen ? '!bg-surface-hover !text-fg' : ''}`}
-          title={`当前工具：${tool === 'select' ? '选择' : '抓手'}`}
+          title={t('bottomBar.currentTool', { tool: tool === 'select' ? t('bottomBar.select') : t('bottomBar.hand') })}
           onClick={() => setToolMenuOpen((open) => !open)}
         >
           <Icon name={tool === 'select' ? 'cursor' : 'move'} />
@@ -76,7 +78,7 @@ export function BottomBar() {
               }}
             >
               <Icon name="cursor" size={14} />
-              <span>选择</span>
+              <span>{t('bottomBar.select')}</span>
               <kbd className="ml-auto font-[inherit] text-[11px] text-fg-subtle">
                 {selectShortcut}
               </kbd>
@@ -94,7 +96,7 @@ export function BottomBar() {
               }}
             >
               <Icon name="move" size={14} />
-              <span>抓手</span>
+              <span>{t('bottomBar.hand')}</span>
               <kbd className="ml-auto font-[inherit] text-[11px] text-fg-subtle">
                 {handShortcut}
               </kbd>
@@ -110,7 +112,7 @@ export function BottomBar() {
         variant="ghost"
         size="none"
         className="h-7 w-7 rounded-md"
-        title={`搜索节点 ${searchShortcut}`}
+        title={t('bottomBar.searchNodes', { shortcut: searchShortcut })}
         onClick={openSearch}
       >
         <Icon name="search" />
@@ -120,7 +122,7 @@ export function BottomBar() {
         variant="ghost"
         size="none"
         className="h-7 w-7 rounded-md"
-        title="生成历史"
+        title={t('bottomBar.history')}
         onClick={openHistory}
       >
         <Icon name="history" />
@@ -130,7 +132,7 @@ export function BottomBar() {
         variant="ghost"
         size="none"
         className="h-7 w-7 rounded-md"
-        title="快捷键"
+        title={t('bottomBar.shortcuts')}
         onClick={openShortcuts}
       >
         <Icon name="keyboard" />
@@ -140,8 +142,8 @@ export function BottomBar() {
         variant="ghost"
         size="none"
         className="h-7 w-7 rounded-md"
-        title="教程（即将支持）"
-        onClick={() => showToast('教程将在后续版本提供')}
+        title={t('bottomBar.tutorial')}
+        onClick={() => showToast(t('bottomBar.tutorialHint'))}
       >
         <Icon name="help" />
       </Button>

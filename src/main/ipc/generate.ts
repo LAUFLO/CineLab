@@ -1,4 +1,6 @@
-import { BrowserWindow, ipcMain } from 'electron'
+import { handle } from './handle'
+import { AppError } from '@shared/errors'
+import { BrowserWindow } from 'electron'
 import type {
   GenerateRequest,
   GeneratedAsset,
@@ -10,7 +12,8 @@ import { getCurrentProjectRoot } from '../project/manager'
 import { isRetryable } from '../providers/retry'
 import { log } from '../logger'
 import { updateProposalFromRun } from '../agent/proposals'
-import { formatGenerationError } from '../engine/generation-error'
+import { toGenerationAppError } from '../engine/generation-error'
+import { currentMainLanguage, translateErrorCode } from '../i18n'
 
 function broadcast(event: GenerationEvent): void {
   for (const win of BrowserWindow.getAllWindows()) {
@@ -34,7 +37,12 @@ export function registerGenerateIpc(): void {
   })
 
   generationQueue.on('error', (job: QueueJob, error: unknown) => {
-    const message = formatGenerationError(error)
+    const appError = toGenerationAppError(error)
+    const translated = translateErrorCode(appError.code, appError.params)
+    const message =
+      appError.code === 'common.unknown' && currentMainLanguage() === 'zh-CN'
+        ? appError.message
+        : (translated ?? appError.message)
     void updateProposalFromRun(job.id, 'failed', message)
     log.error('generation failed', {
       nodeId: job.nodeId,
@@ -56,17 +64,17 @@ export function registerGenerateIpc(): void {
     broadcast({ type: 'cancelled', nodeId: job.nodeId, runId: job.id })
   })
 
-  ipcMain.handle('generate:run', async (_event, request: GenerateRequest) => {
+  handle('generate:run', async (_event, request: GenerateRequest) => {
     const projectRoot = getCurrentProjectRoot()
-    if (!projectRoot) throw new Error('没有打开的项目')
+    if (!projectRoot) throw new AppError('project.notOpen')
     return startGeneration(projectRoot, request)
   })
 
-  ipcMain.handle('generate:cancel', (_event, runId: string) => {
+  handle('generate:cancel', (_event, runId: string) => {
     generationQueue.cancel(runId)
   })
 
-  ipcMain.handle('generate:cancel-all', () => {
+  handle('generate:cancel-all', () => {
     generationQueue.cancelAll()
   })
 }

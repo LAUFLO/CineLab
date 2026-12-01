@@ -17,6 +17,7 @@ import {
   type SkillUploadResult,
   type SkillWriteInput
 } from '@shared/skills'
+import { AppError } from '@shared/errors'
 import {
   isWithin,
   projectSkillsDirectory,
@@ -59,13 +60,13 @@ export function isBinaryPath(path: string): boolean {
 
 function assertName(name: string): string {
   if (!SKILL_NAME_PATTERN.test(name)) {
-    throw new Error('技能名称必须以小写字母开头，只包含字母、数字和连字符')
+    throw new AppError('skills.nameInvalid')
   }
   return name
 }
 
 function assertEditableScope(scope: SkillScope): asserts scope is 'global' | 'project' {
-  if (scope === 'builtin') throw new Error('内置技能只读，不能修改')
+  if (scope === 'builtin') throw new AppError('skills.builtinReadonly')
 }
 
 function assertDescription(description: string): void {
@@ -74,7 +75,9 @@ function assertDescription(description: string): void {
     description.length > MAX_SKILL_DESCRIPTION_LENGTH ||
     description.includes('\n')
   ) {
-    throw new Error(`描述不能为空、不能换行，最多 ${MAX_SKILL_DESCRIPTION_LENGTH} 字`)
+    throw new AppError('skills.descriptionInvalid', {
+      max: MAX_SKILL_DESCRIPTION_LENGTH
+    })
   }
 }
 
@@ -82,14 +85,14 @@ function assertVersion(version?: string): string | undefined {
   if (version === undefined || version.trim() === '') return undefined
   const value = version.trim()
   if (value.length > 100 || value.includes('\n')) {
-    throw new Error('版本号无效')
+    throw new AppError('skills.versionInvalid')
   }
   return value
 }
 
 function locationFor(root: string, scope: SkillScope) {
   const location = skillLocations(root).find((item) => item.scope === scope)
-  if (!location) throw new Error('技能作用域无效')
+  if (!location) throw new AppError('skills.scopeInvalid')
   return location
 }
 
@@ -213,12 +216,12 @@ export async function createSkill(
   assertName(input.name)
   assertDescription(input.description)
   const version = assertVersion(input.version)
-  if (input.body.length > 256 * 1024) throw new Error('技能正文超过 256KB')
+  if (input.body.length > 256 * 1024) throw new AppError('skills.bodyTooLarge')
 
   const directory = skillDirectory(root, input.scope, input.name)
   try {
     await fs.access(directory)
-    throw new Error('同名技能已经存在')
+    throw new AppError('skills.alreadyExists')
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
   }
@@ -236,7 +239,7 @@ export async function createSkill(
   )
 
   const created = await findAdminEntry(root, input.scope, input.name)
-  if (!created) throw new Error('创建技能失败')
+  if (!created) throw new AppError('skills.createFailed')
   return created
 }
 
@@ -248,11 +251,11 @@ export async function saveSkill(
   assertName(input.name)
   assertDescription(input.description)
   const version = assertVersion(input.version)
-  if (input.body.length > 256 * 1024) throw new Error('技能正文超过 256KB')
+  if (input.body.length > 256 * 1024) throw new AppError('skills.bodyTooLarge')
 
   const directory = skillDirectory(root, input.scope, input.name)
   const existing = await readSkillManifest(directory, input.scope)
-  if (!existing) throw new Error('找不到要保存的技能')
+  if (!existing) throw new AppError('skills.saveTargetMissing')
 
   await writeSkillFile(
     join(directory, 'SKILL.md'),
@@ -268,7 +271,7 @@ export async function saveSkill(
   )
 
   const saved = await findAdminEntry(root, input.scope, input.name)
-  if (!saved) throw new Error('保存技能失败')
+  if (!saved) throw new AppError('skills.saveFailed')
   return saved
 }
 
@@ -286,10 +289,10 @@ export async function deleteSkill(
     realParent = await fs.realpath(parent)
     realDirectory = await fs.realpath(directory)
   } catch {
-    throw new Error('找不到要删除的技能')
+    throw new AppError('skills.deleteTargetMissing')
   }
   if (!isWithin(realParent, realDirectory)) {
-    throw new Error('技能目录越界')
+    throw new AppError('skills.directoryOutsideRoot')
   }
   await fs.rm(realDirectory, { recursive: true, force: true })
   await removeSkillOverride(root, scope, name)
@@ -301,9 +304,11 @@ export async function readSkillFile(
 ): Promise<SkillFileContent> {
   const directory = skillDirectory(root, input.scope, input.name)
   const relativePath = normalizeSkillPath(input.path)
-  if (!relativePath) throw new Error('技能文件路径无效')
+  if (!relativePath) throw new AppError('skills.pathInvalid')
   const target = resolve(directory, relativePath)
-  if (!isWithin(directory, target)) throw new Error('技能文件路径越界')
+  if (!isWithin(directory, target)) {
+    throw new AppError('skills.pathOutsideDirectory')
+  }
 
   let realDirectory: string
   let realTarget: string
@@ -311,16 +316,18 @@ export async function readSkillFile(
     realDirectory = await fs.realpath(directory)
     realTarget = await fs.realpath(target)
   } catch {
-    throw new Error('技能文件不存在')
+    throw new AppError('skills.fileNotFound')
   }
-  if (!isWithin(realDirectory, realTarget)) throw new Error('技能文件路径越界')
+  if (!isWithin(realDirectory, realTarget)) {
+    throw new AppError('skills.pathOutsideDirectory')
+  }
 
   const info = await fs.lstat(realTarget)
-  if (!info.isFile()) throw new Error('技能路径不是文件')
+  if (!info.isFile()) throw new AppError('skills.pathNotFile')
 
   const maxBytes = relativePath === 'SKILL.md' ? 256 * 1024 : 2 * 1024 * 1024
   if (info.size <= 0 || info.size > maxBytes) {
-    throw new Error('技能文件为空或超过大小限制')
+    throw new AppError('skills.fileEmptyOrTooLarge')
   }
 
   const buffer = await fs.readFile(realTarget)
@@ -333,7 +340,7 @@ export async function readSkillFile(
   let content = buffer.toString('utf8')
   if (relativePath === 'SKILL.md') {
     const parsed = parseSkillMarkdown(content)
-    if (!parsed) throw new Error('SKILL.md 格式无效')
+    if (!parsed) throw new AppError('skills.manifestInvalid')
     content = parsed.body
   }
   return { path: relativePath, size: info.size, binary: false, content }
@@ -386,7 +393,7 @@ export async function listSkillFiles(
 
 function assertUploadFolder(folder: string): asserts folder is SkillUploadFolder {
   if (folder !== 'references' && folder !== 'assets') {
-    throw new Error('只能上传到 references 或 assets')
+    throw new AppError('skills.uploadFolderInvalid')
   }
 }
 
@@ -399,7 +406,7 @@ function safeFileName(filePath: string): string {
     fileName.length > 200 ||
     /[\\/:*?"<>|\u0000-\u001f]/.test(fileName)
   ) {
-    throw new Error(`文件名无效：${fileName}`)
+    throw new AppError('skills.fileNameInvalid', { name: fileName })
   }
   return fileName
 }
@@ -420,7 +427,9 @@ export async function importSkillFiles(
     input.files.length === 0 ||
     input.files.length > MAX_SKILL_UPLOAD_FILES
   ) {
-    throw new Error(`一次最多上传 ${MAX_SKILL_UPLOAD_FILES} 个文件`)
+    throw new AppError('skills.uploadTooManyFiles', {
+      max: MAX_SKILL_UPLOAD_FILES
+    })
   }
 
   const targetDirectory = join(directory, input.folder)
@@ -432,14 +441,18 @@ export async function importSkillFiles(
   for (const source of input.files) {
     const fileName = safeFileName(source)
     const info = await fs.stat(source).catch(() => null)
-    if (!info?.isFile()) throw new Error(`不是文件：${fileName}`)
-    if (info.size <= 0) throw new Error(`文件为空：${fileName}`)
+    if (!info?.isFile()) {
+      throw new AppError('skills.uploadNotFile', { name: fileName })
+    }
+    if (info.size <= 0) {
+      throw new AppError('skills.uploadFileEmpty', { name: fileName })
+    }
     if (info.size > MAX_SKILL_UPLOAD_BYTES) {
-      throw new Error(`文件超过 20MB：${fileName}`)
+      throw new AppError('skills.uploadFileTooLarge', { name: fileName })
     }
     totalBytes += info.size
     if (totalBytes > MAX_SKILL_UPLOAD_BYTES * 5) {
-      throw new Error('单次上传总大小不能超过 100MB')
+      throw new AppError('skills.uploadTotalTooLarge')
     }
 
     const target = join(targetDirectory, fileName)
@@ -475,12 +488,14 @@ export async function removeSkillFile(
     (!relativePath.startsWith('references/') &&
       !relativePath.startsWith('assets/'))
   ) {
-    throw new Error('只能删除 references 或 assets 下的文件')
+    throw new AppError('skills.removeFolderInvalid')
   }
   const target = resolve(directory, relativePath)
-  if (!isWithin(directory, target)) throw new Error('技能文件路径越界')
+  if (!isWithin(directory, target)) {
+    throw new AppError('skills.pathOutsideDirectory')
+  }
   const info = await fs.lstat(target).catch(() => null)
-  if (!info?.isFile()) throw new Error('技能文件不存在')
+  if (!info?.isFile()) throw new AppError('skills.fileNotFound')
   await fs.rm(target, { force: true })
   return listSkillFiles(root, {
     scope: input.scope,
@@ -506,7 +521,7 @@ export async function cloneSkill(
   )
   try {
     await fs.access(targetDirectory)
-    throw new Error('目标作用域已有同名技能')
+    throw new AppError('skills.targetExists')
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
   }
@@ -524,7 +539,7 @@ export async function cloneSkill(
     input.targetScope,
     input.sourceName
   )
-  if (!created) throw new Error('创建技能覆盖失败')
+  if (!created) throw new AppError('skills.cloneFailed')
   return created
 }
 
@@ -538,7 +553,7 @@ export async function setSkillOverride(
       join(location.directory, input.name),
       input.scope
     )
-    if (!manifest) throw new Error('找不到该技能')
+    if (!manifest) throw new AppError('skills.skillNotFound')
   }
 
   await saveSkillOverride(root, input.scope, input.name, {
@@ -549,7 +564,7 @@ export async function setSkillOverride(
   })
 
   const entry = await findAdminEntry(root, input.scope, input.name)
-  if (!entry) throw new Error('技能状态已保存，但读取失败')
+  if (!entry) throw new AppError('skills.overrideReadFailed')
   return entry
 }
 
@@ -560,7 +575,7 @@ export async function skillDirectoryFor(
 ): Promise<string> {
   const directory = skillDirectory(root, scope, name)
   const manifest = await readSkillManifest(directory, scope)
-  if (!manifest) throw new Error('找不到该技能')
+  if (!manifest) throw new AppError('skills.skillNotFound')
   return directory
 }
 
@@ -570,9 +585,11 @@ export async function skillFileFor(
 ): Promise<string> {
   const directory = await skillDirectoryFor(root, input.scope, input.name)
   const relativePath = normalizeSkillPath(input.path)
-  if (!relativePath) throw new Error('技能文件路径无效')
+  if (!relativePath) throw new AppError('skills.pathInvalid')
   const target = resolve(directory, relativePath)
-  if (!isWithin(directory, target)) throw new Error('技能文件路径越界')
+  if (!isWithin(directory, target)) {
+    throw new AppError('skills.pathOutsideDirectory')
+  }
   await fs.access(target)
   return target
 }

@@ -33,8 +33,7 @@ interface StageProgramInput {
 }
 
 interface ProgramOverlay {
-  shotNumber?: number
-  totalShots?: number
+  shotLabel?: string
   timecode?: string
   caption?: string
 }
@@ -300,13 +299,7 @@ function renderOverlay(overlay: ProgramOverlay): string {
   context.textBaseline = 'top'
   context.font = `600 ${Math.round(22 * unit)}px system-ui, "Microsoft YaHei", sans-serif`
   context.textAlign = 'left'
-  context.fillText(
-    overlay.shotNumber
-      ? `第${overlay.shotNumber}镜${overlay.totalShots ? ` / ${overlay.totalShots}` : ''}`
-      : '',
-    24 * unit,
-    20 * unit
-  )
+  context.fillText(overlay.shotLabel ?? '', 24 * unit, 20 * unit)
   context.textAlign = 'right'
   context.fillText(overlay.timecode ?? '', width - 24 * unit, 20 * unit)
 

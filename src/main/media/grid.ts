@@ -1,3 +1,4 @@
+import { AppError } from '@shared/errors'
 import { nativeImage } from 'electron'
 import { promises as fs } from 'node:fs'
 import type { GeneratedAsset } from '@shared/generation'
@@ -18,14 +19,19 @@ export async function splitGrid(
   const data = await fs.readFile(absolute)
   const image = nativeImage.createFromBuffer(data)
 
-  if (image.isEmpty()) throw new Error('无法读取图片')
+  if (image.isEmpty())
+    throw new AppError('media.imageReadFailed', undefined, '无法读取图片')
 
   const size = image.getSize()
   const rows = clamp(input.rows, 1, 10)
   const cols = clamp(input.cols, 1, 10)
 
   if (size.width < cols || size.height < rows) {
-    throw new Error('图片尺寸小于切分数量')
+    throw new AppError(
+      'media.gridCellsExceedImage',
+      undefined,
+      '图片尺寸小于切分数量'
+    )
   }
 
   const assets: GeneratedAsset[] = []

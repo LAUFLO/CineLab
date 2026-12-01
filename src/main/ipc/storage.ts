@@ -1,4 +1,5 @@
-import { ipcMain } from 'electron'
+import { handle } from './handle'
+
 import type { CloudStorageInput } from '@shared/cloud-storage'
 import {
   clearCloudStorage,
@@ -13,15 +14,15 @@ import {
 } from '../storage/s3'
 
 export function registerStorageIpc(): void {
-  ipcMain.handle('storage:get-cloud', () => getCloudStorageStatus())
-  ipcMain.handle('storage:save-cloud', (_event, input: CloudStorageInput) =>
+  handle('storage:get-cloud', () => getCloudStorageStatus())
+  handle('storage:save-cloud', (_event, input: CloudStorageInput) =>
     saveCloudStorage(input)
   )
-  ipcMain.handle('storage:clear-cloud', () => clearCloudStorage())
-  ipcMain.handle('storage:test-cloud', () => testCloudStorage())
-  ipcMain.handle('storage:cloud-uploads', () => getCloudUploadStats())
-  ipcMain.handle('storage:clear-uploads', () => clearCloudUploads())
-  ipcMain.handle(
+  handle('storage:clear-cloud', () => clearCloudStorage())
+  handle('storage:test-cloud', () => testCloudStorage())
+  handle('storage:cloud-uploads', () => getCloudUploadStats())
+  handle('storage:clear-uploads', () => clearCloudUploads())
+  handle(
     'storage:upload',
     (_event, path: string, contentType?: string) =>
       uploadToCloudStorage(path, contentType)

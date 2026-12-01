@@ -1,4 +1,5 @@
 import type { LibraryAsset } from '@shared/library-schema'
+import { useTranslation } from 'react-i18next'
 import { Icon } from '../../components/Icon'
 import { IconButton, Button } from '../../components/ui'
 import { assetUrl } from '../../lib/asset-url'
@@ -38,6 +39,7 @@ export function AssetGrid({
   onDelete,
   onReveal
 }: AssetGridProps) {
+  const { t } = useTranslation('library')
   const keyword = query.trim().toLowerCase()
   const filtered = keyword
     ? assets.filter(
@@ -52,12 +54,10 @@ export function AssetGrid({
       <div className="col-span-full flex flex-col items-center gap-1.5 px-3 pb-[18px] pt-[30px] text-center text-fg-subtle">
         <Icon name="image" size={30} className="mb-0.5 opacity-[0.65]" />
         <div className="text-[13px] text-fg-muted">
-          {keyword ? '没有匹配的素材' : '这个文件夹还是空的'}
+          {keyword ? t('assets.emptyTitleSearch') : t('assets.emptyTitle')}
         </div>
         <div className="max-w-[236px] text-xs leading-[1.7]">
-          {keyword
-            ? '换个关键词试试'
-            : '从画布节点入库，或点击下方「上传」导入本地文件'}
+          {keyword ? t('assets.emptyHintSearch') : t('assets.emptyHint')}
         </div>
       </div>
     )
@@ -93,7 +93,7 @@ export function AssetGrid({
             onClick={() =>
               selectionMode ? onToggleSelect(asset) : onAddToCanvas(asset)
             }
-            title={selectionMode ? '选择素材' : '添加到画布'}
+            title={selectionMode ? t('assets.select') : t('assets.addToCanvas')}
           >
             {asset.thumbnail ? (
               <img
@@ -123,7 +123,9 @@ export function AssetGrid({
                   }
                   size={30}
                 />
-                <span>{asset.kind === 'video' ? '视频' : '音频'}</span>
+                <span>
+                  {asset.kind === 'video' ? t('assets.video') : t('assets.audio')}
+                </span>
               </span>
             )}
           </Button>
@@ -153,7 +155,7 @@ export function AssetGrid({
             {selectionMode ? null : (
               <>
                 <IconButton
-                  label="添加到画布"
+                  label={t('assets.addToCanvas')}
                   size="xs"
                   className="!h-[22px] !w-[22px] !rounded-md cursor-pointer !text-white/80 hover:!bg-white/16 hover:!text-white"
                   onClick={() => onAddToCanvas(asset)}
@@ -161,7 +163,7 @@ export function AssetGrid({
                   <Icon name="plus" size={13} />
                 </IconButton>
                 <IconButton
-                  label="导出到本地"
+                  label={t('assets.export')}
                   size="xs"
                   className="!h-[22px] !w-[22px] !rounded-md cursor-pointer !text-white/80 hover:!bg-white/16 hover:!text-white"
                   onClick={() => onExport(asset)}
@@ -169,7 +171,7 @@ export function AssetGrid({
                   <Icon name="download" size={13} />
                 </IconButton>
                 <IconButton
-                  label="移动到文件夹"
+                  label={t('assets.move')}
                   size="xs"
                   className="!h-[22px] !w-[22px] !rounded-md cursor-pointer !text-white/80 hover:!bg-white/16 hover:!text-white"
                   onClick={() => onMove(asset)}
@@ -177,7 +179,7 @@ export function AssetGrid({
                   <Icon name="move" size={13} />
                 </IconButton>
                 <IconButton
-                  label="重命名"
+                  label={t('common.rename')}
                   size="xs"
                   className="!h-[22px] !w-[22px] !rounded-md cursor-pointer !text-white/80 hover:!bg-white/16 hover:!text-white"
                   onClick={() => onRename(asset)}
@@ -185,7 +187,7 @@ export function AssetGrid({
                   <Icon name="edit" size={13} />
                 </IconButton>
                 <IconButton
-                  label="编辑标签"
+                  label={t('assets.editTags')}
                   size="xs"
                   className="!h-[22px] !w-[22px] !rounded-md cursor-pointer !text-white/80 hover:!bg-white/16 hover:!text-white"
                   onClick={() => onEditTags(asset)}
@@ -193,7 +195,7 @@ export function AssetGrid({
                   <Icon name="pin" size={13} />
                 </IconButton>
                 <IconButton
-                  label="在资源管理器中显示"
+                  label={t('assets.reveal')}
                   size="xs"
                   className="!h-[22px] !w-[22px] !rounded-md cursor-pointer !text-white/80 hover:!bg-white/16 hover:!text-white"
                   onClick={() => onReveal(asset)}
@@ -201,7 +203,7 @@ export function AssetGrid({
                   <Icon name="folder" size={13} />
                 </IconButton>
                 <IconButton
-                  label="删除"
+                  label={t('common.delete')}
                   size="xs"
                   className="!h-[22px] !w-[22px] !rounded-md cursor-pointer !text-white/80 hover:!bg-white/16 hover:!text-white"
                   onClick={() => onDelete(asset)}

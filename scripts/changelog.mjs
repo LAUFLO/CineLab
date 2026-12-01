@@ -4,6 +4,10 @@ export function readChangelog(root = '.') {
   return readFileSync(`${root}/CHANGELOG.md`, 'utf8')
 }
 
+export function readChangelogEn(root = '.') {
+  return readFileSync(`${root}/CHANGELOG.en.md`, 'utf8')
+}
+
 export function sectionForVersion(changelog, version) {
   const escaped = version.replace(/\./g, '\\.')
   const re = new RegExp(

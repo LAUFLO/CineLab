@@ -8,6 +8,7 @@ import type {
   TimelineExportSettings,
   TimelineVideoCodec
 } from '@shared/ipc-contract'
+import { AppError } from '@shared/errors'
 import { docDurationMs } from '@shared/timeline-layout'
 import type { TimelineClip, TimelineDoc } from '@shared/timeline-schema'
 import { ffmpegBinary, probeMedia, runFfmpeg } from '../media/ffmpeg'
@@ -141,7 +142,7 @@ function startFfmpeg(args: string[], signal?: AbortSignal): StreamingFfmpeg {
   })
 
   const stdin = child.stdin
-  if (!stdin) throw new Error('无法创建 ffmpeg 输入管道')
+  if (!stdin) throw new AppError('timeline.ffmpegPipeFailed', undefined, '无法创建 ffmpeg 输入管道')
 
   return {
     stdin,
@@ -435,7 +436,7 @@ export async function exportTimeline(
         throwIfCanceled(signal)
 
         const base64 = String(dataUrl).split(',')[1] ?? ''
-        if (!base64) throw new Error('渲染帧为空')
+        if (!base64) throw new AppError('timeline.frameEmpty', undefined, '渲染帧为空')
         await writeFrame(ffmpeg.stdin, Buffer.from(base64, 'base64'))
 
         if (index % 10 === 0 || index === totalFrames - 1) {

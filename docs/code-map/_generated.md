@@ -7,14 +7,15 @@
 
 | 编号 | 模块 | 文件 | 行数 |
 |---|---|---|---|
-| 01 | [画布](./01-canvas.md) | 116 | 37011 |
-| 02 | [生成与模型](./02-generation.md) | 75 | 16739 |
-| 03 | [剪辑室](./03-clip-studio.md) | 43 | 9113 |
-| 04 | [导演台与白模预演](./04-director-stage.md) | 39 | 13700 |
-| 05 | [逐帧拉片](./05-film-study.md) | 13 | 5853 |
-| 06 | [CineBot 与 Agent](./06-agent.md) | 68 | 20537 |
-| 07 | [存储、IPC 与安全](./07-storage-ipc.md) | 79 | 14918 |
-| 10 | [UI 组件与面板](./10-ui.md) | 57 | 12851 |
+| 01 | [画布](./01-canvas.md) | 116 | 38122 |
+| 02 | [生成与模型](./02-generation.md) | 75 | 17720 |
+| 03 | [剪辑室](./03-clip-studio.md) | 43 | 9248 |
+| 04 | [导演台与白模预演](./04-director-stage.md) | 39 | 14106 |
+| 05 | [逐帧拉片](./05-film-study.md) | 13 | 5905 |
+| 06 | [CineBot 与 Agent](./06-agent.md) | 68 | 20795 |
+| 07 | [存储、IPC 与安全](./07-storage-ipc.md) | 81 | 15282 |
+| 10 | [UI 组件与面板](./10-ui.md) | 58 | 13177 |
+| 12 | [i18n](./12-i18n.md) | 7 | 499 |
 
 > 只统计互斥归属的目录/文件；renderer 的节点组件统一归 01，其他模块在正文中引用。
 
@@ -24,7 +25,7 @@
 |---|---|
 | `ProjectApi` | `bootstrap`、`create`、`open`、`saveCanvas`、`recent`、`readCover`、`setCoverFromLocal`、`setCoverFromAsset`、`removeCover`、`pickCreate`、`pickOpen`、`reveal`、`rename`、`createCanvas`、`switchCanvas`、`renameCanvas`、`deleteCanvas`、`delete`、`close` |
 | `WorkflowApi` | `list`、`read`、`save`、`rename`、`delete`、`export`、`import`、`apply` |
-| `SettingsApi` | `listProviders`、`saveProvider`、`deleteProvider`、`testConnection`、`fetchModels`、`modelsConfig`、`pendingModels`、`applyPendingModels`、`discardPendingModels`、`onModelsPending`、`openModelsFile`、`downloadModelSkill`、`copyText`、`getOperationBindings`、`saveOperationBindings`、`getPreferences`、`savePreferences`、`resetPreferences`、`exportPreferences`、`importPreferences`、`chooseProjectDir`、`openDataDir`、`onModelsChanged` |
+| `SettingsApi` | `listProviders`、`saveProvider`、`deleteProvider`、`testConnection`、`fetchModels`、`modelsConfig`、`pendingModels`、`applyPendingModels`、`discardPendingModels`、`onModelsPending`、`openModelsFile`、`downloadModelSkill`、`copyText`、`getOperationBindings`、`saveOperationBindings`、`getPreferences`、`resolvedLanguage`、`savePreferences`、`resetPreferences`、`exportPreferences`、`importPreferences`、`chooseProjectDir`、`openDataDir`、`onModelsChanged`、`onLanguageChanged` |
 | `StorageApi` | `getCloud`、`saveCloud`、`clearCloud`、`testCloud`、`upload`、`getUploads`、`clearUploads` |
 | `GenerateApi` | `run`、`cancel`、`cancelAll`、`onEvent` |
 | `LibraryApi` | `root`、`chooseRoot`、`pickRoot`、`setRoot`、`migrateRoot`、`migrateDefault`、`cancelMigrate`、`onMigrateProgress`、`resetRoot`、`revealRoot`、`tree`、`listAssets`、`listAllAssets`、`createFolder`、`renameFolder`、`deleteFolder`、`importAssets`、`addAsset`、`renameAsset`、`moveAsset`、`deleteAsset`、`setAssetTags`、`reveal`、`listCharacters`、`listStyles`、`saveStyle`、`deleteStyle`、`pickStyleCover`、`pickImageDataUrl`、`saveAssets`、`listTemplates`、`saveTemplate`、`deleteTemplate`、`thumbCacheInfo`、`clearThumbCache` |
@@ -273,6 +274,7 @@
 - `src/renderer/src/canvas/node-search.test.ts`
 - `src/renderer/src/canvas/nodes/__tests__/layer-compose.test.ts`
 - `src/renderer/src/canvas/nodes/__tests__/layer-split-prompt.test.ts`
+- `src/renderer/src/canvas/nodes/__tests__/node-operation-labels.test.ts`
 - `src/renderer/src/canvas/nodes/__tests__/node-operations.test.ts`
 - `src/renderer/src/canvas/nodes/__tests__/reference-params.test.ts`
 - `src/renderer/src/canvas/nodes/__tests__/study-sheet.test.ts`

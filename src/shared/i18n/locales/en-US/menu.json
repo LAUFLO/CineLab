@@ -1,0 +1,28 @@
+{
+  "app": {
+    "about": "About CineLab",
+    "hide": "Hide CineLab",
+    "hideOthers": "Hide Others",
+    "quit": "Quit CineLab",
+    "showAll": "Show All"
+  },
+  "edit": {
+    "copy": "Copy",
+    "cut": "Cut",
+    "paste": "Paste",
+    "redo": "Redo",
+    "selectAll": "Select All",
+    "title": "Edit",
+    "undo": "Undo"
+  },
+  "tray": {
+    "quit": "Quit CineLab",
+    "show": "Show Main Window"
+  },
+  "window": {
+    "front": "Bring All to Front",
+    "minimize": "Minimize",
+    "title": "Window",
+    "zoom": "Zoom"
+  }
+}

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { RecentProject } from '@shared/project-schema'
 import { assetUrl } from '../lib/asset-url'
 import { isGroupNode, useCanvasStore } from '../stores/canvas'
@@ -59,6 +60,7 @@ export function ProjectCard({
   onChanged,
   canPickCanvas = false
 }: ProjectCardProps) {
+  const { t } = useTranslation()
   const [cover, setCover] = useState<string | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const [pickerOpen, setPickerOpen] = useState(false)
@@ -129,7 +131,7 @@ export function ProjectCard({
         size="none"
         className="mb-2.5 flex aspect-square w-full items-center justify-center rounded-card border-0 bg-surface-hover p-0 text-fg-subtle"
         onClick={() => onOpen(project.path)}
-        title={`打开 ${project.name}`}
+        title={t('projectCard.open', { name: project.name })}
       >
         {cover ? (
           <img src={cover} alt="" className="h-full w-full rounded-[inherit] object-cover" />
@@ -164,7 +166,7 @@ export function ProjectCard({
           variant="ghost"
           size="none"
           className="flex h-7 w-7 items-center justify-center rounded-md border border-border bg-surface p-0 text-fg-muted opacity-0 transition-opacity duration-150 hover:bg-surface-hover hover:text-fg focus-visible:opacity-100 group-hover:opacity-100"
-          title="更换封面"
+          title={t('projectCard.changeCover')}
           onClick={() => setMenuOpen((open) => !open)}
           disabled={busy}
         >
@@ -189,7 +191,7 @@ export function ProjectCard({
                 void useProjectStore.getState().revealInFolder(project.path)
               }}
             >
-              在文件夹中显示
+              {t('projectCard.reveal')}
             </Button>
             <Button
               type="button"
@@ -198,7 +200,7 @@ export function ProjectCard({
               className="h-[30px] rounded-md px-2.5 !justify-start text-xs text-fg hover:bg-surface-hover"
               onClick={() => void setLocal()}
             >
-              从本地选择
+              {t('projectCard.chooseFromLocal')}
             </Button>
             {canPickCanvas ? (
               <Button
@@ -211,7 +213,7 @@ export function ProjectCard({
                   setPickerOpen(true)
                 }}
               >
-                从画布选择
+                {t('projectCard.chooseFromCanvas')}
               </Button>
             ) : null}
             {cover ? (
@@ -222,7 +224,7 @@ export function ProjectCard({
                 className="h-[30px] rounded-md px-2.5 !justify-start text-xs text-danger hover:bg-surface-hover"
                 onClick={() => void removeCover()}
               >
-                移除封面
+                {t('projectCard.removeCover')}
               </Button>
             ) : null}
           </Popover>
@@ -239,13 +241,13 @@ export function ProjectCard({
             onPointerDown={(event) => event.stopPropagation()}
           >
             <header className="flex h-12 shrink-0 items-center justify-between border-b border-divider px-4 text-[14px] text-fg">
-              <span>选择画布图片</span>
+              <span>{t('projectCard.pickCanvasImage')}</span>
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
                 onClick={() => setPickerOpen(false)}
-                aria-label="关闭"
+                aria-label={t('projectCard.close')}
               >
                 <Icon name="close" size={14} />
               </Button>
@@ -276,7 +278,7 @@ export function ProjectCard({
                 </div>
               ) : (
                 <div className="px-4 py-12 text-center text-[13px] text-fg-subtle">
-                  当前画布没有可用的图片素材
+                  {t('projectCard.noCanvasImages')}
                 </div>
               )}
             </div>

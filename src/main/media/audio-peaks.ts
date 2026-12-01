@@ -1,3 +1,4 @@
+import { AppError } from '@shared/errors'
 import { promises as fs } from 'node:fs'
 import { spawn } from 'node:child_process'
 import type { AudioPeaksRequest } from '@shared/media'
@@ -48,14 +49,20 @@ function decodePcm(absolute: string): Promise<Buffer> {
 
     timer = setTimeout(() => {
       child.kill('SIGKILL')
-      finish(new Error('音频波形解析超时'))
+      finish(new AppError('media.audioPeaksTimeout', undefined, '音频波形解析超时'))
     }, 30_000)
 
     child.stdout.on('data', (chunk: Buffer) => {
       size += chunk.length
       if (size > MAX_BUFFER_BYTES) {
         child.kill('SIGKILL')
-        finish(new Error('音频文件过大，无法解析波形'))
+        finish(
+          new AppError(
+            'media.audioPeaksTooLarge',
+            undefined,
+            '音频文件过大，无法解析波形'
+          )
+        )
         return
       }
       chunks.push(chunk)
@@ -72,7 +79,13 @@ function decodePcm(absolute: string): Promise<Buffer> {
         finish(undefined, Buffer.concat(chunks))
         return
       }
-      finish(new Error(`音频解码失败（${code}）：${stderr.slice(-500)}`))
+      finish(
+        new AppError(
+          'media.audioDecodeFailed',
+          { code: String(code) },
+          `音频解码失败（${code}）：${stderr.slice(-500)}`
+        )
+      )
     })
   })
 }

@@ -6,6 +6,12 @@ import {
   type StageDraftBuild
 } from '@shared/stage-from-scene-build'
 import { useStageStore } from './stageStore'
+import i18n from '../i18n'
+
+const st = i18n.getFixedT(null, 'stage') as unknown as (
+  key: string,
+  options?: Record<string, unknown>
+) => string
 
 export { buildStageFromDraft, type StageDraftBuild }
 
@@ -28,7 +34,7 @@ export async function generateStageFromScene(
 ): Promise<GenerateStageFromSceneResult> {
   const store = useStageStore.getState()
   const doc = store.doc
-  if (!doc) throw new Error('导演台没有打开')
+  if (!doc) throw new Error(st('scene.errorNotOpen'))
 
   const result = await window.api.scene.analyze({
     imagePath: input.imagePath,
@@ -45,7 +51,7 @@ export async function generateStageFromScene(
   ]
 
   if (!store.applyCommands(commands)) {
-    throw new Error('场景生成结果无法写入导演台')
+    throw new Error(st('scene.errorApplyFailed'))
   }
 
   return {

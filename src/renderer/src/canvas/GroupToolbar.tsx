@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   GROUP_COLORS,
   GROUP_LABELS,
@@ -27,6 +28,7 @@ const GROUP_BG: Record<GroupColor, string> = {
 }
 
 export function GroupToolbar() {
+  const { t } = useTranslation('canvas-menu')
   const nodes = useCanvasStore((state) => state.nodes)
   const viewport = useCanvasStore((state) => state.viewport)
   const ungroup = useCanvasStore((state) => state.ungroup)
@@ -90,13 +92,13 @@ export function GroupToolbar() {
 
   const remove = (): void => {
     requestConfirm({
-      title: '删除组及组内节点',
-      message: `确定删除「${group.data.title}」及其所有子节点吗？此操作不可撤销。`,
-      confirmLabel: '删除',
+      title: t('group.deleteTitle'),
+      message: t('group.deleteMessage', { title: group.data.title }),
+      confirmLabel: t('group.deleteConfirm'),
       danger: true,
       onConfirm: () => {
         const count = deleteGroupWithChildren(group.id)
-        if (count > 0) showToast(`已删除 ${count} 个节点`)
+        if (count > 0) showToast(t('group.deleted', { count }))
       }
     })
   }
@@ -116,7 +118,7 @@ export function GroupToolbar() {
         onClick={() => startGroupRename(group.id)}
       >
         <Icon name="text" size={14} />
-        <span>重命名</span>
+        <span>{t('group.rename')}</span>
       </Button>
 
       <div className="relative">
@@ -131,7 +133,7 @@ export function GroupToolbar() {
           onClick={() => setMenu(menu === 'arrange' ? null : 'arrange')}
         >
           <Icon name="grid" size={14} />
-          <span>排列</span>
+          <span>{t('group.arrange')}</span>
         </Button>
         {menu === 'arrange' ? (
           <Popover
@@ -145,9 +147,9 @@ export function GroupToolbar() {
           >
             {(
               [
-                ['row', '横排'],
-                ['column', '竖排'],
-                ['grid', '网格']
+                ['row', t('group.arrangeRow')],
+                ['column', t('group.arrangeColumn')],
+                ['grid', t('group.arrangeGrid')]
               ] as const
             ).map(([mode, label]) => (
               <Button
@@ -182,7 +184,7 @@ export function GroupToolbar() {
           <span
             className={`h-2.5 w-2.5 rounded-full ${GROUP_BG[group.data.color]}`}
           />
-          <span>颜色</span>
+          <span>{t('group.color')}</span>
         </Button>
         {menu === 'color' ? (
           <Popover
@@ -227,7 +229,7 @@ export function GroupToolbar() {
         onClick={() => ungroup(group.id)}
       >
         <Icon name="minimize" size={14} />
-        <span>解组</span>
+        <span>{t('group.ungroup')}</span>
       </Button>
 
       <Button
@@ -238,7 +240,7 @@ export function GroupToolbar() {
         onClick={remove}
       >
         <Icon name="close" size={14} />
-        <span>删除</span>
+        <span>{t('group.delete')}</span>
       </Button>
     </div>
   )

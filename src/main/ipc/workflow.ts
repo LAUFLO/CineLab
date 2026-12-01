@@ -1,4 +1,7 @@
-import { BrowserWindow, dialog, ipcMain } from 'electron'
+import { dialogText } from './dialog'
+import { AppError } from '@shared/errors'
+import { handle } from './handle'
+import { BrowserWindow, dialog } from 'electron'
 import type { ExportResult } from '@shared/ipc-contract'
 import type {
   WorkflowApplyResult,
@@ -28,17 +31,17 @@ function windowFromEvent(
 }
 
 export function registerWorkflowIpc(): void {
-  ipcMain.handle('workflow:list', () => listWorkflows())
+  handle('workflow:list', () => listWorkflows())
 
-  ipcMain.handle('workflow:read', (_event, slug: string) =>
+  handle('workflow:read', (_event, slug: string) =>
     readWorkflow(slug)
   )
 
-  ipcMain.handle(
+  handle(
     'workflow:save',
     async (_event, input: WorkflowSaveInput) => {
       const projectPath = getCurrentProjectRoot()
-      if (!projectPath) throw new Error('请先打开一个项目')
+      if (!projectPath) throw new AppError('project.openFirst')
       const { package: pkg, thumbnail } = await buildWorkflow({
         ...input,
         projectPath
@@ -49,29 +52,29 @@ export function registerWorkflowIpc(): void {
     }
   )
 
-  ipcMain.handle(
+  handle(
     'workflow:rename',
     (_event, slug: string, name: string) => renameWorkflow(slug, name)
   )
 
-  ipcMain.handle('workflow:delete', (_event, slug: string) =>
+  handle('workflow:delete', (_event, slug: string) =>
     deleteWorkflow(slug)
   )
 
-  ipcMain.handle(
+  handle(
     'workflow:export',
     async (event, slug: string): Promise<ExportResult> => {
       const win = windowFromEvent(event.sender)
       const result = win
         ? await dialog.showSaveDialog(win, {
-            title: '导出工作流',
+            title: dialogText('exportWorkflow'),
             defaultPath: `${slug}.cinelab-workflow.zip`,
-            filters: [{ name: '工作流包', extensions: ['zip'] }]
+            filters: [{ name: dialogText('filters.workflow'), extensions: ['zip'] }]
           })
         : await dialog.showSaveDialog({
-            title: '导出工作流',
+            title: dialogText('exportWorkflow'),
             defaultPath: `${slug}.cinelab-workflow.zip`,
-            filters: [{ name: '工作流包', extensions: ['zip'] }]
+            filters: [{ name: dialogText('filters.workflow'), extensions: ['zip'] }]
           })
 
       if (result.canceled || !result.filePath) {
@@ -87,25 +90,25 @@ export function registerWorkflowIpc(): void {
     }
   )
 
-  ipcMain.handle('workflow:import', async (event) => {
+  handle('workflow:import', async (event) => {
     const win = windowFromEvent(event.sender)
     const result = win
       ? await dialog.showOpenDialog(win, {
-          title: '导入工作流',
+          title: dialogText('importWorkflow'),
           properties: ['openFile'],
-          filters: [{ name: '工作流包', extensions: ['zip'] }]
+          filters: [{ name: dialogText('filters.workflow'), extensions: ['zip'] }]
         })
       : await dialog.showOpenDialog({
-          title: '导入工作流',
+          title: dialogText('importWorkflow'),
           properties: ['openFile'],
-          filters: [{ name: '工作流包', extensions: ['zip'] }]
+          filters: [{ name: dialogText('filters.workflow'), extensions: ['zip'] }]
         })
 
     if (result.canceled || result.filePaths.length === 0) return null
     return importWorkflowZip(result.filePaths[0])
   })
 
-  ipcMain.handle(
+  handle(
     'workflow:apply',
     async (
       _event,
@@ -113,7 +116,7 @@ export function registerWorkflowIpc(): void {
       offset?: { x: number; y: number }
     ): Promise<WorkflowApplyResult> => {
       const projectPath = getCurrentProjectRoot()
-      if (!projectPath) throw new Error('请先打开一个项目')
+      if (!projectPath) throw new AppError('project.openFirst')
 
       const snapshot = await openProject(projectPath)
       const pkg = await readWorkflow(slug)

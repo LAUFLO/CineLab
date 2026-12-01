@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { OutputRef } from '@shared/canvas-schema'
 import type { ComponentStatus } from '@shared/components'
 import { Button, Select } from '../../components/ui'
@@ -15,17 +16,23 @@ interface InlineMotionEditorProps {
 
 type Quality = 'fast' | 'standard' | 'long'
 
-const QUALITY_OPTIONS: Array<{ value: Quality; label: string }> = [
-  { value: 'fast', label: '快速 · 长边 854 · ≤15 秒' },
-  { value: 'standard', label: '标准 · 长边 1280 · ≤15 秒' },
-  { value: 'long', label: '长片 · 长边 854 · ≤30 秒' }
-]
+const QUALITY_OPTIONS = [
+  { value: 'fast', labelKey: 'motion.qualityFast' },
+  { value: 'standard', labelKey: 'motion.qualityStandard' },
+  { value: 'long', labelKey: 'motion.qualityLong' }
+] as const
+
+const FPS_OPTIONS = [
+  { value: 'source', labelKey: 'motion.fpsSource' },
+  { value: '24', labelKey: 'motion.fps24' }
+] as const
 
 export function InlineMotionEditor({
   editor,
   current,
   rect
 }: InlineMotionEditorProps) {
+  const { t } = useTranslation('canvas-overlays')
   const showToast = useUIStore((state) => state.showToast)
   const close = useUIStore((state) => state.closeInlineEditor)
   const openSettings = useSettingsStore((state) => state.openPanel)
@@ -63,6 +70,10 @@ export function InlineMotionEditor({
   const tooLong = duration > maxSeconds
   const estimatedFrames = Math.round(duration * (fpsMode === '24' ? 24 : 24))
   const estimatedMinutes = Math.max(1, Math.round((estimatedFrames * 1.4) / 60))
+  const qualityOptions = QUALITY_OPTIONS.map((item) => ({
+    value: item.value,
+    label: t(item.labelKey)
+  }))
 
   const submit = async (): Promise<void> => {
     if (running || !installed || tooLong) return
@@ -91,10 +102,10 @@ export function InlineMotionEditor({
         }
       )
       if (!result.ok) {
-        setError(result.error ?? '启动失败')
+        setError(result.error ?? t('common.startFailed'))
         return
       }
-      showToast('已开始深度动作捕捉')
+      showToast(t('motion.started'))
       close()
     } finally {
       setRunning(false)
@@ -107,7 +118,7 @@ export function InlineMotionEditor({
       nodeId={editor.nodeId}
       rect={rect}
       mode="motion"
-      title="深度动作捕捉"
+      title={t('motion.title')}
       icon="video"
       onClose={close}
       panelWidth={Math.min(440, Math.max(360, rect.width))}
@@ -117,22 +128,24 @@ export function InlineMotionEditor({
       panel={
         <>
           <div className="flex items-center justify-between gap-2">
-            <div className="text-[12px] font-medium">深度动作捕捉</div>
+            <div className="text-[12px] font-medium">{t('motion.title')}</div>
             <div className="text-[11px] text-fg-subtle">
-              源视频 {duration.toFixed(1)} 秒
+              {t('motion.sourceDuration', { seconds: duration.toFixed(1) })}
             </div>
           </div>
 
           {checking ? (
-            <div className="text-[11px] text-fg-subtle">正在检查组件…</div>
+            <div className="text-[11px] text-fg-subtle">
+              {t('motion.checking')}
+            </div>
           ) : installed ? (
             <div className="rounded-md bg-[color-mix(in_srgb,var(--success)_12%,transparent)] px-2 py-1.5 text-[11px] text-success">
-              深度组件已安装
+              {t('motion.installed')}
             </div>
           ) : (
             <div className="flex items-center justify-between gap-2 rounded-md border border-border px-2 py-1.5">
               <div className="text-[11px] leading-[1.5] text-fg-muted">
-                需要「本地 AI 运行时」和深度模型
+                {t('motion.needComponents')}
               </div>
               <Button
                 type="button"
@@ -140,7 +153,7 @@ export function InlineMotionEditor({
                 size="sm"
                 onClick={() => openSettings('components')}
               >
-                去安装
+                {t('motion.install')}
               </Button>
             </div>
           )}
@@ -148,41 +161,39 @@ export function InlineMotionEditor({
           <Select
             size="sm"
             value={quality}
-            options={QUALITY_OPTIONS}
+            options={qualityOptions}
             onChange={(value) => setQuality(value as Quality)}
             className="w-full"
             menuWidth="trigger"
-            ariaLabel="深度捕捉质量"
+            ariaLabel={t('motion.qualityAria')}
             disabled={running}
           />
 
           <div className="flex items-center gap-1">
-            {(
-              [
-                ['source', '源帧率'],
-                ['24', '24 fps']
-              ] as const
-            ).map(([value, label]) => (
+            {FPS_OPTIONS.map((entry) => (
               <Button
-                key={value}
+                key={entry.value}
                 type="button"
-                variant={fpsMode === value ? 'secondary' : 'ghost'}
+                variant={fpsMode === entry.value ? 'secondary' : 'ghost'}
                 size="none"
                 className="!h-7 !rounded-md !px-2 !text-[11px] !font-normal"
                 disabled={running}
-                onClick={() => setFpsMode(value)}
+                onClick={() => setFpsMode(entry.value)}
               >
-                {label}
+                {t(entry.labelKey)}
               </Button>
             ))}
             <span className="ml-auto text-[10.5px] text-fg-subtle">
-              预计 {estimatedFrames} 帧 · 约 {estimatedMinutes} 分钟
+              {t('motion.estimate', {
+                frames: estimatedFrames,
+                minutes: estimatedMinutes
+              })}
             </span>
           </div>
 
           {tooLong ? (
             <div className="rounded-md bg-[color-mix(in_srgb,var(--danger)_12%,transparent)] px-2 py-1.5 text-[11px] text-danger">
-              当前质量最多处理 {maxSeconds} 秒，请换「长片」或先截取片段
+              {t('motion.tooLong', { seconds: maxSeconds })}
             </div>
           ) : null}
 
@@ -194,7 +205,7 @@ export function InlineMotionEditor({
 
           <div className="flex items-center justify-between gap-2">
             <div className="text-[10.5px] text-fg-subtle">
-              本地处理，不调用模型
+              {t('common.localOnly')}
             </div>
             <div className="flex items-center gap-1.5">
               <Button
@@ -204,7 +215,7 @@ export function InlineMotionEditor({
                 onClick={close}
                 disabled={running}
               >
-                取消
+                {t('common.cancel')}
               </Button>
               <Button
                 type="button"
@@ -213,7 +224,7 @@ export function InlineMotionEditor({
                 onClick={() => void submit()}
                 disabled={running || checking || !installed || tooLong}
               >
-                {running ? '启动中…' : '开始捕捉'}
+                {running ? t('motion.starting') : t('motion.start')}
               </Button>
             </div>
           </div>

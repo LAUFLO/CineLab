@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 import { drawLayerGroup, type LayerGroup } from './layer-compose'
 
 interface LayerStackPreviewProps {
@@ -6,6 +7,7 @@ interface LayerStackPreviewProps {
 }
 
 export function LayerStackPreview({ group }: LayerStackPreviewProps) {
+  const { t } = useTranslation('canvas-overlays')
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const frameRef = useRef<HTMLCanvasElement | null>(null)
   const cacheRef = useRef(new Map<string, Promise<HTMLImageElement>>())
@@ -57,7 +59,7 @@ export function LayerStackPreview({ group }: LayerStackPreviewProps) {
     <canvas
       ref={canvasRef}
       className="pointer-events-none h-full w-full rounded-card object-contain"
-      aria-label="图层合成预览"
+      aria-label={t('layerPreview.aria')}
     />
   )
 }

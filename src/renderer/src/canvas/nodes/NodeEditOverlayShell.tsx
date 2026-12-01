@@ -6,6 +6,7 @@ import {
   type ReactNode,
   type RefObject
 } from 'react'
+import { useTranslation } from 'react-i18next'
 import { createPortal } from 'react-dom'
 import { useReactFlow, useViewport, type Viewport } from '@xyflow/react'
 import { TITLE_HEIGHT } from '@shared/canvas-schema'
@@ -74,6 +75,7 @@ export function NodeEditOverlayShell({
   panelClassName,
   overlayClassName
 }: NodeEditOverlayShellProps) {
+  const { t } = useTranslation('canvas-overlays')
   const settingsOpen = useSettingsStore((state) => state.panelOpen)
   const setActiveNodeEditor = useUIStore((state) => state.setActiveNodeEditor)
   const { x: viewX, y: viewY, zoom: viewZoom } = useViewport()
@@ -191,7 +193,11 @@ export function NodeEditOverlayShell({
         }}
         onPointerDown={(event) => event.stopPropagation()}
       >
-        <IconButton label={`退出${title}`} size="md" onClick={onClose}>
+        <IconButton
+          label={t('editShell.exit', { title })}
+          size="md"
+          onClick={onClose}
+        >
           <Icon name="close" size={16} />
         </IconButton>
         <span className="mx-1 h-4 w-px bg-divider" />

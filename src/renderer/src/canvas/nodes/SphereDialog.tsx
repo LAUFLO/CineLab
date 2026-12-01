@@ -1,4 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import i18n from '../../i18n'
+
+const so = i18n.getFixedT(null, 'canvas-overlays') as unknown as (
+  key: string,
+  options?: Record<string, unknown>
+) => string
 import type { ModelDef } from '@shared/provider-schema'
 import { modelInputs } from '@shared/provider-schema'
 import { Icon } from '../../components/Icon'
@@ -24,32 +31,32 @@ const CENTER = 120
 const RADIUS = 100
 const DEG = Math.PI / 180
 
-const AZIMUTH_LABELS = [
-  '正面',
-  '右前 45°',
-  '右侧',
-  '右后 135°',
-  '背面',
-  '左后 225°',
-  '左侧',
-  '左前 315°'
-]
+const AZIMUTH_KEYS = [
+  'sphere.front',
+  'sphere.rightFront',
+  'sphere.right',
+  'sphere.rightBack',
+  'sphere.back',
+  'sphere.leftBack',
+  'sphere.left',
+  'sphere.leftFront'
+] as const
 
 function azimuthLabel(angle: number): string {
   const normalized = ((angle % 360) + 360) % 360
-  return AZIMUTH_LABELS[Math.round(normalized / 45) % 8]
+  return so(AZIMUTH_KEYS[Math.round(normalized / 45) % 8] ?? 'sphere.front')
 }
 
 function elevationLabel(angle: number): string {
-  if (angle > 25) return '高位俯光'
-  if (angle < -25) return '低位底光'
-  return '平位光'
+  if (angle > 25) return so('sphere.highLight')
+  if (angle < -25) return so('sphere.lowLight')
+  return so('sphere.flatLight')
 }
 
 function cameraElevationLabel(angle: number): string {
-  if (angle > 25) return '俯视机位'
-  if (angle < -25) return '仰视机位'
-  return '平视机位'
+  if (angle > 25) return so('sphere.highCamera')
+  if (angle < -25) return so('sphere.lowCamera')
+  return so('sphere.flatCamera')
 }
 
 export function SphereDialog({
@@ -59,6 +66,7 @@ export function SphereDialog({
   onClose,
   onConfirm
 }: SphereDialogProps) {
+  const { t } = useTranslation('canvas-overlays')
   const providers = useSettingsStore((state) => state.providers)
   const openSettings = useSettingsStore((state) => state.openPanel)
 
@@ -134,12 +142,16 @@ export function SphereDialog({
 
   const temperatureLabel =
     temperature === 'warm'
-      ? '暖色温'
+      ? t('sphere.warm')
       : temperature === 'cool'
-        ? '冷色温'
-        : '中性色温'
+        ? t('sphere.cool')
+        : t('sphere.neutral')
   const shotLabel =
-    shotSize === 'close' ? '特写' : shotSize === 'wide' ? '全景' : '中景'
+    shotSize === 'close'
+      ? so('sphere.closeShot')
+      : shotSize === 'wide'
+        ? so('sphere.wide')
+        : so('sphere.medium')
 
   const prompt =
     mode === 'light'
@@ -160,21 +172,23 @@ export function SphereDialog({
       open={open}
       onClose={busy ? () => {} : onClose}
       bare
-      ariaLabel={mode === 'light' ? '自定义光位' : '自定义机位'}
+      ariaLabel={
+        mode === 'light' ? t('sphere.lightTitle') : t('sphere.cameraTitle')
+      }
       overlayClassName="fixed inset-0 z-[240] flex items-center justify-center bg-overlay px-6 py-12"
       panelClassName={`w-[520px] ${DIALOG_PANEL}`}
     >
       <div className="flex items-start justify-between gap-3">
         <div>
           <div className="text-[15px] font-semibold">
-            {mode === 'light' ? '自定义光位' : '自定义机位'}
+            {mode === 'light' ? t('sphere.lightTitle') : t('sphere.cameraTitle')}
           </div>
           <div className="mt-1 text-xs text-fg-subtle">
-            拖动球面上的圆点调整方向
+            {t('sphere.dragHint')}
           </div>
         </div>
         <IconButton
-          label="关闭"
+          label={t('sphere.close')}
           size="sm"
           className="disabled:!opacity-100"
           disabled={busy}
@@ -262,14 +276,17 @@ export function SphereDialog({
         </svg>
 
         <div className="text-xs text-fg-muted">
-          水平 {Math.round(azimuth)}° · 俯仰 {Math.round(elevation)}°
+          {t('sphere.angles', {
+          azimuth: Math.round(azimuth),
+          elevation: Math.round(elevation)
+        })}
         </div>
       </div>
 
       {mode === 'light' ? (
         <div className="mt-3 flex flex-col gap-2.5">
           <label className="flex flex-col gap-1.5 text-xs text-fg-muted">
-            <span>亮度 {brightness}%</span>
+            <span>{t('sphere.brightness', { percent: brightness })}</span>
             <Input
               type="range"
               min="10"
@@ -282,9 +299,9 @@ export function SphereDialog({
           <div className="flex flex-wrap gap-1.5">
             {(
               [
-                ['warm', '暖色'],
-                ['neutral', '中性'],
-                ['cool', '冷色']
+                ['warm', t('sphere.warm')],
+                ['neutral', t('sphere.neutral')],
+                ['cool', t('sphere.cool')]
               ] as const
             ).map(([value, label]) => (
               <Button
@@ -306,9 +323,9 @@ export function SphereDialog({
           <div className="flex flex-wrap gap-1.5">
             {(
               [
-                ['close', '特写'],
-                ['medium', '中景'],
-                ['wide', '全景']
+                ['close', t('sphere.closeShot')],
+                ['medium', t('sphere.medium')],
+                ['wide', t('sphere.wide')]
               ] as const
             ).map(([value, label]) => (
               <Button
@@ -329,7 +346,7 @@ export function SphereDialog({
 
       {models.length === 0 ? (
         <div className="mt-4 flex flex-col gap-2 rounded-card border border-border bg-surface-hover p-[14px] text-xs text-fg-muted">
-          <p>还没有可用的图片模型。</p>
+          <p>{t('sphere.noImageModel')}</p>
           <Button
             type="button"
             variant="primary"
@@ -339,12 +356,12 @@ export function SphereDialog({
               openSettings()
             }}
           >
-            打开设置
+            {t('sphere.openSettings')}
           </Button>
         </div>
       ) : (
         <label className="flex flex-col gap-1.5 text-xs text-fg-muted">
-          <span>使用模型</span>
+          <span>{t('sphere.model')}</span>
           <Select
             value={modelKey}
             options={models.map((item) => ({
@@ -352,7 +369,7 @@ export function SphereDialog({
               label: `${item.providerName} · ${item.model.name}${
                 modelInputs(item.model).includes('image')
                   ? ''
-                  : '（不支持参考图）'
+                  : t('sphere.noReference')
               }`,
               disabled: !modelInputs(item.model).includes('image')
             }))}
@@ -373,7 +390,7 @@ export function SphereDialog({
           disabled={busy}
           onClick={onClose}
         >
-          取消
+          {t('sphere.cancel')}
         </Button>
         <Button
           type="button"
@@ -384,7 +401,7 @@ export function SphereDialog({
             onConfirm(prompt, modelKey, active.model)
           }}
         >
-          {busy ? '提交中…' : '开始生成'}
+          {busy ? t('sphere.submitting') : t('sphere.generate')}
         </Button>
       </div>
     </Dialog>

@@ -1,4 +1,5 @@
 import { Icon } from '../../components/Icon'
+import { useTranslation } from 'react-i18next'
 import { BoxHandles } from './BoxHandles'
 import { useBoxEditor } from './useBoxEditor'
 import { Button, DIALOG_PANEL, Dialog, IconButton } from '../../components/ui'
@@ -29,7 +30,7 @@ const MAX_HEIGHT = 420
 
 export function SubtitleDialog({
   open,
-  title = '框选去字幕',
+  title,
   src,
   videoWidth,
   videoHeight,
@@ -39,6 +40,8 @@ export function SubtitleDialog({
   onClose,
   onConfirm
 }: SubtitleDialogProps) {
+  const { t } = useTranslation('canvas-overlays')
+  const dialogTitle = title ?? t('subtitle.title')
   const scale = Math.min(
     MAX_WIDTH / Math.max(1, videoWidth),
     MAX_HEIGHT / Math.max(1, videoHeight),
@@ -75,19 +78,19 @@ export function SubtitleDialog({
       open={open}
       onClose={busy ? () => {} : onClose}
       bare
-      ariaLabel={title}
+      ariaLabel={dialogTitle}
       overlayClassName="fixed inset-0 z-[240] flex items-center justify-center bg-overlay px-6 py-12"
       panelClassName={`max-w-[calc(100vw-48px)] ${DIALOG_PANEL}`}
     >
       <div className="flex items-start justify-between gap-3">
         <div>
-          <div className="text-[15px] font-semibold">{title}</div>
+          <div className="text-[15px] font-semibold">{dialogTitle}</div>
           <div className="mt-1 text-xs text-fg-subtle">
-            框住字幕区域，选择快速擦除或 AI 精修
+            {t('subtitle.hint')}
           </div>
         </div>
         <IconButton
-          label="关闭"
+          label={t('common.close')}
           size="sm"
           className="disabled:!opacity-100"
           disabled={busy}
@@ -123,7 +126,7 @@ export function SubtitleDialog({
       </div>
 
       <div className="mt-2.5 text-xs text-fg-muted">
-        字幕区域 {rect.width} × {rect.height} px
+        {t('subtitle.region', { width: rect.width, height: rect.height })}
       </div>
 
       <div className="mt-3 grid grid-cols-2 gap-2">
@@ -133,7 +136,7 @@ export function SubtitleDialog({
           disabled={busy}
           onClick={() => onModeChange('delogo')}
         >
-          快速擦除
+          {t('subtitle.fast')}
         </Button>
         <Button
           type="button"
@@ -141,14 +144,12 @@ export function SubtitleDialog({
           disabled={busy}
           onClick={() => onModeChange('vision')}
         >
-          AI 精修
+          {t('subtitle.refine')}
         </Button>
       </div>
 
       <div className="mt-1.5 text-[11px] text-fg-subtle">
-        {mode === 'delogo'
-          ? '使用 delogo 区域插值，速度快；背景复杂时效果有限。'
-          : '使用本地 LaMa 笔画级修复，只处理字幕笔画，耗时更长。'}
+        {mode === 'delogo' ? t('subtitle.fastHint') : t('subtitle.refineHint')}
       </div>
 
       <div className="mt-3.5 flex justify-end gap-2 pt-3.5">
@@ -158,7 +159,7 @@ export function SubtitleDialog({
           disabled={busy}
           onClick={onClose}
         >
-          取消
+          {t('common.cancel')}
         </Button>
         <Button
           type="button"
@@ -166,7 +167,7 @@ export function SubtitleDialog({
           disabled={busy || rect.width < 2 || rect.height < 2}
           onClick={() => onConfirm(rect, mode)}
         >
-          {busy ? '处理中…' : '开始处理'}
+          {busy ? t('common.processing') : t('subtitle.start')}
         </Button>
       </div>
     </Dialog>

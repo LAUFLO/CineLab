@@ -5,6 +5,13 @@ import {
   useState,
   type RefObject
 } from 'react'
+import { useTranslation } from 'react-i18next'
+import i18n from '../../i18n'
+
+const no = i18n.getFixedT(null, 'canvas-overlays') as unknown as (
+  key: string,
+  options?: Record<string, unknown>
+) => string
 import { useViewport } from '@xyflow/react'
 import type { OutputRef } from '@shared/canvas-schema'
 import { Button } from '../../components/ui'
@@ -77,11 +84,11 @@ function initialBox(
 }
 
 function titleOf(operationId: string): string {
-  if (operationId === 'crop') return '裁剪'
-  if (operationId === 'cutout') return '框选抠图'
-  if (operationId === 'subtitle') return '框选去字幕'
-  if (operationId === 'video-crop') return '画面裁切'
-  return '编辑'
+  if (operationId === 'crop') return no('inline.crop')
+  if (operationId === 'cutout') return no('inline.cutout')
+  if (operationId === 'subtitle') return no('inline.subtitle')
+  if (operationId === 'video-crop') return no('inline.videoCrop')
+  return no('inline.edit')
 }
 
 export function NodeInlineEditorHost({
@@ -89,6 +96,7 @@ export function NodeInlineEditorHost({
   current,
   cardRef
 }: NodeInlineEditorHostProps) {
+  const { t } = useTranslation('canvas-overlays')
   const editor = useUIStore((state) => state.inlineEditor)
   const close = useUIStore((state) => state.closeInlineEditor)
   const showToast = useUIStore((state) => state.showToast)
@@ -202,7 +210,7 @@ export function NodeInlineEditorHost({
       onClose={close}
       onSubmitted={() => {
         close()
-        showToast('已提交处理')
+        showToast(t('inline.submitted'))
       }}
     />
   )
@@ -243,6 +251,7 @@ function BoxEditor({
   onClose,
   onSubmitted
 }: BoxEditorProps) {
+  const { t } = useTranslation('canvas-overlays')
   const [activeRatio, setActiveRatio] = useState(ratio)
   const [resetKey, setResetKey] = useState(0)
   const { box, startDrag } = useBoxEditor(
@@ -313,7 +322,7 @@ function BoxEditor({
             effect.type === 'crop-dialog' ||
             effect.type === 'box-dialog' ||
             effect.type === 'video-crop-dialog'
-              ? '当前操作仍需补充参数，请重试'
+              ? t('inline.needParams')
               : null
           if (message) onError(message)
         },
@@ -323,7 +332,7 @@ function BoxEditor({
         setRunning: onRunning
       })
       if (!result.ok) {
-        onError(result.error ?? '处理失败')
+        onError(result.error ?? t('inline.failed'))
         return
       }
       onSubmitted()
@@ -354,7 +363,7 @@ function BoxEditor({
           className="!h-7 !px-2 !text-[10.5px]"
           onClick={reset}
         >
-          重置选区
+          {t('inline.resetSelection')}
         </Button>
       }
       overlay={
@@ -425,7 +434,7 @@ function BoxEditor({
                   onClick={() => setActiveRatio(entry)}
                   disabled={running}
                 >
-                  {entry === 'free' ? '自由' : entry}
+                  {entry === 'free' ? t('inline.free') : entry}
                 </Button>
               ))}
             </div>
@@ -433,7 +442,7 @@ function BoxEditor({
 
           {operationId === 'video-crop' ? (
             <div className="text-[11px] leading-[1.6] text-fg-subtle">
-              当前按画面比例居中裁切；拖动框暂不改变裁切位置。
+              {t('inline.cropHint')}
             </div>
           ) : null}
 
@@ -446,10 +455,10 @@ function BoxEditor({
           <div className="flex items-center justify-between gap-2">
             <div className="text-[10.5px] text-fg-subtle">
               {operationId === 'cutout'
-                ? '框住要保留的物体'
+                ? t('inline.cutoutHint')
                 : operationId === 'subtitle'
-                  ? '框住字幕区域'
-                  : '拖动框或角点调整范围'}
+                  ? t('inline.subtitleHint')
+                  : t('inline.adjustHint')}
             </div>
             <div className="flex items-center gap-1.5">
               <Button
@@ -459,7 +468,7 @@ function BoxEditor({
                 onClick={onClose}
                 disabled={running}
               >
-                取消
+                {t('inline.cancel')}
               </Button>
               <Button
                 type="button"
@@ -469,14 +478,14 @@ function BoxEditor({
                 disabled={!canSubmit}
               >
                 {running
-                  ? '处理中…'
+                  ? t('inline.processing')
                   : operationId === 'crop'
-                    ? '裁剪'
+                    ? t('inline.cropAction')
                     : operationId === 'cutout'
-                      ? '开始抠图'
+                      ? t('inline.startCutout')
                       : operationId === 'subtitle'
-                        ? '开始去字幕'
-                        : '裁切'}
+                        ? t('inline.startSubtitle')
+                        : t('inline.cropAction')}
               </Button>
             </div>
           </div>

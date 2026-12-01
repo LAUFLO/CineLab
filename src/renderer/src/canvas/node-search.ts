@@ -5,6 +5,12 @@ import {
   nodeOutputs,
   type CanvasNode
 } from '../stores/canvas-model'
+import i18n from '../i18n'
+
+const cm = i18n.getFixedT(null, 'canvas-menu') as unknown as (
+  key: string,
+  options?: Record<string, unknown>
+) => string
 
 export type NodeSearchKind = CanvasNodeKind | 'group'
 
@@ -104,25 +110,30 @@ function fieldsForNode(
 ): NodeSearchFieldValue[] {
   const fields: NodeSearchFieldValue[] = []
 
-  pushField(fields, 'title', '标题', node.data.title)
-  pushField(fields, 'type', '类型', kindLabel)
-  pushField(fields, 'id', '节点 ID', node.id)
+  pushField(fields, 'title', cm('search.fieldTitle'), node.data.title)
+  pushField(fields, 'type', cm('search.fieldType'), kindLabel)
+  pushField(fields, 'id', cm('search.fieldId'), node.id)
 
   if (node.type === 'cine') {
-    pushField(fields, 'text', '正文', node.data.text)
-    pushField(fields, 'prompt', '提示词', node.data.prompt)
-    pushField(fields, 'model', '模型', node.data.modelKey)
-    pushField(fields, 'source', '来源素材', node.data.sourceName)
-    pushField(fields, 'output', '输出文件', outputNames(node))
+    pushField(fields, 'text', cm('search.fieldText'), node.data.text)
+    pushField(fields, 'prompt', cm('search.fieldPrompt'), node.data.prompt)
+    pushField(fields, 'model', cm('search.fieldModel'), node.data.modelKey)
+    pushField(fields, 'source', cm('search.fieldSource'), node.data.sourceName)
+    pushField(fields, 'output', cm('search.fieldOutput'), outputNames(node))
   } else if (node.type === 'video-op') {
     const operation = VIDEO_OPERATIONS.find(
       (item) => item.id === node.data.operation
     )
-    pushField(fields, 'operation', '视频操作', operation?.label)
-    pushField(fields, 'prompt', '提示词', node.data.prompt)
-    pushField(fields, 'model', '模型', node.data.modelKey)
+    pushField(
+      fields,
+      'operation',
+      cm('search.fieldOperation'),
+      operation?.label
+    )
+    pushField(fields, 'prompt', cm('search.fieldPrompt'), node.data.prompt)
+    pushField(fields, 'model', cm('search.fieldModel'), node.data.modelKey)
   } else if (node.type === 'film' || node.type === 'studio') {
-    pushField(fields, 'output', '输出文件', outputNames(node))
+    pushField(fields, 'output', cm('search.fieldOutput'), outputNames(node))
   }
 
   return fields
@@ -138,7 +149,9 @@ export function buildNodeSearchIndex(nodes: CanvasNode[]): NodeSearchEntry[] {
   return nodes.map((node, order) => {
     const group = isGroupNode(node)
     const kind: NodeSearchKind = group ? 'group' : node.data.kind
-    const kindLabel = group ? '分组' : NODE_META[node.data.kind].label
+    const kindLabel = group
+      ? cm('search.group')
+      : NODE_META[node.data.kind].label
 
     return {
       node,

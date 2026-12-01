@@ -1,0 +1,197 @@
+{
+  "capability": {
+    "audioMusic": "音乐生成",
+    "audioTts": "语音合成",
+    "imageI2i": "图生图",
+    "imageT2i": "文生图",
+    "textChat": "文本对话",
+    "videoT2v": "文生视频"
+  },
+  "mediaInput": {
+    "audio": "音频",
+    "image": "图片",
+    "text": "文本",
+    "video": "视频"
+  },
+  "mode": {
+    "firstFrame": {
+      "description": "给一张首帧图和提示词，生成后续画面。",
+      "label": "首帧生视频"
+    },
+    "firstLast": {
+      "description": "给首帧和尾帧，生成中间的过渡画面。",
+      "label": "首尾帧生视频"
+    },
+    "i2i": {
+      "description": "给参考图和提示词，生成新图或编辑现有图片。",
+      "label": "图生图"
+    },
+    "layer": {
+      "description": "把单张图片拆成一张底图和多个独立图层。",
+      "label": "图层拆分"
+    },
+    "reference": {
+      "description": "用参考图、参考视频或参考音频引导生成新视频。",
+      "label": "全能参考"
+    },
+    "t2i": {
+      "description": "只给提示词，生成图片。",
+      "label": "文生图"
+    },
+    "t2v": {
+      "description": "只给提示词，生成视频。",
+      "label": "文生视频"
+    },
+    "videoEdit": {
+      "description": "以源视频为基础，重拍片段或编辑主体。",
+      "label": "视频编辑"
+    },
+    "videoExtend": {
+      "description": "以源视频为基础，向前或向后延长一段。",
+      "label": "视频延长"
+    }
+  },
+  "param": {
+    "description": {
+      "backgroundAuto": "透明背景会自动要求 PNG 输出。",
+      "backgroundTransparent": "需要抠图或叠加时选透明。",
+      "count": "一次生成几张图，通常 1–4 张",
+      "countImages": "一次生成几张图。",
+      "duration": "如果模型支持任意秒数，用数字范围（Prompt Bar 显示滑条）；只支持固定档位则用下拉",
+      "durationEdit": "生成视频的秒数；视频编辑会锁定为 -1，由模型决定。",
+      "format": "输出音频格式，MP3 兼容性最好",
+      "fps": "视频帧率，常用 24 或 30 fps",
+      "generateAudio": "让模型同时生成对白、音效或背景音乐。",
+      "generateAudioToggle": "是否让模型同时生成声音，不需要就关闭",
+      "imageSize": "生成图片的像素尺寸；不确定时用 1:1。",
+      "layerMaxImages": "包含底图在内的最大图片数；数值越大拆得越细。",
+      "layerSplit": "把单张图拆成底图和多个独立图层。",
+      "maxTokens": "单次回复的最大输出 token 数；上限取决于模型，Agnes 3.0 Flash 为 65536",
+      "modeQuality": "高品质更慢更贵；草稿阶段用标准。",
+      "outputFormat": "PNG 支持透明；JPEG 体积更小。",
+      "outputFormatPng": "需要透明通道时只能用 PNG。",
+      "promptStrength": "越高越贴近提示词，越低越自由。",
+      "quality": "画质越高越慢越贵；不确定时选自动。",
+      "qualityTiers": "模型支持的画质档位，不确定时选「自动」",
+      "ratio": "画面宽高比，Prompt Bar 会显示为比例网格",
+      "ratioLock": "首帧、首尾帧和视频编辑只能跟着输入画面走，会自动锁定为自适应。",
+      "ratioT2v": "文生视频必须指定具体比例；图生视频和参考生视频默认自适应。",
+      "resolution": "输出清晰度，CPU/额度有限时先用 720p",
+      "resolutionMinimax": "H3 主模型支持 2K；Lite / Highspeed / Max 只到 768P。",
+      "resolutionVideo": "输出清晰度；预览阶段优先用 480P 或 720P。",
+      "resolutionVidu": "Q4 支持 2K/4K；旧版 Q2 最高 1080P。",
+      "seed": "固定种子可复现同一张图；0 表示随机",
+      "size": "按供应商支持的尺寸档位选择；像素尺寸的模型可自定义为 1024×1024 等",
+      "sizeTier": "输出清晰度档位；2K 适合成片，1K 适合快速预览。",
+      "speed": "语速倍率，1× 为正常速度",
+      "temperature": "越低越稳定，越高越发散；常用 0.7",
+      "textRecognition": "为规整文字图层返回 OCR 文本和样式。",
+      "videoDuration": "生成视频的秒数，范围 {{min}}–{{max}} 秒。",
+      "videoRatio": "画面宽高比；竖屏短剧选 9:16，横屏选 16:9。",
+      "voice": "TTS 音色，按模型支持的音色名选择",
+      "watermarkImage": "开启后生成图片带模型水印。",
+      "watermarkVideo": "开启后视频右下角带模型水印。"
+    },
+    "group": {
+      "count": "生成数量",
+      "duration": "视频时长",
+      "format": "格式",
+      "fps": "帧率",
+      "generateAudio": "生成音频",
+      "generation": "生成",
+      "quality": "画质",
+      "ratio": "比例",
+      "resolution": "清晰度",
+      "seed": "随机种子",
+      "size": "尺寸",
+      "speed": "语速",
+      "voice": "声音"
+    },
+    "label": {
+      "background": "背景",
+      "count": "数量",
+      "duration": "时长",
+      "format": "格式",
+      "fps": "帧率",
+      "generateAudio": "生成音频",
+      "height": "高度",
+      "layerMaxImages": "最多图层数",
+      "layerSplit": "图层拆分",
+      "maxTokens": "最大输出 token",
+      "mode": "模式",
+      "outputFormat": "输出格式",
+      "promptExtend": "提示词扩写",
+      "promptStrength": "提示词强度",
+      "quality": "画质",
+      "ratio": "比例",
+      "resolution": "分辨率",
+      "seed": "随机种子",
+      "size": "尺寸",
+      "sizeResolution": "尺寸 / 分辨率",
+      "speed": "语速",
+      "steps": "步数",
+      "style": "风格",
+      "temperature": "温度",
+      "textRecognition": "识别文字",
+      "voice": "声音",
+      "watermark": "水印",
+      "width": "宽度"
+    },
+    "option": {
+      "adaptive": "自适应",
+      "auto": "自动",
+      "count1": "1 张",
+      "count2": "2 张",
+      "count3": "3 张",
+      "count4": "4 张",
+      "design": "设计",
+      "hd": "高清",
+      "high": "高",
+      "highQuality": "高品质",
+      "illustration": "插画",
+      "low": "低",
+      "medium": "中",
+      "opaque": "不透明",
+      "quality": "高质量",
+      "realistic": "写实",
+      "standard": "标准",
+      "transparent": "透明",
+      "turbo": "极速"
+    }
+  },
+  "protocol": {
+    "agnesVideo": "Agnes 视频",
+    "arkImage": "火山方舟图像",
+    "arkVideo": "火山方舟视频",
+    "baiduVideo": "百度蒸汽机",
+    "bflImage": "FLUX.2",
+    "dashscopeImage": "通义图像",
+    "geminiImage": "Gemini 图像",
+    "hunyuanImage": "混元图像",
+    "hunyuanVideo": "混元生视频",
+    "ideogramImage": "Ideogram 4.5",
+    "klingVideo": "可灵视频",
+    "lumaVideo": "Luma Ray 3.2",
+    "minimaxVideo": "MiniMax 视频",
+    "openaiImage": "OpenAI 图像",
+    "recraftImage": "Recraft V4.1",
+    "runwayVideo": "Runway Gen-4.5",
+    "veoVideo": "Veo 3.1",
+    "viduVideo": "Vidu 视频",
+    "wanVideo": "万相 3.0",
+    "zhipuImage": "智谱图像",
+    "zhipuVideo": "智谱 CogVideoX"
+  },
+  "slot": {
+    "firstFrame": "首帧",
+    "lastFrame": "尾帧",
+    "mask": "蒙版",
+    "prompt": "提示词",
+    "reference": "参考图",
+    "referenceAudio": "参考音频",
+    "referenceVideo": "参考视频",
+    "replaceAsset": "替换素材",
+    "source": "源视频",
+    "sourceImage": "源图"
+  }
+}

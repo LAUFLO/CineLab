@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { NODE_KINDS, NODE_META, type NodeKind } from '@shared/canvas-schema'
 import { Icon, type IconName } from '../components/Icon'
 import { isGroupNode, useCanvasStore } from '../stores/canvas'
@@ -17,6 +18,7 @@ const ICONS: Record<NodeKind, IconName> = {
 }
 
 export function AddNodeMenu() {
+  const { t } = useTranslation('canvas-menu')
   const menu = useUIStore((state) => state.menu)
   const closeMenu = useUIStore((state) => state.closeMenu)
   const addNode = useCanvasStore((state) => state.addNode)
@@ -43,9 +45,11 @@ export function AddNodeMenu() {
       : 0
 
   const kinds = NODE_KINDS.filter((kind) =>
-    NODE_META[kind].label.includes(query)
+    t(NODE_META[kind].labelKey).includes(query)
   )
-  const stageMatches = !query.trim() || '导演台'.includes(query.trim())
+  const stageMatches =
+    !query.trim() ||
+    t('addNode.kindStage').toLowerCase().includes(query.trim().toLowerCase())
 
   const addStage = async (): Promise<void> => {
     if (creatingStage || menu.source) return
@@ -54,14 +58,16 @@ export function AddNodeMenu() {
       .getState()
       .nodes.filter((node) => node.type === 'stage').length
     try {
-      const doc = await window.api.stage.create(`导演台 ${count + 1}`)
+      const doc = await window.api.stage.create(
+        t('addNode.stageName', { index: count + 1 })
+      )
       addStageNode(doc, menu.flow)
       closeMenu()
     } catch (error) {
       useUIStore
         .getState()
         .showToast(
-          error instanceof Error ? error.message : '创建导演台失败',
+          error instanceof Error ? error.message : t('addNode.stageFailed'),
           'error'
         )
     } finally {
@@ -132,9 +138,9 @@ export function AddNodeMenu() {
         <div className="px-2 pt-1.5 pb-1 text-[11px] text-fg-subtle">
           {menu.source
             ? sourceIsGroup
-              ? `引用组内 ${sourceChildren} 个节点`
-              : '引用该节点生成'
-            : '添加节点'}
+              ? t('addNode.referenceGroup', { count: sourceChildren })
+              : t('addNode.referenceNode')
+            : t('addNode.title')}
         </div>
 
         <div className="mb-1 flex h-7 items-center gap-1.5 rounded-md bg-surface-hover px-2 text-fg-subtle">
@@ -143,7 +149,7 @@ export function AddNodeMenu() {
             autoFocus
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="搜索节点…"
+            placeholder={t('addNode.searchPlaceholder')}
             className="!h-auto !min-w-0 !flex-1 !rounded-none !border-0 !bg-transparent !p-0 !text-xs !text-fg focus:!border-transparent"
           />
         </div>
@@ -159,12 +165,12 @@ export function AddNodeMenu() {
               onClick={() => pick(kind)}
             >
               <Icon name={ICONS[kind]} size={16} />
-              <span>{NODE_META[kind].label}</span>
+              <span>{t(NODE_META[kind].labelKey)}</span>
             </Button>
           ))}
           {kinds.length === 0 && !stageMatches && (
             <div className="px-2 py-2.5 text-center text-xs text-fg-subtle">
-              没有匹配的节点
+              {t('addNode.noMatch')}
             </div>
           )}
         </div>
@@ -173,7 +179,7 @@ export function AddNodeMenu() {
           <>
             <div className="mx-1.5 my-1 h-px bg-divider" />
             <div className="px-2 pt-1.5 pb-1 text-[11px] text-fg-subtle">
-              场景
+              {t('addNode.scene')}
             </div>
             <Button
               type="button"
@@ -184,7 +190,9 @@ export function AddNodeMenu() {
               disabled={creatingStage}
             >
               <Icon name="frame" size={16} />
-              <span>{creatingStage ? '创建中…' : '导演台'}</span>
+              <span>
+                {creatingStage ? t('addNode.creating') : t('addNode.stage')}
+              </span>
             </Button>
           </>
         ) : null}
@@ -193,7 +201,7 @@ export function AddNodeMenu() {
           <>
             <div className="mx-1.5 my-1 h-px bg-divider" />
             <div className="px-2 pt-1.5 pb-1 text-[11px] text-fg-subtle">
-              添加资源
+              {t('addNode.assets')}
             </div>
             <Button
               type="button"
@@ -207,7 +215,7 @@ export function AddNodeMenu() {
               }}
             >
               <Icon name="film" size={16} />
-              <span>剪辑室</span>
+              <span>{t('addNode.studio')}</span>
             </Button>
             <Button
               type="button"
@@ -220,7 +228,7 @@ export function AddNodeMenu() {
               }}
             >
               <Icon name="folder-plus" size={16} />
-              <span>上传素材</span>
+              <span>{t('addNode.upload')}</span>
             </Button>
             <Button
               type="button"
@@ -233,7 +241,7 @@ export function AddNodeMenu() {
               }}
             >
               <Icon name="history" size={16} />
-              <span>从生成历史选择</span>
+              <span>{t('addNode.history')}</span>
             </Button>
           </>
         ) : null}

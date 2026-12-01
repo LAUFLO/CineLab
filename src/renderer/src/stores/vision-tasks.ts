@@ -1,6 +1,12 @@
 import type { VisionTaskEvent } from '@shared/media'
 import { useCanvasStore } from './canvas'
 import { useUIStore } from './ui'
+import i18n from '../i18n'
+
+const ft = i18n.getFixedT(null, 'common') as unknown as (
+  key: string,
+  options?: Record<string, unknown>
+) => string
 
 interface VisionTaskMeta {
   mode: 'pending' | 'apply'
@@ -55,9 +61,15 @@ function handleEvent(event: VisionTaskEvent): void {
     metas.delete(event.taskId)
     setStatus(
       meta.mode === 'pending' ? meta.pendingIds : [meta.nodeId],
-      { status: 'error', error: event.error ?? `${meta.title}失败` }
+      {
+        status: 'error',
+        error: event.error ?? ft('feedback.taskFailed', { name: meta.title })
+      }
     )
-    showToast(event.error ?? `${meta.title}失败`, 'error')
+    showToast(
+      event.error ?? ft('feedback.taskFailed', { name: meta.title }),
+      'error'
+    )
     return
   }
 
@@ -65,9 +77,9 @@ function handleEvent(event: VisionTaskEvent): void {
     metas.delete(event.taskId)
     setStatus(
       meta.mode === 'pending' ? meta.pendingIds : [meta.nodeId],
-      { status: 'error', error: '已取消' }
+      { status: 'error', error: ft('feedback.cancelled') }
     )
-    showToast(`已取消${meta.title}`)
+    showToast(ft('feedback.cancelledTask', { name: meta.title }))
     return
   }
 
@@ -80,12 +92,12 @@ function handleEvent(event: VisionTaskEvent): void {
     if (event.result.asset) {
       state.applyOutput(meta.nodeId, event.result.asset, meta.op)
     }
-    showToast(`${meta.title}完成`)
+    showToast(ft('feedback.taskDone', { name: meta.title }))
     return
   }
 
   if (event.result.asset && meta.pendingIds[0]) {
     state.applyOutput(meta.pendingIds[0], event.result.asset, meta.op)
   }
-  showToast(`${meta.title}完成`)
+  showToast(ft('feedback.taskDone', { name: meta.title }))
 }

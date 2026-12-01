@@ -1,4 +1,5 @@
 import { NODE_META } from '@shared/canvas-schema'
+import { sharedT } from '@shared/i18n'
 import type { GeneratedAsset } from '@shared/generation'
 import type { LibraryAsset } from '@shared/library-schema'
 import { docDurationMs } from '@shared/timeline-layout'
@@ -169,7 +170,11 @@ export async function uploadAssetsToStudio(
     ids.forEach((id, index) => {
       useCanvasStore
         .getState()
-        .patchNodeData(id, { title: group[index]?.name ?? `剪辑室素材 ${index + 1}` })
+        .patchNodeData(id, {
+          title:
+            group[index]?.name ??
+            sharedT('studio', 'titles.asset', { index: index + 1 }, `剪辑室素材 ${index + 1}`)
+        })
     })
     created.push(...ids)
   }
@@ -179,7 +184,12 @@ export async function uploadAssetsToStudio(
       .getState()
       .nodes.filter(isGroupNode).length
     useCanvasStore.getState().createGroupFromNodes(created, {
-      title: `剪辑室素材 ${groupCount + 1}`,
+      title: sharedT(
+        'studio',
+        'titles.asset',
+        { index: groupCount + 1 },
+        `剪辑室素材 ${groupCount + 1}`
+      ),
       color: 'cyan',
       columns: 2,
       allowSingle: true

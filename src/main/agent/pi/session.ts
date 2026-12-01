@@ -7,6 +7,7 @@ import type {
   AgentSessionSnapshot,
   AgentTurn
 } from '@shared/agent'
+import { AppError } from '@shared/errors'
 import type { SessionManager } from '@earendil-works/pi-coding-agent'
 import { loadPiCodingAgent } from './loader'
 import { textOfContent } from './events'
@@ -157,9 +158,9 @@ export async function renamePiSession(
   title: string
 ): Promise<AgentSessionInfo> {
   const next = title.trim().slice(0, 100)
-  if (!next) throw new Error('会话标题不能为空')
+  if (!next) throw new AppError('agent.sessionTitleEmpty')
   const path = await findPiSessionPath(root, sessionId)
-  if (!path) throw new Error('会话不存在')
+  if (!path) throw new AppError('agent.sessionNotFound')
   const { SessionManager: Manager } = await loadPiCodingAgent()
   const manager = Manager.open(path, piSessionDirectory(root), root)
   manager.appendSessionInfo(next)
@@ -191,7 +192,7 @@ export async function compactPiSession(
 ): Promise<AgentSessionSnapshot> {
   const runtime = await resolveTextModel(modelKey)
   if (!runtime) {
-    throw new Error('还没有配置文本模型，无法压缩上下文')
+    throw new AppError('agent.compactModelMissing')
   }
   const path = await findPiSessionPath(root, sessionId)
   if (!path) return loadPiSession(root, sessionId)

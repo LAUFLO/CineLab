@@ -3,6 +3,7 @@ export type ShortcutScope = 'global' | 'canvas' | 'timeline' | 'stage'
 export interface ShortcutActionDef {
   id: string
   label: string
+  labelKey: string
   group: string
   scope: ShortcutScope
   defaultKeys: string
@@ -11,17 +12,18 @@ export interface ShortcutActionDef {
 export type ShortcutBinding = string | null
 export type ShortcutBindings = Record<string, ShortcutBinding>
 
-export const SHORTCUT_SCOPES: Record<ShortcutScope, string> = {
-  global: '应用',
-  canvas: '画布',
-  timeline: '剪辑室',
-  stage: '导演台'
-}
+export const SHORTCUT_SCOPE_KEYS = {
+  global: 'shortcut.scope.global',
+  canvas: 'shortcut.scope.canvas',
+  timeline: 'shortcut.scope.timeline',
+  stage: 'shortcut.scope.stage'
+} as const
 
-export const SHORTCUT_ACTIONS: ShortcutActionDef[] = [
+export const SHORTCUT_ACTIONS = [
   {
     id: 'app.agent.toggle',
     label: '打开 / 关闭 CineBot',
+    labelKey: 'shortcut.actions.agentToggle',
     group: '应用',
     scope: 'global',
     defaultKeys: 'mod+shift+a'
@@ -29,6 +31,7 @@ export const SHORTCUT_ACTIONS: ShortcutActionDef[] = [
   {
     id: 'app.studio.open',
     label: '打开剪辑室',
+    labelKey: 'shortcut.actions.openStudio',
     group: '应用',
     scope: 'global',
     defaultKeys: 'mod+shift+e'
@@ -36,6 +39,7 @@ export const SHORTCUT_ACTIONS: ShortcutActionDef[] = [
   {
     id: 'canvas.tool.select',
     label: '选择工具',
+    labelKey: 'shortcut.actions.canvasSelectTool',
     group: '画布',
     scope: 'canvas',
     defaultKeys: 'v'
@@ -43,6 +47,7 @@ export const SHORTCUT_ACTIONS: ShortcutActionDef[] = [
   {
     id: 'canvas.tool.hand',
     label: '抓手工具',
+    labelKey: 'shortcut.actions.handTool',
     group: '画布',
     scope: 'canvas',
     defaultKeys: 'h'
@@ -50,6 +55,7 @@ export const SHORTCUT_ACTIONS: ShortcutActionDef[] = [
   {
     id: 'canvas.tool.tempHand',
     label: '临时抓手（按住）',
+    labelKey: 'shortcut.actions.tempHand',
     group: '画布',
     scope: 'canvas',
     defaultKeys: 'space'
@@ -57,6 +63,7 @@ export const SHORTCUT_ACTIONS: ShortcutActionDef[] = [
   {
     id: 'canvas.delete',
     label: '删除选中节点 / 连线',
+    labelKey: 'shortcut.actions.deleteSelection',
     group: '画布',
     scope: 'canvas',
     defaultKeys: 'delete|backspace'
@@ -64,6 +71,7 @@ export const SHORTCUT_ACTIONS: ShortcutActionDef[] = [
   {
     id: 'canvas.undo',
     label: '撤销',
+    labelKey: 'shortcut.actions.canvasUndo',
     group: '画布',
     scope: 'canvas',
     defaultKeys: 'mod+z'
@@ -71,6 +79,7 @@ export const SHORTCUT_ACTIONS: ShortcutActionDef[] = [
   {
     id: 'canvas.redo',
     label: '重做',
+    labelKey: 'shortcut.actions.canvasRedo',
     group: '画布',
     scope: 'canvas',
     defaultKeys: 'mod+shift+z'
@@ -78,6 +87,7 @@ export const SHORTCUT_ACTIONS: ShortcutActionDef[] = [
   {
     id: 'canvas.copy',
     label: '复制选中节点',
+    labelKey: 'shortcut.actions.copyNodes',
     group: '画布',
     scope: 'canvas',
     defaultKeys: 'mod+c'
@@ -85,6 +95,7 @@ export const SHORTCUT_ACTIONS: ShortcutActionDef[] = [
   {
     id: 'canvas.paste',
     label: '粘贴',
+    labelKey: 'shortcut.actions.paste',
     group: '画布',
     scope: 'canvas',
     defaultKeys: 'mod+v'
@@ -92,6 +103,7 @@ export const SHORTCUT_ACTIONS: ShortcutActionDef[] = [
   {
     id: 'canvas.search',
     label: '搜索节点',
+    labelKey: 'shortcut.actions.searchNodes',
     group: '画布',
     scope: 'canvas',
     defaultKeys: 'mod+f'
@@ -99,6 +111,7 @@ export const SHORTCUT_ACTIONS: ShortcutActionDef[] = [
   {
     id: 'canvas.arrange',
     label: '整理画布',
+    labelKey: 'shortcut.actions.arrangeCanvas',
     group: '画布',
     scope: 'canvas',
     defaultKeys: 'alt+shift+f'
@@ -106,6 +119,7 @@ export const SHORTCUT_ACTIONS: ShortcutActionDef[] = [
   {
     id: 'timeline.delete',
     label: '删除片段',
+    labelKey: 'shortcut.actions.deleteClip',
     group: '剪辑室',
     scope: 'timeline',
     defaultKeys: 'delete|backspace'
@@ -113,6 +127,7 @@ export const SHORTCUT_ACTIONS: ShortcutActionDef[] = [
   {
     id: 'timeline.deleteRipple',
     label: '涟漪删除',
+    labelKey: 'shortcut.actions.rippleDelete',
     group: '剪辑室',
     scope: 'timeline',
     defaultKeys: 'shift+delete|shift+backspace'
@@ -120,6 +135,7 @@ export const SHORTCUT_ACTIONS: ShortcutActionDef[] = [
   {
     id: 'timeline.undo',
     label: '撤销',
+    labelKey: 'shortcut.actions.timelineUndo',
     group: '剪辑室',
     scope: 'timeline',
     defaultKeys: 'mod+z'
@@ -127,6 +143,7 @@ export const SHORTCUT_ACTIONS: ShortcutActionDef[] = [
   {
     id: 'timeline.redo',
     label: '重做',
+    labelKey: 'shortcut.actions.timelineRedo',
     group: '剪辑室',
     scope: 'timeline',
     defaultKeys: 'mod+shift+z'
@@ -134,6 +151,7 @@ export const SHORTCUT_ACTIONS: ShortcutActionDef[] = [
   {
     id: 'timeline.splitAtPlayhead',
     label: '在播放头切分',
+    labelKey: 'shortcut.actions.splitAtPlayhead',
     group: '剪辑室',
     scope: 'timeline',
     defaultKeys: 'mod+b'
@@ -141,6 +159,7 @@ export const SHORTCUT_ACTIONS: ShortcutActionDef[] = [
   {
     id: 'timeline.splitSelected',
     label: '切分选中片段',
+    labelKey: 'shortcut.actions.splitSelected',
     group: '剪辑室',
     scope: 'timeline',
     defaultKeys: 'mod+k'
@@ -148,6 +167,7 @@ export const SHORTCUT_ACTIONS: ShortcutActionDef[] = [
   {
     id: 'timeline.trimStart',
     label: '删除片段左侧',
+    labelKey: 'shortcut.actions.deleteLeft',
     group: '剪辑室',
     scope: 'timeline',
     defaultKeys: 'q'
@@ -155,6 +175,7 @@ export const SHORTCUT_ACTIONS: ShortcutActionDef[] = [
   {
     id: 'timeline.trimEnd',
     label: '删除片段右侧',
+    labelKey: 'shortcut.actions.deleteRight',
     group: '剪辑室',
     scope: 'timeline',
     defaultKeys: 'w'
@@ -162,6 +183,7 @@ export const SHORTCUT_ACTIONS: ShortcutActionDef[] = [
   {
     id: 'timeline.freeze',
     label: '定格帧',
+    labelKey: 'shortcut.actions.freezeFrame',
     group: '剪辑室',
     scope: 'timeline',
     defaultKeys: 'f'
@@ -169,6 +191,7 @@ export const SHORTCUT_ACTIONS: ShortcutActionDef[] = [
   {
     id: 'timeline.mute',
     label: '切换静音',
+    labelKey: 'shortcut.actions.toggleMute',
     group: '剪辑室',
     scope: 'timeline',
     defaultKeys: 'm'
@@ -176,6 +199,7 @@ export const SHORTCUT_ACTIONS: ShortcutActionDef[] = [
   {
     id: 'timeline.snap',
     label: '切换吸附',
+    labelKey: 'shortcut.actions.toggleSnap',
     group: '剪辑室',
     scope: 'timeline',
     defaultKeys: 'n'
@@ -183,6 +207,7 @@ export const SHORTCUT_ACTIONS: ShortcutActionDef[] = [
   {
     id: 'timeline.tool.select',
     label: '选择工具',
+    labelKey: 'shortcut.actions.timelineSelectTool',
     group: '剪辑室',
     scope: 'timeline',
     defaultKeys: 'v'
@@ -190,6 +215,7 @@ export const SHORTCUT_ACTIONS: ShortcutActionDef[] = [
   {
     id: 'timeline.tool.cut',
     label: '切割工具',
+    labelKey: 'shortcut.actions.cutTool',
     group: '剪辑室',
     scope: 'timeline',
     defaultKeys: 'c'
@@ -197,6 +223,7 @@ export const SHORTCUT_ACTIONS: ShortcutActionDef[] = [
   {
     id: 'stage.undo',
     label: '撤销',
+    labelKey: 'shortcut.actions.stageUndo',
     group: '导演台',
     scope: 'stage',
     defaultKeys: 'mod+z'
@@ -204,19 +231,22 @@ export const SHORTCUT_ACTIONS: ShortcutActionDef[] = [
   {
     id: 'stage.redo',
     label: '重做',
+    labelKey: 'shortcut.actions.stageRedo',
     group: '导演台',
     scope: 'stage',
     defaultKeys: 'mod+shift+z'
   }
-]
+] as const satisfies readonly ShortcutActionDef[]
 
 export const DEFAULT_SHORTCUT_BINDINGS: Record<string, string> =
   Object.fromEntries(
     SHORTCUT_ACTIONS.map((action) => [action.id, action.defaultKeys])
   )
 
-const ACTION_IDS = new Set(SHORTCUT_ACTIONS.map((action) => action.id))
-const ACTION_BY_ID = new Map(
+const ACTION_IDS = new Set<string>(
+  SHORTCUT_ACTIONS.map((action) => action.id)
+)
+const ACTION_BY_ID = new Map<string, ShortcutActionDef>(
   SHORTCUT_ACTIONS.map((action) => [action.id, action])
 )
 

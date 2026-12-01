@@ -1,4 +1,6 @@
 import { app, BrowserWindow } from 'electron'
+import { AppError } from '@shared/errors'
+import { translateErrorCode } from '../i18n'
 import { promises as fs } from 'node:fs'
 import { join } from 'node:path'
 import type {
@@ -190,7 +192,7 @@ export async function installComponent(kind: ComponentKind): Promise<void> {
       current.state === 'verifying' ||
       current.state === 'installing')
   ) {
-    throw new Error('组件正在安装中')
+    throw new AppError('common.componentInstalling')
   }
 
   const controller = new AbortController()
@@ -265,7 +267,12 @@ export async function installComponent(kind: ComponentKind): Promise<void> {
     }
     state.state = 'error'
     state.controller = undefined
-    state.error = error instanceof Error ? error.message : String(error)
+    state.error =
+      error instanceof AppError
+        ? (translateErrorCode(error.code, error.params) ?? error.message)
+        : error instanceof Error
+          ? error.message
+          : String(error)
     emit(kind, { kind, state: 'error', error: state.error })
     throw error
   }

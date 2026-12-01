@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { parseAspectRatio } from '@shared/media'
 import { Icon } from '../../components/Icon'
 import {
@@ -24,6 +25,7 @@ export function VideoCropDialog({
   onClose,
   onConfirm
 }: VideoCropDialogProps) {
+  const { t } = useTranslation('canvas-overlays')
   const [ratioWidth, setRatioWidth] = useState('16')
   const [ratioHeight, setRatioHeight] = useState('9')
 
@@ -44,19 +46,19 @@ export function VideoCropDialog({
       open={open}
       onClose={busy ? () => {} : onClose}
       bare
-      ariaLabel="自定义画面裁切"
+      ariaLabel={t('videoCrop.title')}
       overlayClassName="fixed inset-0 z-[240] flex items-center justify-center bg-overlay px-6 py-12"
       panelClassName={`w-[400px] ${DIALOG_PANEL}`}
     >
       <div className="flex items-start justify-between gap-3">
         <div>
-          <div className="text-[15px] font-semibold">自定义画面裁切</div>
+          <div className="text-[15px] font-semibold">{t('videoCrop.title')}</div>
           <div className="mt-1 text-xs text-fg-subtle">
-            按宽高比居中裁切；例如 4:5、2.35:1
+            {t('videoCrop.hint')}
           </div>
         </div>
         <IconButton
-          label="关闭"
+          label={t('common.close')}
           size="sm"
           className="disabled:!opacity-100"
           disabled={busy}
@@ -68,7 +70,7 @@ export function VideoCropDialog({
 
       <div className="mt-4 grid grid-cols-[1fr_auto_1fr] items-end gap-2.5">
         <label className="flex flex-col gap-1.5 text-xs text-fg-muted">
-          <span>宽</span>
+          <span>{t('videoCrop.width')}</span>
           <Input
             type="number"
             min="0.01"
@@ -80,7 +82,7 @@ export function VideoCropDialog({
         </label>
         <span className="pb-2 text-sm text-fg-subtle">:</span>
         <label className="flex flex-col gap-1.5 text-xs text-fg-muted">
-          <span>高</span>
+          <span>{t('videoCrop.height')}</span>
           <Input
             type="number"
             min="0.01"
@@ -93,7 +95,7 @@ export function VideoCropDialog({
       </div>
 
       <div className="mt-3 text-[11px] leading-[1.6] text-fg-subtle">
-        输出宽高会向下取偶以适配 H.264，画面从中心裁切。
+        {t('videoCrop.outputHint')}
       </div>
 
       <div className="mt-4 flex justify-end gap-2 pt-3.5">
@@ -103,7 +105,7 @@ export function VideoCropDialog({
           disabled={busy}
           onClick={onClose}
         >
-          取消
+          {t('common.cancel')}
         </Button>
         <Button
           type="button"
@@ -111,7 +113,7 @@ export function VideoCropDialog({
           disabled={!valid || busy}
           onClick={() => onConfirm(ratio)}
         >
-          {busy ? '裁切中…' : '开始裁切'}
+          {busy ? t('videoCrop.cropping') : t('videoCrop.start')}
         </Button>
       </div>
     </Dialog>

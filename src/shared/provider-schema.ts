@@ -12,6 +12,7 @@ import {
   modeSupportsOperation,
   normalizeModelModes
 } from './model-modes'
+import { sharedT } from './i18n'
 
 export type Capability =
   | 'image.t2i'
@@ -33,11 +34,31 @@ export const MEDIA_INPUT_LABEL: Record<MediaInput, string> = {
   audio: '音频'
 }
 
+/** 输入媒体显示名的 content key */
+export const MEDIA_INPUT_LABEL_KEY: Record<MediaInput, string> = {
+  text: 'mediaInput.text',
+  image: 'mediaInput.image',
+  video: 'mediaInput.video',
+  audio: 'mediaInput.audio'
+}
+
+/** 输入媒体显示名；界面优先用翻译，未注册 i18n 时回退中文 */
+export function mediaInputText(input: MediaInput): string {
+  return sharedT(
+    'content',
+    MEDIA_INPUT_LABEL_KEY[input],
+    undefined,
+    MEDIA_INPUT_LABEL[input]
+  )
+}
+
 export type ProviderType = 'openai-compat' | 'kling'
 
 export interface ParamOption {
   value: string
   label: string
+  /** content namespace 的显示名 key；界面优先用它，label 作为中文回退 */
+  labelKey?: string
 }
 
 export interface ParamCondition {
@@ -58,9 +79,13 @@ export interface ParamDeny {
 export interface ParamDef {
   key: string
   label: string
+  /** content namespace 的显示名 key；界面优先用它，label 作为中文回退 */
+  labelKey?: string
   type: 'select' | 'number' | 'text' | 'boolean'
   /** 参数面板中的分组名称，例如「比例」「清晰度」「生成数量」 */
   group?: string
+  /** 分组名的 content key */
+  groupKey?: string
   options?: ParamOption[]
   defaultValue?: string | number | boolean
   min?: number
@@ -69,6 +94,8 @@ export interface ParamDef {
   allowCustom?: boolean
   /** 给用户看的一句说明 */
   description?: string
+  /** 说明的 content key */
+  descriptionKey?: string
   /** v2：只在这些模式出现 */
   appliesTo?: ModelModeId[]
   /** v2：满足条件才显示 */
@@ -79,6 +106,35 @@ export interface ParamDef {
   forbid?: string[]
   /** v2：满足条件时禁用这些值，可以写多条 */
   deny?: ParamDeny | ParamDeny[]
+}
+
+/** 参数显示名；界面优先用翻译，未注册 i18n 时回退中文 label */
+export function paramLabelText(param: ParamDef): string {
+  if (!param.labelKey) return param.label
+  return sharedT('content', param.labelKey, undefined, param.label)
+}
+
+/** 参数分组名；没有分组时返回空串，由调用方决定回退 */
+export function paramGroupText(param: ParamDef): string {
+  if (!param.groupKey) return param.group ?? ''
+  return sharedT('content', param.groupKey, undefined, param.group ?? '')
+}
+
+/** 参数说明；视频时长等文案用 min/max 插值 */
+export function paramDescriptionText(param: ParamDef): string {
+  if (!param.descriptionKey) return param.description ?? ''
+  return sharedT(
+    'content',
+    param.descriptionKey,
+    { min: param.min ?? '', max: param.max ?? '' },
+    param.description ?? ''
+  )
+}
+
+/** 选项显示名；界面优先用翻译，未注册 i18n 时回退中文 label */
+export function optionLabelText(option: ParamOption): string {
+  if (!option.labelKey) return option.label
+  return sharedT('content', option.labelKey, undefined, option.label)
 }
 
 export type ModelFeature =
@@ -344,11 +400,17 @@ export function modelModeCompatibility(
     if (context.imageCount === 0) {
       return modes.includes('t2i')
         ? { ok: true }
-        : { ok: false, reason: '该模型不支持纯文生图' }
+        : {
+            ok: false,
+            reason: sharedT('errors', 'validation.provider.noTextToImage')
+          }
     }
     return modes.includes('i2i')
       ? { ok: true }
-      : { ok: false, reason: '该模型不支持图片输入' }
+      : {
+          ok: false,
+          reason: sharedT('errors', 'validation.provider.noImageInput')
+        }
   }
 
   if (context.videoCount > 0) {
@@ -356,7 +418,10 @@ export function modelModeCompatibility(
       modes.includes(mode as ModelModeId)
     )
       ? { ok: true }
-      : { ok: false, reason: '该模型不支持视频输入' }
+      : {
+          ok: false,
+          reason: sharedT('errors', 'validation.provider.noVideoInput')
+        }
   }
 
   if (
@@ -366,7 +431,10 @@ export function modelModeCompatibility(
   ) {
     return modes.includes('first-last') || modes.includes('reference')
       ? { ok: true }
-      : { ok: false, reason: '该模型不支持首尾帧' }
+      : {
+          ok: false,
+          reason: sharedT('errors', 'validation.provider.noFirstLast')
+        }
   }
 
   if (context.imageCount > 0) {
@@ -374,12 +442,18 @@ export function modelModeCompatibility(
       modes.includes(mode as ModelModeId)
     )
       ? { ok: true }
-      : { ok: false, reason: '该模型不支持图片输入' }
+      : {
+          ok: false,
+          reason: sharedT('errors', 'validation.provider.noImageInput')
+        }
   }
 
   return modes.includes('t2v') || modes.includes('reference')
     ? { ok: true }
-    : { ok: false, reason: '该模型不支持文生视频' }
+    : {
+        ok: false,
+        reason: sharedT('errors', 'validation.provider.noTextToVideo')
+      }
 }
 
 /** 根据当前素材推断默认模式：无素材走文生，有素材走全能参考 */
@@ -577,6 +651,26 @@ export const CAPABILITY_LABEL: Record<Capability, string> = {
   'video.t2v': '文生视频',
   'audio.tts': '语音合成',
   'audio.music': '音乐生成'
+}
+
+/** 能力显示名的 content key */
+export const CAPABILITY_LABEL_KEY: Record<Capability, string> = {
+  'image.t2i': 'capability.imageT2i',
+  'image.i2i': 'capability.imageI2i',
+  'text.chat': 'capability.textChat',
+  'video.t2v': 'capability.videoT2v',
+  'audio.tts': 'capability.audioTts',
+  'audio.music': 'capability.audioMusic'
+}
+
+/** 能力显示名；界面优先用翻译，未注册 i18n 时回退中文 */
+export function capabilityText(capability: Capability): string {
+  return sharedT(
+    'content',
+    CAPABILITY_LABEL_KEY[capability],
+    undefined,
+    CAPABILITY_LABEL[capability]
+  )
 }
 
 const RAW_MODEL_PRESETS: ModelDef[] = [

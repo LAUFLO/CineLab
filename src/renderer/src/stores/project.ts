@@ -6,7 +6,14 @@ import type {
   ProjectSnapshot
 } from '@shared/project-schema'
 import type { ProjectTemplateId } from '@shared/project-templates'
+import { sharedT } from '@shared/i18n'
 import { useCanvasStore, type CineEdge, type CineNode } from './canvas'
+import i18n from '../i18n'
+
+const ft = i18n.getFixedT(null, 'common') as unknown as (
+  key: string,
+  options?: Record<string, unknown>
+) => string
 import { usePreferencesStore } from './preferences'
 import { useGenerationStore } from './generation'
 import { useStudioStore } from './studio'
@@ -58,7 +65,7 @@ let saveTimer: ReturnType<typeof setTimeout> | null = null
 export const useProjectStore = create<ProjectState>((set, get) => ({
   phase: 'loading',
   path: null,
-  name: '未命名项目',
+  name: sharedT('common', 'project.untitled', undefined, '未命名项目'),
   canvasId: null,
   canvasName: '画布 1',
   canvases: [],
@@ -156,7 +163,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
 
   createByAgent: async (input) => {
     if (!(await confirmCancelStemTasks())) {
-      throw new Error('已取消：当前有进行中的素材处理任务')
+      throw new Error(ft('feedback.projectSwitchCancelled'))
     }
     const snapshot = await window.api.project.create(
       input.name,
@@ -169,7 +176,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
 
   openByAgent: async (path) => {
     if (!(await confirmCancelStemTasks())) {
-      throw new Error('已取消：当前有进行中的素材处理任务')
+      throw new Error(ft('feedback.projectSwitchCancelled'))
     }
     const snapshot = await window.api.project.open(path)
     get().applySnapshot(snapshot)
@@ -299,9 +306,11 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     if (runIds.length > 0) {
       const confirmed = await new Promise<boolean>((resolve) => {
         useUIStore.getState().requestConfirm({
-          title: '关闭项目？',
-          message: `还有 ${runIds.length} 个生成任务在进行中，关闭项目会取消这些任务。`,
-          confirmLabel: '关闭并取消',
+          title: ft('feedback.projectCloseTitle'),
+          message: ft('feedback.projectCloseMessage', {
+            count: runIds.length
+          }),
+          confirmLabel: ft('feedback.projectCloseCancel'),
           danger: true,
           onConfirm: () => resolve(true),
           onCancel: () => resolve(false)

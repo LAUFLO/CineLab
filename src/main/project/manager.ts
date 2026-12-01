@@ -1,5 +1,7 @@
 import { app, nativeImage } from 'electron'
 import { promises as fs } from 'node:fs'
+import { AppError } from '@shared/errors'
+import { translate } from '../i18n'
 import { basename, dirname, join, resolve, sep } from 'node:path'
 import { createHash, randomUUID } from 'node:crypto'
 import {
@@ -125,14 +127,16 @@ const savedCanvasHashes = new Map<string, string>()
 function assertProjectPath(path: string): string {
   const resolved = resolve(path)
   if (!resolved.endsWith(PROJECT_EXT)) {
-    throw new Error('不是有效的 CineLab 项目文件夹')
+    throw new AppError('project.invalidFolder')
   }
   return resolved
 }
 
 function sanitizeName(name: string): string {
   const trimmed = name.trim().replace(/[<>:"/\\|?*\u0000-\u001f]/g, '-')
-  return trimmed.length > 0 ? trimmed.slice(0, 80) : '未命名项目'
+  return trimmed.length > 0
+    ? trimmed.slice(0, 80)
+    : translate('common', 'project.untitled')
 }
 
 export async function readRecent(): Promise<RecentProject[]> {
@@ -179,10 +183,10 @@ const COVER_FILE = 'cover.png'
 
 function normalizeCover(bytes: Buffer): Buffer {
   const image = nativeImage.createFromBuffer(bytes)
-  if (image.isEmpty()) throw new Error('无法读取图片')
+  if (image.isEmpty()) throw new AppError('project.imageReadFailed')
 
   const { width, height } = image.getSize()
-  if (!width || !height) throw new Error('图片尺寸无效')
+  if (!width || !height) throw new AppError('project.invalidImageSize')
 
   const size = Math.min(width, height)
   const cropped = image.crop({
@@ -217,7 +221,7 @@ export async function writeProjectCoverFromAsset(
   const root = assertProjectPath(path)
   const target = resolve(root, assetPath)
   if (!target.startsWith(`${root}${sep}`) && target !== root) {
-    throw new Error('素材路径无效')
+    throw new AppError('project.invalidAssetPath')
   }
   await writeProjectCover(path, await fs.readFile(target))
 }
@@ -268,7 +272,7 @@ export async function createProject(
     .then(() => true)
     .catch(() => false)
   if (exists) {
-    throw new Error('该位置已存在 CineLab 项目')
+    throw new AppError('project.exists')
   }
 
   await fs.mkdir(path, { recursive: true })
@@ -285,7 +289,11 @@ export async function createProject(
     createdAt: now,
     updatedAt: now,
     canvases: [
-      { id: canvasId, name: '画布 1', file: `canvas-${canvasId}.json` }
+      {
+        id: canvasId,
+        name: translate('canvas', 'titles.canvas', { index: 1 }),
+        file: `canvas-${canvasId}.json`
+      }
     ],
     activeCanvasId: canvasId
   }
@@ -312,17 +320,25 @@ export async function createProject(
       canvas = {
         schemaVersion: 1,
         id: canvasId,
-        name: '画布 1',
+        name: translate('canvas', 'titles.canvas', { index: 1 }),
         viewport: { x: 0, y: 0, zoom: 1 },
         nodes: result.nodes,
         edges: result.edges
       }
     } catch (error) {
       console.warn('[project] workflow template failed, using blank', error)
-      canvas = buildTemplateCanvas('blank', canvasId)
+      canvas = buildTemplateCanvas(
+      'blank',
+      canvasId,
+      translate('canvas', 'titles.canvas', { index: 1 })
+    )
     }
   } else {
-    canvas = buildTemplateCanvas(templateId, canvasId)
+    canvas = buildTemplateCanvas(
+      templateId,
+      canvasId,
+      translate('canvas', 'titles.canvas', { index: 1 })
+    )
   }
 
   await writeJsonAtomic(join(path, 'project.json'), meta)
@@ -368,7 +384,7 @@ export async function saveCanvas(
 
   const entry = meta.canvases.find((item) => item.id === canvas.id)
   if (!entry) {
-    throw new Error('画布不属于当前项目')
+    throw new AppError('project.canvasMismatch')
   }
 
   const validated = canvasDataSchema.parse(canvas)
@@ -439,7 +455,11 @@ export async function createCanvas(
     await readJson(join(path, 'project.json'))
   )
   const canvasId = randomUUID().slice(0, 8)
-  const canvasName = name?.trim() || `画布 ${meta.canvases.length + 1}`
+  const canvasName =
+    name?.trim() ||
+    translate('canvas', 'titles.canvas', {
+      index: meta.canvases.length + 1
+    })
   const file = `canvas-${canvasId}.json`
 
   const canvas: CanvasData = {
@@ -470,7 +490,7 @@ export async function switchCanvas(
   )
   const entry = meta.canvases.find((item) => item.id === canvasId)
 
-  if (!entry) throw new Error('找不到该画布')
+  if (!entry) throw new AppError('project.canvasNotFound')
   const { canvas, notices } = await readCanvasData(path, entry.file)
 
   meta.activeCanvasId = canvasId
@@ -490,7 +510,7 @@ export async function renameCanvas(
   )
   const entry = meta.canvases.find((item) => item.id === canvasId)
 
-  if (!entry) throw new Error('找不到该画布')
+  if (!entry) throw new AppError('project.canvasNotFound')
   entry.name = name.trim() || entry.name
   meta.updatedAt = new Date().toISOString()
 
@@ -511,10 +531,10 @@ export async function deleteCanvas(
     await readJson(join(path, 'project.json'))
   )
 
-  if (meta.canvases.length <= 1) throw new Error('至少保留一个画布')
+  if (meta.canvases.length <= 1) throw new AppError('project.lastCanvas')
 
   const entry = meta.canvases.find((item) => item.id === canvasId)
-  if (!entry) throw new Error('找不到该画布')
+  if (!entry) throw new AppError('project.canvasNotFound')
 
   meta.canvases = meta.canvases.filter((item) => item.id !== canvasId)
 

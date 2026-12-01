@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { TimelineAnalysisKind } from '@shared/ipc-contract'
 import type { TimeRange } from '@shared/timeline-edit'
 import { formatTimecode } from '@shared/timeline-layout'
@@ -34,14 +35,14 @@ import {
 } from '../components/ui'
 import { BezierEditor } from './BezierEditor'
 
-const BLEND_LABEL: Record<string, string> = {
-  normal: '正常',
-  multiply: '正片叠底',
-  screen: '滤色',
-  add: '相加',
-  lighten: '变亮',
-  darken: '变暗'
-}
+const BLEND_KEY = {
+  normal: 'inspector.blendNormal',
+  multiply: 'inspector.blendMultiply',
+  screen: 'inspector.blendScreen',
+  add: 'inspector.blendAdd',
+  lighten: 'inspector.blendLighten',
+  darken: 'inspector.blendDarken'
+} as const satisfies Record<TimelineClip['blend'], string>
 
 type TextStyle = NonNullable<TimelineClip['text']>
 
@@ -109,6 +110,7 @@ function textOf(clip: TimelineClip): TextStyle {
 }
 
 function SubtitleSection({ clip }: { clip: TimelineClip }) {
+  const { t } = useTranslation('studio')
   const dispatch = useTimelineStore((state) => state.dispatch)
   const text = textOf(clip)
   const [content, setContent] = useState(text.content)
@@ -142,9 +144,9 @@ function SubtitleSection({ clip }: { clip: TimelineClip }) {
   }
 
   return (
-    <Section title="字幕">
+    <Section title={t('inspector.subtitle')}>
       <label className={FIELD}>
-        <span className={FIELD_LABEL}>预设</span>
+        <span className={FIELD_LABEL}>{t('inspector.preset')}</span>
         <NativeSelect
           className={FIELD_SELECT}
           value=""
@@ -155,7 +157,7 @@ function SubtitleSection({ clip }: { clip: TimelineClip }) {
             if (preset) commit(preset.style)
           }}
         >
-          <option value="">选择样式</option>
+          <option value="">{t('inspector.selectStyle')}</option>
           {SUBTITLE_PRESETS.map((preset) => (
             <option key={preset.id} value={preset.id}>
               {preset.name}
@@ -164,7 +166,7 @@ function SubtitleSection({ clip }: { clip: TimelineClip }) {
         </NativeSelect>
       </label>
       <label className={FIELD}>
-        <span className={FIELD_LABEL}>内容</span>
+        <span className={FIELD_LABEL}>{t('inspector.content')}</span>
         <Textarea
           className="!min-h-[76px] resize-none !rounded-md !bg-surface-raised !px-2 !py-1.5 !text-xs leading-normal"
           rows={4}
@@ -179,10 +181,10 @@ function SubtitleSection({ clip }: { clip: TimelineClip }) {
           }}
         />
       </label>
-      <small className={FIELD_HINT}>失焦或 Ctrl+Enter 保存</small>
+      <small className={FIELD_HINT}>{t('inspector.subtitleCommitHint')}</small>
 
       <label className={FIELD}>
-        <span className={FIELD_LABEL}>字体</span>
+        <span className={FIELD_LABEL}>{t('inspector.font')}</span>
         <Input
           className={FIELD_INPUT}
           value={fontFamily}
@@ -192,7 +194,7 @@ function SubtitleSection({ clip }: { clip: TimelineClip }) {
       </label>
 
       <label className={FIELD}>
-        <span className={FIELD_LABEL}>字号</span>
+        <span className={FIELD_LABEL}>{t('inspector.fontSize')}</span>
         <Input
           className={FIELD_INPUT}
           type="number"
@@ -206,7 +208,7 @@ function SubtitleSection({ clip }: { clip: TimelineClip }) {
       </label>
 
       <label className={FIELD}>
-        <span className={FIELD_LABEL}>颜色</span>
+        <span className={FIELD_LABEL}>{t('inspector.color')}</span>
         <Input
           className={FIELD_INPUT}
           type="color"
@@ -217,7 +219,7 @@ function SubtitleSection({ clip }: { clip: TimelineClip }) {
       </label>
 
       <label className={FIELD}>
-        <span className={FIELD_LABEL}>对齐</span>
+        <span className={FIELD_LABEL}>{t('inspector.align')}</span>
         <NativeSelect
           className={FIELD_SELECT}
           value={text.align}
@@ -225,9 +227,9 @@ function SubtitleSection({ clip }: { clip: TimelineClip }) {
             commit({ align: event.target.value as TextStyle['align'] })
           }
         >
-          <option value="left">左</option>
-          <option value="center">中</option>
-          <option value="right">右</option>
+          <option value="left">{t('inspector.alignLeft')}</option>
+          <option value="center">{t('inspector.alignCenter')}</option>
+          <option value="right">{t('inspector.alignRight')}</option>
         </NativeSelect>
       </label>
 
@@ -239,7 +241,7 @@ function SubtitleSection({ clip }: { clip: TimelineClip }) {
             checked={text.bold}
             onChange={(event) => commit({ bold: event.target.checked })}
           />
-          粗体
+          {t('inspector.bold')}
         </label>
         <label className={CHECK_ROW}>
           <Input
@@ -248,7 +250,7 @@ function SubtitleSection({ clip }: { clip: TimelineClip }) {
             checked={text.italic}
             onChange={(event) => commit({ italic: event.target.checked })}
           />
-          斜体
+          {t('inspector.italic')}
         </label>
         <label className={CHECK_ROW}>
           <Input
@@ -268,12 +270,12 @@ function SubtitleSection({ clip }: { clip: TimelineClip }) {
               })
             }
           />
-          阴影
+          {t('inspector.shadow')}
         </label>
       </div>
 
       <label className={FIELD}>
-        <span className={FIELD_LABEL}>描边</span>
+        <span className={FIELD_LABEL}>{t('inspector.stroke')}</span>
         <Input
           className={FIELD_INPUT}
           type="number"
@@ -294,13 +296,14 @@ function SubtitleSection({ clip }: { clip: TimelineClip }) {
   )
 }
 
-const ANALYSIS_LABEL: Record<TimelineAnalysisKind, string> = {
-  shots: '镜头',
-  silences: '静音',
-  beats: '节拍'
-}
+const ANALYSIS_KEY = {
+  shots: 'inspector.analysisShots',
+  silences: 'inspector.analysisSilences',
+  beats: 'inspector.analysisBeats'
+} as const satisfies Record<TimelineAnalysisKind, string>
 
 function AnalysisSection({ clip }: { clip: TimelineClip }) {
+  const { t } = useTranslation('studio')
   const dispatch = useTimelineStore((state) => state.dispatch)
   const showToast = useUIStore((state) => state.showToast)
   const [running, setRunning] = useState<TimelineAnalysisKind | null>(null)
@@ -326,13 +329,16 @@ function AnalysisSection({ clip }: { clip: TimelineClip }) {
       const doc = latest.doc
       if (!doc) return
       if (result.markers.length === 0) {
-        showToast(`没有检测到${ANALYSIS_LABEL[kind]}`, 'error')
+        showToast(
+          t('inspector.analysisNoResult', { name: t(ANALYSIS_KEY[kind]) }),
+          'error'
+        )
         return
       }
 
       const room = Math.max(0, 500 - doc.markers.length)
       if (room === 0) {
-        showToast('标记已达上限 500 个', 'error')
+        showToast(t('inspector.markerLimit'), 'error')
         return
       }
 
@@ -346,10 +352,15 @@ function AnalysisSection({ clip }: { clip: TimelineClip }) {
 
       latest.dispatch({
         op: 'batch',
-        label: `AI 分析 · ${ANALYSIS_LABEL[kind]}`,
+        label: t('inspector.analysisHistoryLabel', { name: t(ANALYSIS_KEY[kind]) }),
         commands: markers.map((marker) => ({ op: 'addMarker', marker }))
       })
-      showToast(`已添加 ${markers.length} 个${ANALYSIS_LABEL[kind]}标记`)
+      showToast(
+        t('inspector.analysisAdded', {
+          count: markers.length,
+          name: t(ANALYSIS_KEY[kind])
+        })
+      )
     } catch (error) {
       showToast(error instanceof Error ? error.message : String(error), 'error')
     } finally {
@@ -358,7 +369,7 @@ function AnalysisSection({ clip }: { clip: TimelineClip }) {
   }
 
   return (
-    <Section title="AI 分析">
+    <Section title={t('inspector.aiAnalysis')}>
       <div className={FIELD_ROW}>
         {canShots ? (
           <Button
@@ -368,7 +379,9 @@ function AnalysisSection({ clip }: { clip: TimelineClip }) {
             disabled={running !== null}
             onClick={() => void run('shots')}
           >
-            {running === 'shots' ? '检测中…' : '镜头'}
+            {running === 'shots'
+              ? t('inspector.detecting')
+              : t('inspector.analysisShots')}
           </Button>
         ) : null}
         <Button
@@ -378,7 +391,9 @@ function AnalysisSection({ clip }: { clip: TimelineClip }) {
           disabled={running !== null}
           onClick={() => void run('silences')}
         >
-          {running === 'silences' ? '检测中…' : '静音'}
+          {running === 'silences'
+            ? t('inspector.detecting')
+            : t('inspector.analysisSilences')}
         </Button>
         <Button
           variant="secondary"
@@ -387,15 +402,23 @@ function AnalysisSection({ clip }: { clip: TimelineClip }) {
           disabled={running !== null}
           onClick={() => void run('beats')}
         >
-          {running === 'beats' ? '检测中…' : '节拍'}
+          {running === 'beats'
+            ? t('inspector.detecting')
+            : t('inspector.analysisBeats')}
         </Button>
       </div>
-      <small className={FIELD_HINT}>
-        检测结果写入时间线标尺，可点击标记跳转
-      </small>
+      <small className={FIELD_HINT}>{t('inspector.analysisHint')}</small>
     </Section>
   )
 }
+
+const KEYFRAME_KEY = {
+  position: 'inspector.propPosition',
+  scale: 'inspector.propScale',
+  rotation: 'inspector.propRotation',
+  opacity: 'inspector.propOpacity',
+  volume: 'inspector.propVolume'
+} as const satisfies Record<ClipKey['property'], string>
 
 function KeyframeSection({
   clip,
@@ -404,6 +427,7 @@ function KeyframeSection({
   clip: TimelineClip
   playheadMs: number
 }) {
+  const { t } = useTranslation('studio')
   const dispatch = useTimelineStore((state) => state.dispatch)
   const [property, setProperty] = useState<ClipKey['property']>('scale')
   const [value, setValue] = useState(1)
@@ -456,7 +480,7 @@ function KeyframeSection({
   }
 
   return (
-    <Section title="关键帧">
+    <Section title={t('inspector.keyframes')}>
       <div className={FIELD_ROW}>
         <NativeSelect
           className={KEYFRAME_PROP_SELECT}
@@ -465,11 +489,11 @@ function KeyframeSection({
             selectProperty(event.target.value as ClipKey['property'])
           }
         >
-          <option value="position">位置</option>
-          <option value="scale">缩放</option>
-          <option value="rotation">旋转</option>
-          <option value="opacity">透明度</option>
-          <option value="volume">音量</option>
+          <option value="position">{t('inspector.propPosition')}</option>
+          <option value="scale">{t('inspector.propScale')}</option>
+          <option value="rotation">{t('inspector.propRotation')}</option>
+          <option value="opacity">{t('inspector.propOpacity')}</option>
+          <option value="volume">{t('inspector.propVolume')}</option>
         </NativeSelect>
         {property === 'position' ? (
           <>
@@ -503,12 +527,12 @@ function KeyframeSection({
           className={INSPECTOR_BTN}
           onClick={addKey}
         >
-          添加
+          {t('inspector.add')}
         </Button>
       </div>
 
       {clip.keys.length === 0 ? (
-        <small className={FIELD_HINT}>把播放头移到片段内，再添加关键帧</small>
+        <small className={FIELD_HINT}>{t('inspector.keyframeHint')}</small>
       ) : (
         <div className="flex flex-col gap-1">
           {clip.keys.map((key, index) => (
@@ -518,15 +542,7 @@ function KeyframeSection({
             >
               <div className="flex items-center gap-1 text-[11px] text-fg-muted">
                 <span className="w-10 shrink-0">
-                  {
-                    {
-                      position: '位置',
-                      scale: '缩放',
-                      rotation: '旋转',
-                      opacity: '透明度',
-                      volume: '音量'
-                    }[key.property]
-                  }
+                  {t(KEYFRAME_KEY[key.property])}
                 </span>
                 <Input
                   className={KEYFRAME_INPUT}
@@ -535,7 +551,7 @@ function KeyframeSection({
                   max={100}
                   step={0.1}
                   value={Math.round(key.at * 1000) / 10}
-                  title="片段内百分比"
+                  title={t('inspector.keyframeTimePercent')}
                   onChange={(event) =>
                     patchKey(index, {
                       at: Math.min(
@@ -602,14 +618,14 @@ function KeyframeSection({
                     })
                   }
                 >
-                  <option value="linear">线性</option>
-                  <option value="ease-in">缓入</option>
-                  <option value="ease-out">缓出</option>
-                  <option value="ease-in-out">缓入缓出</option>
-                  <option value="bezier">曲线</option>
+                  <option value="linear">{t('inspector.easeLinear')}</option>
+                  <option value="ease-in">{t('inspector.easeIn')}</option>
+                  <option value="ease-out">{t('inspector.easeOut')}</option>
+                  <option value="ease-in-out">{t('inspector.easeInOut')}</option>
+                  <option value="bezier">{t('inspector.easeBezier')}</option>
                 </NativeSelect>
                 <IconButton
-                  label="删除关键帧"
+                  label={t('inspector.deleteKeyframe')}
                   onClick={() =>
                     updateKeys(
                       clip.keys.filter((_, itemIndex) => itemIndex !== index)
@@ -636,6 +652,7 @@ function KeyframeSection({
 }
 
 export function InspectorPane() {
+  const { t } = useTranslation('studio')
   const undoShortcut = useShortcutLabel('timeline.undo')
   const doc = useTimelineStore((state) => state.doc)
   const selectedIds = useTimelineStore((state) => state.selectedIds)
@@ -658,12 +675,12 @@ export function InspectorPane() {
       return
     }
     requestConfirm({
-      title: `自动粗剪 · ${label}`,
+      title: t('inspector.autoCutTitle', { name: label }),
       message: [plan.summary, ...plan.warnings].join('\n'),
-      confirmLabel: '应用',
+      confirmLabel: t('inspector.apply'),
       onConfirm: () => {
         applyTimelinePlan(plan, {
-          label: `自动粗剪 · ${label}`,
+          label: t('inspector.autoCutTitle', { name: label }),
           clearSelection
         })
         showToast(plan.summary)
@@ -699,7 +716,7 @@ export function InspectorPane() {
         })
 
     if (targets.length === 0) {
-      showToast('时间线上没有可检测的视频/音频片段', 'error')
+      showToast(t('inspector.noAnalyzableClips'), 'error')
       return
     }
 
@@ -736,9 +753,9 @@ export function InspectorPane() {
         minDurationMs: 400
       })
       if (failed > 0) {
-        plan.warnings.push(`${failed} 个片段检测失败，已跳过`)
+        plan.warnings.push(t('inspector.clipsFailed', { count: failed }))
       }
-      confirmPlan(plan, '删静音', true)
+      confirmPlan(plan, t('inspector.removeSilence'), true)
     } finally {
       setRunningAction(null)
     }
@@ -758,7 +775,7 @@ export function InspectorPane() {
         !item.muted
     )
     if (!target?.media) {
-      showToast('先选中一个视频片段', 'error')
+      showToast(t('inspector.selectVideoFirst'), 'error')
       return
     }
 
@@ -777,7 +794,7 @@ export function InspectorPane() {
         minShotMs: 500,
         edgePaddingMs: 100
       })
-      confirmPlan(plan, '按镜头切分')
+      confirmPlan(plan, t('inspector.splitByShots'))
     } catch (error) {
       showToast(error instanceof Error ? error.message : String(error), 'error')
     } finally {
@@ -799,7 +816,7 @@ export function InspectorPane() {
         !item.muted
     )
     if (!target?.media) {
-      showToast('先选中一个音频或视频片段作为节拍源', 'error')
+      showToast(t('inspector.selectAudioOrVideo'), 'error')
       return
     }
 
@@ -820,7 +837,12 @@ export function InspectorPane() {
           : buildBeatSplitPlan(currentDoc, beats, {
               trackId: target.kind === 'video' ? target.trackId : undefined
             })
-      confirmPlan(plan, mode === 'markers' ? '节拍标记' : '节拍切分')
+      confirmPlan(
+        plan,
+        mode === 'markers'
+          ? t('inspector.beatMarkers')
+          : t('inspector.beatSplit')
+      )
     } catch (error) {
       showToast(error instanceof Error ? error.message : String(error), 'error')
     } finally {
@@ -834,11 +856,11 @@ export function InspectorPane() {
       .probe(clip.media.path)
       .catch(() => null)
     if (!probe?.hasAudio) {
-      showToast('该视频没有音轨', 'error')
+      showToast(t('inspector.noAudioTrack'), 'error')
       return
     }
     dispatch({ op: 'detachAudio', clipId: clip.id })
-    showToast('已分离到音频轨，视频片段已静音')
+    showToast(t('inspector.audioDetached'))
   }
 
   const changeSpeed = (speed: number): void => {
@@ -906,7 +928,7 @@ export function InspectorPane() {
           className={`${TAB_BTN} ${pane === 'props' ? TAB_ACTIVE : TAB_IDLE}`}
           onClick={() => setPane('props')}
         >
-          属性
+          {t('inspector.tabProps')}
         </Button>
         <Button
           type="button"
@@ -915,7 +937,7 @@ export function InspectorPane() {
           className={`${TAB_BTN} ${pane === 'visual' ? TAB_ACTIVE : TAB_IDLE}`}
           onClick={() => setPane('visual')}
         >
-          画面
+          {t('inspector.tabVisual')}
         </Button>
         <Button
           type="button"
@@ -924,20 +946,26 @@ export function InspectorPane() {
           className={`${TAB_BTN} ${pane === 'audio' ? TAB_ACTIVE : TAB_IDLE}`}
           onClick={() => setPane('audio')}
         >
-          音频
+          {t('inspector.tabAudio')}
         </Button>
       </div>
 
       {clip ? (
         <>
           {pane === 'props' ? (
-            <Section title="基础">
-              <Field label="名称" value={clip.name || '—'} />
-              <Field label="起点" value={formatTimecode(clip.startMs)} />
-              <Field label="时长" value={formatTimecode(clip.durationMs)} />
+            <Section title={t('inspector.sectionBasic')}>
+              <Field label={t('inspector.name')} value={clip.name || '—'} />
+              <Field
+                label={t('inspector.start')}
+                value={formatTimecode(clip.startMs)}
+              />
+              <Field
+                label={t('inspector.duration')}
+                value={formatTimecode(clip.durationMs)}
+              />
               {clip.kind !== 'text' ? (
                 <label className={FIELD}>
-                  <span className={FIELD_LABEL}>速度</span>
+                  <span className={FIELD_LABEL}>{t('inspector.speed')}</span>
                   <Select
                     value={String(clip.speed)}
                     options={[0.25, 0.5, 1, 1.5, 2, 4].map((speed) => ({
@@ -948,15 +976,18 @@ export function InspectorPane() {
                   />
                 </label>
               ) : (
-                <Field label="速度" value={`${clip.speed.toFixed(1)}×`} />
+                <Field
+                  label={t('inspector.speed')}
+                  value={`${clip.speed.toFixed(1)}×`}
+                />
               )}
             </Section>
           ) : null}
 
           {pane === 'visual' ? (
-            <Section title="画面">
+            <Section title={t('inspector.sectionVisual')}>
               <label className={FIELD}>
-                <span className={FIELD_LABEL}>缩放</span>
+                <span className={FIELD_LABEL}>{t('inspector.scale')}</span>
                 <Input
                   className={FIELD_INPUT}
                   type="number"
@@ -972,7 +1003,7 @@ export function InspectorPane() {
                 />
               </label>
               <label className={FIELD}>
-                <span className={FIELD_LABEL}>X 偏移</span>
+                <span className={FIELD_LABEL}>{t('inspector.offsetX')}</span>
                 <Input
                   className={FIELD_INPUT}
                   type="number"
@@ -988,7 +1019,7 @@ export function InspectorPane() {
                 />
               </label>
               <label className={FIELD}>
-                <span className={FIELD_LABEL}>Y 偏移</span>
+                <span className={FIELD_LABEL}>{t('inspector.offsetY')}</span>
                 <Input
                   className={FIELD_INPUT}
                   type="number"
@@ -1004,7 +1035,7 @@ export function InspectorPane() {
                 />
               </label>
               <label className={FIELD}>
-                <span className={FIELD_LABEL}>旋转</span>
+                <span className={FIELD_LABEL}>{t('inspector.rotation')}</span>
                 <Input
                   className={FIELD_INPUT}
                   type="number"
@@ -1020,7 +1051,7 @@ export function InspectorPane() {
                 />
               </label>
               <label className={FIELD}>
-                <span className={FIELD_LABEL}>不透明度</span>
+                <span className={FIELD_LABEL}>{t('inspector.opacity')}</span>
                 <Input
                   className={FIELD_INPUT}
                   type="number"
@@ -1043,15 +1074,15 @@ export function InspectorPane() {
                 />
               </label>
               <Field
-                label="混合"
-                value={BLEND_LABEL[clip.blend] ?? clip.blend}
+                label={t('inspector.blend')}
+                value={t(BLEND_KEY[clip.blend])}
               />
               {clip.kind === 'video' || clip.kind === 'image' ? (
                 <Button
                   variant="secondary"
                   size="none"
                   className={INSPECTOR_BTN}
-                  title="缩放为 35% 并移到右下角；放到 V2 轨叠加在 V1 上"
+                  title={t('inspector.pipPresetHint')}
                   onClick={() =>
                     changeTransform({
                       scale: 0.35,
@@ -1061,7 +1092,7 @@ export function InspectorPane() {
                     })
                   }
                 >
-                  画中画预设
+                  {t('inspector.pipPreset')}
                 </Button>
               ) : null}
             </Section>
@@ -1069,13 +1100,13 @@ export function InspectorPane() {
 
           {pane === 'visual' &&
           (clip.kind === 'video' || clip.kind === 'image') ? (
-            <Section title="滤镜">
+            <Section title={t('inspector.sectionFilter')}>
               <label className={FIELD}>
-                <span className={FIELD_LABEL}>预设</span>
+                <span className={FIELD_LABEL}>{t('inspector.preset')}</span>
                 <Select
                   value=""
                   options={[
-                    { value: '', label: '选择滤镜' },
+                    { value: '', label: t('inspector.selectFilter') },
                     ...FILTER_PRESETS.map((preset) => ({
                       value: preset.id,
                       label: preset.name
@@ -1095,7 +1126,7 @@ export function InspectorPane() {
                 />
               </label>
               <label className={FIELD}>
-                <span className={FIELD_LABEL}>亮度</span>
+                <span className={FIELD_LABEL}>{t('inspector.brightness')}</span>
                 <Input
                   className={FIELD_INPUT}
                   type="range"
@@ -1109,7 +1140,7 @@ export function InspectorPane() {
                 />
               </label>
               <label className={FIELD}>
-                <span className={FIELD_LABEL}>对比度</span>
+                <span className={FIELD_LABEL}>{t('inspector.contrast')}</span>
                 <Input
                   className={FIELD_INPUT}
                   type="range"
@@ -1123,7 +1154,7 @@ export function InspectorPane() {
                 />
               </label>
               <label className={FIELD}>
-                <span className={FIELD_LABEL}>饱和度</span>
+                <span className={FIELD_LABEL}>{t('inspector.saturation')}</span>
                 <Input
                   className={FIELD_INPUT}
                   type="range"
@@ -1137,7 +1168,7 @@ export function InspectorPane() {
                 />
               </label>
               <label className={FIELD}>
-                <span className={FIELD_LABEL}>模糊</span>
+                <span className={FIELD_LABEL}>{t('inspector.blur')}</span>
                 <Input
                   className={FIELD_INPUT}
                   type="range"
@@ -1151,7 +1182,7 @@ export function InspectorPane() {
                 />
               </label>
               <label className={FIELD}>
-                <span className={FIELD_LABEL}>暗角</span>
+                <span className={FIELD_LABEL}>{t('inspector.vignette')}</span>
                 <Input
                   className={FIELD_INPUT}
                   type="range"
@@ -1173,7 +1204,7 @@ export function InspectorPane() {
                     changeFilter({ grayscale: event.target.checked ? 1 : 0 })
                   }
                 />
-                黑白
+                {t('inspector.grayscale')}
               </label>
               <label className={CHECK_ROW}>
                 <Input
@@ -1184,27 +1215,42 @@ export function InspectorPane() {
                     changeFilter({ sepia: event.target.checked ? 0.55 : 0 })
                   }
                 />
-                复古
+                {t('inspector.sepia')}
               </label>
             </Section>
           ) : null}
 
           {pane === 'visual' &&
           (clip.kind === 'video' || clip.kind === 'image') ? (
-            <Section title="转场">
+            <Section title={t('inspector.sectionTransition')}>
               <label className={FIELD}>
-                <span className={FIELD_LABEL}>类型</span>
+                <span className={FIELD_LABEL}>{t('inspector.transitionType')}</span>
                 <Select
                   value={clip.transitionIn?.type ?? 'none'}
                   options={[
-                    { value: 'none', label: '无' },
-                    { value: 'fade', label: '交叉淡化' },
-                    { value: 'dip-black', label: '黑场' },
-                    { value: 'wipe-left', label: '左擦除' },
-                    { value: 'wipe-right', label: '右擦除' },
-                    { value: 'slide-left', label: '左滑入' },
-                    { value: 'slide-right', label: '右滑入' },
-                    { value: 'zoom-in', label: '缩放进入' }
+                    { value: 'none', label: t('inspector.transitionNone') },
+                    { value: 'fade', label: t('inspector.transitionFade') },
+                    {
+                      value: 'dip-black',
+                      label: t('inspector.transitionDipBlack')
+                    },
+                    {
+                      value: 'wipe-left',
+                      label: t('inspector.transitionWipeLeft')
+                    },
+                    {
+                      value: 'wipe-right',
+                      label: t('inspector.transitionWipeRight')
+                    },
+                    {
+                      value: 'slide-left',
+                      label: t('inspector.transitionSlideLeft')
+                    },
+                    {
+                      value: 'slide-right',
+                      label: t('inspector.transitionSlideRight')
+                    },
+                    { value: 'zoom-in', label: t('inspector.transitionZoomIn') }
                   ]}
                   onChange={(value) =>
                     changeTransition(
@@ -1217,7 +1263,7 @@ export function InspectorPane() {
                 />
               </label>
               <label className={FIELD}>
-                <span className={FIELD_LABEL}>时长</span>
+                <span className={FIELD_LABEL}>{t('inspector.duration')}</span>
                 <Input
                   className={FIELD_INPUT}
                   type="number"
@@ -1238,10 +1284,19 @@ export function InspectorPane() {
           ) : null}
 
           {pane === 'audio' ? (
-            <Section title="声音">
-              <Field label="音量" value={`${Math.round(clip.volume * 100)}%`} />
-              <Field label="淡入" value={`${clip.fadeInMs} ms`} />
-              <Field label="淡出" value={`${clip.fadeOutMs} ms`} />
+            <Section title={t('inspector.sectionAudio')}>
+              <Field
+                label={t('inspector.volume')}
+                value={`${Math.round(clip.volume * 100)}%`}
+              />
+              <Field
+                label={t('inspector.fadeIn')}
+                value={`${clip.fadeInMs} ms`}
+              />
+              <Field
+                label={t('inspector.fadeOut')}
+                value={`${clip.fadeOutMs} ms`}
+              />
               {clip.kind !== 'text' ? (
                 <label className={CHECK_ROW}>
                   <Input
@@ -1256,7 +1311,7 @@ export function InspectorPane() {
                       })
                     }
                   />
-                  变速时保持音高
+                  {t('inspector.preservePitch')}
                 </label>
               ) : null}
               {clip.kind !== 'text' ? (
@@ -1270,7 +1325,7 @@ export function InspectorPane() {
                         updateAudioFx({ denoise: event.target.checked })
                       }
                     />
-                    降噪
+                    {t('inspector.denoise')}
                   </label>
                   <label className={CHECK_ROW}>
                     <Input
@@ -1281,7 +1336,7 @@ export function InspectorPane() {
                         updateAudioFx({ enhanceVoice: event.target.checked })
                       }
                     />
-                    增强人声
+                    {t('inspector.enhanceVoice')}
                   </label>
                   <label className={CHECK_ROW}>
                     <Input
@@ -1292,17 +1347,20 @@ export function InspectorPane() {
                         updateAudioFx({ loudness: event.target.checked })
                       }
                     />
-                    响度均衡
+                    {t('inspector.loudness')}
                   </label>
                   <label className={FIELD}>
-                    <span className={FIELD_LABEL}>变声</span>
+                    <span className={FIELD_LABEL}>{t('inspector.voiceEffect')}</span>
                     <Select
                       value={clip.audioFx?.voiceEffect ?? 'none'}
                       options={[
-                        { value: 'none', label: '无' },
-                        { value: 'chipmunk', label: '花栗鼠' },
-                        { value: 'robot', label: '机器人' },
-                        { value: 'telephone', label: '电话' }
+                        { value: 'none', label: t('inspector.voiceNone') },
+                        { value: 'chipmunk', label: t('inspector.voiceChipmunk') },
+                        { value: 'robot', label: t('inspector.voiceRobot') },
+                        {
+                          value: 'telephone',
+                          label: t('inspector.voiceTelephone')
+                        }
                       ]}
                       onChange={(value) =>
                         updateAudioFx({
@@ -1311,7 +1369,7 @@ export function InspectorPane() {
                       }
                     />
                   </label>
-                  <small className={FIELD_HINT}>音频清理在导出时生效</small>
+                  <small className={FIELD_HINT}>{t('inspector.audioFxHint')}</small>
                 </>
               ) : null}
               {clip.kind === 'video' && clip.media ? (
@@ -1321,7 +1379,7 @@ export function InspectorPane() {
                   className={INSPECTOR_BTN}
                   onClick={() => void detachAudio()}
                 >
-                  分离音频
+                  {t('inspector.detachAudio')}
                 </Button>
               ) : null}
             </Section>
@@ -1334,7 +1392,7 @@ export function InspectorPane() {
           {pane === 'audio' &&
           (clip.kind === 'video' || clip.kind === 'audio') &&
           clip.media ? (
-            <Section title="自动粗剪">
+            <Section title={t('inspector.sectionAutoCut')}>
               <Button
                 variant="secondary"
                 size="none"
@@ -1342,7 +1400,9 @@ export function InspectorPane() {
                 disabled={runningAction !== null}
                 onClick={() => void runRemoveSilence()}
               >
-                {runningAction === 'silence' ? '检测中…' : '删除静音'}
+                {runningAction === 'silence'
+                  ? t('inspector.detecting')
+                  : t('inspector.removeSilenceAction')}
               </Button>
               {clip.kind === 'video' ? (
                 <Button
@@ -1352,7 +1412,9 @@ export function InspectorPane() {
                   disabled={runningAction !== null}
                   onClick={() => void runSplitByShots()}
                 >
-                  {runningAction === 'shots' ? '检测中…' : '按镜头切分'}
+                  {runningAction === 'shots'
+                    ? t('inspector.detecting')
+                    : t('inspector.splitByShots')}
                 </Button>
               ) : null}
               <Button
@@ -1362,7 +1424,9 @@ export function InspectorPane() {
                 disabled={runningAction !== null}
                 onClick={() => void runBeatAction('markers')}
               >
-                {runningAction === 'beats' ? '检测中…' : '节拍标记'}
+                {runningAction === 'beats'
+                  ? t('inspector.detecting')
+                  : t('inspector.beatMarkers')}
               </Button>
               <Button
                 variant="secondary"
@@ -1371,10 +1435,12 @@ export function InspectorPane() {
                 disabled={runningAction !== null}
                 onClick={() => void runBeatAction('split')}
               >
-                {runningAction === 'beat-split' ? '检测中…' : '节拍切分'}
+                {runningAction === 'beat-split'
+                  ? t('inspector.detecting')
+                  : t('inspector.beatSplit')}
               </Button>
               <small className={FIELD_HINT}>
-                静音两端保留 120ms，过短区间跳过；所有操作可 {undoShortcut} 恢复
+                {t('inspector.autoCutHint', { key: undoShortcut })}
               </small>
             </Section>
           ) : null}
@@ -1387,19 +1453,28 @@ export function InspectorPane() {
             clip.kind === 'text' ? (
               <SubtitleSection clip={clip} />
             ) : (
-              <Section title="文字">
-                <Field label="内容" value={clip.text?.content ?? '—'} />
-                <Field label="字号" value={`${clip.text?.fontSize ?? 64} px`} />
-                <Field label="颜色" value={clip.text?.color ?? '—'} />
+              <Section title={t('inspector.sectionText')}>
+                <Field
+                  label={t('inspector.content')}
+                  value={clip.text?.content ?? '—'}
+                />
+                <Field
+                  label={t('inspector.fontSize')}
+                  value={`${clip.text?.fontSize ?? 64} px`}
+                />
+                <Field
+                  label={t('inspector.color')}
+                  value={clip.text?.color ?? '—'}
+                />
               </Section>
             )
           ) : null}
         </>
       ) : (
-        <Section title="时间线">
-          <Field label="名称" value={doc.name} />
+        <Section title={t('inspector.sectionTimeline')}>
+          <Field label={t('inspector.name')} value={doc.name} />
           <div className={FIELD}>
-            <span className={FIELD_LABEL}>画幅</span>
+            <span className={FIELD_LABEL}>{t('inspector.aspect')}</span>
             <div className="grid flex-1 grid-cols-3 gap-1">
               {[
                 { label: '9:16', width: 1080, height: 1920 },
@@ -1437,13 +1512,25 @@ export function InspectorPane() {
             </div>
           </div>
           <Field
-            label="分辨率"
+            label={t('inspector.resolution')}
             value={`${doc.video.width} × ${doc.video.height}`}
           />
-          <Field label="帧率" value={`${doc.video.fps} fps`} />
-          <Field label="片段" value={`${doc.clips.length} 个`} />
-          <Field label="轨道" value={`${doc.tracks.length} 条`} />
-          <Field label="标记" value={`${doc.markers.length} 个`} />
+          <Field
+            label={t('inspector.fps')}
+            value={`${doc.video.fps} fps`}
+          />
+          <Field
+            label={t('inspector.clips')}
+            value={t('inspector.clipsValue', { count: doc.clips.length })}
+          />
+          <Field
+            label={t('inspector.tracks')}
+            value={t('inspector.tracksValue', { count: doc.tracks.length })}
+          />
+          <Field
+            label={t('inspector.markers')}
+            value={t('inspector.markersValue', { count: doc.markers.length })}
+          />
           <Button
             variant="secondary"
             size="none"
@@ -1451,7 +1538,9 @@ export function InspectorPane() {
             disabled={runningAction !== null}
             onClick={() => void runRemoveSilence()}
           >
-            {runningAction === 'silence' ? '检测中…' : '整条时间线删静音'}
+            {runningAction === 'silence'
+              ? t('inspector.detecting')
+              : t('inspector.removeSilenceWhole')}
           </Button>
           {doc.markers.length > 0 ? (
             <Button
@@ -1461,7 +1550,7 @@ export function InspectorPane() {
               onClick={() =>
                 dispatch({
                   op: 'batch',
-                  label: '清除全部标记',
+                  label: t('inspector.clearMarkers'),
                   commands: doc.markers.map((marker) => ({
                     op: 'removeMarker',
                     markerId: marker.id
@@ -1469,7 +1558,7 @@ export function InspectorPane() {
                 })
               }
             >
-              清除全部标记
+              {t('inspector.clearMarkers')}
             </Button>
           ) : null}
         </Section>

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Button } from '../components/ui'
 import { useUIStore } from '../stores/ui'
 import { useStageStore } from './stageStore'
@@ -23,6 +24,7 @@ export function StageBeginnerGuide({
   onGenerateFromScene: () => void
   onDone: () => void
 }) {
+  const { t } = useTranslation('stage')
   const doc = useStageStore((state) => state.doc)
   const addObject = useStageStore((state) => state.addObject)
   const autoCoverage = useStageStore((state) => state.autoCoverage)
@@ -43,7 +45,7 @@ export function StageBeginnerGuide({
           : Math.min(8, people.length)
     const subjectIds = people.slice(0, count).map((object) => object.id)
     if (subjectIds.length === 0) {
-      useUIStore.getState().showToast('请先添加人物，再生成分镜')
+      useUIStore.getState().showToast(t('guide.toastNoPeople'))
       return
     }
     const applied = autoCoverage({
@@ -53,7 +55,7 @@ export function StageBeginnerGuide({
       replace: true
     })
     if (applied) {
-      useUIStore.getState().showToast('分镜已生成，可在时间线继续调整')
+      useUIStore.getState().showToast(t('guide.toastDone'))
       onDone()
     }
   }
@@ -63,8 +65,10 @@ export function StageBeginnerGuide({
       <section className="pointer-events-auto w-[420px] rounded-card border border-border bg-surface p-3.5 shadow-float">
         <header className="mb-2.5 flex items-start justify-between border-b border-border pb-2">
           <div className="flex flex-col gap-0.5">
-            <span className="text-[10px] text-fg-subtle">新手向导</span>
-            <strong className="text-[13px]">3 步做出第一段预演</strong>
+            <span className="text-[10px] text-fg-subtle">
+              {t('guide.eyebrow')}
+            </span>
+            <strong className="text-[13px]">{t('guide.title')}</strong>
           </div>
           <Button
             type="button"
@@ -73,7 +77,7 @@ export function StageBeginnerGuide({
             className="h-6 px-1.5 text-[10px] text-fg-subtle"
             onClick={onDone}
           >
-            跳过
+            {t('guide.skip')}
           </Button>
         </header>
 
@@ -88,14 +92,18 @@ export function StageBeginnerGuide({
             </span>
           ))}
           <span className="ml-1">
-            {step === 1 ? '选起点' : step === 2 ? '放人物' : '一键分镜'}
+            {step === 1
+              ? t('guide.step1')
+              : step === 2
+                ? t('guide.step2')
+                : t('guide.step3')}
           </span>
         </div>
 
         {step === 1 ? (
           <div className="flex flex-col gap-2">
             <p className="text-[11px] leading-relaxed text-fg-muted">
-              先给片场一个起点：导入参考图让 AI 搭出白模场景，或从空白场景开始自己摆位。
+              {t('guide.step1Body')}
             </p>
             <div className="flex flex-col gap-1.5">
               <Button
@@ -105,7 +113,7 @@ export function StageBeginnerGuide({
                 className={GUIDE_BUTTON_CLASS}
                 onClick={onImportReference}
               >
-                ① 导入参考图
+                {t('guide.importReference')}
               </Button>
               <Button
                 type="button"
@@ -115,12 +123,12 @@ export function StageBeginnerGuide({
                 disabled={!canGenerateFromScene}
                 title={
                   canGenerateFromScene
-                    ? '用已连接的参考图生成白模场景'
-                    : '需要先导入并连接一张参考图'
+                    ? t('guide.generateSceneTitle')
+                    : t('guide.generateSceneDisabledTitle')
                 }
                 onClick={onGenerateFromScene}
               >
-                ② 从参考图生成白模场景
+                {t('guide.generateScene')}
               </Button>
               <Button
                 type="button"
@@ -129,7 +137,7 @@ export function StageBeginnerGuide({
                 className={GUIDE_BUTTON_CLASS}
                 onClick={() => setStep(2)}
               >
-                ③ 从空白场景开始
+                {t('guide.startBlank')}
               </Button>
             </div>
           </div>
@@ -138,7 +146,7 @@ export function StageBeginnerGuide({
         {step === 2 ? (
           <div className="flex flex-col gap-2">
             <p className="text-[11px] leading-relaxed text-fg-muted">
-              添加至少 1 个人物，向导会自动排出全景、中景、近景；之后都能手动改。
+              {t('guide.step2Body')}
             </p>
             <Button
               type="button"
@@ -147,7 +155,7 @@ export function StageBeginnerGuide({
               className={GUIDE_BUTTON_CLASS}
               onClick={() => addObject('human')}
             >
-              + 添加人物（当前 {people.length} 人）
+              {t('guide.addHuman', { count: people.length })}
             </Button>
             <Button
               type="button"
@@ -157,7 +165,7 @@ export function StageBeginnerGuide({
               disabled={people.length === 0}
               onClick={() => setStep(3)}
             >
-              下一步：一键分镜
+              {t('guide.next')}
             </Button>
           </div>
         ) : null}
@@ -165,17 +173,19 @@ export function StageBeginnerGuide({
         {step === 3 ? (
           <div className="flex flex-col gap-2">
             <p className="text-[11px] leading-relaxed text-fg-muted">
-              选一个节奏，或直接套用成片预设。生成后可在时间线继续调整。
+              {t('guide.step3Body')}
             </p>
             <div className="flex items-center gap-1.5">
-              <span className="shrink-0 text-[10px] text-fg-subtle">节奏</span>
+              <span className="shrink-0 text-[10px] text-fg-subtle">
+                {t('guide.pace')}
+              </span>
               {(
                 [
-                  ['fast', '快'],
-                  ['normal', '标准'],
-                  ['slow', '舒缓']
+                  ['fast', 'guide.paceFast'],
+                  ['normal', 'guide.paceNormal'],
+                  ['slow', 'guide.paceSlow']
                 ] as const
-              ).map(([key, label]) => (
+              ).map(([key, labelKey]) => (
                 <Button
                   key={key}
                   type="button"
@@ -185,7 +195,7 @@ export function StageBeginnerGuide({
                   data-active={pace === key ? '' : undefined}
                   onClick={() => setPace(key)}
                 >
-                  {label}
+                  {t(labelKey)}
                 </Button>
               ))}
             </div>
@@ -196,7 +206,7 @@ export function StageBeginnerGuide({
               className={GUIDE_BUTTON_CLASS}
               onClick={() => generate('auto')}
             >
-              一键生成分镜
+              {t('guide.generate')}
             </Button>
             <div className="grid grid-cols-3 gap-1.5">
               <Button
@@ -207,7 +217,7 @@ export function StageBeginnerGuide({
                 disabled={people.length < 1}
                 onClick={() => generate('single')}
               >
-                单人三镜
+                {t('guide.single')}
               </Button>
               <Button
                 type="button"
@@ -217,7 +227,7 @@ export function StageBeginnerGuide({
                 disabled={people.length < 2}
                 onClick={() => generate('dialogue')}
               >
-                双人对话
+                {t('guide.dialogue')}
               </Button>
               <Button
                 type="button"
@@ -227,7 +237,7 @@ export function StageBeginnerGuide({
                 disabled={people.length < 2}
                 onClick={() => generate('group')}
               >
-                群戏轮切
+                {t('guide.group')}
               </Button>
             </div>
           </div>

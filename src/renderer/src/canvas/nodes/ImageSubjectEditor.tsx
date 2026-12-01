@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { OutputRef } from '@shared/canvas-schema'
 import type { ImageSubjectMark } from '@shared/generation'
 import {
@@ -24,11 +25,11 @@ interface ImageSubjectEditorProps {
   rect: { left: number; top: number; width: number; height: number }
 }
 
-const MODE_LABEL: Record<SubjectEditMode, string> = {
-  remove: '元素消除',
-  modify: '元素修改',
-  replace: '元素替换'
-}
+const MODE_LABEL_KEY = {
+  remove: 'subjectRun.modeRemove',
+  modify: 'subjectRun.modeModify',
+  replace: 'subjectRun.modeReplace'
+} as const satisfies Record<SubjectEditMode, string>
 
 function modeOf(editor: InlineEditorState): SubjectEditMode {
   if (editor.subjectMode) return editor.subjectMode
@@ -37,12 +38,12 @@ function modeOf(editor: InlineEditorState): SubjectEditMode {
   return 'remove'
 }
 
-function loadImage(src: string): Promise<HTMLImageElement> {
+function loadImage(src: string, failureMessage: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const image = new Image()
     image.crossOrigin = 'anonymous'
     image.onload = () => resolve(image)
-    image.onerror = () => reject(new Error('图片加载失败'))
+    image.onerror = () => reject(new Error(failureMessage))
     image.src = src
   })
 }
@@ -52,6 +53,7 @@ export function ImageSubjectEditor({
   current,
   rect
 }: ImageSubjectEditorProps): React.ReactNode {
+  const { t } = useTranslation('canvas-overlays')
   const providers = useSettingsStore((state) => state.providers)
   const showToast = useUIStore((state) => state.showToast)
   const close = useUIStore((state) => state.closeInlineEditor)
@@ -88,11 +90,14 @@ export function ImageSubjectEditor({
 
   const imageWidth = Math.max(1, Math.round(current.width ?? 1))
   const imageHeight = Math.max(1, Math.round(current.height ?? 1))
-  const label = MODE_LABEL[mode]
+  const label = t(MODE_LABEL_KEY[mode])
 
   const cropCurrent = async (): Promise<ImageSubjectMark | null> => {
     if (box.width <= 0 || box.height <= 0) return null
-    const image = await loadImage(assetUrl(current.path, current.scope))
+    const image = await loadImage(
+      assetUrl(current.path, current.scope),
+      t('imageSubject.imageLoadFailed')
+    )
     const scaleX = imageWidth / Math.max(1, rect.width)
     const scaleY = imageHeight / Math.max(1, rect.height)
     const sx = box.x * scaleX
@@ -121,13 +126,13 @@ export function ImageSubjectEditor({
   const addMark = async (): Promise<void> => {
     if (running) return
     if (box.width <= 0 || box.height <= 0) {
-      setError('请先框选要编辑的主体')
+      setError(t('imageSubject.selectSubjectToEdit'))
       return
     }
     try {
       const mark = await cropCurrent()
       if (!mark) {
-        setError('裁切主体失败')
+        setError(t('imageSubject.cropFailed'))
         return
       }
       setMarks((prev) => [...prev, mark])
@@ -136,7 +141,7 @@ export function ImageSubjectEditor({
       setReplaceImage(null)
       setError(null)
     } catch (e) {
-      setError(e instanceof Error ? e.message : '裁切失败')
+      setError(e instanceof Error ? e.message : t('imageSubject.cropError'))
     }
   }
 
@@ -188,7 +193,7 @@ export function ImageSubjectEditor({
       setReplaceImage(dataUrl)
       setPickerOpen(false)
     } catch (e) {
-      setError(e instanceof Error ? e.message : '读取替换图失败')
+      setError(e instanceof Error ? e.message : t('imageSubject.readReplaceFailed'))
     } finally {
       setPicking(false)
     }
@@ -213,11 +218,11 @@ export function ImageSubjectEditor({
   const submit = async (): Promise<void> => {
     if (running) return
     if (!activeModel || activeModel.disabled) {
-      setError(activeModel?.reason ?? '没有可用的图片模型')
+      setError(activeModel?.reason ?? t('imageSubject.noImageModel'))
       return
     }
     if (!marks.length && box.width <= 0) {
-      setError('请先框选至少一个主体')
+      setError(t('imageSubject.selectSubjectToGenerate'))
       return
     }
     if (
@@ -225,7 +230,7 @@ export function ImageSubjectEditor({
       !replaceImage &&
       !marks.some((mark) => mark.replaceImageDataUrl)
     ) {
-      setError('请先选择替换图')
+      setError(t('imageSubject.replaceRequired'))
       return
     }
     setError(null)
@@ -245,11 +250,11 @@ export function ImageSubjectEditor({
         return mark
       })
       if (mode === 'modify' && !all.some((mark) => mark.description?.trim())) {
-        setError('请填写修改描述')
+        setError(t('imageSubject.descriptionRequired'))
         return
       }
       if (mode === 'replace' && all.some((mark) => !mark.replaceImageDataUrl)) {
-        setError('请先选择替换图')
+        setError(t('imageSubject.replaceRequired'))
         return
       }
       const prompt = buildImageSubjectPrompt(mode, all)
@@ -284,13 +289,13 @@ export function ImageSubjectEditor({
         }))
       })
       if (!targetId) {
-        setError('无法创建结果节点')
+        setError(t('imageSubject.createNodeFailed'))
         return
       }
-      showToast('已提交「' + label + '」生成')
+      showToast(t('imageSubject.submitted', { label }))
       close()
     } catch (e) {
-      setError(e instanceof Error ? e.message : '提交失败')
+      setError(e instanceof Error ? e.message : t('imageSubject.submitFailed'))
     } finally {
       setRunning(false)
     }
@@ -369,14 +374,14 @@ export function ImageSubjectEditor({
             models={models}
             value={activeModel?.key ?? ''}
             onChange={setModelKey}
-            label={label + '模型'}
+            label={t('imageSubject.model', { label })}
             disabled={running}
           />
 
           {mode === 'modify' ? (
             <Textarea
               value={description}
-              placeholder="描述选中主体要变成什么样"
+              placeholder={t('imageSubject.descriptionPlaceholder')}
               onChange={(event) => setDescription(event.target.value)}
               className="!h-[44px] !min-h-[44px] !resize-none !text-[12px]"
               disabled={running}
@@ -393,7 +398,7 @@ export function ImageSubjectEditor({
                 disabled={running || picking}
                 onClick={() => setPickerOpen(true)}
               >
-                {replaceImage ? '更换替换图' : '选择替换图'}
+                {replaceImage ? t('imageSubject.changeReplace') : t('imageSubject.selectReplace')}
               </Button>
               {replaceImage ? (
                 <img src={replaceImage} alt="" className="h-7 w-7 rounded object-cover" />
@@ -413,15 +418,15 @@ export function ImageSubjectEditor({
                   disabled={running}
                 >
                   {marks.length > 0
-                    ? `添加为第 ${marks.length + 1} 个主体`
-                    : '添加主体（可选）'}
+                    ? t('imageSubject.addSubjectN', { index: marks.length + 1 })
+                    : t('imageSubject.addSubject')}
                 </Button>
               ) : null}
               <span className="text-[11px] text-fg-subtle">
                 {marks.length > 0
-                  ? `已添加 ${marks.length} 个主体`
+                  ? t('imageSubject.addedSubjects', { count: marks.length })
                   : box.width > 0
-                    ? '当前框选：主体 1'
+                    ? t('imageSubject.boxSubject')
                     : ''}
               </span>
               {marks.length > 0 ? (
@@ -432,7 +437,7 @@ export function ImageSubjectEditor({
                   className="!h-7 !px-1 !text-[11px] !font-normal"
                   onClick={() => setMarks([])}
                 >
-                  清空
+                  {t('imageSubject.clear')}
                 </Button>
               ) : null}
             </div>
@@ -441,16 +446,16 @@ export function ImageSubjectEditor({
           <div className="text-[10.5px] text-fg-subtle">
             {box.width > 0
               ? marks.length > 0
-                ? `当前框选将作为第 ${marks.length + 1} 个主体，可直接生成`
-                : '已框选主体 1，可直接生成；需要多个主体时再添加'
+                ? t('imageSubject.boxSubjectN', { index: marks.length + 1 })
+                : t('imageSubject.boxSubject1Hint')
               : marks.length > 0
-                ? '已添加的主体将参与生成，可直接生成'
-                : '请先在图片上框选要编辑的主体'}
+                ? t('imageSubject.subjectsReady')
+                : t('imageSubject.selectSubjectFirst')}
           </div>
 
           {!activeModel || activeModel.disabled ? (
             <div className="rounded-md bg-[color-mix(in_srgb,var(--danger)_12%,transparent)] px-2 py-1.5 text-[11px] text-danger">
-              {activeModel?.reason ?? '没有可用的图片模型，请在设置中配置模型供应商'}
+              {activeModel?.reason ?? t('imageSubject.noImageModelHint')}
             </div>
           ) : null}
 
@@ -461,13 +466,13 @@ export function ImageSubjectEditor({
           ) : null}
 
           <div className="flex shrink-0 items-center justify-between gap-2 pt-2">
-            <div className="text-[10.5px] text-fg-subtle">标记区域为编辑范围</div>
+            <div className="text-[10.5px] text-fg-subtle">{t('imageSubject.markedHint')}</div>
             <div className="flex items-center gap-1.5">
               <Button type="button" variant="ghost" size="sm" onClick={close} disabled={running}>
-                取消
+                {t('common.cancel')}
               </Button>
               <Button type="button" variant="primary" size="sm" onClick={() => void submit()} disabled={running}>
-                {running ? '提交中…' : '生成'}
+                {running ? t('common.submitting') : t('common.generate')}
               </Button>
             </div>
           </div>
@@ -477,15 +482,15 @@ export function ImageSubjectEditor({
       <Dialog
         open={pickerOpen}
         onClose={() => setPickerOpen(false)}
-        title='选择替换图'
+        title={t('imageSubject.pickerTitle')}
         size='lg'
         overlayClassName='!z-[1200]'
       >
         <div className='flex flex-col gap-3'>
           <div className='flex items-center gap-1.5'>
-            <Button type='button' size='sm' variant={pickerTab === 'canvas' ? 'primary' : 'secondary'} onClick={() => setPickerTab('canvas')}>画布</Button>
-            <Button type='button' size='sm' variant={pickerTab === 'library' ? 'primary' : 'secondary'} onClick={() => setPickerTab('library')}>资产库</Button>
-            <Button type='button' size='sm' variant='secondary' className='ml-auto' onClick={() => void pickLocalReplace()}>本地上传</Button>
+            <Button type='button' size='sm' variant={pickerTab === 'canvas' ? 'primary' : 'secondary'} onClick={() => setPickerTab('canvas')}>{t('imageSubject.canvas')}</Button>
+            <Button type='button' size='sm' variant={pickerTab === 'library' ? 'primary' : 'secondary'} onClick={() => setPickerTab('library')}>{t('imageSubject.library')}</Button>
+            <Button type='button' size='sm' variant='secondary' className='ml-auto' onClick={() => void pickLocalReplace()}>{t('imageSubject.local')}</Button>
           </div>
           <div className='grid max-h-[340px] grid-cols-6 gap-2 overflow-y-auto'>
             {(pickerTab === 'canvas' ? replaceOptions.canvas : replaceOptions.library).map((item) => (
@@ -505,7 +510,7 @@ export function ImageSubjectEditor({
           </div>
           {(pickerTab === 'canvas' ? replaceOptions.canvas : replaceOptions.library).length === 0 ? (
             <div className='py-8 text-center text-xs text-fg-subtle'>
-              {pickerTab === 'canvas' ? '画布上没有图片' : '资产库没有图片'}
+              {pickerTab === 'canvas' ? t('imageSubject.noCanvasImages') : t('imageSubject.noLibraryImages')}
             </div>
           ) : null}
         </div>

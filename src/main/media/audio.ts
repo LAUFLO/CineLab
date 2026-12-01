@@ -1,3 +1,4 @@
+import { AppError } from '@shared/errors'
 import { app } from 'electron'
 import { randomUUID } from 'node:crypto'
 import { promises as fs } from 'node:fs'
@@ -58,12 +59,14 @@ export async function trimAudio(
   const probe = await probeMedia(absolute)
   const duration = probe.duration
 
-  if (!duration) throw new Error('无法读取音频时长')
+  if (!duration)
+    throw new AppError('media.audioDurationReadFailed', undefined, '无法读取音频时长')
 
   const start = Math.max(0, Math.min(input.start, duration))
   const end = Math.min(input.end, duration)
 
-  if (end - start < MIN_DURATION) throw new Error('截取区间太短')
+  if (end - start < MIN_DURATION)
+    throw new AppError('media.trimRangeTooShort', undefined, '截取区间太短')
 
   return withTempDir('cinelab-audio-trim', async (dir) => {
     const outPath = join(dir, 'trim.m4a')
@@ -99,8 +102,10 @@ export async function changeAudioSpeed(
   input: AudioSpeedRequest
 ): Promise<GeneratedAsset> {
   const rate = clamp(input.rate, MIN_RATE, MAX_RATE)
-  if (!Number.isFinite(rate)) throw new Error('无效的变速倍率')
-  if (Math.abs(rate - 1) < 0.001) throw new Error('倍率与原始一致')
+  if (!Number.isFinite(rate))
+    throw new AppError('media.invalidSpeedRate', undefined, '无效的变速倍率')
+  if (Math.abs(rate - 1) < 0.001)
+    throw new AppError('media.speedUnchanged', undefined, '倍率与原始一致')
 
   const absolute = await resolveMediaPath(projectRoot, input.path, input.scope)
 

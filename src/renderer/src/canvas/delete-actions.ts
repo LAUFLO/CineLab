@@ -5,6 +5,12 @@ import {
   type CanvasNode
 } from '../stores/canvas'
 import { useUIStore } from '../stores/ui'
+import i18n from '../i18n'
+
+const cm = i18n.getFixedT(null, 'canvas-menu') as unknown as (
+  key: string,
+  options?: Record<string, unknown>
+) => string
 
 interface DeleteTarget {
   ids: Set<string>
@@ -34,7 +40,9 @@ function removeStudioTimelines(nodes: CanvasNode[]): void {
     void window.api.timeline
       .delete(timelineId)
       .catch(() =>
-        useUIStore.getState().showToast('时间线文件清理失败', 'error')
+        useUIStore
+          .getState()
+          .showToast(cm('deleteActions.timelineCleanupFailed'), 'error')
       )
   }
 }
@@ -60,9 +68,9 @@ export function requestDeleteSelection(): void {
 
   if (withOutputs.length > 0) {
     requestConfirm({
-      title: '删除剪辑室',
-      message: `确定删除 ${studios.length} 个剪辑室吗？成片会保留为普通视频节点；也可以一起删除。剪辑室的时间线文件会立即删除，不可恢复。`,
-      confirmLabel: '保留成片',
+      title: cm('deleteActions.studioTitle'),
+      message: cm('deleteActions.studioMessage', { count: studios.length }),
+      confirmLabel: cm('deleteActions.keepOutput'),
       onConfirm: () => {
         const current = useCanvasStore.getState()
         const next = collectDeleteTarget(current.nodes)
@@ -73,41 +81,45 @@ export function requestDeleteSelection(): void {
 
         current.removeNodesByIds([...next.ids])
         removeStudioTimelines(next.nodes)
-        showToast(`已删除 ${next.ids.size} 个节点，成片已保留`)
+        showToast(cm('deleteActions.studioDeleted', { count: next.ids.size }))
       },
-      secondaryLabel: '一起删除',
+      secondaryLabel: cm('deleteActions.deleteTogether'),
       secondaryDanger: true,
       onSecondary: () => {
         const current = useCanvasStore.getState()
         const next = collectDeleteTarget(current.nodes)
         current.removeNodesByIds([...next.ids])
         removeStudioTimelines(next.nodes)
-        showToast(`已删除 ${next.ids.size} 个节点`)
+        showToast(cm('deleteActions.deleted', { count: next.ids.size }))
       }
     })
     return
   }
 
   const groupHint = target.nodes.some(isGroupNode)
-    ? '组内子节点会一起删除。'
+    ? cm('deleteActions.groupHint')
     : ''
   const timelineHint = hasStudio
-    ? '剪辑室的时间线文件会立即删除，不可恢复。'
-    : '此操作不可撤销。'
+    ? cm('deleteActions.timelineHint')
+    : cm('deleteActions.irreversibleHint')
 
   requestConfirm({
     title: target.nodes.some(isGroupNode)
-      ? '删除组及组内节点'
-      : '删除节点',
-    message: `确定删除选中的 ${target.ids.size} 个节点吗？${groupHint}${timelineHint}`,
-    confirmLabel: '删除',
+      ? cm('deleteActions.groupTitle')
+      : cm('deleteActions.nodeTitle'),
+    message: cm('deleteActions.message', {
+      count: target.ids.size,
+      groupHint,
+      timelineHint
+    }),
+    confirmLabel: cm('deleteActions.confirm'),
     danger: true,
     onConfirm: () => {
       const current = useCanvasStore.getState()
       const next = collectDeleteTarget(current.nodes)
       const count = current.removeNodesByIds([...next.ids])
       removeStudioTimelines(next.nodes)
-      showToast(`已删除 ${count} 个节点`)
+      showToast(cm('deleteActions.deleted', { count }))
     }
   })
 }

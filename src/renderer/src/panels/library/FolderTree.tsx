@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { LibraryFolderNode } from '@shared/library-schema'
 import { DEFAULT_LIBRARY_FOLDERS } from '@shared/library-schema'
 import { Icon } from '../../components/Icon'
 import { IconButton, Button } from '../../components/ui'
+import { folderLabel } from './folder-labels'
 
 interface FolderTreeProps {
   tree: LibraryFolderNode[]
@@ -40,6 +42,7 @@ function TreeRow({
   onDelete,
   readOnly
 }: TreeRowProps) {
+  const { t } = useTranslation('library')
   const open = expanded.has(node.path)
   const hasChildren = node.children.length > 0
   const fixed = isDefaultFolder(node)
@@ -58,7 +61,7 @@ function TreeRow({
           size="none"
           className="h-full w-5 shrink-0 cursor-pointer !p-0 text-fg-subtle hover:!bg-transparent hover:!text-fg-subtle"
           onClick={() => toggle(node.path)}
-          aria-label={open ? '折叠' : '展开'}
+          aria-label={open ? t('folders.collapse') : t('folders.expand')}
         >
           {hasChildren ? (
             <Icon name={open ? 'chevron-down' : 'chevron-right'} size={11} />
@@ -76,7 +79,7 @@ function TreeRow({
           onDoubleClick={() => toggle(node.path)}
         >
           <Icon name="folder" size={14} />
-          <span className="min-w-0 flex-1 truncate">{node.name}</span>
+          <span className="min-w-0 flex-1 truncate">{folderLabel(node.name, t)}</span>
           {node.assetCount > 0 ? (
             <span className="h-4 min-w-[18px] shrink-0 rounded-md border border-border bg-surface px-[5px] text-center text-[10px] leading-[14px] text-fg-subtle">
               {node.assetCount}
@@ -87,7 +90,7 @@ function TreeRow({
         {readOnly ? null : (
           <div className="flex gap-px opacity-0 transition-opacity duration-[120ms] group-hover:opacity-100">
             <IconButton
-              label="新建子文件夹"
+              label={t('folders.createChild')}
               size="xs"
               className="!h-[21px] !w-[21px] !rounded-md cursor-pointer !text-fg-subtle hover:!bg-surface hover:!text-fg"
               onClick={() => onCreate(node.path)}
@@ -97,7 +100,7 @@ function TreeRow({
             {fixed ? null : (
               <>
                 <IconButton
-                  label="重命名"
+                  label={t('common.rename')}
                   size="xs"
                   className="!h-[21px] !w-[21px] !rounded-md cursor-pointer !text-fg-subtle hover:!bg-surface hover:!text-fg"
                   onClick={() => onRename(node)}
@@ -105,7 +108,7 @@ function TreeRow({
                   <Icon name="edit" size={13} />
                 </IconButton>
                 <IconButton
-                  label="删除空文件夹"
+                  label={t('folders.deleteEmpty')}
                   size="xs"
                   className="!h-[21px] !w-[21px] !rounded-md cursor-pointer !text-fg-subtle hover:!bg-surface hover:!text-danger"
                   onClick={() => onDelete(node)}
@@ -141,6 +144,7 @@ function TreeRow({
 }
 
 export function FolderTree(props: FolderTreeProps) {
+  const { t } = useTranslation('library')
   const { tree, current, onSelect, onCreate } = props
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
 
@@ -184,12 +188,12 @@ export function FolderTree(props: FolderTreeProps) {
           onClick={() => onSelect('')}
         >
           <Icon name="grid" size={13} />
-          <span className="min-w-0 flex-1 truncate">全部素材</span>
+          <span className="min-w-0 flex-1 truncate">{t('folders.root')}</span>
         </Button>
         {props.readOnly ? null : (
           <div className="flex gap-px opacity-0 transition-opacity duration-[120ms] group-hover:opacity-100">
             <IconButton
-              label="新建文件夹"
+              label={t('folders.createRoot')}
               size="xs"
               className="!h-[21px] !w-[21px] !rounded-md cursor-pointer !text-fg-subtle hover:!bg-surface hover:!text-fg"
               onClick={() => onCreate('')}

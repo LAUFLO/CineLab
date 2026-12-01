@@ -6,6 +6,7 @@ import {
   useRef,
   useState
 } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Icon } from '../../components/Icon'
 import {
   Button,
@@ -35,6 +36,7 @@ export function TextEditorDialog({
   onClose,
   onSave
 }: TextEditorDialogProps) {
+  const { t } = useTranslation('canvas-overlays')
   const [draft, setDraft] = useState(initialText)
   const editorRef = useRef<WysiwygMarkdownEditorHandle>(null)
   const saveRef = useRef<() => void>(() => undefined)
@@ -74,36 +76,42 @@ export function TextEditorDialog({
       open={open}
       onClose={onClose}
       bare
-      ariaLabel="编辑文本"
+      ariaLabel={t('textEditor.title')}
       overlayClassName="fixed inset-0 z-[950] flex items-center justify-center bg-overlay p-6"
       panelClassName={`flex h-[min(720px,calc(100vh_-_48px))] w-[min(860px,calc(100vw_-_48px))] flex-col overflow-hidden ${DIALOG_SURFACE}`}
     >
       <header className="flex h-[52px] shrink-0 items-center gap-3 border-b border-divider pl-[18px] pr-[14px]">
         <div className="flex min-w-0 items-center gap-[7px] text-[13px] text-fg">
           <Icon name="text" size={14} />
-          <span>编辑文本</span>
+          <span>{t('textEditor.title')}</span>
           <span className="max-w-[360px] truncate text-xs text-fg-subtle">
             {title}
           </span>
         </div>
-        <IconButton label="关闭" className="ml-auto" onClick={onClose}>
+        <IconButton
+          label={t('common.close')}
+          className="ml-auto"
+          onClick={onClose}
+        >
           <Icon name="close" size={14} />
         </IconButton>
       </header>
 
       <div className="flex shrink-0 items-center gap-2 border-b border-divider px-4 py-2 text-[11px] text-fg-subtle">
-        <span className="shrink-0">支持 Markdown</span>
+        <span className="shrink-0">{t('textEditor.markdown')}</span>
         <span className="min-w-0 truncate">
-          {'输入 # 标题、- 列表、> 引用、**粗体**、``` 代码、|3x3| 空格 表格'}
+          {t('textEditor.markdownHint')}
         </span>
-        <span className="ml-auto shrink-0">Ctrl+Enter 保存</span>
+        <span className="ml-auto shrink-0">
+          {t('textEditor.saveShortcut')}
+        </span>
       </div>
 
       <div className="min-h-0 flex-1">
         <Suspense
           fallback={
             <div className="flex h-full items-center justify-center text-xs text-fg-subtle">
-              加载编辑器…
+              {t('textEditor.loading')}
             </div>
           }
         >
@@ -117,13 +125,13 @@ export function TextEditorDialog({
 
       <footer className="flex h-[52px] shrink-0 items-center justify-end gap-2 px-4">
         <span className="mr-auto text-[11px] text-fg-subtle">
-          {draft.length} 字
+          {t('textEditor.chars', { count: draft.length })}
         </span>
         <Button variant="secondary" size="sm" onClick={onClose}>
-          取消
+          {t('common.cancel')}
         </Button>
         <Button variant="primary" size="sm" onClick={save}>
-          保存
+          {t('textEditor.save')}
         </Button>
       </footer>
     </Dialog>

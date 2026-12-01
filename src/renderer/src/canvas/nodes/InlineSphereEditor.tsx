@@ -1,4 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import i18n from '../../i18n'
+
+const so = i18n.getFixedT(null, 'canvas-overlays') as unknown as (
+  key: string,
+  options?: Record<string, unknown>
+) => string
 import type { OutputRef } from '@shared/canvas-schema'
 import { Button, Input } from '../../components/ui'
 import { useSettingsStore } from '../../stores/settings'
@@ -21,32 +28,32 @@ const CENTER = 90
 const RADIUS = 74
 const DEG = Math.PI / 180
 
-const AZIMUTH_LABELS = [
-  '正面',
-  '右前 45°',
-  '右侧',
-  '右后 135°',
-  '背面',
-  '左后 225°',
-  '左侧',
-  '左前 315°'
-]
+const AZIMUTH_KEYS = [
+  'sphere.front',
+  'sphere.rightFront',
+  'sphere.right',
+  'sphere.rightBack',
+  'sphere.back',
+  'sphere.leftBack',
+  'sphere.left',
+  'sphere.leftFront'
+] as const
 
 function azimuthLabel(angle: number): string {
   const normalized = ((angle % 360) + 360) % 360
-  return AZIMUTH_LABELS[Math.round(normalized / 45) % 8]
+  return so(AZIMUTH_KEYS[Math.round(normalized / 45) % 8] ?? 'sphere.front')
 }
 
 function elevationLabel(angle: number): string {
-  if (angle > 25) return '高位俯光'
-  if (angle < -25) return '低位底光'
-  return '平位光'
+  if (angle > 25) return so('sphere.highLight')
+  if (angle < -25) return so('sphere.lowLight')
+  return so('sphere.flatLight')
 }
 
 function cameraElevationLabel(angle: number): string {
-  if (angle > 25) return '俯视机位'
-  if (angle < -25) return '仰视机位'
-  return '平视机位'
+  if (angle > 25) return so('sphere.highCamera')
+  if (angle < -25) return so('sphere.lowCamera')
+  return so('sphere.flatCamera')
 }
 
 function presetAngles(
@@ -76,8 +83,10 @@ export function InlineSphereEditor({
   current,
   rect
 }: InlineSphereEditorProps) {
+  const { t } = useTranslation('canvas-overlays')
   const mode: SphereMode = editor.operationId === 'relight' ? 'light' : 'camera'
-  const label = mode === 'light' ? '打光' : '多角度'
+  const label =
+    mode === 'light' ? so('sphere.lightAction') : so('sphere.multiAngle')
   const providers = useSettingsStore((state) => state.providers)
   const showToast = useUIStore((state) => state.showToast)
   const close = useUIStore((state) => state.closeInlineEditor)
@@ -108,16 +117,20 @@ export function InlineSphereEditor({
     if (mode === 'light') {
       const temperatureLabel =
         temperature === 'warm'
-          ? '暖色温'
+          ? t('sphere.warm')
           : temperature === 'cool'
-            ? '冷色温'
-            : '中性色温'
+            ? t('sphere.cool')
+            : t('sphere.neutral')
       return `保持画面内容、人物身份、服装和构图不变，只重新打光：主光水平方位${azimuthLabel(
         azimuth
       )}，${elevationLabel(elevation)}，亮度 ${brightness}%，${temperatureLabel}。形成自然的高光、阴影和轮廓光，皮肤质感真实，不要改变人物身份，不要文字、不要水印。`
     }
     const shotLabel =
-      shotSize === 'close' ? '特写' : shotSize === 'wide' ? '全景' : '中景'
+      shotSize === 'close'
+      ? so('sphere.closeShot')
+      : shotSize === 'wide'
+        ? so('sphere.wide')
+        : so('sphere.medium')
     return `保持同一角色、服装、发型、场景、光线和画风不变，只改变机位：水平方位${azimuthLabel(
       azimuth
     )}，${cameraElevationLabel(elevation)}，景别${shotLabel}。输出单张画面，不要分屏、不要文字、不要水印。`
@@ -146,7 +159,7 @@ export function InlineSphereEditor({
   const submit = (): void => {
     if (running) return
     if (!activeModel || activeModel.disabled) {
-      setError('没有可用的图片模型')
+      setError(t('maskEditor.noImageModel'))
       return
     }
     setError(null)
@@ -162,10 +175,10 @@ export function InlineSphereEditor({
         model: activeModel.model
       })
       if (!targetId) {
-        setError('无法创建结果节点')
+        setError(t('maskEditor.createNodeFailed'))
         return
       }
-      showToast(`已提交「${label}」生成`)
+      showToast(t('sphere.submitted', { label }))
       close()
     } finally {
       setRunning(false)
@@ -288,7 +301,7 @@ export function InlineSphereEditor({
 
           <div className="flex min-w-0 flex-1 flex-col gap-2">
             <div className="text-[12px] font-medium">
-              {mode === 'light' ? '光源方向' : '机位方向'}
+              {mode === 'light' ? t('sphere.lightDirection') : t('sphere.cameraDirection')}
             </div>
             <div className="text-[11px] leading-[1.6] text-fg-subtle">
               {azimuthLabel(azimuth)} · {Math.round(elevation)}° ·{' '}
@@ -299,7 +312,7 @@ export function InlineSphereEditor({
             {mode === 'light' ? (
               <>
                 <label className="flex items-center gap-2 text-[11px] text-fg-subtle">
-                  强度
+                  {t('sphere.intensity')}
                   <Input
                     type="range"
                     min={10}
@@ -313,9 +326,9 @@ export function InlineSphereEditor({
                 <div className="flex items-center gap-1">
                   {(
                     [
-                      ['warm', '暖'],
-                      ['neutral', '中性'],
-                      ['cool', '冷']
+                      ['warm', t('sphere.warm')],
+                      ['neutral', t('sphere.neutral')],
+                      ['cool', t('sphere.cool')]
                     ] as const
                   ).map(([value, text]) => (
                     <Button
@@ -335,9 +348,9 @@ export function InlineSphereEditor({
               <div className="flex items-center gap-1">
                 {(
                   [
-                    ['close', '特写'],
-                    ['medium', '中景'],
-                    ['wide', '全景']
+                    ['close', t('sphere.closeShot')],
+                    ['medium', t('sphere.medium')],
+                    ['wide', t('sphere.wide')]
                   ] as const
                 ).map(([value, text]) => (
                   <Button
@@ -360,7 +373,7 @@ export function InlineSphereEditor({
           models={models}
           value={activeModel?.key ?? ''}
           onChange={setModelKey}
-          label={`${label}模型`}
+          label={`${label} ${t('sphere.model')}`}
           disabled={running}
         />
 
@@ -372,7 +385,7 @@ export function InlineSphereEditor({
 
         <div className="flex shrink-0 items-center justify-between gap-2 pt-2">
           <div className="text-[10.5px] text-fg-subtle">
-            预览为方向示意，最终由模型生成
+            {t('sphere.previewHint')}
           </div>
           <div className="flex items-center gap-1.5">
             <Button
@@ -382,7 +395,7 @@ export function InlineSphereEditor({
               onClick={close}
               disabled={running}
             >
-              取消
+              {t('sphere.cancel')}
             </Button>
             <Button
               type="button"
@@ -391,7 +404,7 @@ export function InlineSphereEditor({
               onClick={submit}
               disabled={running || !activeModel || activeModel.disabled}
             >
-              {running ? '提交中…' : '生成'}
+              {running ? t('sphere.submitting') : t('sphere.generate')}
             </Button>
           </div>
         </div>

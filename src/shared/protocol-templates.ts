@@ -11,6 +11,8 @@ import type { HttpTemplate } from './http-template'
 export interface ProtocolTemplate {
   id: string
   label: string
+  /** content namespace 的显示名 key；界面优先用它，label 作为中文回退 */
+  labelKey?: string
   adapter?: string
   providerType?: ProviderType
   modes: ModelModeConfig[]
@@ -38,6 +40,7 @@ export interface ModelRule {
 const IMAGE_SIZE = (): ParamDef => ({
   key: 'size',
   label: '尺寸',
+  labelKey: 'param.label.size',
   type: 'select',
   options: [
     { value: '1024x1024', label: '1:1' },
@@ -45,12 +48,14 @@ const IMAGE_SIZE = (): ParamDef => ({
     { value: '1024x1536', label: '2:3' }
   ],
   defaultValue: '1024x1024',
-  description: '生成图片的像素尺寸；不确定时用 1:1。'
+  description: '生成图片的像素尺寸；不确定时用 1:1。',
+  descriptionKey: 'param.description.imageSize'
 })
 
 const VIDEO_RATIO = (fallback = '16:9'): ParamDef => ({
   key: 'ratio',
   label: '比例',
+  labelKey: 'param.label.ratio',
   type: 'select',
   options: [
     { value: '16:9', label: '16:9' },
@@ -61,7 +66,8 @@ const VIDEO_RATIO = (fallback = '16:9'): ParamDef => ({
     { value: '21:9', label: '21:9' }
   ],
   defaultValue: fallback,
-  description: '画面宽高比；竖屏短剧选 9:16，横屏选 16:9。'
+  description: '画面宽高比；竖屏短剧选 9:16，横屏选 16:9。',
+  descriptionKey: 'param.description.videoRatio'
 })
 
 const VIDEO_DURATION = (
@@ -71,17 +77,20 @@ const VIDEO_DURATION = (
 ): ParamDef => ({
   key: 'duration',
   label: '时长',
+  labelKey: 'param.label.duration',
   type: 'number',
   defaultValue: fallback,
   min,
   max,
-  description: `生成视频的秒数，范围 ${min}–${max} 秒。`
+  description: `生成视频的秒数，范围 ${min}–${max} 秒。`,
+  descriptionKey: 'param.description.videoDuration'
 })
 
 export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
   {
     id: 'openai-image',
     label: 'OpenAI 图像',
+    labelKey: 'protocol.openaiImage',
     adapter: 'openai-compat',
     modes: [{ id: 't2i' }, { id: 'i2i' }],
     features: ['mask'],
@@ -90,30 +99,35 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
       {
         key: 'quality',
         label: '画质',
+        labelKey: 'param.label.quality',
         type: 'select',
         options: [
-          { value: 'auto', label: '自动' },
-          { value: 'low', label: '低' },
-          { value: 'medium', label: '中' },
-          { value: 'high', label: '高' }
+          { value: 'auto', label: '自动', labelKey: 'param.option.auto' },
+          { value: 'low', label: '低', labelKey: 'param.option.low' },
+          { value: 'medium', label: '中', labelKey: 'param.option.medium' },
+          { value: 'high', label: '高', labelKey: 'param.option.high' }
         ],
         defaultValue: 'auto',
-        description: '画质越高越慢越贵；不确定时选自动。'
+        description: '画质越高越慢越贵；不确定时选自动。',
+        descriptionKey: 'param.description.quality'
       },
       {
         key: 'background',
         label: '背景',
+        labelKey: 'param.label.background',
         type: 'select',
         options: [
-          { value: 'opaque', label: '不透明' },
-          { value: 'transparent', label: '透明' }
+          { value: 'opaque', label: '不透明', labelKey: 'param.option.opaque' },
+          { value: 'transparent', label: '透明', labelKey: 'param.option.transparent' }
         ],
         defaultValue: 'opaque',
-        description: '需要抠图或叠加时选透明。'
+        description: '需要抠图或叠加时选透明。',
+        descriptionKey: 'param.description.backgroundTransparent'
       },
       {
         key: 'output_format',
         label: '输出格式',
+        labelKey: 'param.label.outputFormat',
         type: 'select',
         options: [
           { value: 'png', label: 'PNG' },
@@ -121,22 +135,26 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
           { value: 'webp', label: 'WebP' }
         ],
         defaultValue: 'png',
-        description: 'PNG 支持透明；JPEG 体积更小。'
+        description: 'PNG 支持透明；JPEG 体积更小。',
+        descriptionKey: 'param.description.outputFormat'
       },
       {
         key: 'n',
         label: '数量',
+        labelKey: 'param.label.count',
         type: 'number',
         defaultValue: 1,
         min: 1,
         max: 4,
-        description: '一次生成几张图。'
+        description: '一次生成几张图。',
+        descriptionKey: 'param.description.countImages'
       }
     ]
   },
   {
     id: 'ark-image',
     label: '火山方舟图像',
+    labelKey: 'protocol.arkImage',
     adapter: 'openai-compat',
     modes: [
       { id: 't2i' },
@@ -148,6 +166,7 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
       {
         key: 'size',
         label: '尺寸',
+        labelKey: 'param.label.size',
         type: 'select',
         options: [
           { value: '1K', label: '1K' },
@@ -155,64 +174,77 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
           { value: '2K', label: '2K' }
         ],
         defaultValue: '2K',
-        description: '输出清晰度档位；2K 适合成片，1K 适合快速预览。'
+        description: '输出清晰度档位；2K 适合成片，1K 适合快速预览。',
+        descriptionKey: 'param.description.sizeTier'
       },
       {
         key: 'background',
         label: '背景',
+        labelKey: 'param.label.background',
         type: 'select',
         options: [
-          { value: 'auto', label: '自动' },
-          { value: 'opaque', label: '不透明' },
-          { value: 'transparent', label: '透明' }
+          { value: 'auto', label: '自动', labelKey: 'param.option.auto' },
+          { value: 'opaque', label: '不透明', labelKey: 'param.option.opaque' },
+          { value: 'transparent', label: '透明', labelKey: 'param.option.transparent' }
         ],
         defaultValue: 'auto',
         appliesTo: ['t2i', 'i2i'],
-        description: '透明背景会自动要求 PNG 输出。'
+        description: '透明背景会自动要求 PNG 输出。',
+        descriptionKey: 'param.description.backgroundAuto'
       },
       {
         key: 'output_format',
         label: '输出格式',
+        labelKey: 'param.label.outputFormat',
         type: 'select',
         options: [
           { value: 'png', label: 'PNG' },
           { value: 'jpeg', label: 'JPEG' }
         ],
         defaultValue: 'png',
-        description: '需要透明通道时只能用 PNG。'
+        description: '需要透明通道时只能用 PNG。',
+        descriptionKey: 'param.description.outputFormatPng'
       },
       {
         key: 'watermark',
         label: '水印',
+        labelKey: 'param.label.watermark',
         type: 'boolean',
         defaultValue: false,
-        description: '开启后生成图片带模型水印。'
+        description: '开启后生成图片带模型水印。',
+        descriptionKey: 'param.description.watermarkImage'
       },
       {
         key: 'layer_decomposition',
         label: '图层拆分',
+        labelKey: 'param.label.layerSplit',
         type: 'boolean',
         defaultValue: false,
         appliesTo: ['layer'],
-        description: '把单张图拆成底图和多个独立图层。'
+        description: '把单张图拆成底图和多个独立图层。',
+        descriptionKey: 'param.description.layerSplit'
       },
       {
         key: 'layer_max_images',
         label: '最多图层数',
+        labelKey: 'param.label.layerMaxImages',
         type: 'number',
         defaultValue: 30,
         min: 2,
         max: 100,
         appliesTo: ['layer'],
-        description: '包含底图在内的最大图片数；数值越大拆得越细。'
+        description: '包含底图在内的最大图片数；数值越大拆得越细。',
+        descriptionKey: 'param.description.layerMaxImages'
       },
       {
         key: 'text_recognition',
         label: '识别文字',
+        labelKey: 'param.label.textRecognition',
         type: 'boolean',
         defaultValue: true,
         appliesTo: ['layer'],
-        description: '为规整文字图层返回 OCR 文本和样式。'
+        description: '为规整文字图层返回 OCR 文本和样式。',
+        descriptionKey: 'param.description.textRecognition'
       }
     ],
     extraBody: {
@@ -230,6 +262,7 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
   {
     id: 'ark-video',
     label: '火山方舟视频',
+    labelKey: 'protocol.arkVideo',
     adapter: 'volcengine-video',
     modes: [
       { id: 't2v' },
@@ -244,6 +277,7 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
       {
         key: 'resolution',
         label: '分辨率',
+        labelKey: 'param.label.resolution',
         type: 'select',
         options: [
           { value: '480p', label: '480P' },
@@ -251,14 +285,16 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
           { value: '1080p', label: '1080P' }
         ],
         defaultValue: '720p',
-        description: '输出清晰度；预览阶段优先用 480P 或 720P。'
+        description: '输出清晰度；预览阶段优先用 480P 或 720P。',
+        descriptionKey: 'param.description.resolutionVideo'
       },
       {
         key: 'ratio',
         label: '比例',
+        labelKey: 'param.label.ratio',
         type: 'select',
         options: [
-          { value: 'adaptive', label: '自适应' },
+          { value: 'adaptive', label: '自适应', labelKey: 'param.option.adaptive' },
           { value: '16:9', label: '16:9' },
           { value: '9:16', label: '9:16' },
           { value: '1:1', label: '1:1' },
@@ -269,6 +305,7 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
         defaultValue: 'adaptive',
         description:
           '首帧、首尾帧和视频编辑只能跟着输入画面走，会自动锁定为自适应。',
+        descriptionKey: 'param.description.ratioLock',
         force: [
           { when: { mode: 'first-last' }, value: 'adaptive' },
           { when: { mode: 'video-edit' }, value: 'adaptive' },
@@ -278,32 +315,39 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
       {
         key: 'duration',
         label: '时长',
+        labelKey: 'param.label.duration',
         type: 'number',
         defaultValue: 5,
         min: 4,
         max: 30,
         description: '生成视频的秒数；视频编辑会锁定为 -1，由模型决定。',
+        descriptionKey: 'param.description.durationEdit',
         force: { when: { mode: 'video-edit' }, value: -1 }
       },
       {
         key: 'generate_audio',
         label: '生成音频',
+        labelKey: 'param.label.generateAudio',
         type: 'boolean',
         defaultValue: true,
-        description: '让模型同时生成对白、音效或背景音乐。'
+        description: '让模型同时生成对白、音效或背景音乐。',
+        descriptionKey: 'param.description.generateAudio'
       },
       {
         key: 'watermark',
         label: '水印',
+        labelKey: 'param.label.watermark',
         type: 'boolean',
         defaultValue: false,
-        description: '开启后视频右下角带模型水印。'
+        description: '开启后视频右下角带模型水印。',
+        descriptionKey: 'param.description.watermarkVideo'
       }
     ]
   },
   {
     id: 'kling-video',
     label: '可灵视频',
+    labelKey: 'protocol.klingVideo',
     adapter: 'kling-video',
     providerType: 'kling',
     modes: [
@@ -318,28 +362,33 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
       {
         key: 'mode',
         label: '模式',
+        labelKey: 'param.label.mode',
         type: 'select',
         options: [
-          { value: 'std', label: '标准' },
-          { value: 'pro', label: '高品质' }
+          { value: 'std', label: '标准', labelKey: 'param.option.standard' },
+          { value: 'pro', label: '高品质', labelKey: 'param.option.highQuality' }
         ],
         defaultValue: 'pro',
-        description: '高品质更慢更贵；草稿阶段用标准。'
+        description: '高品质更慢更贵；草稿阶段用标准。',
+        descriptionKey: 'param.description.modeQuality'
       },
       {
         key: 'cfg_scale',
         label: '提示词强度',
+        labelKey: 'param.label.promptStrength',
         type: 'number',
         defaultValue: 0.5,
         min: 0,
         max: 1,
-        description: '越高越贴近提示词，越低越自由。'
+        description: '越高越贴近提示词，越低越自由。',
+        descriptionKey: 'param.description.promptStrength'
       }
     ]
   },
   {
     id: 'minimax-video',
     label: 'MiniMax 视频',
+    labelKey: 'protocol.minimaxVideo',
     adapter: 'minimax-video',
     modes: [
       { id: 't2v' },
@@ -352,21 +401,24 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
       {
         key: 'resolution',
         label: '分辨率',
+        labelKey: 'param.label.resolution',
         type: 'select',
         options: [
           { value: '768P', label: '768P' },
           { value: '2K', label: '2K' }
         ],
         defaultValue: '768P',
-        description: 'H3 主模型支持 2K；Lite / Highspeed / Max 只到 768P。'
+        description: 'H3 主模型支持 2K；Lite / Highspeed / Max 只到 768P。',
+        descriptionKey: 'param.description.resolutionMinimax'
       },
       VIDEO_DURATION(4, 15, 5),
       {
         key: 'ratio',
         label: '比例',
+        labelKey: 'param.label.ratio',
         type: 'select',
         options: [
-          { value: 'adaptive', label: '自适应' },
+          { value: 'adaptive', label: '自适应', labelKey: 'param.option.adaptive' },
           { value: '21:9', label: '21:9' },
           { value: '16:9', label: '16:9' },
           { value: '4:3', label: '4:3' },
@@ -377,6 +429,7 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
         defaultValue: 'adaptive',
         description:
           '文生视频必须指定具体比例；图生视频和参考生视频默认自适应。',
+        descriptionKey: 'param.description.ratioT2v',
         deny: { when: { mode: 't2v' }, values: ['adaptive'] }
       }
     ]
@@ -384,6 +437,7 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
   {
     id: 'vidu-video',
     label: 'Vidu 视频',
+    labelKey: 'protocol.viduVideo',
     adapter: 'http-template',
     modes: [
       { id: 't2v' },
@@ -396,6 +450,7 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
       {
         key: 'resolution',
         label: '分辨率',
+        labelKey: 'param.label.resolution',
         type: 'select',
         options: [
           { value: '540p', label: '540P' },
@@ -404,7 +459,8 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
           { value: '2K', label: '2K' }
         ],
         defaultValue: '720p',
-        description: 'Q4 支持 2K/4K；旧版 Q2 最高 1080P。'
+        description: 'Q4 支持 2K/4K；旧版 Q2 最高 1080P。',
+        descriptionKey: 'param.description.resolutionVidu'
       },
       VIDEO_RATIO('16:9')
     ]
@@ -412,6 +468,7 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
   {
     id: 'agnes-video',
     label: 'Agnes 视频',
+    labelKey: 'protocol.agnesVideo',
     adapter: 'agnes-video',
     modes: [
       { id: 't2v' },
@@ -428,6 +485,7 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
   {
     id: 'veo-video',
     label: 'Veo 3.1',
+    labelKey: 'protocol.veoVideo',
     status: 'requires-adapter',
     modes: [
       { id: 't2v' },
@@ -441,6 +499,7 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
       {
         key: 'resolution',
         label: '分辨率',
+        labelKey: 'param.label.resolution',
         type: 'select',
         options: [
           { value: '720p', label: '720P' },
@@ -453,6 +512,7 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
       {
         key: 'generate_audio',
         label: '生成音频',
+        labelKey: 'param.label.generateAudio',
         type: 'boolean',
         defaultValue: true
       }
@@ -461,6 +521,7 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
   {
     id: 'gemini-image',
     label: 'Gemini 图像',
+    labelKey: 'protocol.geminiImage',
     status: 'requires-adapter',
     modes: [
       { id: 't2i' },
@@ -470,6 +531,7 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
       {
         key: 'aspect_ratio',
         label: '比例',
+        labelKey: 'param.label.ratio',
         type: 'select',
         options: [
           { value: '1:1', label: '1:1' },
@@ -488,6 +550,7 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
       {
         key: 'image_size',
         label: '分辨率',
+        labelKey: 'param.label.resolution',
         type: 'select',
         options: [
           { value: '1K', label: '1K' },
@@ -501,6 +564,7 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
   {
     id: 'wan-video',
     label: '万相 3.0',
+    labelKey: 'protocol.wanVideo',
     adapter: 'http-template',
     status: 'draft',
     modes: [
@@ -515,6 +579,7 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
       {
         key: 'resolution',
         label: '分辨率',
+        labelKey: 'param.label.resolution',
         type: 'select',
         options: [
           { value: '480p', label: '480P' },
@@ -528,6 +593,7 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
       {
         key: 'generate_audio',
         label: '生成音频',
+        labelKey: 'param.label.generateAudio',
         type: 'boolean',
         defaultValue: true
       }
@@ -567,6 +633,7 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
   {
     id: 'dashscope-image',
     label: '通义图像',
+    labelKey: 'protocol.dashscopeImage',
     status: 'requires-adapter',
     modes: [
       { id: 't2i' },
@@ -577,6 +644,7 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
       {
         key: 'size',
         label: '尺寸',
+        labelKey: 'param.label.size',
         type: 'select',
         options: [
           { value: '1024x1024', label: '1:1' },
@@ -588,6 +656,7 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
       {
         key: 'n',
         label: '数量',
+        labelKey: 'param.label.count',
         type: 'number',
         defaultValue: 1,
         min: 1,
@@ -596,12 +665,14 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
       {
         key: 'prompt_extend',
         label: '提示词扩写',
+        labelKey: 'param.label.promptExtend',
         type: 'boolean',
         defaultValue: true
       },
       {
         key: 'watermark',
         label: '水印',
+        labelKey: 'param.label.watermark',
         type: 'boolean',
         defaultValue: false
       }
@@ -610,6 +681,7 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
   {
     id: 'runway-video',
     label: 'Runway Gen-4.5',
+    labelKey: 'protocol.runwayVideo',
     adapter: 'http-template',
     status: 'draft',
     modes: [{ id: 't2v' }, { id: 'first-frame' }],
@@ -619,6 +691,7 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
       {
         key: 'resolution',
         label: '分辨率',
+        labelKey: 'param.label.resolution',
         type: 'select',
         options: [
           { value: '720p', label: '720P' },
@@ -659,6 +732,7 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
   {
     id: 'luma-video',
     label: 'Luma Ray 3.2',
+    labelKey: 'protocol.lumaVideo',
     adapter: 'http-template',
     status: 'draft',
     modes: [{ id: 't2v' }, { id: 'first-frame' }],
@@ -669,6 +743,7 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
       {
         key: 'resolution',
         label: '分辨率',
+        labelKey: 'param.label.resolution',
         type: 'select',
         options: [
           { value: '540p', label: '540P' },
@@ -706,6 +781,7 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
   {
     id: 'bfl-image',
     label: 'FLUX.2',
+    labelKey: 'protocol.bflImage',
     adapter: 'http-template',
     status: 'draft',
     modes: [
@@ -716,6 +792,7 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
       {
         key: 'width',
         label: '宽度',
+        labelKey: 'param.label.width',
         type: 'number',
         defaultValue: 1024,
         min: 256,
@@ -724,6 +801,7 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
       {
         key: 'height',
         label: '高度',
+        labelKey: 'param.label.height',
         type: 'number',
         defaultValue: 1024,
         min: 256,
@@ -732,6 +810,7 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
       {
         key: 'steps',
         label: '步数',
+        labelKey: 'param.label.steps',
         type: 'number',
         defaultValue: 28,
         min: 1,
@@ -740,6 +819,7 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
       {
         key: 'guidance',
         label: '提示词强度',
+        labelKey: 'param.label.promptStrength',
         type: 'number',
         defaultValue: 3,
         min: 1,
@@ -748,6 +828,7 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
       {
         key: 'seed',
         label: '随机种子',
+        labelKey: 'param.label.seed',
         type: 'number',
         defaultValue: 0,
         min: 0,
@@ -785,6 +866,7 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
   {
     id: 'ideogram-image',
     label: 'Ideogram 4.5',
+    labelKey: 'protocol.ideogramImage',
     adapter: 'http-template',
     status: 'draft',
     modes: [
@@ -795,6 +877,7 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
       {
         key: 'aspect_ratio',
         label: '比例',
+        labelKey: 'param.label.ratio',
         type: 'select',
         options: [
           { value: '1:1', label: '1:1' },
@@ -810,28 +893,31 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
       {
         key: 'rendering_speed',
         label: '速度',
+        labelKey: 'param.label.speed',
         type: 'select',
         options: [
-          { value: 'TURBO', label: '极速' },
-          { value: 'DEFAULT', label: '标准' },
-          { value: 'QUALITY', label: '高质量' }
+          { value: 'TURBO', label: '极速', labelKey: 'param.option.turbo' },
+          { value: 'DEFAULT', label: '标准', labelKey: 'param.option.standard' },
+          { value: 'QUALITY', label: '高质量', labelKey: 'param.option.quality' }
         ],
         defaultValue: 'DEFAULT'
       },
       {
         key: 'style_type',
         label: '风格',
+        labelKey: 'param.label.style',
         type: 'select',
         options: [
-          { value: 'AUTO', label: '自动' },
-          { value: 'REALISTIC', label: '写实' },
-          { value: 'DESIGN', label: '设计' }
+          { value: 'AUTO', label: '自动', labelKey: 'param.option.auto' },
+          { value: 'REALISTIC', label: '写实', labelKey: 'param.option.realistic' },
+          { value: 'DESIGN', label: '设计', labelKey: 'param.option.design' }
         ],
         defaultValue: 'AUTO'
       },
       {
         key: 'n',
         label: '数量',
+        labelKey: 'param.label.count',
         type: 'number',
         defaultValue: 1,
         min: 1,
@@ -862,6 +948,7 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
   {
     id: 'recraft-image',
     label: 'Recraft V4.1',
+    labelKey: 'protocol.recraftImage',
     adapter: 'http-template',
     status: 'draft',
     modes: [{ id: 't2i' }, { id: 'i2i' }],
@@ -869,6 +956,7 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
       {
         key: 'size',
         label: '尺寸',
+        labelKey: 'param.label.size',
         type: 'select',
         options: [
           { value: '1024x1024', label: '1:1' },
@@ -880,17 +968,19 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
       {
         key: 'style',
         label: '风格',
+        labelKey: 'param.label.style',
         type: 'select',
         options: [
-          { value: 'any', label: '自动' },
-          { value: 'realistic_image', label: '写实' },
-          { value: 'digital_illustration', label: '插画' }
+          { value: 'any', label: '自动', labelKey: 'param.option.auto' },
+          { value: 'realistic_image', label: '写实', labelKey: 'param.option.realistic' },
+          { value: 'digital_illustration', label: '插画', labelKey: 'param.option.illustration' }
         ],
         defaultValue: 'any'
       },
       {
         key: 'n',
         label: '数量',
+        labelKey: 'param.label.count',
         type: 'number',
         defaultValue: 1,
         min: 1,
@@ -921,6 +1011,7 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
   {
     id: 'zhipu-video',
     label: '智谱 CogVideoX',
+    labelKey: 'protocol.zhipuVideo',
     adapter: 'http-template',
     status: 'draft',
     modes: [{ id: 't2v' }, { id: 'first-frame' }, { id: 'first-last' }],
@@ -929,6 +1020,7 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
       {
         key: 'size',
         label: '尺寸',
+        labelKey: 'param.label.size',
         type: 'select',
         options: [
           { value: '1920x1080', label: '16:9' },
@@ -940,6 +1032,7 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
       {
         key: 'fps',
         label: '帧率',
+        labelKey: 'param.label.fps',
         type: 'select',
         options: [
           { value: '30', label: '30 fps' },
@@ -975,6 +1068,7 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
   {
     id: 'zhipu-image',
     label: '智谱图像',
+    labelKey: 'protocol.zhipuImage',
     adapter: 'http-template',
     status: 'draft',
     modes: [{ id: 't2i' }],
@@ -982,6 +1076,7 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
       {
         key: 'size',
         label: '尺寸',
+        labelKey: 'param.label.size',
         type: 'select',
         options: [
           { value: '1024x1024', label: '1:1' },
@@ -993,10 +1088,11 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
       {
         key: 'quality',
         label: '质量',
+        labelKey: 'param.label.quality',
         type: 'select',
         options: [
-          { value: 'standard', label: '标准' },
-          { value: 'hd', label: '高清' }
+          { value: 'standard', label: '标准', labelKey: 'param.option.standard' },
+          { value: 'hd', label: '高清', labelKey: 'param.option.hd' }
         ],
         defaultValue: 'standard'
       }
@@ -1024,6 +1120,7 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
   {
     id: 'hunyuan-video',
     label: '混元生视频',
+    labelKey: 'protocol.hunyuanVideo',
     status: 'requires-adapter',
     modes: [{ id: 't2v' }, { id: 'first-frame' }],
     params: [
@@ -1032,6 +1129,7 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
       {
         key: 'resolution',
         label: '分辨率',
+        labelKey: 'param.label.resolution',
         type: 'select',
         options: [
           { value: '480p', label: '480P' },
@@ -1045,12 +1143,14 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
   {
     id: 'hunyuan-image',
     label: '混元图像',
+    labelKey: 'protocol.hunyuanImage',
     status: 'requires-adapter',
     modes: [{ id: 't2i' }, { id: 'i2i' }],
     params: [
       {
         key: 'size',
         label: '尺寸',
+        labelKey: 'param.label.size',
         type: 'select',
         options: [
           { value: '1024x1024', label: '1:1' },
@@ -1062,6 +1162,7 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
       {
         key: 'n',
         label: '数量',
+        labelKey: 'param.label.count',
         type: 'number',
         defaultValue: 1,
         min: 1,
@@ -1072,6 +1173,7 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
   {
     id: 'baidu-video',
     label: '百度蒸汽机',
+    labelKey: 'protocol.baiduVideo',
     adapter: 'http-template',
     status: 'draft',
     modes: [{ id: 't2v' }, { id: 'first-frame' }],
@@ -1081,6 +1183,7 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
       {
         key: 'resolution',
         label: '分辨率',
+        labelKey: 'param.label.resolution',
         type: 'select',
         options: [
           { value: '720p', label: '720P' },

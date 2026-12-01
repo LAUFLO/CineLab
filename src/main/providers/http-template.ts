@@ -1,3 +1,4 @@
+import { AppError } from '@shared/errors'
 import { createHmac } from 'node:crypto'
 import { httpFetch } from './http'
 import type {
@@ -301,7 +302,11 @@ function applyConditionalFields(
     if (next === undefined) next = {}
     if (!next || typeof next !== 'object' || Array.isArray(next)) {
       if (rule.set || (rule.remove && rule.remove.length > 0)) {
-        throw new Error('conditional 需要对象类型的请求体')
+        throw new AppError(
+          'provider.conditionalNeedsObject',
+          undefined,
+          'conditional 需要对象类型的请求体'
+        )
       }
       continue
     }
@@ -380,7 +385,7 @@ async function downloadOutput(
   ctx: AdapterContext
 ): Promise<ProviderOutput[]> {
   if (typeof value !== 'string' || !value) {
-    throw new Error('接口没有返回视频地址')
+    throw new AppError('provider.missingVideoUrl', undefined, '接口没有返回视频地址')
   }
 
   if (value.startsWith('data:')) {
@@ -405,7 +410,8 @@ async function downloadOutput(
     await sleep(1500, ctx.signal)
   }
 
-  if (!response) throw new Error('下载视频失败')
+  if (!response)
+    throw new AppError('provider.downloadVideoFailed', undefined, '下载视频失败')
 
   const mime =
     response.headers.get('content-type')?.split(';')[0] ?? 'video/mp4'
@@ -589,13 +595,18 @@ function signHeaders(
   const sign = template.auth?.sign
   if (!sign) return {}
   if (sign.type !== 'hmac-sha256') {
-    throw new Error(`不支持的签名类型：${sign.type}`)
+    throw new AppError(
+      'provider.unsupportedSignatureType',
+      { type: sign.type },
+      `不支持的签名类型：${sign.type}`
+    )
   }
 
   const timestamp = String(Math.floor(Date.now() / 1000))
   const signingContext: TemplateContext = { ...context, timestamp, bodyText }
   const secret = String(resolveTemplateValue(sign.secret, signingContext) ?? '')
-  if (!secret) throw new Error('签名密钥为空')
+  if (!secret)
+    throw new AppError('provider.emptySigningSecret', undefined, '签名密钥为空')
 
   const payload = String(
     resolveTemplateValue(sign.payload, signingContext) ?? ''
@@ -622,7 +633,12 @@ export async function generateVideoHttpTemplate(
   mask?: string
 ): Promise<ProviderOutput[]> {
   const template = model.template
-  if (!template) throw new Error('该模型没有配置 http-template')
+  if (!template)
+    throw new AppError(
+      'provider.templateNotConfigured',
+      undefined,
+      '该模型没有配置 http-template'
+    )
 
   const baseUrl = normalizeBaseUrl(provider.baseUrl)
   const mode = template.mode ?? refsOfMode(refs, video)
@@ -647,7 +663,11 @@ export async function generateVideoHttpTemplate(
         template.submit.path.text)
 
   if (!submitPath) {
-    throw new Error(`http-template 没有配置 ${mode} 模式的提交路径`)
+    throw new AppError(
+      'provider.submitPathMissing',
+      { mode },
+      `http-template 没有配置 ${mode} 模式的提交路径`
+    )
   }
 
   const bodyTemplate =
@@ -707,7 +727,11 @@ export async function generateVideoHttpTemplate(
 
   if (!submit.ok) {
     const text = await submit.text().catch(() => '')
-    throw new Error(`HTTP ${submit.status}: ${text.slice(0, 400)}`)
+    throw new AppError(
+      'provider.httpError',
+      { status: submit.status, message: text.slice(0, 400) },
+      `HTTP ${submit.status}: ${text.slice(0, 400)}`
+    )
   }
 
   const contentType = submit.headers.get('content-type') ?? ''
@@ -729,7 +753,7 @@ export async function generateVideoHttpTemplate(
         : resultValues(submitted, template.poll)
     ).filter((value) => value !== undefined)
     if (values.length === 0) {
-      throw new Error('接口没有返回结果地址')
+      throw new AppError('provider.missingResultUrl', undefined, '接口没有返回结果地址')
     }
     if (template.poll.download === false) return textOutputs(values)
     return downloadOutputs(values, ctx)
@@ -737,7 +761,11 @@ export async function generateVideoHttpTemplate(
 
   const taskId = getPath(submitted, template.poll.taskIdPath)
   if (typeof taskId !== 'string' && typeof taskId !== 'number') {
-    throw new Error('接口没有返回任务 ID')
+    throw new AppError(
+      'provider.missingTaskIdGeneric',
+      undefined,
+      '接口没有返回任务 ID'
+    )
   }
 
   context.taskId = String(taskId)
@@ -782,7 +810,9 @@ export async function generateVideoHttpTemplate(
 
       if (!response.ok) {
         const text = await response.text().catch(() => '')
-        throw new Error(
+        throw new AppError(
+          'provider.queryHttpError',
+          { status: response.status, message: text.slice(0, 1000) },
           `查询任务失败 HTTP ${response.status}: ${text.slice(0, 1000)}`
         )
       }
@@ -811,7 +841,11 @@ export async function generateVideoHttpTemplate(
         status &&
         failValues.some((value) => value.toLowerCase() === statusKey))
     ) {
-      throw new Error(pollError(polled, template.poll, status))
+      throw new AppError(
+        'provider.upstreamError',
+        { message: pollError(polled, template.poll, status) },
+        pollError(polled, template.poll, status)
+      )
     }
 
     const values = resultValues(polled, template.poll).filter(
@@ -838,5 +872,5 @@ export async function generateVideoHttpTemplate(
     ctx.onProgress(percent, `生成中（${status || 'processing'}）`)
   }
 
-  throw new Error('视频任务超时')
+  throw new AppError('provider.videoTaskTimeout', undefined, '视频任务超时')
 }

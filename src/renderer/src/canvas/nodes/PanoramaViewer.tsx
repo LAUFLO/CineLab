@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useTranslation } from 'react-i18next'
 import * as THREE from 'three'
 import { Icon } from '../../components/Icon'
 import { Button } from '../../components/ui'
@@ -14,6 +15,7 @@ interface PanoramaViewerProps {
 const SPHERE_RADIUS = 500
 
 export function PanoramaViewer({ open, src, onClose, onUseInStage }: PanoramaViewerProps) {
+  const { t } = useTranslation('canvas-overlays')
   const hostRef = useRef<HTMLDivElement>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -57,7 +59,7 @@ export function PanoramaViewer({ open, src, onClose, onUseInStage }: PanoramaVie
       undefined,
       () => {
         setLoading(false)
-        setError('全景图加载失败，请确认素材文件仍然存在')
+        setError(t('panorama.loadFailed'))
       }
     )
 
@@ -156,7 +158,7 @@ export function PanoramaViewer({ open, src, onClose, onUseInStage }: PanoramaVie
       renderer.dispose()
       renderer.domElement.remove()
     }
-  }, [open, src, onClose])
+  }, [open, src, onClose, t])
 
   if (!open) return null
 
@@ -166,7 +168,7 @@ export function PanoramaViewer({ open, src, onClose, onUseInStage }: PanoramaVie
 
       <div className="pointer-events-none absolute top-14 right-5 left-5 z-[2] flex items-center justify-between [-webkit-app-region:no-drag]">
         <div className="text-[13px] tracking-[0.04em] text-white/80">
-          720 度全景预览
+          {t('panorama.title')}
         </div>
         <div className="pointer-events-auto flex items-center gap-2">
           {onUseInStage ? (
@@ -177,7 +179,7 @@ export function PanoramaViewer({ open, src, onClose, onUseInStage }: PanoramaVie
               className="!h-[34px] !rounded-md !border !border-white/24 !bg-black/55 !px-3.5 !text-xs !font-normal !text-white hover:!bg-black/70 hover:!text-white"
               onClick={onUseInStage}
             >
-              在导演台中使用
+              {t('panorama.useInStage')}
             </Button>
           ) : null}
           <Button
@@ -185,7 +187,7 @@ export function PanoramaViewer({ open, src, onClose, onUseInStage }: PanoramaVie
             variant="ghost"
             size="none"
             className="h-[34px] w-[34px] !rounded-md border border-white/20 !bg-black/45 !text-white hover:!bg-black/70 hover:!text-white"
-            title="退出全景"
+            title={t('panorama.exit')}
             onClick={onClose}
           >
             <Icon name="close" size={16} />
@@ -195,7 +197,7 @@ export function PanoramaViewer({ open, src, onClose, onUseInStage }: PanoramaVie
 
       {loading ? (
         <div className="absolute top-1/2 left-1/2 z-[2] -translate-x-1/2 -translate-y-1/2 rounded-card bg-black/60 px-3.5 py-2 text-xs text-white/75">
-          正在加载全景图…
+          {t('panorama.loading')}
         </div>
       ) : null}
       {error ? (
@@ -205,7 +207,7 @@ export function PanoramaViewer({ open, src, onClose, onUseInStage }: PanoramaVie
       ) : null}
 
       <div className="pointer-events-none absolute bottom-5 left-1/2 z-[2] -translate-x-1/2 rounded-pill bg-black/45 px-3 py-1.5 text-[11px] text-white/55">
-        拖拽旋转视角 · 滚轮缩放 · ESC 退出
+        {t('panorama.hint')}
       </div>
     </div>,
     document.body

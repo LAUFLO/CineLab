@@ -1,4 +1,5 @@
 import { app } from 'electron'
+import { AppError } from '@shared/errors'
 import { promises as fs } from 'node:fs'
 import { extname, join, resolve, sep } from 'node:path'
 import {
@@ -12,7 +13,9 @@ import {
 } from '@shared/style-schema'
 import { getLibraryRoot } from './config'
 
-export const STYLE_FOLDER = '风格'
+import { STYLE_FOLDER } from '@shared/library-schema'
+
+export { STYLE_FOLDER }
 const STYLE_META = 'style.json'
 const IMAGE_EXT = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp'])
 
@@ -188,7 +191,7 @@ async function replaceCover(
 ): Promise<string> {
   const extension = extname(sourcePath).toLowerCase()
   if (!IMAGE_EXT.has(extension)) {
-    throw new Error('封面必须是 png、jpg、jpeg、webp、gif 或 bmp 图片')
+    throw new AppError('library.coverFormatInvalid')
   }
 
   const entries = await fs.readdir(styleDir, { withFileTypes: true })
@@ -228,12 +231,12 @@ export async function saveStyle(input: StyleSaveInput): Promise<StyleCard> {
   if (promptError) throw new Error(promptError)
 
   if (!isStyleCategory(category)) {
-    throw new Error('请选择有效的风格分类')
+    throw new AppError('library.styleCategoryInvalid')
   }
 
   const existing = input.id ? await findUserStyle(input.id) : null
   if (input.id && !existing) {
-    throw new Error('只能编辑自定义风格')
+    throw new AppError('library.styleEditCustomOnly')
   }
 
   const allStyles = await listStyles()
@@ -242,10 +245,11 @@ export async function saveStyle(input: StyleSaveInput): Promise<StyleCard> {
     (style) => styleNameKey(style.name) === key && style.id !== input.id
   )
   if (duplicate) {
-    throw new Error(
+    throw new AppError(
       duplicate.source === 'official'
-        ? `与官方风格「${duplicate.name}」重名`
-        : `与自定义风格「${duplicate.name}」重名`
+        ? 'library.styleNameDuplicateOfficial'
+        : 'library.styleNameDuplicateUser',
+      { name: duplicate.name }
     )
   }
 
@@ -282,7 +286,7 @@ export async function saveStyle(input: StyleSaveInput): Promise<StyleCard> {
   }
 
   if (!input.coverSourcePath) {
-    throw new Error('新建风格需要上传一张封面图片')
+    throw new AppError('library.styleCoverRequired')
   }
 
   const folder = await uniqueStyleFolder(libraryRoot, name)
@@ -311,7 +315,7 @@ export async function saveStyle(input: StyleSaveInput): Promise<StyleCard> {
 
 export async function deleteStyle(id: string): Promise<void> {
   if (!id.startsWith(`${STYLE_FOLDER}/`)) {
-    throw new Error('只能删除自定义风格')
+    throw new AppError('library.styleDeleteCustomOnly')
   }
 
   const libraryRoot = await getLibraryRoot()
@@ -320,7 +324,7 @@ export async function deleteStyle(id: string): Promise<void> {
   const prefix = stylesRoot.endsWith(sep) ? stylesRoot : `${stylesRoot}${sep}`
 
   if (!target.startsWith(prefix)) {
-    throw new Error('无效的风格路径')
+    throw new AppError('library.stylePathInvalid')
   }
 
   await fs.rm(target, { recursive: true, force: true })

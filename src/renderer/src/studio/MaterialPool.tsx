@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { LibraryAsset } from '@shared/library-schema'
 import type { SoundAsset } from '@shared/sound-schema'
 import { createTrack, mainTrackId } from '@shared/timeline-schema'
@@ -18,12 +19,12 @@ import {
 import { uploadToStudio } from './nodes'
 import { Button } from '../components/ui'
 
-const TABS: { id: StudioTab; label: string }[] = [
-  { id: 'linked', label: '画布素材' },
-  { id: 'library', label: '资产库' },
-  { id: 'sounds', label: '音效' },
-  { id: 'upload', label: '上传' }
-]
+const TABS = [
+  { id: 'linked', labelKey: 'material.tabLinked' },
+  { id: 'library', labelKey: 'material.tabLibrary' },
+  { id: 'sounds', labelKey: 'material.tabSounds' },
+  { id: 'upload', labelKey: 'material.tabUpload' }
+] as const satisfies readonly { id: StudioTab; labelKey: string }[]
 
 /** 缩略图渐变按素材类型静态映射，Tailwind 需要完整类名才会生成 */
 const THUMB_GRADIENT: Record<PoolAsset['kind'], string> = {
@@ -69,6 +70,7 @@ function AssetThumbnail({ asset }: { asset: PoolAsset }) {
 }
 
 export function MaterialPool() {
+  const { t } = useTranslation('studio')
   const tab = useStudioStore((state) => state.tab)
   const setTab = useStudioStore((state) => state.setTab)
   const studioNodeId = useStudioStore((state) => state.nodeId)
@@ -173,7 +175,7 @@ export function MaterialPool() {
       const clip = assetToClip(asset, track.id, end)
       state.dispatch({ op: 'addClip', clip })
       state.select([clip.id])
-      showToast(`已添加音效：${sound.name}`)
+      showToast(t('material.soundAdded', { name: sound.name }))
     } catch (error) {
       showToast(error instanceof Error ? error.message : String(error), 'error')
     } finally {
@@ -188,7 +190,7 @@ export function MaterialPool() {
       const count = await uploadToStudio(studioNodeId)
       if (count > 0) {
         setTab('linked')
-        showToast(`已导入 ${count} 个素材并连线到剪辑室`)
+        showToast(t('material.uploaded', { count }))
       }
     } catch (error) {
       showToast(error instanceof Error ? error.message : String(error), 'error')
@@ -211,7 +213,7 @@ export function MaterialPool() {
             }`}
             onClick={() => setTab(item.id)}
           >
-            {item.label}
+            {t(item.labelKey)}
           </Button>
         ))}
       </div>
@@ -219,9 +221,9 @@ export function MaterialPool() {
       {tab === 'upload' ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-1.5 p-5 text-center text-xs text-fg-subtle">
           <Icon name="plus" size={18} />
-          <span>{uploading ? '正在导入…' : '上传本地素材'}</span>
+          <span>{uploading ? t('material.importing') : t('material.uploadLocal')}</span>
           <small className="text-[11px] opacity-70">
-            导入后自动创建节点、成组并连线到剪辑室
+            {t('material.uploadHint')}
           </small>
           <Button
             type="button"
@@ -231,16 +233,16 @@ export function MaterialPool() {
             disabled={uploading || !studioNodeId}
             onClick={() => void upload()}
           >
-            选择文件
+            {t('material.chooseFiles')}
           </Button>
         </div>
       ) : tab === 'sounds' ? (
         sounds.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-1.5 p-5 text-center text-xs text-fg-subtle">
             <Icon name="audio" size={18} />
-            <span>音效库为空</span>
+            <span>{t('material.soundsEmpty')}</span>
             <small className="text-[11px] opacity-70">
-              安装包应包含 resources/sounds
+              {t('material.soundsEmptyHint')}
             </small>
           </div>
         ) : (
@@ -249,7 +251,10 @@ export function MaterialPool() {
               <div
                 key={sound.id}
                 className="group flex min-w-0 cursor-grab flex-col gap-1"
-                title={`${sound.name} · ${sound.category} · 双击添加到音效轨`}
+                title={t('material.soundTitle', {
+                  name: sound.name,
+                  category: sound.category
+                })}
                 onDoubleClick={() => void addSound(sound)}
               >
                 <div
@@ -274,12 +279,14 @@ export function MaterialPool() {
         <div className="flex flex-1 flex-col items-center justify-center gap-1.5 p-5 text-center text-xs text-fg-subtle">
           <Icon name="library" size={18} />
           <span>
-            {tab === 'linked' ? '剪辑室还没有连线素材' : '资产库是空的'}
+            {tab === 'linked'
+              ? t('material.linkedEmpty')
+              : t('material.libraryEmpty')}
           </span>
           <small className="text-[11px] opacity-70">
             {tab === 'linked'
-              ? '把素材节点连到剪辑室后会出现在这里'
-              : '在资产库导入素材'}
+              ? t('material.linkedEmptyHint')
+              : t('material.libraryEmptyHint')}
           </small>
         </div>
       ) : (
@@ -288,7 +295,7 @@ export function MaterialPool() {
             <div
               key={item.id}
               className="group flex min-w-0 cursor-grab flex-col gap-1"
-              title={`${item.name} · 双击或拖到时间线`}
+              title={t('material.assetTitle', { name: item.name })}
               draggable
               onDragStart={(event) => {
                 event.dataTransfer.setData(
@@ -313,7 +320,7 @@ export function MaterialPool() {
                 ) : null}
                 {item.nodeId && updateNodeIds.has(item.nodeId) ? (
                   <span className="absolute right-1.5 top-1.5 rounded-full px-1.5 py-px text-[10px] leading-4 text-fg-inverse [background:color-mix(in_srgb,var(--pick-bar)_80%,transparent)]">
-                    有新版本
+                    {t('material.updateAvailable')}
                   </span>
                 ) : null}
               </div>
@@ -334,7 +341,8 @@ export function MaterialPool() {
           disabled={uploading || !studioNodeId}
           onClick={() => void upload()}
         >
-          <Icon name="plus" size={14} /> {uploading ? '导入中…' : '上传素材'}
+          <Icon name="plus" size={14} />{' '}
+          {uploading ? t('material.importingShort') : t('material.upload')}
         </Button>
       </div>
     </aside>

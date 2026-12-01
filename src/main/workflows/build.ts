@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { AppError } from '@shared/errors'
 import {
   MAX_WORKFLOW_NODES,
   workflowPackageSchema,
@@ -230,7 +231,9 @@ function assertAcyclic(nodes: WorkflowNode[], edges: WorkflowEdge[]): void {
     .filter((node) => cyclic.includes(node.id))
     .map((node) => String((node.data as { title?: string }).title ?? node.id))
     .slice(0, 8)
-  throw new Error(`工作流存在循环连接：${titles.join('、')}`)
+  throw new AppError('library.workflowCyclic', {
+    titles: titles.join('、')
+  })
 }
 
 async function collectStages(
@@ -297,10 +300,12 @@ export async function buildWorkflow(
     .map((edge) => structuredClone(edge))
 
   if (nodes.length === 0) {
-    throw new Error('没有可保存的节点')
+    throw new AppError('library.workflowEmpty')
   }
   if (nodes.length > MAX_WORKFLOW_NODES) {
-    throw new Error(`工作流最多支持 ${MAX_WORKFLOW_NODES} 个节点`)
+    throw new AppError('library.workflowTooManyNodes', {
+      max: MAX_WORKFLOW_NODES
+    })
   }
 
   const warnings: string[] = []

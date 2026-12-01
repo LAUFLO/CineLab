@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { AppError } from '@shared/errors'
 import type {
   FilmStudy,
   FilmStudyAudiencePoint,
@@ -218,7 +219,11 @@ export function normalizeFilmStudyAnalysis(
   const segments = normalizeSegments(payload.segments, study.duration)
 
   if (segments.length === 0) {
-    throw new Error('AI 结果里没有可用段落，请检查 segments 时间范围')
+    throw new AppError(
+      'filmStudy.noUsableSegments',
+      undefined,
+      'AI 结果里没有可用段落，请检查 segments 时间范围'
+    )
   }
 
   let macroAnalysis: FilmStudyMacroAnalysis | undefined

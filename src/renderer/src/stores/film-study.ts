@@ -22,6 +22,12 @@ import {
   buildStyleMarkdown,
   studyClock
 } from '../canvas/nodes/study-sheet'
+import i18n from '../i18n'
+
+const fst = i18n.getFixedT(null, 'film-study') as unknown as (
+  key: string,
+  options?: Record<string, unknown>
+) => string
 
 interface StudyRunConfig {
   interval?: number
@@ -118,7 +124,7 @@ function applyProgress(progress: FilmStudyProgress): void {
     patchNode(progress.nodeId, {
       status: 'error',
       progress: 0,
-      error: progress.error ?? '拉片失败'
+      error: progress.error ?? fst('parse.failed')
     })
     return
   }
@@ -160,12 +166,12 @@ function escapeInsightCell(value?: string): string {
 }
 
 export function buildStructureMarkdown(study: FilmStudy): string {
-  const lines: string[] = ['## 剧情泳道', '']
+  const lines: string[] = ['## ' + fst('label.storyLane'), '']
   const storyLines = study.storyLines ?? []
   if (storyLines.length === 0) {
-    lines.push('暂无剧情线数据', '')
+    lines.push(fst('label.noStoryLines'), '')
   } else {
-    lines.push('| 剧情线 | 时间 | 片段 |', '| --- | --- | --- |')
+    lines.push(fst('label.storyLineTable'), '| --- | --- | --- |')
     for (const line of storyLines) {
       const segments = study.segments.filter(
         (segment) =>
@@ -175,7 +181,13 @@ export function buildStructureMarkdown(study: FilmStudy): string {
           (segment.sharedLines ?? []).includes(line.title)
       )
       if (segments.length === 0) {
-        lines.push('| ' + escapeInsightCell(line.title) + ' | — | 暂无片段 |')
+        lines.push(
+          '| ' +
+            escapeInsightCell(line.title) +
+            ' | — | ' +
+            fst('label.noSegments') +
+            ' |'
+        )
         continue
       }
       for (const segment of segments) {
@@ -187,14 +199,14 @@ export function buildStructureMarkdown(study: FilmStudy): string {
     lines.push('')
   }
 
-  lines.push('## 结构树', '')
+  lines.push('## ' + fst('label.structureTree'), '')
   const roles = new Map<string, typeof study.segments>()
   for (const segment of study.segments) {
-    const role = segment.structureRole || '未分类'
+    const role = segment.structureRole || fst('label.uncategorized')
     roles.set(role, [...(roles.get(role) ?? []), segment])
   }
   if (roles.size === 0) {
-    lines.push('暂无结构角色数据')
+    lines.push(fst('label.noStructureData'))
   } else {
     for (const [role, segments] of roles) {
       lines.push('### ' + role, '')
@@ -208,14 +220,19 @@ export function buildStructureMarkdown(study: FilmStudy): string {
 }
 
 export function buildEmotionMarkdown(study: FilmStudy): string {
-  const lines: string[] = ['## 观众情绪曲线', '']
+  const lines: string[] = ['## ' + fst('label.emotionCurve'), '']
   const points = [...(study.audienceCurvePoints ?? [])].sort((a, b) => a.time - b.time)
   if (points.length === 0) {
-    return lines.concat('暂无情绪曲线数据').join('\n')
+    return lines.concat(fst('label.noEmotionData')).join('\n')
   }
-  lines.push('| 时间 | 情绪点 | 类型 | 强度 |', '| --- | --- | --- | --- |')
+  lines.push(fst('label.emotionTable'), '| --- | --- | --- | --- |')
   for (const point of points) {
-    const level = point.intensity >= 70 ? '高' : point.intensity >= 40 ? '中' : '低'
+    const level =
+      point.intensity >= 70
+        ? fst('label.levelHigh')
+        : point.intensity >= 40
+          ? fst('label.levelMedium')
+          : fst('label.levelLow')
     lines.push(
       '| ' + studyClock(point.time) + ' | ' + escapeInsightCell(point.title) + ' | ' + escapeInsightCell(point.emotionType) + ' | ' + point.intensity + ' / ' + level + ' |'
     )
@@ -225,22 +242,27 @@ export function buildEmotionMarkdown(study: FilmStudy): string {
 
 export function buildMacroMarkdown(study: FilmStudy): string {
   const macro = study.macroAnalysis
-  const lines: string[] = ['## 宏观分析', '']
+  const lines: string[] = ['## ' + fst('label.macroAnalysis'), '']
   if (!macro) {
-    return lines.concat('暂无宏观分析').join('\n')
+    return lines.concat(fst('label.noMacroData')).join('\n')
   }
   const fields: Array<[string, string | undefined]> = [
-    ['整体结构', macro.overallStructure],
-    ['叙事策略', macro.narrativeStrategy],
-    ['节奏模式', macro.rhythmPattern],
-    ['信息策略', macro.informationStrategy],
-    ['创作意图', macro.coreCreativeIntent]
+    [fst('field.overallStructure'), macro.overallStructure],
+    [fst('field.narrativeStrategy'), macro.narrativeStrategy],
+    [fst('field.rhythmPattern'), macro.rhythmPattern],
+    [fst('field.informationStrategy'), macro.informationStrategy],
+    [fst('field.coreCreativeIntent'), macro.coreCreativeIntent]
   ]
   for (const [label, value] of fields) {
     if (value) lines.push('### ' + label, '', value, '')
   }
   if (macro.writingLessons?.length) {
-    lines.push('### 写作教训', '', ...macro.writingLessons.map((item) => '- ' + item), '')
+    lines.push(
+      '### ' + fst('label.writingLessons'),
+      '',
+      ...macro.writingLessons.map((item) => '- ' + item),
+      ''
+    )
   }
   return lines.join('\n')
 }
@@ -528,7 +550,10 @@ export const useFilmStudyStore = create<FilmStudyState>((set, get) => ({
     const data = studyNode(nodeId)
     if (!data) return
     if (!data.sourcePath) {
-      patchNode(nodeId, { status: 'error', error: '拉片节点没有源视频' })
+      patchNode(nodeId, {
+        status: 'error',
+        error: fst('parse.noSourceVideo')
+      })
       return
     }
 
@@ -564,7 +589,7 @@ export const useFilmStudyStore = create<FilmStudyState>((set, get) => ({
         patchNode(nodeId, { status: 'idle', progress: 0 })
         return
       }
-      if (!result.study) throw new Error('拉片没有返回结果')
+      if (!result.study) throw new Error(fst('parse.noResult'))
 
       const study = result.study
       patchNode(nodeId, {
@@ -606,11 +631,14 @@ export const useFilmStudyStore = create<FilmStudyState>((set, get) => ({
 
       const toast = useUIStore.getState().showToast
       if (result.analysisError) {
-        toast(`分镜已生成，AI 描述失败：${result.analysisError}`, 'error')
+        toast(
+          fst('parse.analysisFailed', { message: result.analysisError }),
+          'error'
+        )
       } else if (result.analyzed) {
-        toast(`已拆出 ${study.segments.length} 个分镜并完成 AI 描述`)
+        toast(fst('parse.shotsAnalyzed', { count: study.segments.length }))
       } else {
-        toast(`已拆出 ${study.segments.length} 个分镜`)
+        toast(fst('parse.shotsCreated', { count: study.segments.length }))
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
@@ -703,7 +731,7 @@ export const useFilmStudyStore = create<FilmStudyState>((set, get) => ({
       )
       .map((node) => node.id)
     if (ids.length === 0) {
-      useUIStore.getState().showToast('还没有镜头节点')
+      useUIStore.getState().showToast(fst('parse.noShotNodes'))
       return
     }
     await get().remakeShots(ids)
@@ -923,7 +951,7 @@ export const useFilmStudyStore = create<FilmStudyState>((set, get) => ({
     if (kind === 'cast') {
       const items = (study.cast ?? []).filter((item) => item.facePath)
       if (items.length === 0) {
-        useUIStore.getState().showToast('还没有角色数据')
+        useUIStore.getState().showToast(fst('parse.noCast'))
         return
       }
       const assets: GeneratedAsset[] = items.map((item) => ({
@@ -964,7 +992,7 @@ export const useFilmStudyStore = create<FilmStudyState>((set, get) => ({
     if (kind === 'scene') {
       const items = (study.scenes ?? []).filter((item) => item.basePath)
       if (items.length === 0) {
-        useUIStore.getState().showToast('还没有场景数据')
+        useUIStore.getState().showToast(fst('parse.noScenes'))
         return
       }
       const assets: GeneratedAsset[] = items.map((item) => ({
@@ -1004,7 +1032,7 @@ export const useFilmStudyStore = create<FilmStudyState>((set, get) => ({
 
     if (kind === 'style') {
       if (!study.style) {
-        useUIStore.getState().showToast('还没有风格数据')
+        useUIStore.getState().showToast(fst('parse.noStyle'))
         return
       }
       const id = canvas.addNode('text', {
@@ -1046,7 +1074,7 @@ export const useFilmStudyStore = create<FilmStudyState>((set, get) => ({
       })
     }
     if (assets.length === 0) {
-      useUIStore.getState().showToast('还没有音频数据')
+      useUIStore.getState().showToast(fst('parse.noAudio'))
       return
     }
     const ids = canvas.addAssetNodes(

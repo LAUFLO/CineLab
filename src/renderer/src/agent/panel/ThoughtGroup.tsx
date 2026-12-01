@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { AgentMessage } from '../agentStore'
 import { Icon } from '../../components/Icon'
 import { toolLabel } from './utils'
@@ -49,6 +50,7 @@ export function buildRows(tools: AgentMessage[]): ToolRow[] {
 }
 
 export function ThoughtGroup({ tools }: { tools: AgentMessage[] }) {
+  const { t } = useTranslation('agent')
   const hasProblem = tools.some(
     (tool) => tool.toolStatus === 'error' || tool.toolStatus === 'running'
   )
@@ -67,8 +69,10 @@ export function ThoughtGroup({ tools }: { tools: AgentMessage[] }) {
     >
       <summary className="flex cursor-pointer list-none select-none items-center gap-1.5 px-2.5 py-[7px] text-[11px] text-fg-muted [&::-webkit-details-marker]:hidden">
         <Icon name="sparkles" size={12} />
-        <span>思考过程</span>
-        <small className="text-[10px] text-fg-subtle">{tools.length} 步</small>
+        <span>{t('tool.thinking')}</span>
+        <small className="text-[10px] text-fg-subtle">
+          {t('tool.steps', { count: tools.length })}
+        </small>
         <Icon
           name="chevron-down"
           size={12}
@@ -79,12 +83,12 @@ export function ThoughtGroup({ tools }: { tools: AgentMessage[] }) {
         {rows.map((row) => {
           const statusLabel =
             row.status === 'running'
-              ? '执行中'
+              ? t('tool.statusRunning')
               : row.status === 'error'
                 ? row.count > 1
-                  ? `失败 ${row.count} 次`
-                  : '失败'
-                : '完成'
+                  ? t('tool.statusFailedCount', { count: row.count })
+                  : t('tool.statusFailed')
+                : t('tool.statusDone')
           return (
             <div
               key={row.key}
@@ -99,7 +103,7 @@ export function ThoughtGroup({ tools }: { tools: AgentMessage[] }) {
                   className={`size-[5px] shrink-0 rounded-full ${DOT_CLASS[row.status]}`}
                 />
                 <span className="min-w-0 truncate text-fg-muted">
-                  {toolLabel(row.name)}
+                  {toolLabel(row.name, t)}
                 </span>
                 <span
                   className={`ml-auto shrink-0 text-[10px] ${

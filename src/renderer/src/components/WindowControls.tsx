@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Icon } from './Icon'
 import { useSettingsStore } from '../stores/settings'
 import { Button } from './ui'
@@ -8,6 +9,7 @@ interface WindowControlsProps {
 }
 
 export function WindowControls({ theme, onToggleTheme }: WindowControlsProps) {
+  const { t } = useTranslation('common')
   const openSettings = useSettingsStore((state) => state.openPanel)
   // macOS 使用原生红绿灯，隐藏自绘的最小化/最大化/关闭按钮。
   const isMac =
@@ -24,7 +26,7 @@ export function WindowControls({ theme, onToggleTheme }: WindowControlsProps) {
         variant="ghost"
         size="none"
         className="h-7 w-7 rounded-md !text-fg"
-        title="切换主题"
+        title={t('window.toggleTheme')}
         onClick={onToggleTheme}
       >
         <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
@@ -34,7 +36,7 @@ export function WindowControls({ theme, onToggleTheme }: WindowControlsProps) {
         variant="ghost"
         size="none"
         className="h-7 w-7 rounded-md !text-fg"
-        title="设置"
+        title={t('window.settings')}
         onClick={() => openSettings()}
       >
         <Icon name="settings" />
@@ -47,7 +49,7 @@ export function WindowControls({ theme, onToggleTheme }: WindowControlsProps) {
             variant="ghost"
             size="none"
             className="h-7 w-8 !rounded-md !text-fg"
-            title="最小化"
+            title={t('window.minimize')}
             onClick={() => window.api.app.minimize()}
           >
             <Icon name="minimize" size={14} />
@@ -57,7 +59,7 @@ export function WindowControls({ theme, onToggleTheme }: WindowControlsProps) {
             variant="ghost"
             size="none"
             className="h-7 w-8 !rounded-md !text-fg"
-            title="最大化"
+            title={t('window.maximize')}
             onClick={() => window.api.app.maximize()}
           >
             <Icon name="maximize" size={12} />
@@ -67,7 +69,7 @@ export function WindowControls({ theme, onToggleTheme }: WindowControlsProps) {
             variant="ghost"
             size="none"
             className="h-7 w-8 !rounded-md !text-fg hover:!bg-danger hover:!text-fg-inverse"
-            title="关闭"
+            title={t('window.close')}
             onClick={() => window.api.app.close()}
           >
             <Icon name="close" size={14} />

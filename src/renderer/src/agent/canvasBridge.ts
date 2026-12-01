@@ -3,6 +3,7 @@ import type {
   AgentToolCallRequest,
   AgentTurnChange
 } from '@shared/agent'
+import { sharedT } from '@shared/i18n'
 import {
   emptyCanvasChange,
   type CanvasCommand,
@@ -40,6 +41,12 @@ import { useSettingsStore } from '../stores/settings'
 import { useStageStore } from '../stage/stageStore'
 import { useStudioStore } from '../stores/studio'
 import { useTimelineStore } from '../stores/timeline'
+import i18n from '../i18n'
+
+const at = i18n.getFixedT(null, 'agent-tools') as unknown as (
+  key: string,
+  options?: Record<string, unknown>
+) => string
 
 function selectedNodeSummary(): Array<{
   id: string
@@ -514,10 +521,10 @@ export async function executeCanvasTool(call: AgentToolCallRequest): Promise<{
     const nodeId = String(call.args.nodeId ?? '')
     const node = state.nodes.find((item) => item.id === nodeId)
     if (!node || node.type !== 'cine') {
-      return { ok: false, error: '找不到这个画布节点' }
+      return { ok: false, error: at('canvas.nodeNotFound') }
     }
     if (call.name === 'canvas_update_text' && node.data.kind !== 'text') {
-      return { ok: false, error: '找不到这个文本节点' }
+      return { ok: false, error: at('canvas.textNodeNotFound') }
     }
 
     const previousTitle = nodeTitleOf(node)
@@ -569,7 +576,7 @@ export async function executeCanvasTool(call: AgentToolCallRequest): Promise<{
     canvas_node_operations: async (call) => {
       const nodeId = String(call.args.nodeId ?? '')
       const summary = listNodeOperations(nodeId)
-      if (!summary) return { ok: false, error: '找不到这个画布节点' }
+      if (!summary) return { ok: false, error: at('canvas.nodeNotFound') }
       return { ok: true, result: summary }
     },
 
@@ -595,7 +602,7 @@ export async function executeCanvasTool(call: AgentToolCallRequest): Promise<{
         .getState()
         .nodes.find((entry) => entry.id === nodeId)
       if (!node || node.type !== 'cine') {
-        return { ok: false, error: '找不到这个画布节点' }
+        return { ok: false, error: at('canvas.nodeNotFound') }
       }
       const outputs = node.data.outputs ?? []
       const requested =
@@ -604,13 +611,15 @@ export async function executeCanvasTool(call: AgentToolCallRequest): Promise<{
         ? outputs.find((output) => output.layerGroupId === requested)
         : outputs.find((output) => output.layerGroupId)
       const group = resolveLayerGroup(outputs, groupOutput?.id)
-      if (!group) return { ok: false, error: '没有可合并的图层组' }
+      if (!group) {
+        return { ok: false, error: at('canvas.noMergeableLayerGroup') }
+      }
       const outputId = await useCanvasStore
         .getState()
         .mergeLayerGroup(nodeId, group.groupId)
       return outputId
         ? { ok: true, result: { outputId } }
-        : { ok: false, error: '合并失败' }
+        : { ok: false, error: at('canvas.mergeLayerFailed') }
     },
 
     layer_detach: async (call) => {
@@ -620,16 +629,16 @@ export async function executeCanvasTool(call: AgentToolCallRequest): Promise<{
         .getState()
         .nodes.find((entry) => entry.id === nodeId)
       if (!node || node.type !== 'cine') {
-        return { ok: false, error: '找不到这个画布节点' }
+        return { ok: false, error: at('canvas.nodeNotFound') }
       }
       const output = (node.data.outputs ?? []).find(
         (entry) => entry.id === outputId
       )
       if (!output?.layer || !output.layerTransform) {
-        return { ok: false, error: '该 output 不是可分离的图层' }
+        return { ok: false, error: at('canvas.outputNotDetachable') }
       }
       const group = resolveLayerGroup(node.data.outputs ?? [], output.id)
-      if (!group) return { ok: false, error: '图层组已不存在' }
+      if (!group) return { ok: false, error: at('canvas.layerGroupMissing') }
 
       const scale = nodeSize(node).width / group.width
       const width =
@@ -652,7 +661,7 @@ export async function executeCanvasTool(call: AgentToolCallRequest): Promise<{
         .detachLayer(nodeId, outputId, { x, y }, { width, height }, output.layerTransform)
       return detached
         ? { ok: true, result: { nodeId: detached } }
-        : { ok: false, error: '无法分离该图层' }
+        : { ok: false, error: at('canvas.detachLayerFailed') }
     },
 
     layer_attach: async (call) => {
@@ -746,10 +755,10 @@ export async function executeCanvasTool(call: AgentToolCallRequest): Promise<{
       const node = state.nodes.find((item) => item.id === nodeId)
 
       if (!node || node.type !== 'cine') {
-        return { ok: false, error: '找不到这个画布节点' }
+        return { ok: false, error: at('canvas.nodeNotFound') }
       }
       if (!title) {
-        return { ok: false, error: '标题不能为空' }
+        return { ok: false, error: at('canvas.titleRequired') }
       }
 
       const previousTitle = nodeTitleOf(node)
@@ -775,7 +784,7 @@ export async function executeCanvasTool(call: AgentToolCallRequest): Promise<{
       const node = state.nodes.find((item) => item.id === nodeId)
 
       if (!node || node.type !== 'cine' || node.data.kind !== 'text') {
-        return { ok: false, error: '找不到这个文本节点' }
+        return { ok: false, error: at('canvas.textNodeNotFound') }
       }
 
       const previous = String(node.data.text ?? '')
@@ -806,10 +815,10 @@ export async function executeCanvasTool(call: AgentToolCallRequest): Promise<{
       const node = state.nodes.find((item) => item.id === nodeId)
 
       if (!node || node.type !== 'cine') {
-        return { ok: false, error: '找不到这个画布节点' }
+        return { ok: false, error: at('canvas.nodeNotFound') }
       }
       if (!Number.isFinite(x) || !Number.isFinite(y)) {
-        return { ok: false, error: '节点位置必须是有限数字' }
+        return { ok: false, error: at('canvas.positionMustBeFinite') }
       }
 
       const previousPosition = { ...node.position }
@@ -833,7 +842,7 @@ export async function executeCanvasTool(call: AgentToolCallRequest): Promise<{
     canvas_add_node: async (call) => {
       const kind = String(call.args.kind ?? '')
       if (!['text', 'image', 'video', 'audio'].includes(kind)) {
-        return { ok: false, error: '节点类型无效' }
+        return { ok: false, error: at('canvas.invalidNodeKind') }
       }
       const meta = NODE_META[kind as 'text' | 'image' | 'video' | 'audio']
       const nearNodeId =
@@ -845,7 +854,10 @@ export async function executeCanvasTool(call: AgentToolCallRequest): Promise<{
       if (nearNodeId) {
         const near = state.nodes.find((node) => node.id === nearNodeId)
         if (!near) {
-          return { ok: false, error: '找不到参考节点 nearNodeId' }
+          return {
+            ok: false,
+            error: at('canvas.referenceNodeNotFound', { nodeId: nearNodeId })
+          }
         }
         const base = absolutePosition(near, state.nodes)
         const size = nodeSize(near)
@@ -870,7 +882,16 @@ export async function executeCanvasTool(call: AgentToolCallRequest): Promise<{
           node.type === 'cine' && (node.data as { kind?: string }).kind === kind
       ).length
       const title =
-        String(call.args.title ?? '').trim() || `${meta.label}节点 ${count + 1}`
+        String(call.args.title ?? '').trim() ||
+        sharedT(
+          'canvas',
+          'titles.node',
+          {
+            kind: sharedT('canvas-menu', meta.labelKey, undefined, meta.label),
+            index: count + 1
+          },
+          `${meta.label}节点 ${count + 1}`
+        )
       const nodeId = `node-${kind}-${crypto.randomUUID().slice(0, 8)}`
       const node: CanvasCommandNode = {
         id: nodeId,
@@ -902,16 +923,16 @@ export async function executeCanvasTool(call: AgentToolCallRequest): Promise<{
       const sourceNodeId = String(call.args.sourceNodeId ?? '')
       const targetNodeId = String(call.args.targetNodeId ?? '')
       if (!sourceNodeId || !targetNodeId) {
-        return { ok: false, error: '必须提供上游和下游节点' }
+        return { ok: false, error: at('canvas.connectEndpointsRequired') }
       }
       if (sourceNodeId === targetNodeId) {
-        return { ok: false, error: '不能把节点连接到自身' }
+        return { ok: false, error: at('canvas.cannotConnectSelf') }
       }
       if (
         !state.nodes.some((node) => node.id === sourceNodeId) ||
         !state.nodes.some((node) => node.id === targetNodeId)
       ) {
-        return { ok: false, error: '找不到上游或下游节点' }
+        return { ok: false, error: at('canvas.connectEndpointNotFound') }
       }
 
       const edge: CanvasCommandEdge = {
@@ -951,10 +972,10 @@ export async function executeCanvasTool(call: AgentToolCallRequest): Promise<{
       })
 
       if (edgeId && targets.length === 0) {
-        return { ok: false, error: '找不到这条连线' }
+        return { ok: false, error: at('canvas.edgeNotFound') }
       }
       if (!edgeId && targets.length === 0) {
-        return { ok: false, error: '这两个节点之间没有连线' }
+        return { ok: false, error: at('canvas.edgeMissingBetweenNodes') }
       }
 
       if (edgeId && !call.scope.allowAnyNode) {
@@ -962,14 +983,14 @@ export async function executeCanvasTool(call: AgentToolCallRequest): Promise<{
           (edge) => selected.has(edge.source) || selected.has(edge.target)
         )
         if (targets.length === 0) {
-          return { ok: false, error: '只能删除与选中节点相关的连线' }
+          return { ok: false, error: at('canvas.edgeDeleteRequiresSelected') }
         }
       }
 
       const edgeIds = targets.map((edge) => edge.id)
       const removed = state.removeEdges(edgeIds, call.turnId)
       if (removed === 0) {
-        return { ok: false, error: '连线已经不存在' }
+        return { ok: false, error: at('canvas.edgeGone') }
       }
 
       const change = emptyCanvasChange()
@@ -987,10 +1008,10 @@ export async function executeCanvasTool(call: AgentToolCallRequest): Promise<{
     canvas_delete_node: async (call) => {
       const nodeId = String(call.args.nodeId ?? '')
       if (!nodeId) {
-        return { ok: false, error: '缺少 nodeId' }
+        return { ok: false, error: at('canvas.nodeIdRequired') }
       }
       if (!state.nodes.some((node) => node.id === nodeId)) {
-        return { ok: false, error: '找不到这个画布节点' }
+        return { ok: false, error: at('canvas.nodeNotFound') }
       }
       const change = state.applyCommands(
         [{ type: 'removeNode', nodeId }],
@@ -1011,15 +1032,15 @@ export async function executeCanvasTool(call: AgentToolCallRequest): Promise<{
         ? call.args.nodeIds.filter((id): id is string => typeof id === 'string')
         : []
       if (nodeIds.length < 2) {
-        return { ok: false, error: '至少需要两个节点才能分组' }
+        return { ok: false, error: at('canvas.groupNeedsTwoNodes') }
       }
 
       const targets = state.nodes.filter((node) => nodeIds.includes(node.id))
       if (targets.length !== nodeIds.length) {
-        return { ok: false, error: '部分节点不存在' }
+        return { ok: false, error: at('canvas.someNodesMissing') }
       }
       if (targets.some((node) => node.type === 'group' || node.parentId)) {
-        return { ok: false, error: '只能把顶层非分组节点打组' }
+        return { ok: false, error: at('canvas.groupTopLevelOnly') }
       }
 
       useCanvasStore.setState({
@@ -1030,7 +1051,7 @@ export async function executeCanvasTool(call: AgentToolCallRequest): Promise<{
       })
       const groupId = useCanvasStore.getState().groupSelection(call.turnId)
       if (!groupId) {
-        return { ok: false, error: '打组失败，至少需要两个顶层节点' }
+        return { ok: false, error: at('canvas.groupFailed') }
       }
 
       const change = emptyCanvasChange()
@@ -1047,7 +1068,7 @@ export async function executeCanvasTool(call: AgentToolCallRequest): Promise<{
       const groupId = String(call.args.groupId ?? '')
       const group = state.nodes.find((node) => node.id === groupId)
       if (!group || !isGroupNode(group)) {
-        return { ok: false, error: '找不到这个分组' }
+        return { ok: false, error: at('canvas.groupNotFound') }
       }
 
       const releasedNodeIds = state.nodes
@@ -1082,7 +1103,7 @@ export async function executeCanvasTool(call: AgentToolCallRequest): Promise<{
       const target = state.nodes.find((node) => node.id === nodeId)
 
       if (!target || target.type !== 'cine') {
-        return { ok: false, error: '找不到目标生成节点' }
+        return { ok: false, error: at('canvas.targetNodeNotFound') }
       }
 
       let operation: NodeOperation | undefined
@@ -1094,7 +1115,7 @@ export async function executeCanvasTool(call: AgentToolCallRequest): Promise<{
         if (!operation) {
           return {
             ok: false,
-            error: `当前节点不支持操作：${operationId}`
+            error: at('canvas.operationUnsupported', { operationId })
           }
         }
         const item = itemId
@@ -1103,21 +1124,24 @@ export async function executeCanvasTool(call: AgentToolCallRequest): Promise<{
         if (itemId && !item) {
           return {
             ok: false,
-            error: `操作 ${operationId} 不支持 itemId=${itemId}`
+            error: at('canvas.operationItemUnsupported', {
+              operationId,
+              itemId
+            })
           }
         }
         operationPrompt = buildOperationPrompt(operation, item)
         if (!operationPrompt) {
           return {
             ok: false,
-            error: `操作 ${operationId} 需要具体的 itemId 或提示词`
+            error: at('canvas.operationNeedsItemOrPrompt', { operationId })
           }
         }
       }
 
       const prompt = customPrompt || operationPrompt
       if (!prompt) {
-        return { ok: false, error: '提示词不能为空' }
+        return { ok: false, error: at('canvas.promptRequired') }
       }
 
       const targetOutput =
@@ -1221,7 +1245,7 @@ export async function executeCanvasTool(call: AgentToolCallRequest): Promise<{
       ) {
         return {
           ok: false,
-          error: '参考素材不存在或没有可用的图片/视频输出'
+          error: at('canvas.referenceAssetsMissing')
         }
       }
 
@@ -1244,26 +1268,28 @@ export async function executeCanvasTool(call: AgentToolCallRequest): Promise<{
       let outpaintRatio: { exact?: boolean; effective?: string } | undefined
       if (operationId === 'outpaint') {
         if (!isOutpaintRatio(itemId)) {
-          return { ok: false, error: '扩图需要选择目标比例' }
+          return { ok: false, error: at('canvas.outpaintRatioRequired') }
         }
         const model = await findModelByKey(effectiveModelKey)
         if (!model) {
           return {
             ok: false,
-            error: '找不到扩图模型，请先在设置中配置图片模型'
+            error: at('canvas.outpaintModelMissing')
           }
         }
         if (!modelInputs(model).includes('image')) {
           return {
             ok: false,
-            error: '扩图需要支持图片输入的图片模型'
+            error: at('canvas.outpaintModelNeedsImageInput')
           }
         }
         const support = planOutpaint(model, prompt, itemId, baseParams)
         if (!support.supported) {
           return {
             ok: false,
-            error: support.reason ?? `当前模型不支持 ${itemId} 扩图`
+            error:
+              support.reason ??
+              at('canvas.outpaintRatioUnsupported', { ratio: itemId })
           }
         }
         finalPrompt = support.prompt
@@ -1367,7 +1393,10 @@ export async function executeCanvasTool(call: AgentToolCallRequest): Promise<{
       } catch (error) {
         return {
           ok: false,
-          error: error instanceof Error ? error.message : '登记生成提案失败'
+          error:
+            error instanceof Error
+              ? error.message
+              : at('canvas.proposalCreateFailed')
         }
       }
     }
@@ -1376,6 +1405,9 @@ export async function executeCanvasTool(call: AgentToolCallRequest): Promise<{
   const canvasHandler = canvasHandlers[call.name]
   if (canvasHandler) return canvasHandler(call)
 
-  return { ok: false, error: `未实现的工具：${call.name}` }
+  return {
+    ok: false,
+    error: at('canvas.toolNotImplemented', { name: call.name })
+  }
 }
 

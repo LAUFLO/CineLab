@@ -1,3 +1,4 @@
+import { AppError } from '@shared/errors'
 import { app } from 'electron'
 import { spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
@@ -33,10 +34,18 @@ async function ensureReady(): Promise<void> {
   ])
 
   if (!runtime) {
-    throw new Error('视觉功能需要本地 AI 运行时，请先在设置 → 模型与运行时 → 组件中安装')
+    throw new AppError(
+      'media.visionRuntimeMissing',
+      undefined,
+      '视觉功能需要本地 AI 运行时，请先在设置 → 模型与运行时 → 组件中安装'
+    )
   }
   if (!vision) {
-    throw new Error('视觉模型未安装，请先在 设置 → 模型与运行时 → 组件 中下载「视觉模型（InSPyReNet + LaMa）」')
+    throw new AppError(
+      'media.visionModelMissing',
+      undefined,
+      '视觉模型未安装，请先在 设置 → 模型与运行时 → 组件 中下载「视觉模型（InSPyReNet + LaMa）」'
+    )
   }
 }
 
@@ -46,7 +55,7 @@ function even(value: number): number {
 
 function parseMaskDataUrl(dataUrl: string): Buffer {
   const match = /^data:image\/png;base64,(.+)$/s.exec(dataUrl)
-  if (!match) throw new Error('蒙版格式无效')
+  if (!match) throw new AppError('media.maskFormatInvalid', undefined, '蒙版格式无效')
   return Buffer.from(match[1], 'base64')
 }
 
@@ -105,7 +114,13 @@ function runWorker(
             output?: string
           }
           if (event.stage === 'error') {
-            finish(new Error(event.message || '视觉处理失败'))
+            finish(
+              new AppError(
+                event.message ? 'media.workerError' : 'media.visionFailed',
+                event.message ? { message: event.message } : undefined,
+                event.message || '视觉处理失败'
+              )
+            )
             return
           }
           if (event.stage === 'done') {
@@ -138,7 +153,13 @@ function runWorker(
         stderr: stderr.slice(-2000)
       })
       finish(
-        new Error(stderr.trim() || `视觉处理失败（退出码 ${code}）`)
+        new AppError(
+          stderr.trim() ? 'media.workerError' : 'media.visionWorkerFailed',
+          stderr.trim()
+            ? { message: stderr.trim() }
+            : { code: String(code) },
+          stderr.trim() || `视觉处理失败（退出码 ${code}）`
+        )
       )
     })
   })
@@ -179,7 +200,8 @@ export async function subjectCandidates(
   const models = join(visionDir, 'models')
   const input = await resolveMediaPath(projectRoot, request.path, request.scope)
   const probe = await probeMedia(input)
-  if (!probe.width || !probe.height) throw new Error('无法读取视频尺寸')
+  if (!probe.width || !probe.height)
+    throw new AppError('media.videoSizeReadFailed', undefined, '无法读取视频尺寸')
 
   const tempDir = join(app.getPath('temp'), `cinelab-vision-${randomUUID()}`)
   await fs.mkdir(tempDir, { recursive: true })
@@ -269,7 +291,8 @@ export async function runVisionTask(
     }
 
     if (request.kind === 'inpaint-image') {
-      if (!request.mask) throw new Error('缺少蒙版')
+      if (!request.mask)
+        throw new AppError('media.maskMissing', undefined, '缺少蒙版')
       const maskPath = join(tempDir, 'mask.png')
       await fs.writeFile(maskPath, parseMaskDataUrl(request.mask))
       const output = join(tempDir, 'inpaint.png')
@@ -297,10 +320,18 @@ export async function runVisionTask(
 
     if (request.kind === 'matte-video') {
       if (!probe.width || !probe.height || !probe.duration) {
-        throw new Error('无法读取视频尺寸或时长')
+        throw new AppError(
+          'media.videoMetadataReadFailed',
+          undefined,
+          '无法读取视频尺寸或时长'
+        )
       }
       if (probe.duration > MAX_VIDEO_SECONDS + 0.1) {
-        throw new Error(`视频抠像最长支持 ${MAX_VIDEO_SECONDS} 秒`)
+        throw new AppError(
+          'media.videoMatteMaxDuration',
+          { seconds: MAX_VIDEO_SECONDS },
+          `视频抠像最长支持 ${MAX_VIDEO_SECONDS} 秒`
+        )
       }
       const scale = Math.min(1, MAX_VIDEO_EDGE / Math.max(probe.width, probe.height))
       const width = even(probe.width * scale)
@@ -348,11 +379,20 @@ export async function runVisionTask(
 
     if (request.kind === 'repair-video') {
       if (!probe.width || !probe.height || !probe.duration) {
-        throw new Error('无法读取视频尺寸或时长')
+        throw new AppError(
+          'media.videoMetadataReadFailed',
+          undefined,
+          '无法读取视频尺寸或时长'
+        )
       }
-      if (!request.rect) throw new Error('缺少修复区域')
+      if (!request.rect)
+        throw new AppError('media.repairRectMissing', undefined, '缺少修复区域')
       if (probe.duration > MAX_VIDEO_SECONDS + 0.1) {
-        throw new Error(`视频修复最长支持 ${MAX_VIDEO_SECONDS} 秒`)
+        throw new AppError(
+          'media.videoRepairMaxDuration',
+          { seconds: MAX_VIDEO_SECONDS },
+          `视频修复最长支持 ${MAX_VIDEO_SECONDS} 秒`
+        )
       }
       const fps = probe.fps && probe.fps > 0 ? probe.fps : 24
       const frames = Math.max(1, Math.round(probe.duration * fps))
@@ -397,7 +437,7 @@ export async function runVisionTask(
       }
     }
 
-    throw new Error('不支持的视觉任务')
+    throw new AppError('media.visionTaskUnsupported', undefined, '不支持的视觉任务')
   } finally {
     await fs.rm(tempDir, { recursive: true, force: true }).catch(() => undefined)
   }

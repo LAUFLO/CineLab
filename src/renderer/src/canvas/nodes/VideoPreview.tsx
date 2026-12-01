@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useViewport } from '@xyflow/react'
 import { Icon } from '../../components/Icon'
 import { Button } from '../../components/ui'
@@ -41,6 +42,7 @@ export function VideoPreview({
   onDurationChange,
   onMediaSize
 }: VideoPreviewProps) {
+  const { t } = useTranslation('canvas-overlays')
   const viewport = useViewport()
   const id = useId()
   const playerRef = useRef<VideoPlayerHandle>(null)
@@ -176,7 +178,7 @@ export function VideoPreview({
             transform: PLAY_BUTTON_TRANSFORM
           }}
           onClick={start}
-          title="播放"
+          title={t('videoPreview.play')}
         >
           <Icon name="play" size={iconSize} />
         </Button>
@@ -197,7 +199,7 @@ export function VideoPreview({
             playerRef.current?.pause()
             setActive(false)
           }}
-          title="关闭预览"
+          title={t('videoPreview.close')}
         >
           <Icon name="close" size={14} />
         </Button>

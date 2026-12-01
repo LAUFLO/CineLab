@@ -1,3 +1,4 @@
+import { AppError } from '@shared/errors'
 import type { ModelDef } from '@shared/provider-schema'
 import type { VideoOperationOptions } from '@shared/generation'
 import type {
@@ -26,14 +27,29 @@ export async function generateWithLocalAdapter(
 ): Promise<ProviderOutput[]> {
   const adapterId =
     model.localAdapter ?? model.adapter?.replace(/^local:/, '')
-  if (!adapterId) throw new Error('本地适配器 ID 缺失')
+  if (!adapterId)
+    throw new AppError('provider.adapterIdMissing', undefined, '本地适配器 ID 缺失')
 
   const record = localAdapterRecord(adapterId)
-  if (!record) throw new Error(`找不到本地适配器：${adapterId}`)
-  if (record.status !== 'ready' || !record.host) {
-    throw new Error(
-      `本地适配器 ${adapterId} 未就绪${record.error ? `：${record.error}` : ''}`
+  if (!record)
+    throw new AppError(
+      'provider.adapterNotFound',
+      { id: adapterId },
+      `找不到本地适配器：${adapterId}`
     )
+  if (record.status !== 'ready' || !record.host) {
+    const detail = record.error
+    throw detail
+      ? new AppError(
+          'provider.adapterNotReadyDetail',
+          { id: adapterId, message: detail },
+          `本地适配器 ${adapterId} 未就绪：${detail}`
+        )
+      : new AppError(
+          'provider.adapterNotReady',
+          { id: adapterId },
+          `本地适配器 ${adapterId} 未就绪`
+        )
   }
 
   const outputs = await record.host.generate(

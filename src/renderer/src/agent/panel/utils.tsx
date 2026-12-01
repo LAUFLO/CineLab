@@ -1,83 +1,93 @@
 import type { ReactNode } from 'react'
+import type { TFunction } from 'i18next'
 import type { AgentModelInfo } from '@shared/agent'
 import type { AgentMessage } from '../agentStore'
+import i18n from '../../i18n'
 
-const TOOL_LABELS: Record<string, string> = {
-  canvas_get: '读取画布',
-  canvas_update_title: '修改标题',
-  canvas_update_text: '修改文本',
-  canvas_move_node: '移动节点',
-  canvas_add_node: '添加节点',
-  canvas_connect: '连接节点',
-  canvas_remove_edge: '删除连线',
-  canvas_delete_node: '删除节点',
-  canvas_group: '分组节点',
-  canvas_ungroup: '解散分组',
-  canvas_node_operations: '查看节点操作',
-  canvas_node_operation: '执行节点操作',
-  capability_catalog: '查看可用能力',
-  generation_catalog: '查看生成模型',
-  generation_propose: '登记生成提案',
-  library_search: '搜索资产库',
-  stage_get: '读取导演台',
-  stage_capabilities: '读取导演台能力',
-  stage_add_object: '添加场景对象',
-  stage_transform_object: '移动场景对象',
-  stage_add_camera: '添加机位',
-  stage_transform_camera: '调整机位',
-  stage_add_shot: '添加镜头',
-  stage_update_shot: '修改镜头',
-  stage_remove_shot: '删除镜头',
-  stage_set_camera_track: '设置运镜',
-  stage_set_background: '设置背景',
-  stage_update_object: '调整场景对象',
-  stage_export_preview: '导出白模预演',
-  stage_set_active_camera: '切换机位',
-  stage_remove_object: '删除场景对象',
-  timeline_get: '读取时间线',
-  timeline_select_clips: '选择片段',
-  timeline_set_video: '设置画幅',
-  timeline_move_clips: '移动片段',
-  timeline_trim_clip: '裁剪片段',
-  timeline_split_clips: '切分片段',
-  timeline_split_by_shots: '按镜头切分',
-  timeline_beat_markers: '节拍标记',
-  timeline_beat_split: '节拍切分',
-  timeline_remove_clips: '删除片段',
-  timeline_update_clip: '调整片段',
-  timeline_set_track: '调整轨道',
-  timeline_add_marker: '添加标记',
-  timeline_auto_subtitles: '自动字幕',
-  timeline_remove_silence: '删除静音',
-  timeline_set_transition: '设置转场',
-  timeline_export: '导出成片',
-  film_study_get: '读取拉片',
-  film_study_auto: '逐帧拉片',
-  film_study_update_segment: '修改拉片段落',
-  film_study_extract_subtitles: '提取拉片字幕',
-  film_study_export: '导出拉片',
-  capability_search: '搜索能力',
-  skill_list: '查看技能',
-  skill_read: '读取技能'
+/** 工具 id 保持不变，只把显示名映射到 `agent` 命名空间的 key。 */
+const TOOL_LABEL_KEYS = {
+  canvas_get: 'tool.canvasGet',
+  canvas_update_title: 'tool.canvasUpdateTitle',
+  canvas_update_text: 'tool.canvasUpdateText',
+  canvas_move_node: 'tool.canvasMoveNode',
+  canvas_add_node: 'tool.canvasAddNode',
+  canvas_connect: 'tool.canvasConnect',
+  canvas_remove_edge: 'tool.canvasRemoveEdge',
+  canvas_delete_node: 'tool.canvasDeleteNode',
+  canvas_group: 'tool.canvasGroup',
+  canvas_ungroup: 'tool.canvasUngroup',
+  canvas_node_operations: 'tool.canvasNodeOperations',
+  canvas_node_operation: 'tool.canvasNodeOperation',
+  capability_catalog: 'tool.capabilityCatalog',
+  generation_catalog: 'tool.generationCatalog',
+  generation_propose: 'tool.generationPropose',
+  library_search: 'tool.librarySearch',
+  stage_get: 'tool.stageGet',
+  stage_capabilities: 'tool.stageCapabilities',
+  stage_add_object: 'tool.stageAddObject',
+  stage_transform_object: 'tool.stageTransformObject',
+  stage_add_camera: 'tool.stageAddCamera',
+  stage_transform_camera: 'tool.stageTransformCamera',
+  stage_add_shot: 'tool.stageAddShot',
+  stage_update_shot: 'tool.stageUpdateShot',
+  stage_remove_shot: 'tool.stageRemoveShot',
+  stage_set_camera_track: 'tool.stageSetCameraTrack',
+  stage_set_background: 'tool.stageSetBackground',
+  stage_update_object: 'tool.stageUpdateObject',
+  stage_export_preview: 'tool.stageExportPreview',
+  stage_set_active_camera: 'tool.stageSetActiveCamera',
+  stage_remove_object: 'tool.stageRemoveObject',
+  timeline_get: 'tool.timelineGet',
+  timeline_select_clips: 'tool.timelineSelectClips',
+  timeline_set_video: 'tool.timelineSetVideo',
+  timeline_move_clips: 'tool.timelineMoveClips',
+  timeline_trim_clip: 'tool.timelineTrimClip',
+  timeline_split_clips: 'tool.timelineSplitClips',
+  timeline_split_by_shots: 'tool.timelineSplitByShots',
+  timeline_beat_markers: 'tool.timelineBeatMarkers',
+  timeline_beat_split: 'tool.timelineBeatSplit',
+  timeline_remove_clips: 'tool.timelineRemoveClips',
+  timeline_update_clip: 'tool.timelineUpdateClip',
+  timeline_set_track: 'tool.timelineSetTrack',
+  timeline_add_marker: 'tool.timelineAddMarker',
+  timeline_auto_subtitles: 'tool.timelineAutoSubtitles',
+  timeline_remove_silence: 'tool.timelineRemoveSilence',
+  timeline_set_transition: 'tool.timelineSetTransition',
+  timeline_export: 'tool.timelineExport',
+  film_study_get: 'tool.filmStudyGet',
+  film_study_auto: 'tool.filmStudyAuto',
+  film_study_update_segment: 'tool.filmStudyUpdateSegment',
+  film_study_extract_subtitles: 'tool.filmStudyExtractSubtitles',
+  film_study_export: 'tool.filmStudyExport',
+  capability_search: 'tool.capabilitySearch',
+  skill_list: 'tool.skillList',
+  skill_read: 'tool.skillRead'
+} as const
+
+export function toolLabel(name: string, t: TFunction<'agent'>): string {
+  const key = TOOL_LABEL_KEYS[name as keyof typeof TOOL_LABEL_KEYS]
+  return key ? t(key) : name
 }
 
-
-export function toolLabel(name: string): string {
-  return TOOL_LABELS[name] ?? name
-}
-
-export function relativeTime(iso: string): string {
+export function relativeTime(iso: string, t: TFunction<'agent'>): string {
   const time = Date.parse(iso)
   if (!Number.isFinite(time)) return ''
   const diff = Date.now() - time
-  if (diff < 60_000) return '刚刚'
-  if (diff < 3_600_000) return `${Math.floor(diff / 60_000)} 分钟`
-  if (diff < 86_400_000) return `${Math.floor(diff / 3_600_000)} 小时`
-  return new Date(time).toLocaleDateString('zh-CN')
+  if (diff < 60_000) return t('session.justNow')
+  if (diff < 3_600_000) {
+    return t('session.minutesAgo', { count: Math.floor(diff / 60_000) })
+  }
+  if (diff < 86_400_000) {
+    return t('session.hoursAgo', { count: Math.floor(diff / 3_600_000) })
+  }
+  return new Date(time).toLocaleDateString(i18n.language)
 }
 
-export function modelNameOf(model: AgentModelInfo | null): string {
-  if (!model) return '选择模型'
+export function modelNameOf(
+  model: AgentModelInfo | null,
+  t: TFunction<'agent'>
+): string {
+  if (!model) return t('panel.selectModel')
   return model.name
 }
 

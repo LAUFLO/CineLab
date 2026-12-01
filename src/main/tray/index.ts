@@ -6,9 +6,11 @@ import {
   ipcMain,
   nativeImage
 } from 'electron'
+import { translate } from '../i18n'
 import { brandIconPath, createMainWindow } from '../window'
 
 let tray: Tray | null = null
+let trayMenu: Menu | null = null
 let mainWindowRef: BrowserWindow | null = null
 
 function mainWindow(): BrowserWindow | null {
@@ -44,15 +46,26 @@ export function restoreMainWindow(): void {
 function buildTrayMenu(): Menu {
   return Menu.buildFromTemplate([
     {
-      label: '显示主窗口',
+      label: translate('menu', 'tray.show'),
       click: () => restoreMainWindow()
     },
     { type: 'separator' },
     {
-      label: '退出 CineLab',
+      label: translate('menu', 'tray.quit'),
       click: () => requestQuitFromTray()
     }
   ])
+}
+
+function applyTrayMenu(): void {
+  if (!tray) return
+  trayMenu = buildTrayMenu()
+  tray.setContextMenu(trayMenu)
+}
+
+/** 语言切换后重建托盘菜单 */
+export function rebuildTrayMenu(): void {
+  applyTrayMenu()
 }
 
 /** 创建托盘图标（复用品牌 logo）；左键恢复窗口，右键使用系统原生菜单。 */
@@ -70,11 +83,11 @@ export function installTray(window: BrowserWindow): void {
   tray.on('click', restoreMainWindow)
   tray.on('double-click', restoreMainWindow)
 
-  const menu = buildTrayMenu()
+  applyTrayMenu()
   if (process.platform === 'darwin') {
-    tray.on('right-click', () => tray?.popUpContextMenu(menu))
-  } else {
-    tray.setContextMenu(menu)
+    tray.on('right-click', () => {
+      if (trayMenu) tray?.popUpContextMenu(trayMenu)
+    })
   }
 
   ipcMain.on('app:tray-restore', restoreMainWindow)
@@ -84,5 +97,6 @@ export function installTray(window: BrowserWindow): void {
 export function destroyTray(): void {
   tray?.destroy()
   tray = null
+  trayMenu = null
   mainWindowRef = null
 }

@@ -1,3 +1,4 @@
+import { AppError } from '@shared/errors'
 import type { SubjectCropRequest, SubjectCropResult } from '@shared/media'
 import { probeMedia, runFfmpegBuffer } from './ffmpeg'
 import { resolveMediaPath } from './paths'
@@ -12,7 +13,8 @@ export async function subjectCrop(
 ): Promise<SubjectCropResult> {
   const input = await resolveMediaPath(projectRoot, request.path, request.scope)
   const probe = await probeMedia(input)
-  if (!probe.width || !probe.height) throw new Error('无法读取视频尺寸')
+  if (!probe.width || !probe.height)
+    throw new AppError('media.videoSizeReadFailed', undefined, '无法读取视频尺寸')
 
   const duration = probe.duration ?? request.time
   const time = Math.max(
@@ -49,7 +51,8 @@ export async function subjectCrop(
     '-'
   ])
 
-  if (data.length === 0) throw new Error('无法截取当前帧')
+  if (data.length === 0)
+    throw new AppError('media.frameCaptureFailed', undefined, '无法截取当前帧')
 
   return {
     dataUrl: `data:image/jpeg;base64,${data.toString('base64')}`,

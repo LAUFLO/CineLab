@@ -1,3 +1,10 @@
+import i18n from '../../i18n'
+
+const ox = i18n.getFixedT(null, 'canvas-overlays') as unknown as (
+  key: string,
+  options?: Record<string, unknown>
+) => string
+
 export type CanvasFaceBox = {
   id: string
   x: number
@@ -46,7 +53,9 @@ export async function detectCanvasFaces(
   src: string,
   signal?: AbortSignal
 ): Promise<CanvasFaceDetectionResult> {
-  if (signal?.aborted) throw new DOMException('人脸识别已取消', 'AbortError')
+  if (signal?.aborted) {
+    throw new DOMException(ox('emotion.detectCancelled'), 'AbortError')
+  }
   const { buffer, mime } = await loadImageBuffer(src)
   const detector = getWorker()
   const id = ++sequence
@@ -56,14 +65,14 @@ export async function detectCanvasFaces(
       if (!pendingRequest) return
       pending.delete(id)
       pendingRequest.cleanup()
-      reject(new DOMException('人脸识别已取消', 'AbortError'))
+      reject(new DOMException(ox('emotion.detectCancelled'), 'AbortError'))
     }
     const cleanup = (): void => signal?.removeEventListener('abort', abort)
     pending.set(id, { resolve, reject, cleanup })
     signal?.addEventListener('abort', abort, { once: true })
     detector.postMessage({ id, buffer, mime }, [buffer])
   })
-  return withTimeout(request, 8000, '人脸识别超时，请手动框选')
+  return withTimeout(request, 8000, ox('emotion.detectTimeout'))
 }
 
 function getWorker(): Worker {
@@ -91,7 +100,7 @@ function getWorker(): Worker {
     })
   }
   next.onerror = (event): void => {
-    const error = new Error(event.message || '人脸识别服务初始化失败')
+    const error = new Error(event.message || ox('emotion.detectInitFailed'))
     pending.forEach((request) => {
       request.cleanup()
       request.reject(error)
@@ -108,7 +117,7 @@ async function loadImageBuffer(
   src: string
 ): Promise<{ buffer: ArrayBuffer; mime: string }> {
   const response = await fetch(src)
-  if (!response.ok) throw new Error('无法读取源图片')
+  if (!response.ok) throw new Error(ox('emotion.imageReadFailed'))
   return {
     buffer: await response.arrayBuffer(),
     mime: response.headers.get('content-type') ?? 'image/png'

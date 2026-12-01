@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  CAPABILITY_LABEL,
-  MEDIA_INPUT_LABEL,
+  capabilityText,
+  mediaInputText,
   modelInputs,
   modelModeIds,
   modelOperations,
@@ -10,7 +10,7 @@ import {
   type ProviderConfig,
   type ProviderInput
 } from '@shared/provider-schema'
-import { MODEL_MODE_LABEL } from '@shared/model-modes'
+import { modelModeLabel } from '@shared/model-modes'
 import { effectiveCapabilities } from '@shared/capabilities'
 import { findProtocolTemplate } from '@shared/protocol-templates'
 import type {
@@ -30,6 +30,8 @@ import { BrandIcon, BrandWordmark } from '../components/Brand'
 import { Icon, type IconName } from '../components/Icon'
 
 import { useSettingsStore } from '../stores/settings'
+import { useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 import { useComponentsStore } from '../stores/components'
 import { useLibraryStore } from '../stores/library'
 import { useUIStore } from '../stores/ui'
@@ -76,32 +78,32 @@ type SectionId =
 
 interface SectionDef {
   id: SectionId
-  label: string
+  labelKey: string
   icon: IconName
 }
 
-const FEATURE_LABEL: Record<ModelFeature, string> = {
-  sequential: '组图',
-  layer: '图层',
-  ocr: 'OCR',
-  rgba: '透明',
-  audio: '音频',
-  'last-frame': '尾帧',
-  'multi-shot': '多镜头',
-  mask: '蒙版'
-}
+const FEATURE_LABEL = {
+  sequential: 'settings.featureSequential',
+  layer: 'settings.featureLayer',
+  ocr: 'settings.featureOcr',
+  rgba: 'settings.featureRgba',
+  audio: 'settings.featureAudio',
+  'last-frame': 'settings.featureLastFrame',
+  'multi-shot': 'settings.featureMultiShot',
+  mask: 'settings.featureMask'
+} as const satisfies Record<ModelFeature, string>
 
-const SECTIONS: SectionDef[] = [
-  { id: 'general', label: '通用', icon: 'settings' },
-  { id: 'appearance', label: '外观与画布', icon: 'sun' },
-  { id: 'generation', label: '创作与生成', icon: 'image' },
-  { id: 'models', label: '模型与运行时', icon: 'robot' },
-  { id: 'skills', label: '技能', icon: 'sparkles' },
-  { id: 'mcp', label: 'MCP', icon: 'link' },
-  { id: 'storage', label: '资产与存储', icon: 'library' },
-  { id: 'shortcuts', label: '快捷键', icon: 'help' },
-  { id: 'about', label: '关于与更新', icon: 'logo' }
-]
+const SECTIONS = [
+  { id: 'general', labelKey: 'sections.general', icon: 'settings' },
+  { id: 'appearance', labelKey: 'sections.appearance', icon: 'sun' },
+  { id: 'generation', labelKey: 'sections.generation', icon: 'image' },
+  { id: 'models', labelKey: 'sections.models', icon: 'robot' },
+  { id: 'skills', labelKey: 'sections.skills', icon: 'sparkles' },
+  { id: 'mcp', labelKey: 'sections.mcp', icon: 'link' },
+  { id: 'storage', labelKey: 'sections.storage', icon: 'library' },
+  { id: 'shortcuts', labelKey: 'sections.shortcuts', icon: 'help' },
+  { id: 'about', labelKey: 'sections.about', icon: 'logo' }
+] as const satisfies SectionDef[]
 
 const SECTION_ALIASES: Record<string, SectionId> = {
   library: 'storage',
@@ -176,6 +178,8 @@ interface PendingModelsState {
 }
 
 function ModelsSection() {
+  const { t } = useTranslation('settings')
+  const { t: pt } = useTranslation('panels')
   const providers = useSettingsStore((state) => state.providers)
   const load = useSettingsStore((state) => state.load)
   const save = useSettingsStore((state) => state.save)
@@ -312,9 +316,9 @@ function ModelsSection() {
     if (!model) return
 
     requestConfirm({
-      title: '删除模型',
-      message: `确定从「${draft?.name || '当前供应商'}」移除「${model.name}」吗？保存后生效。`,
-      confirmLabel: '删除',
+      title: t('models.deleteModelTitle'),
+      message: t('models.deleteModelMessage', { provider: draft?.name || t('models.currentProvider'), model: model.name }),
+      confirmLabel: t('models.delete'),
       danger: true,
       onConfirm: () => {
         setDraft((current) =>
@@ -350,11 +354,11 @@ function ModelsSection() {
   const handleFetchModels = async (): Promise<void> => {
     if (!draft) return
     if (!draft.baseUrl.trim()) {
-      setMessage({ ok: false, text: '请先填写 Base URL' })
+      setMessage({ ok: false, text: t('models.baseUrlRequired') })
       return
     }
     if (!draft.apiKey?.trim() && !draft.id) {
-      setMessage({ ok: false, text: '请先填写 API Key' })
+      setMessage({ ok: false, text: t('models.apiKeyRequired') })
       return
     }
 
@@ -381,7 +385,7 @@ function ModelsSection() {
   const handleSave = async (): Promise<void> => {
     if (!draft) return
     if (!draft.name.trim() || !draft.baseUrl.trim()) {
-      setMessage({ ok: false, text: '名称和 Base URL 不能为空' })
+      setMessage({ ok: false, text: t('models.nameRequired') })
       return
     }
 
@@ -397,9 +401,9 @@ function ModelsSection() {
       await save(draft)
       setConfig(await window.api.settings.modelsConfig())
       openDraft(null)
-      setMessage({ ok: true, text: '已保存' })
+      setMessage({ ok: true, text: t('models.saved') })
       if (firstProvider) {
-        showToast('模型配置完成，回到画布开始创作')
+        showToast(t('models.firstProviderToast'))
       }
     } catch (error) {
       setMessage({ ok: false, text: String(error) })
@@ -434,9 +438,9 @@ function ModelsSection() {
     if (!provider) return
 
     requestConfirm({
-      title: '删除供应商',
-      message: `确定删除「${provider.name}」吗？该供应商下的 ${provider.models.length} 个模型会一起移除，此操作不可撤销。`,
-      confirmLabel: '删除',
+      title: t('models.deleteProviderTitle'),
+      message: t('models.deleteProviderMessage', { name: provider.name, count: provider.models.length }),
+      confirmLabel: t('models.delete'),
       danger: true,
       onConfirm: async () => {
         setBusy(true)
@@ -454,7 +458,7 @@ function ModelsSection() {
     try {
       const file = await window.api.settings.openModelsFile()
       setConfig(await window.api.settings.modelsConfig())
-      setMessage({ ok: true, text: `已打开 ${file}` })
+      setMessage({ ok: true, text: t('models.fileOpened', { file }) })
     } catch (error) {
       setMessage({ ok: false, text: String(error) })
     }
@@ -464,7 +468,7 @@ function ModelsSection() {
     try {
       await load()
       setConfig(await window.api.settings.modelsConfig())
-      setMessage({ ok: true, text: '已重新加载模型配置' })
+      setMessage({ ok: true, text: t('models.reloaded') })
     } catch (error) {
       setMessage({ ok: false, text: String(error) })
     }
@@ -482,13 +486,13 @@ function ModelsSection() {
   }
 
   const skillPrompt = skillPath
-    ? `读取这份 SKILL.md：${skillPath}\n按里面的规则帮我在 CineLab 中配置模型。官方文档：https://github.com/LAUFLO/CineLab/blob/main/docs/models.md\n如果无法直接写文件，请输出完整的 models.json 内容，并告诉我改了哪些模型、来源和需要确认的项。`
+    ? pt('settings.skillPrompt', { path: skillPath })
     : ''
 
   const copySkillPrompt = async (): Promise<void> => {
     try {
       await window.api.settings.copyText(skillPrompt)
-      showToast('提示词已复制')
+      showToast(t('models.promptCopied'))
     } catch (error) {
       setMessage({ ok: false, text: String(error) })
     }
@@ -498,14 +502,14 @@ function ModelsSection() {
     try {
       const result = await window.api.settings.applyPendingModels()
       if (!result.applied) {
-        setMessage({ ok: false, text: result.message ?? '应用失败' })
+        setMessage({ ok: false, text: result.message ?? t('models.applyFailed') })
         return
       }
       setPendingOpen(false)
       setPending(await window.api.settings.pendingModels())
       await load()
       setConfig(await window.api.settings.modelsConfig())
-      showToast('模型配置已应用')
+      showToast(t('models.appliedToast'))
     } catch (error) {
       setMessage({ ok: false, text: String(error) })
     }
@@ -538,34 +542,34 @@ function ModelsSection() {
           className="sticky top-0 z-[8] -ml-2.5 mb-3.5 self-start rounded-md bg-surface px-2.5 py-1.5 text-xs text-fg-muted hover:text-fg"
           onClick={() => setDraft(null)}
         >
-          ← 返回列表
+          {t('models.backToList')}
         </Button>
 
         <div className="-mt-1 mb-3 flex gap-3 text-[11px] text-fg-subtle">
-          <span className="text-link">1 连接</span>
+          <span className="text-link">{t('models.stepConnect')}</span>
           <span className={draft.models.length > 0 ? 'text-link' : ''}>
-            2 选模型
+            {t('models.stepModels')}
           </span>
-          <span>3 保存</span>
+          <span>{t('models.stepSave')}</span>
         </div>
 
         <label className="mb-3.5 flex flex-col gap-1.5">
-          <span className="text-xs text-fg-muted">名称</span>
+          <span className="text-xs text-fg-muted">{t('models.name')}</span>
           <Input
             value={draft.name}
             onChange={(event) => updateField('name', event.target.value)}
-            placeholder="例如：我的中转站"
+            placeholder={t('models.namePlaceholder')}
             className="!h-[34px] !rounded-md border-border bg-surface-hover !px-2.5 !text-[13px] focus:border-border-strong"
           />
         </label>
 
         <label className="mb-3.5 flex flex-col gap-1.5">
-          <span className="text-xs text-fg-muted">类型</span>
+          <span className="text-xs text-fg-muted">{t('models.type')}</span>
           <Select
             value={draft.type ?? 'openai-compat'}
             options={[
-              { value: 'openai-compat', label: 'OpenAI 兼容' },
-              { value: 'kling', label: '可灵' }
+              { value: 'openai-compat', label: t('models.openaiCompat') },
+              { value: 'kling', label: t('models.kling') }
             ]}
             onChange={(next) => updateField('type', next)}
             disabled={Boolean(draft.id)}
@@ -585,20 +589,20 @@ function ModelsSection() {
         <label className="mb-3.5 flex flex-col gap-1.5">
           <span className="text-xs text-fg-muted">
             {draft.type === 'kling' ? 'Access Key / API Key' : 'API Key'}
-            {draft.id ? '（留空则不修改）' : ''}
+            {draft.id ? t('models.leaveEmpty') : ''}
           </span>
           <Input
             type="password"
             value={draft.apiKey ?? ''}
             onChange={(event) => updateField('apiKey', event.target.value)}
             placeholder={
-              draft.type === 'kling' ? 'Access Key 或 API Key' : 'sk-...'
+              draft.type === 'kling' ? t('models.apiKeyPlaceholderKling') : 'sk-...'
             }
             className="!h-[34px] !rounded-md border-border bg-surface-hover !px-2.5 !text-[13px] focus:border-border-strong"
           />
           {activePreset?.keyHelpUrl ? (
             <div className="text-[11px] leading-[1.6] text-fg-subtle">
-              Key 获取地址：{activePreset.keyHelpUrl}
+              {t('models.keyHelp', { url: activePreset.keyHelpUrl })}
             </div>
           ) : null}
         </label>
@@ -606,14 +610,14 @@ function ModelsSection() {
         {draft.type === 'kling' ? (
           <label className="mb-3.5 flex flex-col gap-1.5">
             <span className="text-xs text-fg-muted">
-              Secret Key（填了则生成 JWT，留空使用 API Key）
-              {draft.id ? '（留空则不修改）' : ''}
+              {t('models.secretKeyLabel')}
+              {draft.id ? t('models.leaveEmpty') : ''}
             </span>
             <Input
               type="password"
               value={draft.secretKey ?? ''}
               onChange={(event) => updateField('secretKey', event.target.value)}
-              placeholder="可灵 Secret Key"
+              placeholder={t('models.klingSecretPlaceholder')}
               className="!h-[34px] !rounded-md border-border bg-surface-hover !px-2.5 !text-[13px] focus:border-border-strong"
             />
           </label>
@@ -621,19 +625,19 @@ function ModelsSection() {
 
         <div className="mb-3.5 flex flex-col gap-1.5">
           <div className="flex items-center justify-between gap-3">
-            <span className="text-xs text-fg-muted">自定义请求头</span>
+            <span className="text-xs text-fg-muted">{t('models.customHeaders')}</span>
             <Button
               type="button"
               variant="secondary"
               size="xs"
               onClick={addHeaderRow}
             >
-              + 添加
+              {t('models.addHeader')}
             </Button>
           </div>
           {headerRows.length === 0 ? (
             <div className="text-[11px] leading-[1.6] text-fg-subtle">
-              可选。部分服务需要固定请求头；值支持 {'${ENV_NAME}'} 环境变量。
+              {t('models.headerHint')}
             </div>
           ) : (
             <div className="flex flex-col gap-1.5">
@@ -641,7 +645,7 @@ function ModelsSection() {
                 <div className="flex items-center gap-1.5" key={index}>
                   <Input
                     value={row.key}
-                    placeholder="Header 名称"
+                    placeholder={t('models.headerName')}
                     onChange={(event) =>
                       updateHeaderRow(index, { key: event.target.value })
                     }
@@ -649,14 +653,14 @@ function ModelsSection() {
                   />
                   <Input
                     value={row.value}
-                    placeholder="值，支持 ${ENV_NAME}"
+                    placeholder={t('models.headerValue')}
                     onChange={(event) =>
                       updateHeaderRow(index, { value: event.target.value })
                     }
                     className="!h-8 min-w-0 flex-1 !rounded-md border-border-strong bg-surface-hover !px-2 !text-xs focus:border-border-selected"
                   />
                   <IconButton
-                    label="删除请求头"
+                    label={t('models.deleteHeader')}
                     size="sm"
                     onClick={() => removeHeaderRow(index)}
                   >
@@ -670,7 +674,7 @@ function ModelsSection() {
 
         <div className="mb-3.5 flex flex-col gap-1.5">
           <div className="flex items-center justify-between gap-3">
-            <span className="text-xs text-fg-muted">模型</span>
+            <span className="text-xs text-fg-muted">{t('models.modelsLabel')}</span>
             <Button
               type="button"
               variant="secondary"
@@ -678,7 +682,7 @@ function ModelsSection() {
               onClick={() => void handleFetchModels()}
               disabled={fetching || busy}
             >
-              {fetching ? '获取中…' : '获取模型列表'}
+              {fetching ? t('models.fetching') : t('models.fetchModels')}
             </Button>
           </div>
           <div className="flex flex-col gap-1.5">
@@ -692,15 +696,15 @@ function ModelsSection() {
                   <div className="mt-0.5 text-[11px] text-fg-subtle">
                     {modelModeIds(model)
                       .slice(0, 3)
-                      .map((id) => MODEL_MODE_LABEL[id])
-                      .join(' · ') || CAPABILITY_LABEL[model.capability]}{' '}
-                    · 输入{' '}
+                      .map((id) => modelModeLabel(id))
+                      .join(' · ') || capabilityText(model.capability)}{' '}
+                    {t('models.input')}{' '}
                     {modelInputs(model)
-                      .map((input) => MEDIA_INPUT_LABEL[input])
+                      .map((input) => mediaInputText(input))
                       .join('/')}{' '}
-                    · 接口 ID：{model.remoteModel}
+                    {t('models.interfaceId')}{model.remoteModel}
                     {modelOperations(model).length > 0
-                      ? ` · 操作 ${modelOperations(model)
+                      ? ` · ${t('models.operationLabel')} ${modelOperations(model)
                           .map(
                             (id) =>
                               VIDEO_OPERATIONS.find((op) => op.id === id)
@@ -709,10 +713,10 @@ function ModelsSection() {
                           .join('/')}`
                       : ''}
                     {model.params.length > 0
-                      ? ` · 参数 ${model.params
+                      ? ` · ${t('models.paramLabel')} ${model.params
                           .slice(0, 3)
                           .map((param) => param.label)
-                          .join(' · ')}${model.params.length > 3 ? ' 等' : ''}`
+                          .join(' · ')}${model.params.length > 3 ? ` ${t('models.more')}` : ''}`
                       : ''}
                   </div>
                   <div className="mt-[5px] flex flex-wrap gap-1">
@@ -721,7 +725,7 @@ function ModelsSection() {
                         className="rounded-full bg-surface px-1.5 py-px text-[10px] leading-4 text-fg-subtle"
                         key={feature}
                       >
-                        {FEATURE_LABEL[feature]}
+                        {pt(FEATURE_LABEL[feature])}
                       </span>
                     ))}
                     <ModelGapBadge model={model} />
@@ -738,25 +742,25 @@ function ModelsSection() {
                         }`}
                       >
                         {findProtocolTemplate(model.protocol)?.status === 'draft'
-                          ? '未验证'
+                          ? t('models.unverified')
                           : findProtocolTemplate(model.protocol)?.status ===
                               'requires-adapter'
-                            ? '需适配'
-                            : '可用'}
+                            ? t('models.needsAdapter')
+                            : t('models.available')}
                       </span>
                     ) : null}
                   </div>
                 </div>
                 <div className="flex items-center gap-0.5">
                   <IconButton
-                    label="模型配置"
+                    label={t('models.modelConfig')}
                     size="sm"
                     onClick={() => setConfigModel(model)}
                   >
                     <Icon name="settings" size={13} />
                   </IconButton>
                   <IconButton
-                    label="删除模型"
+                    label={t('models.deleteModel')}
                     size="sm"
                     onClick={() => removeModel(model.id)}
                   >
@@ -767,7 +771,7 @@ function ModelsSection() {
             ))}
             {draft.models.length === 0 ? (
               <div className="p-2 text-xs text-fg-subtle">
-                还没有添加模型。填好 Key 后点「获取模型列表」，或手动输入模型 ID 添加。
+                {t('models.emptyModels')}
               </div>
             ) : null}
           </div>
@@ -775,7 +779,7 @@ function ModelsSection() {
           <div className="flex gap-2">
             <Input
               value={manualModel}
-              placeholder="没有想要的模型？手动输入模型 ID"
+              placeholder={t('models.manualPlaceholder')}
               onChange={(event) => setManualModel(event.target.value)}
               onKeyDown={(event) => {
                 if (event.key === 'Enter') {
@@ -792,7 +796,7 @@ function ModelsSection() {
               className="!h-[34px] !px-4"
               onClick={addManualModel}
             >
-              添加
+              {t('models.add')}
             </Button>
           </div>
 
@@ -814,7 +818,7 @@ function ModelsSection() {
                         : 'text-fg-muted hover:border-border-strong hover:text-fg'
                     }`}
                     disabled={added}
-                    title={added ? '已添加' : `添加 ${remote}`}
+                    title={added ? t('models.added') : t('models.addModel', { model: remote })}
                     onClick={() => addRemoteModel(remote)}
                   >
                     {remote}
@@ -844,7 +848,7 @@ function ModelsSection() {
             onClick={() => void handleTest()}
             disabled={busy}
           >
-            测试连接
+            {t('models.testConnection')}
           </Button>
           <Button
             type="button"
@@ -852,7 +856,7 @@ function ModelsSection() {
             onClick={() => void handleSave()}
             disabled={busy}
           >
-            保存
+            {t('models.save')}
           </Button>
         </div>
 
@@ -874,7 +878,7 @@ function ModelsSection() {
             if (!nextDraft.name.trim() || !nextDraft.baseUrl.trim()) {
               setMessage({
                 ok: false,
-                text: '模型已应用到草稿；填写供应商名称和 Base URL 后再保存'
+                text: t('models.draftApplied')
               })
               return
             }
@@ -885,7 +889,7 @@ function ModelsSection() {
                 const saved = await save(nextDraft)
                 setDraft(toDraft(saved))
                 setConfig(await window.api.settings.modelsConfig())
-                showToast('模型配置已写入 models.json')
+                showToast(t('models.written'))
               } catch (error) {
                 setMessage({ ok: false, text: String(error) })
               }
@@ -909,10 +913,11 @@ function ModelsSection() {
           <div className="flex items-start justify-between gap-2.5">
             <div>
               <div className="mb-[3px] text-[13px] text-fg">
-                模型供应商配置
+                {t('models.providerConfig')}
               </div>
               <div className="mt-[3px] text-[11px] text-fg-subtle">
-                {config.providerCount} 个供应商 · {config.modelCount} 个模型
+                {t('models.providersCount', { count: config.providerCount })} ·{' '}
+                {t('models.modelsCount', { count: config.modelCount })}
               </div>
             </div>
             <div className="flex shrink-0 gap-1.5">
@@ -922,7 +927,7 @@ function ModelsSection() {
                 size="sm"
                 onClick={() => void handleDownloadSkill()}
               >
-                下载配置 Skill
+                {t('models.downloadSkill')}
               </Button>
               <>
                 <Button
@@ -932,7 +937,7 @@ function ModelsSection() {
                   size="sm"
                   onClick={() => setAdvancedOpen((open) => !open)}
                 >
-                  高级
+                  {t('models.advanced')}
                 </Button>
                 <Popover
                   open={advancedOpen}
@@ -946,7 +951,7 @@ function ModelsSection() {
                     className="break-all text-[11px] leading-[1.5] text-fg-subtle"
                     title={config.activeFile ?? ''}
                   >
-                    {config.activeFile ?? '未找到配置文件'}
+                    {config.activeFile ?? t('models.configNotFound')}
                   </div>
                   <div className="mt-2 flex gap-1.5">
                     <Button
@@ -955,7 +960,7 @@ function ModelsSection() {
                       size="sm"
                       onClick={() => void handleReload()}
                     >
-                      重新加载
+                      {t('models.reload')}
                     </Button>
                     <Button
                       type="button"
@@ -963,7 +968,7 @@ function ModelsSection() {
                       size="sm"
                       onClick={() => void handleOpenModelsFile()}
                     >
-                      打开文件
+                      {t('models.openFile')}
                     </Button>
                   </div>
                 </Popover>
@@ -973,14 +978,15 @@ function ModelsSection() {
           {pending?.exists ? (
             <div className="mt-2.5 flex items-center justify-between gap-2.5 rounded-card border border-[color-mix(in_srgb,var(--link)_35%,var(--border))] bg-[color-mix(in_srgb,var(--link)_8%,transparent)] px-3 py-2.5">
               <div>
-                <div className="text-xs text-fg">发现新的模型配置</div>
+                <div className="text-xs text-fg">{t('models.newConfig')}</div>
                 <div className="mt-0.5 text-[11px] text-fg-subtle">
-                  {pending.providers.length} 个供应商 ·{' '}
-                  {pending.providers.reduce(
-                    (sum, provider) => sum + provider.models.length,
-                    0
-                  )}{' '}
-                  个模型
+                  {t('models.providersCount', { count: pending.providers.length })} ·{' '}
+                  {t('models.modelsCount', {
+                    count: pending.providers.reduce(
+                      (sum, provider) => sum + provider.models.length,
+                      0
+                    )
+                  })}
                 </div>
               </div>
               <div className="flex shrink-0 gap-1.5">
@@ -990,7 +996,7 @@ function ModelsSection() {
                   size="sm"
                   onClick={() => setPendingOpen(true)}
                 >
-                  预览并应用
+                  {t('models.previewApply')}
                 </Button>
                 <Button
                   type="button"
@@ -998,7 +1004,7 @@ function ModelsSection() {
                   size="sm"
                   onClick={() => void handleDiscardPending()}
                 >
-                  忽略
+                  {t('models.ignore')}
                 </Button>
               </div>
             </div>
@@ -1032,22 +1038,22 @@ function ModelsSection() {
                 {provider.baseUrl}
               </div>
               <div className="break-all text-[11px] leading-[1.6] text-fg-subtle">
-                {provider.models.length} 个模型 ·{' '}
-                {provider.hasKey ? 'Key 已保存' : '未设置 Key'}
-                {provider.hasSecret ? ' · Secret 已保存' : ''}
-                {provider.type === 'kling' ? ' · 可灵' : ''}
+                {t('models.modelsCount', { count: provider.models.length })} ·{' '}
+                {t(provider.hasKey ? 'models.keySaved' : 'models.keyMissing')}
+                {provider.hasSecret ? ` · ${t('models.secretSaved')}` : ''}
+                {provider.type === 'kling' ? ` · ${t('models.kling')}` : ''}
               </div>
             </div>
             <div className="flex shrink-0 gap-0.5">
               <IconButton
-                label="编辑供应商"
+                label={t('models.editProvider')}
                 size="sm"
                 onClick={() => openDraft(toDraft(provider))}
               >
                 <Icon name="settings" size={14} />
               </IconButton>
               <IconButton
-                label="删除供应商"
+                label={t('models.deleteProvider')}
                 size="sm"
                 onClick={() => handleDelete(provider.id)}
                 disabled={busy}
@@ -1061,17 +1067,16 @@ function ModelsSection() {
         {editableProviders.length === 0 ? (
           <div className="rounded-card border border-border bg-surface-raised p-3.5">
             <div className="text-[13px] text-fg">
-              推荐：用外部 Agent 配置模型
+              {t('models.agentRecommended')}
             </div>
             <div className="mt-1 text-[11px] leading-[1.7] text-fg-subtle">
-              下载「模型配置 Skill」，交给 WorkBuddy、ChatGPT、豆包、Claude
-              等能读取本地文件或粘贴文档的工具，按 Skill 规则生成配置。
+              {t('models.agentHint')}
             </div>
             <ol className="mt-2 list-decimal pl-[18px] text-[11px] leading-[1.8] text-fg-subtle">
-              <li>下载配置 Skill</li>
-              <li>把 SKILL.md 发给外部 Agent</li>
-              <li>按 Agent 的说明保存 models.json</li>
-              <li>回到这里点「重新加载」或应用新配置</li>
+              <li>{t('models.downloadSkill')}</li>
+              <li>{t('models.skillStepSend')}</li>
+              <li>{t('models.skillStepSave')}</li>
+              <li>{t('models.skillStepReload')}</li>
             </ol>
             <div className="mt-3 flex flex-wrap gap-1.5">
               <Button
@@ -1080,7 +1085,7 @@ function ModelsSection() {
                 size="sm"
                 onClick={() => void handleDownloadSkill()}
               >
-                下载配置 Skill
+                {t('models.downloadSkill')}
               </Button>
               <Button
                 type="button"
@@ -1089,11 +1094,11 @@ function ModelsSection() {
                 onClick={() => void copySkillPrompt()}
                 disabled={!skillPath}
               >
-                复制配置指令
+                {t('models.copyPrompt')}
               </Button>
             </div>
             <div className="mt-2 text-[10.5px] leading-[1.6] text-fg-subtle">
-              也可以继续在下方手动添加供应商和模型。
+              {t('models.manualHint')}
             </div>
           </div>
         ) : null}
@@ -1101,9 +1106,9 @@ function ModelsSection() {
         <div className="mt-5 border-t border-border pt-4">
           <div className="mb-2 flex items-start justify-between gap-2">
             <div>
-              <div className="text-[13px] text-fg">本地适配器</div>
+              <div className="text-[13px] text-fg">{t('models.localAdapters')}</div>
               <div className="mt-0.5 text-[11px] leading-[1.6] text-fg-subtle">
-                放到适配器目录后自动加载，完全信任本地代码。
+                {t('models.adapterHint')}
               </div>
             </div>
             <Button
@@ -1112,14 +1117,13 @@ function ModelsSection() {
               size="sm"
               onClick={() => void window.api.localAdapters.openDir()}
             >
-              打开目录
+              {t('models.openDir')}
             </Button>
           </div>
 
           {localAdapters.length === 0 ? (
             <div className="rounded-card border border-dashed border-border px-3 py-4 text-center text-[11px] leading-[1.8] text-fg-subtle">
-              还没有本地适配器。创建目录并放入 manifest.json、models.json、
-              adapter.ts 后会自动加载。
+              {t('models.adapterEmpty')}
             </div>
           ) : (
             <div className="flex flex-col gap-2">
@@ -1142,18 +1146,18 @@ function ModelsSection() {
                           }`}
                         >
                           {adapter.status === 'ready'
-                            ? '已加载'
+                            ? t('models.adapterLoaded')
                             : adapter.status === 'error'
-                              ? '错误'
-                              : '加载中'}
+                              ? t('models.adapterError')
+                              : t('models.adapterLoading')}
                         </span>
                         <span className="rounded-full bg-surface px-1.5 py-px text-[10px] leading-4 text-fg-subtle">
-                          本地适配器
+                          {t('models.localAdapters')}
                         </span>
                       </div>
                       <div className="mt-1 break-all text-[11px] leading-[1.6] text-fg-subtle">
-                        v{adapter.version} · {adapter.modelCount} 个模型 ·{' '}
-                        {adapter.type === 'sidecar' ? 'Sidecar' : '本地代码'}
+                        v{adapter.version} · {t('models.modelsCount', { count: adapter.modelCount })} ·{' '}
+                        {adapter.type === 'sidecar' ? t('models.sidecar') : t('models.localCode')}
                       </div>
                       <div className="mt-0.5 break-all text-[10px] leading-[1.5] text-fg-subtle">
                         {adapter.dir}
@@ -1169,7 +1173,7 @@ function ModelsSection() {
                             <span
                               key={model.id}
                               className="rounded-full border border-border px-1.5 py-px text-[10px] leading-4 text-fg-muted"
-                              title={`${model.id} · 本地适配器`}
+                              title={`${model.id} · ${t('models.localAdapters')}`}
                             >
                               {model.name}
                             </span>
@@ -1186,7 +1190,7 @@ function ModelsSection() {
                         void window.api.localAdapters.reload(adapter.id)
                       }
                     >
-                      重载
+                      {t('models.reloadAdapter')}
                     </Button>
                   </div>
                 </div>
@@ -1196,7 +1200,7 @@ function ModelsSection() {
         </div>
 
         <div className="mt-[18px] flex flex-col gap-2">
-          <div className="text-[11px] text-fg-subtle">热门供应商</div>
+          <div className="text-[11px] text-fg-subtle">{t('models.popularProviders')}</div>
           <div className="flex flex-wrap gap-1.5">
             {PROVIDER_PRESETS.filter((preset) =>
               HOT_PROVIDER_IDS.has(preset.id)
@@ -1218,7 +1222,7 @@ function ModelsSection() {
             ))}
           </div>
           <details className="mt-0.5 text-[11px] text-fg-subtle">
-            <summary className="cursor-pointer">更多供应商</summary>
+            <summary className="cursor-pointer">{t('models.moreProviders')}</summary>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {PROVIDER_PRESETS.filter(
                 (preset) => !HOT_PROVIDER_IDS.has(preset.id)
@@ -1251,7 +1255,7 @@ function ModelsSection() {
             openDraft(emptyDraft())
           }}
         >
-          + 添加供应商
+          {t('models.addProvider')}
         </Button>
       </div>
 
@@ -1266,7 +1270,7 @@ function ModelsSection() {
       <Dialog
         open={pendingOpen}
         onClose={() => setPendingOpen(false)}
-        title="预览新的模型配置"
+        title={t('models.previewConfig')}
         size="lg"
       >
         <div className="flex flex-col gap-2.5">
@@ -1294,7 +1298,7 @@ function ModelsSection() {
                   >
                     {model.name ?? model.id}
                     {model.modes?.length
-                      ? ` · ${model.modes.length} 个模式`
+                      ? ` · ${t('models.modesCount', { count: model.modes.length })}`
                       : ''}
                   </span>
                 ))}
@@ -1307,7 +1311,7 @@ function ModelsSection() {
               variant="secondary"
               onClick={() => void handleDiscardPending()}
             >
-              忽略
+              {t('models.ignore')}
             </Button>
             <Button
               type="button"
@@ -1315,7 +1319,7 @@ function ModelsSection() {
               onClick={() => void handleApplyPending()}
               disabled={Boolean(pending?.errors.length)}
             >
-              应用配置
+              {t('models.applyConfig')}
             </Button>
           </div>
         </div>
@@ -1324,7 +1328,7 @@ function ModelsSection() {
       <Dialog
         open={skillDialogOpen}
         onClose={() => setSkillDialogOpen(false)}
-        title="配置 Skill 已下载"
+        title={t('models.skillDownloaded')}
         size="md"
       >
         <div className="break-all rounded-card bg-surface-hover px-2.5 py-2 text-[11px] text-fg-muted">
@@ -1332,11 +1336,10 @@ function ModelsSection() {
         </div>
         <ol className="my-3 list-decimal pl-[18px] text-xs leading-[1.9] text-fg-muted">
           <li>
-            把文件交给任意 AI Agent（OpenCode / Claude Code / Cursor /
-            ChatGPT）。
+            {t('models.skillHint')}
           </li>
-          <li>附上下面的提示词，让 Agent 读文档并生成配置。</li>
-          <li>回到 CineLab，模型配置会自动校验并应用。</li>
+          <li>{t('models.skillStepPrompt')}</li>
+          <li>{t('models.skillStepBack')}</li>
         </ol>
         <pre className="m-0 max-h-[180px] overflow-auto whitespace-pre-wrap break-words rounded-card bg-surface-hover px-3 py-2.5 font-[inherit] text-[11px] leading-[1.7] text-fg-muted">
           {skillPrompt}
@@ -1347,7 +1350,7 @@ function ModelsSection() {
             variant="secondary"
             onClick={() => void copySkillPrompt()}
           >
-            复制提示词
+            {t('models.copyPromptButton')}
           </Button>
         </div>
       </Dialog>
@@ -1356,6 +1359,7 @@ function ModelsSection() {
 }
 
 function LibrarySection() {
+  const { t } = useTranslation('settings')
   const root = useLibraryStore((state) => state.root)
   const isDefault = useLibraryStore((state) => state.isDefault)
   const revealRoot = useLibraryStore((state) => state.revealRoot)
@@ -1369,15 +1373,15 @@ function LibrarySection() {
 
   return (
     <div className="flex flex-col">
-      <div className="mb-3 text-[13px] font-semibold text-fg">全局资产库</div>
+      <div className="mb-3 text-[13px] font-semibold text-fg">{t('assets.globalLibrary')}</div>
       <p className="mt-2 text-xs leading-[1.7] text-fg-subtle">
-        所有项目共用这个文件夹。删除项目不会删除资产库，图片、视频和提示词模板都可以跨项目使用。
-        更改位置时可以选择把现有内容一起迁移，迁移完成后旧目录会移入回收站。
+        {t('assets.hint')}
+        {t('assets.hint2')}
       </p>
 
       <div className="mt-3.5 overflow-hidden rounded-card border border-border bg-surface-raised px-3 py-2.5">
         <code className="block overflow-hidden text-ellipsis whitespace-nowrap text-[11.5px] text-fg-muted">
-          {root || '加载中…'}
+          {root || t('assets.loading')}
         </code>
       </div>
 
@@ -1391,14 +1395,14 @@ function LibrarySection() {
             })
           }}
         >
-          选择文件夹
+          {t('assets.chooseFolder')}
         </Button>
         <Button
           type="button"
           variant="secondary"
           onClick={() => void revealRoot()}
         >
-          打开目录
+          {t('assets.openFolder')}
         </Button>
         <Button
           type="button"
@@ -1406,7 +1410,7 @@ function LibrarySection() {
           onClick={() => setMigrateTarget({ kind: 'default' })}
           disabled={isDefault}
         >
-          恢复默认
+          {t('assets.reset')}
         </Button>
       </div>
 
@@ -1416,14 +1420,14 @@ function LibrarySection() {
       />
 
       <p className="mt-2 text-xs leading-[1.7] text-fg-subtle">
-        默认路径是「文档 / CineLab
-        Assets」。可以直接在资源管理器里整理文件夹和文件，应用以磁盘内容为准。
+        {t('assets.defaultHint')}
       </p>
     </div>
   )
 }
 
 function AppearanceSection() {
+  const { t } = useTranslation('settings')
   const [mode, setMode] = useState<'light' | 'dark' | 'system'>(() => {
     const saved = localStorage.getItem('cinelab.theme.v1')
     return saved === 'light' || saved === 'dark' || saved === 'system'
@@ -1448,12 +1452,12 @@ function AppearanceSection() {
 
   return (
     <div className="flex flex-col">
-      <div className="mb-3 text-[13px] font-semibold text-fg">主题</div>
+      <div className="mb-3 text-[13px] font-semibold text-fg">{t('theme.section')}</div>
       <div className="flex flex-col gap-2">
         {[
-          { id: 'dark', label: '深色', hint: '默认主题' },
-          { id: 'light', label: '浅色', hint: '明亮环境使用' },
-          { id: 'system', label: '跟随系统', hint: '随系统外观切换' }
+          { id: 'dark', label: t('theme.dark'), hint: t('theme.darkHint') },
+          { id: 'light', label: t('theme.light'), hint: t('theme.lightHint') },
+          { id: 'system', label: t('theme.system'), hint: t('theme.systemHint') }
         ].map((option) => (
           <Button
             key={option.id}
@@ -1474,25 +1478,25 @@ function AppearanceSection() {
   )
 }
 
-function updateLabel(status: UpdateStatus | null): string {
-  if (!status) return '正在读取更新状态…'
+function updateLabel(status: UpdateStatus | null, t: TFunction<'settings'>): string {
+  if (!status) return t('updateStatus.reading')
   switch (status.state) {
     case 'checking':
-      return '正在检查更新…'
+      return t('updateStatus.checking')
     case 'not-available':
-      return '已是最新版本'
+      return t('updateStatus.latest')
     case 'available':
-      return `发现新版本 ${status.latestVersion ?? ''}`
+      return t('updateStatus.newVersion', { version: status.latestVersion ?? '' })
     case 'downloading':
-      return `正在下载 ${status.percent ?? 0}%`
+      return t('updateStatus.downloading', { percent: status.percent ?? 0 })
     case 'downloaded':
-      return `新版本 ${status.latestVersion ?? ''} 已下载`
+      return t('updateStatus.downloaded', { version: status.latestVersion ?? '' })
     case 'error':
-      return status.error ?? '检查更新失败'
+      return status.error ?? t('updateStatus.failed')
     case 'unsupported':
-      return '当前构建不支持自动更新'
+      return t('updateStatus.notSupported')
     default:
-      return '尚未检查更新'
+      return t('updateStatus.unknown')
   }
 }
 
@@ -1511,6 +1515,7 @@ function UpdateNotes({
   version?: string
   releaseDate?: string
 }) {
+  const { t } = useTranslation('settings')
   const html = useMemo(() => (notes ? renderMarkdown(notes) : ''), [notes])
   const date = releaseDate ? new Date(releaseDate) : null
   const dateLabel =
@@ -1520,7 +1525,7 @@ function UpdateNotes({
     <div className="mt-2.5 rounded-md border border-divider bg-surface p-2.5">
       <div className="flex items-center justify-between gap-3">
         <span className="text-[11px] font-medium text-fg">
-          更新内容
+          {t('updateNotes.changelog')}
           {version ? (
             <span className="ml-1 font-normal text-fg-subtle">
               v{version}
@@ -1535,7 +1540,7 @@ function UpdateNotes({
             void window.api.app.openExternal(releaseNotesUrl(version))
           }}
         >
-          完整日志
+          {t('updateNotes.fullLog')}
         </Button>
       </div>
       {notes?.trim() ? (
@@ -1545,12 +1550,12 @@ function UpdateNotes({
         />
       ) : (
         <div className="mt-1.5 text-[11px] leading-relaxed text-fg-subtle">
-          本次更新未提供说明。
+          {t('updateNotes.empty')}
         </div>
       )}
       {dateLabel ? (
         <div className="mt-1.5 text-[10px] text-fg-subtle">
-          发布 {dateLabel}
+          {t('updateNotes.released', { date: dateLabel })}
         </div>
       ) : null}
     </div>
@@ -1558,6 +1563,7 @@ function UpdateNotes({
 }
 
 function ModelGapBadge({ model }: { model: ModelDef }) {
+  const { t } = useTranslation('settings')
   const gaps = effectiveCapabilities(model).gaps
   const [open, setOpen] = useState(false)
   const anchorRef = useRef<HTMLButtonElement>(null)
@@ -1577,19 +1583,19 @@ function ModelGapBadge({ model }: { model: ModelDef }) {
         onClick={() => setOpen((value) => !value)}
       >
         {onlyParams
-          ? `${gaps.length} 个参数不会生效`
-          : `${gaps.length} 项能力未实现`}
+          ? t('modelGap.paramsIgnored', { count: gaps.length })
+          : t('modelGap.capabilitiesMissing', { count: gaps.length })}
       </Button>
       <Popover
         open={open}
         onClose={() => setOpen(false)}
         anchorRef={anchorRef}
         width={380}
-        ariaLabel="模型配置提示"
+        ariaLabel={t('modelGap.tooltip')}
       >
         <div className="flex flex-col gap-2">
           <div className="text-xs font-medium text-fg">
-            {onlyParams ? '以下参数不会生效' : '以下能力当前不可用'}
+            {t(onlyParams ? 'modelGap.paramsUnavailable' : 'modelGap.capabilityUnavailable')}
           </div>
           {gaps.map((gap) => (
             <div
@@ -1601,8 +1607,8 @@ function ModelGapBadge({ model }: { model: ModelDef }) {
               </div>
               <div className="mt-1 text-[10.5px] leading-[1.5] text-fg-subtle">
                 {gap.kind === 'param'
-                  ? '生成时不会传给接口。可在模型配置里删除该参数，或等待适配器支持。'
-                  : '模型声明与适配器实现不一致，保存时可能被拦截。'}
+                  ? t('modelGap.paramsHint')
+                  : t('modelGap.hint')}
               </div>
             </div>
           ))}
@@ -1613,6 +1619,7 @@ function ModelGapBadge({ model }: { model: ModelDef }) {
 }
 
 function AboutSection() {
+  const { t } = useTranslation('settings')
   const [version, setVersion] = useState('—')
   const status = useUpdateStore((state) => state.status)
   const check = useUpdateStore((state) => state.check)
@@ -1633,16 +1640,16 @@ function AboutSection() {
       <div className="flex flex-col items-center text-center">
         <BrandWordmark height={40} className="mb-4" />
         <p className="mb-5 mt-0 max-w-[380px] text-xs leading-[1.8] text-fg-subtle">
-          本地 AI 创作无限画布。模型完全自定义，数据存在你自己的硬盘上。
+          {t('about.description')}
         </p>
         <div className="inline-grid grid-cols-[auto_auto] items-center gap-x-3 gap-y-1.5 text-left text-xs text-fg-muted">
-          <span className="text-fg-subtle">版本</span>
+          <span className="text-fg-subtle">{t('about.version')}</span>
           <code className="font-[inherit] text-fg">{version}</code>
-          <span className="text-fg-subtle">仓库</span>
+          <span className="text-fg-subtle">{t('about.repo')}</span>
           <code className="font-[inherit] text-fg">github.com/LAUFLO/CineLab</code>
-          <span className="text-fg-subtle">协议</span>
+          <span className="text-fg-subtle">{t('about.license')}</span>
           <code className="font-[inherit] text-fg">MIT</code>
-          <span className="flex h-[34px] items-center text-fg-subtle">日志</span>
+          <span className="flex h-[34px] items-center text-fg-subtle">{t('about.log')}</span>
           <div className="flex h-[34px] items-center">
             <Button
               type="button"
@@ -1650,7 +1657,7 @@ function AboutSection() {
               size="sm"
               onClick={() => void window.api.app.openLogs()}
             >
-              打开日志目录
+              {t('about.openLogs')}
             </Button>
           </div>
         </div>
@@ -1662,7 +1669,7 @@ function AboutSection() {
 
       <div className="rounded-card border border-border bg-surface-raised p-3.5">
         <div className="flex items-center justify-between gap-3">
-          <span className="text-[13px] text-fg">软件更新</span>
+          <span className="text-[13px] text-fg">{t('about.softwareUpdate')}</span>
           <Button
             type="button"
             variant="secondary"
@@ -1670,7 +1677,7 @@ function AboutSection() {
             disabled={!canCheck || busy}
             onClick={() => void check()}
           >
-            {status?.state === 'checking' ? '检查中…' : '检查更新'}
+            {status?.state === 'checking' ? t('about.checking') : t('about.checkUpdate')}
           </Button>
         </div>
         <div
@@ -1678,7 +1685,7 @@ function AboutSection() {
             status?.state === 'error' ? 'text-danger' : 'text-fg-muted'
           }`}
         >
-          {updateLabel(status)}
+          {updateLabel(status, t)}
         </div>
         {status?.state === 'error' && status.fallback ? (
           <div className="mt-2.5 flex flex-col items-start gap-1.5">
@@ -1689,17 +1696,17 @@ function AboutSection() {
               onClick={() => void openFallback()}
             >
               {status.fallback.kind === 'releases-page'
-                ? '打开发布页'
-                : '用浏览器下载'}
+                ? t('about.openRelease')
+                : t('about.useBrowser')}
             </Button>
             <span className="text-[11px] leading-relaxed text-fg-subtle">
               {status.fallback.kind === 'installer'
-                ? `${status.fallback.fileName ?? '安装包'} · ${
+                ? `${status.fallback.fileName ?? t('about.installer')} · ${
                     status.fallback.source === 'github'
-                      ? 'GitHub 直连'
-                      : `经 ${status.fallback.source}`
-                  } · 下载后请核对 SHA256SUMS.txt`
-                : '在浏览器里选择对应平台的安装包'}
+                      ? t('about.githubDirect')
+                      : t('about.releaseSource', { source: status.fallback.source })
+                  } ${t('about.updateDownloadHint')}`
+                : t('about.updateFallback')}
             </span>
           </div>
         ) : null}
@@ -1719,7 +1726,7 @@ function AboutSection() {
             className="mt-2.5"
             onClick={() => void download()}
           >
-            下载更新
+            {t('about.downloadUpdate')}
           </Button>
         ) : null}
         {status?.state === 'downloaded' ? (
@@ -1730,7 +1737,7 @@ function AboutSection() {
             className="mt-2.5"
             onClick={() => void install()}
           >
-            重启并安装
+            {t('about.restartInstall')}
           </Button>
         ) : null}
         {status?.state === 'available' || status?.state === 'downloaded' ? (
@@ -1743,14 +1750,14 @@ function AboutSection() {
       </div>
 
       <div className="mt-5 rounded-card border border-border bg-surface-raised p-3.5">
-        <div className="text-[13px] text-fg">官方社群</div>
+        <div className="text-[13px] text-fg">{t('about.communityTitle')}</div>
         <div className="mt-1 text-[11px] leading-[1.6] text-fg-subtle">
-          配置模型、使用问题或创作交流，欢迎加入官方群。
+          {t('about.communityHint')}
         </div>
         <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
           <div className="flex flex-col gap-2 rounded-card border border-border bg-surface px-3 py-2.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs text-fg">QQ 群</span>
+              <span className="text-xs text-fg">{t('about.qq')}</span>
               <span className="text-[10px] tabular-nums text-fg-subtle">
                 {COMMUNITY.qqGroup.number}
               </span>
@@ -1763,10 +1770,10 @@ function AboutSection() {
                 onClick={() => {
                   void window.api.settings
                     .copyText(COMMUNITY.qqGroup.number)
-                    .then(() => showToast('QQ 群号已复制'))
+                    .then(() => showToast(t('about.qqCopied')))
                 }}
               >
-                复制群号
+                {t('about.copyGroup')}
               </Button>
               <Button
                 type="button"
@@ -1776,14 +1783,14 @@ function AboutSection() {
                   void window.api.app.openExternal(COMMUNITY.qqGroup.url)
                 }}
               >
-                打开群链接
+                {t('about.openGroup')}
               </Button>
             </div>
           </div>
           <div className="flex flex-col gap-2 rounded-card border border-border bg-surface px-3 py-2.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs text-fg">飞书交流群</span>
-              <span className="text-[10px] text-fg-subtle">邀请链接</span>
+              <span className="text-xs text-fg">{t('about.feishu')}</span>
+              <span className="text-[10px] text-fg-subtle">{t('about.feishuInvite')}</span>
             </div>
             <div className="flex gap-1.5">
               <Button
@@ -1794,7 +1801,7 @@ function AboutSection() {
                   void window.api.app.openExternal(COMMUNITY.feishuGroup.url)
                 }}
               >
-                打开飞书群
+                {t('about.openFeishu')}
               </Button>
               <Button
                 type="button"
@@ -1803,10 +1810,10 @@ function AboutSection() {
                 onClick={() => {
                   void window.api.settings
                     .copyText(COMMUNITY.feishuGroup.url)
-                    .then(() => showToast('飞书群链接已复制'))
+                    .then(() => showToast(t('about.feishuCopied')))
                 }}
               >
-                复制链接
+                {t('about.copyLink')}
               </Button>
             </div>
           </div>
@@ -1817,6 +1824,8 @@ function AboutSection() {
 }
 
 export function SettingsPanel() {
+  const { t } = useTranslation('settings')
+  const { t: pt } = useTranslation('panels')
   const open = useSettingsStore((state) => state.panelOpen)
   const close = useSettingsStore((state) => state.closePanel)
   const [active, setActive] = useState<SectionId>('general')
@@ -1852,8 +1861,8 @@ export function SettingsPanel() {
         onPointerDown={(event) => event.stopPropagation()}
       >
         <header className="flex h-14 shrink-0 items-center justify-between pl-5 pr-4 text-[15px] font-semibold">
-          <span>设置</span>
-          <IconButton label="关闭" size="sm" onClick={close}>
+          <span>{pt('settings.title')}</span>
+          <IconButton label={pt('settings.close')} size="sm" onClick={close}>
             <Icon name="close" size={14} />
           </IconButton>
         </header>
@@ -1878,7 +1887,7 @@ export function SettingsPanel() {
                 ) : (
                   <Icon name={section.icon} size={15} />
                 )}
-                <span>{section.label}</span>
+                <span>{t(section.labelKey)}</span>
                 {section.id === 'models' && updateCount > 0 ? (
                   <span className="ml-auto h-1.5 w-1.5 rounded-full bg-accent" />
                 ) : null}

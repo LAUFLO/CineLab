@@ -7,6 +7,12 @@ import {
 } from '@shared/canvas-schema'
 import type { GenerateRequest } from '@shared/generation'
 import { useCanvasStore } from './canvas'
+import i18n from '../i18n'
+
+const ft = i18n.getFixedT(null, 'common') as unknown as (
+  key: string,
+  options?: Record<string, unknown>
+) => string
 import { trimLayerOutputs } from '../canvas/nodes/layer-compose'
 import { useGenerationHistoryStore } from './generation-history'
 import { usePreferencesStore } from './preferences'
@@ -14,7 +20,10 @@ import { useUIStore } from './ui'
 
 function notifyGenerationDone(title: string): void {
   try {
-    window.api.app.notify('生成完成', `${title} 已完成`)
+    window.api.app.notify(
+      ft('feedback.generationDoneTitle'),
+      ft('feedback.generationDoneBody', { name: title })
+    )
   } catch {
     // 系统通知失败不影响生成流程
   }
@@ -204,7 +213,7 @@ export const useGenerationStore = create<GenerationState>((set, get) => ({
             typeof document !== 'undefined' &&
             !document.hasFocus()
           ) {
-            notifyGenerationDone(node?.data.title ?? '生成任务')
+            notifyGenerationDone(node?.data.title ?? ft('feedback.generationTask'))
           }
           break
         }
@@ -242,7 +251,10 @@ export const useGenerationStore = create<GenerationState>((set, get) => ({
             useUIStore
               .getState()
               .showToast(
-                `生成失败，正在自动重试 ${attempts + 1}/${preferences.generation.autoRetry}`,
+                ft('feedback.autoRetry', {
+                  attempt: attempts + 1,
+                  total: preferences.generation.autoRetry
+                }),
                 'error'
               )
             window.setTimeout(() => {
@@ -260,8 +272,10 @@ export const useGenerationStore = create<GenerationState>((set, get) => ({
             .getState()
             .showToast(
               event.retryable
-                ? `生成失败：${event.message}（可重试）`
-                : `生成失败：${event.message}`,
+                ? ft('feedback.generationFailedRetryable', {
+                    message: event.message
+                  })
+                : ft('feedback.generationFailed', { message: event.message }),
               'error'
             )
           break
@@ -297,7 +311,9 @@ export const useGenerationStore = create<GenerationState>((set, get) => ({
       set({ running })
       patchNode(request.nodeId, { status: 'error', error: message })
       useGenerationHistoryStore.getState().fail(request.nodeId, message, false)
-      useUIStore.getState().showToast(`生成失败：${message}`, 'error')
+      useUIStore
+        .getState()
+        .showToast(ft('feedback.generationFailed', { message }), 'error')
     }
   },
 

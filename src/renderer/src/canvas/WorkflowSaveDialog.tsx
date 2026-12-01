@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import type {
   WorkflowSaveInput,
   WorkflowSummary
@@ -9,6 +10,7 @@ import { useProjectStore } from '../stores/project'
 import { useUIStore } from '../stores/ui'
 
 export function WorkflowSaveDialog() {
+  const { t } = useTranslation('canvas')
   const request = useUIStore((state) => state.workflowSaveRequest)
   const close = useUIStore((state) => state.closeWorkflowSave)
   const showToast = useUIStore((state) => state.showToast)
@@ -40,9 +42,13 @@ export function WorkflowSaveDialog() {
           setSaved(null)
           close()
         }}
-        title="工作流已保存"
-        description={`「${saved.name}」已存入资产库「工作流」，包含 ${saved.meta.nodeCount} 个节点、${saved.meta.generationCount} 个生成节点。`}
-        ariaLabel="工作流已保存"
+        title={t('workflowSave.savedTitle')}
+        description={t('workflowSave.savedDescription', {
+        name: saved.name,
+        nodes: saved.meta.nodeCount,
+        generations: saved.meta.generationCount
+      })}
+        ariaLabel={t('workflowSave.savedTitle')}
         panelClassName="w-[min(440px,100%)] p-5"
       >
         <div className="flex justify-end gap-2">
@@ -53,7 +59,7 @@ export function WorkflowSaveDialog() {
               close()
             }}
           >
-            完成
+            {t('workflowSave.complete')}
           </Button>
           <Button
             variant="primary"
@@ -64,7 +70,7 @@ export function WorkflowSaveDialog() {
               void useProjectStore.getState().startNew(slug)
             }}
           >
-            用此工作流新建项目
+            {t('workflowSave.createFromWorkflow')}
           </Button>
         </div>
       </Dialog>
@@ -89,7 +95,7 @@ export function WorkflowSaveDialog() {
   const submit = async (): Promise<void> => {
     const trimmed = name.trim()
     if (!trimmed) {
-      showToast('请输入工作流名称', 'error')
+      showToast(t('workflowSave.nameRequired'), 'error')
       return
     }
 
@@ -108,8 +114,8 @@ export function WorkflowSaveDialog() {
       })
       showToast(
         targetSlug
-          ? `工作流「${summary.name}」已更新`
-          : `工作流「${summary.name}」已保存`
+          ? t('workflowSave.updated', { name: summary.name })
+          : t('workflowSave.saved', { name: summary.name })
       )
       setName('')
       setDescription('')
@@ -130,17 +136,21 @@ export function WorkflowSaveDialog() {
     <Dialog
       open
       onClose={close}
-      title={request.overwriteSlug ? '更新工作流' : '保存为工作流'}
-      description="只保存节点结构、提示词、模型和参数；生成结果和项目内素材不会保存。"
-      ariaLabel="保存为工作流"
+      title={
+        request.overwriteSlug
+          ? t('workflowSave.updateWorkflow')
+          : t('workflowSave.saveWorkflow')
+      }
+      description={t('workflowSave.dropHint')}
+      ariaLabel={t('workflowSave.saveWorkflow')}
       panelClassName="w-[min(460px,100%)] p-5"
     >
       <label className="mb-3 flex flex-col gap-1.5 text-[11px] text-fg-subtle">
-        <span>名称</span>
+        <span>{t('workflowSave.nameLabel')}</span>
         <Input
           className="!rounded-md border-border-strong bg-surface !px-2.5 !text-[13px] focus:!border-border-selected"
           value={name}
-          placeholder="例如：产品宣传片"
+          placeholder={t('workflowSave.namePlaceholder')}
           autoFocus
           onChange={(event) => setName(event.target.value)}
           onKeyDown={(event) => {
@@ -150,24 +160,24 @@ export function WorkflowSaveDialog() {
       </label>
 
       <label className="mb-3 flex flex-col gap-1.5 text-[11px] text-fg-subtle">
-        <span>描述（选填）</span>
+        <span>{t('workflowSave.descriptionLabel')}</span>
         <Textarea
           className="!min-h-[72px] !rounded-md border-border-strong bg-surface !px-2.5 !py-2 !text-[12px] focus:!border-border-selected"
           value={description}
-          placeholder="这个工作流适合什么场景"
+          placeholder={t('workflowSave.descriptionPlaceholder')}
           onChange={(event) => setDescription(event.target.value)}
         />
       </label>
 
       <label className="mb-3 flex flex-col gap-1.5 text-[11px] text-fg-subtle">
-        <span>保存方式</span>
+        <span>{t('workflowSave.saveMode')}</span>
         <Select
           value={overwriteSlug}
           options={[
-            { value: '', label: '新建工作流' },
+            { value: '', label: t('workflowSave.newWorkflow') },
             ...workflows.map((workflow) => ({
               value: workflow.slug,
-              label: `覆盖「${workflow.name}」`
+              label: t('workflowSave.overwrite', { name: workflow.name })
             }))
           ]}
           onChange={setOverwriteSlug}
@@ -182,23 +192,32 @@ export function WorkflowSaveDialog() {
           checked={includeText}
           onChange={(event) => setIncludeText(event.target.checked)}
         />
-        <span>一并包含关联的文本节点（@ 提及）</span>
+        <span>{t('workflowSave.includeTextNodes')}</span>
       </label>
 
       <div className="mb-4 rounded-md bg-surface-hover px-2.5 py-2 text-[11px] leading-[1.6] text-fg-subtle">
-        当前将保存 {nodeCount} 个节点、{edgeCount} 条连线
-        {selectedIds ? '（选中范围）' : '（整个画布）'}。
+        {t('workflowSave.edgesCount', {
+              nodes: nodeCount,
+              edges: edgeCount
+            })}
+        {selectedIds
+            ? t('workflowSave.scopeSelection')
+            : t('workflowSave.scopeCanvas')}。
         {droppedEdges > 0
-          ? `将丢弃 ${droppedEdges} 条外部连接。`
-          : '没有外部连接。'}
+          ? t('workflowSave.discardEdges', { count: droppedEdges })
+          : t('workflowSave.externalEdgesNone')}
       </div>
 
       <div className="flex justify-end gap-2">
         <Button variant="secondary" onClick={close} disabled={saving}>
-          取消
+          {t('workflowSave.cancel')}
         </Button>
         <Button variant="primary" onClick={() => void submit()} disabled={saving}>
-          {saving ? '保存中…' : request.overwriteSlug ? '更新' : '保存'}
+          {saving
+              ? t('workflowSave.saving')
+              : request.overwriteSlug
+                ? t('workflowSave.update')
+                : t('workflowSave.submit')}
         </Button>
       </div>
     </Dialog>

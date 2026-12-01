@@ -1,3 +1,4 @@
+import { AppError } from '@shared/errors'
 import { app } from 'electron'
 import ffmpegPath from 'ffmpeg-static'
 import ffprobeStatic from 'ffprobe-static'
@@ -11,7 +12,12 @@ function unpacked(path: string): string {
 }
 
 export function ffmpegBinary(): string {
-  if (!ffmpegPath) throw new Error('当前平台没有可用的 ffmpeg 二进制')
+  if (!ffmpegPath)
+    throw new AppError(
+      'media.ffmpegBinaryMissing',
+      undefined,
+      '当前平台没有可用的 ffmpeg 二进制'
+    )
   return unpacked(ffmpegPath)
 }
 
@@ -97,7 +103,13 @@ export function runFfmpeg(
         args: args.slice(0, 12),
         stderr: stderr.slice(-1000)
       })
-      finish(new Error(`ffmpeg 失败（退出码 ${code}）：${stderr.slice(-800)}`))
+      finish(
+        new AppError(
+          'media.ffmpegExit',
+          { code: String(code) },
+          `ffmpeg 失败（退出码 ${code}）：${stderr.slice(-800)}`
+        )
+      )
     })
   })
 }
@@ -147,7 +159,13 @@ export function runFfmpegCapture(
         return
       }
       if (code !== 0) {
-        finish(new Error(`ffmpeg 失败（退出码 ${code}）：${stderr.slice(-600)}`))
+        finish(
+          new AppError(
+            'media.ffmpegExit',
+            { code: String(code) },
+            `ffmpeg 失败（退出码 ${code}）：${stderr.slice(-600)}`
+          )
+        )
         return
       }
       finish()
@@ -205,7 +223,13 @@ export function runFfmpegBuffer(
         finish()
         return
       }
-      finish(new Error(`ffmpeg 失败（退出码 ${code}）：${stderr.slice(-600)}`))
+      finish(
+        new AppError(
+          'media.ffmpegExit',
+          { code: String(code) },
+          `ffmpeg 失败（退出码 ${code}）：${stderr.slice(-600)}`
+        )
+      )
     })
   })
 }
@@ -264,7 +288,13 @@ export function probeMedia(path: string): Promise<MediaProbe> {
     child.on('error', reject)
     child.on('close', (code) => {
       if (code !== 0) {
-        reject(new Error(`ffprobe 失败（退出码 ${code}）：${stderr.slice(-400)}`))
+        reject(
+          new AppError(
+            'media.ffprobeExit',
+            { code: String(code) },
+            `ffprobe 失败（退出码 ${code}）：${stderr.slice(-400)}`
+          )
+        )
         return
       }
 

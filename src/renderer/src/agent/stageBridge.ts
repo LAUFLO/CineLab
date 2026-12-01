@@ -24,6 +24,12 @@ import { syncStageNodeSummary, useStageStore } from '../stage/stageStore'
 import { exportStagePreviewToCanvas } from '../stage/preview-runner'
 import { generateStageFromScene } from '../stage/stage-from-scene'
 import { useUIStore } from '../stores/ui'
+import i18n from '../i18n'
+
+const at = i18n.getFixedT(null, 'agent-tools') as unknown as (
+  key: string,
+  options?: Record<string, unknown>
+) => string
 
 const OBJECT_LABEL: Record<StageObjectType, string> = {
   human: '人物',
@@ -59,7 +65,7 @@ function stageNode(nodeId: string) {
     .getState()
     .nodes.find((item) => item.id === nodeId)
   if (!node || !isStageNode(node)) {
-    throw new Error('找不到导演台节点')
+    throw new Error(at('stage.nodeNotFound'))
   }
   return node
 }
@@ -71,7 +77,7 @@ function readVec(value: unknown, fallback: StageVec3): StageVec3 {
     value.length !== 3 ||
     !value.every((item) => typeof item === 'number' && Number.isFinite(item))
   ) {
-    throw new Error('坐标必须是 3 个有限数字')
+    throw new Error(at('stage.vectorInvalid'))
   }
   return [value[0], value[1], value[2]]
 }
@@ -86,7 +92,7 @@ async function readDoc(
 
   const node = stageNode(nodeId)
   const doc = await window.api.stage.load(node.data.stageId)
-  if (!doc) throw new Error('场景文件不存在')
+  if (!doc) throw new Error(at('stage.sceneFileMissing'))
   return { doc, live: false }
 }
 
@@ -99,12 +105,14 @@ async function applyToStage(
   if (store.open && store.nodeId === nodeId && store.doc) {
     const previous = store.doc
     if (!store.applyCommands(commands, turnId)) {
-      throw new Error(useStageStore.getState().error ?? '场景命令执行失败')
+      throw new Error(
+        useStageStore.getState().error ?? at('stage.commandFailed')
+      )
     }
     const doc = useStageStore.getState().doc
-    if (!doc) throw new Error('场景未加载')
+    if (!doc) throw new Error(at('stage.sceneNotLoaded'))
     if (doc === previous) {
-      throw new Error('场景命令没有产生修改')
+      throw new Error(at('stage.commandNoChange'))
     }
     // 工具执行必须立即落盘，不能只依赖窗口的防抖保存
     await window.api.stage.save(doc)
@@ -115,9 +123,9 @@ async function applyToStage(
 
   const node = stageNode(nodeId)
   const doc = await window.api.stage.load(node.data.stageId)
-  if (!doc) throw new Error('场景文件不存在')
+  if (!doc) throw new Error(at('stage.sceneFileMissing'))
   const result = applyStageCommands(doc, commands)
-  if (!result.ok) throw new Error(result.error ?? '场景命令执行失败')
+  if (!result.ok) throw new Error(result.error ?? at('stage.commandFailed'))
   await window.api.stage.save(result.doc)
   syncStageNodeSummary(nodeId, result.doc)
   return result.doc
@@ -130,7 +138,7 @@ async function ensureStageOpen(nodeId: string): Promise<void> {
   await useStageStore.getState().openStage(nodeId)
   const next = useStageStore.getState()
   if (!next.open || next.nodeId !== nodeId || !next.doc) {
-    throw new Error(next.error ?? '打开导演台场景失败')
+    throw new Error(next.error ?? at('stage.openSceneFailed'))
   }
 }
 
@@ -207,7 +215,7 @@ export async function executeStageTool(
 
       if (!dataUrl) {
 
-        return { ok: false, error: '当前视口还没有准备好' }
+        return { ok: false, error: at('stage.viewportNotReady') }
 
       }
 
@@ -226,7 +234,7 @@ export async function executeStageTool(
 
       if (!stageNode || !isStageNode(stageNode)) {
 
-        return { ok: false, error: '找不到这个导演台节点' }
+        return { ok: false, error: at('stage.nodeNotFound') }
 
       }
 
@@ -420,7 +428,7 @@ export async function executeStageTool(
         call.turnId
       )
       const camera = updated.cameras.find((item) => item.id === cameraId)
-      if (!camera) throw new Error('找不到这个机位')
+      if (!camera) throw new Error(at('stage.cameraNotFound'))
       return {
         ok: true,
         result: {
@@ -601,15 +609,15 @@ export async function executeStageTool(
       const shotId = String(call.args.shotId ?? '')
       const rawIntent = call.args.intent
       if (!rawIntent || typeof rawIntent !== 'object') {
-        return { ok: false, error: 'intent 参数无效' }
+        return { ok: false, error: at('stage.intentInvalid') }
       }
       const intent = rawIntent as StageShotIntent
       if (!Array.isArray(intent.keys) || intent.keys.length === 0) {
-        return { ok: false, error: 'intent.keys 不能为空' }
+        return { ok: false, error: at('stage.intentKeysRequired') }
       }
       const { doc } = await readDoc(nodeId)
       const shot = doc.shots.find((item) => item.id === shotId)
-      if (!shot) return { ok: false, error: '找不到这个镜头' }
+      if (!shot) return { ok: false, error: at('stage.shotNotFound') }
       let solved
       try {
         solved = solveStageShotIntent(doc, { ...shot, intent })
@@ -688,7 +696,7 @@ export async function executeStageTool(
       if (plan.shots.length === 0) {
         return {
           ok: false,
-          error: plan.notes[0] ?? '自动分镜没有生成镜头'
+          error: plan.notes[0] ?? at('stage.autoCoverageEmpty')
         }
       }
       const updated = await applyToStage(
@@ -722,7 +730,7 @@ export async function executeStageTool(
       if (lines.length === 0) {
         return {
           ok: false,
-          error: '没有识别到对白，请按「角色：台词」每行一句'
+          error: at('stage.dialogueNotParsed')
         }
       }
       const { doc } = await readDoc(nodeId)
@@ -731,7 +739,7 @@ export async function executeStageTool(
       if (plan.shots.length === 0) {
         return {
           ok: false,
-          error: plan.notes[0] ?? '按对白分镜没有生成镜头'
+          error: plan.notes[0] ?? at('stage.dialogueCoverageEmpty')
         }
       }
       const updated = await applyToStage(
@@ -762,7 +770,7 @@ export async function executeStageTool(
       await ensureStageOpen(nodeId)
       const raw = call.args.objects
       if (!Array.isArray(raw) || raw.length === 0) {
-        return { ok: false, error: 'objects 不能为空' }
+        return { ok: false, error: at('stage.objectsRequired') }
       }
 
       const { doc } = await readDoc(nodeId)
@@ -810,7 +818,7 @@ export async function executeStageTool(
       }
 
       if (commands.length === 0) {
-        return { ok: false, error: '没有可添加的对象' }
+        return { ok: false, error: at('stage.noObjectsToAdd') }
       }
 
       const updated = await applyToStage(nodeId, commands, call.turnId)
@@ -829,7 +837,7 @@ export async function executeStageTool(
       await ensureStageOpen(nodeId)
       const imagePath = String(call.args.imagePath ?? '')
       if (!imagePath.trim()) {
-        return { ok: false, error: 'imagePath 不能为空' }
+        return { ok: false, error: at('stage.imagePathRequired') }
       }
       const imageScope =
         call.args.imageScope === 'global'
@@ -896,11 +904,11 @@ export async function executeStageTool(
         })
       }
       if (commands.length === 0) {
-        return { ok: false, error: '没有可修改的对象属性' }
+        return { ok: false, error: at('stage.noObjectProperties') }
       }
       const updated = await applyToStage(nodeId, commands, call.turnId)
       const object = updated.objects.find((item) => item.id === objectId)
-      if (!object) throw new Error('找不到这个对象')
+      if (!object) throw new Error(at('stage.objectNotFound'))
       return {
         ok: true,
         result: {
@@ -954,20 +962,25 @@ export async function executeStageTool(
       const summary = String(call.args.summary ?? '')
       const steps = Array.isArray(call.args.steps) ? call.args.steps : []
       const planText = [
-        '下面是一串自动操作，允许后会依次执行；点「取消」不会改动场景。',
+        at('stage.previsPlanIntro'),
         '',
-        `预演计划：${summary}`,
+        at('stage.previsPlanSummary', { summary }),
         '',
         ...steps.map((entry, index) => {
           const step = entry as Record<string, unknown>
-          return `${index + 1}. ${String(step.reason ?? step.name ?? '')}\n   工具：${String(step.name ?? '')}\n   参数：${JSON.stringify(step.args ?? {})}`
+          return at('stage.previsPlanStep', {
+            index: index + 1,
+            reason: String(step.reason ?? step.name ?? ''),
+            tool: String(step.name ?? ''),
+            args: JSON.stringify(step.args ?? {})
+          })
         })
       ].join('\n')
       const approved = await new Promise<boolean>((resolve) => {
         useUIStore.getState().requestConfirm({
-          title: '确认预演操作（可取消）',
+          title: at('stage.previsConfirmTitle'),
           message: planText,
-          confirmLabel: '允许并依次执行',
+          confirmLabel: at('stage.previsConfirmAction'),
           onConfirm: () => resolve(true),
           onCancel: () => resolve(false)
         })
@@ -981,14 +994,14 @@ export async function executeStageTool(
 
     stage_export_preview: async (call) => {
       if (useStageStore.getState().exporting) {
-        return { ok: false, error: '已有预演正在导出，请等待完成后再试' }
+        return { ok: false, error: at('stage.exportInProgress') }
       }
       const { doc } = await readDoc(nodeId)
       const scope = call.args.scope === 'program' ? 'program' : 'shot'
       const shotId =
         typeof call.args.shotId === 'string' ? call.args.shotId : ''
       if (scope === 'shot' && !doc.shots.some((shot) => shot.id === shotId)) {
-        return { ok: false, error: '找不到这个镜头' }
+        return { ok: false, error: at('stage.shotNotFound') }
       }
       const stageNodeEntry = stageNode(nodeId)
       const resolution = call.args.resolution === '1080p' ? '1080p' : '720p'
@@ -1050,5 +1063,8 @@ export async function executeStageTool(
   const handler = handlers[call.name]
   if (handler) return handler(call)
 
-  return { ok: false, error: `未实现的导演台工具：${call.name}` }
+  return {
+    ok: false,
+    error: at('stage.toolNotImplemented', { name: call.name })
+  }
 }

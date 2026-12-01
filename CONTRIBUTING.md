@@ -72,9 +72,10 @@ Releases are built from `v*` tags by the `Release` workflow. The tag must match 
 
 1. 更新 `package.json` 版本号，并确认 tag 与版本一致。
 2. 在 `CHANGELOG.md` 增加对应版本段落，至少包含一条列表内容；如果积累了 `[未发布]`，把它移动到新版本号下。
-3. 更新 `README.md` 与 `README.en.md` 的当前版本、安装包文件名和核心能力。
-4. 运行 `corepack pnpm check:release` 校验版本、CHANGELOG 和 README。
-5. 运行 `corepack pnpm release:notes` 生成 `.tmp/release-notes.md`；打包时 electron-builder 会把它写入 `latest.yml` / `latest-mac.yml`，Release workflow 也会用它作为 GitHub Release 正文。
+3. 先评估 `README.md` 与 `README.en.md` 的结构和内容是否仍然清晰、准确；需要优化时先改 README，再进入后续步骤。
+4. 更新 `README.md` 与 `README.en.md` 的当前版本、安装包文件名和核心能力。
+5. 运行 `corepack pnpm check:release` 校验版本、CHANGELOG 和 README。
+6. 运行 `corepack pnpm release:notes` 生成 `.tmp/release-notes.md`；打包时 electron-builder 会把它写入 `latest.yml` / `latest-mac.yml`，Release workflow 也会用它作为 GitHub Release 正文。
 
 发布后必须通知飞书群：
 
@@ -86,6 +87,7 @@ Webhook 不写入仓库、文档、日志或提交信息。卡片模板见 `scri
 
 发版时必须同步更新 README：
 
+- 发版前先评估 README 的结构和内容；需要优化时先优化，再进入版本号和打包，不能只改版本号。
 - `README.md` 与 `README.en.md`：更新「当前版本」、下载安装包文件名和核心能力列表。
 - 两边保持相同章节结构；所有链接必须指向存在的文件。
 - 版本徽章使用 GitHub Release 动态徽章，不需要手改；若改回静态徽章，必须在发版 PR 中同步版本号。

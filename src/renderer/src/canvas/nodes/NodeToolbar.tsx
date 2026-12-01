@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom'
 import { NODE_META, type NodeKind, type OutputRef } from '@shared/canvas-schema'
 import type { ModelDef } from '@shared/provider-schema'
 import { outpaintRatioOf, planOutpaint } from '@shared/outpaint'
+import { OPERATION_MODEL_PRESETS } from '@shared/operation-model-presets'
 import { Icon } from '../../components/Icon'
 import { Button, MenuItem } from '../../components/ui'
 import i18n from '../../i18n'
@@ -187,7 +188,8 @@ export function NodeToolbar({
   const ctx: OperationContext = {
     kind,
     hasOutput: true,
-    hasAudio: current.hasAudio
+    hasAudio: current.hasAudio,
+    modelKey: nodeModelKey
   }
 
   // 操作定义保留中文 label 作为 Agent 与旧数据回退，界面优先用 labelKey
@@ -698,9 +700,11 @@ export function NodeToolbar({
 
     const targetRatio =
       opId === 'outpaint' ? outpaintRatioOf(aiDialog.item?.id) : undefined
+    const preset = OPERATION_MODEL_PRESETS[opId]
     const baseParams: Record<string, unknown> = {
       ...defaultParams(model),
-      watermark: false
+      watermark: false,
+      ...(preset ? { ratio: preset.ratio } : {})
     }
     let params: Record<string, unknown> = baseParams
     let finalPrompt = prompt
@@ -865,6 +869,20 @@ export function NodeToolbar({
       return
     }
     if (effect.type === 'ai-dialog') {
+      if (
+        effect.op.id === 'panorama' ||
+        effect.op.id === 'time-shift' ||
+        effect.op.id === 'grid-generate'
+      ) {
+        useUIStore.getState().openInlineEditor({
+          nodeId,
+          operationId: effect.op.id,
+          ...(effect.item ? { itemId: effect.item.id } : {}),
+          mode: 'prompt',
+          prompt: effect.prompt
+        })
+        return
+      }
       if (effect.op.id === 'outpaint') {
         useUIStore.getState().openInlineEditor({
           nodeId,
@@ -971,6 +989,19 @@ export function NodeToolbar({
         itemId: item?.id ?? 'free',
         mode: 'box',
         ratio: item?.id && item.id !== 'free' ? item.id : undefined
+      })
+      return
+    }
+
+    if (op.id === 'image-element-edit') {
+      const subjectMode =
+        item?.id === 'modify' ? 'modify' : item?.id === 'replace' ? 'replace' : 'remove'
+      useUIStore.getState().openInlineEditor({
+        nodeId,
+        operationId: 'image-element-edit',
+        ...(item ? { itemId: item.id } : {}),
+        mode: 'image-subject',
+        subjectMode
       })
       return
     }

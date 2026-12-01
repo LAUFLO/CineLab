@@ -1748,7 +1748,7 @@ describe('agent tool permissions', () => {
         scope,
         'current'
       )
-    ).toThrow(AgentToolError)
+    ).not.toThrow()
 
     expect(() =>
       assertToolAllowed(

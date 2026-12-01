@@ -7,14 +7,14 @@
 
 | 编号 | 模块 | 文件 | 行数 |
 |---|---|---|---|
-| 01 | [画布](./01-canvas.md) | 111 | 36544 |
-| 02 | [生成与模型](./02-generation.md) | 72 | 17482 |
+| 01 | [画布](./01-canvas.md) | 116 | 38122 |
+| 02 | [生成与模型](./02-generation.md) | 75 | 17720 |
 | 03 | [剪辑室](./03-clip-studio.md) | 43 | 9248 |
-| 04 | [导演台与白模预演](./04-director-stage.md) | 39 | 13930 |
+| 04 | [导演台与白模预演](./04-director-stage.md) | 39 | 14106 |
 | 05 | [逐帧拉片](./05-film-study.md) | 13 | 5905 |
 | 06 | [CineBot 与 Agent](./06-agent.md) | 68 | 20795 |
 | 07 | [存储、IPC 与安全](./07-storage-ipc.md) | 81 | 15282 |
-| 10 | [UI 组件与面板](./10-ui.md) | 58 | 13173 |
+| 10 | [UI 组件与面板](./10-ui.md) | 58 | 13177 |
 | 12 | [i18n](./12-i18n.md) | 7 | 499 |
 
 > 只统计互斥归属的目录/文件；renderer 的节点组件统一归 01，其他模块在正文中引用。
@@ -161,12 +161,14 @@
 | `FilmNodeView.tsx` |
 | `FilmStudySheet.tsx` |
 | `GroupNodeView.tsx` |
+| `ImageSubjectEditor.tsx` |
 | `InlineGridEditor.tsx` |
 | `InlineMaskEditor.tsx` |
 | `InlineModelField.tsx` |
 | `InlineMotionEditor.tsx` |
 | `InlineOutpaintEditor.tsx` |
 | `InlinePanelEditor.tsx` |
+| `InlinePromptEditor.tsx` |
 | `InlineSphereEditor.tsx` |
 | `InlineTimelineEditor.tsx` |
 | `LayerEditorOverlay.tsx` |
@@ -328,3 +330,4 @@
 - `src/shared/__tests__/timeline-snap.test.ts`
 - `src/shared/__tests__/timeline-tools.test.ts`
 - `src/shared/__tests__/timeline-transition.test.ts`
+- `src/shared/image-edit-prompt.test.ts`

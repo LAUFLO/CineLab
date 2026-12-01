@@ -77,7 +77,8 @@ const NEW_NODE_OPERATION_IDS = new Set([
   'portrait',
   'inpaint',
   'erase',
-  'element-edit'
+  'element-edit',
+  'image-element-edit'
 ])
 
 /**
@@ -376,18 +377,29 @@ export const NODE_OPERATION_AGENT_SPECS: Record<
   },
   inpaint: {
     executable: false,
-    generationProposable: false,
-    reason: '需要蒙版交互和生成模型，请在界面中使用'
+    generationProposable: true,
+    requiredMode: 'i2i',
+    reason: '需要蒙版交互和生成模型，请用 generation_propose 并传入 prompt 或 rect'
   },
   erase: {
     executable: false,
-    generationProposable: false,
-    reason: '需要蒙版交互和生成模型，请在界面中使用'
+    generationProposable: true,
+    requiredMode: 'i2i',
+    reason: '需要蒙版交互和生成模型，请用 generation_propose 并传入 prompt 或 rect'
+  },
+  'image-element-edit': {
+    executable: false,
+    generationProposable: true,
+    requiredMode: 'i2i',
+    itemRequired: true,
+    itemOptions: ['replace', 'remove', 'modify'],
+    reason: '需要框选主体，请用 generation_propose 并传入 itemId 与 prompt/rect'
   },
   'element-edit': {
     executable: false,
-    generationProposable: false,
-    reason: '需要蒙版交互和生成模型，请在界面中使用'
+    generationProposable: true,
+    requiredMode: 'i2i',
+    reason: '需要蒙版交互和生成模型，请用 generation_propose 并传入 prompt 或 rect'
   }
 }
 

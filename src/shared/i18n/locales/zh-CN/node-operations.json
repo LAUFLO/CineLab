@@ -1,4 +1,8 @@
 {
+  "modelGuard": {
+    "needI2i": "当前模型不支持图生图，请在模型配置中改用支持图片编辑的模型",
+    "unsupported": "当前模型不支持该操作"
+  },
   "op": {
     "characterSheet": {
       "hint": "正 / 侧 / 背 + 面部特写",
@@ -73,6 +77,18 @@
         "twentyFivePanels": "25 宫格（5×5）"
       }
     },
+    "imageElementEdit": {
+      "hint": "云端图片编辑",
+      "label": "元素编辑",
+      "menu": {
+        "modify": "元素修改",
+        "modifyHint": "按描述修改主体",
+        "remove": "元素消除",
+        "removeHint": "移除主体并融合背景",
+        "replace": "元素替换",
+        "replaceHint": "用参考图替换主体"
+      }
+    },
     "inpaint": {
       "hint": "涂抹后改内容",
       "label": "重绘"
@@ -119,7 +135,7 @@
       }
     },
     "panorama": {
-      "hint": "生成 2:1 全景",
+      "hint": "生成 21:9 全景",
       "label": "720 度全景图"
     },
     "portrait": {

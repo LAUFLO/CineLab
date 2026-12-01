@@ -1,4 +1,8 @@
 {
+  "modelGuard": {
+    "needI2i": "The current model does not support image-to-image. Choose an image editing model in the model settings.",
+    "unsupported": "The current model does not support this operation"
+  },
   "op": {
     "characterSheet": {
       "hint": "Front, side, and back views plus a face close-up",
@@ -73,6 +77,18 @@
         "twentyFivePanels": "5×5 grid (25 panels)"
       }
     },
+    "imageElementEdit": {
+      "hint": "Cloud image editing",
+      "label": "Element edit",
+      "menu": {
+        "modify": "Modify element",
+        "modifyHint": "Modify the subject from a description",
+        "remove": "Remove element",
+        "removeHint": "Remove the subject and blend the background",
+        "replace": "Replace element",
+        "replaceHint": "Replace the subject with a reference image"
+      }
+    },
     "inpaint": {
       "hint": "Paint to change content",
       "label": "Inpaint"
@@ -119,7 +135,7 @@
       }
     },
     "panorama": {
-      "hint": "Creates a 2:1 panorama",
+      "hint": "Creates a 21:9 panorama",
       "label": "720° panorama"
     },
     "portrait": {

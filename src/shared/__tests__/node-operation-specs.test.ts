@@ -218,7 +218,11 @@ describe('node operation agent specs', () => {
       true
     )
     expect(NODE_OPERATION_AGENT_SPECS.inpaint.generationProposable).toBe(
-      false
+      true
+    )
+    expect(NODE_OPERATION_AGENT_SPECS.erase.generationProposable).toBe(true)
+    expect(NODE_OPERATION_AGENT_SPECS['element-edit'].generationProposable).toBe(
+      true
     )
   })
 })

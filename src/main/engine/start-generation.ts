@@ -163,6 +163,13 @@ async function loadRefs(
   }
 
   for (const ref of refs) {
+    // 前端原位编辑（如擦除合成图）直接以 Data URI 传入，不走文件路径解析
+    if (ref.path.startsWith('data:image/')) {
+      const semi = ref.path.indexOf(';')
+      const mime = semi > 5 ? ref.path.slice(5, semi) : 'image/png'
+      loaded.push(toLoadedRef({ dataUrl: ref.path, mime, role: ref.role, media: 'image' }))
+      continue
+    }
     const root =
       ref.scope === 'global' && libraryBase ? libraryBase : projectBase
     const absolute = resolve(root, ref.path)

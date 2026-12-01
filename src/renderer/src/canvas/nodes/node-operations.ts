@@ -1,3 +1,12 @@
+import type { ProviderConfig } from '@shared/provider-schema'
+import {
+  buildErasePrompt,
+  buildElementEditPrompt,
+  buildRepaintPrompt,
+  PANORAMA_PROMPT,
+  TIME_PROMPTS
+} from '@shared/image-edit-prompt'
+import { isModelAllowed, modelNotAllowedReason } from '@shared/operation-model-guard'
 import type { NodeKind } from '@shared/canvas-schema'
 import type { ModelModeId } from '@shared/model-modes'
 import {
@@ -12,6 +21,8 @@ export interface OperationContext {
   hasOutput: boolean
   /** 视频是否带音轨；元数据未接入前为 undefined，此时不禁用 */
   hasAudio?: boolean
+  /** 节点当前选择的模型，用于严格置灰 */
+  modelKey?: string
 }
 
 export interface OperationMenuItem {
@@ -77,6 +88,12 @@ export interface NodeOperation {
   disabledReasonKey?: string
 }
 
+function currentProviders(): ProviderConfig[] {
+  const host = globalThis as unknown as {
+    __settingsStore?: { getState: () => { providers: ProviderConfig[] } }
+  }
+  return host.__settingsStore?.getState().providers ?? []
+}
 
 export const OPERATION_SECTION_KEYS: Record<OperationSection, string> = {
   generate: 'section.generate',
@@ -94,11 +111,9 @@ const PROMPT_GRID_STORY =
 const PROMPT_CHARACTER_SHEET =
   '基于参考图生成同一角色的四视图设定图，横向并排四个视角：全身正面、全身侧面、全身背面、面部正面特写。四个视角保持五官、发型、服装、体型和比例完全一致；白色纯色背景，全身完整，面部特写清晰，画面干净，不要文字、不要水印。'
 
-const PROMPT_TIME_AFTER =
-  '基于参考图推演 3 秒后的画面。保持同一角色、同一场景、同一镜头角度、同一光线和同一画风；只让角色动作、表情和环境细节自然延续，输出单张画面，不要分屏、不要文字、不要水印。'
+const PROMPT_TIME_AFTER = TIME_PROMPTS.after
 
-const PROMPT_TIME_BEFORE =
-  '基于参考图推演 5 秒前的画面。保持同一角色、同一场景、同一镜头角度、同一光线和同一画风；只让角色动作、表情和环境细节回到更早的状态，输出单张画面，不要分屏、不要文字、不要水印。'
+const PROMPT_TIME_BEFORE = TIME_PROMPTS.before
 
 const PROMPT_COLOR_GRADE =
   '对参考图进行电影级光影校正。保持人物身份、构图、服装和场景不变；重新平衡主光、辅光、轮廓光和色温，增加电影感的明暗层次、体积光和景深，肤色自然真实，不要文字、不要水印。'
@@ -106,20 +121,16 @@ const PROMPT_COLOR_GRADE =
 const PROMPT_CUTOUT =
   '去除参考图背景，完整保留主体，输出透明背景 PNG；主体边缘干净自然，保留发丝和半透明细节，不要阴影、不要文字、不要水印。若模型不支持透明通道，请输出纯白背景的干净抠图。'
 
-const PROMPT_PANORAMA =
-  '基于参考图生成一张 2:1 等距柱状投影（equirectangular）的 360° 全景图。保持原图的场景、主体、光线和画风，把视角向左右和上下自然延展成完整环境，画面首尾能够无缝衔接；不要分屏、不要边框、不要文字、不要水印。'
+const PROMPT_PANORAMA = PANORAMA_PROMPT
 
 const PROMPT_OUTPAINT =
   '将参考图向外自然扩展，补全画面外缺失的环境。保持原图主体、构图中心、光线方向、透视和画风不变，扩图区域与原图边缘自然衔接，不要出现明显接缝、复制痕迹、文字或水印。'
 
-const PROMPT_INPAINT =
-  '只修改蒙版透明区域内的内容，蒙版外区域保持完全不变。根据下面的描述重绘选区：'
+const PROMPT_INPAINT = buildRepaintPrompt()
 
-const PROMPT_ERASE =
-  '移除蒙版透明区域内的对象，并用周围背景自然补全。保持选区外的画面、人物、光影和构图完全不变，不要留下模糊块、重复纹理、文字或水印。'
+const PROMPT_ERASE = buildErasePrompt()
 
-const PROMPT_ELEMENT_EDIT =
-  '只修改蒙版透明区域内的元素，蒙版外区域保持完全不变。根据下面的描述调整选区内的对象，保持原有透视、光线、材质和画风一致：'
+const PROMPT_ELEMENT_EDIT = buildElementEditPrompt()
 
 const PROMPT_SHOT_RETAKE =
   '重拍当前视频片段。保持人物身份、服装、场景、镜头角度、光线和画风一致，只重新生成动作与表演，让动作自然连贯；不要改变构图，不要文字、不要水印。'
@@ -413,6 +424,11 @@ export const NODE_OPERATIONS: NodeOperation[] = [
       after: PROMPT_TIME_AFTER,
       before: PROMPT_TIME_BEFORE
     }
+ ,
+    disabledReason: (ctx) =>
+      isModelAllowed('time-shift', ctx.modelKey, currentProviders())
+        ? null
+        : modelNotAllowedReason('time-shift')
   },
   {
     id: 'multi-angle',
@@ -472,8 +488,12 @@ export const NODE_OPERATIONS: NodeOperation[] = [
     implemented: true,
     section: 'generate',
     prompt: PROMPT_PANORAMA,
-    hint: '生成 2:1 全景',
-    hintKey: 'op.panorama.hint'
+    hint: '生成 21:9 全景',
+    hintKey: 'op.panorama.hint',
+    disabledReason: (ctx) =>
+      isModelAllowed('panorama', ctx.modelKey, currentProviders())
+        ? null
+        : modelNotAllowedReason('panorama')
   },
   {
     id: 'color-grade',
@@ -619,7 +639,47 @@ export const NODE_OPERATIONS: NodeOperation[] = [
     menu: CUTOUT_MENU
   },
   {
+    id: 'image-element-edit',
+    label: '元素编辑',
+    labelKey: 'op.imageElementEdit.label',
+    icon: 'cursor',
+    kinds: ['image'],
+    implemented: true,
+    section: 'edit',
+    hint: '云端图片编辑',
+    hintKey: 'op.imageElementEdit.hint',
+    menu: [
+      {
+        id: 'replace',
+        label: '元素替换',
+        labelKey: 'op.imageElementEdit.menu.replace',
+        hint: '用参考图替换主体',
+        hintKey: 'op.imageElementEdit.menu.replaceHint'
+      },
+      {
+        id: 'remove',
+        label: '元素消除',
+        labelKey: 'op.imageElementEdit.menu.remove',
+        hint: '移除主体并融合背景',
+        hintKey: 'op.imageElementEdit.menu.removeHint'
+      },
+      {
+        id: 'modify',
+        label: '元素修改',
+        labelKey: 'op.imageElementEdit.menu.modify',
+        hint: '按描述修改主体',
+        hintKey: 'op.imageElementEdit.menu.modifyHint'
+      }
+    ],
+    disabledReason: (ctx) =>
+      isModelAllowed('image-element-edit', ctx.modelKey, currentProviders())
+        ? null
+        : modelNotAllowedReason('image-element-edit')
+  },
+
+  {
     id: 'inpaint',
+    uiHidden: true,
     label: '重绘',
     labelKey: 'op.inpaint.label',
     icon: 'droplet',
@@ -633,6 +693,7 @@ export const NODE_OPERATIONS: NodeOperation[] = [
   },
   {
     id: 'erase',
+    uiHidden: true,
     label: '擦除',
     labelKey: 'op.erase.label',
     icon: 'close',
@@ -646,6 +707,7 @@ export const NODE_OPERATIONS: NodeOperation[] = [
   },
   {
     id: 'element-edit',
+    uiHidden: true,
     label: '元素编辑',
     labelKey: 'op.elementEdit.label',
     icon: 'cursor',

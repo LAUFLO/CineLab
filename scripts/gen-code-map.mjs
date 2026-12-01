@@ -28,6 +28,8 @@ const MODULES = [
       'src/shared/canvas-schema.ts',
       'src/shared/canvas-summary.ts',
       'src/shared/node-operation-specs.ts',
+      'src/shared/image-edit-prompt.ts',
+      'src/shared/image-edit-prompt.test.ts',
       'src/shared/operation-schema.ts',
       'src/shared/components.ts'
     ]
@@ -53,6 +55,7 @@ const MODULES = [
       'src/shared/provider-presets.ts',
       'src/shared/cloud-storage.ts',
       'src/shared/generation.ts',
+      'src/shared/subject-edit-prompt.ts',
       'src/shared/model-modes.ts',
       'src/shared/param-presets.ts',
       'src/shared/param-constraints.ts',
@@ -66,7 +69,9 @@ const MODULES = [
       'src/shared/style-schema.ts',
       'src/shared/style-prompt.ts',
       'src/shared/prompt-preset.ts',
-      'src/shared/outpaint.ts'
+      'src/shared/outpaint.ts',
+      'src/shared/operation-model-presets.ts',
+      'src/shared/operation-model-guard.ts'
     ]
   },
   {

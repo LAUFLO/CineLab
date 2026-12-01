@@ -244,6 +244,10 @@ export const useGenerationStore = create<GenerationState>((set, get) => ({
               progress: 0,
               error: undefined
             })
+            // 重试等待期间同样先占位，避免节点被误判为“任务已中断”
+            set({
+              running: { ...get().running, [event.nodeId]: 'pending' }
+            })
             useUIStore
               .getState()
               .showToast(
@@ -294,11 +298,17 @@ export const useGenerationStore = create<GenerationState>((set, get) => ({
 
   run: async (request, options) => {
     if (!options?.retry) retryCounts.delete(request.nodeId)
+    // 节点创建到队列 queued 事件之间还没有 runId，先占位；
+    // 否则 CineNodeView 会把 busy 且无 runId 的节点误判为“任务已中断”。
+    set({ running: { ...get().running, [request.nodeId]: 'pending' } })
     useGenerationHistoryStore.getState().start(request)
     try {
       await window.api.generate.run(request)
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
+      const running = { ...get().running }
+      delete running[request.nodeId]
+      set({ running })
       patchNode(request.nodeId, { status: 'error', error: message })
       useGenerationHistoryStore.getState().fail(request.nodeId, message, false)
       useUIStore
@@ -309,7 +319,7 @@ export const useGenerationStore = create<GenerationState>((set, get) => ({
 
   cancel: async (nodeId) => {
     const runId = get().running[nodeId]
-    if (runId) {
+    if (runId && runId !== 'pending') {
       await window.api.generate.cancel(runId)
     }
   }

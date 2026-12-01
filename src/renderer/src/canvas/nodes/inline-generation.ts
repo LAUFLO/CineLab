@@ -94,6 +94,8 @@ export interface RunImageOperationInput {
   modelKey: string
   model: ModelDef
   mask?: string
+  /** 擦除合成图 Data URI：作为唯一输入图，不传原图 */
+  inputImageDataUrl?: string
   params?: Record<string, unknown>
   extraRefs?: ReferenceInput[]
   metadata?: Partial<CineNodeData>
@@ -115,14 +117,16 @@ export function runImageOperation(input: RunImageOperationInput): string | null 
       watermark: false,
       ...input.params
     },
-    refs: [
-      {
-        path: input.current.path,
-        role: 'reference',
-        ...(input.current.scope ? { scope: input.current.scope } : {})
-      },
-      ...(input.extraRefs ?? [])
-    ],
+    refs: input.inputImageDataUrl
+      ? [{ path: input.inputImageDataUrl, role: 'reference' }, ...(input.extraRefs ?? [])]
+      : [
+          {
+            path: input.current.path,
+            role: 'reference',
+            ...(input.current.scope ? { scope: input.current.scope } : {})
+          },
+          ...(input.extraRefs ?? [])
+        ],
     ...(input.mask ? { mask: input.mask } : {}),
     op: input.opId
   })

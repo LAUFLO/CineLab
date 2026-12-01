@@ -23,8 +23,7 @@ import {
   Dialog,
   Menu,
   MenuItem,
-  NativeSelect,
-  Select,
+  MenuSeparator,
   WindowDragStrip
 } from '../components/ui'
 import type { AssetScope } from '@shared/asset-schema'
@@ -63,6 +62,8 @@ const LIST_ITEM_CLASS =
 
 const VIEW_SWITCH_CLASS =
   '!rounded-none border-0 bg-transparent px-2.5 py-1 text-[11px] !font-normal text-fg-subtle hover:bg-surface-hover hover:text-fg data-[active]:bg-surface-hover data-[active]:text-fg disabled:cursor-default disabled:!opacity-40'
+
+const STAGE_MENU_ITEM_CLASS = '!px-2 !py-1 !text-[11px]'
 
 const TRANSFORM_TOOL_CLASS =
   '!rounded-none border-0 bg-transparent px-2.5 py-[5px] text-[11px] !font-normal text-fg-subtle hover:bg-surface-hover hover:text-fg data-[active]:bg-surface-hover data-[active]:text-fg'
@@ -108,6 +109,19 @@ export function StageWindow() {
   const [privacyOpen, setPrivacyOpen] = useState(false)
   const [panoramaMenuOpen, setPanoramaMenuOpen] = useState(false)
   const [panoramaMenuPosition, setPanoramaMenuPosition] = useState({ x: 0, y: 0 })
+  const [importMenuOpen, setImportMenuOpen] = useState(false)
+  const [importMenuPosition, setImportMenuPosition] = useState({ x: 0, y: 0 })
+  const [modelMenuOpen, setModelMenuOpen] = useState(false)
+  const [modelMenuPosition, setModelMenuPosition] = useState({ x: 0, y: 0 })
+  const [pathMenuOpen, setPathMenuOpen] = useState(false)
+  const [pathMenuPosition, setPathMenuPosition] = useState({ x: 0, y: 0 })
+  const [outputMenuOpen, setOutputMenuOpen] = useState(false)
+  const [outputMenuPosition, setOutputMenuPosition] = useState({ x: 0, y: 0 })
+  const [lightingMenuOpen, setLightingMenuOpen] = useState(false)
+  const [lightingMenuPosition, setLightingMenuPosition] = useState({
+    x: 0,
+    y: 0
+  })
   const [sceneModelKey, setSceneModelKey] = useState('')
   const [guideDismissed, setGuideDismissed] = useState(
     () => window.localStorage.getItem('cinelab.stage.guide.v1') === '1'
@@ -719,125 +733,14 @@ export function StageWindow() {
     >
       <WindowDragStrip />
       <div data-window="stage" className="grid min-h-0 min-w-0 flex-1 gap-1.5 overflow-hidden rounded-panel border border-border bg-canvas p-1.5 text-fg shadow-float [grid-template-areas:'top_top_top'_'left_viewport_right'_'timeline_timeline_timeline'] [grid-template-columns:240px_minmax(0,1fr)_280px] [grid-template-rows:48px_minmax(0,1fr)_168px] max-[900px]:[grid-template-columns:190px_minmax(0,1fr)_220px] max-[900px]:[grid-template-rows:48px_minmax(0,1fr)_150px] max-[720px]:[grid-template-areas:'top'_'viewport'_'timeline'] max-[720px]:[grid-template-columns:minmax(0,1fr)] max-[720px]:[grid-template-rows:48px_minmax(0,1fr)_150px]">
-        <header className="flex min-w-0 items-center justify-between gap-3 rounded-card border border-border bg-surface px-2.5 [grid-area:top]">
-          <div className="flex min-w-0 items-center gap-2">
-            <Select
-              value={lightingPreset}
-              options={[
-                { value: '', label: t('window.lighting') },
-                ...STAGE_LIGHTING_PRESETS.map((preset) => ({
-                  value: preset.id,
-                  label: preset.name
-                }))
-              ]}
-              onChange={(value) => {
-                if (value) handleLightingPreset(value)
-                else setLightingPreset('')
-              }}
-              className="!h-7 !min-w-[84px] !rounded-md !px-2 !text-[11px]"
-              disabled={!doc}
-              title={t('window.lightingTitle')}
-            />
-            <Button
-              type="button"
-              variant="secondary"
-              size="none"
-              className={TEXT_BUTTON_CLASS}
-              onClick={(event) => {
-                const rect = event.currentTarget.getBoundingClientRect()
-                setPanoramaMenuPosition({ x: rect.left, y: rect.bottom + 6 })
-                setPanoramaMenuOpen((open) => !open)
-              }}
-              disabled={!doc}
-              title={t('window.panoramaTitle')}
-            >
-              {t('window.panorama')}
-            </Button>
-            <Menu
-              open={panoramaMenuOpen}
-              onClose={() => setPanoramaMenuOpen(false)}
-              x={panoramaMenuPosition.x}
-              y={panoramaMenuPosition.y}
-              width={224}
-            >
-              {panoramaCandidates().length ? (
-                panoramaCandidates().map((item) => (
-                  <MenuItem
-                    key={item.id}
-                    onSelect={() => handlePanoramaBackground(item.url)}
-                  >
-                    {item.label}
-                  </MenuItem>
-                ))
-              ) : (
-                <div className="px-2 py-2 text-[11px] text-fg-subtle">
-                  {t('window.panoramaEmpty')}
-                </div>
-              )}
-            </Menu>
-            <Button
-              type="button"
-              variant="secondary"
-              size="none"
-              className={TEXT_BUTTON_CLASS}
-              onClick={() => void handleImportReference()}
-              disabled={!doc || importing || generatingScene}
-              title={t('window.importReferenceTitle')}
-            >
-              {importing ? t('window.importing') : t('window.importReference')}
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              size="none"
-              className={TEXT_BUTTON_CLASS}
-              onClick={() => void handleImportModel()}
-              disabled={!doc || importing || generatingScene}
-              title={t('window.importModelTitle')}
-            >
-              {importing ? t('window.importing') : t('window.importModel')}
-            </Button>
-            {sceneModelOptions.length > 0 ? (
-              <NativeSelect
-                className="!h-[26px] !max-w-[150px] !text-[10px]"
-                value={sceneModelKey}
-                onChange={(event) => setSceneModelKey(event.target.value)}
-              >
-                <option value="">{t('window.sceneModelAuto')}</option>
-                {sceneModelOptions.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </NativeSelect>
-            ) : null}
-            <Button
-              type="button"
-              variant="secondary"
-              size="none"
-              className={TEXT_BUTTON_CLASS}
-              onClick={() => void handleGenerateFromScene()}
-              disabled={!doc || generatingScene || !stageReferenceImage()}
-              title={
-                stageReferenceImage()
-                  ? t('window.generateTitle')
-                  : t('window.generateTitleDisabled')
-              }
-            >
-              {generatingScene
-                ? t('window.generateScene')
-                : stageReferenceImage()
-                  ? t('window.generateFromScene')
-                  : t('window.generateNeedsImage')}
-            </Button>
-            <div className="flex min-w-0 items-baseline gap-1.5">
-              <span className="overflow-hidden text-ellipsis text-[13px] font-semibold whitespace-nowrap">
-                {doc?.name ?? t('window.title')}
-              </span>
-              <small className="shrink-0 text-[10px] text-fg-subtle">
-                {saveLabel}
-              </small>
-            </div>
+        <header className="flex min-w-0 items-center gap-2 rounded-card border border-border bg-surface px-2.5 [grid-area:top]">
+          <div className="flex min-w-0 shrink-0 items-baseline gap-1.5">
+            <span className="max-w-[180px] truncate text-[13px] font-semibold">
+              {doc?.name ?? t('window.title')}
+            </span>
+            <small className="shrink-0 text-[10px] text-fg-subtle">
+              {saveLabel}
+            </small>
           </div>
 
           <div className="flex min-w-0 flex-1 items-center justify-center gap-2">
@@ -901,77 +804,351 @@ export function StageWindow() {
                 {t('window.scopeProgram')}
               </Button>
             </div>
-            {activeCamera ? (
-              <span className="overflow-hidden text-ellipsis text-[11px] text-fg-subtle whitespace-nowrap">
-                {activeCamera.name} · {activeCamera.fov}°
-              </span>
-            ) : (
-              <span className="overflow-hidden text-ellipsis text-[11px] text-fg-subtle whitespace-nowrap">
-                {t('window.noCamera')}
-              </span>
-            )}
+            <span className="hidden max-w-[160px] truncate text-[11px] text-fg-subtle min-[1100px]:inline">
+              {activeCamera
+                ? `${activeCamera.name} · ${activeCamera.fov}°`
+                : t('window.noCamera')}
+            </span>
           </div>
 
-          <div className="relative flex min-w-0 items-center gap-2">
+                    <div className="relative flex shrink-0 items-center gap-1.5">
             <Button
               type="button"
               variant="secondary"
               size="none"
-              className={TEXT_BUTTON_CLASS}
-              title={
-                exporting
-                  ? t('window.exportCancelTitle')
-                  : t('window.exportTitle')
-              }
-              onClick={() => {
-                if (exporting) {
-                  const stageId = doc?.stageId
-                  if (stageId) {
-                    void window.api.stage.cancelExport(stageId)
-                  }
-                  return
-                }
-                void handleExportPreview()
+              className={`${TEXT_BUTTON_CLASS} ${
+                lightingPreset
+                  ? '!border-border-strong !bg-surface-hover !text-fg'
+                  : ''
+              }`}
+              onClick={(event) => {
+                const rect = event.currentTarget.getBoundingClientRect()
+                setLightingMenuPosition({
+                  x: rect.right - 112,
+                  y: rect.bottom + 6
+                })
+                setLightingMenuOpen((open) => !open)
               }}
-              disabled={
-                !doc ||
-                (!exporting &&
-                  playbackScope === 'shot' &&
-                  !selectedShotId)
-              }
+              title={t('window.lightingTitle')}
             >
-              <Icon name={exporting ? 'close' : 'video'} size={14} />
-              {exporting
-                ? t('window.exportCancel', {
-                    percent: Math.round(exportProgress * 100)
-                  })
-                : playbackScope === 'program'
-                  ? t('window.exportProgram')
-                  : t('window.exportShot')}
+              <Icon name="sun" size={14} />
+              {t('window.lighting')}
+              <Icon name="chevron-down" size={10} />
             </Button>
+            <Menu
+              open={lightingMenuOpen}
+              onClose={() => setLightingMenuOpen(false)}
+              x={lightingMenuPosition.x}
+              y={lightingMenuPosition.y}
+              width={112}
+              placement="auto"
+              maxHeight={360}
+            >
+              {STAGE_LIGHTING_PRESETS.map((preset) => (
+                <MenuItem
+                  className={STAGE_MENU_ITEM_CLASS}
+                  key={preset.id}
+                  active={lightingPreset === preset.id}
+                  onSelect={() => {
+                    handleLightingPreset(preset.id)
+                    setLightingMenuOpen(false)
+                  }}
+                >
+                  {preset.name}
+                </MenuItem>
+              ))}
+            </Menu>
+
             <Button
               type="button"
               variant="secondary"
               size="none"
               className={TEXT_BUTTON_CLASS}
-              onClick={() => void handleCapture()}
-              disabled={!doc || capturing}
+              disabled={!doc || importing || generatingScene}
+              onClick={(event) => {
+                const rect = event.currentTarget.getBoundingClientRect()
+                setImportMenuPosition({
+                  x: rect.right - 136,
+                  y: rect.bottom + 6
+                })
+                setImportMenuOpen((open) => !open)
+              }}
+              title={t('window.importTitle')}
             >
-              <Icon name="image" size={14} />
-              {capturing ? t('window.capturing') : t('window.capture')}
+              <Icon name="folder" size={14} />
+              {importing ? t('window.importing') : t('window.import')}
+              <Icon name="chevron-down" size={10} />
             </Button>
-            <Select
-              value={drawMode}
-              options={[
+            <Menu
+              open={importMenuOpen}
+              onClose={() => setImportMenuOpen(false)}
+              x={importMenuPosition.x}
+              y={importMenuPosition.y}
+              width={136}
+              placement="auto"
+              maxHeight={260}
+            >
+              <MenuItem
+                className={STAGE_MENU_ITEM_CLASS}
+                disabled={!doc || importing || generatingScene}
+                onSelect={() => {
+                  setImportMenuOpen(false)
+                  void handleImportReference()
+                }}
+              >
+                {t('window.importReference')}
+              </MenuItem>
+              <MenuItem
+                className={STAGE_MENU_ITEM_CLASS}
+                disabled={!doc || importing || generatingScene}
+                onSelect={() => {
+                  setImportMenuOpen(false)
+                  void handleImportModel()
+                }}
+              >
+                {t('window.importModel')}
+              </MenuItem>
+              <MenuSeparator />
+              <MenuItem
+                className={STAGE_MENU_ITEM_CLASS}
+                onSelect={() => {
+                  setImportMenuOpen(false)
+                  setPanoramaMenuPosition({
+                    x: importMenuPosition.x - 88,
+                    y: importMenuPosition.y
+                  })
+                  setPanoramaMenuOpen(true)
+                }}
+              >
+                {t('window.panorama')}…
+              </MenuItem>
+            </Menu>
+
+            <Button
+              type="button"
+              variant="secondary"
+              size="none"
+              className={`${TEXT_BUTTON_CLASS} ${
+                drawMode !== 'off'
+                  ? '!border-border-strong !bg-surface-hover !text-fg'
+                  : ''
+              }`}
+              onClick={(event) => {
+                const rect = event.currentTarget.getBoundingClientRect()
+                setPathMenuPosition({
+                  x: rect.right - 120,
+                  y: rect.bottom + 6
+                })
+                setPathMenuOpen((open) => !open)
+              }}
+              title={t('window.drawTitle')}
+            >
+              <Icon name="edit" size={14} />
+              {t('window.path')}
+              <Icon name="chevron-down" size={10} />
+            </Button>
+            <Menu
+              open={pathMenuOpen}
+              onClose={() => setPathMenuOpen(false)}
+              x={pathMenuPosition.x}
+              y={pathMenuPosition.y}
+              width={120}
+              placement="auto"
+              maxHeight={260}
+            >
+              {[
                 { value: 'off', label: t('window.drawOff') },
                 { value: 'camera', label: t('window.drawCamera') },
                 { value: 'object', label: t('window.drawObject') },
                 { value: 'follow', label: t('window.drawFollow') }
-              ]}
-              onChange={(value) => setDrawMode(value as StageDrawMode)}
-              className="!h-7 !min-w-[116px] !rounded-md !px-2 !text-[11px]"
-              title={t('window.drawTitle')}
-            />
+              ].map((mode) => (
+                <MenuItem
+                  className={STAGE_MENU_ITEM_CLASS}
+                  key={mode.value}
+                  active={drawMode === mode.value}
+                  onSelect={() => {
+                    setDrawMode(mode.value as StageDrawMode)
+                    setPathMenuOpen(false)
+                  }}
+                >
+                  {mode.label}
+                </MenuItem>
+              ))}
+            </Menu>
+
+            <div className="flex overflow-hidden rounded-md border border-border">
+              <Button
+                type="button"
+                variant="secondary"
+                size="none"
+                className="!h-7 !rounded-none !border-0 !px-2.5 !text-[11px] !font-normal !text-fg hover:bg-surface-hover disabled:cursor-default disabled:!opacity-40"
+                onClick={() => void handleGenerateFromScene()}
+                disabled={!doc || generatingScene || !stageReferenceImage()}
+                title={
+                  stageReferenceImage()
+                    ? t('window.generateTitle')
+                    : t('window.generateTitleDisabled')
+                }
+              >
+                {generatingScene
+                  ? t('window.generateScene')
+                  : stageReferenceImage()
+                    ? t('window.generate')
+                    : t('window.generateNeedsImage')}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="none"
+                className="!h-7 !w-6 !rounded-none !border-0 !border-l !border-border !px-0 !text-fg-muted hover:bg-surface-hover"
+                onClick={(event) => {
+                  const rect = event.currentTarget.getBoundingClientRect()
+                  setModelMenuPosition({
+                    x: rect.right - 260,
+                    y: rect.bottom + 6
+                  })
+                  setModelMenuOpen((open) => !open)
+                }}
+                title={t('window.modelMenuTitle')}
+                aria-label={t('window.modelMenuTitle')}
+              >
+                <Icon name="chevron-down" size={10} />
+              </Button>
+            </div>
+            <Menu
+              open={modelMenuOpen}
+              onClose={() => setModelMenuOpen(false)}
+              x={modelMenuPosition.x}
+              y={modelMenuPosition.y}
+              width={260}
+              placement="auto"
+              maxHeight={360}
+            >
+              <div className="px-2 pb-1 pt-1 text-[10px] text-fg-subtle">
+                {t('window.visionModel')}
+              </div>
+              <MenuItem
+                className={STAGE_MENU_ITEM_CLASS}
+                active={!sceneModelKey}
+                onSelect={() => {
+                  setSceneModelKey('')
+                  setModelMenuOpen(false)
+                }}
+              >
+                {t('window.auto')}
+              </MenuItem>
+              {sceneModelOptions.map((option) => (
+                <MenuItem
+                  className={STAGE_MENU_ITEM_CLASS}
+                  key={option.value}
+                  active={sceneModelKey === option.value}
+                  onSelect={() => {
+                    setSceneModelKey(option.value)
+                    setModelMenuOpen(false)
+                  }}
+                >
+                  {option.label}
+                </MenuItem>
+              ))}
+              {sceneModelOptions.length === 0 ? (
+                <div className="px-2 py-2 text-[11px] text-fg-subtle">
+                  {t('window.noVisionModel')}
+                </div>
+              ) : null}
+            </Menu>
+
+            <Button
+              type="button"
+              variant="secondary"
+              size="none"
+              className={TEXT_BUTTON_CLASS}
+              onClick={(event) => {
+                const rect = event.currentTarget.getBoundingClientRect()
+                setOutputMenuPosition({
+                  x: rect.right - 136,
+                  y: rect.bottom + 6
+                })
+                setOutputMenuOpen((open) => !open)
+              }}
+              title={t('window.outputTitle')}
+            >
+              <Icon name="download" size={14} />
+              {t('window.output')}
+              <Icon name="chevron-down" size={10} />
+            </Button>
+            <Menu
+              open={outputMenuOpen}
+              onClose={() => setOutputMenuOpen(false)}
+              x={outputMenuPosition.x}
+              y={outputMenuPosition.y}
+              width={136}
+              placement="auto"
+              maxHeight={260}
+            >
+              <MenuItem
+                className={STAGE_MENU_ITEM_CLASS}
+                disabled={
+                  !doc ||
+                  (!exporting &&
+                    playbackScope === 'shot' &&
+                    !selectedShotId)
+                }
+                onSelect={() => {
+                  setOutputMenuOpen(false)
+                  if (exporting) {
+                    const stageId = doc?.stageId
+                    if (stageId) {
+                      void window.api.stage.cancelExport(stageId)
+                    }
+                    return
+                  }
+                  void handleExportPreview()
+                }}
+              >
+                {exporting
+                  ? t('window.exportCancel', { percent: Math.round(exportProgress * 100) })
+                  : playbackScope === 'program'
+                    ? t('window.exportProgram')
+                    : t('window.exportShot')}
+              </MenuItem>
+              <MenuItem
+                className={STAGE_MENU_ITEM_CLASS}
+                disabled={!doc || capturing}
+                onSelect={() => {
+                  setOutputMenuOpen(false)
+                  void handleCapture()
+                }}
+              >
+                {capturing ? t('window.capturing') : t('window.capture')}
+              </MenuItem>
+            </Menu>
+
+            <Menu
+              open={panoramaMenuOpen}
+              onClose={() => setPanoramaMenuOpen(false)}
+              x={panoramaMenuPosition.x}
+              y={panoramaMenuPosition.y}
+              width={224}
+              placement="auto"
+              maxHeight={320}
+            >
+              {panoramaCandidates().length ? (
+                panoramaCandidates().map((item) => (
+                  <MenuItem
+                    className={STAGE_MENU_ITEM_CLASS}
+                    key={item.id}
+                    onSelect={() => handlePanoramaBackground(item.url)}
+                  >
+                    {item.label}
+                  </MenuItem>
+                ))
+              ) : (
+                <div className="px-2 py-2 text-[11px] text-fg-subtle">
+                  {t('window.panoramaEmpty')}
+                </div>
+              )}
+            </Menu>
+
             <Button
               type="button"
               variant="ghost"
@@ -982,8 +1159,7 @@ export function StageWindow() {
             >
               <Icon name="close" size={16} />
             </Button>
-          </div>
-        </header>
+          </div></header>
 
         <aside className="flex min-h-0 flex-col gap-1.5 overflow-hidden rounded-card border border-border bg-surface p-2 [grid-area:left] max-[720px]:hidden">
           <div className="flex min-h-0 flex-1 flex-col">

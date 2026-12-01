@@ -173,7 +173,7 @@ StageWindow → scene.analyze
 | `src/renderer/src/stage/StagePathInspector.tsx` | 546 |
 | `src/renderer/src/stage/StageTimeline.tsx` | 832 |
 | `src/renderer/src/stage/StageViewport.tsx` | 1275 |
-| `src/renderer/src/stage/StageWindow.tsx` | 1379 |
+| `src/renderer/src/stage/StageWindow.tsx` | 1555 |
 | `src/renderer/src/stage/preview-runner.ts` | 204 |
 | `src/renderer/src/stage/stage-active.ts` | 10 |
 | `src/renderer/src/stage/stage-figure.ts` | 143 |

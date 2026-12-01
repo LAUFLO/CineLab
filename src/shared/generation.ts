@@ -1,6 +1,7 @@
 import type { AssetScope } from './asset-schema'
 import type { VideoOperationId } from './operation-schema'
 
+import type { ImageEditPlan } from './image-edit-prompt'
 export type OutputKind = 'image' | 'video' | 'audio' | 'text' | 'model'
 
 export type ReferenceMedia = 'image' | 'video' | 'audio'
@@ -38,6 +39,18 @@ export interface VideoSubjectMark {
   /** 从该帧裁出的主体参考图，data URL */
   imageDataUrl: string
   /** 替换目标图，data URL；仅 subject-replace 使用 */
+  replaceImageDataUrl?: string
+}
+
+/** 图片主体编辑标记；与视频同构，去掉帧时间 */
+export interface ImageSubjectMark {
+  id: string
+  /** 原图像素坐标 */
+  rect: VideoSubjectMarkRect
+  /** 裁出的主体图，data URL */
+  imageDataUrl: string
+  description?: string
+  /** 替换目标图，data URL */
   replaceImageDataUrl?: string
 }
 
@@ -137,6 +150,8 @@ export interface GenerateRequest {
   videoOptions?: VideoOperationOptions
   /** PNG data URL，透明区域表示需要编辑；仅图片模型使用 */
   mask?: string
+  /** 结构化编辑计划，随操作写回结果节点 */
+  editPlan?: ImageEditPlan
   /** 操作标识，随生成结果写回 OutputRef.op */
   op?: string
 }

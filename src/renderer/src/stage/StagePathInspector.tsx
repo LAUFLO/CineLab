@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import type {
   StagePath,
   StagePathTimeKey,
@@ -15,11 +16,11 @@ const FIELD_GROUP_CLASS = 'mt-2 flex flex-col gap-1'
 const FIELD_LABEL_CLASS = 'text-[11px] text-fg-subtle'
 const DANGER_BUTTON_CLASS =
   'mt-2.5 h-7 !rounded-md border border-[color-mix(in_srgb,var(--danger)_40%,var(--border))] bg-transparent text-[11px] !font-normal !text-danger hover:bg-[color-mix(in_srgb,var(--danger)_12%,transparent)] hover:!text-danger'
-const KIND_LABEL: Record<StagePath['kind'], string> = {
-  camera: '相机路径',
-  object: '对象路径',
-  follow: '跟随路径'
-}
+const KIND_LABEL_KEYS = {
+  camera: 'path.kindCamera',
+  object: 'path.kindObject',
+  follow: 'path.kindFollow'
+} as const
 
 function NumberField({
   label,
@@ -64,6 +65,7 @@ function NumberField({
 }
 
 function PathEditor({ shot, path }: { shot: StageShot; path: StagePath }) {
+  const { t } = useTranslation('stage')
   const updatePath = useStageStore((state) => state.updatePath)
   const removePath = useStageStore((state) => state.removePath)
   const [curveDraft, setCurveDraft] = useState<StagePathTimeKey[] | null>(null)
@@ -189,33 +191,33 @@ function PathEditor({ shot, path }: { shot: StageShot; path: StagePath }) {
   return (
     <div className="mt-2 flex flex-col gap-1 border-t border-border pt-2">
       <TextField
-        label="名称"
-        value={path.name ?? KIND_LABEL[path.kind]}
+        label={t('path.name')}
+        value={path.name ?? t(KIND_LABEL_KEYS[path.kind])}
         onCommit={(name) => updatePath(shot.id, path.id, { name })}
       />
 
       <div className="flex items-center gap-1.5 text-[10px] text-fg-subtle">
-        <span>类型</span>
-        <span className="text-fg-muted">{KIND_LABEL[path.kind]}</span>
+        <span>{t('path.type')}</span>
+        <span className="text-fg-muted">{t(KIND_LABEL_KEYS[path.kind])}</span>
         <span>·</span>
-        <span>{path.points.length} 点</span>
+        <span>{t('path.points', { count: path.points.length })}</span>
         {path.objectId ? (
           <>
             <span>·</span>
-            <span>绑定对象</span>
+            <span>{t('path.boundObject')}</span>
           </>
         ) : null}
       </div>
 
       <NumberField
-        label="整体高度"
+        label={t('path.height')}
         value={path.height ?? 0}
         onCommit={(height) => updatePath(shot.id, path.id, { height })}
         suffix="m"
       />
 
       <label className={FIELD_GROUP_CLASS}>
-        <span className={FIELD_LABEL_CLASS}>平滑度</span>
+        <span className={FIELD_LABEL_CLASS}>{t('path.smooth')}</span>
         <Input
           type="range"
           min={0}
@@ -234,7 +236,7 @@ function PathEditor({ shot, path }: { shot: StageShot; path: StagePath }) {
       {path.kind === 'camera' ? (
         <>
           <label className={FIELD_GROUP_CLASS}>
-            <span className={FIELD_LABEL_CLASS}>相机朝向</span>
+            <span className={FIELD_LABEL_CLASS}>{t('path.cameraTarget')}</span>
             <NativeSelect
               className={FIELD_CLASS}
               value={path.targetMode ?? 'ahead'}
@@ -244,13 +246,13 @@ function PathEditor({ shot, path }: { shot: StageShot; path: StagePath }) {
                 })
               }
             >
-              <option value="ahead">路径前方</option>
-              <option value="fixed">固定目标</option>
-              <option value="follow">跟随对象/路径</option>
+              <option value="ahead">{t('path.targetAhead')}</option>
+              <option value="fixed">{t('path.targetFixed')}</option>
+              <option value="follow">{t('path.targetFollow')}</option>
             </NativeSelect>
           </label>
           <NumberField
-            label="Look-ahead"
+            label={t('path.lookAhead')}
             value={path.lookAhead ?? 2}
             onCommit={(lookAhead) => updatePath(shot.id, path.id, { lookAhead })}
             suffix="m"
@@ -261,7 +263,7 @@ function PathEditor({ shot, path }: { shot: StageShot; path: StagePath }) {
       {path.kind === 'object' ? (
         <>
           <label className="mt-2 flex items-center justify-between text-[11px] text-fg-subtle">
-            <span>沿切线朝向</span>
+            <span>{t('path.faceTangent')}</span>
             <Input
               type="checkbox"
               className="!h-[13px] !w-[13px] !rounded-none !border-0 !bg-transparent !p-0 accent-pick-bar"
@@ -274,7 +276,7 @@ function PathEditor({ shot, path }: { shot: StageShot; path: StagePath }) {
             />
           </label>
           <NumberField
-            label="朝向偏移"
+            label={t('path.rotationOffset')}
             value={((path.rotationOffset ?? 0) * 180) / Math.PI}
             onCommit={(degrees) =>
               updatePath(shot.id, path.id, {
@@ -287,7 +289,7 @@ function PathEditor({ shot, path }: { shot: StageShot; path: StagePath }) {
       ) : null}
 
       <div className="mt-2 flex items-center justify-between text-[11px] text-fg-subtle">
-        <span>时间节点</span>
+        <span>{t('path.timeKeys')}</span>
         <Button
           type="button"
           variant="ghost"
@@ -295,7 +297,7 @@ function PathEditor({ shot, path }: { shot: StageShot; path: StagePath }) {
           className="h-5 px-1 text-[10px] !font-normal"
           onClick={addTimeKey}
         >
-          + 插入
+          {t('path.insert')}
         </Button>
       </div>
 
@@ -392,7 +394,7 @@ function PathEditor({ shot, path }: { shot: StageShot; path: StagePath }) {
       </div>
 
       <div className="mt-2 flex items-center justify-between text-[11px] text-fg-subtle">
-        <span>控制点</span>
+        <span>{t('path.controlPoints')}</span>
         <div className="flex gap-1">
           <Button
             type="button"
@@ -401,7 +403,7 @@ function PathEditor({ shot, path }: { shot: StageShot; path: StagePath }) {
             className="h-5 px-1 text-[10px] !font-normal"
             onClick={addPoint}
           >
-            + 末尾
+            {t('path.addTail')}
           </Button>
           <Button
             type="button"
@@ -411,15 +413,15 @@ function PathEditor({ shot, path }: { shot: StageShot; path: StagePath }) {
             disabled={path.points.length <= 2}
             onClick={removeLastPoint}
           >
-            删除末点
+            {t('path.removeLast')}
           </Button>
         </div>
       </div>
       <p className="text-[10px] leading-relaxed text-fg-subtle">
-        视口拖动控制点改平面位置，按住 Alt 拖动改高度。
+        {t('path.dragHint')}
       </p>
       <label className="flex items-center justify-between text-[11px] text-fg-subtle">
-        <span>闭合路径</span>
+        <span>{t('path.closed')}</span>
         <Input
           type="checkbox"
           className="!h-[13px] !w-[13px] !rounded-none !border-0 !bg-transparent !p-0 accent-pick-bar"
@@ -437,7 +439,7 @@ function PathEditor({ shot, path }: { shot: StageShot; path: StagePath }) {
         className={DANGER_BUTTON_CLASS}
         onClick={() => removePath(shot.id, path.id)}
       >
-        删除路径
+        {t('path.delete')}
       </Button>
     </div>
   )
@@ -475,6 +477,7 @@ function TextField({
 }
 
 export function StagePathInspector() {
+  const { t } = useTranslation('stage')
   const doc = useStageStore((state) => state.doc)
   const shotId = useStageStore((state) => state.selectedShotId)
   const selectedPathId = useStageStore((state) => state.selectedPathId)
@@ -490,13 +493,13 @@ export function StagePathInspector() {
   return (
     <section className="flex flex-col gap-1 border-t border-border pt-2">
       <header className="flex items-center justify-between text-[10px] text-fg-subtle">
-        <span>路径</span>
+        <span>{t('path.title')}</span>
         <span>{paths.length}</span>
       </header>
 
       {paths.length === 0 ? (
         <p className="text-[10px] leading-relaxed text-fg-subtle">
-          当前镜头没有路径。用顶部「手绘」选择相机路径、对象路径或跟随路径，在视口拖动生成。
+          {t('path.empty')}
         </p>
       ) : (
         <div className="flex flex-col gap-0.5">
@@ -515,12 +518,12 @@ export function StagePathInspector() {
                 unstyled
                 className="min-w-0 flex-1 truncate text-left text-[11px] text-fg-muted hover:text-fg"
                 onClick={() => selectPath(path.id)}
-                title={path.name ?? KIND_LABEL[path.kind]}
+                title={path.name ?? t(KIND_LABEL_KEYS[path.kind])}
               >
-                {path.name ?? KIND_LABEL[path.kind]}
+                {path.name ?? t(KIND_LABEL_KEYS[path.kind])}
               </Button>
               <span className="shrink-0 text-[9px] text-fg-subtle">
-                {KIND_LABEL[path.kind]}
+                {t(KIND_LABEL_KEYS[path.kind])}
               </span>
               <Input
                 type="checkbox"
@@ -529,7 +532,7 @@ export function StagePathInspector() {
                 onChange={(event) =>
                   setPathVisible(shot.id, path.id, event.target.checked)
                 }
-                title="显示/隐藏"
+                title={t('path.toggleVisible')}
               />
             </div>
           ))}

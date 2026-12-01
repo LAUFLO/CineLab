@@ -1,3 +1,4 @@
+import { AppError } from '@shared/errors'
 import type {
   ActionTrack,
   CameraKeyframe,
@@ -300,7 +301,7 @@ function framingFor(
     .filter((item): item is SubjectPose => item !== null)
 
   if (subjects.length === 0) {
-    throw new Error('语义镜头的主体不存在')
+    throw new AppError('stage.intentSubjectMissing', undefined, '语义镜头的主体不存在')
   }
 
   if (key.framing === 'single') {
@@ -333,32 +334,48 @@ function validateKey(
   index: number
 ): void {
   if (!Array.isArray(key.subjectIds) || key.subjectIds.length === 0) {
-    throw new Error(`语义镜头第 ${index + 1} 个关键帧缺少主体`)
+    throw new AppError(
+      'stage.intentKeySubjectMissing',
+      { index: index + 1 },
+      `语义镜头第 ${index + 1} 个关键帧缺少主体`
+    )
   }
   for (const id of key.subjectIds) {
     if (!doc.objects.some((object) => object.id === id)) {
-      throw new Error(`语义镜头第 ${index + 1} 个关键帧的主体 ${id} 不存在`)
+      throw new AppError(
+        'stage.intentKeySubjectNotFound',
+        { index: index + 1, id },
+        `语义镜头第 ${index + 1} 个关键帧的主体 ${id} 不存在`
+      )
     }
   }
   if (key.framing === 'single' && key.subjectIds.length !== 1) {
-    throw new Error('single 构图只能有 1 个主体')
+    throw new AppError('stage.intentSingleSubjectCount', undefined, 'single 构图只能有 1 个主体')
   }
   if (key.framing === 'two_shot' && key.subjectIds.length !== 2) {
-    throw new Error('two_shot 构图必须有 2 个主体')
+    throw new AppError('stage.intentTwoShotSubjectCount', undefined, 'two_shot 构图必须有 2 个主体')
   }
   if (
     key.framing === 'group' &&
     key.subjectIds.length < 2
   ) {
-    throw new Error(`group 构图需要 2–${MAX_GROUP} 个主体`)
+    throw new AppError(
+      'stage.intentGroupSubjectCount',
+      { max: MAX_GROUP },
+      `group 构图需要 2–${MAX_GROUP} 个主体`
+    )
   }
   if (key.relation === 'over_shoulder') {
-    if (!key.towardId) throw new Error('over_shoulder 需要 towardId')
+    if (!key.towardId) throw new AppError('stage.intentTowardMissing', undefined, 'over_shoulder 需要 towardId')
     if (!doc.objects.some((object) => object.id === key.towardId)) {
-      throw new Error(`over_shoulder 的 towardId ${key.towardId} 不存在`)
+      throw new AppError(
+        'stage.intentTowardNotFound',
+        { id: key.towardId },
+        `over_shoulder 的 towardId ${key.towardId} 不存在`
+      )
     }
   } else if (key.towardId) {
-    throw new Error('towardId 只能用于 over_shoulder')
+    throw new AppError('stage.intentTowardOnlyOverShoulder', undefined, 'towardId 只能用于 over_shoulder')
   }
 }
 

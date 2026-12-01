@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { OutputRef } from '@shared/canvas-schema'
 import { Button } from '../../components/ui'
 import { useUIStore, type InlineEditorState } from '../../stores/ui'
@@ -25,6 +26,7 @@ export function InlineTimelineEditor({
   current,
   rect
 }: InlineTimelineEditorProps) {
+  const { t } = useTranslation('canvas-overlays')
   const showToast = useUIStore((state) => state.showToast)
   const close = useUIStore((state) => state.closeInlineEditor)
   const [duration, setDuration] = useState(current.duration ?? 0)
@@ -85,7 +87,7 @@ export function InlineTimelineEditor({
   const submit = async (): Promise<void> => {
     if (running) return
     if (end - start < 0.1) {
-      setError('选区太短')
+      setError(t('timeline.tooShort'))
       return
     }
     setError(null)
@@ -98,7 +100,7 @@ export function InlineTimelineEditor({
           params: { start, end }
         },
         {
-          effect: () => setError('当前操作仍需补充参数'),
+          effect: () => setError(t('common.needParams')),
           toast: (message, tone) => {
             if (tone === 'error') setError(message)
           },
@@ -106,10 +108,10 @@ export function InlineTimelineEditor({
         }
       )
       if (!result.ok) {
-        setError(result.error ?? '截取失败')
+        setError(result.error ?? t('timeline.failed'))
         return
       }
-      showToast('已提交片段截取')
+      showToast(t('timeline.submitted'))
       close()
     } finally {
       setRunning(false)
@@ -125,7 +127,7 @@ export function InlineTimelineEditor({
       nodeId={editor.nodeId}
       rect={rect}
       mode="timeline"
-      title="片段截取"
+      title={t('timeline.title')}
       icon="scissors"
       onClose={close}
       panelWidth={Math.min(560, Math.max(360, rect.width))}
@@ -135,10 +137,13 @@ export function InlineTimelineEditor({
       panel={
         <>
           <div className="flex items-center justify-between gap-2">
-            <div className="text-[12px] font-medium">片段截取</div>
+            <div className="text-[12px] font-medium">{t('timeline.title')}</div>
             <div className="text-[11px] text-fg-subtle">
-              {timeLabel(start)} – {timeLabel(end)} · 共{' '}
-              {Math.max(0, end - start).toFixed(1)} 秒
+              {t('timeline.range', {
+                start: timeLabel(start),
+                end: timeLabel(end),
+                seconds: Math.max(0, end - start).toFixed(1)
+              })}
             </div>
           </div>
 
@@ -183,7 +188,7 @@ export function InlineTimelineEditor({
 
           <div className="flex items-center justify-between gap-2">
             <div className="text-[10.5px] text-fg-subtle">
-              拖动两端的滑块选择保留区间
+              {t('timeline.dragHint')}
             </div>
             <div className="flex items-center gap-1.5">
               <Button
@@ -193,7 +198,7 @@ export function InlineTimelineEditor({
                 onClick={close}
                 disabled={running}
               >
-                取消
+                {t('common.cancel')}
               </Button>
               <Button
                 type="button"
@@ -202,7 +207,7 @@ export function InlineTimelineEditor({
                 onClick={() => void submit()}
                 disabled={running || end - start < 0.1}
               >
-                {running ? '截取中…' : '截取'}
+                {running ? t('timeline.trimming') : t('timeline.trim')}
               </Button>
             </div>
           </div>

@@ -1,4 +1,7 @@
-import { app, BrowserWindow, clipboard, dialog, ipcMain, shell } from 'electron'
+import { currentMainLanguage } from '../i18n'
+import { dialogText } from './dialog'
+import { handle } from './handle'
+import { app, BrowserWindow, clipboard, dialog, shell } from 'electron'
 import { promises as fs } from 'node:fs'
 import { join } from 'node:path'
 import type {
@@ -35,40 +38,40 @@ import {
 import { readModelSkill } from '../settings/model-skill'
 
 export function registerSettingsIpc(): void {
-  ipcMain.handle('settings:list-providers', () => listProviders())
-  ipcMain.handle('settings:save-provider', (_event, input: ProviderInput) =>
+  handle('settings:list-providers', () => listProviders())
+  handle('settings:save-provider', (_event, input: ProviderInput) =>
     saveProvider(input)
   )
-  ipcMain.handle('settings:delete-provider', (_event, id: string) =>
+  handle('settings:delete-provider', (_event, id: string) =>
     deleteProvider(id)
   )
-  ipcMain.handle('settings:test-connection', (_event, input: ConnectionTestInput) =>
+  handle('settings:test-connection', (_event, input: ConnectionTestInput) =>
     testConnection(input)
   )
-  ipcMain.handle('settings:fetch-models', (_event, input: ConnectionTestInput) =>
+  handle('settings:fetch-models', (_event, input: ConnectionTestInput) =>
     fetchModels(input)
   )
-  ipcMain.handle('settings:models-config', () => modelsConfigStatus())
-  ipcMain.handle('settings:pending-models', () => loadPendingModels())
-  ipcMain.handle('settings:apply-pending-models', () => applyPendingModels())
-  ipcMain.handle('settings:discard-pending-models', () => discardPendingModels())
-  ipcMain.handle('settings:operation-bindings', () => getOperationBindings())
-  ipcMain.handle(
+  handle('settings:models-config', () => modelsConfigStatus())
+  handle('settings:pending-models', () => loadPendingModels())
+  handle('settings:apply-pending-models', () => applyPendingModels())
+  handle('settings:discard-pending-models', () => discardPendingModels())
+  handle('settings:operation-bindings', () => getOperationBindings())
+  handle(
     'settings:save-operation-bindings',
     (_event, bindings: OperationBindings) => saveOperationBindings(bindings)
   )
-  ipcMain.handle('settings:open-models-file', async () => {
+  handle('settings:open-models-file', async () => {
     const file = await ensureModelsFile()
     await shell.openPath(file)
     return file
   })
-  ipcMain.handle('settings:copy-text', (_event, text: string) => {
+  handle('settings:copy-text', (_event, text: string) => {
     clipboard.writeText(String(text ?? ''))
   })
-  ipcMain.handle('settings:download-model-skill', async (event) => {
+  handle('settings:download-model-skill', async (event) => {
     const win = BrowserWindow.fromWebContents(event.sender)
     const options = {
-      title: '保存模型配置 Skill',
+      title: dialogText('saveModelSkill'),
       defaultPath: join(app.getPath('documents'), 'cinelab-model-config.md'),
       filters: [{ name: 'Markdown', extensions: ['md'] }]
     }
@@ -82,8 +85,9 @@ export function registerSettingsIpc(): void {
     await fs.writeFile(result.filePath, content, 'utf8')
     return { path: result.filePath }
   })
-  ipcMain.handle('settings:get-preferences', () => getPreferences())
-  ipcMain.handle(
+  handle('settings:get-preferences', () => getPreferences())
+  handle('settings:resolved-language', () => currentMainLanguage())
+  handle(
     'settings:save-preferences',
     async (_event, input: Preferences) => {
       const next = await savePreferences(input)
@@ -91,15 +95,15 @@ export function registerSettingsIpc(): void {
       return next
     }
   )
-  ipcMain.handle('settings:reset-preferences', async () => {
+  handle('settings:reset-preferences', async () => {
     const next = await resetPreferences()
     await applyRuntimePreferences(next)
     return next
   })
-  ipcMain.handle('settings:export-preferences', async (event) => {
+  handle('settings:export-preferences', async (event) => {
     const win = BrowserWindow.fromWebContents(event.sender)
     const options = {
-      title: '导出通用设置',
+      title: dialogText('exportPreferences'),
       defaultPath: join(app.getPath('documents'), 'cinelab-preferences.json'),
       filters: [{ name: 'JSON', extensions: ['json'] }]
     }
@@ -117,10 +121,10 @@ export function registerSettingsIpc(): void {
     )
     return { path: result.filePath }
   })
-  ipcMain.handle('settings:import-preferences', async (event) => {
+  handle('settings:import-preferences', async (event) => {
     const win = BrowserWindow.fromWebContents(event.sender)
     const options = {
-      title: '导入通用设置',
+      title: dialogText('importPreferences'),
       properties: ['openFile' as const],
       filters: [{ name: 'JSON', extensions: ['json'] }]
     }
@@ -135,10 +139,10 @@ export function registerSettingsIpc(): void {
     await applyRuntimePreferences(next)
     return next
   })
-  ipcMain.handle('settings:choose-project-dir', async (event) => {
+  handle('settings:choose-project-dir', async (event) => {
     const win = BrowserWindow.fromWebContents(event.sender)
     const options = {
-      title: '选择默认项目目录',
+      title: dialogText('chooseProjectDir'),
       properties: ['openDirectory' as const, 'createDirectory' as const]
     }
     const result = win
@@ -148,7 +152,7 @@ export function registerSettingsIpc(): void {
     if (result.canceled || result.filePaths.length === 0) return null
     return result.filePaths[0]
   })
-  ipcMain.handle('settings:open-data-dir', async () => {
+  handle('settings:open-data-dir', async () => {
     await shell.openPath(app.getPath('userData'))
   })
 }

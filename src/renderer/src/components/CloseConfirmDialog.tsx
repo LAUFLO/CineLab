@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { CloseAction } from '@shared/preferences'
 import { Button, Dialog, DIALOG_PANEL, Switch } from './ui'
 
@@ -17,6 +18,7 @@ export function CloseConfirmDialog({
   onQuit,
   onCancel
 }: CloseConfirmDialogProps) {
+  const { t } = useTranslation()
   const [remember, setRemember] = useState(false)
 
   useEffect(() => {
@@ -32,33 +34,37 @@ export function CloseConfirmDialog({
       open
       onClose={onCancel}
       bare
-      ariaLabel="关闭 CineLab"
+      ariaLabel={t('closeConfirm.title')}
       overlayClassName="fixed inset-0 z-[1200] flex items-center justify-center bg-overlay p-6"
       panelClassName={`w-[min(440px,100%)] ${DIALOG_PANEL}`}
     >
-      <div className="mb-2.5 text-[16px] text-fg">关闭 CineLab</div>
+      <div className="mb-2.5 text-[16px] text-fg">
+        {t('closeConfirm.title')}
+      </div>
       <p className="mb-4 mt-0 text-[13px] leading-[1.7] text-fg-muted">
-        关闭前将自动保存当前项目。选择「后台运行」后窗口会收起，后台任务将继续运行，完成时仍会通知你。
+        {t('closeConfirm.body')}
       </p>
       <div className="mb-5 flex items-center justify-between gap-4">
-        <span className="text-[12px] text-fg-muted">不再提示（仅记住后台运行）</span>
+        <span className="text-[12px] text-fg-muted">
+          {t('closeConfirm.dontAskAgain')}
+        </span>
         <Switch checked={remember} onChange={setRemember} />
       </div>
       <div className="flex justify-end gap-2">
         <Button variant="secondary" onClick={onCancel}>
-          取消
+          {t('actions.cancel')}
         </Button>
         <Button
           variant={backgroundPrimary ? 'secondary' : 'primary'}
           onClick={onQuit}
         >
-          退出程序
+          {t('closeConfirm.quit')}
         </Button>
         <Button
           variant={backgroundPrimary ? 'primary' : 'secondary'}
           onClick={() => onBackground(remember)}
         >
-          后台运行
+          {t('closeConfirm.background')}
         </Button>
       </div>
     </Dialog>

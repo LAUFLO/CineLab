@@ -191,7 +191,7 @@ describe('modelModeCompatibility', () => {
         imageCount: 1,
         hasFirstFrame: true
       })
-    ).toEqual({ ok: false, reason: '该模型不支持图片输入' })
+    ).toEqual({ ok: false, reason: 'validation.provider.noImageInput' })
   })
 
   it('allows first-last when two frames are attached', () => {
@@ -217,6 +217,6 @@ describe('modelModeCompatibility', () => {
         kind: 'video',
         videoCount: 1
       })
-    ).toEqual({ ok: false, reason: '该模型不支持视频输入' })
+    ).toEqual({ ok: false, reason: 'validation.provider.noVideoInput' })
   })
 })

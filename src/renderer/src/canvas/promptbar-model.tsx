@@ -5,20 +5,35 @@ import {
   findPresetTokens,
   type PresetToken
 } from '@shared/prompt-preset'
-import type { ModelDef, ParamDef } from '@shared/provider-schema'
+import {
+  optionLabelText,
+  paramGroupText,
+  paramLabelText,
+  type ModelDef,
+  type ParamDef
+} from '@shared/provider-schema'
 import type { ReferenceInput } from '@shared/generation'
 import { Icon } from '../components/Icon'
 import { Button } from '../components/ui'
+import i18n from '../i18n'
+
+const cm = i18n.getFixedT(null, 'canvas-menu') as unknown as (
+  key: string,
+  options?: Record<string, unknown>
+) => string
 
 export const WIDTH = 760
 
-export const PLACEHOLDER: Record<NodeKind, string> = {
-  text: '写下你想讲的故事、场景或角色设定。例如：一个来自未来的机器人，在城市屋顶看星星。',
-  image:
-    '可直接文生图，或上传图片输入文字指令对图片进行编辑，如：将背景改为雪夜',
-  video: '描述你想要生成的画面内容，@引用素材',
-  audio: '输入要朗读的文本，或描述想要的音乐',
-  study: '拉片节点'
+const PLACEHOLDER_KEYS: Record<NodeKind, string> = {
+  text: 'promptModel.placeholderText',
+  image: 'promptModel.placeholderImage',
+  video: 'promptModel.placeholderVideo',
+  audio: 'promptModel.placeholderAudio',
+  study: 'promptModel.placeholderStudy'
+}
+
+export function placeholderFor(kind: NodeKind): string {
+  return cm(PLACEHOLDER_KEYS[kind])
 }
 
 export interface ModelOption {
@@ -48,19 +63,31 @@ function isUnitlessNumber(value: unknown): boolean {
 }
 
 export function paramGroupName(param: ParamDef): string {
-  if (param.key === 'ratio' || param.key === 'aspect_ratio') return '比例'
-  if (param.key === 'size') return param.group?.trim() || '尺寸'
-  if (param.key === 'resolution') return param.group?.trim() || '清晰度'
-  return param.group?.trim() || param.label?.trim() || '其它'
+  if (param.key === 'ratio' || param.key === 'aspect_ratio') {
+    return cm('promptModel.groupRatio')
+  }
+  if (param.key === 'size') {
+    return paramGroupText(param).trim() || cm('promptModel.groupSize')
+  }
+  if (param.key === 'resolution') {
+    return paramGroupText(param).trim() || cm('promptModel.groupResolution')
+  }
+  return (
+    paramGroupText(param).trim() ||
+    paramLabelText(param).trim() ||
+    cm('promptModel.groupOther')
+  )
 }
 
 export function paramLabel(param: ParamDef, value: unknown): string {
   if (param.type === 'boolean') {
-    return value ? '开' : '关'
+    return value
+      ? cm('promptModel.booleanOn')
+      : cm('promptModel.booleanOff')
   }
   if (param.type === 'select') {
     const option = param.options?.find((item) => item.value === value)
-    const label = option?.label ?? String(value ?? '')
+    const label = option ? optionLabelText(option) : String(value ?? '')
     return RESOLUTION_PARAM_KEYS.has(param.key) &&
       isUnitlessNumber(label.trim())
       ? `${label}P`
@@ -240,7 +267,7 @@ export function renderPromptText(
           <Button
             type="button"
             unstyled
-            aria-label={`移除预设 ${token.name}`}
+            aria-label={cm('promptModel.removePreset', { name: token.name })}
             className="pointer-events-auto absolute -right-1 -top-1 z-[1] flex h-3 w-3 items-center justify-center rounded-full border border-border bg-surface text-fg-muted hover:border-danger hover:text-danger"
             onPointerDown={(event) => {
               event.preventDefault()

@@ -1,4 +1,5 @@
 import { app, safeStorage } from 'electron'
+import { AppError } from '@shared/errors'
 import { promises as fs } from 'node:fs'
 import { join } from 'node:path'
 import {
@@ -106,7 +107,7 @@ async function readStored(): Promise<StoredCloudStorage | null> {
 
 function encryptSecret(value: string): string {
   if (!safeStorage.isEncryptionAvailable()) {
-    throw new Error('当前系统不支持安全存储，无法保存云端存储密钥')
+    throw new AppError('common.secureStorageUnavailable')
   }
   return safeStorage.encryptString(value).toString('base64')
 }
@@ -116,9 +117,11 @@ function decryptSecret(value: string): string {
 }
 
 function validate(input: CloudStorageInput): void {
-  if (!input.endpoint.trim()) throw new Error('请填写 Endpoint')
-  if (!input.bucket.trim()) throw new Error('请填写 Bucket')
-  if (!input.accessKeyId.trim()) throw new Error('请填写 Access Key ID')
+  if (!input.endpoint.trim()) throw new AppError('common.endpointRequired')
+  if (!input.bucket.trim()) throw new AppError('common.bucketRequired')
+  if (!input.accessKeyId.trim()) {
+    throw new AppError('common.accessKeyIdRequired')
+  }
 }
 
 export async function getCloudStorageStatus(): Promise<CloudStorageStatus> {
@@ -181,7 +184,7 @@ export async function saveCloudStorage(
   const encryptedSecret = input.secretAccessKey?.trim()
     ? encryptSecret(input.secretAccessKey.trim())
     : existing?.encryptedSecret
-  if (!encryptedSecret) throw new Error('请填写 Secret Access Key')
+  if (!encryptedSecret) throw new AppError('common.secretAccessKeyRequired')
 
   const stored: StoredCloudStorage = {
     version: 1,

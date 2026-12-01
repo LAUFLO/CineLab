@@ -1,4 +1,5 @@
 import { app } from 'electron'
+import { AppError } from '@shared/errors'
 import { promises as fs } from 'node:fs'
 import { dirname, join } from 'node:path'
 
@@ -77,7 +78,7 @@ export async function saveSkillOverride(
   patch: SkillOverride
 ): Promise<void> {
   if (scope === 'project' && !root) {
-    throw new Error('项目技能需要先打开项目')
+    throw new AppError('agent.projectSkillNeedsProject')
   }
   const file =
     scope === 'project' ? projectConfigFile(root) : globalConfigFile()

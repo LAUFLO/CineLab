@@ -1,6 +1,7 @@
 import { promises as fs } from 'node:fs'
 import { join } from 'node:path'
 import type { TimelineDoc } from '@shared/timeline-schema'
+import { AppError } from '@shared/errors'
 
 function pad(value: number, length = 2): string {
   return String(value).padStart(length, '0')
@@ -36,7 +37,7 @@ export async function exportVtt(
     .sort((a, b) => a.startMs - b.startMs)
 
   if (cues.length === 0) {
-    throw new Error('时间线没有可导出的字幕')
+    throw new AppError('timeline.noSubtitles')
   }
 
   const lines: string[] = ['WEBVTT', '']

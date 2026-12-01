@@ -1,5 +1,6 @@
 import { promises as fs } from 'node:fs'
 import { join } from 'node:path'
+import { AppError } from '@shared/errors'
 import * as lockfile from 'proper-lockfile'
 import { piSessionDirectory } from './session'
 
@@ -22,7 +23,7 @@ export async function acquirePiSessionLock(
 ): Promise<() => Promise<void>> {
   const key = `${root}:${sessionId}`
   if (held.has(key)) {
-    throw new Error('该会话已在另一窗口使用')
+    throw new AppError('agent.sessionLocked')
   }
 
   const directory = join(piSessionDirectory(root), '.locks')
@@ -38,7 +39,7 @@ export async function acquirePiSessionLock(
       stale: 30_000
     })
   } catch {
-    throw new Error('该会话已在另一窗口使用')
+    throw new AppError('agent.sessionLocked')
   }
 
   const release = async (): Promise<void> => {

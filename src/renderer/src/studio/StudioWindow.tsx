@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 import { createPortal } from 'react-dom'
 import { createTimeline, type TimelineDoc } from '@shared/timeline-schema'
 import { useProjectStore } from '../stores/project'
@@ -22,6 +23,7 @@ import { TimelinePane } from './TimelinePane'
 import { WindowDragStrip } from '../components/ui'
 
 export function StudioWindow() {
+  const { t } = useTranslation('studio')
   const open = useStudioStore((state) => state.open)
   const nodeId = useStudioStore((state) => state.nodeId)
   const close = useStudioStore((state) => state.closeStudio)
@@ -105,7 +107,9 @@ export function StudioWindow() {
             .getState()
             .nodes.find((node) => node.id === nodeId)
           const name =
-            current && isStudioNode(current) ? current.data.title : '未命名时间线'
+            current && isStudioNode(current)
+              ? current.data.title
+              : t('titles.untitled')
           next =
             legacy ??
             createTimeline({
@@ -253,7 +257,7 @@ export function StudioWindow() {
     <div
       className="fixed inset-0 z-[85] flex bg-overlay p-[48px_20px_20px] backdrop-blur-[4px] [-webkit-app-region:no-drag]"
       role="dialog"
-      aria-label="剪辑室"
+      aria-label={t('window.ariaLabel')}
       data-scope="studio"
     >
       <WindowDragStrip />

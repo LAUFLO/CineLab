@@ -24,6 +24,12 @@ import { applyTimelinePlan } from '../studio/timeline-plan-runner'
 import { useTimelineStore } from '../stores/timeline'
 import { useStudioStore } from '../stores/studio'
 import { useAgentStore } from './agentStore'
+import i18n from '../i18n'
+
+const at = i18n.getFixedT(null, 'agent-tools') as unknown as (
+  key: string,
+  options?: Record<string, unknown>
+) => string
 
 export interface TimelineToolResult {
   ok: boolean
@@ -33,12 +39,12 @@ export interface TimelineToolResult {
 
 function requireTimeline(scope: { timelineId?: string }): TimelineDoc {
   if (!useStudioStore.getState().open) {
-    throw new Error('请先打开剪辑室')
+    throw new Error(at('timeline.studioClosed'))
   }
   const doc = useTimelineStore.getState().doc
-  if (!doc) throw new Error('时间线还没有加载')
+  if (!doc) throw new Error(at('timeline.timelineNotLoaded'))
   if (scope.timelineId && doc.id !== scope.timelineId) {
-    throw new Error('当前剪辑室已切换，请重新发送指令')
+    throw new Error(at('timeline.studioSwitched'))
   }
   return doc
 }
@@ -47,7 +53,7 @@ function findClips(doc: TimelineDoc, clipIds: string[]): TimelineClip[] {
   const clips: TimelineClip[] = []
   for (const clipId of clipIds) {
     const clip = doc.clips.find((item) => item.id === clipId)
-    if (!clip) throw new Error(`找不到片段 ${clipId}`)
+    if (!clip) throw new Error(at('timeline.clipNotFound', { clipId }))
     clips.push(clip)
   }
   return clips
@@ -159,7 +165,7 @@ function clipOnLockedTrack(doc: TimelineDoc, clip: TimelineClip): boolean {
 /** 长任务执行期间如果本轮已结束或取消，立即停止，避免迟到的写操作。 */
 function ensureTurnActive(turnId: string): void {
   if (useAgentStore.getState().currentTurnId !== turnId) {
-    throw new Error('本轮已结束或已取消')
+    throw new Error(at('timeline.turnEnded'))
   }
 }
 
@@ -178,7 +184,7 @@ function runWithTurn<T>(
       settled = true
       clearInterval(timer)
       onCancel?.()
-      reject(new Error('已取消'))
+      reject(new Error(at('timeline.canceled')))
     }, 500)
 
     promise.then(
@@ -277,7 +283,7 @@ export async function executeTimelineTool(
             typeof rawBackground !== 'object' ||
             Array.isArray(rawBackground)
           ) {
-            return { ok: false, error: 'background 参数无效' }
+            return { ok: false, error: at('timeline.backgroundInvalid') }
           }
           const item = rawBackground as Record<string, unknown>
           const type =
@@ -292,16 +298,16 @@ export async function executeTimelineTool(
               : {})
           }
           if (type === 'color' && !background.color) {
-            return { ok: false, error: '背景颜色不能为空' }
+            return { ok: false, error: at('timeline.backgroundColorRequired') }
           }
           if (type === 'image' && !background.path) {
-            return { ok: false, error: '背景图片路径不能为空' }
+            return { ok: false, error: at('timeline.backgroundImageRequired') }
           }
           commands.push({ op: 'setTimelineBackground', background })
         }
 
         if (commands.length === 0) {
-          return { ok: false, error: '没有可修改的画面设置' }
+          return { ok: false, error: at('timeline.noVideoSettings') }
         }
 
         apply(commands, turnId)
@@ -343,7 +349,7 @@ export async function executeTimelineTool(
         const moves: ClipMove[] = clips.map((clip) => {
           const nextStart = Math.round(clip.startMs + offset)
           if (nextStart < 0) {
-            throw new Error('移动后片段起点不能小于 0')
+            throw new Error(at('timeline.clipStartNegative'))
           }
           return {
             clipId: clip.id,
@@ -420,10 +426,10 @@ export async function executeTimelineTool(
         const clipId = String(call.args.clipId ?? '')
         const clip = findClips(doc, [clipId])[0]
         if (clip.kind !== 'video' || !clip.media || clip.muted) {
-          throw new Error('按镜头切分只支持未静音的视频片段')
+          throw new Error(at('timeline.splitByShotsVideoOnly'))
         }
         if (clipOnLockedTrack(doc, clip)) {
-          throw new Error('片段所在轨道已锁定，无法切分')
+          throw new Error(at('timeline.clipTrackLockedSplit'))
         }
 
         ensureTurnActive(turnId)
@@ -461,7 +467,10 @@ export async function executeTimelineTool(
           }
         }
 
-        applyTimelinePlan(plan, { label: '按镜头切分', turnId })
+        applyTimelinePlan(plan, {
+          label: at('timeline.planLabelSplitByShots'),
+          turnId
+        })
         const nextDoc = requireTimeline(call.scope)
         return {
           ok: true,
@@ -483,7 +492,7 @@ export async function executeTimelineTool(
           (source.kind !== 'video' && source.kind !== 'audio') ||
           source.muted
         ) {
-          throw new Error('节拍标记需要未静音的视频或音频片段')
+          throw new Error(at('timeline.beatMarkerUnsupported'))
         }
 
         ensureTurnActive(turnId)
@@ -524,7 +533,10 @@ export async function executeTimelineTool(
           }
         }
 
-        applyTimelinePlan(plan, { label: '节拍标记', turnId })
+        applyTimelinePlan(plan, {
+          label: at('timeline.planLabelBeatMarkers'),
+          turnId
+        })
         return {
           ok: true,
           result: {
@@ -544,7 +556,7 @@ export async function executeTimelineTool(
           (source.kind !== 'video' && source.kind !== 'audio') ||
           source.muted
         ) {
-          throw new Error('节拍切分需要未静音的视频或音频片段')
+          throw new Error(at('timeline.beatSplitUnsupported'))
         }
 
         ensureTurnActive(turnId)
@@ -588,7 +600,10 @@ export async function executeTimelineTool(
           }
         }
 
-        applyTimelinePlan(plan, { label: '节拍切分', turnId })
+        applyTimelinePlan(plan, {
+          label: at('timeline.planLabelBeatSplit'),
+          turnId
+        })
         const nextDoc = requireTimeline(call.scope)
         return {
           ok: true,
@@ -653,7 +668,7 @@ export async function executeTimelineTool(
           })
         }
         if (commands.length === 0) {
-          return { ok: false, error: '没有可修改的属性' }
+          return { ok: false, error: at('timeline.noProperties') }
         }
 
         apply(commands, turnId)
@@ -668,7 +683,7 @@ export async function executeTimelineTool(
       timeline_set_track: async (call) => {
         const trackId = String(call.args.trackId ?? '')
         if (!doc.tracks.some((track) => track.id === trackId)) {
-          throw new Error(`找不到轨道 ${trackId}`)
+          throw new Error(at('timeline.trackNotFound', { trackId }))
         }
         const flag =
           call.args.flag === 'visible' ||
@@ -732,7 +747,7 @@ export async function executeTimelineTool(
             !source.media ||
             (source.kind !== 'video' && source.kind !== 'audio')
           ) {
-            throw new Error('自动字幕只支持视频或音频片段')
+            throw new Error(at('timeline.autoSubtitleUnsupported'))
           }
         } else {
           const selected = new Set(state.selectedIds)
@@ -742,7 +757,7 @@ export async function executeTimelineTool(
         }
 
         if (!source && doc.clips.length === 0) {
-          throw new Error('时间线还是空的，先添加片段')
+          throw new Error(at('timeline.timelineEmpty'))
         }
 
         const status = await window.api.components.status()
@@ -751,9 +766,7 @@ export async function executeTimelineTool(
             status.find((item) => item.kind === kind)?.state !== 'installed'
         )
         if (missing.length > 0) {
-          throw new Error(
-            '自动字幕需要先在「设置 → 组件」中安装本地字幕运行时和 Whisper Base 模型'
-          )
+          throw new Error(at('timeline.subtitleComponentMissing'))
         }
         ensureTurnActive(turnId)
 
@@ -777,7 +790,7 @@ export async function executeTimelineTool(
         )
 
         if (result.segments.length === 0) {
-          return { ok: false, error: '没有识别到语音' }
+          return { ok: false, error: at('timeline.noSpeechDetected') }
         }
 
         const latest = requireTimeline(call.scope)
@@ -787,7 +800,7 @@ export async function executeTimelineTool(
         const commands: TimelineCommand[] = []
         if (!track) {
           if (latest.tracks.length >= MAX_TRACKS) {
-            throw new Error('轨道数量已达上限，无法添加字幕轨')
+            throw new Error(at('timeline.subtitleTrackLimit'))
           }
           track = createTrack('subtitle', '字幕 1')
           commands.push({ op: 'addTrack', track })
@@ -843,11 +856,13 @@ export async function executeTimelineTool(
           targets = findClips(doc, explicitIds)
           const invalid = targets.find((clip) => !isMediaClip(clip))
           if (invalid) {
-            throw new Error(`片段 ${invalid.id} 不是未静音的视频或音频片段`)
+            throw new Error(at('timeline.clipNotMedia', { clipId: invalid.id }))
           }
           const locked = targets.find((clip) => clipOnLockedTrack(doc, clip))
           if (locked) {
-            throw new Error(`片段 ${locked.id} 所在轨道已锁定`)
+            throw new Error(
+              at('timeline.clipTrackLocked', { clipId: locked.id })
+            )
           }
           scopedTrackIds = [...new Set(targets.map((clip) => clip.trackId))]
         } else {
@@ -855,7 +870,9 @@ export async function executeTimelineTool(
           if (selected.length > 0) {
             const locked = selected.find((clip) => clipOnLockedTrack(doc, clip))
             if (locked) {
-              throw new Error(`片段 ${locked.id} 所在轨道已锁定`)
+              throw new Error(
+                at('timeline.clipTrackLocked', { clipId: locked.id })
+              )
             }
             targets = selected
             scopedTrackIds = [...new Set(targets.map((clip) => clip.trackId))]
@@ -865,7 +882,7 @@ export async function executeTimelineTool(
         }
 
         if (targets.length === 0) {
-          return { ok: false, error: '时间线上没有可检测的视频或音频片段' }
+          return { ok: false, error: at('timeline.noTrimmableMedia') }
         }
 
         const paddingMs = clamp(
@@ -946,10 +963,10 @@ export async function executeTimelineTool(
         const clipId = String(call.args.clipId ?? '')
         const clip = findClips(doc, [clipId])[0]
         if (clipOnLockedTrack(doc, clip)) {
-          throw new Error('片段所在轨道已锁定，无法修改转场')
+          throw new Error(at('timeline.clipTrackLockedTransition'))
         }
         if (clip.kind === 'audio') {
-          throw new Error('音频片段不支持转场')
+          throw new Error(at('timeline.transitionAudioUnsupported'))
         }
         const type = String(call.args.type)
         const durationMs = clamp(
@@ -989,7 +1006,7 @@ export async function executeTimelineTool(
 
       timeline_export: async (call) => {
         if (doc.clips.length === 0) {
-          return { ok: false, error: '时间线为空，先添加片段' }
+          return { ok: false, error: at('timeline.exportEmptyTimeline') }
         }
         const codec =
           call.args.codec === 'hevc' || call.args.codec === 'av1'
@@ -1004,10 +1021,10 @@ export async function executeTimelineTool(
         )
 
         if (result.canceled) {
-          return { ok: false, error: '导出已取消' }
+          return { ok: false, error: at('timeline.exportCanceled') }
         }
         if (!result.ok || !result.path) {
-          return { ok: false, error: '导出失败' }
+          return { ok: false, error: at('timeline.exportFailed') }
         }
 
         let studioNodeId: string | undefined
@@ -1062,11 +1079,14 @@ export async function executeTimelineTool(
     const handler = handlers[call.name]
     if (handler) return handler(call)
 
-    return { ok: false, error: `未实现的剪辑工具：${call.name}` }
+    return {
+      ok: false,
+      error: at('timeline.toolNotImplemented', { name: call.name })
+    }
   } catch (error) {
     return {
       ok: false,
-      error: error instanceof Error ? error.message : '剪辑工具执行失败'
+      error: error instanceof Error ? error.message : at('timeline.toolFailed')
     }
   }
 }

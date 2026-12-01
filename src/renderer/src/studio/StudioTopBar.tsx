@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Icon } from '../components/Icon'
 import { IconButton, Select } from '../components/ui'
 import { docDurationMs, formatTimecode } from '@shared/timeline-layout'
@@ -14,6 +15,7 @@ const RATIOS = [
 ]
 
 export function StudioTopBar() {
+  const { t } = useTranslation('studio')
   const close = useStudioStore((state) => state.closeStudio)
   const toggleLeft = useStudioStore((state) => state.toggleLeft)
   const toggleRight = useStudioStore((state) => state.toggleRight)
@@ -29,20 +31,22 @@ export function StudioTopBar() {
     <header className="flex min-w-0 items-center justify-between gap-3 rounded-card border border-border bg-surface px-3 [grid-area:top]">
       <div className="flex min-w-0 items-center gap-1.5">
         <IconButton
-          label="返回画布"
+          label={t('topBar.backToCanvas')}
           className="!w-auto !rounded-md !px-2"
           onClick={close}
         >
           <Icon name="chevron-left" size={14} />
         </IconButton>
         <span className="truncate text-[13px] font-semibold">
-          剪辑室 · {doc?.name ?? '未命名项目'}
+          {t('topBar.title', {
+            name: doc?.name ?? t('topBar.untitledProject')
+          })}
         </span>
       </div>
 
       <div className="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-xs text-fg-muted">
         <span className="size-1.5 rounded-full bg-fg-subtle" />
-        <span>已保存</span>
+        <span>{t('topBar.saved')}</span>
         <span className="h-3 w-px bg-divider" />
         <span>{formatTimecode(totalMs)}</span>
         <span className="h-3 w-px bg-divider" />
@@ -79,24 +83,24 @@ export function StudioTopBar() {
 
       <div className="flex min-w-0 items-center gap-1.5">
         <IconButton
-          label="切换素材池"
+          label={t('topBar.toggleMaterialPool')}
           className="!w-auto !rounded-md !px-2 !text-fg"
           onClick={toggleLeft}
         >
           <Icon name="library" size={14} />
         </IconButton>
         <IconButton
-          label="切换检查器"
+          label={t('topBar.toggleInspector')}
           className="!w-auto !rounded-md !px-2 !text-fg"
           onClick={toggleRight}
         >
           <Icon name="layers" size={14} />
         </IconButton>
         <span className="mx-1.5 whitespace-nowrap text-xs text-fg-muted">
-          在画布节点导出成片
+          {t('topBar.exportHint')}
         </span>
         <IconButton
-          label="关闭"
+          label={t('topBar.close')}
           className="!w-auto !rounded-md !px-2 !text-fg"
           onClick={close}
         >

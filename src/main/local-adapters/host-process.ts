@@ -1,3 +1,4 @@
+import { AppError } from '@shared/errors'
 interface HostParentPort {
   on(
     event: 'message',
@@ -54,7 +55,11 @@ const parentPort = (
 ).parentPort
 
 if (!parentPort) {
-  throw new Error('local adapter host 必须在 utilityProcess 中运行')
+  throw new AppError(
+    'provider.adapterHostOnlyInUtilityProcess',
+    undefined,
+    'local adapter host 必须在 utilityProcess 中运行'
+  )
 }
 
 let adapter: LocalAdapterModule | null = null
@@ -80,7 +85,11 @@ function load(entry: string): void {
       (loaded as LocalAdapterModule)
 
     if (!candidate || typeof candidate.generate !== 'function') {
-      throw new Error('适配器必须导出 generate(input, ctx)')
+      throw new AppError(
+        'provider.adapterMissingGenerate',
+        undefined,
+        '适配器必须导出 generate(input, ctx)'
+      )
     }
 
     adapter = candidate
@@ -108,7 +117,7 @@ async function generate(id: string, input: unknown): Promise<void> {
     })
 
     if (!Array.isArray(outputs) || outputs.length === 0) {
-      throw new Error('适配器没有返回结果')
+      throw new AppError('provider.emptyResponse', undefined, '适配器没有返回结果')
     }
 
     post({

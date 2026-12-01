@@ -1,5 +1,7 @@
 
 
+import { sharedT } from './i18n'
+
 export type StageVec3 = [number, number, number]
 
 export type StageAspect = '16:9' | '9:16' | '1:1'
@@ -344,12 +346,16 @@ function validateTransform(
   errors: string[]
 ): void {
   if (!isRecord(value)) {
-    errors.push(`${path} 必须是变换对象`)
+    errors.push(sharedT('errors', 'validation.stage.mustBeTransform', { path }))
     return
   }
   for (const key of ['position', 'rotation', 'scale'] as const) {
     if (!isVec3(value[key])) {
-      errors.push(`${path}.${key} 必须是 3 个有限数字`)
+      errors.push(
+        sharedT('errors', 'validation.stage.mustBeVec3', {
+          path: `${path}.${key}`
+        })
+      )
     }
   }
 }
@@ -360,33 +366,53 @@ function validateCameraFields(
   errors: string[]
 ): void {
   if (!isNonEmptyString(camera.name, STAGE_LIMITS.maxNameLength)) {
-    errors.push(`${path}.name 无效`)
+    errors.push(
+      sharedT('errors', 'validation.stage.invalid', { path: `${path}.name` })
+    )
   }
   if (!isVec3(camera.position)) {
-    errors.push(`${path}.position 必须是 3 个有限数字`)
+    errors.push(
+      sharedT('errors', 'validation.stage.mustBeVec3', {
+        path: `${path}.position`
+      })
+    )
   }
   if (!isVec3(camera.target)) {
-    errors.push(`${path}.target 必须是 3 个有限数字`)
+    errors.push(
+      sharedT('errors', 'validation.stage.mustBeVec3', {
+        path: `${path}.target`
+      })
+    )
   }
   if (
     !isFiniteNumber(camera.fov) ||
     camera.fov < 10 ||
     camera.fov > 120
   ) {
-    errors.push(`${path}.fov 必须在 10-120 之间`)
+    errors.push(
+      sharedT('errors', 'validation.stage.outOfRange', {
+        path: `${path}.fov`,
+        min: 10,
+        max: 120
+      })
+    )
   }
   if (
     camera.aspect !== undefined &&
     !STAGE_ASPECTS.includes(camera.aspect as StageAspect)
   ) {
-    errors.push(`${path}.aspect 无效`)
+    errors.push(
+      sharedT('errors', 'validation.stage.invalid', { path: `${path}.aspect` })
+    )
   }
   if (
     camera.source !== undefined &&
     camera.source !== 'manual' &&
     camera.source !== 'auto'
   ) {
-    errors.push(`${path}.source 无效`)
+    errors.push(
+      sharedT('errors', 'validation.stage.invalid', { path: `${path}.source` })
+    )
   }
 }
 
@@ -396,55 +422,71 @@ export function validateStagePath(
   objectIds: Set<string>
 ): string[] {
   const errors: string[] = []
-  if (!isRecord(value)) return ['路径必须是对象']
+  if (!isRecord(value)) return [sharedT('errors', 'validation.stage.pathMustBeObject')]
   if (!isNonEmptyString(value.id, STAGE_LIMITS.maxNameLength)) {
-    errors.push('路径 id 无效')
+    errors.push(sharedT('errors', 'validation.stage.pathIdInvalid'))
   }
   if (
     value.name !== undefined &&
     !isNonEmptyString(value.name, STAGE_LIMITS.maxNameLength)
   ) {
-    errors.push('路径名称无效')
+    errors.push(sharedT('errors', 'validation.stage.pathNameInvalid'))
   }
   if (!STAGE_PATH_KINDS.includes(value.kind as StagePathKind)) {
-    errors.push('路径类型无效')
+    errors.push(sharedT('errors', 'validation.stage.pathKindInvalid'))
   }
   if (value.kind === 'object' || value.kind === 'follow') {
     if (typeof value.objectId !== 'string' || !objectIds.has(value.objectId)) {
-      errors.push('路径绑定的对象不存在')
+      errors.push(sharedT('errors', 'validation.stage.pathObjectMissing'))
     }
   }
   if (!Array.isArray(value.points)) {
-    errors.push('路径点必须是数组')
+    errors.push(sharedT('errors', 'validation.stage.pathPointsMustBeArray'))
   } else {
-    if (value.points.length < 2) errors.push('路径至少需要 2 个点')
+    if (value.points.length < 2) errors.push(sharedT('errors', 'validation.stage.pathPointsTooFew'))
     if (value.points.length > STAGE_LIMITS.maxPathPoints) {
-      errors.push('路径点过多')
+      errors.push(sharedT('errors', 'validation.stage.pathPointsTooMany'))
     }
     value.points.forEach((point, index) => {
       if (!isRecord(point) || !isVec3(point.position)) {
-        errors.push(`路径点 ${index + 1} 位置无效`)
+        errors.push(
+          sharedT('errors', 'validation.stage.pathPointInvalid', {
+            index: index + 1
+          })
+        )
       }
     })
   }
   if (value.timeKeys !== undefined) {
     if (!Array.isArray(value.timeKeys)) {
-      errors.push('路径时间节点必须是数组')
+      errors.push(sharedT('errors', 'validation.stage.pathTimeKeysMustBeArray'))
     } else {
       if (value.timeKeys.length > STAGE_LIMITS.maxPathTimeKeys) {
-        errors.push('路径时间节点过多')
+        errors.push(sharedT('errors', 'validation.stage.pathTimeKeysTooMany'))
       }
       let previousAt = -1
       let previousTime = -1
       value.timeKeys.forEach((key, index) => {
         if (!isRecord(key)) {
-          errors.push(`路径时间节点 ${index + 1} 无效`)
+          errors.push(
+            sharedT('errors', 'validation.stage.pathTimeKeyInvalid', {
+              index: index + 1
+            })
+          )
           return
         }
         if (!isFiniteNumber(key.at) || key.at < 0 || key.at > 1) {
-          errors.push(`路径时间节点 ${index + 1}.at 必须在 0-1 之间`)
+          errors.push(
+            sharedT('errors', 'validation.stage.pathTimeKeyAtOutOfRange', {
+              index: index + 1
+            })
+          )
         } else if (key.at <= previousAt) {
-          errors.push(`路径时间节点 ${index + 1}.at 必须递增`)
+          errors.push(
+            sharedT('errors', 'validation.stage.pathTimeKeyAtMustIncrease', {
+              index: index + 1
+            })
+          )
         } else {
           previousAt = key.at
         }
@@ -453,9 +495,17 @@ export function validateStagePath(
           key.timeMs < 0 ||
           key.timeMs > durationMs
         ) {
-          errors.push(`路径时间节点 ${index + 1}.timeMs 超出镜头时长`)
+          errors.push(
+            sharedT('errors', 'validation.stage.pathTimeKeyTimeExceedsShot', {
+              index: index + 1
+            })
+          )
         } else if (key.timeMs <= previousTime) {
-          errors.push(`路径时间节点 ${index + 1}.timeMs 必须递增`)
+          errors.push(
+            sharedT('errors', 'validation.stage.pathTimeKeyTimeMustIncrease', {
+              index: index + 1
+            })
+          )
         } else {
           previousTime = key.timeMs
         }
@@ -463,52 +513,56 @@ export function validateStagePath(
           key.easing !== undefined &&
           !STAGE_EASINGS.includes(key.easing as StageEasing)
         ) {
-          errors.push(`路径时间节点 ${index + 1}.easing 无效`)
+          errors.push(
+            sharedT('errors', 'validation.stage.pathTimeKeyEasingInvalid', {
+              index: index + 1
+            })
+          )
         }
       })
     }
   }
   if (value.closed !== undefined && typeof value.closed !== 'boolean') {
-    errors.push('路径 closed 无效')
+    errors.push(sharedT('errors', 'validation.stage.pathClosedInvalid'))
   }
   if (
     value.smooth !== undefined &&
     (!isFiniteNumber(value.smooth) || value.smooth < 0 || value.smooth > 1)
   ) {
-    errors.push('路径 smooth 必须在 0-1 之间')
+    errors.push(sharedT('errors', 'validation.stage.pathSmoothOutOfRange'))
   }
   if (
     value.color !== undefined &&
     (!isNonEmptyString(value.color, 40) || !/^#[0-9a-f]{6}$/i.test(value.color))
   ) {
-    errors.push('路径颜色无效')
+    errors.push(sharedT('errors', 'validation.stage.pathColorInvalid'))
   }
   if (value.visible !== undefined && typeof value.visible !== 'boolean') {
-    errors.push('路径 visible 无效')
+    errors.push(sharedT('errors', 'validation.stage.pathVisibleInvalid'))
   }
   if (value.height !== undefined && !isFiniteNumber(value.height)) {
-    errors.push('路径 height 无效')
+    errors.push(sharedT('errors', 'validation.stage.pathHeightInvalid'))
   }
   if (
     value.lookAhead !== undefined &&
     (!isFiniteNumber(value.lookAhead) || value.lookAhead < 0.1 || value.lookAhead > 50)
   ) {
-    errors.push('路径 lookAhead 必须在 0.1-50 之间')
+    errors.push(sharedT('errors', 'validation.stage.pathLookAheadOutOfRange'))
   }
   if (
     value.targetMode !== undefined &&
     !STAGE_PATH_TARGET_MODES.includes(value.targetMode as StagePathTargetMode)
   ) {
-    errors.push('路径 targetMode 无效')
+    errors.push(sharedT('errors', 'validation.stage.pathTargetModeInvalid'))
   }
   if (value.faceTangent !== undefined && typeof value.faceTangent !== 'boolean') {
-    errors.push('路径 faceTangent 无效')
+    errors.push(sharedT('errors', 'validation.stage.pathFaceTangentInvalid'))
   }
   if (value.rotationOffset !== undefined && !isFiniteNumber(value.rotationOffset)) {
-    errors.push('路径 rotationOffset 无效')
+    errors.push(sharedT('errors', 'validation.stage.pathRotationOffsetInvalid'))
   }
   if (!isNonEmptyString(value.createdAt, 80)) {
-    errors.push('路径 createdAt 无效')
+    errors.push(sharedT('errors', 'validation.stage.pathCreatedAtInvalid'))
   }
   return errors
 }
@@ -521,26 +575,38 @@ function validateShot(
   errors: string[]
 ): void {
   if (!isNonEmptyString(shot.id, STAGE_LIMITS.maxNameLength)) {
-    errors.push(`${path}.id 无效`)
+    errors.push(
+      sharedT('errors', 'validation.stage.invalid', { path: `${path}.id` })
+    )
   }
   if (
     shot.name !== undefined &&
     !isNonEmptyString(shot.name, STAGE_LIMITS.maxNameLength)
   ) {
-    errors.push(`${path}.name 无效`)
+    errors.push(
+      sharedT('errors', 'validation.stage.invalid', { path: `${path}.name` })
+    )
   }
   if (shot.caption !== undefined && !isNonEmptyString(shot.caption, 500)) {
-    errors.push(`${path}.caption 无效`)
+    errors.push(
+      sharedT('errors', 'validation.stage.invalid', { path: `${path}.caption` })
+    )
   }
   if (
     shot.source !== undefined &&
     shot.source !== 'manual' &&
     shot.source !== 'auto'
   ) {
-    errors.push(`${path}.source 无效`)
+    errors.push(
+      sharedT('errors', 'validation.stage.invalid', { path: `${path}.source` })
+    )
   }
   if (typeof shot.cameraId !== 'string' || !cameraIds.has(shot.cameraId)) {
-    errors.push(`${path}.cameraId 不存在`)
+    errors.push(
+      sharedT('errors', 'validation.stage.notFound', {
+        path: `${path}.cameraId`
+      })
+    )
   }
   if (
     !isFiniteNumber(shot.durationMs) ||
@@ -548,18 +614,32 @@ function validateShot(
     shot.durationMs > STAGE_LIMITS.maxDurationMs
   ) {
     errors.push(
-      `${path}.durationMs 必须在 1-${STAGE_LIMITS.maxDurationMs} 之间`
+      sharedT('errors', 'validation.stage.outOfRange', {
+        path: `${path}.durationMs`,
+        min: 1,
+        max: STAGE_LIMITS.maxDurationMs
+      })
     )
   }
   if (!STAGE_ASPECTS.includes(shot.aspect as StageAspect)) {
-    errors.push(`${path}.aspect 无效`)
+    errors.push(
+      sharedT('errors', 'validation.stage.invalid', { path: `${path}.aspect` })
+    )
   }
 
   if (shot.cameraTrack !== undefined) {
     if (!Array.isArray(shot.cameraTrack)) {
-      errors.push(`${path}.cameraTrack 必须是数组`)
+      errors.push(
+        sharedT('errors', 'validation.stage.mustBeArray', {
+          path: `${path}.cameraTrack`
+        })
+      )
     } else if (shot.cameraTrack.length > STAGE_LIMITS.maxCameraTrackKeys) {
-      errors.push(`${path}.cameraTrack 关键帧过多`)
+      errors.push(
+        sharedT('errors', 'validation.stage.tooManyKeys', {
+          path: `${path}.cameraTrack`
+        })
+      )
     } else {
       const duration = isFiniteNumber(shot.durationMs)
         ? shot.durationMs
@@ -567,7 +647,9 @@ function validateShot(
       shot.cameraTrack.forEach((key, index) => {
         const keyPath = `${path}.cameraTrack[${index}]`
         if (!isRecord(key)) {
-          errors.push(`${keyPath} 必须是对象`)
+          errors.push(
+            sharedT('errors', 'validation.stage.mustBeObject', { path: keyPath })
+          )
           return
         }
         if (
@@ -575,25 +657,47 @@ function validateShot(
           key.timeMs < 0 ||
           key.timeMs > duration
         ) {
-          errors.push(`${keyPath}.timeMs 超出镜头时长`)
+          errors.push(
+            sharedT('errors', 'validation.stage.exceedsShotDuration', {
+              path: `${keyPath}.timeMs`
+            })
+          )
         }
-        if (!isVec3(key.position)) errors.push(`${keyPath}.position 无效`)
-        if (!isVec3(key.target)) errors.push(`${keyPath}.target 无效`)
+        if (!isVec3(key.position)) errors.push(
+            sharedT('errors', 'validation.stage.invalid', {
+              path: `${keyPath}.position`
+            })
+          )
+        if (!isVec3(key.target)) errors.push(sharedT('errors', 'validation.stage.invalid', { path: `${keyPath}.target` }))
         if (!isFiniteNumber(key.fov) || key.fov < 10 || key.fov > 120) {
-          errors.push(`${keyPath}.fov 必须在 10-120 之间`)
+          errors.push(
+            sharedT('errors', 'validation.stage.outOfRange', {
+              path: `${keyPath}.fov`,
+              min: 10,
+              max: 120
+            })
+          )
         }
         if (
           key.easing !== undefined &&
           !STAGE_EASINGS.includes(key.easing as StageEasing)
         ) {
-          errors.push(`${keyPath}.easing 无效`)
+          errors.push(
+            sharedT('errors', 'validation.stage.invalid', {
+              path: `${keyPath}.easing`
+            })
+          )
         }
         if (
           key.source !== undefined &&
           key.source !== 'path' &&
           key.source !== 'manual'
         ) {
-          errors.push(`${keyPath}.source 无效`)
+          errors.push(
+            sharedT('errors', 'validation.stage.invalid', {
+              path: `${keyPath}.source`
+            })
+          )
         }
       })
     }
@@ -601,9 +705,17 @@ function validateShot(
 
   if (shot.paths !== undefined) {
     if (!Array.isArray(shot.paths)) {
-      errors.push(`${path}.paths 必须是数组`)
+      errors.push(
+        sharedT('errors', 'validation.stage.mustBeArray', {
+          path: `${path}.paths`
+        })
+      )
     } else if (shot.paths.length > STAGE_LIMITS.maxPathsPerShot) {
-      errors.push(`${path}.paths 数量过多`)
+      errors.push(
+        sharedT('errors', 'validation.stage.tooManyItems', {
+          path: `${path}.paths`
+        })
+      )
     } else {
       const duration = isFiniteNumber(shot.durationMs)
         ? shot.durationMs
@@ -612,14 +724,20 @@ function validateShot(
       shot.paths.forEach((item, index) => {
         const itemPath = `${path}.paths[${index}]`
         if (!isRecord(item)) {
-          errors.push(`${itemPath} 必须是对象`)
+          errors.push(
+            sharedT('errors', 'validation.stage.mustBeObject', { path: itemPath })
+          )
           return
         }
         for (const message of validateStagePath(item, duration, objectIds)) {
           errors.push(`${itemPath}: ${message}`)
         }
         if (typeof item.id === 'string') {
-          if (seen.has(item.id)) errors.push(`${itemPath}.id 重复`)
+          if (seen.has(item.id)) errors.push(
+            sharedT('errors', 'validation.stage.duplicate', {
+              path: `${itemPath}.id`
+            })
+          )
           seen.add(item.id)
         }
       })
@@ -628,26 +746,46 @@ function validateShot(
 
   if (shot.actionTracks !== undefined) {
     if (!Array.isArray(shot.actionTracks)) {
-      errors.push(`${path}.actionTracks 必须是数组`)
+      errors.push(
+        sharedT('errors', 'validation.stage.mustBeArray', {
+          path: `${path}.actionTracks`
+        })
+      )
     } else {
       shot.actionTracks.forEach((track, index) => {
         const trackPath = `${path}.actionTracks[${index}]`
         if (!isRecord(track)) {
-          errors.push(`${trackPath} 必须是对象`)
+          errors.push(
+            sharedT('errors', 'validation.stage.mustBeObject', {
+              path: trackPath
+            })
+          )
           return
         }
         if (
           typeof track.objectId !== 'string' ||
           !objectIds.has(track.objectId)
         ) {
-          errors.push(`${trackPath}.objectId 不存在`)
+          errors.push(
+            sharedT('errors', 'validation.stage.notFound', {
+              path: `${trackPath}.objectId`
+            })
+          )
         }
         if (!Array.isArray(track.keys)) {
-          errors.push(`${trackPath}.keys 必须是数组`)
+          errors.push(
+            sharedT('errors', 'validation.stage.mustBeArray', {
+              path: `${trackPath}.keys`
+            })
+          )
           return
         }
         if (track.keys.length > STAGE_LIMITS.maxActionTrackKeys) {
-          errors.push(`${trackPath}.keys 关键帧过多`)
+          errors.push(
+            sharedT('errors', 'validation.stage.tooManyKeys', {
+              path: `${trackPath}.keys`
+            })
+          )
         }
         const duration = isFiniteNumber(shot.durationMs)
           ? shot.durationMs
@@ -655,7 +793,9 @@ function validateShot(
         track.keys.forEach((key, keyIndex) => {
           const keyPath = `${trackPath}.keys[${keyIndex}]`
           if (!isRecord(key)) {
-            errors.push(`${keyPath} 必须是对象`)
+            errors.push(
+            sharedT('errors', 'validation.stage.mustBeObject', { path: keyPath })
+          )
             return
           }
           if (
@@ -663,25 +803,45 @@ function validateShot(
             key.timeMs < 0 ||
             key.timeMs > duration
           ) {
-            errors.push(`${keyPath}.timeMs 超出镜头时长`)
+            errors.push(
+            sharedT('errors', 'validation.stage.exceedsShotDuration', {
+              path: `${keyPath}.timeMs`
+            })
+          )
           }
           if (key.position !== undefined && !isVec3(key.position)) {
-            errors.push(`${keyPath}.position 无效`)
+            errors.push(
+            sharedT('errors', 'validation.stage.invalid', {
+              path: `${keyPath}.position`
+            })
+          )
           }
           if (key.rotation !== undefined && !isVec3(key.rotation)) {
-            errors.push(`${keyPath}.rotation 无效`)
+            errors.push(
+              sharedT('errors', 'validation.stage.invalid', {
+                path: `${keyPath}.rotation`
+              })
+            )
           }
           if (
             key.pose !== undefined &&
             !isNonEmptyString(key.pose, STAGE_LIMITS.maxNameLength)
           ) {
-            errors.push(`${keyPath}.pose 无效`)
+            errors.push(
+              sharedT('errors', 'validation.stage.invalid', {
+                path: `${keyPath}.pose`
+              })
+            )
           }
           if (
             key.easing !== undefined &&
             !STAGE_EASINGS.includes(key.easing as StageEasing)
           ) {
-            errors.push(`${keyPath}.easing 无效`)
+            errors.push(
+            sharedT('errors', 'validation.stage.invalid', {
+              path: `${keyPath}.easing`
+            })
+          )
           }
         })
       })
@@ -696,35 +856,53 @@ function validateProgram(
 ): void {
   if (value === undefined) return
   if (!isRecord(value)) {
-    errors.push('program 必须是对象')
+    errors.push(sharedT('errors', 'validation.stage.mustBeObject', { path: 'program' }))
     return
   }
   if (value.version !== 1) {
-    errors.push('program.version 必须是 1')
+    errors.push(
+      sharedT('errors', 'validation.stage.versionMustBe1', {
+        path: 'program.version'
+      })
+    )
   }
   if (!Array.isArray(value.entries)) {
-    errors.push('program.entries 必须是数组')
+    errors.push(
+      sharedT('errors', 'validation.stage.mustBeArray', {
+        path: 'program.entries'
+      })
+    )
     return
   }
   if (value.entries.length > STAGE_LIMITS.maxProgramEntries) {
     errors.push(
-      `program.entries 不能超过 ${STAGE_LIMITS.maxProgramEntries} 条`
+      sharedT('errors', 'validation.stage.programTooManyEntries', {
+        max: STAGE_LIMITS.maxProgramEntries
+      })
     )
   }
   value.entries.forEach((entry, index) => {
     const path = `program.entries[${index}]`
     if (!isRecord(entry)) {
-      errors.push(`${path} 必须是对象`)
+      errors.push(sharedT('errors', 'validation.stage.mustBeObject', { path }))
       return
     }
     if (typeof entry.shotId !== 'string' || !shotIds.has(entry.shotId)) {
-      errors.push(`${path}.shotId 不存在`)
+      errors.push(
+        sharedT('errors', 'validation.stage.notFound', {
+          path: `${path}.shotId`
+        })
+      )
     }
     if (
       entry.startMs !== undefined &&
       (!isFiniteNumber(entry.startMs) || entry.startMs < 0)
     ) {
-      errors.push(`${path}.startMs 必须是非负有限数字`)
+      errors.push(
+        sharedT('errors', 'validation.stage.mustBeNonNegativeNumber', {
+          path: `${path}.startMs`
+        })
+      )
     }
     if (
       entry.front !== undefined &&
@@ -733,7 +911,13 @@ function validateProgram(
         entry.front < 0 ||
         entry.front > 1_000_000)
     ) {
-      errors.push(`${path}.front 必须是 0-1000000 的整数`)
+      errors.push(
+        sharedT('errors', 'validation.stage.integerOutOfRange', {
+          path: `${path}.front`,
+          min: 0,
+          max: 1000000
+        })
+      )
     }
   })
 }
@@ -741,33 +925,35 @@ function validateProgram(
 /** 校验场景文档；返回空数组表示有效 */
 export function validateStageDoc(value: unknown): string[] {
   const errors: string[] = []
-  if (!isRecord(value)) return ['场景文档必须是对象']
-  if (value.version !== 1) errors.push('不支持的场景版本')
+  if (!isRecord(value)) return [sharedT('errors', 'validation.stage.docMustBeObject')]
+  if (value.version !== 1) errors.push(sharedT('errors', 'validation.stage.unsupportedVersion'))
   if (!isNonEmptyString(value.stageId, STAGE_LIMITS.maxNameLength)) {
-    errors.push('stageId 无效')
+    errors.push(sharedT('errors', 'validation.stage.invalid', { path: 'stageId' }))
   }
   if (!isNonEmptyString(value.name, STAGE_LIMITS.maxStageNameLength)) {
-    errors.push('场景名称无效')
+    errors.push(sharedT('errors', 'validation.stage.docNameInvalid'))
   }
   if (!isRecord(value.background)) {
-    errors.push('background 必须是对象')
+    errors.push(
+      sharedT('errors', 'validation.stage.mustBeObject', { path: 'background' })
+    )
   } else {
     if (
       !['color', 'panorama', 'model'].includes(
         String(value.background.kind)
       )
     ) {
-      errors.push('background.kind 无效')
+      errors.push(sharedT('errors', 'validation.stage.invalid', { path: 'background.kind' }))
     }
     if (
       !isNonEmptyString(value.background.value, 2048)
     ) {
-      errors.push('background.value 无效')
+      errors.push(sharedT('errors', 'validation.stage.invalid', { path: 'background.value' }))
     }
   }
 
   for (const key of ['objects', 'cameras', 'shots'] as const) {
-    if (!Array.isArray(value[key])) errors.push(`${key} 必须是数组`)
+    if (!Array.isArray(value[key])) errors.push(sharedT('errors', 'validation.stage.mustBeArray', { path: key }))
   }
   if (errors.length > 0) return errors
 
@@ -775,33 +961,39 @@ export function validateStageDoc(value: unknown): string[] {
   const cameras = value.cameras as unknown[]
   const shots = value.shots as unknown[]
 
-  if (objects.length > STAGE_LIMITS.maxObjects) errors.push('对象数量超过上限')
-  if (cameras.length > STAGE_LIMITS.maxCameras) errors.push('机位数量超过上限')
-  if (shots.length > STAGE_LIMITS.maxShots) errors.push('镜头数量超过上限')
+  if (objects.length > STAGE_LIMITS.maxObjects) errors.push(sharedT('errors', 'validation.stage.tooManyObjects'))
+  if (cameras.length > STAGE_LIMITS.maxCameras) errors.push(sharedT('errors', 'validation.stage.tooManyCameras'))
+  if (shots.length > STAGE_LIMITS.maxShots) errors.push(sharedT('errors', 'validation.stage.tooManyShots'))
 
   const objectIds = new Set<string>()
   objects.forEach((object, index) => {
     const path = `objects[${index}]`
     if (!isRecord(object)) {
-      errors.push(`${path} 必须是对象`)
+      errors.push(sharedT('errors', 'validation.stage.mustBeObject', { path }))
       return
     }
     if (!isNonEmptyString(object.id, STAGE_LIMITS.maxNameLength)) {
-      errors.push(`${path}.id 无效`)
+      errors.push(
+      sharedT('errors', 'validation.stage.invalid', { path: `${path}.id` })
+    )
     } else if (objectIds.has(object.id)) {
-      errors.push(`${path}.id 重复`)
+      errors.push(
+      sharedT('errors', 'validation.stage.duplicate', { path: `${path}.id` })
+    )
     } else {
       objectIds.add(object.id)
     }
     if (!STAGE_OBJECT_TYPES.includes(object.type as StageObjectType)) {
-      errors.push(`${path}.type 无效`)
+      errors.push(sharedT('errors', 'validation.stage.invalid', { path: `${path}.type` }))
     }
     if (!isNonEmptyString(object.name, STAGE_LIMITS.maxNameLength)) {
-      errors.push(`${path}.name 无效`)
+      errors.push(
+      sharedT('errors', 'validation.stage.invalid', { path: `${path}.name` })
+    )
     }
     validateTransform(object.transform, `${path}.transform`, errors)
     if (object.color !== undefined && !isNonEmptyString(object.color, 40)) {
-      errors.push(`${path}.color 无效`)
+      errors.push(sharedT('errors', 'validation.stage.invalid', { path: `${path}.color` }))
     }
     if (
       object.count !== undefined &&
@@ -810,7 +1002,13 @@ export function validateStageDoc(value: unknown): string[] {
         object.count < 1 ||
         object.count > 100)
     ) {
-      errors.push(`${path}.count 必须是 1-100 的整数`)
+      errors.push(
+        sharedT('errors', 'validation.stage.integerOutOfRange', {
+          path: `${path}.count`,
+          min: 1,
+          max: 100
+        })
+      )
     }
   })
 
@@ -822,7 +1020,11 @@ export function validateStageDoc(value: unknown): string[] {
         !objectIds.has(object.parentId) ||
         object.parentId === object.id)
     ) {
-      errors.push(`objects[${index}].parentId 无效`)
+      errors.push(
+        sharedT('errors', 'validation.stage.invalid', {
+          path: `objects[${index}].parentId`
+        })
+      )
     }
   })
 
@@ -830,13 +1032,17 @@ export function validateStageDoc(value: unknown): string[] {
   cameras.forEach((camera, index) => {
     const path = `cameras[${index}]`
     if (!isRecord(camera)) {
-      errors.push(`${path} 必须是对象`)
+      errors.push(sharedT('errors', 'validation.stage.mustBeObject', { path }))
       return
     }
     if (!isNonEmptyString(camera.id, STAGE_LIMITS.maxNameLength)) {
-      errors.push(`${path}.id 无效`)
+      errors.push(
+      sharedT('errors', 'validation.stage.invalid', { path: `${path}.id` })
+    )
     } else if (cameraIds.has(camera.id)) {
-      errors.push(`${path}.id 重复`)
+      errors.push(
+      sharedT('errors', 'validation.stage.duplicate', { path: `${path}.id` })
+    )
     } else {
       cameraIds.add(camera.id)
     }
@@ -848,18 +1054,22 @@ export function validateStageDoc(value: unknown): string[] {
     (typeof value.activeCameraId !== 'string' ||
       !cameraIds.has(value.activeCameraId))
   ) {
-    errors.push('activeCameraId 不存在')
+    errors.push(
+      sharedT('errors', 'validation.stage.notFound', { path: 'activeCameraId' })
+    )
   }
 
   const shotIds = new Set<string>()
   shots.forEach((shot, index) => {
     const path = `shots[${index}]`
     if (!isRecord(shot)) {
-      errors.push(`${path} 必须是对象`)
+      errors.push(sharedT('errors', 'validation.stage.mustBeObject', { path }))
       return
     }
     if (typeof shot.id === 'string' && shotIds.has(shot.id)) {
-      errors.push(`${path}.id 重复`)
+      errors.push(
+      sharedT('errors', 'validation.stage.duplicate', { path: `${path}.id` })
+    )
     } else if (typeof shot.id === 'string') {
       shotIds.add(shot.id)
     }

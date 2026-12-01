@@ -4,6 +4,12 @@ import type { CineNodeData, OutputRef } from '@shared/canvas-schema'
 import type { ReferenceInput } from '@shared/generation'
 import { absolutePosition, nodeSize, useCanvasStore } from '../../stores/canvas'
 import { useGenerationStore } from '../../stores/generation'
+import i18n from '../../i18n'
+
+const ox = i18n.getFixedT(null, 'canvas-overlays') as unknown as (
+  key: string,
+  options?: Record<string, unknown>
+) => string
 
 export interface ImageModelOption {
   key: string
@@ -26,9 +32,9 @@ export function listImageModels(
         )
         .map((model) => {
           let reason: string | undefined
-          if (!provider.hasKey) reason = '未配置 API Key'
+          if (!provider.hasKey) reason = ox('modelOption.noApiKey')
           else if (!modelInputs(model).includes('image')) {
-            reason = '不支持参考图'
+            reason = ox('modelOption.noReference')
           }
           return {
             key: `${provider.id}/${model.id}`,

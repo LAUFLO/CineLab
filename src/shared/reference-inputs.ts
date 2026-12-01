@@ -1,6 +1,7 @@
 import type { ModelDef } from './provider-schema'
 import { supportsReferenceAudio } from './provider-schema'
-import { MODEL_MODE_LABEL, type ModelModeId } from './model-modes'
+import { modelModeLabel, type ModelModeId } from './model-modes'
+import { sharedT } from './i18n'
 import {
   effectiveCapabilities,
   type EffectiveCapabilities
@@ -63,74 +64,91 @@ export function referenceInputErrors(
     const keyframes = firsts + lasts
 
     if (mode === 'first-frame' && (firsts !== 1 || lasts !== 0)) {
-      errors.push('首帧模式需要 1 张首帧图片，不能带尾帧')
+      errors.push(sharedT('errors', 'validation.reference.firstFrameNeedsOne', undefined, '首帧模式需要 1 张首帧图片，不能带尾帧'))
     }
     if (mode === 'first-last' && (firsts !== 1 || lasts !== 1)) {
-      errors.push('首尾帧模式需要首帧和尾帧各 1 张')
+      errors.push(sharedT('errors', 'validation.reference.firstLastNeedsBoth', undefined, '首尾帧模式需要首帧和尾帧各 1 张'))
     }
     if (mode === 'reference' && keyframes > 0) {
-      errors.push('全能参考模式不能带首帧或尾帧，请切换输入模式')
+      errors.push(sharedT('errors', 'validation.reference.allReferenceNoFrames', undefined, '全能参考模式不能带首帧或尾帧，请切换输入模式'))
     }
-    if (firsts > 1) errors.push('首帧最多 1 张')
-    if (lasts > 1) errors.push('尾帧最多 1 张')
+    if (firsts > 1)
+  errors.push(sharedT('errors', 'validation.reference.firstFrameMaxOne', undefined, '首帧最多 1 张'))
+    if (lasts > 1)
+  errors.push(sharedT('errors', 'validation.reference.lastFrameMaxOne', undefined, '尾帧最多 1 张'))
     if (lasts > 0 && firsts === 0) {
-      errors.push('尾帧不能单独使用，请先添加首帧')
+      errors.push(sharedT('errors', 'validation.reference.lastFrameAlone', undefined, '尾帧不能单独使用，请先添加首帧'))
     }
     if (keyframes > 0 && keyframes !== imageCount) {
       errors.push(
         mode === 'first-frame'
-          ? '首帧模式不能混入其他参考图'
-          : '首尾帧模式不能混入其他参考图'
+          ? sharedT('errors', 'validation.reference.firstFrameNoMixed', undefined, '首帧模式不能混入其他参考图')
+          : sharedT('errors', 'validation.reference.firstLastNoMixed', undefined, '首尾帧模式不能混入其他参考图')
       )
     }
   }
 
   if (audioCount > 0) {
     if (!isVideo) {
-      errors.push('当前类型的模型不支持参考音频')
+      errors.push(sharedT('errors', 'validation.reference.audioUnsupportedType', undefined, '当前类型的模型不支持参考音频'))
     } else if (!supportsReferenceAudio(model)) {
       errors.push(
-        '当前模型不支持参考音频，请在设置 → 模型 → 模型配置中勾选「音频」输入'
+        sharedT(
+      'errors',
+      'validation.reference.audioUnsupportedModel',
+      undefined,
+      '当前模型不支持参考音频，请在设置 → 模型 → 模型配置中勾选「音频」输入'
+    )
       )
     } else if (!supported.includes('audio')) {
-      errors.push('当前视频适配器暂不支持参考音频')
+      errors.push(sharedT('errors', 'validation.reference.audioUnsupportedVideoAdapter', undefined, '当前视频适配器暂不支持参考音频'))
     } else if (mode && mode !== 'reference') {
-      errors.push('当前输入模式不支持参考音频，请切换到全能参考模式')
+      errors.push(sharedT('errors', 'validation.reference.audioUnsupportedMode', undefined, '当前输入模式不支持参考音频，请切换到全能参考模式'))
     } else if (hasKeyframe) {
-      errors.push('首尾帧模式不支持参考音频，请切换到全能参考模式')
+      errors.push(sharedT('errors', 'validation.reference.audioUnsupportedFirstLast', undefined, '首尾帧模式不支持参考音频，请切换到全能参考模式'))
     } else if (hasSourceVideo && hasVideoOperation) {
-      errors.push('视频编辑模式不支持参考音频')
+      errors.push(sharedT('errors', 'validation.reference.audioUnsupportedEdit', undefined, '视频编辑模式不支持参考音频'))
     } else if (
       capabilities.adapter !== 'agnes-video' &&
       !capabilities.adapter.startsWith('local:')
     ) {
-      errors.push('当前视频适配器暂不支持参考音频')
+      errors.push(sharedT('errors', 'validation.reference.audioUnsupportedVideoAdapter', undefined, '当前视频适配器暂不支持参考音频'))
     }
   }
 
   if (hasSourceVideo && hasKeyframe) {
-    errors.push('首尾帧模式不支持参考视频，请切换到全能参考模式')
+    errors.push(sharedT('errors', 'validation.reference.videoUnsupportedFirstLast', undefined, '首尾帧模式不支持参考视频，请切换到全能参考模式'))
   } else if (hasSourceVideo && mode && mode !== 'reference') {
-    errors.push('当前输入模式不支持参考视频，请切换到全能参考模式')
+    errors.push(sharedT('errors', 'validation.reference.videoUnsupportedMode', undefined, '当前输入模式不支持参考视频，请切换到全能参考模式'))
   }
 
   if (imageCount > 0 && !supported.includes('image')) {
     errors.push(
+      sharedT(
+      'errors',
+      'validation.reference.imageUnsupportedModel',
+      undefined,
       '该模型不支持图片输入，请在设置 → 模型 → 模型配置中勾选「图片」'
+    )
     )
   }
 
   if (hasMask && !supported.includes('image')) {
-    errors.push('该模型不支持蒙版编辑')
+    errors.push(sharedT('errors', 'validation.reference.maskUnsupported', undefined, '该模型不支持蒙版编辑'))
   }
 
   if (hasSourceVideo && !supported.includes('video')) {
-    errors.push('该模型不支持参考视频，请选择支持视频输入的模型')
+    errors.push(sharedT('errors', 'validation.reference.videoUnsupportedModel', undefined, '该模型不支持参考视频，请选择支持视频输入的模型'))
   }
 
   if (mode && !capabilities.modes.includes(mode)) {
     errors.push(
-      `当前适配器不支持「${MODEL_MODE_LABEL[mode] ?? mode}」模式`
+      sharedT(
+    'errors',
+    'validation.reference.modeUnsupportedAdapter',
+    { mode: modelModeLabel(mode) },
+    `当前适配器不支持「${modelModeLabel(mode)}」模式`
+  )
     )
   }
 

@@ -1,3 +1,4 @@
+import { AppError } from '@shared/errors'
 import { app } from 'electron'
 import { promises as fs } from 'node:fs'
 import { join } from 'node:path'
@@ -22,10 +23,12 @@ export async function stitchGrid(
 
   const cellWidth = Math.floor((outputWidth - GAP * (cols - 1)) / cols)
   const cellHeight = Math.floor((outputHeight - GAP * (rows - 1)) / rows)
-  if (cellWidth <= 0 || cellHeight <= 0) throw new Error('宫格尺寸无效')
+  if (cellWidth <= 0 || cellHeight <= 0)
+    throw new AppError('media.stitchSizeInvalid', undefined, '宫格尺寸无效')
 
   const limited = input.paths.slice(0, cols * rows)
-  if (limited.length === 0) throw new Error('没有可拼接的图片')
+  if (limited.length === 0)
+    throw new AppError('media.stitchNoImages', undefined, '没有可拼接的图片')
 
   const files: string[] = []
   for (const path of limited) {

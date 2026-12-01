@@ -217,6 +217,13 @@ const MODULES = [
       'src/shared/shortcuts.ts',
       'src/shared/community.ts'
     ]
+  },
+  {
+    id: '12',
+    name: 'i18n',
+    file: 'docs/code-map/12-i18n.md',
+    dirs: ['src/shared/i18n', 'src/main/i18n', 'src/renderer/src/i18n'],
+    files: ['src/shared/errors.ts']
   }
 ]
 

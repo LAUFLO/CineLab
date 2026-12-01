@@ -1,4 +1,5 @@
 import { Icon } from '../../components/Icon'
+import { useTranslation } from 'react-i18next'
 import { BoxHandles } from './BoxHandles'
 import { useBoxEditor } from './useBoxEditor'
 import { Button, DIALOG_PANEL, Dialog, IconButton } from '../../components/ui'
@@ -32,14 +33,20 @@ export function CropDialog({
   imageWidth,
   imageHeight,
   busy,
-  title = '自由裁剪',
-  subtitle = '拖拽选框或四角调整裁剪区域',
-  confirmLabel = '应用裁剪',
-  busyLabel = '裁剪中…',
-  sizeLabel = '裁剪尺寸',
+  title,
+  subtitle,
+  confirmLabel,
+  busyLabel,
+  sizeLabel,
   onClose,
   onConfirm
 }: CropDialogProps) {
+  const { t } = useTranslation('canvas-overlays')
+  const dialogTitle = title ?? t('crop.title')
+  const dialogSubtitle = subtitle ?? t('crop.subtitle')
+  const dialogConfirmLabel = confirmLabel ?? t('crop.confirm')
+  const dialogBusyLabel = busyLabel ?? t('crop.busy')
+  const dialogSizeLabel = sizeLabel ?? t('crop.size')
   const scale = Math.min(
     MAX_WIDTH / Math.max(1, imageWidth),
     MAX_HEIGHT / Math.max(1, imageHeight),
@@ -76,17 +83,17 @@ export function CropDialog({
       open={open}
       onClose={busy ? () => {} : onClose}
       bare
-      ariaLabel={title}
+      ariaLabel={dialogTitle}
       overlayClassName="fixed inset-0 z-[240] flex items-center justify-center bg-overlay px-6 py-12"
       panelClassName={`max-w-[calc(100vw-48px)] ${DIALOG_PANEL}`}
     >
       <div className="flex items-start justify-between gap-3">
         <div>
-          <div className="text-[15px] font-semibold">{title}</div>
-          <div className="mt-1 text-xs text-fg-subtle">{subtitle}</div>
+          <div className="text-[15px] font-semibold">{dialogTitle}</div>
+          <div className="mt-1 text-xs text-fg-subtle">{dialogSubtitle}</div>
         </div>
         <IconButton
-          label="关闭"
+          label={t('common.close')}
           size="sm"
           className="disabled:!opacity-100"
           disabled={busy}
@@ -121,7 +128,11 @@ export function CropDialog({
       </div>
 
       <div className="mt-2.5 text-xs text-fg-muted">
-        {sizeLabel} {rect.width} × {rect.height} px
+        {t('crop.sizeValue', {
+          label: dialogSizeLabel,
+          width: rect.width,
+          height: rect.height
+        })}
       </div>
 
       <div className="mt-3.5 flex justify-end gap-2 pt-3.5">
@@ -131,7 +142,7 @@ export function CropDialog({
           disabled={busy}
           onClick={onClose}
         >
-          取消
+          {t('common.cancel')}
         </Button>
         <Button
           type="button"
@@ -139,7 +150,7 @@ export function CropDialog({
           disabled={busy || rect.width < 2 || rect.height < 2}
           onClick={() => onConfirm(rect)}
         >
-          {busy ? busyLabel : confirmLabel}
+          {busy ? dialogBusyLabel : dialogConfirmLabel}
         </Button>
       </div>
     </Dialog>

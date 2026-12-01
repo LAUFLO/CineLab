@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { OutputRef } from '@shared/canvas-schema'
 import { Button } from '../../components/ui'
 import { useUIStore, type InlineEditorState } from '../../stores/ui'
@@ -18,6 +19,7 @@ export function InlineGridEditor({
   current,
   rect
 }: InlineGridEditorProps) {
+  const { t } = useTranslation('canvas-overlays')
   const showToast = useUIStore((state) => state.showToast)
   const close = useUIStore((state) => state.closeInlineEditor)
   const [size, setSize] = useState<string>(
@@ -48,7 +50,7 @@ export function InlineGridEditor({
           itemId: size
         },
         {
-          effect: () => setError('当前操作仍需补充参数'),
+          effect: () => setError(t('common.needParams')),
           toast: (message, tone) => {
             if (tone === 'error') setError(message)
           },
@@ -56,10 +58,10 @@ export function InlineGridEditor({
         }
       )
       if (!result.ok) {
-        setError(result.error ?? '切分失败')
+        setError(result.error ?? t('grid.failed'))
         return
       }
-      showToast(`已切分为 ${rows} × ${cols}`)
+      showToast(t('grid.submitted', { rows, cols }))
       close()
     } finally {
       setRunning(false)
@@ -72,7 +74,7 @@ export function InlineGridEditor({
       nodeId={editor.nodeId}
       rect={rect}
       mode="grid-split"
-      title="宫格切分"
+      title={t('grid.title')}
       icon="grid"
       onClose={close}
       panelWidth={Math.min(480, Math.max(360, rect.width))}
@@ -107,9 +109,9 @@ export function InlineGridEditor({
       panel={
         <>
           <div className="flex items-center justify-between gap-2">
-            <div className="text-[12px] font-medium">宫格切分</div>
+            <div className="text-[12px] font-medium">{t('grid.title')}</div>
             <div className="text-[11px] text-fg-subtle">
-              每格 {cellWidth} × {cellHeight} px
+              {t('grid.cellSize', { width: cellWidth, height: cellHeight })}
             </div>
           </div>
 
@@ -137,7 +139,7 @@ export function InlineGridEditor({
 
           <div className="flex items-center justify-between gap-2">
             <div className="text-[10.5px] text-fg-subtle">
-              本地切分，不调用模型
+              {t('grid.localOnly')}
             </div>
             <div className="flex items-center gap-1.5">
               <Button
@@ -147,7 +149,7 @@ export function InlineGridEditor({
                 onClick={close}
                 disabled={running}
               >
-                取消
+                {t('common.cancel')}
               </Button>
               <Button
                 type="button"
@@ -156,7 +158,7 @@ export function InlineGridEditor({
                 onClick={() => void submit()}
                 disabled={running}
               >
-                {running ? '切分中…' : '切分'}
+                {running ? t('grid.splitting') : t('grid.split')}
               </Button>
             </div>
           </div>

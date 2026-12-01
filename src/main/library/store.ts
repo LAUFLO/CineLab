@@ -1,4 +1,5 @@
 import { promises as fs, type Dirent } from 'node:fs'
+import { AppError } from '@shared/errors'
 import { basename, dirname, extname, join, resolve, sep } from 'node:path'
 import { createHash } from 'node:crypto'
 import { nativeImage } from 'electron'
@@ -38,7 +39,7 @@ function safeJoin(root: string, relPath: string): string {
   const rootResolved = resolve(root)
   const target = resolve(rootResolved, toNative(relPath))
   if (target !== rootResolved && !target.startsWith(`${rootResolved}${sep}`)) {
-    throw new Error('路径超出资产库范围')
+    throw new AppError('library.pathOutsideLibrary')
   }
   return target
 }
@@ -89,7 +90,7 @@ async function uniqueTarget(
     const absolute = join(dir, fileName)
     if (!(await exists(absolute))) return { absolute, fileName }
     index += 1
-    if (index > 9999) throw new Error('同名文件过多')
+    if (index > 9999) throw new AppError('library.tooManyDuplicates')
   }
 }
 
@@ -161,7 +162,14 @@ async function pathToAsset(root: string, relPath: string): Promise<LibraryAsset>
   const ext = extname(absolute).toLowerCase()
   const kind = kindFromExt(ext)
 
-  if (!kind) throw new Error(`不支持的素材格式：${ext || '未知'}`)
+  if (!kind) {
+    throw new AppError(
+      ext
+        ? 'library.unsupportedAssetFormat'
+        : 'library.unsupportedAssetFormatUnknown',
+      ext ? { ext } : undefined
+    )
+  }
 
   const thumbnail = await ensureThumbnail(
     root,
@@ -320,7 +328,9 @@ export async function createFolder(
   const folderName = sanitizeName(name)
   const target = join(parentDir, folderName)
 
-  if (await exists(target)) throw new Error('同名文件夹已存在')
+  if (await exists(target)) {
+    throw new AppError('library.folderExists', { name: folderName })
+  }
   await fs.mkdir(target, { recursive: true })
 
   return {
@@ -333,9 +343,11 @@ export async function createFolder(
 
 function assertEditableFolder(relPath: string): void {
   const normalized = relPath.replace(/^\/+|\/+$/g, '')
-  if (!normalized) throw new Error('不能操作资产库根目录')
+  if (!normalized) throw new AppError('library.rootNotEditable')
   if ((DEFAULT_LIBRARY_FOLDERS as readonly string[]).includes(normalized)) {
-    throw new Error('默认文件夹不能重命名或删除')
+    throw new AppError('library.defaultFolderNotEditable', {
+      name: normalized
+    })
   }
 }
 
@@ -348,7 +360,9 @@ export async function renameFolder(relPath: string, name: string): Promise<strin
   const target = join(dirname(source), folderName)
 
   if (resolve(source) === resolve(target)) return relPath
-  if (await exists(target)) throw new Error('同名文件夹已存在')
+  if (await exists(target)) {
+    throw new AppError('library.folderExists', { name: folderName })
+  }
 
   await fs.rename(source, target)
 
@@ -363,7 +377,7 @@ export async function deleteFolder(relPath: string): Promise<void> {
   const target = safeJoin(root, relPath)
   const entries = await fs.readdir(target)
   if (entries.length > 0) {
-    throw new Error('文件夹不为空，请先清空其中的文件和子文件夹')
+    throw new AppError('library.folderNotEmpty', { name: relPath })
   }
 
   await fs.rmdir(target)
@@ -400,11 +414,11 @@ export async function importFiles(
 export async function addAsset(input: AddToLibraryInput): Promise<LibraryAsset> {
   const root = await getLibraryRoot()
   const sourceBase = input.scope === 'global' ? root : getCurrentProjectRoot()
-  if (!sourceBase) throw new Error('没有打开的项目')
+  if (!sourceBase) throw new AppError('project.notOpen')
 
   const source = safeJoin(sourceBase, input.sourcePath)
   const ext = extname(source).toLowerCase()
-  if (!kindFromExt(ext)) throw new Error('只有图片、视频或音频可以加入资产库')
+  if (!kindFromExt(ext)) throw new AppError('library.unsupportedAssetKind')
 
   const targetDir = safeJoin(root, input.folder)
   await fs.mkdir(targetDir, { recursive: true })
@@ -439,7 +453,9 @@ export async function moveAsset(
   const root = await getLibraryRoot()
   const source = safeJoin(root, relPath)
   const info = await fs.stat(source)
-  if (!info.isFile()) throw new Error('目标不是文件')
+  if (!info.isFile()) {
+    throw new AppError('library.targetNotFile', { path: relPath })
+  }
 
   const targetDir = safeJoin(root, folder)
   if (resolve(dirname(source)) === resolve(targetDir)) return relPath
@@ -460,7 +476,9 @@ export async function deleteAsset(relPath: string): Promise<void> {
   const root = await getLibraryRoot()
   const target = safeJoin(root, relPath)
   const info = await fs.stat(target)
-  if (!info.isFile()) throw new Error('目标不是文件')
+  if (!info.isFile()) {
+    throw new AppError('library.targetNotFile', { path: relPath })
+  }
   await fs.rm(target, { force: true })
   await deleteAssetTags(relPath)
 }

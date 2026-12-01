@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { AppError } from '@shared/errors'
 import { promises as fs } from 'node:fs'
 import { extname, resolve } from 'node:path'
 import type {
@@ -70,7 +71,7 @@ export async function generateImageBatch(
   const outputs: ProviderOutput[] = []
 
   const requestOnce = async (count: number): Promise<void> => {
-    if (signal.aborted) throw new Error('已取消')
+    if (signal.aborted) throw new AppError('common.cancelled')
     const childContext: AdapterContext = {
       signal,
       onProgress: (percent, message) => {
@@ -106,7 +107,7 @@ export async function generateImageBatch(
   while (outputs.length < total && !signal.aborted) {
     await requestOnce(1)
   }
-  if (signal.aborted) throw new Error('已取消')
+  if (signal.aborted) throw new AppError('common.cancelled')
   return outputs.slice(0, total)
 }
 
@@ -156,7 +157,9 @@ async function loadRefs(
 
   // 安全上限，防止 base64 参考素材撑爆主进程内存；数量本身由供应商 API 校验
   if (refs.length > MAX_REFERENCE_IMAGES) {
-    throw new Error(`参考素材最多 ${MAX_REFERENCE_IMAGES} 个，请减少后重试`)
+    throw new AppError('generation.referencesTooMany', {
+      max: MAX_REFERENCE_IMAGES
+    })
   }
 
   for (const ref of refs) {
@@ -214,30 +217,30 @@ async function loadVideo(
 async function validateSubjectVideo(path: string): Promise<void> {
   const extension = extname(path).toLowerCase()
   if (extension !== '.mp4' && extension !== '.mov') {
-    throw new Error('主体编辑仅支持 MP4 / MOV 视频')
+    throw new AppError('generation.subjectVideoFormat')
   }
   const info = await probeMedia(path)
-  if (!info.duration) throw new Error('无法读取视频时长')
+  if (!info.duration) throw new AppError('generation.videoDurationReadFailed')
   if (info.duration < 3) {
-    throw new Error('主体编辑需要 3 秒以上的视频')
+    throw new AppError('generation.subjectVideoTooShort')
   }
   if (info.duration > 15.5) {
-    throw new Error('主体编辑仅支持 15 秒以内的视频，请先裁剪')
+    throw new AppError('generation.subjectVideoTooLong')
   }
   if (!info.width || !info.height) {
-    throw new Error('无法读取视频尺寸')
+    throw new AppError('generation.videoSizeReadFailed')
   }
   if (info.width < 300 || info.height < 300) {
-    throw new Error('主体编辑需要宽高至少 300px 的视频')
+    throw new AppError('generation.subjectVideoTooSmall')
   }
   if (info.width > 6000 || info.height > 6000) {
-    throw new Error('主体编辑仅支持宽高 6000px 以内的视频')
+    throw new AppError('generation.subjectVideoTooLarge')
   }
   if (info.width * info.height > 3840 * 2160) {
-    throw new Error('主体编辑仅支持 4K 面积以内的视频')
+    throw new AppError('generation.subjectVideoAreaTooLarge')
   }
   if (info.fps && (info.fps < 24 || info.fps > 60)) {
-    throw new Error('主体编辑需要 24–60fps 的视频')
+    throw new AppError('generation.subjectVideoFpsUnsupported')
   }
 }
 
@@ -250,15 +253,15 @@ export async function startGeneration(
   request: GenerateRequest
 ): Promise<{ runId: string }> {
   const slash = request.modelKey.indexOf('/')
-  if (slash <= 0) throw new Error('模型标识无效')
+  if (slash <= 0) throw new AppError('generation.modelKeyInvalid')
   const providerId = request.modelKey.slice(0, slash)
   const modelId = request.modelKey.slice(slash + 1)
 
   const provider = await resolveProvider(providerId)
-  if (!provider) throw new Error('找不到模型供应商，请先在设置中配置')
+  if (!provider) throw new AppError('generation.providerNotFound')
 
   const model = provider.models.find((item) => item.id === modelId)
-  if (!model) throw new Error('找不到该模型')
+  if (!model) throw new AppError('generation.modelMissing')
 
   const isImage =
     model.capability === 'image.t2i' || model.capability === 'image.i2i'
@@ -276,13 +279,13 @@ export async function startGeneration(
         : 'openai-compat')
 
   if (provider.authRequired !== false && !provider.apiKey) {
-    throw new Error('该供应商没有配置 API Key')
+    throw new AppError('generation.providerApiKeyMissing')
   }
 
   if (!isImage && !isVideo && !isAudio && !isText) {
-    throw new Error('当前只支持图片、视频、文本和语音模型')
+    throw new AppError('generation.capabilityUnsupported')
   }
-  if (!request.prompt.trim()) throw new Error('提示词不能为空')
+  if (!request.prompt.trim()) throw new AppError('generation.promptEmpty')
 
   const runId = randomUUID()
   const kind = isAudio ? 'audio' : isVideo ? 'video' : isText ? 'text' : 'image'
@@ -293,9 +296,7 @@ export async function startGeneration(
     run: async (signal, onProgress) => {
       let refs = await loadRefs(projectRoot, request.refs)
       if (request.refs && request.refs.length > 0 && refs.length === 0) {
-        throw new Error(
-          '参考素材缺失、格式不支持或不在当前项目中，请重新添加素材'
-        )
+        throw new AppError('generation.referencesInvalid')
       }
       let video = await loadVideo(projectRoot, request.video)
 
@@ -415,9 +416,7 @@ export async function startGeneration(
             adapter !== 'agnes-video' &&
             adapter !== 'kling-video'
           ) {
-            throw new Error(
-              '当前视频模型不支持视频输入，请选择支持视频编辑的模型'
-            )
+            throw new AppError('generation.videoInputUnsupported')
           }
           if (adapter === 'agnes-video') {
             return generateVideoAgnes(

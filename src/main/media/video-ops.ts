@@ -1,3 +1,4 @@
+import { AppError } from '@shared/errors'
 import { app } from 'electron'
 import { randomUUID } from 'node:crypto'
 import { promises as fs } from 'node:fs'
@@ -13,7 +14,8 @@ async function trimToFile(
   output: string,
   signal?: AbortSignal
 ): Promise<void> {
-  if (end - start < 0.05) throw new Error('片段区间太短')
+  if (end - start < 0.05)
+    throw new AppError('media.segmentTooShort', undefined, '片段区间太短')
 
   await runFfmpeg(
     [
@@ -63,7 +65,12 @@ async function buildConcatInputs(
 
   const probe = await probeMedia(sourcePath)
   const duration = probe.duration
-  if (!duration) throw new Error('无法读取源视频时长')
+  if (!duration)
+    throw new AppError(
+      'media.sourceVideoDurationReadFailed',
+      undefined,
+      '无法读取源视频时长'
+    )
 
   const start = Math.max(0, Math.min(options.range?.start ?? 0, duration))
   const end = Math.min(

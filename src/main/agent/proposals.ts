@@ -12,6 +12,7 @@ import {
   proposalCount,
   proposalExpiresAt
 } from '@shared/agent-proposal'
+import { AppError } from '@shared/errors'
 import { nodeOperationOutputTarget } from '@shared/node-operation-specs'
 import { modelInputs, type Capability } from '@shared/provider-schema'
 import { startGeneration } from '../engine/start-generation'
@@ -24,6 +25,7 @@ const MAX_PROMPT_LENGTH = 8000
 const MAX_REFS = 32
 
 type ProposalChangeListener = (proposal: AgentProposal) => void
+type ReferenceKind = 'referenceImage' | 'referenceVideo'
 
 const listeners = new Set<ProposalChangeListener>()
 const runIndex = new Map<string, { root: string; proposalId: string }>()
@@ -51,7 +53,7 @@ export function proposalDirectory(root: string): string {
 
 function proposalFile(root: string, id: string): string {
   if (!PROPOSAL_ID_PATTERN.test(id)) {
-    throw new Error('提案 ID 无效')
+    throw new AppError('agent.proposalIdInvalid')
   }
   return join(proposalDirectory(root), `${id}.json`)
 }
@@ -109,9 +111,9 @@ async function patchProposal(
   return next
 }
 
-function assertRelativePath(value: unknown, label: string): void {
+function assertRelativePath(value: unknown, kind: ReferenceKind): void {
   if (typeof value !== 'string' || !value.trim()) {
-    throw new Error(`${label} 路径不能为空`)
+    throw new AppError(`agent.${kind}PathEmpty`)
   }
   if (
     value.includes('..') ||
@@ -119,33 +121,37 @@ function assertRelativePath(value: unknown, label: string): void {
     value.startsWith('\\') ||
     /^[a-zA-Z]:/.test(value)
   ) {
-    throw new Error(`${label} 路径必须是项目内相对路径`)
+    throw new AppError(`agent.${kind}PathNotRelative`)
   }
 }
 
 function assertDraft(draft: AgentProposalDraft): void {
-  if (!draft || typeof draft !== 'object') throw new Error('提案格式无效')
+  if (!draft || typeof draft !== 'object') {
+    throw new AppError('agent.proposalInvalid')
+  }
   if (typeof draft.turnId !== 'string' || !draft.turnId.trim()) {
-    throw new Error('缺少回合 ID')
+    throw new AppError('agent.turnIdMissing')
   }
   if (typeof draft.nodeTitle !== 'string' || draft.nodeTitle.length > 200) {
-    throw new Error('节点标题无效')
+    throw new AppError('agent.nodeTitleInvalid')
   }
 
   const request = draft.request
-  if (!request || typeof request !== 'object') throw new Error('缺少生成请求')
+  if (!request || typeof request !== 'object') {
+    throw new AppError('agent.requestMissing')
+  }
   if (typeof request.nodeId !== 'string' || !request.nodeId.trim()) {
-    throw new Error('缺少目标节点')
+    throw new AppError('agent.targetNodeMissing')
   }
   if (typeof request.modelKey !== 'string' || !request.modelKey.includes('/')) {
-    throw new Error('模型标识无效')
+    throw new AppError('agent.modelKeyInvalid')
   }
   if (
     typeof request.prompt !== 'string' ||
     !request.prompt.trim() ||
     request.prompt.length > MAX_PROMPT_LENGTH
   ) {
-    throw new Error(`提示词不能为空且不能超过 ${MAX_PROMPT_LENGTH} 个字符`)
+    throw new AppError('agent.promptTooLong', { max: MAX_PROMPT_LENGTH })
   }
   if (
     request.params !== undefined &&
@@ -153,7 +159,7 @@ function assertDraft(draft: AgentProposalDraft): void {
       request.params === null ||
       Array.isArray(request.params))
   ) {
-    throw new Error('生成参数格式无效')
+    throw new AppError('agent.paramsInvalid')
   }
   if (request.mask !== undefined) {
     if (
@@ -161,7 +167,7 @@ function assertDraft(draft: AgentProposalDraft): void {
       !request.mask.startsWith('data:image/png;base64,') ||
       request.mask.length > 12_000_000
     ) {
-      throw new Error('蒙版必须是 12MB 以内的 PNG data URL')
+      throw new AppError('agent.maskInvalid')
     }
   }
   if (
@@ -170,30 +176,30 @@ function assertDraft(draft: AgentProposalDraft): void {
       !request.op.trim() ||
       request.op.length > 100)
   ) {
-    throw new Error('操作标识无效')
+    throw new AppError('agent.operationKeyInvalid')
   }
   if (request.videoOptions !== undefined) {
-    throw new Error('生成提案暂不支持视频编辑操作')
+    throw new AppError('agent.videoEditUnsupported')
   }
   if (request.refs !== undefined && !Array.isArray(request.refs)) {
-    throw new Error('参考素材格式无效')
+    throw new AppError('agent.referenceAssetsInvalid')
   }
   if ((request.refs?.length ?? 0) > MAX_REFS) {
-    throw new Error(`参考图片最多 ${MAX_REFS} 张`)
+    throw new AppError('agent.referenceImagesTooMany', { max: MAX_REFS })
   }
   for (const ref of request.refs ?? []) {
-    assertRelativePath(ref.path, '参考图片')
+    assertRelativePath(ref.path, 'referenceImage')
     if (!['firstFrame', 'lastFrame', 'reference'].includes(ref.role)) {
-      throw new Error('参考图片角色无效')
+      throw new AppError('agent.referenceRoleInvalid')
     }
     if (ref.scope !== undefined && !['project', 'global'].includes(ref.scope)) {
-      throw new Error('参考图片作用域无效')
+      throw new AppError('agent.referenceScopeInvalid')
     }
   }
   if (request.video) {
-    assertRelativePath(request.video.path, '参考视频')
+    assertRelativePath(request.video.path, 'referenceVideo')
     if (request.video.scope !== undefined && !['project', 'global'].includes(request.video.scope)) {
-      throw new Error('参考视频作用域无效')
+      throw new AppError('agent.referenceVideoScopeInvalid')
     }
   }
 }
@@ -201,19 +207,19 @@ function assertDraft(draft: AgentProposalDraft): void {
 async function assertReferenceExists(
   root: string,
   ref: { path: string; scope?: 'project' | 'global' },
-  label: string
+  kind: ReferenceKind
 ): Promise<void> {
   const base = ref.scope === 'global' ? await getLibraryRoot() : root
   let absolute: string
   try {
     absolute = resolveInside(base, ref.path)
   } catch {
-    throw new Error(`${label}路径无效：${ref.path}`)
+    throw new AppError(`agent.${kind}PathInvalid`, { path: ref.path })
   }
   try {
     await fs.access(absolute)
   } catch {
-    throw new Error(`${label}不存在：${ref.path}`)
+    throw new AppError(`agent.${kind}Missing`, { path: ref.path })
   }
 }
 
@@ -231,15 +237,15 @@ async function resolveModel(
   const modelId = request.modelKey.slice(slash + 1)
 
   const provider = await resolveProvider(providerId)
-  if (!provider) throw new Error('找不到模型供应商，请先在设置中配置')
-  if (!provider.apiKey) throw new Error('该供应商没有配置 API Key')
+  if (!provider) throw new AppError('agent.providerNotFound')
+  if (!provider.apiKey) throw new AppError('agent.providerApiKeyMissing')
 
   const model = provider.models.find((item) => item.id === modelId)
-  if (!model) throw new Error('找不到该模型')
+  if (!model) throw new AppError('agent.modelNotFound')
 
   const hasCountParam = model.params.some((param) => param.key === 'n')
   if (requestedCount !== undefined && !hasCountParam && requestedCount !== 1) {
-    throw new Error('该模型不支持一次生成多个，请把 count 设为 1')
+    throw new AppError('agent.countUnsupported')
   }
 
   const inputParams =
@@ -253,13 +259,13 @@ async function resolveModel(
 
   const inputs = modelInputs(model)
   if ((request.refs?.length ?? 0) > 0 && !inputs.includes('image')) {
-    throw new Error('该模型不支持参考图片')
+    throw new AppError('agent.referenceImageUnsupported')
   }
   if (request.video && !inputs.includes('video')) {
-    throw new Error('该模型不支持参考视频')
+    throw new AppError('agent.referenceVideoUnsupported')
   }
   if (request.mask && !model.capability.startsWith('image.')) {
-    throw new Error('蒙版编辑只支持图片模型')
+    throw new AppError('agent.maskRequiresImageModel')
   }
 
   const count = proposalCount(model.capability, normalized.params)
@@ -283,13 +289,13 @@ export async function createProposal(
       ? Math.round(draft.count)
       : undefined
   if (requestedCount !== undefined && (requestedCount < 1 || requestedCount > 8)) {
-    throw new Error('生成数量需要在 1-8 之间')
+    throw new AppError('agent.countOutOfRange')
   }
   for (const ref of draft.request.refs ?? []) {
-    await assertReferenceExists(root, ref, '参考图片')
+    await assertReferenceExists(root, ref, 'referenceImage')
   }
   if (draft.request.video) {
-    await assertReferenceExists(root, draft.request.video, '参考视频')
+    await assertReferenceExists(root, draft.request.video, 'referenceVideo')
   }
   const model = await resolveModel(draft.request, requestedCount)
 
@@ -365,14 +371,14 @@ export async function submitProposal(
   targetNodeId?: string
 ): Promise<AgentProposal> {
   const proposal = await readProposal(root, proposalId)
-  if (!proposal) throw new Error('找不到这个生成提案')
+  if (!proposal) throw new AppError('agent.proposalNotFound')
 
   const checked = await expireIfNeeded(root, proposal)
   if (checked.status === 'expired') {
-    throw new Error('提案已失效，请让 CineBot 重新生成')
+    throw new AppError('agent.proposalExpired')
   }
   if (checked.status === 'submitting') {
-    throw new Error('提案正在提交，请稍候')
+    throw new AppError('agent.proposalSubmitting')
   }
   if (checked.status === 'submitted' || checked.status === 'completed') {
     if (checked.runId) {
@@ -381,10 +387,10 @@ export async function submitProposal(
     return checked
   }
   if (checked.status === 'failed' && checked.runId) {
-    throw new Error('这个提案已经提交过一次，不能重复购买；请让 CineBot 新建提案')
+    throw new AppError('agent.proposalAlreadySubmitted')
   }
   if (checked.status === 'cancelled') {
-    throw new Error('提案已取消')
+    throw new AppError('agent.proposalCancelled')
   }
 
   const outputTarget =
@@ -392,10 +398,10 @@ export async function submitProposal(
   const requestedTarget =
     typeof targetNodeId === 'string' ? targetNodeId.trim() : ''
   if (requestedTarget && !/^[a-zA-Z0-9_-]{1,120}$/.test(requestedTarget)) {
-    throw new Error('目标节点 ID 无效')
+    throw new AppError('agent.targetNodeIdInvalid')
   }
   if (outputTarget === 'new-node' && !requestedTarget) {
-    throw new Error('该提案需要新建节点，请先创建目标节点再提交')
+    throw new AppError('agent.targetNodeRequired')
   }
   const request =
     outputTarget === 'new-node' && requestedTarget
@@ -434,9 +440,9 @@ export async function cancelProposal(
   proposalId: string
 ): Promise<AgentProposal> {
   const proposal = await readProposal(root, proposalId)
-  if (!proposal) throw new Error('找不到这个生成提案')
+  if (!proposal) throw new AppError('agent.proposalNotFound')
   if (proposal.status !== 'pending') {
-    throw new Error('只有待确认的提案可以取消')
+    throw new AppError('agent.proposalNotCancellable')
   }
   return patchProposal(root, proposal, {
     status: 'cancelled',

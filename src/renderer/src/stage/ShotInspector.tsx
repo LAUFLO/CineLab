@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import type {
   StageCameraAim,
   StageCameraDistance,
@@ -26,28 +27,34 @@ const DISTANCES: StageCameraDistance[] = ['close', 'medium', 'far']
 const HEIGHTS: StageCameraHeight[] = ['floor', 'low', 'eye', 'high', 'crane']
 const AIMS: StageCameraAim[] = ['feet', 'body', 'face']
 
-const LABEL: Record<string, string> = {
-  front: '正面',
-  front_side: '前侧',
-  side: '侧面',
-  back_side: '后侧',
-  behind: '背后',
-  over_shoulder: '过肩',
-  hold: '原地摇',
-  close: '近景',
-  medium: '中景',
-  far: '远景',
-  floor: '地面',
-  low: '低机位',
-  eye: '眼平',
-  high: '高机位',
-  crane: '摇臂',
-  feet: '脚',
-  body: '身体',
-  face: '脸',
-  single: '单人',
-  two_shot: '双人',
-  group: '群体'
+const LABEL_KEYS = {
+  front: 'shot.relationFront',
+  front_side: 'shot.relationFrontSide',
+  side: 'shot.relationSide',
+  back_side: 'shot.relationBackSide',
+  behind: 'shot.relationBehind',
+  over_shoulder: 'shot.relationOverShoulder',
+  hold: 'shot.relationHold',
+  close: 'shot.distanceClose',
+  medium: 'shot.distanceMedium',
+  far: 'shot.distanceFar',
+  floor: 'shot.heightFloor',
+  low: 'shot.heightLow',
+  eye: 'shot.heightEye',
+  high: 'shot.heightHigh',
+  crane: 'shot.heightCrane',
+  feet: 'shot.aimFeet',
+  body: 'shot.aimBody',
+  face: 'shot.aimFace',
+  single: 'shot.framingSingle',
+  two_shot: 'shot.framingTwoShot',
+  group: 'shot.framingGroup'
+} as const
+
+type LabelKey = (typeof LABEL_KEYS)[keyof typeof LABEL_KEYS]
+
+function labelKeyFor(option: string): LabelKey | undefined {
+  return LABEL_KEYS[option as keyof typeof LABEL_KEYS]
 }
 
 function Field({
@@ -74,22 +81,27 @@ function Select<T extends string>({
   options: readonly T[]
   onChange: (value: T) => void
 }) {
+  const { t } = useTranslation('stage')
   return (
     <NativeSelect
       className="h-7 min-w-0 flex-1 rounded-md px-1.5 text-[11px]"
       value={value}
       onChange={(event) => onChange(event.target.value as T)}
     >
-      {options.map((option) => (
-        <option key={option} value={option}>
-          {LABEL[option] ?? option}
-        </option>
-      ))}
+      {options.map((option) => {
+        const key = labelKeyFor(option)
+        return (
+          <option key={option} value={option}>
+            {key ? t(key) : option}
+          </option>
+        )
+      })}
     </NativeSelect>
   )
 }
 
 export function ShotInspector() {
+  const { t } = useTranslation('stage')
   const doc = useStageStore((state) => state.doc)
   const shotId = useStageStore((state) => state.selectedShotId)
   const playbackMs = useStageStore((state) => state.playbackMs)
@@ -175,7 +187,9 @@ export function ShotInspector() {
   return (
     <section className="flex flex-col gap-2">
       <header className="mb-1 flex flex-col gap-0.5 border-b border-border pb-2">
-        <span className="text-[10px] text-fg-subtle">镜头语义</span>
+        <span className="text-[10px] text-fg-subtle">
+          {t('shot.semantics')}
+        </span>
         <strong className="overflow-hidden text-ellipsis whitespace-nowrap text-[13px]">
           {shot.name ?? shot.id}
         </strong>
@@ -188,34 +202,34 @@ export function ShotInspector() {
         className="h-7 w-full !rounded-md text-[10px] text-fg-muted hover:bg-surface-hover"
         onClick={() => setAdvancedOpen((open) => !open)}
       >
-        {advancedOpen ? '收起高级设置' : '高级：镜头语义设置'}
+        {advancedOpen ? t('shot.collapseAdvanced') : t('shot.advanced')}
       </Button>
 
       {advancedOpen ? (
         <>
-          <Field label="构图">
+          <Field label={t('shot.framing')}>
         <Select value={framing} options={FRAMINGS} onChange={setFraming} />
       </Field>
-      <Field label="机位关系">
+      <Field label={t('shot.relation')}>
         <Select value={relation} options={RELATIONS} onChange={setRelation} />
       </Field>
-      <Field label="左右">
+      <Field label={t('shot.side')}>
         <Select
           value={side}
           options={['left', 'right'] as const}
           onChange={setSide}
         />
       </Field>
-      <Field label="景别">
+      <Field label={t('shot.distance')}>
         <Select value={distance} options={DISTANCES} onChange={setDistance} />
       </Field>
-      <Field label="高度">
+      <Field label={t('shot.height')}>
         <Select value={height} options={HEIGHTS} onChange={setHeight} />
       </Field>
-      <Field label="瞄准">
+      <Field label={t('shot.aim')}>
         <Select value={aim} options={AIMS} onChange={setAim} />
       </Field>
-      <Field label="角度偏移">
+      <Field label={t('shot.angleOffset')}>
         <Input
           type="number"
           className="h-7 w-20 text-right text-[11px]"
@@ -228,13 +242,13 @@ export function ShotInspector() {
       </Field>
 
       {relation === 'over_shoulder' ? (
-        <Field label="看向">
+        <Field label={t('shot.toward')}>
           <NativeSelect
             className="h-7 min-w-0 flex-1 rounded-md px-1.5 text-[11px]"
             value={towardId}
             onChange={(event) => setTowardId(event.target.value)}
           >
-            <option value="">选择对象</option>
+            <option value="">{t('shot.selectObject')}</option>
             {subjects
               .filter((item) => !subjectIds.includes(item.id))
               .map((item) => (
@@ -248,11 +262,15 @@ export function ShotInspector() {
 
       <div className="mt-1 flex flex-col gap-1">
         <span className="text-[10px] text-fg-subtle">
-          主体（{framing === 'single' ? '1' : framing === 'two_shot' ? '2' : '2–8'}）
+          {t('shot.subjects', {
+            range: framing === 'single' ? '1' : framing === 'two_shot' ? '2' : '2–8'
+          })}
         </span>
         <div className="max-h-32 overflow-auto rounded-md border border-border p-1">
           {subjects.length === 0 ? (
-            <span className="text-[10px] text-fg-subtle">舞台里还没有对象</span>
+            <span className="text-[10px] text-fg-subtle">
+              {t('shot.noObjects')}
+            </span>
           ) : (
             subjects.map((item) => (
               <label
@@ -278,7 +296,7 @@ export function ShotInspector() {
         className="mt-1 h-8 rounded-md px-2 text-[12px] font-semibold text-black hover:opacity-90"
         onClick={apply}
       >
-        在当前时间写入关键帧
+        {t('shot.apply')}
       </Button>
       <Button
         variant="secondary"
@@ -289,12 +307,12 @@ export function ShotInspector() {
           setNotes([])
         }}
       >
-        转手工（保留轨迹）
+        {t('shot.toManual')}
       </Button>
         </>
       ) : (
         <p className="rounded-md border border-border bg-surface-hover p-2 text-[10px] leading-relaxed text-fg-muted">
-          用时间线的「自动分镜」或新手向导一键生成镜头；需要微调时展开高级设置。
+          {t('shot.hint')}
         </p>
       )}
 

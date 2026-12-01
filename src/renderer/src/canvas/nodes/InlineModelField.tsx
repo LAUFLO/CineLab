@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Button, Select } from '../../components/ui'
 import { useSettingsStore } from '../../stores/settings'
 import type { ImageModelOption } from './inline-generation'
@@ -21,6 +22,7 @@ export function InlineModelField({
   label,
   disabled
 }: InlineModelFieldProps) {
+  const { t } = useTranslation('canvas-overlays')
   const openSettings = useSettingsStore((state) => state.openPanel)
   const usable = models.some((item) => !item.disabled)
 
@@ -29,8 +31,8 @@ export function InlineModelField({
       <div className="flex items-center justify-between gap-2 text-[11px] leading-[1.5] text-fg-subtle">
         <span>
           {models.length === 0
-            ? '未配置图片模型，请先到「设置 → 模型与运行时」添加。'
-            : '当前没有可用的图片模型，请检查 API Key 或模型输入能力。'}
+            ? t('inlineModel.noModels')
+            : t('inlineModel.noUsable')}
         </span>
         <Button
           type="button"
@@ -39,7 +41,7 @@ export function InlineModelField({
           className="shrink-0"
           onClick={() => openSettings('models')}
         >
-          去配置
+          {t('inlineModel.configure')}
         </Button>
       </div>
     )

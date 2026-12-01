@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { SaveAssetInput } from '@shared/library-schema'
 import { Icon } from '../components/Icon'
 import { isGroupNode, useCanvasStore } from '../stores/canvas'
@@ -13,6 +14,8 @@ import { Button, Popover } from '../components/ui'
 const BTN_CLASS = 'h-8 gap-1.5 rounded-md px-2.5 text-[13px] !font-normal'
 
 export function MultiSelectBar() {
+  const { t } = useTranslation('canvas')
+  const { t: tMenu } = useTranslation('canvas-menu')
   const nodes = useCanvasStore((state) => state.nodes)
   const groupSelection = useCanvasStore((state) => state.groupSelection)
   const mergeSelection = useCanvasStore((state) => state.mergeSelection)
@@ -94,7 +97,7 @@ export function MultiSelectBar() {
   const saveToLibrary = (): void => {
     const list = paths()
     if (list.length === 0) {
-      showToast('选中节点没有可保存的素材', 'error')
+      showToast(t('multiSelect.noAssets'), 'error')
       return
     }
 
@@ -110,8 +113,8 @@ export function MultiSelectBar() {
   const duplicate = (): void => {
     void duplicateSelectionDeep()
       .then((count) => {
-        if (count > 0) showToast(`已创建 ${count} 个副本`)
-        else showToast('选中的节点不支持创建副本', 'error')
+        if (count > 0) showToast(t('multiSelect.createdCopies', { count }))
+        else showToast(t('multiSelect.copyUnsupported'), 'error')
       })
       .catch((error: unknown) => {
         showToast(
@@ -124,25 +127,25 @@ export function MultiSelectBar() {
   const makeStudio = (): void => {
     const studioId = createStudioFromNodes(selected.map((node) => node.id))
     if (!studioId) {
-      showToast('选中的节点没有可送入剪辑室的素材', 'error')
+      showToast(t('multiSelect.noStudioAssets'), 'error')
       return
     }
     openStudio(studioId)
-    showToast('已创建剪辑室并送入素材')
+    showToast(t('multiSelect.studioCreated'))
   }
 
   const exportAssets = async (): Promise<void> => {
     const list = paths()
     if (list.length === 0) {
-      showToast('选中节点没有可导出的素材', 'error')
+      showToast(t('multiSelect.noExportAssets'), 'error')
       return
     }
 
     const result = await window.api.export.assets(list, 'CineLab-选中素材')
     if (result.ok) {
-      showToast(`已导出：${result.path ?? ''}`)
+      showToast(t('multiSelect.exported', { path: result.path ?? '' }))
     } else if (!result.canceled) {
-      showToast(result.error ?? '导出失败', 'error')
+      showToast(result.error ?? t('multiSelect.exportFailed'), 'error')
     }
   }
 
@@ -173,18 +176,18 @@ export function MultiSelectBar() {
 
   const group = (): void => {
     const id = groupSelection()
-    if (id) showToast('已创建分组')
+    if (id) showToast(t('multiSelect.groupCreated'))
   }
 
   const storyboard = (): void => {
     const id = createStoryboard()
-    if (id) showToast('已创建分镜组')
-    else showToast('分镜组仅支持 2-25 个图片节点', 'error')
+    if (id) showToast(t('multiSelect.storyboardCreated'))
+    else showToast(t('multiSelect.storyboardLimit'), 'error')
   }
 
   const merge = (): void => {
     const id = mergeSelection()
-    if (id) showToast('已合并分组')
+    if (id) showToast(t('multiSelect.groupMerged'))
   }
 
   const remove = (): void => {
@@ -210,7 +213,7 @@ export function MultiSelectBar() {
               onClick={() => setGroupMenuOpen((open) => !open)}
             >
               <Icon name="layers" size={14} />
-              <span>打组</span>
+              <span>{t('multiSelect.group')}</span>
               <Icon name="chevron-down" size={12} />
             </Button>
             {groupMenuOpen ? (
@@ -232,7 +235,7 @@ export function MultiSelectBar() {
                     setGroupMenuOpen(false)
                   }}
                 >
-                  打组
+                  {tMenu('multiSelect.groupDirect')}
                 </Button>
                 <Button
                   type="button"
@@ -244,7 +247,7 @@ export function MultiSelectBar() {
                     setGroupMenuOpen(false)
                   }}
                 >
-                  合并分镜组
+                  {t('multiSelect.mergeStoryboard')}
                 </Button>
               </Popover>
             ) : null}
@@ -258,7 +261,7 @@ export function MultiSelectBar() {
             onClick={group}
           >
             <Icon name="layers" size={14} />
-            <span>打组</span>
+            <span>{t('multiSelect.group')}</span>
           </Button>
         )
       ) : null}
@@ -272,7 +275,7 @@ export function MultiSelectBar() {
           onClick={merge}
         >
           <Icon name="layers" size={14} />
-          <span>合并分组</span>
+          <span>{t('multiSelect.mergeGroup')}</span>
         </Button>
       ) : null}
 
@@ -289,7 +292,7 @@ export function MultiSelectBar() {
           onClick={makeStudio}
         >
           <Icon name="film" size={14} />
-          <span>剪辑室</span>
+          <span>{t('multiSelect.studio')}</span>
         </Button>
       ) : null}
 
@@ -301,7 +304,7 @@ export function MultiSelectBar() {
         onClick={() => void saveToLibrary()}
       >
         <Icon name="folder" size={14} />
-        <span>保存到资产</span>
+        <span>{t('multiSelect.saveToLibrary')}</span>
       </Button>
 
       <Button
@@ -316,7 +319,7 @@ export function MultiSelectBar() {
         }
       >
         <Icon name="folder-plus" size={14} />
-        <span>保存为工作流</span>
+        <span>{t('multiSelect.saveWorkflow')}</span>
       </Button>
 
       <Button
@@ -327,7 +330,7 @@ export function MultiSelectBar() {
         onClick={duplicate}
       >
         <Icon name="plus" size={14} />
-        <span>创建副本</span>
+        <span>{t('multiSelect.duplicate')}</span>
       </Button>
 
       <Button
@@ -338,7 +341,7 @@ export function MultiSelectBar() {
         onClick={() => void exportAssets()}
       >
         <Icon name="download" size={14} />
-        <span>导出选中</span>
+        <span>{t('multiSelect.exportSelected')}</span>
       </Button>
 
       <div className="mx-1 h-[18px] w-px bg-divider" />
@@ -351,7 +354,7 @@ export function MultiSelectBar() {
         onClick={remove}
       >
         <Icon name="close" size={14} />
-        <span>删除</span>
+        <span>{t('multiSelect.delete')}</span>
       </Button>
     </div>
   )

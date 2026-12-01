@@ -1,4 +1,5 @@
-import { ipcMain } from 'electron'
+import { handle } from './handle'
+
 import {
   checkForUpdates,
   downloadUpdate,
@@ -11,11 +12,11 @@ import {
 export function registerUpdateIpc(): void {
   initUpdateService()
 
-  ipcMain.handle('update:get-state', () => getUpdateStatus())
-  ipcMain.handle('update:check', () => checkForUpdates())
-  ipcMain.handle('update:download', () => downloadUpdate())
-  ipcMain.handle('update:install', () => {
+  handle('update:get-state', () => getUpdateStatus())
+  handle('update:check', () => checkForUpdates())
+  handle('update:download', () => downloadUpdate())
+  handle('update:install', () => {
     installUpdate()
   })
-  ipcMain.handle('update:open-fallback', () => openFallbackDownload())
+  handle('update:open-fallback', () => openFallbackDownload())
 }

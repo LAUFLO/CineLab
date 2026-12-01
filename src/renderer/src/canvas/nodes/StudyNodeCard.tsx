@@ -5,6 +5,7 @@ import { Icon } from '../../components/Icon'
 import { useCanvasStore } from '../../stores/canvas'
 import { useFilmStudyStore } from '../../stores/film-study'
 import { useSettingsStore } from '../../stores/settings'
+import { useTranslation } from 'react-i18next'
 import { useUIStore } from '../../stores/ui'
 import { Button, Select, cn } from '../../components/ui'
 
@@ -17,16 +18,14 @@ const CHIP_CLASS =
   'h-[22px] rounded-md bg-surface-hover px-1 text-[10.5px] !font-normal !text-fg-subtle'
 const CHIP_DISABLED_CLASS = 'disabled:!opacity-40 disabled:!cursor-not-allowed'
 
-const STAGES = ['切镜', '逐镜', '取证', '聚合'] as const
+const STAGE_KEYS = [
+  'studyNode.stageShots',
+  'studyNode.stagePerShot',
+  'studyNode.stageEvidence',
+  'studyNode.stageAggregate'
+] as const
 
-const KIND_LABEL: Record<string, string> = {
-  live: '真人短剧',
-  ai: 'AI 短剧',
-  '2d': '2D 漫剧',
-  '3d': '3D 动画',
-  'motion-comic': '动态漫',
-  commentary: '解说'
-}
+
 
 function stageIndex(progress: number): number {
   if (progress >= 85) return 3
@@ -40,6 +39,7 @@ function percent(value?: number): string {
 }
 
 export function StudyNodeCard({ nodeId, data }: StudyNodeCardProps) {
+  const { t } = useTranslation('canvas')
   const providers = useSettingsStore((state) => state.providers)
   const runAuto = useFilmStudyStore((state) => state.runAuto)
   const cancel = useFilmStudyStore((state) => state.cancel)
@@ -72,7 +72,7 @@ export function StudyNodeCard({ nodeId, data }: StudyNodeCardProps) {
   )
 
   const modelOptions = [
-    { value: '', label: '自动选择（推荐）' },
+    { value: '', label: t('studyNode.autoSelect') },
     ...visionModels
   ]
 
@@ -93,7 +93,7 @@ export function StudyNodeCard({ nodeId, data }: StudyNodeCardProps) {
           ? video.data.outputs?.find((item) => item.kind === 'video')
           : undefined
       if (!video || video.type !== 'cine' || !output) {
-        useUIStore.getState().showToast('请先连接一个视频节点', 'error')
+        useUIStore.getState().showToast(t('studyNode.connectVideoFirst'), 'error')
         return
       }
       store.patchNodeData(nodeId, {
@@ -112,15 +112,33 @@ export function StudyNodeCard({ nodeId, data }: StudyNodeCardProps) {
   }
 
   const shotCount = summary?.shotCount ?? summary?.segmentCount ?? 0
-  const kindLabel = summary?.kind ? KIND_LABEL[summary.kind] : undefined
+  const kindLabel = summary?.kind
+    ? t(
+        summary.kind === 'live'
+          ? 'studyNode.kindLive'
+          : summary.kind === 'ai'
+            ? 'studyNode.kindAi'
+            : summary.kind === '2d'
+              ? 'studyNode.kind2d'
+              : summary.kind === '3d'
+                ? 'studyNode.kind3d'
+                : summary.kind === 'motion-comic'
+                  ? 'studyNode.kindMotionComic'
+                  : 'studyNode.kindCommentary'
+      )
+    : undefined
   const duration = summary ? `${Math.round(summary.duration)}s` : undefined
 
   const productionLine = summary?.production
     ? [
-        summary.production.live ? `实拍 ${percent(summary.production.live)}` : '',
+        summary.production.live
+        ? t('studyNode.livePercent', { percent: percent(summary.production.live) })
+        : '',
         summary.production.ai ? `AI ${percent(summary.production.ai)}` : '',
         summary.production.cg ? `3D ${percent(summary.production.cg)}` : '',
-        summary.production.code ? `代码 ${percent(summary.production.code)}` : ''
+        summary.production.code
+        ? t('studyNode.codePercent', { percent: percent(summary.production.code) })
+        : ''
       ]
         .filter(Boolean)
         .join(' · ')
@@ -128,9 +146,11 @@ export function StudyNodeCard({ nodeId, data }: StudyNodeCardProps) {
 
   const countLine = summary
     ? [
-        summary.castCount ? `${summary.castCount} 角色` : '',
-        summary.sceneCount ? `${summary.sceneCount} 场景` : '',
-        summary.dialogueCount ? `${summary.dialogueCount} 句台词` : ''
+        summary.castCount ? t('studyNode.castCount', { count: summary.castCount }) : '',
+        summary.sceneCount ? t('studyNode.sceneCount', { count: summary.sceneCount }) : '',
+        summary.dialogueCount
+        ? t('studyNode.dialogueCount', { count: summary.dialogueCount })
+        : ''
       ]
         .filter(Boolean)
         .join(' · ')
@@ -149,20 +169,20 @@ export function StudyNodeCard({ nodeId, data }: StudyNodeCardProps) {
       <div className="flex min-w-0 items-center gap-2">
         <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-surface-hover px-1.5 py-0.5 text-[10px] text-fg-muted">
           <Icon name="film" size={12} />
-          逐帧拉片
+          {t('studyNode.filmStudy')}
         </span>
         <span
           className="min-w-0 flex-1 truncate text-xs text-fg"
           title={data.sourceName}
         >
-          {data.sourceName ?? data.sourcePath ?? '未连接视频'}
+          {data.sourceName ?? data.sourcePath ?? t('studyNode.noVideo')}
         </span>
       </div>
 
       {summary ? (
         <div className="space-y-0.5 text-[11px] leading-[1.45] text-fg-subtle">
           <div className="truncate">
-            {shotCount} 镜
+            {t('studyNode.shotCount', { count: shotCount })}
             {duration ? ` · ${duration}` : ''}
             {kindLabel ? ` · ${kindLabel}` : ''}
           </div>
@@ -173,14 +193,14 @@ export function StudyNodeCard({ nodeId, data }: StudyNodeCardProps) {
         </div>
       ) : (
         <div className="text-[11px] text-fg-subtle">
-          连到视频节点后开始拆解分镜
+          {t('studyNode.connectVideoHint')}
         </div>
       )}
 
       {busy ? (
         <div className="nodrag nopan space-y-1">
           <div className="flex items-center gap-1 text-[10px]">
-            {STAGES.map((stage, index) => (
+            {STAGE_KEYS.map((stage, index) => (
               <span
                 key={stage}
                 className={cn(
@@ -194,7 +214,7 @@ export function StudyNodeCard({ nodeId, data }: StudyNodeCardProps) {
                     index <= currentStage ? 'bg-link' : 'bg-surface-hover'
                   )}
                 />
-                {stage}
+                {t(stage)}
               </span>
             ))}
             <span className="ml-auto tabular-nums text-fg-subtle">
@@ -210,7 +230,7 @@ export function StudyNodeCard({ nodeId, data }: StudyNodeCardProps) {
         </div>
       ) : (
         <label className="nodrag nopan flex items-center gap-2 text-[11px] text-fg-subtle">
-          <span className="w-[52px] shrink-0">分析模型</span>
+          <span className="w-[52px] shrink-0">{t('studyNode.analyzeModel')}</span>
           <Select
             value={modelKey}
             options={modelOptions}
@@ -236,28 +256,28 @@ export function StudyNodeCard({ nodeId, data }: StudyNodeCardProps) {
             if (ready) void openSheet(nodeId)
           }}
         >
-          分镜表
+          {t('studyNode.resultShotList')}
         </Button>
         <Button
           type="button"
           variant="ghost"
           size="none"
           disabled={!ready || opening}
-          title="镜头节点在 R1 接入"
+          title={t('studyNode.shotNodeR1')}
           className={cn(CHIP_CLASS, CHIP_DISABLED_CLASS)}
           onClick={(event) => {
             event.stopPropagation()
             if (ready) void openSheet(nodeId)
           }}
         >
-          镜头
+          {t('studyNode.shot')}
         </Button>
         {(
           [
-            ['角色', 'cast'],
-            ['场景', 'scene'],
-            ['风格', 'style'],
-            ['音频', 'audio']
+            [t('studyNode.categoryCast'), 'cast'],
+            [t('studyNode.categoryScene'), 'scene'],
+            [t('studyNode.categoryStyle'), 'style'],
+            [t('studyNode.categoryAudio'), 'audio']
           ] as const
         ).map(([label, kind]) => (
           <Button
@@ -266,7 +286,7 @@ export function StudyNodeCard({ nodeId, data }: StudyNodeCardProps) {
             variant="ghost"
             size="none"
             disabled={!ready}
-            title={ready ? label : '拉片完成后可用'}
+            title={ready ? label : t('studyNode.unavailableAfterStudy')}
             className={cn(CHIP_CLASS, CHIP_DISABLED_CLASS)}
             onClick={(event) => {
               event.stopPropagation()
@@ -281,14 +301,18 @@ export function StudyNodeCard({ nodeId, data }: StudyNodeCardProps) {
           variant="ghost"
           size="none"
           disabled={!ready}
-          title={ready ? '整片复刻：每个镜头建一个生成节点' : '拉片完成后可用'}
+          title={
+              ready
+                ? t('studyNode.remakeHint')
+                : t('studyNode.unavailableAfterStudy')
+            }
           className={cn(CHIP_CLASS, CHIP_DISABLED_CLASS)}
           onClick={(event) => {
             event.stopPropagation()
             void useFilmStudyStore.getState().remakeAll(nodeId)
           }}
         >
-          复刻
+          {t('studyNode.remake')}
         </Button>
       </div>
 
@@ -297,7 +321,7 @@ export function StudyNodeCard({ nodeId, data }: StudyNodeCardProps) {
           className="line-clamp-2 text-[11px] leading-[1.45] text-danger"
           title={data.error}
         >
-          {data.error ?? '拉片失败'}
+          {data.error ?? t('studyNode.failed')}
         </div>
       ) : null}
 
@@ -306,7 +330,7 @@ export function StudyNodeCard({ nodeId, data }: StudyNodeCardProps) {
           className="text-[10px] leading-[1.4] text-warning"
           title={data.studyAnalysisError}
         >
-          AI 描述失败，已保留基础分镜
+          {t('studyNode.aiDescriptionFailed')}
         </div>
       ) : null}
 
@@ -322,7 +346,7 @@ export function StudyNodeCard({ nodeId, data }: StudyNodeCardProps) {
               void cancel(nodeId)
             }}
           >
-            取消拉片
+            {t('studyNode.cancel')}
           </Button>
         ) : ready ? (
           <>
@@ -338,7 +362,7 @@ export function StudyNodeCard({ nodeId, data }: StudyNodeCardProps) {
               }}
             >
               <Icon name="film" size={12} />
-              {opening ? '正在打开…' : '查看分镜表'}
+              {opening ? t('studyNode.opening') : t('studyNode.openShotList')}
             </Button>
             <Button
               type="button"
@@ -350,7 +374,7 @@ export function StudyNodeCard({ nodeId, data }: StudyNodeCardProps) {
                 start()
               }}
             >
-              重新拉片
+              {t('studyNode.restart')}
             </Button>
           </>
         ) : (
@@ -365,7 +389,7 @@ export function StudyNodeCard({ nodeId, data }: StudyNodeCardProps) {
             }}
           >
             <Icon name="play" size={12} />
-            开始拉片
+            {t('studyNode.start')}
           </Button>
         )}
       </div>
@@ -385,7 +409,7 @@ export function StudyNodeCard({ nodeId, data }: StudyNodeCardProps) {
               start()
             }}
           >
-            重试拉片
+            {t('studyNode.retry')}
           </Button>
         </div>
       ) : null}

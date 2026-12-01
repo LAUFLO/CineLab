@@ -4,6 +4,17 @@ import { dirname, join, resolve } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { DEFAULT_LIBRARY_FOLDERS } from '@shared/library-schema'
 
+/** 旧版中文目录 → 英文目录；启动时自动重命名，兼容已有资产 */
+const LEGACY_FOLDERS: Record<string, string> = {
+  '角色': 'characters',
+  '场景': 'scenes',
+  '道具': 'props',
+  '风格': 'styles',
+  '音频': 'audio',
+  '提示词': 'prompts',
+  '工作流': 'workflows'
+}
+
 interface LibraryConfig {
   version: 1
   root: string
@@ -46,9 +57,35 @@ async function writeConfig(root: string): Promise<void> {
   }
 }
 
+async function migrateLegacyFolders(root: string): Promise<void> {
+  for (const [from, to] of Object.entries(LEGACY_FOLDERS)) {
+    const source = join(root, from)
+    const target = join(root, to)
+    const sourceStat = await fs.stat(source).catch(() => null)
+    if (!sourceStat?.isDirectory()) continue
+    const targetStat = await fs.stat(target).catch(() => null)
+    if (!targetStat) {
+      await fs.rename(source, target)
+      continue
+    }
+    // 目标已存在：把旧目录内容合并进去，同名文件跳过
+    const entries = await fs.readdir(source, { withFileTypes: true })
+    for (const entry of entries) {
+      const fromPath = join(source, entry.name)
+      const toPath = join(target, entry.name)
+      const exists = await fs.stat(toPath).then(() => true).catch(() => false)
+      if (exists) continue
+      await fs.rename(fromPath, toPath)
+    }
+    await fs.rm(source, { recursive: true, force: true })
+  }
+}
+
 async function prepareRoot(root: string): Promise<string> {
   const resolved = resolve(root)
   await fs.mkdir(resolved, { recursive: true })
+
+  await migrateLegacyFolders(resolved)
 
   for (const folder of DEFAULT_LIBRARY_FOLDERS) {
     await fs.mkdir(join(resolved, folder), { recursive: true })

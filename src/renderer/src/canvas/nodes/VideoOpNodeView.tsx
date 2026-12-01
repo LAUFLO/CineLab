@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Handle, Position, type NodeProps } from '@xyflow/react'
 import type { OutputRef } from '@shared/canvas-schema'
 import {
@@ -34,13 +35,7 @@ const OPERATION_ICON: Record<VideoOperationId, IconName> = {
   'subject-replace': 'cursor'
 }
 
-const STATUS_LABEL: Record<string, string> = {
-  idle: '待生成',
-  queued: '排队中',
-  running: '生成中',
-  done: '已完成',
-  error: '失败'
-}
+
 
 const BADGE_TONE: Record<string, string> = {
   done: 'bg-[color-mix(in_srgb,var(--link)_14%,transparent)] text-link',
@@ -89,6 +84,7 @@ export function VideoOpNodeView({
   data,
   selected
 }: NodeProps<VideoOpNode>) {
+  const { t } = useTranslation('canvas')
   const nodes = useCanvasStore((state) => state.nodes)
   const patchVideoOpNode = useCanvasStore((state) => state.patchVideoOpNode)
   const addNode = useCanvasStore((state) => state.addNode)
@@ -203,12 +199,14 @@ export function VideoOpNodeView({
     const modeId = data.operation === 'extend' ? 'video-extend' : 'video-edit'
     if (!modelModeIds(model).includes(modeId)) {
       return data.operation === 'extend'
-        ? '未声明视频延长模式'
-        : '未声明视频编辑模式'
+        ? t('videoOp.noExtendMode')
+        : t('videoOp.noEditMode')
     }
-    if (!modelInputs(model).includes('video')) return '未开启视频输入'
+    if (!modelInputs(model).includes('video')) return t('videoOp.noVideoInput')
     if (!modelSupportsOperation(model, data.operation)) {
-      return `未声明支持${operationDef(data.operation)?.label ?? data.operation}`
+      return t('videoOp.unsupported', {
+        label: operationDef(data.operation)?.label ?? data.operation
+      })
     }
     return null
   }
@@ -236,7 +234,7 @@ export function VideoOpNodeView({
   const max = Math.max(duration, 1)
   const startValue = Math.min(Math.max(start, 0), max)
   const endValue = Math.min(Math.max(end, startValue + 0.1), max)
-  const activeMissing = active ? availability(active) : '没有可用模型'
+  const activeMissing = active ? availability(active) : t('videoOp.noModel')
   const modelOptions = videoModels.map((item) => {
     const reason = availability(item.model)
     const resolution = item.model.params.find(
@@ -255,19 +253,19 @@ export function VideoOpNodeView({
 
   const handleGenerate = (): void => {
     if (!sourceOutput) {
-      showToast('源视频没有可用输出', 'error')
+      showToast(t('videoOp.sourceNoOutput'), 'error')
       return
     }
     if (!active || activeMissing) {
-      showToast('没有可用的视频接口模型，请先在设置中配置', 'error')
+      showToast(t('videoOp.noVideoModel'), 'error')
       return
     }
     if (!prompt.trim()) {
-      showToast('请输入描述', 'error')
+      showToast(t('videoOp.describeRequired'), 'error')
       return
     }
     if (needsRange && endValue - startValue < 0.1) {
-      showToast('时间区间太短', 'error')
+      showToast(t('videoOp.intervalTooShort'), 'error')
       return
     }
     if (
@@ -277,7 +275,10 @@ export function VideoOpNodeView({
         (durationParam.max !== undefined && duration > durationParam.max))
     ) {
       showToast(
-        `参考视频时长需在 ${durationParam.min ?? 1}–${durationParam.max ?? '∞'} 秒之间`,
+        t('videoOp.durationRange', {
+          min: durationParam.min ?? 1,
+          max: durationParam.max ?? '∞'
+        }),
         'error'
       )
       return
@@ -291,7 +292,7 @@ export function VideoOpNodeView({
       y: absolute.y
     })
     patchNodeData(resultId, {
-      title: `${label} · 结果`,
+      title: t('videoOp.result', { label }),
       assetOnly: true
     })
     onConnect({ source: id, target: resultId })
@@ -327,7 +328,7 @@ export function VideoOpNodeView({
       op: data.operation
     })
 
-    showToast(`已提交「${label}」`)
+    showToast(t('videoOp.submitted', { label }))
   }
 
   return (
@@ -345,7 +346,19 @@ export function VideoOpNodeView({
             BADGE_TONE[resultStatus] ?? 'text-fg-subtle'
           }`}
         >
-          {STATUS_LABEL[resultStatus] ?? resultStatus}
+          {resultStatus
+              ? t(
+                  resultStatus === 'idle'
+                    ? 'videoOp.statusIdle'
+                    : resultStatus === 'queued'
+                      ? 'videoOp.statusQueued'
+                      : resultStatus === 'running'
+                        ? 'videoOp.statusRunning'
+                        : resultStatus === 'done'
+                          ? 'videoOp.statusDone'
+                          : 'videoOp.statusError'
+                )
+              : ''}
         </span>
       </div>
 
@@ -358,15 +371,21 @@ export function VideoOpNodeView({
         }`}
       >
         <div className="flex flex-col gap-0.5 text-[11px] text-fg-subtle">
-          <span>{source?.data.title ?? '源视频'}</span>
+          <span>{source?.data.title ?? t('videoOp.sourceVideo')}</span>
           <span>
             {data.operation === 'extend'
-              ? `${extendDuration}s · ${direction === 'forward' ? '向后' : '向前'}`
+              ? t('videoOp.extendInfo', {
+              seconds: extendDuration,
+              direction:
+                direction === 'forward'
+                  ? t('videoOp.forward')
+                  : t('videoOp.backward')
+            })
               : needsRange
                 ? `${startValue.toFixed(1)}s – ${endValue.toFixed(1)}s`
                 : `${(duration || sourceOutput?.duration || 0).toFixed(1)}s`}
           </span>
-          <span>{active?.name ?? '未选择模型'}</span>
+          <span>{active?.name ?? t('videoOp.noModelSelected')}</span>
         </div>
 
         <Button
@@ -376,7 +395,9 @@ export function VideoOpNodeView({
           className="nodrag nopan !h-[26px] self-start !rounded-md !bg-surface-hover !px-2.5 !text-[11px] !font-normal !text-fg-muted hover:!bg-surface-hover hover:!text-fg-muted"
           onClick={() => patchVideoOpNode(id, { expanded: !data.expanded })}
         >
-          {data.expanded ? '收起参数' : '设置参数'}
+          {data.expanded
+              ? t('videoOp.collapseParams')
+              : t('videoOp.expandParams')}
         </Button>
 
         {data.expanded ? (
@@ -395,14 +416,14 @@ export function VideoOpNodeView({
               </div>
             ) : (
               <div className="rounded-card border border-dashed border-danger p-2.5 text-center text-[11px] text-danger">
-                源节点没有视频输出
+                {t('videoOp.sourceNoVideo')}
               </div>
             )}
 
             {needsRange ? (
               <div className="flex flex-col gap-2">
                 <div className="flex items-center justify-between gap-2 text-[11.5px] text-fg-muted">
-                  <span>重拍区间</span>
+                  <span>{t('videoOp.repaintRange')}</span>
                   <span>
                     {startValue.toFixed(1)}s – {endValue.toFixed(1)}s
                   </span>
@@ -419,7 +440,7 @@ export function VideoOpNodeView({
                   ))}
                   {thumbs.length === 0 ? (
                     <div className="flex w-full items-center justify-center text-[11px] text-fg-subtle">
-                      加载缩略帧…
+                      {t('videoOp.loadingThumbs')}
                     </div>
                   ) : null}
                 </div>
@@ -435,7 +456,7 @@ export function VideoOpNodeView({
                 </div>
 
                 <label className={FIELD_CLASS}>
-                  <span>开始</span>
+                  <span>{t('videoOp.start')}</span>
                   <Input
                     type="range"
                     min={0}
@@ -468,7 +489,7 @@ export function VideoOpNodeView({
                 </label>
 
                 <label className={FIELD_CLASS}>
-                  <span>结束</span>
+                  <span>{t('videoOp.end')}</span>
                   <Input
                     type="range"
                     min={0}
@@ -508,7 +529,7 @@ export function VideoOpNodeView({
             {data.operation === 'extend' ? (
               <div className="flex flex-col gap-2">
                 <div className="flex items-center justify-between gap-2 text-[11.5px] text-fg-muted">
-                  <span>续写方向</span>
+                  <span>{t('videoOp.extendDirection')}</span>
                   <div className="flex gap-1">
                     <Button
                       type="button"
@@ -517,7 +538,7 @@ export function VideoOpNodeView({
                       className={tabClass(direction === 'forward')}
                       onClick={() => setDirection('forward')}
                     >
-                      向后
+                      {t('videoOp.forward')}
                     </Button>
                     <Button
                       type="button"
@@ -526,13 +547,13 @@ export function VideoOpNodeView({
                       className={tabClass(direction === 'backward')}
                       onClick={() => setDirection('backward')}
                     >
-                      向前
+                      {t('videoOp.backward')}
                     </Button>
                   </div>
                 </div>
 
                 <label className={FIELD_CLASS}>
-                  <span>新增时长</span>
+                  <span>{t('videoOp.extendDuration')}</span>
                   <Input
                     type="range"
                     min={1}
@@ -563,7 +584,7 @@ export function VideoOpNodeView({
 
             <div className="flex flex-col gap-2">
               <div className="flex items-center justify-between gap-2 text-[11.5px] text-fg-muted">
-                <span>模型</span>
+                <span>{t('videoOp.model')}</span>
                 {activeMissing ? (
                   <span className="text-[10px] text-danger">
                     {activeMissing}
@@ -579,24 +600,24 @@ export function VideoOpNodeView({
                   value={modelKey ?? ''}
                   options={modelOptions}
                   onChange={setModelKey}
-                  ariaLabel="选择视频模型"
+                  ariaLabel={t('videoOp.modelAria')}
                 />
               ) : (
                 <div className="p-2.5 text-center text-[11px] text-fg-subtle">
-                  还没有视频模型，请先在设置中添加
+                  {t('videoOp.noVideoModels')}
                 </div>
               )}
             </div>
 
             <label className={`${FIELD_CLASS} !grid-cols-1`}>
-              <span>描述</span>
+              <span>{t('videoOp.description')}</span>
               <Textarea
                 rows={3}
                 value={prompt}
                 placeholder={
                   data.operation === 'extend'
-                    ? '描述延长部分发生的动作'
-                    : '描述这一段应该怎么重拍'
+                    ? t('videoOp.extendHint')
+                    : t('videoOp.repaintHint')
                 }
                 className="!rounded-md !bg-surface-hover !p-2 !text-xs !min-h-0"
                 onChange={(event) => setPrompt(event.target.value)}
@@ -611,7 +632,7 @@ export function VideoOpNodeView({
               disabled={Boolean(activeMissing) || !prompt.trim()}
               onClick={handleGenerate}
             >
-              开始生成
+              {t('videoOp.generate')}
             </Button>
           </div>
         ) : null}
@@ -621,7 +642,7 @@ export function VideoOpNodeView({
         type="target"
         position={Position.Left}
         data-handle="left"
-        title="接收源视频"
+        title={t('videoOp.receiveSource')}
       >
         <Icon name="plus" size={12} />
       </Handle>
@@ -630,7 +651,7 @@ export function VideoOpNodeView({
         type="source"
         position={Position.Right}
         data-handle="right"
-        title="生成结果"
+        title={t('videoOp.generateResult')}
       />
     </div>
   )

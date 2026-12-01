@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { createPortal } from 'react-dom'
 import { Handle, Position, type NodeProps } from '@xyflow/react'
 import { docDurationMs, formatTimecode } from '@shared/timeline-layout'
@@ -34,14 +35,7 @@ import {
 } from '../../studio/docCache'
 import { Input, Button, Select } from '../../components/ui'
 
-const FILM_STATUS_LABEL: Record<string, string> = {
-  pending: '待生成',
-  rendering: '渲染中',
-  ready: '可导出',
-  stale: '待更新',
-  empty: '时间线为空',
-  missing: '导出文件缺失'
-}
+
 
 const FILM_STATUS_TONE: Record<string, string> = {
   pending: 'text-fg-muted',
@@ -61,6 +55,7 @@ const BTN_CLASS =
   '!h-7 gap-[5px] !rounded-md !border !border-border !bg-surface !px-2.5 !text-[11.5px] !font-normal !text-fg whitespace-nowrap hover:!bg-surface-hover hover:!text-fg'
 
 export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
+  const { t } = useTranslation('canvas')
   const [editingTitle, setEditingTitle] = useState(false)
   const [titleDraft, setTitleDraft] = useState(data.title)
   const [exporting, setExporting] = useState(false)
@@ -97,7 +92,7 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
   const isSelfOpen = studioOpen && studioNodeId === id
   const storeTimelineDoc = useTimelineStore((state) => state.doc)
 
-  // 实时预览：剪辑室打开时用 store doc，否则用缓存或磁盘
+  // {t('studioNode.livePreviewLabel')}：剪辑室打开时用 store doc，否则用缓存或磁盘
   useEffect(() => {
     if (isSelfOpen) {
       setPreviewDoc(storeTimelineDoc)
@@ -193,7 +188,7 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
     if (previewOpen) setPreviewPlaying(false)
   }, [previewOpen])
 
-  // 关闭大预览或切到导出版本时释放出声名额
+  // 关闭大预览或切到版本时释放出声名额
   useEffect(() => {
     if (!previewOpen || previewTab !== 'live') {
       releaseAudioPlayback('studio-preview')
@@ -204,7 +199,7 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
     if (!previewPlaying) releaseAudioPlayback('studio-preview')
   }, [previewPlaying])
 
-  // 大预览实时预览出声
+  // 大预览{t('studioNode.livePreviewLabel')}出声
   useTimelineAudio(
     previewDoc,
     previewOpen && previewTab === 'live' && previewPlaying,
@@ -244,7 +239,7 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
   const deleteVersion = async (event: React.MouseEvent): Promise<void> => {
     event.stopPropagation()
     if (!current) return
-    if (!window.confirm('删除这个导出版本？将同时删除文件，且不可恢复。')) {
+    if (!window.confirm(t('studioNode.deleteVersionConfirm'))) {
       return
     }
 
@@ -277,7 +272,9 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
     }
 
     showToast(
-      stillReferenced ? '已删除版本（文件仍被其他节点引用）' : '已删除版本和文件'
+      stillReferenced
+        ? t('studioNode.deletedVersionReferenced')
+        : t('studioNode.deletedVersion')
     )
   }
 
@@ -288,7 +285,7 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
     const state = useCanvasStore.getState()
     const studio = state.nodes.find((node) => node.id === id)
     if (!studio || !isStudioNode(studio)) {
-      showToast('找不到对应的剪辑室节点', 'error')
+      showToast(t('studioNode.nodeNotFound'), 'error')
       return null
     }
 
@@ -322,7 +319,7 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
 
     if (!doc || doc.clips.length === 0) {
       setStudioFilmStatus(id, 'empty')
-      showToast('时间线为空，先进入剪辑室添加素材', 'error')
+      showToast(t('studioNode.timelineEmpty'), 'error')
       return
     }
 
@@ -333,7 +330,7 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
 
     pauseAllPlayback()
     setPreviewPlaying(false)
-    showToast('导出中，画布预览已暂停')
+    showToast(t('studioNode.exportingPreviewPaused'))
     setExporting(true)
     setProgress(0)
     setStudioFilmStatus(id, 'rendering')
@@ -346,12 +343,12 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
       const result = await window.api.timeline.export(doc, { codec })
       if (result.canceled) {
         setStudioFilmStatus(id, current ? 'stale' : 'pending')
-        showToast('已取消导出')
+        showToast(t('studioNode.exportCancelled'))
         return
       }
       if (!result.ok || !result.path) {
         setStudioFilmStatus(id, current ? 'stale' : 'pending')
-        showToast('导出失败', 'error')
+        showToast(t('studioNode.exportFailed'), 'error')
         return
       }
 
@@ -387,7 +384,7 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
         scope: 'project',
         kind: 'video',
         createdAt: new Date().toISOString(),
-        model: '剪辑室',
+        model: t('studioNode.studio'),
         width: doc.video.width,
         height: doc.video.height,
         duration: docDurationMs(doc) / 1000,
@@ -402,7 +399,7 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
           useCanvasStore.getState().nodes
         )
       })
-      showToast(`已导出成片：${result.path}`)
+      showToast(t('studioNode.exportedFilm', { path: result.path }))
     } catch (error) {
       setStudioFilmStatus(id, current ? 'stale' : 'pending')
       showToast(error instanceof Error ? error.message : String(error), 'error')
@@ -410,7 +407,7 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
       unsubscribe()
       setExporting(false)
       setProgress(0)
-      showToast('导出结束，画布预览已恢复')
+      showToast(t('studioNode.exportFinished'))
     }
   }
 
@@ -422,13 +419,13 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
     const { doc } = loaded
 
     if (!doc) {
-      showToast('时间线为空，先添加字幕', 'error')
+      showToast(t('studioNode.timelineEmptySubtitle'), 'error')
       return
     }
 
     try {
       const path = await window.api.timeline.exportVtt(doc)
-      showToast(`字幕已导出：${path}`)
+      showToast(t('studioNode.subtitleExported', { path }))
     } catch (error) {
       showToast(error instanceof Error ? error.message : String(error), 'error')
     }
@@ -472,7 +469,21 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
               FILM_STATUS_TONE[filmStatus] ?? 'text-fg-muted'
             }`}
           >
-            {FILM_STATUS_LABEL[filmStatus] ?? filmStatus}
+            {filmStatus
+                ? t(
+                    filmStatus === 'pending'
+                      ? 'studioNode.statusPending'
+                      : filmStatus === 'rendering'
+                        ? 'studioNode.statusRendering'
+                        : filmStatus === 'ready'
+                          ? 'studioNode.statusReady'
+                          : filmStatus === 'stale'
+                            ? 'studioNode.statusStale'
+                            : filmStatus === 'empty'
+                              ? 'studioNode.statusEmpty'
+                              : 'studioNode.statusMissing'
+                  )
+                : ''}
           </span>
         </div>
 
@@ -498,7 +509,7 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
                   variant="ghost"
                   size="none"
                   className="nodrag nopan absolute top-1/2 left-1/2 !h-11 !w-11 -translate-x-1/2 -translate-y-1/2 !rounded-full !border !border-white/35 !bg-black/45 !text-[15px] !text-white hover:!bg-black/[0.65] hover:!text-white"
-                  title={previewPlaying ? '暂停预览' : '播放预览'}
+                  title={previewPlaying ? t('studioNode.pausePreview') : t('studioNode.playPreview')}
                   onClick={(event) => {
                     event.stopPropagation()
                     if (previewPlaying) {
@@ -517,7 +528,7 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
                     variant="ghost"
                     size="none"
                     className="nodrag nopan absolute top-2 right-2 !h-7 !w-7 !rounded-full !border !border-border !bg-surface/80 !text-fg-muted hover:!bg-surface hover:!text-fg"
-                    title="查看导出版本"
+                    title={t('studioNode.viewVersion')}
                     onClick={(event) => {
                       event.stopPropagation()
                       setPreviewOpen(true)
@@ -546,7 +557,7 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
                   variant="ghost"
                   size="none"
                   className="nodrag nopan absolute top-1/2 left-1/2 !h-11 !w-11 -translate-x-1/2 -translate-y-1/2 !rounded-full !border !border-white/35 !bg-black/45 !text-[15px] !text-white hover:!bg-black/[0.65] hover:!text-white"
-                  title="播放成片"
+                  title={t('studioNode.playFilm')}
                   onClick={(event) => {
                     event.stopPropagation()
                     setPreviewOpen(true)
@@ -566,17 +577,17 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
                 <Icon name="film" size={34} />
                 <span>
                   {data.workflowSlot === 'generate'
-                    ? '待创建时间线'
+                    ? t('studioNode.pendingTimeline')
                     : clipCount > 0
-                      ? '当前为实时预览'
-                      : '还没有素材'}
+                      ? t('studioNode.livePreview')
+                      : t('studioNode.noClips')}
                 </span>
                 <span className="text-[10.5px] text-fg-subtle opacity-80">
                   {data.workflowSlot === 'generate'
-                    ? '双击打开剪辑室，创建空时间线'
+                    ? t('studioNode.doubleClickCreate')
                     : clipCount > 0
-                      ? '点下方「导出成片」'
-                      : '双击进入剪辑室添加素材'}
+                      ? t('studioNode.clickExport')
+                      : t('studioNode.doubleClickAdd')}
                 </span>
               </Button>
             )}
@@ -584,8 +595,8 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
             {busy ? (
               <div className="absolute bottom-2.5 left-2.5 rounded-md bg-black/[0.62] px-2 py-[3px] text-[11px] text-white">
                 {filmStatus === 'rendering'
-                  ? `渲染中 ${progress}%`
-                  : `生成中 ${progress}%`}
+                  ? t('studioNode.rendering', { percent: progress })
+                  : t('studioNode.generating', { percent: progress })}
               </div>
             ) : null}
           </div>
@@ -593,10 +604,10 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
           <div className="flex h-7 shrink-0 items-center justify-between gap-2 border-t border-divider px-3 text-[11px] text-fg-subtle">
             <span className="flex min-w-0 items-center gap-1.5 overflow-hidden truncate whitespace-nowrap">
               {clipCount > 0
-                ? `${clipCount} 个片段`
+                ? t('studioNode.clipCount', { count: clipCount })
                 : current
-                  ? '导出版本'
-                  : '暂无片段'}
+                  ? t('studioNode.exportVersion')
+                  : t('studioNode.noClips')}
               <span className="text-fg-subtle opacity-70">·</span>
               {formatTimecode(durationMs)}
               {current ? (
@@ -614,7 +625,7 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
                   variant="ghost"
                   size="none"
                   className="!h-[18px] !w-[18px] !rounded-pill !text-[11px] !text-inherit enabled:hover:!bg-white/16 disabled:!cursor-default disabled:!opacity-35"
-                  title="更早的版本"
+                  title={t('studioNode.earlierVersions')}
                   disabled={currentIndex >= outputs.length - 1}
                   onClick={(event) => {
                     event.stopPropagation()
@@ -631,7 +642,7 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
                   variant="ghost"
                   size="none"
                   className="!h-[18px] !w-[18px] !rounded-pill !text-[11px] !text-inherit enabled:hover:!bg-white/16 disabled:!cursor-default disabled:!opacity-35"
-                  title="更新的版本"
+                  title={t('studioNode.laterVersions')}
                   disabled={currentIndex <= 0}
                   onClick={(event) => {
                     event.stopPropagation()
@@ -649,7 +660,7 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
                 variant="ghost"
                 size="none"
                 className="!h-[18px] !w-[18px] !rounded-pill !text-[11px] !text-inherit enabled:hover:!bg-white/16"
-                title="删除这个导出版本"
+                title={t('studioNode.deleteVersion')}
                 onClick={(event) => void deleteVersion(event)}
               >
                 <Icon name="trash" size={10} />
@@ -663,25 +674,25 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
               variant="ghost"
               size="none"
               className={BTN_CLASS}
-              title="进入剪辑室"
+              title={t('studioNode.openStudio')}
               onClick={open}
             >
               <Icon name="film" size={12} />
-              剪辑室
+              {t('studioNode.studio')}
             </Button>
             <Button
               type="button"
               variant="ghost"
               size="none"
               className={BTN_CLASS}
-              title="导出字幕轨为 VTT"
+              title={t('studioNode.exportSubtitleVtt')}
               onClick={(event) => void exportSubtitles(event)}
             >
               VTT
             </Button>
             <Select
               className="nodrag nopan !h-7 !w-auto !min-w-0 !flex-none !rounded-md !bg-surface !px-2 !text-[11.5px]"
-              title="导出编码"
+              title={t('studioNode.exportEncoding')}
               value={codec}
               disabled={busy}
               options={[
@@ -699,7 +710,11 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
               onClick={(event) => void exportFilm(event)}
               disabled={filmStatus === 'empty' || filmStatus === 'missing'}
             >
-              {busy ? '取消导出' : current ? '重新导出' : '导出成片'}
+              {busy
+              ? t('studioNode.cancelExport')
+              : current
+                ? t('studioNode.reExport')
+                : t('studioNode.exportFilm')}
             </Button>
           </div>
         </div>
@@ -708,7 +723,7 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
           type="target"
           position={Position.Left}
           data-handle="left"
-          title="接收素材连线"
+          title={t('studioNode.receiveAssets')}
         >
           <Icon name="plus" size={12} />
         </Handle>
@@ -717,7 +732,7 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
           type="source"
           position={Position.Right}
           data-handle="right"
-          title="把成片接到其他节点"
+          title={t('studioNode.connectFilm')}
         >
           <Icon name="plus" size={12} />
         </Handle>
@@ -744,7 +759,7 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
                     onClick={() => setPreviewTab('live')}
                     disabled={!previewDoc || previewDoc.clips.length === 0}
                   >
-                    实时预览
+                    {t('studioNode.livePreviewLabel')}
                   </Button>
                   <Button
                     type="button"
@@ -756,7 +771,7 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
                     onClick={() => setPreviewTab('exported')}
                     disabled={!current}
                   >
-                    导出版本
+                    {t('studioNode.versionLabel')}
                   </Button>
                 </div>
 
@@ -774,7 +789,7 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
                       variant="ghost"
                       size="none"
                       className="nodrag nopan absolute bottom-6 left-1/2 !h-11 !w-11 -translate-x-1/2 !rounded-full !border !border-white/35 !bg-black/45 !text-[15px] !text-white hover:!bg-black/[0.65] hover:!text-white"
-                      title={previewPlaying ? '暂停预览' : '播放预览'}
+                      title={previewPlaying ? t('studioNode.pausePreview') : t('studioNode.playPreview')}
                       onClick={() => {
                         if (previewPlaying) {
                           releaseAudioPlayback('studio-preview')
@@ -793,7 +808,7 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
                   </>
                 ) : previewTab === 'live' ? (
                   <div className="flex h-full w-full items-center justify-center text-[12px] text-white/60">
-                    时间线为空
+                    {t('studioNode.timelineEmptyTitle')}
                   </div>
                 ) : current ? (
                   <VideoPlayer
@@ -803,7 +818,7 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
                   />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center text-[12px] text-white/60">
-                    还没有导出版本
+                    {t('studioNode.noVersions')}
                   </div>
                 )}
               </div>

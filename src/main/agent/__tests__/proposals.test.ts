@@ -127,7 +127,7 @@ describe('agent generation proposals', () => {
       models: [model]
     })
     await expect(createProposal(root, 'main', draft())).rejects.toThrow(
-      '没有配置 API Key'
+      'agent.providerApiKeyMissing'
     )
   })
 
@@ -138,7 +138,7 @@ describe('agent generation proposals', () => {
     expect(proposal.outputTarget).toBe('new-node')
 
     await expect(submitProposal(root, proposal.id)).rejects.toThrow(
-      '需要新建节点'
+      'agent.targetNodeRequired'
     )
     expect(mocks.startGeneration).not.toHaveBeenCalled()
 
@@ -201,7 +201,7 @@ describe('agent generation proposals', () => {
     expect(stored.error).toBe('模型服务不可用')
 
     await expect(submitProposal(root, proposal.id)).rejects.toThrow(
-      '不能重复购买'
+      'agent.proposalAlreadySubmitted'
     )
     expect(mocks.startGeneration).toHaveBeenCalledTimes(1)
   })
@@ -226,7 +226,7 @@ describe('agent generation proposals', () => {
     expect(cancelled.status).toBe('cancelled')
 
     await expect(cancelProposal(root, proposal.id)).rejects.toThrow(
-      '只有待确认的提案可以取消'
+      'agent.proposalNotCancellable'
     )
   })
 })

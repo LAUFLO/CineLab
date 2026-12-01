@@ -1,3 +1,6 @@
+import { dialogText } from './dialog'
+import { AppError } from '@shared/errors'
+import { handle } from './handle'
 import {
   BrowserWindow,
   dialog,
@@ -12,23 +15,23 @@ import { analyzeScene } from '../scene/analyze'
 import { ingestAsset } from '../assets/ingest'
 
 export function registerSceneIpc(): void {
-  ipcMain.handle(
+  handle(
     'scene:analyze',
     async (_event, input: SceneAnalyzeInput) => {
       const root = getCurrentProjectRoot()
-      if (!root) throw new Error('当前没有打开的项目')
+      if (!root) throw new AppError('project.notOpenCurrent')
       return analyzeScene(root, input)
     }
   )
 
-  ipcMain.handle(
+  handle(
     'scene:upload-image',
     async (
       _event,
       input: { name: string; mime: string; data: ArrayBuffer }
     ) => {
       const root = getCurrentProjectRoot()
-      if (!root) throw new Error('当前没有打开的项目')
+      if (!root) throw new AppError('project.notOpenCurrent')
       return ingestAsset({
         projectPath: root,
         data: Buffer.from(input.data),
@@ -39,16 +42,16 @@ export function registerSceneIpc(): void {
     }
   )
 
-  ipcMain.handle(
+  handle(
     'scene:pick-image',
     async () => {
       const root = getCurrentProjectRoot()
-      if (!root) throw new Error('当前没有打开的项目')
+      if (!root) throw new AppError('project.notOpenCurrent')
       const options: OpenDialogOptions = {
         properties: ['openFile'],
         filters: [
           {
-            name: '图片',
+            name: dialogText('filters.image'),
             extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp']
           }
         ]
@@ -81,7 +84,7 @@ export function registerSceneIpc(): void {
     }
   )
 
-  ipcMain.handle(
+  handle(
     'scene:upload-asset',
     async (
       _event,
@@ -92,7 +95,7 @@ export function registerSceneIpc(): void {
       }
     ) => {
       const root = getCurrentProjectRoot()
-      if (!root) throw new Error('当前没有打开的项目')
+      if (!root) throw new AppError('project.notOpenCurrent')
       return ingestAsset({
         projectPath: root,
         data: Buffer.from(input.data),
@@ -111,12 +114,12 @@ export function registerSceneIpc(): void {
     }
   )
 
-  ipcMain.handle('scene:pick-model', async () => {
+  handle('scene:pick-model', async () => {
     const root = getCurrentProjectRoot()
-    if (!root) throw new Error('当前没有打开的项目')
+    if (!root) throw new AppError('project.notOpenCurrent')
     const options: OpenDialogOptions = {
       properties: ['openFile'],
-      filters: [{ name: '3D 模型', extensions: ['glb', 'gltf'] }]
+      filters: [{ name: dialogText('filters.model3d'), extensions: ['glb', 'gltf'] }]
     }
     const win = BrowserWindow.getFocusedWindow()
     const picked = win

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { promises as fs } from 'node:fs'
 import { join } from 'node:path'
+import { AppError } from '@shared/errors'
 import {
   timelineDocSchema,
   type TimelineDoc
@@ -9,7 +10,7 @@ import {
 const ID_PATTERN = /^[A-Za-z0-9_-]{1,80}$/
 
 export function assertTimelineId(id: string): string {
-  if (!ID_PATTERN.test(id)) throw new Error('无效的时间线 ID')
+  if (!ID_PATTERN.test(id)) throw new AppError('timeline.idInvalid', undefined, '无效的时间线 ID')
   return id
 }
 

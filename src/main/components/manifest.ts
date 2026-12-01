@@ -1,4 +1,5 @@
 import { net } from 'electron'
+import { AppError } from '@shared/errors'
 import type { ComponentKind, ComponentManifest } from '@shared/components'
 
 export interface ComponentDefinition {
@@ -195,14 +196,16 @@ export async function fetchManifest(
       redirect: 'follow'
     })
     if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`)
+      throw new AppError('common.httpStatus', { status: response.status })
     }
     const payload: unknown = await response.json()
     if (!isManifest(payload, definition.kind)) {
-      throw new Error('组件清单格式无效')
+      throw new AppError('common.componentManifestInvalid')
     }
     if (payload.platform !== platform && payload.platform !== 'portable') {
-      throw new Error(`组件不支持当前平台：${payload.platform}`)
+      throw new AppError('common.componentPlatformUnsupported', {
+        platform: payload.platform
+      })
     }
     return payload
   } catch (error) {

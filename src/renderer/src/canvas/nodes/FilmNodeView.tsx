@@ -1,4 +1,5 @@
 import { Handle, Position, type NodeProps } from '@xyflow/react'
+import { useTranslation } from 'react-i18next'
 import { Icon } from '../../components/Icon'
 import type { FilmNode } from '../../stores/canvas'
 
@@ -15,6 +16,7 @@ const TITLE_CLASS =
  * 项目加载时会把成片合并进剪辑室节点，正常情况下不会出现这个组件。
  */
 export function FilmNodeView({ selected }: NodeProps<FilmNode>) {
+  const { t } = useTranslation('canvas-overlays')
   return (
     <div
       data-cnode
@@ -24,7 +26,7 @@ export function FilmNodeView({ selected }: NodeProps<FilmNode>) {
     >
       <div className={TITLE_CLASS}>
         <Icon name="film" size={12} />
-        <span>成片</span>
+        <span>{t('filmNode.title')}</span>
       </div>
 
       <div
@@ -35,8 +37,8 @@ export function FilmNodeView({ selected }: NodeProps<FilmNode>) {
       >
         <div className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center text-xs text-fg-subtle">
           <Icon name="film" size={30} />
-          <span>成片已合并到剪辑室节点</span>
-          <span>重新打开项目会自动迁移</span>
+          <span>{t('filmNode.merged')}</span>
+          <span>{t('filmNode.migrate')}</span>
         </div>
       </div>
 

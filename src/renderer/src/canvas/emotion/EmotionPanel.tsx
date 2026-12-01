@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Icon } from '../../components/Icon'
 import { Button, Select } from '../../components/ui'
 import type { ImageModelOption } from '../nodes/inline-generation'
@@ -40,6 +41,7 @@ export function EmotionPanel({
   error
 }: EmotionPanelProps) {
   const activeModel = models.find((item) => item.key === modelKey)
+  const { t } = useTranslation('canvas-overlays')
   const maskSupported = Boolean(activeModel?.model.features?.includes('mask'))
   const singleImage = activeModel?.model.maxImages === 1
   const canGenerate = Boolean(
@@ -50,14 +52,14 @@ export function EmotionPanel({
       !singleImage
   )
   const modelHint = !activeModel
-    ? '未选择模型'
+    ? t('emotion.noModelSelected')
     : activeModel.disabled
-      ? activeModel.reason ?? '当前模型不可用'
+      ? activeModel.reason ?? t('emotion.modelUnavailable')
       : singleImage
-        ? '当前模型只支持单图参考，请换支持蒙版或多图参考的模型。'
+        ? t('emotion.singleImageHint')
         : maskSupported
-          ? '当前模型支持蒙版，只改目标人脸。'
-          : '当前模型不支持蒙版，可能影响其他人脸。'
+          ? t('emotion.maskHint')
+          : t('emotion.noMaskHint')
   const activeCharacter =
     characters.find((character) => character.id === activeCharacterId) ??
     characters[0]
@@ -81,7 +83,7 @@ export function EmotionPanel({
           </Button>
         ) : (
           <span className="flex h-8 items-center text-[10px] text-fg-subtle">
-            点击画面中的人脸选择
+            {t('emotion.pickFaceHint')}
           </span>
         )}
       </div>
@@ -98,7 +100,9 @@ export function EmotionPanel({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-[11px] text-fg-subtle">情绪定位</span>
+        <span className="text-[11px] text-fg-subtle">
+          {t('emotion.presetLabel')}
+        </span>
         <span className="rounded-md bg-surface-hover px-2 py-0.5 text-[11px] font-medium text-fg">
           {preset.label}
         </span>
@@ -119,7 +123,7 @@ export function EmotionPanel({
           }))}
           onChange={onModelChange}
           className="w-[220px]"
-          ariaLabel="表情调整模型"
+          ariaLabel={t('emotion.modelAria')}
           disabled={generating}
         />
 
@@ -131,7 +135,7 @@ export function EmotionPanel({
           onClick={onGenerate}
           disabled={!canGenerate}
         >
-          {generating ? '提交中…' : '生成'}
+          {generating ? t('common.submitting') : t('common.generate')}
         </Button>
       </div>
 

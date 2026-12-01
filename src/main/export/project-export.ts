@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { AppError } from '@shared/errors'
 import { promises as fs } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, extname, join, relative } from 'node:path'
@@ -83,7 +84,9 @@ export async function stageProjectExport(
         exists = false
       }
       if (!exists) {
-        throw new Error(`全局素材缺失，无法导出：${output.path}`)
+        throw new AppError('project.globalAssetMissing', {
+          path: output.path
+        })
       }
 
       let localPath = copied.get(output.path)

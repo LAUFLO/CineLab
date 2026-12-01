@@ -1,3 +1,4 @@
+import { AppError } from '@shared/errors'
 import { nativeImage } from 'electron'
 import { promises as fs } from 'node:fs'
 import type { GeneratedAsset } from '@shared/generation'
@@ -15,12 +16,14 @@ export async function cropImage(
   projectRoot: string,
   input: CropImageRequest
 ): Promise<GeneratedAsset> {
-  if (!ALLOWED_RATIOS.has(input.ratio)) throw new Error('不支持的裁剪比例')
+  if (!ALLOWED_RATIOS.has(input.ratio))
+    throw new AppError('media.unsupportedCropRatio', undefined, '不支持的裁剪比例')
 
   const absolute = await resolveMediaPath(projectRoot, input.path)
   const image = nativeImage.createFromBuffer(await fs.readFile(absolute))
 
-  if (image.isEmpty()) throw new Error('无法读取图片')
+  if (image.isEmpty())
+    throw new AppError('media.imageReadFailed', undefined, '无法读取图片')
 
   const size = image.getSize()
   const [ratioWidth, ratioHeight] = input.ratio.split(':').map(Number)
@@ -63,7 +66,8 @@ export async function cropImageRect(
   const absolute = await resolveMediaPath(projectRoot, input.path)
   const image = nativeImage.createFromBuffer(await fs.readFile(absolute))
 
-  if (image.isEmpty()) throw new Error('无法读取图片')
+  if (image.isEmpty())
+    throw new AppError('media.imageReadFailed', undefined, '无法读取图片')
 
   const size = image.getSize()
   const x = clamp(input.x, 0, size.width - 1)

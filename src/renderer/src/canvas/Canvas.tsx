@@ -6,6 +6,7 @@ import {
   useState,
   type CSSProperties
 } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   Background,
   BackgroundVariant,
@@ -71,11 +72,13 @@ const nodeTypes = {
 const edgeTypes = { flow: FlowEdge }
 
 function EmptyState({ onCreate }: { onCreate: (kind: NodeKind) => void }) {
+  const { t } = useTranslation('canvas-menu')
+
   return (
     <div className="pointer-events-none absolute left-1/2 top-1/2 z-[5] flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-5">
       <div className="flex items-center gap-2 text-[13px] text-fg-muted">
         <Icon name="cursor" size={14} />
-        双击画布 自由生成节点
+        {t('canvas.emptyHint')}
       </div>
       <div className="pointer-events-auto flex gap-2.5">
         <Button
@@ -86,7 +89,7 @@ function EmptyState({ onCreate }: { onCreate: (kind: NodeKind) => void }) {
           onClick={() => onCreate('image')}
         >
           <Icon name="image" size={18} />
-          图片生成
+          {t('canvas.generateImage')}
         </Button>
         <Button
           type="button"
@@ -96,7 +99,7 @@ function EmptyState({ onCreate }: { onCreate: (kind: NodeKind) => void }) {
           onClick={() => onCreate('video')}
         >
           <Icon name="video" size={18} />
-          视频生成
+          {t('canvas.generateVideo')}
         </Button>
         <Button
           type="button"
@@ -106,7 +109,7 @@ function EmptyState({ onCreate }: { onCreate: (kind: NodeKind) => void }) {
           onClick={() => onCreate('audio')}
         >
           <Icon name="audio" size={18} />
-          音频生成
+          {t('canvas.generateAudio')}
         </Button>
         <Button
           type="button"
@@ -116,7 +119,7 @@ function EmptyState({ onCreate }: { onCreate: (kind: NodeKind) => void }) {
           onClick={() => onCreate('text')}
         >
           <Icon name="text" size={18} />
-          剧本生成
+          {t('canvas.generateScript')}
         </Button>
       </div>
     </div>
@@ -124,6 +127,7 @@ function EmptyState({ onCreate }: { onCreate: (kind: NodeKind) => void }) {
 }
 
 function CanvasInner({ theme }: { theme: Theme }) {
+  const { t } = useTranslation('canvas-menu')
   const nodes = useCanvasStore((state) => state.nodes)
   const edges = useCanvasStore((state) => state.edges)
   const onNodesChange = useCanvasStore((state) => state.onNodesChange)
@@ -562,7 +566,7 @@ function CanvasInner({ theme }: { theme: Theme }) {
       if (attachTarget) {
         try {
           useCanvasStore.getState().attachLayer(attachTarget.id, _node.id)
-          useUIStore.getState().showToast('图层已放回底图')
+          useUIStore.getState().showToast(t('canvas.layerReturned'))
         } catch (error) {
           useUIStore
             .getState()

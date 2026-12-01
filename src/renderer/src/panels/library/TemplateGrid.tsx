@@ -1,4 +1,5 @@
 import type { PromptTemplate } from '@shared/library-schema'
+import { useTranslation } from 'react-i18next'
 import { NODE_META } from '@shared/canvas-schema'
 import { Icon } from '../../components/Icon'
 import { Button } from '../../components/ui'
@@ -21,6 +22,7 @@ export function TemplateGrid({
   onEdit,
   onDelete
 }: TemplateGridProps) {
+  const { t } = useTranslation('library')
   const keyword = query.trim().toLowerCase()
   const filtered = keyword
     ? templates.filter(
@@ -35,12 +37,12 @@ export function TemplateGrid({
       <div className="flex flex-col items-center gap-1.5 px-3 pb-[18px] pt-[30px] text-center text-fg-subtle">
         <Icon name="text" size={30} className="mb-0.5 opacity-[0.65]" />
         <div className="text-[13px] text-fg-muted">
-          {keyword ? '没有匹配的模板' : '还没有提示词模板'}
+          {keyword ? t('templateGrid.emptySearch') : t('templateGrid.empty')}
         </div>
         <div className="max-w-[236px] text-xs leading-[1.7]">
           {keyword
-            ? '换个关键词试试'
-            : '把常用提示词存成模板，跨项目直接复用'}
+            ? t('templateGrid.emptySearchHint')
+            : t('templateGrid.emptyHint')}
         </div>
       </div>
     )
@@ -65,13 +67,13 @@ export function TemplateGrid({
             </span>
             {template.source === 'official' ? (
               <span className="shrink-0 rounded-md border border-border bg-surface px-1 py-px text-[9px] text-fg-subtle">
-                官方
+                {t('common.official')}
               </span>
             ) : null}
           </div>
 
           <p className="m-0 line-clamp-3 min-h-[60px] whitespace-pre-wrap text-xs leading-[1.65] text-fg-muted">
-            {template.prompt || '空模板'}
+            {template.prompt || t('templateGrid.emptyPrompt')}
           </p>
 
           <div className="flex items-center gap-1">
@@ -82,7 +84,7 @@ export function TemplateGrid({
               className="mr-auto h-7 min-w-[64px] cursor-pointer rounded-md px-3 text-xs"
               onClick={() => onUse(template)}
             >
-              使用
+              {t('templateGrid.use')}
             </Button>
             {template.source !== 'official' ? (
               <>
@@ -90,7 +92,7 @@ export function TemplateGrid({
                   type="button"
                   variant="ghost"
                   size="none"
-                  title="编辑"
+                  title={t('common.rename')}
                   className={ACTION_BUTTON_CLASS}
                   onClick={() => onEdit(template)}
                 >
@@ -100,7 +102,7 @@ export function TemplateGrid({
                   type="button"
                   variant="ghost"
                   size="none"
-                  title="删除"
+                  title={t('common.delete')}
                   className={ACTION_BUTTON_CLASS}
                   onClick={() => onDelete(template)}
                 >

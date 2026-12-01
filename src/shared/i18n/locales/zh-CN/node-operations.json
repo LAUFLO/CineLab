@@ -1,0 +1,237 @@
+{
+  "op": {
+    "characterSheet": {
+      "hint": "正 / 侧 / 背 + 面部特写",
+      "label": "角色四视图"
+    },
+    "clipTrim": {
+      "label": "片段截取"
+    },
+    "colorGrade": {
+      "label": "电影级光影校正"
+    },
+    "crop": {
+      "label": "裁剪",
+      "menu": {
+        "free": "自由裁剪"
+      }
+    },
+    "cutout": {
+      "label": "抠图",
+      "menu": {
+        "auto": "自动抠图",
+        "autoHint": "识别主体",
+        "box": "框选抠图",
+        "boxHint": "指定物体"
+      }
+    },
+    "elementEdit": {
+      "hint": "框选局部修改",
+      "label": "元素编辑"
+    },
+    "emotion": {
+      "hint": "5×5 情绪",
+      "label": "表情调整"
+    },
+    "erase": {
+      "hint": "涂抹后移除",
+      "label": "擦除"
+    },
+    "extend": {
+      "hint": "专用接口",
+      "label": "智能续写"
+    },
+    "filmStudy": {
+      "hint": "生成拉片节点",
+      "label": "逐帧拉片"
+    },
+    "frameStudy": {
+      "label": "抽帧",
+      "menu": {
+        "current": "当前帧",
+        "currentHint": "播放头位置",
+        "first": "首帧",
+        "last": "尾帧"
+      }
+    },
+    "gridGenerate": {
+      "hint": "多机位 / 剧情推演",
+      "label": "九宫格",
+      "menu": {
+        "multiCamera": "多机位九宫格",
+        "story": "剧情推演四宫格"
+      }
+    },
+    "gridSplit": {
+      "label": "宫格切分",
+      "menu": {
+        "custom": "自定义",
+        "customHint": "行列数",
+        "fourPanels": "4 宫格（2×2）",
+        "ninePanels": "9 宫格（3×3）",
+        "sixteenPanels": "16 宫格（4×4）",
+        "twentyFivePanels": "25 宫格（5×5）"
+      }
+    },
+    "inpaint": {
+      "hint": "涂抹后改内容",
+      "label": "重绘"
+    },
+    "layerSplit": {
+      "label": "图层分离"
+    },
+    "matting": {
+      "label": "智能抠像"
+    },
+    "motionCapture": {
+      "label": "深度动作捕捉"
+    },
+    "multiAngle": {
+      "hint": "预设机位",
+      "label": "多角度",
+      "menu": {
+        "back": "背面",
+        "custom": "自定义机位…",
+        "front": "正面",
+        "high": "高机位俯视",
+        "left": "左前 45°",
+        "low": "低机位仰视",
+        "right": "右前 45°"
+      }
+    },
+    "objectRemove": {
+      "hint": "云端视频编辑",
+      "label": "元素编辑",
+      "menu": {
+        "modify": "元素修改",
+        "modifyHint": "按描述修改主体",
+        "remove": "元素消除",
+        "removeHint": "移除主体并融合背景",
+        "replace": "元素替换",
+        "replaceHint": "用参考图替换主体"
+      }
+    },
+    "outpaint": {
+      "hint": "向四周扩展",
+      "label": "扩图",
+      "menu": {
+        "ratio": "扩成 {{ratio}}"
+      }
+    },
+    "panorama": {
+      "hint": "生成 2:1 全景",
+      "label": "720 度全景图"
+    },
+    "portrait": {
+      "hint": "五组质感参数",
+      "label": "人像调节"
+    },
+    "portraitTexture": {
+      "label": "人像质感调节",
+      "menu": {
+        "emotion": "表情调整",
+        "emotionHint": "5×5 情绪",
+        "portrait": "人像调节",
+        "portraitHint": "五组质感参数"
+      }
+    },
+    "relight": {
+      "hint": "预设光位",
+      "label": "打光",
+      "menu": {
+        "back": "逆光",
+        "blue": "蓝调时刻",
+        "custom": "自定义光位…",
+        "golden": "黄金时刻",
+        "left": "左侧光",
+        "right": "右侧光",
+        "top": "顶光"
+      }
+    },
+    "reversePrompt": {
+      "hint": "生成文本节点",
+      "label": "反推提示词"
+    },
+    "shotRetake": {
+      "hint": "专用接口",
+      "label": "片段重拍"
+    },
+    "splitAv": {
+      "label": "分离音视频",
+      "labelByKind": {
+        "audio": "音频分离"
+      },
+      "menu": {
+        "av": "分离音视频",
+        "background": "背景音提取",
+        "vocal": "人声提取"
+      },
+      "noAudio": "当前视频无音轨，无法分离音视频"
+    },
+    "subtitle": {
+      "label": "去字幕",
+      "menu": {
+        "box": "框选去字幕",
+        "smart": "智能去字幕"
+      }
+    },
+    "timeShift": {
+      "label": "画面推演",
+      "menu": {
+        "after": "3 秒后",
+        "before": "5 秒前"
+      }
+    },
+    "videoCrop": {
+      "label": "画面裁切",
+      "menu": {
+        "custom": "自定义…"
+      }
+    }
+  },
+  "param": {
+    "end": {
+      "label": "结束秒数"
+    },
+    "fps": {
+      "description": "0 表示跟随源视频，或固定 24",
+      "label": "帧率"
+    },
+    "interval": {
+      "description": "0 表示自动镜头检测",
+      "label": "分镜间隔秒数"
+    },
+    "quality": {
+      "description": "默认 fast",
+      "label": "档位"
+    },
+    "ratio": {
+      "description": "仅 itemId=custom 使用，例如 4:5 或 2.35:1",
+      "label": "自定义比例"
+    },
+    "rect": {
+      "description": "原图像素坐标：{ x, y, width, height }",
+      "label": "矩形区域"
+    },
+    "start": {
+      "label": "开始秒数"
+    },
+    "time": {
+      "description": "仅 current 模式使用",
+      "label": "当前帧秒数"
+    },
+    "title": {
+      "description": "可选，用于节点标题",
+      "label": "操作名称"
+    }
+  },
+  "requires": {
+    "visionComponents": "需要安装视觉组件（批次 2）"
+  },
+  "section": {
+    "audio": "音频",
+    "edit": "编辑",
+    "generate": "生成",
+    "video": "视频"
+  }
+}

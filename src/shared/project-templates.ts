@@ -18,12 +18,13 @@ export const PROJECT_TEMPLATES: ProjectTemplate[] = [
 
 export function buildTemplateCanvas(
   _templateId: string,
-  canvasId: string
+  canvasId: string,
+  canvasName?: string
 ): CanvasData {
   return {
     schemaVersion: 1,
     id: canvasId,
-    name: '画布 1',
+    name: canvasName ?? '画布 1',
     viewport: { x: 0, y: 0, zoom: 1 },
     nodes: [],
     edges: []

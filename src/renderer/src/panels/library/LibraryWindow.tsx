@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useTranslation } from 'react-i18next'
 import {
   NODE_META,
   TITLE_HEIGHT,
@@ -12,7 +13,8 @@ import type {
   PromptTemplate,
   TemplateInput
 } from '@shared/library-schema'
-import { PROMPT_FOLDER } from '@shared/library-schema'
+import { PROMPT_FOLDER, STYLE_FOLDER } from '@shared/library-schema'
+import { WORKFLOW_FOLDER } from '@shared/workflow-schema'
 import { Icon } from '../../components/Icon'
 import {
   Button,
@@ -33,6 +35,7 @@ import { TemplateDialog } from './TemplateDialog'
 import { TemplateGrid } from './TemplateGrid'
 import { WorkflowGrid } from './WorkflowGrid'
 import { useProjectStore } from '../../stores/project'
+import { folderLabel } from './folder-labels'
 
 type NameDialogState =
   | { kind: 'create-folder'; parent: string }
@@ -61,9 +64,9 @@ function withSpecialCounts(
     .map((node) => ({
       ...node,
       assetCount:
-        node.path === '风格'
+        node.path === STYLE_FOLDER
           ? styleCount
-          : node.path === '提示词'
+          : node.path === PROMPT_FOLDER
             ? templateCount
             : node.assetCount,
       children: withSpecialCounts(node.children, styleCount, templateCount)
@@ -138,6 +141,7 @@ function syncCanvasAssetPath(oldPath: string, nextPath: string): void {
 }
 
 export function LibraryWindow() {
+  const { t } = useTranslation('library')
   const open = useLibraryStore((state) => state.panelOpen)
   const mode = useLibraryStore((state) => state.mode)
   const root = useLibraryStore((state) => state.root)
@@ -200,8 +204,8 @@ export function LibraryWindow() {
   const [tagTarget, setTagTarget] = useState<LibraryAsset | null>(null)
   const [tagDraft, setTagDraft] = useState('')
 
-  const isStyleFolder = folder === '风格'
-  const isWorkflowFolder = folder === '工作流'
+  const isStyleFolder = folder === STYLE_FOLDER
+  const isWorkflowFolder = folder === WORKFLOW_FOLDER
   const filteredStyles = useMemo(
     () => filterStyles(styles, query),
     [styles, query]
@@ -211,8 +215,8 @@ export function LibraryWindow() {
     if (workflows.length === 0) return nodes
     return [
       {
-        path: '工作流',
-        name: '工作流',
+        path: WORKFLOW_FOLDER,
+        name: WORKFLOW_FOLDER,
         children: [],
         assetCount: workflows.length
       },
@@ -255,9 +259,9 @@ export function LibraryWindow() {
 
   const handleDeleteFolder = (node: LibraryFolderNode): void => {
     requestConfirm({
-      title: '删除文件夹',
-      message: `确定删除空文件夹「${node.name}」吗？文件夹内有文件时无法删除。`,
-      confirmLabel: '删除',
+      title: t('window.deleteFolderTitle'),
+      message: t('window.deleteFolderMessage', { name: folderLabel(node.name, t) }),
+      confirmLabel: t('common.delete'),
       danger: true,
       onConfirm: () => void deleteFolder(node.path)
     })
@@ -265,9 +269,9 @@ export function LibraryWindow() {
 
   const handleDeleteAsset = (asset: LibraryAsset): void => {
     requestConfirm({
-      title: '删除素材',
-      message: `确定从资产库删除「${asset.name}」吗？画布中已引用它的节点会显示为缺失。`,
-      confirmLabel: '删除',
+      title: t('window.deleteAssetTitle'),
+      message: t('window.deleteAssetMessage', { name: asset.name }),
+      confirmLabel: t('common.delete'),
       danger: true,
       onConfirm: () => void deleteAsset(asset.path)
     })
@@ -290,7 +294,9 @@ export function LibraryWindow() {
     setMoveTargets([])
     setMoveFolder('')
     setSelectedPaths(new Set())
-    showToast(`已移动 ${targets.length} 个素材到 ${moveFolder}`)
+    showToast(
+      t('window.moveToast', { count: targets.length, folder: moveFolder })
+    )
   }
 
   const selectedAssets = assets.filter((asset) => selectedPaths.has(asset.path))
@@ -325,7 +331,7 @@ export function LibraryWindow() {
           selected: true
         }))
       )
-      showToast(`已添加工作流「${workflow.name}」`)
+      showToast(t('window.addedWorkflow', { name: workflow.name }))
       useUIStore.getState().requestFitView()
       if (result.warnings.length > 0) {
         showToast(result.warnings[0], 'error')
@@ -358,16 +364,16 @@ export function LibraryWindow() {
     const targets = [...selectedAssets]
 
     requestConfirm({
-      title: '删除素材',
-      message: `确定删除选中的 ${targets.length} 个素材吗？画布中已引用它们的节点会显示为缺失。`,
-      confirmLabel: '删除',
+      title: t('window.batchDeleteTitle'),
+      message: t('window.batchDeleteMessage', { count: targets.length }),
+      confirmLabel: t('common.delete'),
       danger: true,
       onConfirm: async () => {
         for (const asset of targets) {
           await deleteAsset(asset.path)
         }
         setSelectedPaths(new Set())
-        showToast(`已删除 ${targets.length} 个素材`)
+        showToast(t('window.deletedAssets', { count: targets.length }))
       }
     })
   }
@@ -392,7 +398,7 @@ export function LibraryWindow() {
       )
 
       if (result.ok) {
-        showToast(`已合成：${result.path ?? ''}`)
+        showToast(t('window.concatDone', { path: result.path ?? '' }))
         setConcatOpen(false)
         setSelectionMode(false)
         setSelectedPaths(new Set())
@@ -403,7 +409,7 @@ export function LibraryWindow() {
         setConcatBgmVolume(25)
         setConcatNarrationVolume(100)
       } else if (!result.canceled) {
-        showToast(result.error ?? '合成失败', 'error')
+        showToast(result.error ?? t('window.concatFailed'), 'error')
       }
     } finally {
       setConcatBusy(false)
@@ -421,57 +427,62 @@ export function LibraryWindow() {
     await setAssetTags(tagTarget.path, tags)
     setTagTarget(null)
     setTagDraft('')
-    showToast(tags.length > 0 ? `已保存 ${tags.length} 个标签` : '已清空标签')
+    showToast(
+      tags.length > 0
+        ? t('window.tagSaved', { count: tags.length })
+        : t('window.tagCleared')
+    )
   }
 
   const handleExport = (asset: LibraryAsset): void => {
     void window.api.export
       .asset(asset.path, asset.name, 'global')
       .then((result) => {
-        if (result.ok) showToast(`已导出：${result.path ?? ''}`)
+        if (result.ok) showToast(t('window.exported', { path: result.path ?? '' }))
         else if (!result.canceled)
-          showToast(result.error ?? '导出失败', 'error')
+          showToast(result.error ?? t('common.exportFailed'), 'error')
       })
   }
 
   const handleAddToCanvas = (asset: LibraryAsset): void => {
     void addAssetToCanvas(asset)
-    showToast(`已添加到画布：${asset.name}`)
+    showToast(t('window.addToCanvas', { name: asset.name }))
     close()
   }
 
   const handleImport = (): void => {
     void importAssets().then((imported) => {
-      if (imported.length > 0) showToast(`已导入 ${imported.length} 个素材`)
+      if (imported.length > 0)
+        showToast(t('window.importDone', { count: imported.length }))
     })
   }
 
   const handleUseTemplate = (template: PromptTemplate): void => {
     insertPrompt(template.prompt)
-    showToast(`已插入模板：${template.name}`)
+    showToast(t('window.insertTemplate', { name: template.name }))
     close()
   }
 
   const handleSaveTemplate = (input: TemplateInput): void => {
     void saveTemplate(input).then((ok) => {
       if (!ok) {
-        showToast('模板保存失败，请查看窗口内提示', 'error')
+        showToast(t('window.templateFailed'), 'error')
         return
       }
       setTemplateDialog(null)
-      showToast('模板已保存')
+      showToast(t('window.templateSaved'))
     })
   }
 
   const handleDeleteTemplate = (template: PromptTemplate): void => {
     if (template.source === 'official') {
-      showToast('官方预设提示词不能删除', 'error')
+      showToast(t('window.officialDeleteBlocked'), 'error')
       return
     }
     requestConfirm({
-      title: '删除模板',
-      message: `确定删除模板「${template.name}」吗？`,
-      confirmLabel: '删除',
+      title: t('window.deleteTemplateTitle'),
+      message: t('window.deleteTemplateMessage', { name: template.name }),
+      confirmLabel: t('common.delete'),
       danger: true,
       onConfirm: () => void deleteTemplate(template.id)
     })
@@ -479,21 +490,26 @@ export function LibraryWindow() {
 
   const handleConfirmAdd = (): void => {
     if (!folder) {
-      showToast('请选择一个具体文件夹', 'error')
+      showToast(t('window.noFolder'), 'error')
       return
     }
 
     void confirmAdd(folder).then((saved) => {
       if (saved.length === 1) {
-        showToast(`已加入资产库：${saved[0].path}`)
+        showToast(t('window.addToLibrary', { path: saved[0].path }))
       } else if (saved.length > 1) {
-        showToast(`已加入 ${saved.length} 个素材到资产库`)
+        showToast(t('window.addToLibraryMulti', { count: saved.length }))
       }
     })
   }
 
   const segments = folder ? folder.split('/') : []
   const isTemplateFolder = folder === PROMPT_FOLDER
+  const concatNotes = [
+    concatBgm ? t('window.concatNoteBgm') : null,
+    concatNarration ? t('window.concatNoteNarration') : null,
+    concatSubtitle ? t('window.concatNoteSubtitle') : null
+  ].filter((note): note is string => Boolean(note))
 
   return createPortal(
     <div
@@ -508,13 +524,15 @@ export function LibraryWindow() {
         <header className="flex h-[52px] shrink-0 items-center justify-between gap-4 border-b border-divider pl-[18px] pr-3">
           <div className="flex min-w-0 items-center gap-2 text-sm text-fg">
             <Icon name="library" size={16} />
-            <span>{mode === 'pick' ? '选择要加入的文件夹' : '资产库'}</span>
+            <span>
+              {mode === 'pick' ? t('window.chooseFolder') : t('window.title')}
+            </span>
             {mode === 'pick' && pendingAdds.length > 0 ? (
               <span className="max-w-[320px] truncate text-xs text-fg-muted">
                 ·{' '}
                 {pendingAdds.length === 1
                   ? pendingAdds[0].name
-                  : `${pendingAdds.length} 个素材`}
+                  : t('window.pendingCount', { count: pendingAdds.length })}
               </span>
             ) : null}
           </div>
@@ -528,10 +546,10 @@ export function LibraryWindow() {
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder={
                   isWorkflowFolder
-                    ? '搜索工作流'
+                    ? t('window.searchWorkflow')
                     : isStyleFolder
-                      ? '搜索风格'
-                      : '搜索当前文件夹'
+                      ? t('window.searchStyle')
+                      : t('window.searchCurrent')
                 }
                 className="!w-[180px] !rounded-none !border-0 !bg-transparent !p-0 focus:!border-0"
               />
@@ -545,17 +563,17 @@ export function LibraryWindow() {
                   setSelectedPaths(new Set())
                 }}
               >
-                {selectionMode ? '退出选择' : '选择'}
+                {selectionMode ? t('window.selectExit') : t('window.select')}
               </Button>
             ) : null}
             <IconButton
-              label="在资源管理器中打开资产库"
+              label={t('window.openRoot')}
               size="sm"
               onClick={() => void revealRoot()}
             >
               <Icon name="folder" size={14} />
             </IconButton>
-            <IconButton label="关闭" size="sm" onClick={close}>
+            <IconButton label={t('common.close')} size="sm" onClick={close}>
               <Icon name="close" size={14} />
             </IconButton>
           </div>
@@ -591,7 +609,7 @@ export function LibraryWindow() {
                 className="cursor-pointer rounded-md px-1 py-0.5 text-xs text-fg-muted"
                 onClick={() => handleSelectFolder('')}
               >
-                全部
+                {t('common.all')}
               </Button>
               {segments.map((segment, index) => {
                 const path = segments.slice(0, index + 1).join('/')
@@ -605,7 +623,7 @@ export function LibraryWindow() {
                       className="cursor-pointer rounded-md px-1 py-0.5 text-xs text-fg-muted"
                       onClick={() => handleSelectFolder(path)}
                     >
-                      {segment}
+                      {folderLabel(segment, t)}
                     </Button>
                   </span>
                 )
@@ -623,7 +641,7 @@ export function LibraryWindow() {
                     }
                   >
                     <Icon name="plus" size={12} />
-                    新建提示词
+                    {t('window.newTemplate')}
                   </Button>
                 </>
               ) : null}
@@ -636,7 +654,7 @@ export function LibraryWindow() {
             ) : null}
             {loading ? (
               <div className="py-10 text-center text-xs text-fg-subtle">
-                加载中…
+                {t('common.loading')}
               </div>
             ) : null}
 
@@ -647,7 +665,7 @@ export function LibraryWindow() {
                 onUse={handleUseTemplate}
                 onEdit={(template) => {
                   if (template.source === 'official') {
-                    showToast('官方预设提示词不能修改', 'error')
+                    showToast(t('window.officialEditBlocked'), 'error')
                     return
                   }
                   setTemplateDialog(template)
@@ -664,9 +682,11 @@ export function LibraryWindow() {
                 onRename={(slug, name) => void renameWorkflow(slug, name)}
                 onDelete={(workflow) =>
                   requestConfirm({
-                    title: '删除工作流？',
-                    message: `「${workflow.name}」会从资产库永久删除，已用它创建的项目不受影响。`,
-                    confirmLabel: '删除',
+                    title: t('window.deleteWorkflowTitle'),
+                    message: t('window.deleteWorkflowMessage', {
+                      name: workflow.name
+                    }),
+                    confirmLabel: t('common.delete'),
                     danger: true,
                     onConfirm: () => void deleteWorkflow(workflow.slug)
                   })
@@ -675,9 +695,9 @@ export function LibraryWindow() {
                   void window.api.workflow
                     .export(workflow.slug)
                     .then((result) => {
-                      if (result.ok) showToast('工作流已导出')
+                      if (result.ok) showToast(t('window.workflowExported'))
                       else if (!result.canceled)
-                        showToast(result.error ?? '导出失败', 'error')
+                        showToast(result.error ?? t('common.exportFailed'), 'error')
                     })
                 }}
                 onCreateProject={(workflow) => {
@@ -690,7 +710,7 @@ export function LibraryWindow() {
             {!loading && isStyleFolder ? (
               <>
                 <div className="mb-3 text-[11px] text-fg-subtle">
-                  与画布风格库同源；官方风格只读，自定义风格请在画布提示条中管理。
+                  {t('window.styleFolderHint')}
                 </div>
                 <StyleFolderGrid styles={styles} query={query} />
               </>
@@ -732,7 +752,7 @@ export function LibraryWindow() {
                     setSelectedPaths(new Set(assets.map((asset) => asset.path)))
                   }
                 >
-                  全选
+                  {t('window.selectAll')}
                 </Button>
                 <Button
                   variant="secondary"
@@ -740,10 +760,10 @@ export function LibraryWindow() {
                   className="shrink-0 whitespace-nowrap"
                   onClick={() => setSelectedPaths(new Set())}
                 >
-                  清空
+                  {t('window.clear')}
                 </Button>
                 <span className="ml-1 min-w-0 truncate text-[11px] text-fg-subtle">
-                  已选 {selectedAssets.length} 个
+                  {t('window.selectedCount', { count: selectedAssets.length })}
                 </span>
               </>
             ) : (
@@ -755,7 +775,7 @@ export function LibraryWindow() {
                     onClick={handleImport}
                   >
                     <Icon name="plus" size={13} />
-                    上传
+                    {t('window.upload')}
                   </Button>
                 ) : null}
                 {!isStyleFolder && !isWorkflowFolder ? (
@@ -765,15 +785,25 @@ export function LibraryWindow() {
                     onClick={() => handleCreateFolder(folder)}
                   >
                     <Icon name="folder-plus" size={13} />
-                    新建文件夹
+                    {t('window.createFolder')}
                   </Button>
                 ) : null}
                 <span className="ml-1 min-w-0 truncate text-[11px] text-fg-subtle">
                   {isStyleFolder
-                    ? `${filteredStyles.length} 个风格 · 官方 ${styles.filter((style) => style.source === 'official').length} · 自定义 ${styles.filter((style) => style.source === 'user').length}`
+                    ? t('window.styleCount', {
+                        count: filteredStyles.length,
+                        official: styles.filter(
+                          (style) => style.source === 'official'
+                        ).length,
+                        custom: styles.filter((style) => style.source === 'user')
+                          .length
+                      })
                     : isWorkflowFolder
-                      ? `${workflows.length} 个工作流`
-                      : `${assets.length} 个素材 · ${templates.length} 个模板`}
+                      ? t('window.workflowCount', { count: workflows.length })
+                      : t('window.assetCount', {
+                          count: assets.length,
+                          templates: templates.length
+                        })}
                 </span>
               </>
             )}
@@ -792,7 +822,7 @@ export function LibraryWindow() {
                     setMoveFolder('')
                   }}
                 >
-                  移动到
+                  {t('window.moveTo')}
                 </Button>
                 <Button
                   variant="secondary"
@@ -801,7 +831,7 @@ export function LibraryWindow() {
                   disabled={!canConcat}
                   onClick={() => setConcatOpen(true)}
                 >
-                  合成视频
+                  {t('window.concatTitle')}
                 </Button>
                 <Button
                   variant="secondary"
@@ -810,7 +840,7 @@ export function LibraryWindow() {
                   disabled={selectedAssets.length === 0}
                   onClick={handleBatchDelete}
                 >
-                  删除
+                  {t('common.delete')}
                 </Button>
                 <Button
                   variant="primary"
@@ -821,7 +851,7 @@ export function LibraryWindow() {
                     setSelectedPaths(new Set())
                   }}
                 >
-                  完成
+                  {t('window.done')}
                 </Button>
               </>
             ) : mode === 'pick' ? (
@@ -831,7 +861,7 @@ export function LibraryWindow() {
                   className="shrink-0 whitespace-nowrap"
                   onClick={close}
                 >
-                  取消
+                  {t('common.cancel')}
                 </Button>
                 <Button
                   variant="primary"
@@ -839,7 +869,7 @@ export function LibraryWindow() {
                   onClick={handleConfirmAdd}
                   disabled={!folder || pendingAdds.length === 0 || isStyleFolder}
                 >
-                  加入到这里
+                  {t('window.confirmAdd')}
                 </Button>
               </>
             ) : (
@@ -848,7 +878,7 @@ export function LibraryWindow() {
                 className="shrink-0 whitespace-nowrap"
                 onClick={close}
               >
-                关闭
+                {t('common.close')}
               </Button>
             )}
           </div>
@@ -860,14 +890,14 @@ export function LibraryWindow() {
           open
           onClose={() => setMoveTargets([])}
           bare
-          ariaLabel="移动素材"
+          ariaLabel={t('window.moveTitle')}
           overlayClassName="fixed inset-0 z-[260] flex items-center justify-center bg-overlay"
           panelClassName={`w-[420px] ${DIALOG_PANEL}`}
         >
           <div className="mb-[14px] text-sm text-fg">
             {moveTargets.length === 1
-              ? `移动「${moveTargets[0].name}」到`
-              : `移动 ${moveTargets.length} 个素材到`}
+              ? t('window.moveOne', { name: moveTargets[0].name })
+              : t('window.moveAssets', { count: moveTargets.length })}
           </div>
           <div className="mt-3 max-h-[340px] overflow-y-auto rounded-card border border-border bg-surface-raised p-1.5">
             <FolderTree
@@ -882,14 +912,14 @@ export function LibraryWindow() {
           </div>
           <div className="mt-4 flex justify-end gap-2">
             <Button variant="secondary" onClick={() => setMoveTargets([])}>
-              取消
+              {t('common.cancel')}
             </Button>
             <Button
               variant="primary"
               onClick={() => void handleConfirmMove()}
               disabled={!moveFolder}
             >
-              移动到此处
+              {t('window.moveConfirm')}
             </Button>
           </div>
         </Dialog>
@@ -900,14 +930,16 @@ export function LibraryWindow() {
           open
           onClose={() => setConcatOpen(false)}
           bare
-          ariaLabel="合成视频"
+          ariaLabel={t('window.concatTitle')}
           overlayClassName="fixed inset-0 z-[260] flex items-center justify-center bg-overlay"
           panelClassName={`w-[560px] ${DIALOG_PANEL}`}
         >
-          <div className="mb-[14px] text-sm text-fg">合成视频</div>
+          <div className="mb-[14px] text-sm text-fg">
+            {t('window.concatTitle')}
+          </div>
           <div className="mb-5 mt-4 flex flex-col gap-4">
             <div className="flex items-center justify-between gap-4 text-xs text-fg-muted">
-              <span>分辨率</span>
+              <span>{t('window.concatResolution')}</span>
               <div className="flex gap-2">
                 {(['720p', '1080p'] as const).map((value) => (
                   <Button
@@ -929,12 +961,12 @@ export function LibraryWindow() {
             </div>
 
             <div className="flex items-center justify-between gap-4 text-xs text-fg-muted">
-              <span>画质</span>
+              <span>{t('window.concatQuality')}</span>
               <div className="flex gap-2">
                 {(
                   [
-                    ['standard', '标准'],
-                    ['high', '高画质']
+                    ['standard', t('window.concatQualityStandard')],
+                    ['high', t('window.concatQualityHigh')]
                   ] as const
                 ).map(([value, label]) => (
                   <Button
@@ -956,7 +988,7 @@ export function LibraryWindow() {
             </div>
 
             <div className="flex items-center justify-between gap-4 text-xs text-fg-muted">
-              <span>字幕</span>
+              <span>{t('window.concatSubtitle')}</span>
               <div className="flex min-w-0 items-center gap-2">
                 <Button
                   type="button"
@@ -969,7 +1001,9 @@ export function LibraryWindow() {
                       .then((path) => path && setConcatSubtitle(path))
                   }
                 >
-                  {concatSubtitle ? '更换 SRT' : '选择 SRT'}
+                  {concatSubtitle
+                    ? t('window.concatSubtitleReplace')
+                    : t('window.concatSubtitleChoose')}
                 </Button>
                 <span
                   className="max-w-[220px] truncate text-[11px] text-fg-subtle"
@@ -977,7 +1011,7 @@ export function LibraryWindow() {
                 >
                   {concatSubtitle
                     ? concatSubtitle.split(/[\\/]/).pop()
-                    : '无（可选）'}
+                    : t('common.emptyOptional')}
                 </span>
                 {concatSubtitle ? (
                   <Button
@@ -987,14 +1021,14 @@ export function LibraryWindow() {
                     className="h-[30px] shrink-0 rounded-md bg-surface-hover px-[10px] text-[11px] text-fg"
                     onClick={() => setConcatSubtitle(null)}
                   >
-                    清除
+                    {t('window.concatClear')}
                   </Button>
                 ) : null}
               </div>
             </div>
 
             <div className="flex items-center justify-between gap-4 text-xs text-fg-muted">
-              <span>背景音乐</span>
+              <span>{t('window.concatBgm')}</span>
               <div className="flex min-w-0 items-center gap-2">
                 <Button
                   type="button"
@@ -1007,13 +1041,17 @@ export function LibraryWindow() {
                       .then((path) => path && setConcatBgm(path))
                   }
                 >
-                  {concatBgm ? '更换音频' : '选择音频'}
+                  {concatBgm
+                    ? t('window.concatAudioReplace')
+                    : t('window.concatAudioChoose')}
                 </Button>
                 <span
                   className="max-w-[220px] truncate text-[11px] text-fg-subtle"
                   title={concatBgm ?? ''}
                 >
-                  {concatBgm ? concatBgm.split(/[\\/]/).pop() : '无（可选）'}
+                  {concatBgm
+                    ? concatBgm.split(/[\\/]/).pop()
+                    : t('common.emptyOptional')}
                 </span>
                 {concatBgm ? (
                   <Button
@@ -1023,14 +1061,14 @@ export function LibraryWindow() {
                     className="h-[30px] shrink-0 rounded-md bg-surface-hover px-[10px] text-[11px] text-fg"
                     onClick={() => setConcatBgm(null)}
                   >
-                    清除
+                    {t('window.concatClear')}
                   </Button>
                 ) : null}
               </div>
             </div>
 
             <div className="flex items-center justify-between gap-4 text-xs text-fg-muted">
-              <span>旁白</span>
+              <span>{t('window.concatNarration')}</span>
               <div className="flex min-w-0 items-center gap-2">
                 <Button
                   type="button"
@@ -1043,7 +1081,9 @@ export function LibraryWindow() {
                       .then((path) => path && setConcatNarration(path))
                   }
                 >
-                  {concatNarration ? '更换音频' : '选择音频'}
+                  {concatNarration
+                    ? t('window.concatAudioReplace')
+                    : t('window.concatAudioChoose')}
                 </Button>
                 <span
                   className="max-w-[220px] truncate text-[11px] text-fg-subtle"
@@ -1051,7 +1091,7 @@ export function LibraryWindow() {
                 >
                   {concatNarration
                     ? concatNarration.split(/[\\/]/).pop()
-                    : '无（可选）'}
+                    : t('common.emptyOptional')}
                 </span>
                 {concatNarration ? (
                   <Button
@@ -1061,17 +1101,17 @@ export function LibraryWindow() {
                     className="h-[30px] shrink-0 rounded-md bg-surface-hover px-[10px] text-[11px] text-fg"
                     onClick={() => setConcatNarration(null)}
                   >
-                    清除
+                    {t('window.concatClear')}
                   </Button>
                 ) : null}
               </div>
             </div>
 
             <div className="flex items-center justify-between gap-4 text-xs text-fg-muted">
-              <span>音量</span>
+              <span>{t('window.concatVolume')}</span>
               <div className="flex min-w-[260px] flex-col gap-1.5">
                 <label className="grid grid-cols-[36px_1fr_40px] items-center gap-2 text-[11px] text-fg-subtle">
-                  原声
+                  {t('window.concatVolumeOriginal')}
                   <Input
                     type="range"
                     min={0}
@@ -1101,7 +1141,7 @@ export function LibraryWindow() {
                   <em className="text-right not-italic">{concatBgmVolume}%</em>
                 </label>
                 <label className="grid grid-cols-[36px_1fr_40px] items-center gap-2 text-[11px] text-fg-subtle">
-                  旁白
+                  {t('window.concatVolumeNarration')}
                   <Input
                     type="range"
                     min={0}
@@ -1120,11 +1160,14 @@ export function LibraryWindow() {
             </div>
 
             <div className="text-[11px] leading-[1.6] text-fg-subtle">
-              按资产列表顺序拼接 {selectedVideos.length} 段视频，统一为 H.264 /
-              AAC，输出 MP4
-              {concatBgm ? '；背景音乐循环' : ''}
-              {concatNarration ? '；旁白混入' : ''}
-              {concatSubtitle ? '；字幕烧录进画面' : ''}。
+              {concatNotes.length > 0
+                ? t('window.concatSummaryWithNotes', {
+                    count: selectedVideos.length,
+                    notes: concatNotes.join(t('window.concatNoteSeparator'))
+                  })
+                : t('window.concatSummary', {
+                    count: selectedVideos.length
+                  })}
             </div>
           </div>
           <div className="mt-4 flex justify-end gap-2">
@@ -1133,14 +1176,14 @@ export function LibraryWindow() {
               disabled={concatBusy}
               onClick={() => setConcatOpen(false)}
             >
-              取消
+              {t('common.cancel')}
             </Button>
             <Button
               variant="primary"
               disabled={concatBusy}
               onClick={() => void handleConcat()}
             >
-              {concatBusy ? '合成中…' : '选择位置并合成'}
+              {concatBusy ? t('window.concatBusy') : t('window.concatStart')}
             </Button>
           </div>
         </Dialog>
@@ -1151,17 +1194,17 @@ export function LibraryWindow() {
           open
           onClose={() => setTagTarget(null)}
           bare
-          ariaLabel={`标签「${tagTarget.name}」`}
+          ariaLabel={t('window.tagDialogTitle', { name: tagTarget.name })}
           overlayClassName="fixed inset-0 z-[260] flex items-center justify-center bg-overlay"
           panelClassName={`w-[420px] ${DIALOG_PANEL}`}
         >
           <div className="mb-[14px] text-sm text-fg">
-            标签「{tagTarget.name}」
+            {t('window.tagDialogTitle', { name: tagTarget.name })}
           </div>
           <Input
             className="!mt-[14px] !h-[38px] !rounded-card !border-border-strong !bg-surface-hover !px-2.5 !text-[13px] focus:!border-border-selected"
             value={tagDraft}
-            placeholder="多个标签用逗号分隔，例如：人物, 夜景"
+            placeholder={t('window.tagPlaceholder')}
             autoFocus
             onChange={(event) => setTagDraft(event.target.value)}
             onKeyDown={(event) => {
@@ -1170,14 +1213,14 @@ export function LibraryWindow() {
           />
 
           <div className="mt-2 text-[11px] leading-[1.6] text-fg-subtle">
-            标签保存在资产库根目录的 .tags.json，不修改原文件。
+            {t('window.tagHint')}
           </div>
           <div className="mt-4 flex justify-end gap-2">
             <Button variant="secondary" onClick={() => setTagTarget(null)}>
-              取消
+              {t('common.cancel')}
             </Button>
             <Button variant="primary" onClick={() => void handleSaveTags()}>
-              保存标签
+              {t('window.tagsSave')}
             </Button>
           </div>
         </Dialog>
@@ -1187,12 +1230,12 @@ export function LibraryWindow() {
         <NameDialog
           title={
             nameDialog.kind === 'create-folder'
-              ? '新建文件夹'
+              ? t('window.createFolder')
               : nameDialog.kind === 'rename-folder'
-                ? '重命名文件夹'
-                : '重命名素材'
+                ? t('window.renameFolder')
+                : t('window.renameAsset')
           }
-          label="名称"
+          label={t('window.nameLabel')}
           initial={
             nameDialog.kind === 'create-folder'
               ? ''
@@ -1200,7 +1243,11 @@ export function LibraryWindow() {
                 ? nameDialog.node.name
                 : nameDialog.asset.name
           }
-          confirmLabel={nameDialog.kind === 'create-folder' ? '创建' : '保存'}
+          confirmLabel={
+            nameDialog.kind === 'create-folder'
+              ? t('common.create')
+              : t('common.save')
+          }
           onCancel={() => setNameDialog(null)}
           onConfirm={handleConfirmName}
         />

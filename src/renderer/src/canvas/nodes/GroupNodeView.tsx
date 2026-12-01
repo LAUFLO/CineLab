@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Handle, Position, useReactFlow, type NodeProps } from '@xyflow/react'
 import { Icon } from '../../components/Icon'
 import { useCanvasStore, type GroupNode } from '../../stores/canvas'
@@ -6,6 +7,7 @@ import { useUIStore } from '../../stores/ui'
 import { Input } from '../../components/ui'
 
 export function GroupNodeView({ id, data, selected }: NodeProps<GroupNode>) {
+  const { t } = useTranslation('canvas-overlays')
   const childCount = useCanvasStore(
     (state) => state.nodes.filter((node) => node.parentId === id).length
   )
@@ -103,7 +105,7 @@ export function GroupNodeView({ id, data, selected }: NodeProps<GroupNode>) {
           </span>
         )}
         <span className="ml-auto text-[11px] whitespace-nowrap text-fg-subtle">
-          {childCount} 个节点
+          {t('groupNode.childCount', { count: childCount })}
         </span>
       </div>
 
@@ -111,7 +113,7 @@ export function GroupNodeView({ id, data, selected }: NodeProps<GroupNode>) {
         type="target"
         position={Position.Left}
         data-handle="left"
-        title="接收上游连线"
+        title={t('groupNode.acceptInput')}
       >
         <Icon name="plus" size={12} />
       </Handle>
@@ -120,7 +122,7 @@ export function GroupNodeView({ id, data, selected }: NodeProps<GroupNode>) {
         type="source"
         position={Position.Right}
         data-handle="right"
-        title="引用组内节点生成"
+        title={t('groupNode.referenceOutput')}
         onClick={openFromHandle}
       >
         <Icon name="plus" size={12} />

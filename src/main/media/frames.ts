@@ -1,3 +1,4 @@
+import { AppError } from '@shared/errors'
 import { app } from 'electron'
 import { randomUUID } from 'node:crypto'
 import { promises as fs } from 'node:fs'
@@ -20,7 +21,8 @@ export async function extractFrame(
   const absolute = await resolveMediaPath(projectRoot, input.path)
   const probe = await probeMedia(absolute)
 
-  if (!probe.duration) throw new Error('无法读取视频时长')
+  if (!probe.duration)
+    throw new AppError('media.videoDurationReadFailed', undefined, '无法读取视频时长')
 
   const lastFrameTime = Math.max(0, probe.duration - 0.05)
   const time =
@@ -59,7 +61,11 @@ export async function extractFrame(
       .then(() => true)
       .catch(() => false)
     if (!written) {
-      throw new Error('未能抽取到视频帧，请更换素材或稍后重试')
+      throw new AppError(
+        'media.frameExtractFailed',
+        undefined,
+        '未能抽取到视频帧，请更换素材或稍后重试'
+      )
     }
 
     const data = await fs.readFile(outPath)

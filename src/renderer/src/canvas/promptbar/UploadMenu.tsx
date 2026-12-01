@@ -1,4 +1,5 @@
 import type { RefObject } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Icon } from '../../components/Icon'
 import { MenuItem, Popover } from '../../components/ui'
 
@@ -17,6 +18,8 @@ export function UploadMenu({
   onClose,
   anchorRef
 }: UploadMenuProps) {
+  const { t } = useTranslation('canvas-menu')
+
   return (
     <Popover
       open={open}
@@ -30,14 +33,14 @@ export function UploadMenu({
         icon={<Icon name="folder-plus" size={14} />}
         onSelect={onLocalUpload}
       >
-        本地上传
+        {t('uploadMenu.local')}
       </MenuItem>
       <MenuItem
         className="!h-[34px] gap-2 !rounded-md !px-2.5 !py-0 !text-[13px] !text-fg-muted hover:!text-fg [&>span:first-child]:!text-current"
         icon={<Icon name="library" size={14} />}
         onSelect={onLibraryUpload}
       >
-        资产库上传
+        {t('uploadMenu.library')}
       </MenuItem>
     </Popover>
   )

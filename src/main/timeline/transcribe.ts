@@ -9,6 +9,7 @@ import type {
   TimelineTranscribeResult,
   TimelineTranscribeSegment
 } from '@shared/ipc-contract'
+import { AppError } from '@shared/errors'
 import { docDurationMs } from '@shared/timeline-layout'
 import type { TimelineDoc } from '@shared/timeline-schema'
 import { componentDirectory } from '../components/service'
@@ -160,12 +161,12 @@ async function resolveWhisper(): Promise<{ binary: string; model: string }> {
   try {
     await fs.access(binary)
   } catch {
-    throw new Error('本地字幕运行时未安装')
+    throw new AppError('timeline.whisperRuntimeMissing', undefined, '本地字幕运行时未安装')
   }
   try {
     await fs.access(model)
   } catch {
-    throw new Error('Whisper Base 模型未安装')
+    throw new AppError('timeline.whisperModelMissing', undefined, 'Whisper Base 模型未安装')
   }
 
   return { binary, model }
@@ -215,11 +216,11 @@ export async function transcribeClip(
     request.scope === 'global'
       ? await getLibraryRoot()
       : getCurrentProjectRoot()
-  if (!root) throw new Error('没有打开的项目')
+  if (!root) throw new AppError('timeline.projectNotOpen', undefined, '没有打开的项目')
 
   const absolute = resolveInside(root, request.path)
   const probe = await probeMedia(absolute)
-  if (!probe.hasAudio) throw new Error('选中的片段没有音轨')
+  if (!probe.hasAudio) throw new AppError('timeline.clipNoAudio', undefined, '选中的片段没有音轨')
 
   const { binary, model } = await resolveWhisper()
   if (signal?.aborted) throw new Error('已取消')
@@ -273,10 +274,10 @@ export async function transcribeTimeline(
   signal?: AbortSignal
 ): Promise<TimelineTranscribeResult> {
   const root = getCurrentProjectRoot()
-  if (!root) throw new Error('没有打开的项目')
+  if (!root) throw new AppError('timeline.projectNotOpen', undefined, '没有打开的项目')
 
   const inputs = await collectAudioInputs(root, doc)
-  if (inputs.length === 0) throw new Error('时间线上没有可转写的音频')
+  if (inputs.length === 0) throw new AppError('timeline.noTranscribableAudio', undefined, '时间线上没有可转写的音频')
 
   const { binary, model } = await resolveWhisper()
   if (signal?.aborted) throw new Error('已取消')
@@ -285,7 +286,7 @@ export async function transcribeTimeline(
 
   try {
     const plan = buildAudioFilters(doc, inputs, 0)
-    if (!plan.outputLabel) throw new Error('时间线上没有可转写的音频')
+    if (!plan.outputLabel) throw new AppError('timeline.noTranscribableAudio', undefined, '时间线上没有可转写的音频')
 
     const args = ['-y']
     for (const item of inputs) args.push('-i', item.path)

@@ -11,11 +11,18 @@ import {
   type OutputRef
 } from '@shared/canvas-schema'
 import { buildShotMarkdown, groupShotsByScene } from '../../../canvas/nodes/study-sheet'
-import { isGroupNode, isStudioNode, isFilmNode, selectedNodeOutput, nextId, findFreeOrigin, absolutePosition, nodeSize, type CineNode, type GroupNode, type CineEdge } from '../../canvas-model'
+import { sharedT } from '@shared/i18n'
+import { isGroupNode, isStudioNode, selectedNodeOutput, nextId, findFreeOrigin, absolutePosition, nodeSize, type CineNode, type GroupNode, type CineEdge } from '../../canvas-model'
 import { resolveLayerGroup, attachTransform } from '../../../canvas/nodes/layer-compose'
 
 import type { StateCreator } from 'zustand'
 import type { CanvasStore } from '../../canvas'
+import i18n from '../../../i18n'
+
+const ft = i18n.getFixedT(null, 'common') as unknown as (
+  key: string,
+  options?: Record<string, unknown>
+) => string
 
 type AssetsSlice = Pick<CanvasStore, 'setStudioFilmStatus' | 'applyStudioOutput' | 'detachStudioOutput' | 'addAssetNodes' | 'addShotNodes' | 'addPendingNodes' | 'detachLayer' | 'attachLayer' | 'restoreDetachedLayer'>
 
@@ -84,7 +91,12 @@ detachStudioOutput: (studioNodeId) => {
       selected: true,
       data: {
         kind: 'video',
-        title: `${studio.data.title} · 成片`,
+        title: sharedT(
+          'canvas',
+          'titles.film',
+          { name: studio.data.title },
+          `${studio.data.title} · 成片`
+        ),
         status: 'done',
         mediaFrame: 'standard',
         outputs: studio.data.outputs ?? [],
@@ -237,7 +249,9 @@ addAssetNodes: (
             type: 'group',
             position: start,
             data: {
-              title: layout?.groupTitle ?? `分组 ${groupCount + 1}`,
+              title:
+      layout?.groupTitle ??
+      sharedT('canvas', 'titles.group', { index: groupCount + 1 }, `分组 ${groupCount + 1}`),
               color: layout?.groupColor ?? 'blue'
             },
             style: { width: outerWidth, height: outerHeight },
@@ -361,7 +375,18 @@ addShotNodes: (study, origin, sourceNodeId) => {
             zIndex: 1,
             data: {
               kind: 'image',
-              title: `镜 ${String(shot.index).padStart(2, '0')} ${frame.label}`,
+              title: sharedT(
+                'canvas',
+                'titles.studyShot',
+                {
+                  index: String(shot.index).padStart(2, '0'),
+                  frame:
+                    frame.label === '首'
+                      ? sharedT('canvas', 'titles.frameFirst', undefined, '首')
+                      : sharedT('canvas', 'titles.frameLast', undefined, '尾')
+                },
+                `镜 ${String(shot.index).padStart(2, '0')} ${frame.label}`
+              ),
               status: 'done',
               mediaFrame: 'compact',
               assetOnly: true,
@@ -392,7 +417,12 @@ addShotNodes: (study, origin, sourceNodeId) => {
           zIndex: 1,
           data: {
             kind: 'text',
-            title: `镜 ${String(shot.index).padStart(2, '0')} 详情`,
+            title: sharedT(
+              'canvas',
+              'titles.studyShotDetail',
+              { index: String(shot.index).padStart(2, '0') },
+              `镜 ${String(shot.index).padStart(2, '0')} 详情`
+            ),
             status: 'done',
             assetOnly: true,
             text: buildShotMarkdown(shot, group.scene, study.cast ?? []),
@@ -517,7 +547,9 @@ addShotNodes: (study, origin, sourceNodeId) => {
             type: 'group',
             position: start,
             data: {
-              title: layout?.groupTitle ?? `分组 ${groupCount + 1}`,
+              title:
+      layout?.groupTitle ??
+      sharedT('canvas', 'titles.group', { index: groupCount + 1 }, `分组 ${groupCount + 1}`),
               color: layout?.groupColor ?? 'blue'
             },
             style: { width: outerWidth, height: outerHeight },
@@ -575,7 +607,9 @@ addShotNodes: (study, origin, sourceNodeId) => {
       layerVisible: true,
       layerLocked: false
     }
-    const title = output.layer.name?.trim() || `图层 ${output.layer.zIndex}`
+    const title =
+      output.layer.name?.trim() ||
+      sharedT('canvas', 'titles.layer', { index: output.layer.zIndex }, `图层 ${output.layer.zIndex}`)
     const detachedNode: CineNode = {
       id: detachedId,
       type: 'cine',
@@ -636,20 +670,20 @@ addShotNodes: (study, origin, sourceNodeId) => {
     if (detachedOutput.detachedFrom.nodeId !== sourceNodeId) return
 
     if (get().edges.some((edge) => edge.source === detachedNodeId)) {
-      throw new Error('该图层已连接下游，请先断开连线')
+      throw new Error(ft('feedback.layerHasDownstream'))
     }
 
     const sourceOutputs = sourceNode.data.outputs ?? []
     const sourceOutput = sourceOutputs.find(
       (entry) => entry.id === detachedOutput.detachedFrom?.outputId
     )
-    if (!sourceOutput) throw new Error('源图层已不存在')
+    if (!sourceOutput) throw new Error(ft('feedback.layerSourceMissing'))
     if (sourceOutput.path !== detachedOutput.path) {
-      throw new Error('该图片已被编辑，不能作为原图层放回')
+      throw new Error(ft('feedback.layerImageEdited'))
     }
 
     const group = resolveLayerGroup(sourceOutputs, sourceOutput.id)
-    if (!group) throw new Error('源图层组已不存在')
+    if (!group) throw new Error(ft('feedback.layerGroupMissing'))
 
     const sourceSize = nodeSize(sourceNode)
     const selectedSourceOutput = sourceOutputs.find(
@@ -749,13 +783,13 @@ addShotNodes: (study, origin, sourceNodeId) => {
     if (detachedNode) {
       if (detachedNode.type !== 'cine') return
       if (get().edges.some((edge) => edge.source === detachedNode.id)) {
-        throw new Error('该图层已连接下游，请先断开连线')
+        throw new Error(ft('feedback.layerHasDownstream'))
       }
       const detachedOutput = (detachedNode.data.outputs ?? []).find(
         (output) => output.detachedFrom?.outputId === outputId
       )
       if (detachedOutput && detachedOutput.path !== sourceOutput.path) {
-        throw new Error('该图片已被编辑，不能作为原图层放回')
+        throw new Error(ft('feedback.layerImageEdited'))
       }
 
       get().pushHistory()

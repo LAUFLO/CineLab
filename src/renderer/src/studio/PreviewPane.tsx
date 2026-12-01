@@ -1,9 +1,11 @@
+import { useTranslation } from 'react-i18next'
 import { docDurationMs, formatTimecode } from '@shared/timeline-layout'
 import { useTimelineStore } from '../stores/timeline'
 import { PreviewStage } from './PreviewStage'
 import { Button } from '../components/ui'
 
 export function PreviewPane() {
+  const { t } = useTranslation('studio')
   const playheadMs = useTimelineStore((state) => state.playheadMs)
   const doc = useTimelineStore((state) => state.doc)
   const playing = useTimelineStore((state) => state.playing)
@@ -23,9 +25,9 @@ export function PreviewPane() {
         <PreviewStage />
         {doc && doc.clips.length === 0 ? (
           <div className="pointer-events-none absolute left-1/2 top-1/2 flex aspect-[16/9] w-[min(100cqw,calc(100cqh_*_16_/_9))] -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center gap-1.5 rounded-card border border-dashed border-border-strong text-[13px] text-fg-subtle">
-            <span>预览画布</span>
+            <span>{t('preview.emptyTitle')}</span>
             <small className="text-[11px] text-fg-subtle opacity-70">
-              从左侧拖入素材开始
+              {t('preview.emptyHint')}
             </small>
           </div>
         ) : null}
@@ -41,7 +43,7 @@ export function PreviewPane() {
             pause()
             setPlayhead(0)
           }}
-          title="回到开头"
+          title={t('preview.backToStart')}
         >
           ⏮
         </Button>
@@ -51,7 +53,7 @@ export function PreviewPane() {
           size="none"
           className="h-7 gap-1 !rounded-md px-2 text-xs !font-normal"
           onClick={toggle}
-          title={playing ? '暂停' : '播放'}
+          title={playing ? t('preview.pause') : t('preview.play')}
         >
           {playing ? '⏸' : '▶'}
         </Button>
@@ -62,7 +64,7 @@ export function PreviewPane() {
           </span>
         </span>
         <span className="flex-1" />
-        <span className="text-fg-subtle" title="预览与导出均已混音">
+        <span className="text-fg-subtle" title={t('preview.audioHint')}>
           🔊
         </span>
       </div>

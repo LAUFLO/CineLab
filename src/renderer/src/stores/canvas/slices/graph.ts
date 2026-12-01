@@ -5,6 +5,7 @@ import {
   type EdgeChange,
   type NodeChange
 } from '@xyflow/react'
+import { sharedT } from '@shared/i18n'
 import {
   NODE_META,
   TITLE_HEIGHT,
@@ -44,6 +45,12 @@ import {
 
 import type { StateCreator } from 'zustand'
 import type { CanvasStore } from '../../canvas'
+import i18n from '../../../i18n'
+
+const ft = i18n.getFixedT(null, 'common') as unknown as (
+  key: string,
+  options?: Record<string, unknown>
+) => string
 
 type GraphSlice = Pick<
   CanvasStore,
@@ -427,7 +434,20 @@ export const createGraphSlice: StateCreator<CanvasStore, [], [], GraphSlice> = (
       selected: true,
       data: {
         kind,
-        title: `${meta.label}节点 ${sameKind + 1}`,
+        title: sharedT(
+          'canvas',
+          'titles.node',
+          {
+            kind: sharedT(
+              'canvas-menu',
+              meta.labelKey,
+              undefined,
+              meta.label
+            ),
+            index: sameKind + 1
+          },
+          `${meta.label}节点 ${sameKind + 1}`
+        ),
         status: 'idle',
         ...(kind === 'image' || kind === 'video'
           ? { mediaFrame: 'standard' as const }
@@ -457,7 +477,9 @@ export const createGraphSlice: StateCreator<CanvasStore, [], [], GraphSlice> = (
       selected: true,
       data: {
         kind: 'studio',
-        title: title ?? `剪辑室 ${count + 1}`,
+        title:
+      title ??
+      sharedT('canvas', 'titles.studio', { index: count + 1 }, `剪辑室 ${count + 1}`),
         status: 'idle',
         timelineId: nextId('timeline'),
         filmStatus: 'pending',
@@ -668,7 +690,7 @@ export const createGraphSlice: StateCreator<CanvasStore, [], [], GraphSlice> = (
       (output) => output.layerGroupId === groupId
     )
     const group = resolveLayerGroup(outputs, groupOutput?.id)
-    if (!group) throw new Error('没有可合并的图层组')
+    if (!group) throw new Error(ft('feedback.layerGroupEmpty'))
 
     const blob = await composeLayerGroup(group)
     const data = await blob.arrayBuffer()

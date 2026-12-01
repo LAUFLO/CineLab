@@ -1,4 +1,5 @@
 import { app, shell } from 'electron'
+import { AppError } from '@shared/errors'
 import { promises as fs } from 'node:fs'
 import { basename, dirname, join, resolve, sep } from 'node:path'
 import { randomUUID } from 'node:crypto'
@@ -30,19 +31,19 @@ function protectedRoots(): string[] {
 }
 
 function assertSafeTarget(source: string, target: string): void {
-  if (target === source) throw new Error('目标文件夹与当前资产库相同')
+  if (target === source) throw new AppError('library.migrateTargetSame')
   if (isInside(target, source)) {
-    throw new Error('目标文件夹不能包含当前资产库')
+    throw new AppError('library.migrateTargetContainsSource')
   }
   if (isInside(source, target)) {
-    throw new Error('目标文件夹不能位于当前资产库内部')
+    throw new AppError('library.migrateTargetInsideSource')
   }
   if (dirname(target) === target) {
-    throw new Error('不能把磁盘根目录作为资产库')
+    throw new AppError('library.migrateTargetDiskRoot')
   }
   const protectedPath = protectedRoots()
   if (protectedPath.includes(target)) {
-    throw new Error('不能把用户主目录、桌面、文档或下载目录作为资产库')
+    throw new AppError('library.migrateTargetProtected')
   }
 }
 
@@ -124,14 +125,16 @@ async function verifyCopy(
   signal.throwIfAborted()
   const result = await collectFiles(target, signal)
   if (result.files.length !== expectedFiles) {
-    throw new Error(
-      `迁移校验失败：文件数不一致（${result.files.length}/${expectedFiles}）`
-    )
+    throw new AppError('library.migrateVerifyFileCount', {
+      actual: result.files.length,
+      total: expectedFiles
+    })
   }
   if (result.bytes !== expectedBytes) {
-    throw new Error(
-      `迁移校验失败：总大小不一致（${result.bytes}/${expectedBytes} 字节）`
-    )
+    throw new AppError('library.migrateVerifyBytes', {
+      actual: result.bytes,
+      total: expectedBytes
+    })
   }
 }
 
@@ -159,7 +162,7 @@ export async function migrateLibraryRoot(
   if (existing === null) {
     await fs.mkdir(target, { recursive: true })
   } else if (existing.length > 0) {
-    throw new Error('目标文件夹必须为空')
+    throw new AppError('library.migrateTargetNotEmpty')
   }
 
   const controller = new AbortController()

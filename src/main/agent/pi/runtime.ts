@@ -9,6 +9,8 @@ import type {
   AgentToolResultInput,
   AgentTurn
 } from '@shared/agent'
+import { AppError } from '@shared/errors'
+import { translateErrorCode } from '../../i18n'
 import type {
   AgentSession,
   AgentSessionEvent,
@@ -381,6 +383,13 @@ function handlePiEvent(
   }
 }
 
+function turnErrorMessage(error: unknown): string {
+  if (error instanceof AppError) {
+    return translateErrorCode(error.code, error.params) ?? error.message
+  }
+  return error instanceof Error ? error.message : '本轮执行失败'
+}
+
 async function runTurn(input: {
   root: string
   request: AgentChatRequest
@@ -394,7 +403,7 @@ async function runTurn(input: {
   try {
     const runtime = await resolveTextModel(request.modelKey)
     if (!runtime) {
-      throw new Error('还没有配置文本模型，请先在设置中配置 text.chat 模型')
+      throw new AppError('agent.textModelMissing')
     }
 
     active.release = await acquirePiSessionLock(
@@ -505,8 +514,7 @@ async function runTurn(input: {
       await finalizeTurn(active, status, active.turn.error)
     }
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : '本轮执行失败'
+    const message = turnErrorMessage(error)
     if (active.controller.signal.aborted) {
       await finalizeTurn(active, 'cancelled', '已取消')
     } else {

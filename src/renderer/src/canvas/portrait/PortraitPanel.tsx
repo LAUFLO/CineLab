@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Button, Select } from '../../components/ui'
 import type { ImageModelOption } from '../nodes/inline-generation'
 import {
@@ -27,6 +28,7 @@ export function PortraitPanel({
   generating,
   error
 }: PortraitPanelProps) {
+  const { t } = useTranslation('canvas-overlays')
   const activeModel = models.find((item) => item.key === modelKey)
   const canGenerate = Boolean(activeModel && !activeModel.disabled && !generating)
 
@@ -40,9 +42,11 @@ export function PortraitPanel({
   return (
     <div className="flex flex-col gap-3">
       <div>
-        <div className="text-[13px] font-semibold text-fg">人像质感</div>
+        <div className="text-[13px] font-semibold text-fg">
+          {t('portrait.title')}
+        </div>
         <div className="mt-1 text-[10.5px] leading-[1.6] text-fg-subtle">
-          降低 AI 感，让皮肤、光影和边缘更自然。参数会拼入提示词，保持人物身份和构图不变。
+          {t('portrait.hint')}
         </div>
       </div>
 
@@ -97,7 +101,7 @@ export function PortraitPanel({
           }))}
           onChange={onModelChange}
           className="w-[220px]"
-          ariaLabel="人像质感模型"
+          ariaLabel={t('portrait.modelAria')}
           disabled={generating}
         />
 
@@ -109,7 +113,7 @@ export function PortraitPanel({
           onClick={onGenerate}
           disabled={!canGenerate}
         >
-          {generating ? '提交中…' : '生成'}
+          {generating ? t('common.submitting') : t('common.generate')}
         </Button>
       </div>
 

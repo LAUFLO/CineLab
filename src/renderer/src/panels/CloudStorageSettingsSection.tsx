@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   DEFAULT_CLOUD_STORAGE,
   type CloudStorageInput,
@@ -23,6 +24,7 @@ function formatBytes(bytes: number): string {
 }
 
 export function CloudStorageSettingsSection() {
+  const { t } = useTranslation('settings')
   const [form, setForm] = useState<CloudStorageInput>(EMPTY_FORM)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<Message | null>(null)
@@ -80,7 +82,7 @@ export function CloudStorageSettingsSection() {
         enabled: status.enabled,
         secretAccessKey: ''
       }))
-      setMessage({ ok: true, text: '云端存储已保存' })
+      setMessage({ ok: true, text: t('cloud.saved') })
       void window.api.storage
         .getUploads()
         .then(setUploads)
@@ -120,7 +122,7 @@ export function CloudStorageSettingsSection() {
     try {
       await window.api.storage.clearCloud()
       setForm(EMPTY_FORM)
-      setMessage({ ok: true, text: '云端存储配置已清除' })
+      setMessage({ ok: true, text: t('cloud.clearedToast') })
     } catch (error) {
       setMessage({
         ok: false,
@@ -139,11 +141,11 @@ export function CloudStorageSettingsSection() {
       const stats = await window.api.storage.getUploads().catch(() => null)
       if (stats) setUploads(stats)
       setConfirmClear(false)
-      const parts = [`已清理 ${result.deleted} 个云端文件`]
+      const parts = [t('cloud.cleared', { count: result.deleted })]
       if (result.skipped > 0) {
-        parts.push(`${result.skipped} 个正在使用，已跳过`)
+        parts.push(t('cloud.clearedSkipped', { count: result.skipped }))
       }
-      if (result.failed > 0) parts.push(`${result.failed} 个失败`)
+      if (result.failed > 0) parts.push(t('cloud.clearedFailed', { count: result.failed }))
       setMessage({ ok: result.failed === 0, text: parts.join('，') })
     } catch (error) {
       setMessage({
@@ -158,27 +160,26 @@ export function CloudStorageSettingsSection() {
   return (
     <section className="space-y-4">
       <div>
-        <div className="text-[13px] font-semibold">云端存储</div>
+        <div className="text-[13px] font-semibold">{t('cloud.section')}</div>
         <p className="mt-1 text-xs leading-relaxed text-fg-subtle">
-          视频编辑模型需要公网视频 URL。配置 S3 兼容存储后，CineLab
-          会在使用云端主体编辑时上传本次源视频，生成结束后自动删除；异常退出可能残留，可在这里手动清理。不会上传项目中的其他素材。
+          {t('cloud.description')}
         </p>
       </div>
 
       <div className="overflow-hidden rounded-card border border-border bg-surface">
         <SettingRow
-          title="启用云端存储"
-          hint="关闭后，需要公网视频输入的模型会置灰。"
+          title={t('cloud.enable')}
+          hint={t('cloud.enableHint')}
         >
           <Switch
             checked={form.enabled}
             onChange={(value) => update('enabled', value)}
-            label="启用云端存储"
+            label={t('cloud.enable')}
           />
         </SettingRow>
         <SettingRow
           title="Path Style"
-          hint="MinIO、阿里云 OSS、火山 TOS 通常需要开启。"
+          hint={t('cloud.bucketHint')}
         >
           <Switch
             checked={form.forcePathStyle}
@@ -189,7 +190,7 @@ export function CloudStorageSettingsSection() {
       </div>
 
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Endpoint" hint="例如 https://s3.us-east-1.amazonaws.com">
+        <Field label="Endpoint" hint={t('cloud.endpointHint')}>
           <Input
             value={form.endpoint}
             placeholder="https://..."
@@ -210,7 +211,7 @@ export function CloudStorageSettingsSection() {
             onChange={(event) => update('bucket', event.target.value)}
           />
         </Field>
-        <Field label="路径前缀">
+        <Field label={t('cloud.pathPrefix')}>
           <Input
             value={form.pathPrefix ?? ''}
             placeholder="cinelab"
@@ -223,7 +224,7 @@ export function CloudStorageSettingsSection() {
             onChange={(event) => update('accessKeyId', event.target.value)}
           />
         </Field>
-        <Field label="Secret Access Key" hint="留空表示沿用已保存的密钥。">
+        <Field label="Secret Access Key" hint={t('cloud.secretHint')}>
           <Input
             type="password"
             value={form.secretAccessKey ?? ''}
@@ -231,8 +232,8 @@ export function CloudStorageSettingsSection() {
           />
         </Field>
         <Field
-          label="公共访问地址"
-          hint="公共读 bucket 可填；私有 bucket 留空，使用预签名 URL。"
+          label={t('cloud.publicUrl')}
+          hint={t('cloud.publicUrlHint')}
         >
           <Input
             value={form.publicBaseUrl ?? ''}
@@ -240,7 +241,7 @@ export function CloudStorageSettingsSection() {
             onChange={(event) => update('publicBaseUrl', event.target.value)}
           />
         </Field>
-        <Field label="预签名有效期（秒）">
+        <Field label={t('cloud.expires')}>
           <Input
             type="number"
             min={60}
@@ -255,7 +256,7 @@ export function CloudStorageSettingsSection() {
 
       <div className="flex items-center justify-between gap-2 rounded-card border border-border bg-surface px-3 py-2">
         <div className="text-xs text-fg-muted">
-          已上传 {uploads?.count ?? 0} 个文件 ·{' '}
+          {t('cloud.uploadedCount', { count: uploads?.count ?? 0 })} ·{' '}
           {formatBytes(uploads?.bytes ?? 0)}
         </div>
         <Button
@@ -271,12 +272,16 @@ export function CloudStorageSettingsSection() {
             void clearUploads()
           }}
         >
-          {clearing ? '清理中…' : confirmClear ? '确认清理' : '清理已上传文件'}
+          {clearing
+            ? t('cloud.clearing')
+            : confirmClear
+              ? t('cloud.clearConfirm')
+              : t('cloud.clearUploads')}
         </Button>
       </div>
       {confirmClear ? (
         <div className="text-[11px] leading-relaxed text-danger">
-          清理会删除 CineLab 上传到 bucket 的文件，正在生成的云端任务可能失败。
+          {t('cloud.clearHint')}
         </div>
       ) : null}
 
@@ -294,7 +299,7 @@ export function CloudStorageSettingsSection() {
 
       <div className="flex items-center gap-2">
         <Button size="sm" disabled={busy} onClick={() => void save()}>
-          保存
+          {t('cloud.save')}
         </Button>
         <Button
           size="sm"
@@ -302,7 +307,7 @@ export function CloudStorageSettingsSection() {
           disabled={busy}
           onClick={() => void test()}
         >
-          测试连接
+          {t('cloud.test')}
         </Button>
         <Button
           size="sm"
@@ -310,7 +315,7 @@ export function CloudStorageSettingsSection() {
           disabled={busy}
           onClick={() => void clear()}
         >
-          清除
+          {t('cloud.clear')}
         </Button>
       </div>
     </section>

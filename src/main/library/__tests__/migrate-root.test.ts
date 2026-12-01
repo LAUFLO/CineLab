@@ -60,13 +60,13 @@ describe('migrateLibraryRoot', () => {
     await writeFile(join(target, 'existing.txt'), 'x')
     await expect(
       migrateLibraryRoot(target, () => undefined)
-    ).rejects.toThrow('目标文件夹必须为空')
+    ).rejects.toMatchObject({ code: 'library.migrateTargetNotEmpty' })
     expect(trashItem).not.toHaveBeenCalled()
   })
 
   it('rejects a target inside the source', async () => {
     await expect(
       migrateLibraryRoot(join(source, 'nested'), () => undefined)
-    ).rejects.toThrow('目标文件夹不能位于当前资产库内部')
+    ).rejects.toMatchObject({ code: 'library.migrateTargetInsideSource' })
   })
 })

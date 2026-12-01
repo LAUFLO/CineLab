@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import { useReactFlow } from '@xyflow/react'
+import { useTranslation } from 'react-i18next'
 import type { NodeKind, OutputRef } from '@shared/canvas-schema'
 import type { GeneratedAsset } from '@shared/generation'
 import { Icon } from '../components/Icon'
@@ -13,6 +14,7 @@ import {
 import { useLibraryStore } from '../stores/library'
 import { useUIStore } from '../stores/ui'
 import { Button, IconButton, WindowDragStrip } from '../components/ui'
+import i18n from '../i18n'
 
 interface HistoryItem {
   key: string
@@ -24,7 +26,7 @@ interface HistoryItem {
 function formatTime(value: string): string {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return '—'
-  return date.toLocaleString('zh-CN', {
+  return date.toLocaleString(i18n.language, {
     month: '2-digit',
     day: '2-digit',
     hour: '2-digit',
@@ -58,6 +60,7 @@ function toAsset(output: OutputRef): GeneratedAsset {
 }
 
 export function HistoryPanel() {
+  const { t } = useTranslation('panels')
   const open = useUIStore((state) => state.historyOpen)
   const close = useUIStore((state) => state.closeHistory)
   const showToast = useUIStore((state) => state.showToast)
@@ -114,7 +117,7 @@ export function HistoryPanel() {
       (node) => node.id === entry.nodeId && !isGroupNode(node)
     )
     if (!exists) {
-      showToast('原节点已删除，无法重试', 'error')
+      showToast(t('history.nodeDeleted'), 'error')
       return
     }
     void useGenerationStore.getState().run(entry.request)
@@ -129,7 +132,7 @@ export function HistoryPanel() {
     }
     const kind = item.output.kind as NodeKind
     addAssetNodes(kind, center, [toAsset(item.output)], item.title, undefined, undefined, true)
-    showToast('已添加到画布')
+    showToast(t('history.addToCanvas'))
     close()
   }
 
@@ -151,12 +154,12 @@ export function HistoryPanel() {
           scope: item.output.scope ?? 'project'
         }
       ],
-      'CineLab-生成历史'
+      t('history.exportName')
     )
     if (result.ok) {
-      showToast(`已导出：${result.path ?? ''}`)
+      showToast(t('history.exported', { path: result.path ?? '' }))
     } else if (!result.canceled) {
-      showToast(result.error ?? '导出失败', 'error')
+      showToast(result.error ?? t('history.exportFailed'), 'error')
     }
   }
 
@@ -171,12 +174,12 @@ export function HistoryPanel() {
         onPointerDown={(event) => event.stopPropagation()}
       >
         <header className="flex h-[54px] shrink-0 items-center gap-2.5 border-b border-divider pl-5 pr-3.5 text-[15px] font-semibold">
-          <span>生成历史</span>
+          <span>{t('history.title')}</span>
           <span className="mr-auto text-xs font-normal text-fg-subtle">
-            {items.length + failures.length} 条
+            {t('history.count', { count: items.length + failures.length })}
           </span>
           <IconButton
-            label="关闭"
+            label={t('history.close')}
             size="sm"
             className="!h-[30px] !w-[30px]"
             onClick={close}
@@ -188,7 +191,7 @@ export function HistoryPanel() {
         <div className="grid gap-1.5 overflow-y-auto p-2.5">
           {items.length === 0 && failures.length === 0 ? (
             <div className="px-3 py-8 text-center text-[13px] text-fg-subtle">
-              还没有生成记录
+              {t('history.empty')}
             </div>
           ) : (
             <>
@@ -210,13 +213,15 @@ export function HistoryPanel() {
                     <div className={`${ROW_SUB} overflow-hidden text-danger`}>
                       <span className="truncate">
                         {entry.status === 'cancelled'
-                          ? '已取消'
-                          : (entry.error ?? '生成失败')}
+                          ? t('history.cancelled')
+                          : (entry.error ?? t('history.failed'))}
                       </span>
                     </div>
                     <div className={`${ROW_SUB} text-fg-subtle`}>
                       <span>{formatTime(entry.createdAt)}</span>
-                      {entry.retryable ? <span>可重试</span> : null}
+                      {entry.retryable ? (
+                        <span>{t('history.retryable')}</span>
+                      ) : null}
                     </div>
                   </div>
                   <div className={ACTION_BAR_STATIC}>
@@ -224,18 +229,18 @@ export function HistoryPanel() {
                       <Button
                         type="button"
                         className="h-7 px-2 text-xs !rounded-md !font-normal !text-fg hover:!bg-surface"
-                        title="重试"
+                        title={t('history.retry')}
                         onClick={() => retry(entry)}
                         variant="ghost"
                         size="none"
                       >
-                        重试
+                        {t('history.retry')}
                       </Button>
                     ) : null}
                     <Button
                       type="button"
                       className={ACTION_BUTTON}
-                      title="移除记录"
+                      title={t('history.remove')}
                       onClick={() => removeHistory(entry.nodeId)}
                       variant="ghost"
                       size="none"
@@ -287,7 +292,7 @@ export function HistoryPanel() {
                     <Button
                       type="button"
                       className={ACTION_BUTTON}
-                      title="定位节点"
+                      title={t('history.locate')}
                       onClick={() => locate(item)}
                       variant="ghost"
                       size="none"
@@ -297,7 +302,7 @@ export function HistoryPanel() {
                     <Button
                       type="button"
                       className={ACTION_BUTTON}
-                      title="添加到画布"
+                      title={t('history.addToCanvas')}
                       onClick={() => addToCanvas(item)}
                       variant="ghost"
                       size="none"
@@ -307,7 +312,7 @@ export function HistoryPanel() {
                     <Button
                       type="button"
                       className={ACTION_BUTTON}
-                      title="保存到资产库"
+                      title={t('history.saveToLibrary')}
                       onClick={() => saveToLibrary(item)}
                       variant="ghost"
                       size="none"
@@ -317,7 +322,7 @@ export function HistoryPanel() {
                     <Button
                       type="button"
                       className={ACTION_BUTTON}
-                      title="导出"
+                      title={t('history.export')}
                       onClick={() => void exportItem(item)}
                       variant="ghost"
                       size="none"

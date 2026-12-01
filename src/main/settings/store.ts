@@ -1,4 +1,5 @@
 import { app, safeStorage } from 'electron'
+import { AppError } from '@shared/errors'
 import { promises as fs } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { randomUUID } from 'node:crypto'
@@ -187,7 +188,7 @@ async function writeSettings(data: SettingsFile): Promise<void> {
 
 function encryptKey(key: string): string {
   if (!safeStorage.isEncryptionAvailable()) {
-    throw new Error('系统安全存储不可用，无法保存 API Key')
+    throw new AppError('common.secureStorageApiKeyUnavailable')
   }
   return safeStorage.encryptString(key).toString('base64')
 }
@@ -220,7 +221,9 @@ async function migrateLegacySettings(): Promise<void> {
 
   const config = await loadModelsConfig()
   if (config.errors.length > 0) {
-    throw new Error(`models.json 存在错误，暂不迁移：${config.errors[0]}`)
+    throw new AppError('common.modelsConfigMigrationBlocked', {
+      message: config.errors[0]
+    })
   }
 
   const providers = [...config.providers]
@@ -368,7 +371,9 @@ export async function saveProvider(
       else warnings.push(message)
     }
     if (blockers.length > 0) {
-      throw new Error(`模型配置与协议契约不一致：${blockers[0]}`)
+      throw new AppError('common.modelContractMismatch', {
+        message: blockers[0]
+      })
     }
     if (warnings.length > 0) {
       log.warn('model contract warnings', { warnings })

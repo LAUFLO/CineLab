@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import type {
   SkillAdminEntry,
   SkillImportKind,
@@ -8,11 +9,11 @@ import type {
 import { Icon } from '../../components/Icon'
 import { Button, Dialog, NativeSelect, Switch } from '../../components/ui'
 
-const SCOPE_LABEL: Record<SkillScope, string> = {
-  builtin: '内置',
-  global: '全局',
-  project: '项目'
-}
+const SCOPE_LABEL_KEY = {
+  builtin: 'skills.scope.builtin',
+  global: 'skills.scope.global',
+  project: 'skills.scope.project'
+} as const satisfies Record<SkillScope, string>
 
 function formatSize(size: number): string {
   if (size < 1024) return `${size} B`
@@ -33,6 +34,7 @@ export function SkillImportDialog({
   onClose,
   onImported
 }: SkillImportDialogProps) {
+  const { t } = useTranslation('panels')
   const [scope, setScope] = useState<'global' | 'project'>('global')
   const [preview, setPreview] = useState<SkillImportPreview | null>(null)
   const [overwrite, setOverwrite] = useState(false)
@@ -83,7 +85,9 @@ export function SkillImportDialog({
       setOverwrite(false)
     } catch (pickError) {
       setError(
-        pickError instanceof Error ? pickError.message : '读取技能来源失败'
+        pickError instanceof Error
+          ? pickError.message
+          : t('skillImport.pickFailed')
       )
     } finally {
       setBusy(false)
@@ -105,7 +109,9 @@ export function SkillImportDialog({
       onClose()
     } catch (installError) {
       setError(
-        installError instanceof Error ? installError.message : '导入技能失败'
+        installError instanceof Error
+          ? installError.message
+          : t('skillImport.installFailed')
       )
     } finally {
       setBusy(false)
@@ -116,8 +122,8 @@ export function SkillImportDialog({
     <Dialog
       open={open}
       onClose={close}
-      title="导入技能"
-      description="从文件夹或 ZIP 导入标准 SKILL.md 技能。一次只导入一个技能。"
+      title={t('skillImport.title')}
+      description={t('skillImport.description')}
       size="lg"
       footer={
         preview ? (
@@ -129,7 +135,7 @@ export function SkillImportDialog({
               onClick={() => void discard()}
               disabled={busy}
             >
-              重新选择
+              {t('skillImport.reselect')}
             </Button>
             <Button
               type="button"
@@ -138,7 +144,7 @@ export function SkillImportDialog({
               onClick={() => void install()}
               disabled={busy || (conflict && !overwrite)}
             >
-              {busy ? '导入中…' : '导入技能'}
+              {busy ? t('skillImport.importing') : t('skillImport.import')}
             </Button>
           </>
         ) : (
@@ -149,14 +155,16 @@ export function SkillImportDialog({
             onClick={close}
             disabled={busy}
           >
-            取消
+            {t('skillImport.cancel')}
           </Button>
         )
       }
     >
       <div className="flex flex-col gap-3 text-xs text-fg">
         <label className="flex flex-col gap-1.5">
-          <span className="text-[11px] text-fg-subtle">导入到</span>
+          <span className="text-[11px] text-fg-subtle">
+            {t('skillImport.target')}
+          </span>
           <NativeSelect
             value={scope}
             onChange={(event) =>
@@ -164,11 +172,11 @@ export function SkillImportDialog({
             }
             disabled={busy}
           >
-            <option value="global">全局技能 · 本机所有项目可用</option>
+            <option value="global">{t('skillImport.globalOption')}</option>
             <option value="project" disabled={!projectPath}>
               {projectPath
-                ? '项目技能 · 仅当前项目可用'
-                : '项目技能（未打开项目）'}
+                ? t('skillImport.projectOption')
+                : t('skillImport.projectOptionNoProject')}
             </option>
           </NativeSelect>
         </label>
@@ -181,23 +189,29 @@ export function SkillImportDialog({
                   {preview.name}
                 </span>
                 <span className="shrink-0 rounded-full bg-surface-hover px-1.5 py-px text-[9px] leading-[14px] text-fg-muted">
-                  {SCOPE_LABEL[scope]}
+                  {t(SCOPE_LABEL_KEY[scope])}
                 </span>
               </div>
               <div className="mt-1.5 text-[11px] leading-[1.6] text-fg-muted">
                 {preview.description}
               </div>
               <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-fg-subtle">
-                <span>来源：{preview.sourceLabel}</span>
+                <span>
+                  {t('skillImport.source', { source: preview.sourceLabel })}
+                </span>
                 {preview.version ? <span>v{preview.version}</span> : null}
-                <span>{preview.files.length} 个文件</span>
+                <span>
+                  {t('skillImport.fileCount', {
+                    count: preview.files.length
+                  })}
+                </span>
                 <span>{formatSize(preview.totalBytes)}</span>
               </div>
             </div>
 
             <div className="flex flex-col gap-1.5">
               <div className="text-[11px] font-semibold text-fg-muted">
-                文件
+                {t('skillImport.files')}
               </div>
               <div className="max-h-[180px] overflow-y-auto rounded-card border border-border bg-surface-raised">
                 {preview.files.map((file) => (
@@ -218,14 +232,16 @@ export function SkillImportDialog({
 
             {preview.existingScopes.length > 0 ? (
               <div className="rounded-md border border-[color-mix(in_srgb,var(--warning)_35%,var(--border))] bg-[color-mix(in_srgb,var(--warning)_8%,transparent)] px-2.5 py-2 text-[11px] leading-[1.6] text-fg-muted">
-                已存在同名技能：
-                {preview.existingScopes
-                  .map((entry) => SCOPE_LABEL[entry])
-                  .join(' / ')}
-                。
-                {conflict
-                  ? `继续导入会覆盖${SCOPE_LABEL[scope]}技能。`
-                  : '导入后会按作用域优先级遮蔽低层同名技能。'}
+                {t('skillImport.existing', {
+                  scopes: preview.existingScopes
+                    .map((entry) => t(SCOPE_LABEL_KEY[entry]))
+                    .join(' / '),
+                  effect: conflict
+                    ? t('skillImport.overwriteEffect', {
+                        scope: t(SCOPE_LABEL_KEY[scope])
+                      })
+                    : t('skillImport.shadowEffect')
+                })}
               </div>
             ) : null}
 
@@ -235,9 +251,9 @@ export function SkillImportDialog({
                   checked={overwrite}
                   onChange={setOverwrite}
                   size="sm"
-                  label="覆盖同名技能"
+                  label={t('skillImport.overwrite')}
                 />
-                <span>覆盖同名技能</span>
+                <span>{t('skillImport.overwrite')}</span>
               </label>
             ) : null}
           </>
@@ -254,10 +270,10 @@ export function SkillImportDialog({
               >
                 <Icon name="folder" size={20} className="text-fg-muted" />
                 <span className="text-[12px] font-semibold text-fg">
-                  选择文件夹
+                  {t('skillImport.pickFolder')}
                 </span>
                 <span className="text-[10px] leading-[1.5] text-fg-subtle">
-                  选择技能根目录，或包含单个技能的一层子目录
+                  {t('skillImport.pickFolderHint')}
                 </span>
               </Button>
               <Button
@@ -270,18 +286,16 @@ export function SkillImportDialog({
               >
                 <Icon name="download" size={20} className="text-fg-muted" />
                 <span className="text-[12px] font-semibold text-fg">
-                  选择 ZIP 压缩包
+                  {t('skillImport.pickZip')}
                 </span>
                 <span className="text-[10px] leading-[1.5] text-fg-subtle">
-                  支持根目录或单层包装目录，最大 50MB
+                  {t('skillImport.pickZipHint')}
                 </span>
               </Button>
             </div>
 
             <div className="rounded-md border border-dashed border-border px-2.5 py-2 text-[10px] leading-[1.6] text-fg-subtle">
-              标准技能需要 SKILL.md，frontmatter 包含合法的 name 和
-              description，正文不能为空。支持 references/ 和 assets/；
-              当前版本不导入或执行 scripts/。
+              {t('skillImport.requirements')}
             </div>
           </>
         )}
@@ -294,7 +308,7 @@ export function SkillImportDialog({
 
         {busy && !preview ? (
           <div className="text-[10px] text-fg-subtle">
-            正在读取并校验技能…
+            {t('skillImport.validating')}
           </div>
         ) : null}
       </div>

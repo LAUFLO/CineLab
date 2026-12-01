@@ -194,6 +194,8 @@ export interface WorkflowApi {
   ): Promise<WorkflowApplyResult>
 }
 
+import type { LanguageCode } from './i18n'
+
 export interface SettingsApi {
   listProviders(): Promise<ProviderConfig[]>
   saveProvider(input: ProviderInput): Promise<ProviderConfig>
@@ -221,6 +223,8 @@ export interface SettingsApi {
   getOperationBindings(): Promise<OperationBindings>
   saveOperationBindings(bindings: OperationBindings): Promise<void>
   getPreferences(): Promise<Preferences>
+  /** 主进程已解析的语言（含 CINELAB_LANGUAGE 强制值） */
+  resolvedLanguage(): Promise<LanguageCode>
   savePreferences(input: Preferences): Promise<Preferences>
   resetPreferences(): Promise<Preferences>
   exportPreferences(): Promise<{ path?: string; canceled?: boolean }>
@@ -228,6 +232,7 @@ export interface SettingsApi {
   chooseProjectDir(): Promise<string | null>
   openDataDir(): Promise<void>
   onModelsChanged(callback: () => void): () => void
+  onLanguageChanged(callback: (language: LanguageCode) => void): () => void
 }
 
 export interface StorageApi {

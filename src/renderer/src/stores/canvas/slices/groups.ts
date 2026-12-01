@@ -1,5 +1,6 @@
 import type { XYPosition } from '@xyflow/react'
 import { GROUP_GAP, GROUP_HEADER_HEIGHT, GROUP_PADDING, GROUP_RATIO_VALUE, STORYBOARD_CELL_WIDTH, STORYBOARD_GAP, STORYBOARD_MAX_NODES, TITLE_HEIGHT, type GroupRatio } from '@shared/canvas-schema'
+import { sharedT } from '@shared/i18n'
 import { commandTurns, isGroupNode, nodeSize, nextId, childrenOf, absolutePosition, contentBounds, defaultGroupSize, type GroupNode, type CanvasNode } from '../../canvas-model'
 
 import type { StateCreator } from 'zustand'
@@ -81,7 +82,9 @@ createGroupFromNodes: (nodeIds, options) => {
         y: minY - GROUP_HEADER_HEIGHT
       },
       data: {
-        title: options?.title ?? `分组 ${groupCount + 1}`,
+        title:
+      options?.title ??
+      sharedT('canvas', 'titles.group', { index: groupCount + 1 }, `分组 ${groupCount + 1}`),
         color: options?.color ?? 'blue'
       },
       style: {
@@ -148,7 +151,10 @@ groupSelection: (turnId) => {
       id: groupId,
       type: 'group',
       position: { x: groupX, y: groupY },
-      data: { title: `分组 ${groupCount + 1}`, color: 'blue' },
+      data: {
+      title: sharedT('canvas', 'titles.group', { index: groupCount + 1 }, `分组 ${groupCount + 1}`),
+      color: 'blue'
+    },
       style: { width: groupWidth, height: groupHeight },
       selected: true,
       zIndex: 0
@@ -215,7 +221,10 @@ mergeSelection: () => {
         id: groupId,
         type: 'group',
         position: { x: size.x, y: size.y },
-        data: { title: `分组 ${groupCount + 1}`, color: 'blue' },
+        data: {
+      title: sharedT('canvas', 'titles.group', { index: groupCount + 1 }, `分组 ${groupCount + 1}`),
+      color: 'blue'
+    },
         style: { width: 320, height: 200 },
         selected: true,
         zIndex: 0
@@ -250,7 +259,10 @@ mergeSelection: () => {
         x: minX - GROUP_PADDING,
         y: minY - GROUP_HEADER_HEIGHT
       },
-      data: { title: `分组 ${groupCount + 1}`, color: 'blue' },
+      data: {
+      title: sharedT('canvas', 'titles.group', { index: groupCount + 1 }, `分组 ${groupCount + 1}`),
+      color: 'blue'
+    },
       style: {
         width: maxX - minX + GROUP_PADDING * 2,
         height: maxY - minY + GROUP_HEADER_HEIGHT + GROUP_PADDING
@@ -326,7 +338,12 @@ createStoryboard: () => {
       type: 'group',
       position: { x: groupX, y: groupY },
       data: {
-        title: `分镜组 ${storyboardCount + 1}`,
+        title: sharedT(
+        'canvas',
+        'titles.storyboardGroup',
+        { index: storyboardCount + 1 },
+        `分镜组 ${storyboardCount + 1}`
+      ),
         color: 'violet',
         mode: 'storyboard',
         ratio,

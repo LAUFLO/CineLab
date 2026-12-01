@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { createPortal } from 'react-dom'
 import { Icon } from '../Icon'
 import { IconButton } from './IconButton'
@@ -49,13 +50,14 @@ export function Dialog({
   footer,
   size = 'md',
   className,
-  closeLabel = '关闭',
+  closeLabel,
   bare = false,
   overlayClassName,
   panelClassName,
   ariaLabel,
   closeOnOverlayClick = true
 }: DialogProps) {
+  const { t } = useTranslation('common')
   const titleId = useId()
   const descriptionId = useId()
   const panelRef = useRef<HTMLDivElement>(null)
@@ -206,7 +208,7 @@ export function Dialog({
             ) : null}
           </div>
           <IconButton
-            label={closeLabel}
+            label={closeLabel ?? t('actions.close')}
             size="sm"
             className="hover:!bg-danger hover:!text-fg-inverse"
             onClick={onClose}

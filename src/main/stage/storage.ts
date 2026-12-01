@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { promises as fs } from 'node:fs'
 import { join } from 'node:path'
+import { AppError } from '@shared/errors'
 import {
   createStageDoc,
   validateStageDoc,
@@ -10,7 +11,7 @@ import {
 const ID_PATTERN = /^[A-Za-z0-9_-]{1,80}$/
 
 export function assertStageId(id: string): string {
-  if (!ID_PATTERN.test(id)) throw new Error('无效的场景 ID')
+  if (!ID_PATTERN.test(id)) throw new AppError('stage.idInvalid', undefined, '无效的场景 ID')
   return id
 }
 
@@ -65,7 +66,11 @@ export async function loadStageFile(
   const parsed = JSON.parse(raw) as unknown
   const errors = validateStageDoc(parsed)
   if (errors.length > 0) {
-    throw new Error(`场景文件无效：${errors[0]}`)
+    throw new AppError(
+      'stage.docFileInvalid',
+      { message: errors[0] },
+      `场景文件无效：${errors[0]}`
+    )
   }
   const doc = parsed as DirectorStageDoc & { world?: unknown }
   // 旧项目可能仍带程序化世界字段，加载时剥离，保存时不再写回。
@@ -77,12 +82,16 @@ export async function saveStageFile(
   projectRoot: string,
   doc: DirectorStageDoc
 ): Promise<void> {
-  if (!doc || typeof doc !== 'object') throw new Error('场景文档无效')
+  if (!doc || typeof doc !== 'object') throw new AppError('stage.docInvalid', undefined, '场景文档无效')
   assertStageId(doc.stageId)
 
   const errors = validateStageDoc(doc)
   if (errors.length > 0) {
-    throw new Error(`场景文档无效：${errors[0]}`)
+    throw new AppError(
+      'stage.docInvalidDetail',
+      { message: errors[0] },
+      `场景文档无效：${errors[0]}`
+    )
   }
 
   const file = stageFile(projectRoot, doc.stageId)

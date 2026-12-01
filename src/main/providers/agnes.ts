@@ -1,3 +1,4 @@
+import { AppError } from '@shared/errors'
 import { httpFetch } from './http'
 import type { ModelDef } from '@shared/provider-schema'
 import type {
@@ -121,13 +122,17 @@ export async function generateVideoAgnes(
 
   if (!submit.ok) {
     const text = await submit.text().catch(() => '')
-    throw new Error(`HTTP ${submit.status}: ${text.slice(0, 400)}`)
+    throw new AppError(
+      'provider.httpError',
+      { status: submit.status, message: text.slice(0, 400) },
+      `HTTP ${submit.status}: ${text.slice(0, 400)}`
+    )
   }
 
   const created = (await submit.json()) as AgnesTask
   const videoId = created.video_id ?? created.id ?? created.task_id
   if (!videoId) {
-    throw new Error('接口没有返回 video_id')
+    throw new AppError('provider.missingVideoId', undefined, '接口没有返回 video_id')
   }
 
   const queryUrl =
@@ -148,7 +153,11 @@ export async function generateVideoAgnes(
       const response = await httpFetch(queryUrl, { headers, signal: ctx.signal })
       if (!response.ok) {
         const text = await response.text().catch(() => '')
-        throw new Error(`查询任务失败 HTTP ${response.status}: ${text.slice(0, 200)}`)
+        throw new AppError(
+          'provider.queryHttpError',
+          { status: response.status, message: text.slice(0, 200) },
+          `查询任务失败 HTTP ${response.status}: ${text.slice(0, 200)}`
+        )
       }
 
       task = (await response.json()) as AgnesTask
@@ -161,11 +170,17 @@ export async function generateVideoAgnes(
     }
 
     if (task.status === 'failed') {
-      throw new Error(errorMessage(task))
+      const message = errorMessage(task)
+      throw new AppError('provider.upstreamError', { message }, message)
     }
 
     if (task.status === 'completed') {
-      if (!task.url) throw new Error('任务完成但没有返回视频地址')
+      if (!task.url)
+        throw new AppError(
+          'provider.videoUrlMissingAfterDone',
+          undefined,
+          '任务完成但没有返回视频地址'
+        )
 
       ctx.onProgress(92, '下载视频')
 
@@ -184,7 +199,11 @@ export async function generateVideoAgnes(
       }
 
       if (!download) {
-        throw new Error('下载视频失败，请稍后重试')
+        throw new AppError(
+          'provider.downloadVideoFailedRetry',
+          undefined,
+          '下载视频失败，请稍后重试'
+        )
       }
 
       const mime = download.headers.get('content-type')?.split(';')[0] ?? 'video/mp4'
@@ -195,5 +214,5 @@ export async function generateVideoAgnes(
     ctx.onProgress(percent, `生成中（${task.status ?? 'processing'}）`)
   }
 
-  throw new Error('视频任务超时')
+  throw new AppError('provider.videoTaskTimeout', undefined, '视频任务超时')
 }

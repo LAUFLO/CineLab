@@ -10,6 +10,7 @@ import type {
   TranscriptContext,
   Usage
 } from '@earendil-works/pi-ai'
+import { AppError } from '@shared/errors'
 import type { AgentRuntimeModel } from '../model'
 import { httpFetch } from '../../providers/http'
 import { loadPiAi, loadPiCodingAgent } from './loader'
@@ -717,7 +718,7 @@ export async function createPiModelRuntime(
 
   const model = modelRuntime.getModel(providerId, modelId)
   if (!model) {
-    throw new Error('模型运行时初始化失败')
+    throw new AppError('agent.modelRuntimeInitFailed')
   }
   return { modelRuntime, model: model as OpenAiModel }
 }

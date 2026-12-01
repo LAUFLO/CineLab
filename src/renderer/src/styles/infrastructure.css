@@ -188,6 +188,7 @@ body[data-node-dragging] [data-node-chrome] {
   display: none;
 }
 
+
 /* 左右 + 按钮：锚点在节点边线，视觉圆在节点外侧。
    保留原因：需要压过 React Flow 的 .react-flow__handle 基础样式并绘制 ::before 圆点，
    且 AddNodeMenu 与 scripts/cdp-*.mjs 用 [data-handle="left|right"] 定位，故不走 utility。 */
@@ -221,16 +222,10 @@ body[data-node-dragging] [data-node-chrome] {
   transform: translateY(-50%);
 }
 
-.react-flow__handle[data-handle]::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  width: 14px;
-  height: 14px;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--border-selected) 65%, transparent);
-  transform: translateY(-50%);
-  pointer-events: none;
+/* 加号线宽与圆环一致：SVG viewBox 是 24，渲染尺寸 12，
+   所以 stroke-width 4 才对应视觉 2px。 */
+.react-flow__handle[data-handle] svg {
+  stroke-width: 4;
 }
 
 [data-cnode]:hover .react-flow__handle[data-handle],

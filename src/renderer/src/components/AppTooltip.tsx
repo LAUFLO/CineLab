@@ -9,12 +9,12 @@ interface TipState {
 
 function adoptTitle(element: Element): void {
   const text = element.getAttribute('title')
-  if (!text) {
-    // title 被移除时同步清理，避免残留的 data-tip 继续触发提示
-    element.removeAttribute('data-tip')
-    return
+  // 只读取非空 title。移除 title 会再次触发 MutationObserver，
+  // 若此时把 data-tip 一起删掉，提示会永久丢失。
+  if (!text) return
+  if (element.getAttribute('data-tip') !== text) {
+    element.setAttribute('data-tip', text)
   }
-  element.setAttribute('data-tip', text)
   element.removeAttribute('title')
 }
 

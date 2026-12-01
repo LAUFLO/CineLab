@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   ACESFilmicToneMapping,
   AmbientLight,
@@ -24,6 +25,7 @@ interface EmotionHeadPreviewProps {
 type BlendshapeMap = Record<string, number>
 
 export function EmotionHeadPreview({ preset }: EmotionHeadPreviewProps) {
+  const { t } = useTranslation('canvas-overlays')
   const hostRef = useRef<HTMLDivElement>(null)
   const [loadError, setLoadError] = useState('')
   const rendererRef = useRef<{
@@ -73,8 +75,8 @@ export function EmotionHeadPreview({ preset }: EmotionHeadPreviewProps) {
     } catch (error) {
       setLoadError(
         error instanceof Error
-          ? `KTX2 初始化失败：${error.message}`
-          : 'KTX2 初始化失败'
+          ? t('emotion.ktx2FailedWithReason', { message: error.message })
+          : t('emotion.ktx2Failed')
       )
     }
     loader.load(
@@ -120,7 +122,9 @@ export function EmotionHeadPreview({ preset }: EmotionHeadPreviewProps) {
         console.error('[emotion-head] load error', error)
         if (disposed) return
         setLoadError(
-          error instanceof Error ? error.message : '3D 头像加载失败'
+          error instanceof Error
+            ? error.message
+            : t('emotion.headLoadFailed')
         )
         renderer.render(scene, camera)
       }

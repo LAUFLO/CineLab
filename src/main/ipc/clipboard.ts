@@ -1,4 +1,5 @@
-import { clipboard, ipcMain } from 'electron'
+import { handle } from './handle'
+import { clipboard } from 'electron'
 import type { ClipboardContent } from '../../shared/ipc-contract'
 import { ingestAsset } from '../assets/ingest'
 import { getCurrentProjectRoot } from '../project/manager'
@@ -34,5 +35,5 @@ async function readClipboard(): Promise<ClipboardContent> {
 }
 
 export function registerClipboardIpc(): void {
-  ipcMain.handle('clipboard:read', () => readClipboard())
+  handle('clipboard:read', () => readClipboard())
 }

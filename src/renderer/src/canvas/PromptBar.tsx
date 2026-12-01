@@ -1,3 +1,4 @@
+import { SCENE_FOLDER } from '@shared/library-schema'
 import {
   useEffect,
   useLayoutEffect,
@@ -8,12 +9,13 @@ import {
   type CSSProperties,
   type ReactNode
 } from 'react'
+import { useTranslation } from 'react-i18next'
 import { createPortal } from 'react-dom'
 import { useReactFlow, useViewport } from '@xyflow/react'
 import { NODE_META, TITLE_HEIGHT, type NodeKind } from '@shared/canvas-schema'
 import {
-  MEDIA_INPUT_LABEL,
   inferActiveMode,
+  mediaInputText,
   type Capability,
   type MediaInput,
   type ModeContext,
@@ -24,8 +26,9 @@ import { isResultOutput } from '@shared/node-operation-specs'
 import { referenceInputErrors } from '@shared/reference-inputs'
 import { applyParamConstraints } from '@shared/param-constraints'
 import {
-  MODEL_MODE_LABEL,
   getModelModeDefinition,
+  modelModeLabel,
+  slotLabelText,
   type ModelModeId
 } from '@shared/model-modes'
 import type { ReferenceInput, ReferenceRole } from '@shared/generation'
@@ -68,7 +71,6 @@ import type { StyleCard } from '@shared/style-schema'
 
 import {
   WIDTH,
-  PLACEHOLDER,
   ModelOption,
   defaultParams,
   paramLabel,
@@ -78,6 +80,7 @@ import {
   TextContext,
   buildPromptWithContext,
   paramGroupName,
+  placeholderFor,
   MENTION_GROUPS,
   matchTitleSpans,
   renderPromptText
@@ -129,6 +132,8 @@ const PICK_ACTION_CLASS =
   '!h-[26px] gap-1 !rounded-md !border-current !px-2.5 !py-0 text-xs !font-normal !text-inherit opacity-[0.85] hover:!border-current hover:!text-inherit hover:opacity-100'
 
 export function PromptBar() {
+  const { t, i18n } = useTranslation('canvas')
+  const { t: tMenu } = useTranslation('canvas-menu')
   const nodes = useCanvasStore((state) => state.nodes)
   const edges = useCanvasStore((state) => state.edges)
   const onConnect = useCanvasStore((state) => state.onConnect)
@@ -254,6 +259,7 @@ export function PromptBar() {
       single.data.outputs?.some((output) => isResultOutput(output)) === true ||
       (!single.data.prompt &&
         (single.data.outputs?.length ?? 0) === 1 &&
+        // model 是持久化字段，落盘值固定为中文，不能用翻译后的文案比对
         ['本地上传', '资产库'].includes(single.data.outputs?.[0]?.model ?? '')))
   const node =
     single && single.type === 'cine' && !isStudyNode && !pureAsset
@@ -483,7 +489,7 @@ export function PromptBar() {
       // 文本节点按文本上下文引用，不依赖 outputs，和直接连线逻辑一致
       if (source.type === 'cine' && source.data.kind === 'text') {
         if (!source.data.text?.trim()) {
-          setPickHint('该节点还没有文本内容')
+          setPickHint(t('promptBar.noText'))
           return
         }
         onConnect({ source: sourceId, target: node.id })
@@ -493,21 +499,21 @@ export function PromptBar() {
       const output = selectedNodeOutput(source)
 
       if (!output) {
-        setPickHint('该节点还没有输出')
+        setPickHint(t('promptBar.noOutput'))
         return
       }
       if (output.kind === 'audio') {
         if (kind !== 'video') {
-          setPickHint('只有视频节点可以引用音频输出')
+          setPickHint(t('promptBar.audioFromVideoOnly'))
           return
         }
       } else if (output.kind === 'video') {
         if (kind !== 'video') {
-          setPickHint('只有视频节点可以引用视频输出')
+          setPickHint(t('promptBar.videoFromVideoOnly'))
           return
         }
       } else if (output.kind !== 'image') {
-        setPickHint('该节点输出不支持参考')
+        setPickHint(t('promptBar.outputUnsupported'))
         return
       }
 
@@ -675,7 +681,7 @@ export function PromptBar() {
       groups.set(name, list)
     }
     return [...groups.entries()].map(([name, params]) => ({ name, params }))
-  }, [active, visibleParams])
+  }, [active, visibleParams, i18n.language])
 
   const paramSummary = active
     ? visibleParams
@@ -734,16 +740,16 @@ export function PromptBar() {
     if (inputMode === 'first-frame' && incomingImageCount !== 1) {
       reset(
         incomingImageCount === 0
-          ? '首帧模式需要 1 张图片，已切换为文生视频'
-          : '首帧模式只能 1 张图片，已切换为全能参考'
+          ? t('promptBar.firstFrameNeedsOne')
+          : t('promptBar.firstFrameOnlyOne')
       )
       return
     }
     if (inputMode === 'first-last' && incomingImageCount !== 2) {
       reset(
         incomingImageCount < 2
-          ? '首尾帧需要 2 张图片，已切换回默认模式'
-          : '首尾帧最多 2 张，已切换为全能参考'
+          ? t('promptBar.lastFrameNeedsTwo')
+          : t('promptBar.lastFrameOnlyTwo')
       )
     }
   }, [kind, inputMode, incomingImageCount, showToast, node?.id])
@@ -892,7 +898,7 @@ export function PromptBar() {
   const handleLocalUpload = async (): Promise<void> => {
     setUploadMenuOpen(false)
     try {
-      const assets = await window.api.library.importAssets('场景')
+      const assets = await window.api.library.importAssets(SCENE_FOLDER)
       if (assets.length === 0) return
 
       const store = useCanvasStore.getState()
@@ -945,7 +951,7 @@ export function PromptBar() {
           .nodes.filter(isGroupNode).length
         useCanvasStore.getState().createGroupFromNodes(createdIds, {
           columns: 1,
-          title: `素材组 ${groupCount + 1}`,
+          title: tMenu('promptBar.materialGroup', { index: groupCount + 1 }),
           color: 'amber'
         })
       }
@@ -957,7 +963,7 @@ export function PromptBar() {
         }))
       })
 
-      showToast(`已上传 ${assets.length} 个素材并连线`)
+      showToast(t('promptBar.uploadedConnected', { count: assets.length }))
     } catch (error) {
       showToast(error instanceof Error ? error.message : String(error), 'error')
     }
@@ -1388,7 +1394,7 @@ export function PromptBar() {
       .map((id) => {
         if (kind === 'video') {
           if (id === 't2v' && rawImageCount > 0) {
-            return { id, disabled: true, hint: '已连接图片，文生视频不可用' }
+            return { id, disabled: true, hint: t('promptBar.imageConnectedTextVideoDisabled') }
           }
           if (id === 'first-frame' && rawImageCount !== 1) {
             return {
@@ -1396,8 +1402,8 @@ export function PromptBar() {
               disabled: true,
               hint:
                 rawImageCount === 0
-                  ? '需要 1 张图片'
-                  : `已连接 ${rawImageCount} 张，首帧模式只能 1 张`
+                  ? t('promptBar.needsOneImage')
+                  : t('promptBar.connectedFirstFrameLimit', { count: rawImageCount })
             }
           }
           if (id === 'first-last' && rawImageCount !== 2) {
@@ -1406,14 +1412,14 @@ export function PromptBar() {
               disabled: true,
               hint:
                 rawImageCount < 2
-                  ? '需要 2 张图片'
-                  : `已连接 ${rawImageCount} 张，首尾帧只能 2 张`
+                  ? t('promptBar.needsTwoImages')
+                  : t('promptBar.connectedLastFrameLimit', { count: rawImageCount })
             }
           }
         }
         if (kind === 'image') {
           if (id === 't2i' && rawImageCount > 0) {
-            return { id, disabled: true, hint: '已连接图片，文生图不可用' }
+            return { id, disabled: true, hint: t('promptBar.imageConnectedTextImageDisabled') }
           }
         }
         return { id, disabled: false }
@@ -1457,14 +1463,14 @@ export function PromptBar() {
       })
     }
     image.onerror = () => {
-      showToast('读取参考图失败，无法打开蒙版编辑器', 'error')
+      showToast(t('promptBar.maskReadFailed'), 'error')
     }
     image.src = src
   }
 
   const modeSlots: ModeSlotView[] = (() => {
     if (!slotMode) {
-      // 未配置模型时没有固定槽位，仍把已连接的素材按通用参考槽展示
+      // {t('promptBar.noModel')}时没有固定槽位，仍把已连接的素材按通用参考槽展示
       const imageCount = mergedRefs.filter((ref) => ref.kind === 'image').length
       let imageIndex = 0
       return mergedRefs
@@ -1475,12 +1481,12 @@ export function PromptBar() {
             id: `unassigned-${ref.scope ?? 'project'}:${ref.path}`,
             label:
               ref.kind === 'video'
-                ? '参考视频'
+                ? t('promptBar.referenceVideo')
                 : ref.kind === 'audio'
-                  ? '参考音频'
+                  ? t('promptBar.referenceAudio')
                   : imageCount > 1
-                    ? `图${index}`
-                    : '参考图',
+                    ? t('promptBar.imageN', { index })
+                    : t('promptBar.referenceImage'),
             ref,
             role: 'reference' as ReferenceRole
           }
@@ -1519,7 +1525,7 @@ export function PromptBar() {
         return [
           {
             id: slot.id,
-            label: slot.label,
+            label: slotLabelText(slot),
             ref: videos[0],
             role: 'reference' as ReferenceRole
           }
@@ -1531,7 +1537,7 @@ export function PromptBar() {
         }
         return audios.map((ref, index) => ({
           id: `${slot.id}-${index}`,
-          label: audios.length > 1 ? String(index + 1) : slot.label,
+          label: audios.length > 1 ? String(index + 1) : slotLabelText(slot),
           ref,
           role: 'reference' as ReferenceRole
         }))
@@ -1540,7 +1546,7 @@ export function PromptBar() {
         return [
           {
             id: slot.id,
-            label: slot.label,
+            label: slotLabelText(slot),
             ref: null,
             role: 'mask' as ReferenceRole,
             mask: activeMask
@@ -1552,7 +1558,7 @@ export function PromptBar() {
         if (refs.length === 0) return []
         return refs.map((ref, index) => ({
           id: `${slot.id}-${index}`,
-          label: refs.length > 1 ? String(index + 1) : slot.label,
+          label: refs.length > 1 ? String(index + 1) : slotLabelText(slot),
           ref,
           role: 'reference' as ReferenceRole
         }))
@@ -1561,7 +1567,7 @@ export function PromptBar() {
       return [
         {
           id: slot.id,
-          label: slot.label,
+          label: slotLabelText(slot),
           ref,
           role: roleOf(slot.role)
         }
@@ -1590,10 +1596,10 @@ export function PromptBar() {
         id: `extra-${keyOf(ref)}`,
         label:
           ref.kind === 'video'
-            ? '未分配视频'
+            ? t('promptBar.unassignedVideo')
             : ref.kind === 'audio'
-              ? '未分配音频'
-              : '未分配',
+              ? t('promptBar.unassignedAudio')
+              : t('promptBar.unassigned'),
         ref,
         role: ref.role
       })
@@ -1603,7 +1609,7 @@ export function PromptBar() {
   })()
 
   const inputLabel = (inputs: MediaInput[]): string =>
-    inputs.map((input) => MEDIA_INPUT_LABEL[input]).join('、')
+    inputs.map((input) => mediaInputText(input)).join('、')
 
   const refKey = (ref: Pick<ReferenceInput, 'path' | 'scope'>): string =>
     `${ref.scope ?? 'project'}:${ref.path}`
@@ -1812,7 +1818,7 @@ export function PromptBar() {
 
     const videoRef = mergedRefs.find((ref) => ref.kind === 'video')
     if (videoRef && kind !== 'video') {
-      showToast('图片节点不能引用视频，请改用视频节点', 'error')
+      showToast(t('promptBar.imageCannotReferenceVideo'), 'error')
       return
     }
 
@@ -1905,7 +1911,7 @@ export function PromptBar() {
       {picking ? (
         <div className="canvas-pick-bar fixed left-1/2 top-16 z-[120] flex h-10 -translate-x-1/2 items-center gap-2.5 whitespace-nowrap rounded-card bg-accent px-2 pl-3.5 text-[13px] text-accent-text shadow-float [-webkit-app-region:no-drag]">
           <Icon name="frame" size={14} />
-          <span>从画布选择节点作为参考</span>
+          <span>{t('promptBar.pickFromCanvas')}</span>
           <Button
             type="button"
             variant="secondary"
@@ -1917,7 +1923,7 @@ export function PromptBar() {
             }}
           >
             <Icon name="target" size={13} />
-            返回节点
+            {t('promptBar.backToNode')}
           </Button>
           <Button
             type="button"
@@ -1929,7 +1935,7 @@ export function PromptBar() {
               setPicking(false)
             }}
           >
-            取消
+            {t('promptBar.cancel')}
           </Button>
         </div>
       ) : null}
@@ -1968,7 +1974,7 @@ export function PromptBar() {
               onClick={() => setUploadMenuOpen((open) => !open)}
             >
               <Icon name="plus" size={13} />
-              上传
+              {t('promptBar.upload')}
             </Button>
 
             <UploadMenu
@@ -1978,7 +1984,7 @@ export function PromptBar() {
               onLocalUpload={() => void handleLocalUpload()}
               onLibraryUpload={() => {
                 setUploadMenuOpen(false)
-                openLibrary('场景')
+                openLibrary(SCENE_FOLDER)
               }}
             />
           </div>
@@ -1993,7 +1999,7 @@ export function PromptBar() {
             }}
           >
             <Icon name="frame" size={13} />
-            画布参考
+            {t('promptBar.canvasReference')}
           </Button>
           <Button
             type="button"
@@ -2005,7 +2011,7 @@ export function PromptBar() {
             onClick={toggleStyleDialog}
           >
             <Icon name="sparkles" size={13} />
-            风格库
+            {t('promptBar.styleLibrary')}
           </Button>
           <Button
             type="button"
@@ -2017,20 +2023,20 @@ export function PromptBar() {
             onClick={togglePresetDialog}
           >
             <Icon name="text" size={13} />
-            预设提示词
+            {t('promptBar.presetPrompts')}
           </Button>
           <div className="flex-1" />
           {autoRefs.length > 0 ? (
             <span
               className="inline-flex h-5 items-center gap-[3px] whitespace-nowrap rounded-full border border-dashed border-[color-mix(in_srgb,var(--link)_55%,transparent)] px-[7px] text-[10.5px] text-link"
-              title="智能引用 AutoLink 自动匹配的素材，可在高级设置中关闭"
+              title={t('promptBar.autoLinkHint')}
             >
               <Icon name="sparkles" size={10} />
               AutoLink {autoRefs.length}
             </span>
           ) : null}
           <IconButton
-            label={expanded ? '收起输入框' : '展开输入框'}
+            label={expanded ? t('promptBar.collapseInput') : t('promptBar.expandInput')}
             size="xs"
             className="h-6 w-6 rounded-md"
             onClick={() => setExpanded((open) => !open)}
@@ -2058,7 +2064,7 @@ export function PromptBar() {
                   variant="ghost"
                   size="none"
                   className={SLOT_THUMB_CLASS}
-                  title={`${slot.title}（双击在画布上定位）`}
+                  title={t('promptBar.slotTitle', { title: slot.title })}
                   onDoubleClick={(event) => {
                     event.preventDefault()
                     event.stopPropagation()
@@ -2079,7 +2085,7 @@ export function PromptBar() {
                   variant="ghost"
                   size="none"
                   className={SLOT_REMOVE_CLASS}
-                  title="删除参考"
+                  title={t('promptBar.deleteReference')}
                   onClick={(event) => {
                     event.preventDefault()
                     event.stopPropagation()
@@ -2116,7 +2122,7 @@ export function PromptBar() {
                           variant="ghost"
                           size="none"
                           className={SLOT_THUMB_MASK_CLASS}
-                          title="点击重新涂抹"
+                          title={t('promptBar.repaint')}
                           onClick={() => {
                             if (maskSource) openMaskEditor(maskSource)
                           }}
@@ -2132,7 +2138,7 @@ export function PromptBar() {
                           variant="ghost"
                           size="none"
                           className={SLOT_REMOVE_CLASS}
-                          title="清除蒙版"
+                          title={t('promptBar.clearMask')}
                           onClick={() => setMaskDraft(null)}
                         >
                           <Icon name="close" size={8} />
@@ -2145,14 +2151,14 @@ export function PromptBar() {
                         size="none"
                         className={SLOT_EMPTY_ACTION_CLASS}
                         title={
-                          maskSource ? '涂抹要编辑的区域' : '先添加一张参考图'
+                          maskSource ? t('promptBar.paintArea') : t('promptBar.addReferenceFirst')
                         }
                         disabled={!maskSource}
                         onClick={() => {
                           if (maskSource) openMaskEditor(maskSource)
                         }}
                       >
-                        {maskSource ? '涂抹' : '缺参考图'}
+                        {maskSource ? t('promptBar.paint') : t('promptBar.missingReference')}
                       </Button>
                     )}
                   </div>
@@ -2163,7 +2169,7 @@ export function PromptBar() {
                       variant="ghost"
                       size="none"
                       className={SLOT_THUMB_CLASS}
-                      aria-label="拖动交换位置，双击在画布上定位"
+                      aria-label={t('promptBar.dragToSwap')}
                       draggable
                       onDragStart={() => {
                         if (!slot.ref) return
@@ -2226,7 +2232,7 @@ export function PromptBar() {
                       variant="ghost"
                       size="none"
                       className={SLOT_REMOVE_CLASS}
-                      title="删除参考"
+                      title={t('promptBar.deleteReference')}
                       onClick={(event) => {
                         event.preventDefault()
                         event.stopPropagation()
@@ -2237,16 +2243,16 @@ export function PromptBar() {
                     </Button>
                   </>
                 ) : (
-                  <div className={SLOT_EMPTY_CLASS}>空</div>
+                  <div className={SLOT_EMPTY_CLASS}>{t('promptBar.empty')}</div>
                 )}
               </div>
             ))}
             {videoOverflow > 0 ? (
               <span
                 className="inline-flex h-10 shrink-0 items-center rounded-md border border-dashed border-border px-2 text-[10px] text-fg-subtle"
-                title="当前数据结构只支持 1 个参考视频"
+                title={t('promptBar.singleVideoOnly')}
               >
-                参考视频仅支持 1 个
+                {t('promptBar.singleVideoHint')}
               </span>
             ) : null}
           </div>
@@ -2274,7 +2280,7 @@ export function PromptBar() {
                 <Icon name="sparkles" size={10} />
                 <span className="truncate">{selectedStyle.name}</span>
                 <IconButton
-                  label="移除风格"
+                  label={t('promptBar.removeStyle')}
                   unstyled
                   className="absolute -right-1 -top-1 z-[1] flex h-3 w-3 items-center justify-center rounded-full border border-border bg-surface text-fg-muted hover:border-danger hover:text-danger"
                   onClick={() => applyStyle(null)}
@@ -2295,7 +2301,7 @@ export function PromptBar() {
           <Textarea
             ref={inputRef}
             className={INPUT_CLASS}
-            placeholder={PLACEHOLDER[kind]}
+            placeholder={placeholderFor(kind)}
             rows={2}
             value={promptText}
             onChange={handlePromptChange}
@@ -2427,7 +2433,7 @@ export function PromptBar() {
                 value={slotMode}
                 options={availableModes.map((option) => ({
                   value: option.id,
-                  label: MODEL_MODE_LABEL[option.id],
+                  label: modelModeLabel(option.id),
                   disabled: option.disabled,
                   hint: option.hint
                 }))}
@@ -2451,7 +2457,7 @@ export function PromptBar() {
               className={`${CHIP_CLASS} ${CHIP_IDLE_CLASS}`}
               onClick={() => openSettings('models')}
             >
-              未配置模型
+              {t('promptBar.noModel')}
               <Icon name="chevron-down" size={11} />
             </Button>
           ) : (
@@ -2465,15 +2471,17 @@ export function PromptBar() {
                 }`}
                 title={
                   activeMissing.length > 0
-                    ? `当前模型不支持${inputLabel(activeMissing)}输入`
+                    ? t('promptBar.modelInputUnsupported', {
+          input: inputLabel(activeMissing)
+        })
                     : undefined
                 }
                 onClick={() => setMenuOpen((open) => !open)}
               >
-                {active?.model.name ?? '选择模型'}
+                {active?.model.name ?? t('promptBar.selectModel')}
                 {activeMissing.length > 0 ? (
                   <span className="rounded-md bg-[color-mix(in_srgb,var(--danger)_14%,transparent)] px-1 py-px text-[10px] text-danger">
-                    不支持{inputLabel(activeMissing)}
+                    {t('promptBar.inputUnsupported', { input: inputLabel(activeMissing) })}
                   </span>
                 ) : null}
                 <Icon name="chevron-down" size={11} />
@@ -2490,7 +2498,8 @@ export function PromptBar() {
                 onSelect={(item, missing, unavailable, reason) => {
                   if (unavailable) {
                     showToast(
-                      reason ?? `「${item.model.name}」不支持当前输入`,
+                      reason ??
+            t('promptBar.modelDoesNotSupportInput', { model: item.model.name }),
                       'error'
                     )
                     return
@@ -2519,10 +2528,10 @@ export function PromptBar() {
                       open === '__all__' ? null : '__all__'
                     )
                   }
-                  title="生成设置"
+                  title={t('promptBar.generationSettings')}
                 >
                   <span className="max-w-[320px] overflow-hidden text-ellipsis whitespace-nowrap">
-                    {paramSummary || '生成设置'}
+                    {paramSummary || t('promptBar.generationSettings')}
                   </span>
                   <Icon name="chevron-down" size={10} />
                 </Button>
@@ -2554,14 +2563,14 @@ export function PromptBar() {
             </div>
           ) : (
             <span className="overflow-hidden text-ellipsis whitespace-nowrap text-xs text-fg-subtle">
-              配置模型后生成参数会出现在这里
+              {t('promptBar.paramsHint')}
             </span>
           )}
 
           <div className="flex-1" />
           <IconButton
             ref={advancedRef}
-            label="高级设置"
+            label={t('promptBar.advancedSettings')}
             size="sm"
             className={advancedOpen ? 'bg-surface-hover text-fg' : undefined}
             onClick={() => setAdvancedOpen((open) => !open)}
@@ -2571,7 +2580,7 @@ export function PromptBar() {
 
           {isRunning ? (
             <IconButton
-              label="停止生成"
+              label={t('promptBar.stopGeneration')}
               size="sm"
               className={`${SEND_CLASS} ${SEND_STOP_CLASS}`}
               onClick={() => void cancelGeneration(node.id)}
@@ -2580,7 +2589,7 @@ export function PromptBar() {
             </IconButton>
           ) : (
             <IconButton
-              label="生成"
+              label={t('promptBar.generate')}
               size="sm"
               className={`${SEND_CLASS} ${
                 canSend ? SEND_READY_CLASS : SEND_IDLE_CLASS
@@ -2602,16 +2611,16 @@ export function PromptBar() {
             width={268}
             className="!p-3"
           >
-            <div className="mb-2.5 text-xs text-fg-muted">高级设置</div>
+            <div className="mb-2.5 text-xs text-fg-muted">{t('promptBar.advancedSettings')}</div>
             <div className="flex items-center justify-between gap-3">
               <div>
-                <div className="text-[13px] text-fg">智能引用 AutoLink</div>
+                <div className="text-[13px] text-fg">{t('promptBar.autoLink')}</div>
                 <div className="mt-[3px] text-[11px] leading-normal text-fg-subtle">
-                  自动匹配提示词中的节点、素材和角色名称，匹配结果会显示在素材缩略图中
+                  {t('promptBar.autoLinkDescription')}
                 </div>
               </div>
               <Switch
-                label="智能引用 AutoLink"
+                label={t('promptBar.autoLink')}
                 size="sm"
                 checked={autoLink}
                 onChange={(next) => {
@@ -2661,7 +2670,7 @@ export function PromptBar() {
                 />
               )}
               <div className="px-1 pt-1 text-center text-[10px] leading-[1.4] text-fg-muted">
-                拖动交换位置 · 双击定位
+                {t('promptBar.dragToSwapShort')}
               </div>
             </div>,
             document.body
@@ -2687,8 +2696,8 @@ export function PromptBar() {
 
       <MaskEditorDialog
         open={Boolean(maskEditor)}
-        title="蒙版编辑"
-        subtitle="涂抹要修改的区域，透明区域会交给模型编辑"
+        title={t('promptBar.maskEditor')}
+        subtitle={t('promptBar.maskEditorHint')}
         src={maskEditor?.src ?? ''}
         imageWidth={maskEditor?.width ?? 1024}
         imageHeight={maskEditor?.height ?? 1024}

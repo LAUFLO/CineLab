@@ -104,7 +104,7 @@ describe('buildWorkflow', () => {
 
     await expect(
       buildWorkflow(input({ nodes: [a, b], edges }) as never)
-    ).rejects.toThrow('循环连接')
+    ).rejects.toMatchObject({ code: 'library.workflowCyclic' })
   })
 
   it('自动补齐 video-op 的源节点', async () => {

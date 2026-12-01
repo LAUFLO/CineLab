@@ -1,3 +1,4 @@
+import { AppError } from '@shared/errors'
 import { httpFetch } from './http'
 import type { ModelDef } from '@shared/provider-schema'
 import type { VideoOperationOptions } from '@shared/generation'
@@ -134,12 +135,20 @@ export async function generateVideoArk(
 
   if (!submit.ok) {
     const text = await submit.text().catch(() => '')
-    throw new Error(`HTTP ${submit.status}: ${text.slice(0, 400)}`)
+    throw new AppError(
+      'provider.httpError',
+      { status: submit.status, message: text.slice(0, 400) },
+      `HTTP ${submit.status}: ${text.slice(0, 400)}`
+    )
   }
 
   const created = (await submit.json()) as TaskResponse
   if (!created.id) {
-    throw new Error('接口没有返回任务 ID')
+    throw new AppError(
+      'provider.missingTaskIdGeneric',
+      undefined,
+      '接口没有返回任务 ID'
+    )
   }
 
   const taskId = created.id
@@ -158,24 +167,44 @@ export async function generateVideoArk(
 
     if (!response.ok) {
       const text = await response.text().catch(() => '')
-      throw new Error(`查询任务失败 HTTP ${response.status}: ${text.slice(0, 1000)}`)
+      throw new AppError(
+        'provider.queryHttpError',
+        { status: response.status, message: text.slice(0, 1000) },
+        `查询任务失败 HTTP ${response.status}: ${text.slice(0, 1000)}`
+      )
     }
 
     const task = (await response.json()) as TaskResponse
 
     if (task.status === 'failed' || task.status === 'cancelled') {
-      throw new Error(task.error?.message ?? `任务状态：${task.status}`)
+      const message = task.error?.message ?? `任务状态：${task.status}`
+      throw task.error?.message
+        ? new AppError('provider.upstreamError', { message }, message)
+        : new AppError(
+            'provider.taskStatusFailed',
+            { status: String(task.status) },
+            message
+          )
     }
 
     if (task.status === 'succeeded') {
       const videoUrl = task.content?.video_url
-      if (!videoUrl) throw new Error('任务成功但没有返回视频地址')
+      if (!videoUrl)
+        throw new AppError(
+          'provider.videoUrlMissing',
+          undefined,
+          '任务成功但没有返回视频地址'
+        )
 
       ctx.onProgress(92, '下载视频')
 
       const download = await httpFetch(videoUrl, { signal: ctx.signal })
       if (!download.ok) {
-        throw new Error(`下载视频失败：HTTP ${download.status}`)
+        throw new AppError(
+          'provider.downloadVideoHttpError',
+          { status: download.status },
+          `下载视频失败：HTTP ${download.status}`
+        )
       }
 
       const mime = download.headers.get('content-type')?.split(';')[0] ?? 'video/mp4'
@@ -186,5 +215,5 @@ export async function generateVideoArk(
     ctx.onProgress(percent, `生成中（${task.status ?? 'running'}）`)
   }
 
-  throw new Error('视频任务超时')
+  throw new AppError('provider.videoTaskTimeout', undefined, '视频任务超时')
 }

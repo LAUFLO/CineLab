@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   docDurationMs,
   formatTimecode,
@@ -127,6 +128,7 @@ function subtitleText(content: string) {
 }
 
 export function TimelinePane() {
+  const { t } = useTranslation('studio')
   const doc = useTimelineStore((state) => state.doc)
   const selectedIds = useTimelineStore((state) => state.selectedIds)
   const playheadMs = useTimelineStore((state) => state.playheadMs)
@@ -238,14 +240,14 @@ export function TimelinePane() {
   const addSubtitle = (): void => {
     let track = doc?.tracks.find((item) => item.kind === 'subtitle')
     if (!track) {
-      track = createTrack('subtitle', '字幕 1')
+      track = createTrack('subtitle', t('titles.subtitleTrack', { index: 1 }))
       dispatch({ op: 'addTrack', track })
     }
 
     const clip = createClip({
       trackId: track.id,
       kind: 'text',
-      name: '新字幕',
+      name: t('titles.newSubtitle'),
       startMs: Math.max(0, Math.round(playheadMs)),
       durationMs: 3000,
       text: subtitleText('新字幕')
@@ -273,7 +275,7 @@ export function TimelinePane() {
         !item.muted
     )
     if (!clip && currentDoc.clips.length === 0) {
-      showToast('时间线还是空的，先添加片段', 'error')
+      showToast(t('timeline.emptyTimeline'), 'error')
       return
     }
 
@@ -285,10 +287,9 @@ export function TimelinePane() {
       )
       if (!ready) {
         requestConfirm({
-          title: '需要本地字幕组件',
-          message:
-            '自动字幕需要「本地字幕运行时」和「Whisper Base 模型」，合计约 152MB。是否前往设置安装？',
-          confirmLabel: '前往设置',
+          title: t('timeline.subtitleComponentTitle'),
+          message: t('timeline.subtitleComponentMessage'),
+          confirmLabel: t('timeline.goToSettings'),
           onConfirm: () => openSettings('components')
         })
         return
@@ -319,14 +320,14 @@ export function TimelinePane() {
       )
 
       if (result.segments.length === 0) {
-        showToast('没有识别到语音', 'error')
+        showToast(t('timeline.noSpeech'), 'error')
         return
       }
 
       const latest = useTimelineStore.getState()
       let track = latest.doc?.tracks.find((item) => item.kind === 'subtitle')
       if (!track) {
-        track = createTrack('subtitle', '字幕 1')
+        track = createTrack('subtitle', t('titles.subtitleTrack', { index: 1 }))
         latest.dispatch({ op: 'addTrack', track })
       }
 
@@ -353,9 +354,12 @@ export function TimelinePane() {
       latest.dispatch({ op: 'addClips', clips })
       latest.select([clips[0].id])
       showToast(
-        `已生成 ${clips.length} 条字幕${
-          result.language ? `（${result.language}）` : ''
-        }`
+        result.language
+          ? t('timeline.subtitlesGeneratedWithLanguage', {
+              count: clips.length,
+              language: result.language
+            })
+          : t('timeline.subtitlesGenerated', { count: clips.length })
       )
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
@@ -372,7 +376,7 @@ export function TimelinePane() {
       const result = await window.api.timeline.importSubtitles()
       if (!result) return
       if (result.cues.length === 0) {
-        showToast('没有解析到字幕，请检查文件格式', 'error')
+        showToast(t('timeline.subtitleImportEmpty'), 'error')
         return
       }
 
@@ -380,7 +384,7 @@ export function TimelinePane() {
       if (!latest.doc) return
       let track = latest.doc.tracks.find((item) => item.kind === 'subtitle')
       if (!track) {
-        track = createTrack('subtitle', '字幕 1')
+        track = createTrack('subtitle', t('titles.subtitleTrack', { index: 1 }))
         latest.dispatch({ op: 'addTrack', track })
       }
 
@@ -397,7 +401,12 @@ export function TimelinePane() {
 
       latest.dispatch({ op: 'addClips', clips })
       latest.select([clips[0].id])
-      showToast(`已从 ${result.name} 导入 ${clips.length} 条字幕`)
+      showToast(
+        t('timeline.subtitlesImported', {
+          name: result.name,
+          count: clips.length
+        })
+      )
     } catch (error) {
       showToast(error instanceof Error ? error.message : String(error), 'error')
     }
@@ -424,11 +433,11 @@ export function TimelinePane() {
       candidates.find((clip) => state.selectedIds.includes(clip.id)) ??
       candidates[0]
     if (!source?.media) {
-      showToast('把播放头移到视频或图片片段上', 'error')
+      showToast(t('timeline.freezeMovePlayhead'), 'error')
       return
     }
     if (source.media.scope === 'global') {
-      showToast('冻结帧暂只支持项目内素材', 'error')
+      showToast(t('timeline.freezeProjectOnly'), 'error')
       return
     }
 
@@ -458,7 +467,7 @@ export function TimelinePane() {
       const clip = createClip({
         trackId: source.trackId,
         kind: 'image',
-        name: '冻结帧',
+        name: t('titles.freezeFrame'),
         startMs: atMs,
         durationMs: 2000,
         media
@@ -471,7 +480,7 @@ export function TimelinePane() {
         mode: 'insert'
       })
       state.select([clip.id])
-      showToast('已插入 2 秒冻结帧')
+      showToast(t('timeline.freezeInserted'))
     } catch (error) {
       showToast(error instanceof Error ? error.message : String(error), 'error')
     } finally {
@@ -779,7 +788,9 @@ export function TimelinePane() {
           dispatch({
             op: 'batch',
             commands,
-            label: trimStart ? '删除左侧' : '删除右侧'
+            label: trimStart
+              ? t('timeline.removeLeft')
+              : t('timeline.removeRight')
           })
         }
         return
@@ -800,7 +811,7 @@ export function TimelinePane() {
         const shouldMute = !selected.every((clip) => clip.muted)
         dispatch({
           op: 'batch',
-          label: '切换静音',
+          label: t('timeline.toggleMute'),
           commands: selected.map((clip) => ({
             op: 'updateClip',
             clipId: clip.id,
@@ -828,7 +839,7 @@ export function TimelinePane() {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [dispatch, showToast])
+  }, [dispatch, showToast, t])
 
   if (!doc) {
     return <section className={PANEL_ROOT} />
@@ -851,10 +862,10 @@ export function TimelinePane() {
             tool === 'select' ? '!bg-surface-hover !text-fg' : ''
           }`}
           onClick={() => setTool('select')}
-          title="选择 (V)"
+          title={t('timeline.selectHint', { key: 'V' })}
         >
           <Icon name="cursor" size={13} />
-          选择
+          {t('timeline.select')}
         </Button>
         <Button
           type="button"
@@ -864,10 +875,10 @@ export function TimelinePane() {
             tool === 'cut' ? '!bg-surface-hover !text-fg' : ''
           }`}
           onClick={() => setTool('cut')}
-          title="切割 (C)"
+          title={t('timeline.cutHint', { key: 'C' })}
         >
           <Icon name="scissors" size={13} />
-          切割
+          {t('timeline.cut')}
         </Button>
         <Button
           type="button"
@@ -875,10 +886,10 @@ export function TimelinePane() {
           size="none"
           className="h-7 gap-1 !rounded-md px-2 text-xs !font-normal whitespace-nowrap"
           onClick={addSubtitle}
-          title="在播放头添加字幕"
+          title={t('timeline.addSubtitleHint')}
         >
           <Icon name="text" size={13} />
-          字幕
+          {t('timeline.subtitle')}
         </Button>
         <Button
           type="button"
@@ -890,16 +901,16 @@ export function TimelinePane() {
           onClick={() => void runAutoSubtitles()}
           title={
             transcribing
-              ? '点击取消转写'
-              : '选中片段时转写该片段；未选中时转写整条时间线'
+              ? t('timeline.transcribeCancelHint')
+              : t('timeline.transcribeHint')
           }
         >
           <Icon name="sparkles" size={13} />
           {transcribing
             ? transcribePercent > 0
-              ? `转写 ${transcribePercent}%`
-              : '转写中…'
-            : '自动字幕'}
+              ? t('timeline.transcribingPercent', { percent: transcribePercent })
+              : t('timeline.transcribing')
+            : t('timeline.autoSubtitles')}
         </Button>
         <Button
           type="button"
@@ -907,21 +918,21 @@ export function TimelinePane() {
           size="none"
           className="h-7 gap-1 !rounded-md px-2 text-xs !font-normal whitespace-nowrap"
           onClick={() => void importSubtitles()}
-          title="导入 SRT / VTT 字幕文件"
+          title={t('timeline.importSubtitlesHint')}
         >
           <Icon name="download" size={13} />
-          导入字幕
+          {t('timeline.importSubtitles')}
         </Button>
         <span className="mx-1 h-4 w-px bg-divider" />
         <IconButton
-          label={`撤销 (${undoShortcut})`}
+          label={t('timeline.undoHint', { key: undoShortcut })}
           onClick={undo}
           disabled={history.past.length === 0}
         >
           ↶
         </IconButton>
         <IconButton
-          label={`重做 (${redoShortcut})`}
+          label={t('timeline.redoHint', { key: redoShortcut })}
           onClick={redo}
           disabled={history.future.length === 0}
         >
@@ -938,7 +949,7 @@ export function TimelinePane() {
           onClick={toggleSnap}
         >
           <Icon name="target" size={13} />
-          吸附
+          {t('timeline.snap')}
         </Button>
         <Button
           type="button"
@@ -950,11 +961,11 @@ export function TimelinePane() {
           onClick={toggleMagnet}
         >
           <Icon name="magnet" size={13} />
-          磁性
+          {t('timeline.magnet')}
         </Button>
         <span className="flex-1" />
         <IconButton
-          label="缩小"
+          label={t('timeline.zoomOut')}
           onClick={() => zoomAt(zoom / 1.6, width / 2)}
           disabled={zoom <= 0.5}
         >
@@ -964,7 +975,7 @@ export function TimelinePane() {
           {Math.round(zoom * 100)}%
         </span>
         <IconButton
-          label="放大"
+          label={t('timeline.zoomIn')}
           onClick={() => zoomAt(zoom * 1.6, width / 2)}
           disabled={zoom >= 4}
         >
@@ -999,7 +1010,7 @@ export function TimelinePane() {
                 </span>
                 {track.id === mainId ? (
                   <span className="whitespace-nowrap rounded-[3px] bg-surface-hover px-1 py-px text-[9px] text-fg-subtle">
-                    主轨
+                    {t('timeline.mainTrack')}
                   </span>
                 ) : null}
               </div>
@@ -1009,7 +1020,7 @@ export function TimelinePane() {
                   variant="ghost"
                   size="none"
                   className="h-[18px] w-[18px] !rounded-md text-[9px] !font-normal !text-fg-subtle hover:!text-fg"
-                  title="可见"
+                  title={t('timeline.visible')}
                 >
                   ◉
                 </Button>
@@ -1018,7 +1029,7 @@ export function TimelinePane() {
                   variant="ghost"
                   size="none"
                   className="h-[18px] w-[18px] !rounded-md text-[9px] !font-normal !text-fg-subtle hover:!text-fg"
-                  title="锁定"
+                  title={t('timeline.locked')}
                 >
                   ▣
                 </Button>
@@ -1175,10 +1186,12 @@ export function TimelinePane() {
                           </span>
                           {issue?.missing ? (
                             <span className={`${CLIP_BADGE} border-dashed`}>
-                              素材缺失
+                              {t('timeline.assetMissing')}
                             </span>
                           ) : issue?.updateAvailable ? (
-                            <span className={CLIP_BADGE}>有新版本</span>
+                            <span className={CLIP_BADGE}>
+                              {t('timeline.updateAvailable')}
+                            </span>
                           ) : null}
                           {clip.speed !== 1 ? (
                             <span className={`${CLIP_META} left-1.5`}>
@@ -1188,14 +1201,15 @@ export function TimelinePane() {
                           {clip.transitionIn ? (
                             <span className={`${CLIP_META} right-1.5`}>
                               {{
-                                fade: '淡',
-                                'dip-black': '黑',
-                                'wipe-left': '擦',
-                                'wipe-right': '擦',
-                                'slide-left': '滑',
-                                'slide-right': '滑',
-                                'zoom-in': '缩'
-                              }[clip.transitionIn.type] ?? '转'}
+                                fade: t('timeline.transitionFade'),
+                                'dip-black': t('timeline.transitionDipBlack'),
+                                'wipe-left': t('timeline.transitionWipe'),
+                                'wipe-right': t('timeline.transitionWipe'),
+                                'slide-left': t('timeline.transitionSlide'),
+                                'slide-right': t('timeline.transitionSlide'),
+                                'zoom-in': t('timeline.transitionZoom')
+                              }[clip.transitionIn.type] ??
+                                t('timeline.transitionFallback')}
                             </span>
                           ) : null}
                           <ClipMedia

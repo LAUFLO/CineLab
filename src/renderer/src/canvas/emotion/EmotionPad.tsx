@@ -1,4 +1,5 @@
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Button } from '../../components/ui'
 import {
   canvasEmotionPresets,
@@ -12,6 +13,7 @@ interface EmotionPadProps {
 }
 
 export function EmotionPad({ preset, onChange, disabled }: EmotionPadProps) {
+  const { t } = useTranslation('canvas-overlays')
   const [dragging, setDragging] = useState(false)
   const [pointer, setPointer] = useState<{ x: number; y: number } | null>(null)
   const padRef = useRef<HTMLDivElement>(null)
@@ -37,25 +39,25 @@ export function EmotionPad({ preset, onChange, disabled }: EmotionPadProps) {
   return (
     <div
       className="relative h-full w-full rounded-card border border-border bg-surface px-7 pb-6 pt-6"
-      aria-label="情绪点阵"
+      aria-label={t('emotion.padAria')}
     >
       <span className="pointer-events-none absolute inset-x-0 top-1.5 text-center text-[10px] text-fg-subtle">
-        激动
+        {t('emotion.padIntense')}
       </span>
       <span className="pointer-events-none absolute inset-x-0 bottom-1.5 text-center text-[10px] text-fg-subtle">
-        平静
+        {t('emotion.padCalm')}
       </span>
       <span className="pointer-events-none absolute left-1 top-1/2 -translate-y-1/2 text-[10px] text-fg-subtle [writing-mode:vertical-rl]">
-        亲近
+        {t('emotion.padClose')}
       </span>
       <span className="pointer-events-none absolute right-1 top-1/2 -translate-y-1/2 text-[10px] text-fg-subtle [writing-mode:vertical-rl]">
-        疏离
+        {t('emotion.padDistant')}
       </span>
 
       <div
         ref={padRef}
         role="slider"
-        aria-label="情绪强度"
+        aria-label={t('emotion.padStrength')}
         aria-valuetext={preset.label}
         aria-valuemin={0}
         aria-valuemax={24}

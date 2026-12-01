@@ -17,7 +17,10 @@ export interface OperationContext {
 export interface OperationMenuItem {
   id: string
   label: string
+  /** 界面语言 key；比例等无需翻译的项不设 key，回退 label */
+  labelKey?: string
   hint?: string
+  hintKey?: string
   disabled?: boolean
 }
 
@@ -27,6 +30,7 @@ export type OperationRequirementType =
 export interface OperationRequires {
   type: OperationRequirementType
   label: string
+  labelKey?: string
   panel?: 'models' | 'components'
 }
 
@@ -38,6 +42,8 @@ export type NodeOutputTarget = NodeOperationOutputTarget
 export interface NodeOperation {
   id: string
   label: string
+  /** 界面语言 key；label 保留为回退，P5 后删除 */
+  labelKey: string
   icon: IconName
   kinds: NodeKind[]
   /** 默认固定到一级工具栏 */
@@ -58,20 +64,25 @@ export interface NodeOperation {
   section?: OperationSection
   /** 按节点类型覆盖显示标签/菜单/分区；用于同一个操作在视频和音频节点上的不同语义。 */
   labelByKind?: Partial<Record<NodeKind, string>>
+  labelKeyByKind?: Partial<Record<NodeKind, string>>
   menuByKind?: Partial<Record<NodeKind, OperationMenuItem[]>>
   sectionByKind?: Partial<Record<NodeKind, OperationSection>>
   hint?: string
+  hintKey?: string
   prompt?: string
   promptByItem?: Record<string, string>
   /** 返回 null 表示可用；返回字符串为禁用原因 */
   disabledReason?: (ctx: OperationContext) => string | null
+  /** 禁用原因的界面语言 key；缺失时回退 disabledReason 的返回值 */
+  disabledReasonKey?: string
 }
 
-export const OPERATION_SECTIONS: Record<OperationSection, string> = {
-  generate: '生成',
-  edit: '编辑',
-  video: '视频',
-  audio: '音频'
+
+export const OPERATION_SECTION_KEYS: Record<OperationSection, string> = {
+  generate: 'section.generate',
+  edit: 'section.edit',
+  video: 'section.video',
+  audio: 'section.audio'
 }
 
 const PROMPT_GRID_MULTI =
@@ -159,11 +170,33 @@ const PROMPT_ANGLE: Record<string, string> = {
 }
 
 const GRID_MENU: OperationMenuItem[] = [
-  { id: '2x2', label: '4 宫格（2×2）' },
-  { id: '3x3', label: '9 宫格（3×3）' },
-  { id: '4x4', label: '16 宫格（4×4）' },
-  { id: '5x5', label: '25 宫格（5×5）' },
-  { id: 'custom', label: '自定义', hint: '行列数' }
+  {
+    id: '2x2',
+    label: '4 宫格（2×2）',
+    labelKey: 'op.gridSplit.menu.fourPanels'
+  },
+  {
+    id: '3x3',
+    label: '9 宫格（3×3）',
+    labelKey: 'op.gridSplit.menu.ninePanels'
+  },
+  {
+    id: '4x4',
+    label: '16 宫格（4×4）',
+    labelKey: 'op.gridSplit.menu.sixteenPanels'
+  },
+  {
+    id: '5x5',
+    label: '25 宫格（5×5）',
+    labelKey: 'op.gridSplit.menu.twentyFivePanels'
+  },
+  {
+    id: 'custom',
+    label: '自定义',
+    labelKey: 'op.gridSplit.menu.custom',
+    hint: '行列数',
+    hintKey: 'op.gridSplit.menu.customHint'
+  }
 ]
 
 const CROP_MENU: OperationMenuItem[] = [
@@ -172,34 +205,52 @@ const CROP_MENU: OperationMenuItem[] = [
   { id: '9:16', label: '9:16' },
   { id: '4:3', label: '4:3' },
   { id: '3:4', label: '3:4' },
-  { id: 'free', label: '自由裁剪' }
+  { id: 'free', label: '自由裁剪', labelKey: 'op.crop.menu.free' }
 ]
 
 const FRAME_MENU: OperationMenuItem[] = [
-  { id: 'first', label: '首帧' },
-  { id: 'last', label: '尾帧' },
-  { id: 'current', label: '当前帧', hint: '播放头位置' }
+  { id: 'first', label: '首帧', labelKey: 'op.frameStudy.menu.first' },
+  { id: 'last', label: '尾帧', labelKey: 'op.frameStudy.menu.last' },
+  {
+    id: 'current',
+    label: '当前帧',
+    labelKey: 'op.frameStudy.menu.current',
+    hint: '播放头位置',
+    hintKey: 'op.frameStudy.menu.currentHint'
+  }
 ]
 
 const CUTOUT_MENU: OperationMenuItem[] = [
-  { id: 'auto', label: '自动抠图', hint: '识别主体' },
-  { id: 'box', label: '框选抠图', hint: '指定物体' }
+  {
+    id: 'auto',
+    label: '自动抠图',
+    labelKey: 'op.cutout.menu.auto',
+    hint: '识别主体',
+    hintKey: 'op.cutout.menu.autoHint'
+  },
+  {
+    id: 'box',
+    label: '框选抠图',
+    labelKey: 'op.cutout.menu.box',
+    hint: '指定物体',
+    hintKey: 'op.cutout.menu.boxHint'
+  }
 ]
 
 const VIDEO_CROP_MENU: OperationMenuItem[] = [
   ...OUTPAINT_RATIOS.map((ratio) => ({ id: ratio, label: ratio })),
-  { id: 'custom', label: '自定义…' }
+  { id: 'custom', label: '自定义…', labelKey: 'op.videoCrop.menu.custom' }
 ]
 
 const SUBTITLE_MENU: OperationMenuItem[] = [
-  { id: 'smart', label: '智能去字幕' },
-  { id: 'box', label: '框选去字幕' }
+  { id: 'smart', label: '智能去字幕', labelKey: 'op.subtitle.menu.smart' },
+  { id: 'box', label: '框选去字幕', labelKey: 'op.subtitle.menu.box' }
 ]
 
 const SPLIT_AV_MENU: OperationMenuItem[] = [
-  { id: 'av', label: '分离音视频' },
-  { id: 'vocal', label: '人声提取' },
-  { id: 'background', label: '背景音提取' }
+  { id: 'av', label: '分离音视频', labelKey: 'op.splitAv.menu.av' },
+  { id: 'vocal', label: '人声提取', labelKey: 'op.splitAv.menu.vocal' },
+  { id: 'background', label: '背景音提取', labelKey: 'op.splitAv.menu.background' }
 ]
 
 export const NODE_OPERATIONS: NodeOperation[] = [
@@ -207,6 +258,7 @@ export const NODE_OPERATIONS: NodeOperation[] = [
   {
     id: 'grid-split',
     label: '宫格切分',
+    labelKey: 'op.gridSplit.label',
     icon: 'grid',
     kinds: ['image'],
     defaultPrimary: true,
@@ -217,6 +269,7 @@ export const NODE_OPERATIONS: NodeOperation[] = [
   {
     id: 'crop',
     label: '裁剪',
+    labelKey: 'op.crop.label',
     icon: 'crop',
     kinds: ['image'],
     defaultPrimary: true,
@@ -229,6 +282,7 @@ export const NODE_OPERATIONS: NodeOperation[] = [
   {
     id: 'motion-capture',
     label: '深度动作捕捉',
+    labelKey: 'op.motionCapture.label',
     icon: 'video',
     kinds: ['video'],
     defaultPrimary: true,
@@ -238,6 +292,7 @@ export const NODE_OPERATIONS: NodeOperation[] = [
   {
     id: 'clip-trim',
     label: '片段截取',
+    labelKey: 'op.clipTrim.label',
     icon: 'scissors',
     kinds: ['video'],
     defaultPrimary: true,
@@ -247,7 +302,9 @@ export const NODE_OPERATIONS: NodeOperation[] = [
   {
     id: 'split-av',
     label: '分离音视频',
+    labelKey: 'op.splitAv.label',
     labelByKind: { audio: '音频分离' },
+    labelKeyByKind: { audio: 'op.splitAv.labelByKind.audio' },
     icon: 'audio',
     kinds: ['video', 'audio'],
     defaultPrimary: true,
@@ -258,6 +315,7 @@ export const NODE_OPERATIONS: NodeOperation[] = [
     menuByKind: {
       audio: SPLIT_AV_MENU.filter((item) => item.id !== 'av')
     },
+    disabledReasonKey: 'op.splitAv.noAudio',
     disabledReason: (ctx) =>
       ctx.kind === 'video' && ctx.hasAudio === false
         ? '当前视频无音轨，无法分离音视频'
@@ -266,6 +324,7 @@ export const NODE_OPERATIONS: NodeOperation[] = [
   {
     id: 'frame-study',
     label: '抽帧',
+    labelKey: 'op.frameStudy.label',
     icon: 'film',
     kinds: ['video'],
     defaultPrimary: true,
@@ -276,16 +335,19 @@ export const NODE_OPERATIONS: NodeOperation[] = [
   {
     id: 'film-study',
     label: '逐帧拉片',
+    labelKey: 'op.filmStudy.label',
     icon: 'film',
     kinds: ['video'],
     defaultPrimary: true,
     implemented: true,
     section: 'video',
-    hint: '生成拉片节点'
+    hint: '生成拉片节点',
+    hintKey: 'op.filmStudy.hint'
   },
   {
     id: 'video-crop',
     label: '画面裁切',
+    labelKey: 'op.videoCrop.label',
     icon: 'crop',
     kinds: ['video'],
     defaultPrimary: true,
@@ -298,15 +360,25 @@ export const NODE_OPERATIONS: NodeOperation[] = [
   {
     id: 'grid-generate',
     label: '九宫格',
+    labelKey: 'op.gridGenerate.label',
     icon: 'grid',
     kinds: ['image'],
     defaultPrimary: true,
     implemented: true,
     section: 'generate',
     hint: '多机位 / 剧情推演',
+    hintKey: 'op.gridGenerate.hint',
     menu: [
-      { id: 'multi', label: '多机位九宫格' },
-      { id: 'story', label: '剧情推演四宫格' }
+      {
+        id: 'multi',
+        label: '多机位九宫格',
+        labelKey: 'op.gridGenerate.menu.multiCamera'
+      },
+      {
+        id: 'story',
+        label: '剧情推演四宫格',
+        labelKey: 'op.gridGenerate.menu.story'
+      }
     ],
     promptByItem: {
       multi: PROMPT_GRID_MULTI,
@@ -316,23 +388,26 @@ export const NODE_OPERATIONS: NodeOperation[] = [
   {
     id: 'character-sheet',
     label: '角色四视图',
+    labelKey: 'op.characterSheet.label',
     icon: 'image',
     kinds: ['image'],
     implemented: true,
     section: 'generate',
     hint: '正 / 侧 / 背 + 面部特写',
+    hintKey: 'op.characterSheet.hint',
     prompt: PROMPT_CHARACTER_SHEET
   },
   {
     id: 'time-shift',
     label: '画面推演',
+    labelKey: 'op.timeShift.label',
     icon: 'history',
     kinds: ['image'],
     implemented: true,
     section: 'generate',
     menu: [
-      { id: 'after', label: '3 秒后' },
-      { id: 'before', label: '5 秒前' }
+      { id: 'after', label: '3 秒后', labelKey: 'op.timeShift.menu.after' },
+      { id: 'before', label: '5 秒前', labelKey: 'op.timeShift.menu.before' }
     ],
     promptByItem: {
       after: PROMPT_TIME_AFTER,
@@ -342,35 +417,68 @@ export const NODE_OPERATIONS: NodeOperation[] = [
   {
     id: 'multi-angle',
     label: '多角度',
+    labelKey: 'op.multiAngle.label',
     icon: 'target',
     kinds: ['image'],
     implemented: true,
     section: 'generate',
     hint: '预设机位',
+    hintKey: 'op.multiAngle.hint',
     menu: [
-      { id: 'front', label: '正面' },
-      { id: 'left', label: '左前 45°' },
-      { id: 'right', label: '右前 45°' },
-      { id: 'high', label: '高机位俯视' },
-      { id: 'low', label: '低机位仰视' },
-      { id: 'back', label: '背面' },
-      { id: 'custom', label: '自定义机位…' }
+      {
+        id: 'front',
+        label: '正面',
+        labelKey: 'op.multiAngle.menu.front'
+      },
+      {
+        id: 'left',
+        label: '左前 45°',
+        labelKey: 'op.multiAngle.menu.left'
+      },
+      {
+        id: 'right',
+        label: '右前 45°',
+        labelKey: 'op.multiAngle.menu.right'
+      },
+      {
+        id: 'high',
+        label: '高机位俯视',
+        labelKey: 'op.multiAngle.menu.high'
+      },
+      {
+        id: 'low',
+        label: '低机位仰视',
+        labelKey: 'op.multiAngle.menu.low'
+      },
+      {
+        id: 'back',
+        label: '背面',
+        labelKey: 'op.multiAngle.menu.back'
+      },
+      {
+        id: 'custom',
+        label: '自定义机位…',
+        labelKey: 'op.multiAngle.menu.custom'
+      }
     ],
     promptByItem: PROMPT_ANGLE
   },
   {
     id: 'panorama',
     label: '720 度全景图',
+    labelKey: 'op.panorama.label',
     icon: 'expand',
     kinds: ['image'],
     implemented: true,
     section: 'generate',
     prompt: PROMPT_PANORAMA,
-    hint: '生成 2:1 全景'
+    hint: '生成 2:1 全景',
+    hintKey: 'op.panorama.hint'
   },
   {
     id: 'color-grade',
     label: '电影级光影校正',
+    labelKey: 'op.colorGrade.label',
     icon: 'sun',
     kinds: ['image'],
     implemented: true,
@@ -380,62 +488,110 @@ export const NODE_OPERATIONS: NodeOperation[] = [
   {
     id: 'relight',
     label: '打光',
+    labelKey: 'op.relight.label',
     icon: 'sun',
     kinds: ['image'],
     defaultPrimary: true,
     implemented: true,
     section: 'edit',
     hint: '预设光位',
+    hintKey: 'op.relight.hint',
     menu: [
-      { id: 'top', label: '顶光' },
-      { id: 'left', label: '左侧光' },
-      { id: 'right', label: '右侧光' },
-      { id: 'back', label: '逆光' },
-      { id: 'golden', label: '黄金时刻' },
-      { id: 'blue', label: '蓝调时刻' },
-      { id: 'custom', label: '自定义光位…' }
+      {
+        id: 'top',
+        label: '顶光',
+        labelKey: 'op.relight.menu.top'
+      },
+      {
+        id: 'left',
+        label: '左侧光',
+        labelKey: 'op.relight.menu.left'
+      },
+      {
+        id: 'right',
+        label: '右侧光',
+        labelKey: 'op.relight.menu.right'
+      },
+      {
+        id: 'back',
+        label: '逆光',
+        labelKey: 'op.relight.menu.back'
+      },
+      {
+        id: 'golden',
+        label: '黄金时刻',
+        labelKey: 'op.relight.menu.golden'
+      },
+      {
+        id: 'blue',
+        label: '蓝调时刻',
+        labelKey: 'op.relight.menu.blue'
+      },
+      {
+        id: 'custom',
+        label: '自定义光位…',
+        labelKey: 'op.relight.menu.custom'
+      }
     ],
     promptByItem: PROMPT_RELIGHT
   },
   {
     id: 'portrait-texture',
     label: '人像质感调节',
+    labelKey: 'op.portraitTexture.label',
     icon: 'sparkles',
     kinds: ['image'],
     implemented: true,
     section: 'edit',
     menu: [
-      { id: 'portrait', label: '人像调节', hint: '五组质感参数' },
-      { id: 'emotion', label: '表情调整', hint: '5×5 情绪' }
+      {
+        id: 'portrait',
+        label: '人像调节',
+        labelKey: 'op.portraitTexture.menu.portrait',
+        hint: '五组质感参数',
+        hintKey: 'op.portraitTexture.menu.portraitHint'
+      },
+      {
+        id: 'emotion',
+        label: '表情调整',
+        labelKey: 'op.portraitTexture.menu.emotion',
+        hint: '5×5 情绪',
+        hintKey: 'op.portraitTexture.menu.emotionHint'
+      }
     ]
   },
   {
     id: 'portrait',
     label: '人像调节',
+    labelKey: 'op.portrait.label',
     icon: 'sparkles',
     kinds: ['image'],
     implemented: true,
     uiHidden: true,
     section: 'edit',
     hint: '五组质感参数',
+    hintKey: 'op.portrait.hint',
     prompt:
       '提升人像质感，保持人物身份、五官、发型、服装、姿势、构图和场景不变；不要文字、水印或标志。'
   },
   {
     id: 'emotion',
     label: '表情调整',
+    labelKey: 'op.emotion.label',
     icon: 'target',
     kinds: ['image'],
     implemented: true,
     uiHidden: true,
     section: 'edit',
     hint: '5×5 情绪',
+    hintKey: 'op.emotion.hint',
     prompt:
       '调整人物表情，保持人物身份、五官、发型、服装、姿势、构图和场景不变；不要文字、水印或标志。'
   },
   {
     id: 'outpaint',
     label: '扩图',
+    labelKey: 'op.outpaint.label',
     icon: 'expand',
     kinds: ['image'],
     defaultPrimary: true,
@@ -443,14 +599,17 @@ export const NODE_OPERATIONS: NodeOperation[] = [
     section: 'edit',
     prompt: PROMPT_OUTPAINT,
     hint: '向四周扩展',
+    hintKey: 'op.outpaint.hint',
     menu: OUTPAINT_RATIOS.map((ratio) => ({
       id: ratio,
-      label: `扩成 ${ratio}`
+      label: `扩成 ${ratio}`,
+      labelKey: 'op.outpaint.menu.ratio'
     }))
   },
   {
     id: 'cutout',
     label: '抠图',
+    labelKey: 'op.cutout.label',
     icon: 'image',
     kinds: ['image'],
     defaultPrimary: true,
@@ -462,39 +621,46 @@ export const NODE_OPERATIONS: NodeOperation[] = [
   {
     id: 'inpaint',
     label: '重绘',
+    labelKey: 'op.inpaint.label',
     icon: 'droplet',
     kinds: ['image'],
     implemented: true,
     mask: true,
     section: 'edit',
     prompt: PROMPT_INPAINT,
-    hint: '涂抹后改内容'
+    hint: '涂抹后改内容',
+    hintKey: 'op.inpaint.hint'
   },
   {
     id: 'erase',
     label: '擦除',
+    labelKey: 'op.erase.label',
     icon: 'close',
     kinds: ['image'],
     implemented: true,
     mask: true,
     section: 'edit',
     prompt: PROMPT_ERASE,
-    hint: '涂抹后移除'
+    hint: '涂抹后移除',
+    hintKey: 'op.erase.hint'
   },
   {
     id: 'element-edit',
     label: '元素编辑',
+    labelKey: 'op.elementEdit.label',
     icon: 'cursor',
     kinds: ['image'],
     implemented: true,
     mask: true,
     section: 'edit',
     prompt: PROMPT_ELEMENT_EDIT,
-    hint: '框选局部修改'
+    hint: '框选局部修改',
+    hintKey: 'op.elementEdit.hint'
   },
   {
     id: 'layer-split',
     label: '图层分离',
+    labelKey: 'op.layerSplit.label',
     icon: 'layers',
     kinds: ['image'],
     implemented: true,
@@ -504,19 +670,22 @@ export const NODE_OPERATIONS: NodeOperation[] = [
   {
     id: 'reverse-prompt',
     label: '反推提示词',
+    labelKey: 'op.reversePrompt.label',
     icon: 'text',
     kinds: ['image'],
     defaultPrimary: true,
     implemented: true,
     section: 'generate',
     prompt: PROMPT_REVERSE,
-    hint: '生成文本节点'
+    hint: '生成文本节点',
+    hintKey: 'op.reversePrompt.hint'
   },
 
   // ---------- 视频：更多 ----------
   {
     id: 'subtitle',
     label: '去字幕',
+    labelKey: 'op.subtitle.label',
     icon: 'text',
     kinds: ['video'],
     implemented: true,
@@ -526,30 +695,53 @@ export const NODE_OPERATIONS: NodeOperation[] = [
   {
     id: 'shot-retake',
     label: '片段重拍',
+    labelKey: 'op.shotRetake.label',
     icon: 'history',
     kinds: ['video'],
     implemented: true,
     section: 'video',
     prompt: PROMPT_SHOT_RETAKE,
-    hint: '专用接口'
+    hint: '专用接口',
+    hintKey: 'op.shotRetake.hint'
   },
   {
     id: 'object-remove',
     label: '元素编辑',
+    labelKey: 'op.objectRemove.label',
     icon: 'target',
     kinds: ['video'],
     implemented: true,
     section: 'video',
     hint: '云端视频编辑',
+    hintKey: 'op.objectRemove.hint',
     menu: [
-      { id: 'replace', label: '元素替换', hint: '用参考图替换主体' },
-      { id: 'remove', label: '元素消除', hint: '移除主体并融合背景' },
-      { id: 'modify', label: '元素修改', hint: '按描述修改主体' }
+      {
+        id: 'replace',
+        label: '元素替换',
+        labelKey: 'op.objectRemove.menu.replace',
+        hint: '用参考图替换主体',
+        hintKey: 'op.objectRemove.menu.replaceHint'
+      },
+      {
+        id: 'remove',
+        label: '元素消除',
+        labelKey: 'op.objectRemove.menu.remove',
+        hint: '移除主体并融合背景',
+        hintKey: 'op.objectRemove.menu.removeHint'
+      },
+      {
+        id: 'modify',
+        label: '元素修改',
+        labelKey: 'op.objectRemove.menu.modify',
+        hint: '按描述修改主体',
+        hintKey: 'op.objectRemove.menu.modifyHint'
+      }
     ]
   },
   {
     id: 'matting',
     label: '智能抠像',
+    labelKey: 'op.matting.label',
     icon: 'image',
     kinds: ['video'],
     implemented: true,
@@ -557,18 +749,21 @@ export const NODE_OPERATIONS: NodeOperation[] = [
     requires: {
       type: 'vision-component',
       label: '需要安装视觉组件（批次 2）',
+      labelKey: 'requires.visionComponents',
       panel: 'components'
     }
   },
   {
     id: 'extend',
     label: '智能续写',
+    labelKey: 'op.extend.label',
     icon: 'arrow-up',
     kinds: ['video'],
     implemented: true,
     section: 'generate',
     prompt: PROMPT_EXTEND,
-    hint: '专用接口'
+    hint: '专用接口',
+    hintKey: 'op.extend.hint'
   }
 ]
 
@@ -586,6 +781,7 @@ export function operationsForKind(kind: NodeKind): NodeOperation[] {
     return {
       ...op,
       label: op.labelByKind?.[kind] ?? op.label,
+      labelKey: op.labelKeyByKind?.[kind] ?? op.labelKey,
       ...(menu ? { menu } : { menu: undefined }),
       section: op.sectionByKind?.[kind] ?? op.section,
       outputTarget: nodeOperationOutputTarget(op.id)

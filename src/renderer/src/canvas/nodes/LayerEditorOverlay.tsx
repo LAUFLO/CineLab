@@ -7,6 +7,7 @@ import {
   type RefObject
 } from 'react'
 import { useReactFlow, useViewport } from '@xyflow/react'
+import { useTranslation } from 'react-i18next'
 import { TITLE_HEIGHT, type OutputRef } from '@shared/canvas-schema'
 import { Icon } from '../../components/Icon'
 import { IconButton } from '../../components/ui'
@@ -98,6 +99,7 @@ export function LayerEditorOverlay({
   onActiveLayerChange,
   cardRef
 }: LayerEditorOverlayProps) {
+  const { t } = useTranslation('canvas-overlays')
   const { screenToFlowPosition } = useReactFlow()
   const { zoom } = useViewport()
   const showToast = useUIStore((state) => state.showToast)
@@ -213,7 +215,7 @@ export function LayerEditorOverlay({
             )
             if (detached) {
               onActiveLayerChange(null)
-              showToast('已分离为独立图片')
+              showToast(t('layerEditor.detached'))
             }
           }
         }
@@ -227,7 +229,7 @@ export function LayerEditorOverlay({
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('pointerup', onUp)
     }
-  }, [cardRef, nodeId, screenToFlowPosition, showToast])
+  }, [cardRef, nodeId, screenToFlowPosition, showToast, t])
 
   const scale =
     size.width > 0 && size.height > 0
@@ -245,7 +247,7 @@ export function LayerEditorOverlay({
   ): void => {
     if (!layer.layerTransform) return
     if (layer.layerLocked) {
-      showToast('图层已锁定，先在图层列表解锁')
+      showToast(t('layerEditor.locked'))
       return
     }
     event.preventDefault()
@@ -313,16 +315,16 @@ export function LayerEditorOverlay({
 
   const downloadActiveLayer = async (): Promise<void> => {
     if (!activeLayer) return
-    const name = activeLayer.layer?.name?.trim() || '图层'
+    const name = activeLayer.layer?.name?.trim() || t('layerEditor.layerFallback')
     const result = await window.api.export.asset(
       activeLayer.path,
       name,
       activeLayer.scope
     )
     if (result.ok) {
-      showToast(`已导出：${result.path ?? ''}`)
+      showToast(t('layerEditor.exported', { path: result.path ?? '' }))
     } else if (!result.canceled) {
-      showToast(result.error ?? '导出失败', 'error')
+      showToast(result.error ?? t('layerEditor.exportFailed'), 'error')
     }
   }
 
@@ -410,18 +412,22 @@ export function LayerEditorOverlay({
             }}
             onPointerDown={(event) => event.stopPropagation()}
           >
-            <IconButton label="旋转 90°" size="md" onClick={rotateActiveLayer}>
+            <IconButton
+              label={t('layerEditor.rotate')}
+              size="md"
+              onClick={rotateActiveLayer}
+            >
               <Icon name="rotate" size={14} />
             </IconButton>
             <IconButton
-              label="水平翻转"
+              label={t('layerEditor.flipHorizontal')}
               size="md"
               onClick={() => flipActiveLayer('x')}
             >
               <Icon name="flip-horizontal" size={14} />
             </IconButton>
             <IconButton
-              label="垂直翻转"
+              label={t('layerEditor.flipVertical')}
               size="md"
               onClick={() => flipActiveLayer('y')}
             >
@@ -429,7 +435,7 @@ export function LayerEditorOverlay({
             </IconButton>
             <span className="mx-1 h-4 w-px bg-divider" />
             <IconButton
-              label="下载图层"
+              label={t('layerEditor.download')}
               size="md"
               onClick={() => void downloadActiveLayer()}
             >
@@ -441,7 +447,7 @@ export function LayerEditorOverlay({
         {detachHint ? (
           <div className="pointer-events-none absolute inset-x-0 top-3 flex justify-center">
             <div className="rounded-pill bg-accent px-3 py-1 text-[11px] text-accent-text shadow-float">
-              松手成为独立图片
+              {t('layerEditor.detachHint')}
             </div>
           </div>
         ) : null}

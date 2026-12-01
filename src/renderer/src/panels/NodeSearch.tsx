@@ -6,6 +6,7 @@ import {
   type ReactNode
 } from 'react'
 import { useReactFlow } from '@xyflow/react'
+import { useTranslation } from 'react-i18next'
 import { Icon, type IconName } from '../components/Icon'
 import { useCanvasStore } from '../stores/canvas'
 import { useUIStore } from '../stores/ui'
@@ -36,22 +37,19 @@ const ICONS: Record<NodeSearchKind, IconName> = {
   group: 'grid'
 }
 
-const KIND_OPTIONS: Array<{
-  value: NodeSearchKind | 'all'
-  label: string
-}> = [
-  { value: 'all', label: '全部类型' },
-  { value: 'text', label: '文本' },
-  { value: 'image', label: '图片' },
-  { value: 'video', label: '视频' },
-  { value: 'audio', label: '音频' },
-  { value: 'study', label: '拉片' },
-  { value: 'stage', label: '导演台' },
-  { value: 'studio', label: '剪辑室' },
-  { value: 'film', label: '成片' },
-  { value: 'video-op', label: '视频操作' },
-  { value: 'group', label: '分组' }
-]
+const KIND_OPTIONS = [
+  { value: 'all', labelKey: 'nodeSearch.allKinds' },
+  { value: 'text', labelKey: 'nodeSearch.kind.text' },
+  { value: 'image', labelKey: 'nodeSearch.kind.image' },
+  { value: 'video', labelKey: 'nodeSearch.kind.video' },
+  { value: 'audio', labelKey: 'nodeSearch.kind.audio' },
+  { value: 'study', labelKey: 'nodeSearch.kind.study' },
+  { value: 'stage', labelKey: 'nodeSearch.kind.stage' },
+  { value: 'studio', labelKey: 'nodeSearch.kind.studio' },
+  { value: 'film', labelKey: 'nodeSearch.kind.film' },
+  { value: 'video-op', labelKey: 'nodeSearch.kind.videoOp' },
+  { value: 'group', labelKey: 'nodeSearch.kind.group' }
+] as const satisfies Array<{ value: NodeSearchKind | 'all'; labelKey: string }>
 
 function highlight(text: string, ranges: NodeSearchRange[]): ReactNode {
   if (ranges.length === 0) return text
@@ -78,6 +76,7 @@ function highlight(text: string, ranges: NodeSearchRange[]): ReactNode {
 }
 
 export function NodeSearch() {
+  const { t } = useTranslation('panels')
   const open = useUIStore((state) => state.searchOpen)
   const close = useUIStore((state) => state.closeSearch)
   const nodes = useCanvasStore((state) => state.nodes)
@@ -179,7 +178,7 @@ export function NodeSearch() {
             autoFocus
             className="min-w-0 flex-1 bg-transparent px-0 text-[14px] text-fg outline-none placeholder:text-fg-subtle"
             value={query}
-            placeholder="搜索节点标题、类型、正文、提示词或输出文件"
+            placeholder={t('nodeSearch.placeholder')}
             onChange={(event) => {
               setQuery(event.target.value)
               setActive(0)
@@ -210,8 +209,8 @@ export function NodeSearch() {
             }}
           />
           <IconButton
-            label="关闭搜索"
-            title="关闭搜索 (Esc)"
+            label={t('nodeSearch.closeLabel')}
+            title={t('nodeSearch.closeTitle')}
             size="sm"
             onClick={close}
           >
@@ -225,24 +224,27 @@ export function NodeSearch() {
               <Select
                 size="xs"
                 value={kind}
-                options={KIND_OPTIONS}
+                options={KIND_OPTIONS.map((option) => ({
+                  value: option.value,
+                  label: t(option.labelKey)
+                }))}
                 onChange={setKind}
-                ariaLabel="筛选节点类型"
+                ariaLabel={t('nodeSearch.filterLabel')}
               />
               <span className="text-[11px] text-fg-subtle">
-                当前画布 · 共 {nodes.length} 个节点
+                {t('nodeSearch.canvasSummary', { count: nodes.length })}
               </span>
               <span className="ml-auto text-[11px] text-fg-subtle">
                 {results.length >= 50
-                  ? '前 50 个结果'
-                  : `${results.length} 个结果`}
+                  ? t('nodeSearch.topResults', { count: 50 })
+                  : t('nodeSearch.resultCount', { count: results.length })}
               </span>
             </div>
 
             <div className="max-h-[420px] overflow-y-auto p-1.5">
               {results.length === 0 ? (
                 <div className="px-3 py-6 text-center text-[13px] text-fg-subtle">
-                  没有匹配的节点
+                  {t('nodeSearch.noResults')}
                 </div>
               ) : (
                 results.map((match, index) => {
@@ -276,7 +278,8 @@ export function NodeSearch() {
                         {match.field !== 'title' ? (
                           <span className="mt-0.5 block overflow-hidden text-ellipsis whitespace-nowrap text-[11px] text-fg-subtle">
                             <span className="text-fg-muted">
-                              {match.label}：
+                              {match.label}
+                              {t('nodeSearch.fieldSeparator')}
                             </span>
                             {highlight(match.snippet, match.ranges)}
                           </span>
@@ -284,7 +287,9 @@ export function NodeSearch() {
                       </span>
                       {match.entry.isGroup ? (
                         <span className="shrink-0 pt-0.5 text-[10px] text-fg-subtle">
-                          {match.entry.childCount} 个节点
+                          {t('nodeSearch.childCount', {
+                            count: match.entry.childCount
+                          })}
                         </span>
                       ) : null}
                     </Button>

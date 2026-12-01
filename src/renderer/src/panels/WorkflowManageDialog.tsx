@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { WorkflowSummary } from '@shared/workflow-schema'
 import { Icon } from '../components/Icon'
 import { Button, Dialog, Input } from '../components/ui'
@@ -18,6 +19,7 @@ export function WorkflowManageDialog({
   onClose,
   onChanged
 }: WorkflowManageDialogProps) {
+  const { t } = useTranslation()
   const renameWorkflow = useLibraryStore((state) => state.renameWorkflow)
   const deleteWorkflow = useLibraryStore((state) => state.deleteWorkflow)
   const showToast = useUIStore((state) => state.showToast)
@@ -41,13 +43,13 @@ export function WorkflowManageDialog({
     <Dialog
       open
       onClose={onClose}
-      title="管理工作流"
-      ariaLabel="管理工作流"
+      title={t('workflowManage.title')}
+      ariaLabel={t('workflowManage.title')}
       panelClassName="w-[min(560px,100%)] p-5"
     >
       {workflows.length === 0 ? (
         <div className="py-8 text-center text-xs text-fg-subtle">
-          还没有保存的工作流
+          {t('workflowManage.empty')}
         </div>
       ) : (
         <div className="flex max-h-[380px] flex-col gap-1.5 overflow-y-auto pr-1">
@@ -75,8 +77,8 @@ export function WorkflowManageDialog({
                     {workflow.name}
                   </div>
                   <div className="text-[10.5px] text-fg-subtle">
-                    {workflow.meta.nodeCount} 个节点 ·{' '}
-                    {workflow.meta.generationCount} 个生成
+                    {t('workflowManage.nodeCount', { count: workflow.meta.nodeCount })} ·{' '}
+                    {t('workflowManage.generationCount', { count: workflow.meta.generationCount })}
                   </div>
                 </div>
               )}
@@ -85,7 +87,7 @@ export function WorkflowManageDialog({
                 variant="ghost"
                 size="none"
                 className="!h-7 !w-7"
-                title="重命名"
+                title={t('workflowManage.rename')}
                 onClick={() => {
                   setEditing(workflow.slug)
                   setDraft(workflow.name)
@@ -97,14 +99,14 @@ export function WorkflowManageDialog({
                 variant="ghost"
                 size="none"
                 className="!h-7 !w-7"
-                title="导出"
+                title={t('workflowManage.export')}
                 onClick={() => {
                   void window.api.workflow
                     .export(workflow.slug)
                     .then((result) => {
-                      if (result.ok) showToast('工作流已导出')
+                      if (result.ok) showToast(t('workflowManage.exported'))
                       else if (!result.canceled)
-                        showToast(result.error ?? '导出失败', 'error')
+                        showToast(result.error ?? t('workflowManage.exportFailed'), 'error')
                     })
                 }}
               >
@@ -114,12 +116,12 @@ export function WorkflowManageDialog({
                 variant="ghost"
                 size="none"
                 className="!h-7 !w-7"
-                title="删除"
+                title={t('workflowManage.delete')}
                 onClick={() =>
                   requestConfirm({
-                    title: '删除工作流？',
-                    message: `「${workflow.name}」会从资产库永久删除，已用它创建的项目不受影响。`,
-                    confirmLabel: '删除',
+                    title: t('workflowManage.deleteTitle'),
+                    message: t('workflowManage.deleteMessage', { name: workflow.name }),
+                    confirmLabel: t('workflowManage.delete'),
                     danger: true,
                     onConfirm: () =>
                       void deleteWorkflow(workflow.slug).then(onChanged)

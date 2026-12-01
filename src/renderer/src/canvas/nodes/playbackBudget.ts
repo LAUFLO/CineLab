@@ -1,4 +1,10 @@
+import i18n from '../../i18n'
 import { useUIStore } from '../../stores/ui'
+
+const ft = i18n.getFixedT(null, 'common') as unknown as (
+  key: string,
+  options?: Record<string, unknown>
+) => string
 
 /**
  * 画布上的播放名额管理。
@@ -45,7 +51,7 @@ export function acquireVideoPlayback(id: string, pause: () => void): void {
     MAX_VIDEO_PLAYING,
     id,
     pause,
-    `同时最多播放 ${MAX_VIDEO_PLAYING} 个视频，已暂停最早播放的预览`
+    ft('feedback.videoPlaybackLimit', { limit: MAX_VIDEO_PLAYING })
   )
 }
 
@@ -59,7 +65,7 @@ export function acquireAudioPlayback(id: string, pause: () => void): void {
     MAX_AUDIO_PLAYING,
     id,
     pause,
-    '同一时间只能播放一个音频，已暂停上一个'
+    ft('feedback.audioPlaybackLimit')
   )
 }
 

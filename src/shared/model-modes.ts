@@ -1,4 +1,5 @@
 import type { VideoOperationId } from './operation-schema'
+import { sharedT } from './i18n'
 
 /**
  * CineLab 的归一化生成模式。
@@ -34,6 +35,8 @@ export interface InputSlot {
   media: MediaKind
   role: SlotRole
   label: string
+  /** content namespace 的显示名 key；界面优先用它，label 作为中文回退 */
+  labelKey?: string
   required: boolean
   /** 同组槽位互斥，例如首帧模式与参考模式 */
   exclusiveGroup?: string
@@ -58,7 +61,9 @@ export interface ModelModeConfig {
 export interface ModelModeDefinition {
   id: ModelModeId
   label: string
+  labelKey: string
   description: string
+  descriptionKey: string
   output: 'image' | 'video'
   slots: InputSlot[]
   /** 该模式默认支持的操作 */
@@ -70,71 +75,84 @@ function slot(
   media: MediaKind,
   role: SlotRole,
   label: string,
+  labelKey: string,
   required = false
 ): InputSlot {
-  return { id, media, role, label, required }
+  return { id, media, role, label, labelKey, required }
 }
 
-const PROMPT = slot('prompt', 'text', 'prompt', '提示词', true)
+const PROMPT = slot('prompt', 'text', 'prompt', '提示词', 'slot.prompt', true)
 
 export const MODEL_MODE_DEFINITIONS: ModelModeDefinition[] = [
   {
     id: 't2i',
     label: '文生图',
+    labelKey: 'mode.t2i.label',
     description: '只给提示词，生成图片。',
+    descriptionKey: 'mode.t2i.description',
     output: 'image',
     slots: [PROMPT]
   },
   {
     id: 'i2i',
     label: '图生图',
+    labelKey: 'mode.i2i.label',
     description: '给参考图和提示词，生成新图或编辑现有图片。',
+    descriptionKey: 'mode.i2i.description',
     output: 'image',
     slots: [
       PROMPT,
-      slot('reference', 'image', 'reference', '参考图', true),
-      slot('mask', 'image', 'mask', '蒙版')
+      slot('reference', 'image', 'reference', '参考图', 'slot.reference', true),
+      slot('mask', 'image', 'mask', '蒙版', 'slot.mask')
     ]
   },
   {
     id: 't2v',
     label: '文生视频',
+    labelKey: 'mode.t2v.label',
     description: '只给提示词，生成视频。',
+    descriptionKey: 'mode.t2v.description',
     output: 'video',
     slots: [PROMPT]
   },
   {
     id: 'first-frame',
     label: '首帧生视频',
+    labelKey: 'mode.firstFrame.label',
     description: '给一张首帧图和提示词，生成后续画面。',
+    descriptionKey: 'mode.firstFrame.description',
     output: 'video',
-    slots: [PROMPT, slot('firstFrame', 'image', 'firstFrame', '首帧', true)]
+    slots: [PROMPT, slot('firstFrame', 'image', 'firstFrame', '首帧', 'slot.firstFrame', true)]
   },
   {
     id: 'first-last',
     label: '首尾帧生视频',
+    labelKey: 'mode.firstLast.label',
     description: '给首帧和尾帧，生成中间的过渡画面。',
+    descriptionKey: 'mode.firstLast.description',
     output: 'video',
     slots: [
       PROMPT,
-      slot('firstFrame', 'image', 'firstFrame', '首帧', true),
-      slot('lastFrame', 'image', 'lastFrame', '尾帧', true)
+      slot('firstFrame', 'image', 'firstFrame', '首帧', 'slot.firstFrame', true),
+      slot('lastFrame', 'image', 'lastFrame', '尾帧', 'slot.lastFrame', true)
     ]
   },
   {
     id: 'reference',
     label: '全能参考',
+    labelKey: 'mode.reference.label',
     description: '用参考图、参考视频或参考音频引导生成新视频。',
+    descriptionKey: 'mode.reference.description',
     output: 'video',
     slots: [
       PROMPT,
-      slot('reference-image', 'image', 'reference', '参考图'),
+      slot('reference-image', 'image', 'reference', '参考图', 'slot.reference'),
       {
-        ...slot('reference-video', 'video', 'reference', '参考视频'),
+        ...slot('reference-video', 'video', 'reference', '参考视频', 'slot.referenceVideo'),
         optional: true
       },
       {
-        ...slot('reference-audio', 'audio', 'reference', '参考音频'),
+        ...slot('reference-audio', 'audio', 'reference', '参考音频', 'slot.referenceAudio'),
         optional: true
       }
     ]
@@ -142,12 +160,14 @@ export const MODEL_MODE_DEFINITIONS: ModelModeDefinition[] = [
   {
     id: 'video-edit',
     label: '视频编辑',
+    labelKey: 'mode.videoEdit.label',
     description: '以源视频为基础，重拍片段或编辑主体。',
+    descriptionKey: 'mode.videoEdit.description',
     output: 'video',
     slots: [
       PROMPT,
-      slot('source', 'video', 'source', '源视频', true),
-      slot('reference-image', 'image', 'reference', '替换素材')
+      slot('source', 'video', 'source', '源视频', 'slot.source', true),
+      slot('reference-image', 'image', 'reference', '替换素材', 'slot.replaceAsset')
     ],
     // 主体操作需要模型显式声明，避免所有 video-edit 模型默认显示支持
     operations: ['shot-retake']
@@ -155,23 +175,42 @@ export const MODEL_MODE_DEFINITIONS: ModelModeDefinition[] = [
   {
     id: 'video-extend',
     label: '视频延长',
+    labelKey: 'mode.videoExtend.label',
     description: '以源视频为基础，向前或向后延长一段。',
+    descriptionKey: 'mode.videoExtend.description',
     output: 'video',
-    slots: [PROMPT, slot('source', 'video', 'source', '源视频', true)],
+    slots: [PROMPT, slot('source', 'video', 'source', '源视频', 'slot.source', true)],
     operations: ['extend']
   },
   {
     id: 'layer',
     label: '图层拆分',
+    labelKey: 'mode.layer.label',
     description: '把单张图片拆成一张底图和多个独立图层。',
+    descriptionKey: 'mode.layer.description',
     output: 'image',
-    slots: [slot('source', 'image', 'source', '源图', true)]
+    slots: [slot('source', 'image', 'source', '源图', 'slot.sourceImage', true)]
   }
 ]
 
 export const MODEL_MODE_LABEL: Record<ModelModeId, string> = Object.fromEntries(
   MODEL_MODE_DEFINITIONS.map((mode) => [mode.id, mode.label])
 ) as Record<ModelModeId, string>
+
+
+/** 模式显示名；界面优先用翻译，未注册 i18n 时回退中文 label */
+export function modelModeLabel(id: ModelModeId): string {
+  const definition = getModelModeDefinition(id)
+  if (!definition) return id
+  return sharedT('content', definition.labelKey) || definition.label
+}
+
+
+/** 槽位显示名；界面优先用翻译，未注册 i18n 时回退中文 label */
+export function slotLabelText(slot: InputSlot): string {
+  if (!slot.labelKey) return slot.label
+  return sharedT('content', slot.labelKey, undefined, slot.label)
+}
 
 export function isModelModeId(value: unknown): value is ModelModeId {
   return (

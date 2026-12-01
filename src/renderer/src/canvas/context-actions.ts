@@ -1,3 +1,4 @@
+import { SCENE_FOLDER } from '@shared/library-schema'
 import type { XYPosition } from '@xyflow/react'
 import {
   NODE_META,
@@ -16,6 +17,12 @@ import { fitNodeToMedia, probeMediaSize } from './media-size'
 import { activeStageNodeId } from '../stage/stage-active'
 import { useLibraryStore } from '../stores/library'
 import { useUIStore } from '../stores/ui'
+import i18n from '../i18n'
+
+const cm = i18n.getFixedT(null, 'canvas-menu') as unknown as (
+  key: string,
+  options?: Record<string, unknown>
+) => string
 
 function toast(message: string, tone: 'info' | 'error' = 'info'): void {
   useUIStore.getState().showToast(message, tone)
@@ -41,7 +48,7 @@ function materialOutput(material: LibraryAsset): OutputRef {
 }
 
 export async function uploadMaterialsAt(flow: XYPosition): Promise<number> {
-  const materials = await window.api.library.importAssets('场景')
+  const materials = await window.api.library.importAssets(SCENE_FOLDER)
   if (materials.length === 0) return 0
 
   void useLibraryStore.getState().refresh()
@@ -76,18 +83,18 @@ export async function uploadMaterialsAt(flow: XYPosition): Promise<number> {
     offsetY += (applied ?? meta.height + TITLE_HEIGHT) + 24
   }
 
-  toast(`已上传 ${materials.length} 个素材`)
+  toast(cm('contextActions.uploaded', { count: materials.length }))
   return materials.length
 }
 
 export function copySelection(): number {
   const count = useCanvasStore.getState().copySelection()
   if (count === 0) {
-    toast('请先选中节点', 'error')
+    toast(cm('contextActions.selectFirst'), 'error')
     return 0
   }
 
-  toast(`已复制 ${count} 个节点`)
+  toast(cm('contextActions.copied', { count }))
   return count
 }
 
@@ -160,7 +167,7 @@ export async function pasteAt(position?: XYPosition): Promise<number> {
       ])
       const count = store.pasteNodes(position, studioTimelines, stageDocs)
       if (count > 0) {
-        toast(`已粘贴 ${count} 个节点`)
+        toast(cm('contextActions.pasted', { count }))
         return count
       }
     } catch (error) {
@@ -171,14 +178,14 @@ export async function pasteAt(position?: XYPosition): Promise<number> {
 
   const count = store.pasteNodes(position)
   if (count > 0) {
-    toast(`已粘贴 ${count} 个节点`)
+    toast(cm('contextActions.pasted', { count }))
     return count
   }
 
   try {
     const content = await window.api.clipboard.read()
     if (!content) {
-      toast('剪贴板为空', 'error')
+      toast(cm('contextActions.clipboardEmpty'), 'error')
       return 0
     }
 
@@ -190,7 +197,7 @@ export async function pasteAt(position?: XYPosition): Promise<number> {
         text: content.text,
         assetOnly: true
       })
-      toast('已粘贴文本')
+      toast(cm('contextActions.pastedText'))
       return 1
     }
 
@@ -231,7 +238,7 @@ export async function pasteAt(position?: XYPosition): Promise<number> {
       store.onConnect({ source: id, target: stageNodeId })
     }
 
-    toast('已粘贴图片')
+    toast(cm('contextActions.pastedImage'))
     return 1
   } catch (error) {
     toast(error instanceof Error ? error.message : String(error), 'error')
@@ -262,18 +269,19 @@ export async function saveSelectionToLibrary(): Promise<void> {
       groups[output.kind].push({
         path: output.path,
         scope: 'project',
-        name: node.data.title || '画布素材'
+        name: node.data.title || cm('contextActions.defaultAssetName')
       })
     }
   }
 
   const total = groups.image.length + groups.video.length + groups.audio.length
   if (total === 0) {
-    toast('选中的节点没有可保存的媒体输出', 'error')
+    toast(cm('contextActions.noMedia'), 'error')
     return
   }
 
-  const folders = { image: '图片', video: '视频', audio: '音频' } as const
+  // 资产库子目录同样使用英文名，避免中文路径兼容问题
+  const folders = { image: 'images', video: 'videos', audio: 'audio' } as const
   let saved = 0
   let failed = 0
 
@@ -290,8 +298,8 @@ export async function saveSelectionToLibrary(): Promise<void> {
 
   toast(
     failed > 0
-      ? '已保存 ' + saved + ' 个素材，失败 ' + failed + ' 个'
-      : '已保存 ' + saved + ' 个素材到资产库',
+      ? cm('contextActions.savedPartial', { saved, failed })
+      : cm('contextActions.saved', { saved }),
     failed > 0 ? 'error' : 'info'
   )
 }

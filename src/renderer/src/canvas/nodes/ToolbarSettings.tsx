@@ -1,19 +1,30 @@
 import { useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { createPortal } from 'react-dom'
 import { Icon } from '../../components/Icon'
 import { TOOLBAR_MAX_PRIMARY, useToolbarStore } from '../../stores/toolbar'
 import { useUIStore } from '../../stores/ui'
 import { defaultPrimaryForKind, operationsForKind } from './node-operations'
 import { Button } from '../../components/ui'
+import i18n from '../../i18n'
 
-const KIND_LABEL: Record<string, string> = {
-  image: '图片节点',
-  video: '视频节点',
-  audio: '音频节点',
-  text: '文本节点'
+const nt = i18n.getFixedT(null, 'node-operations') as unknown as (
+  key: string,
+  options?: Record<string, unknown>
+) => string
+
+const KIND_LABEL: Record<
+  string,
+  'toolbar.kindImage' | 'toolbar.kindVideo' | 'toolbar.kindAudio' | 'toolbar.kindText'
+> = {
+  image: 'toolbar.kindImage',
+  video: 'toolbar.kindVideo',
+  audio: 'toolbar.kindAudio',
+  text: 'toolbar.kindText'
 }
 
 export function ToolbarSettings() {
+  const { t } = useTranslation('canvas-overlays')
   const kind = useToolbarStore((state) => state.settingsKind)
   const closeSettings = useToolbarStore((state) => state.closeSettings)
   const pinned = useToolbarStore((state) => state.pinned)
@@ -37,11 +48,12 @@ export function ToolbarSettings() {
   const ops = operationsForKind(kind)
   const defaultIds = defaultPrimaryForKind(kind)
   const pinnedIds = pinned?.[kind] ?? defaultIds
+  const kindLabel = KIND_LABEL[kind] ? t(KIND_LABEL[kind]) : kind
 
   const handleToggle = (opId: string): void => {
     const isPinned = pinnedIds.includes(opId)
     if (!isPinned && pinnedIds.length >= TOOLBAR_MAX_PRIMARY) {
-      showToast(`最多固定 ${TOOLBAR_MAX_PRIMARY} 个工具`, 'error')
+      showToast(t('toolbar.maxToast', { count: TOOLBAR_MAX_PRIMARY }), 'error')
       return
     }
     togglePin(kind, opId, defaultIds)
@@ -58,10 +70,13 @@ export function ToolbarSettings() {
       >
         <div className="flex items-start justify-between gap-3">
           <div>
-            <div className="text-[15px] font-semibold">自定义工具栏</div>
+            <div className="text-[15px] font-semibold">{t('toolbar.title')}</div>
             <div className="mt-1 text-xs text-fg-subtle">
-              {KIND_LABEL[kind] ?? kind} · 已固定 {pinnedIds.length}/
-              {TOOLBAR_MAX_PRIMARY}
+              {t('toolbar.subtitle', {
+                kind: kindLabel,
+                count: pinnedIds.length,
+                max: TOOLBAR_MAX_PRIMARY
+              })}
             </div>
           </div>
           <Button
@@ -69,7 +84,7 @@ export function ToolbarSettings() {
             variant="ghost"
             size="none"
             className="h-7 w-7 !rounded-md p-0"
-            title="关闭"
+            title={t('common.close')}
             onClick={closeSettings}
           >
             <Icon name="close" size={14} />
@@ -77,7 +92,7 @@ export function ToolbarSettings() {
         </div>
 
         <div className="mt-3.5 mb-2.5 text-xs leading-relaxed text-fg-muted">
-          勾选要固定到节点上方的工具，其余收进「更多」。
+          {t('toolbar.hint')}
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto py-1">
@@ -91,9 +106,13 @@ export function ToolbarSettings() {
               >
                 <Icon name={op.icon} size={15} className="text-fg-muted" />
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="text-[13px] text-fg">{op.label}</span>
+                  <span className="text-[13px] text-fg">
+                    {op.labelKey ? nt(op.labelKey) : op.label}
+                  </span>
                   <span className="text-[11px] text-fg-subtle">
-                    {op.implemented ? '已接入' : '待接入'}
+                    {op.implemented
+                      ? t('toolbar.connected')
+                      : t('toolbar.pending')}
                   </span>
                 </div>
                 <Button
@@ -125,10 +144,10 @@ export function ToolbarSettings() {
             variant="secondary"
             onClick={() => resetPinned(kind)}
           >
-            恢复默认
+            {t('toolbar.reset')}
           </Button>
           <Button type="button" variant="primary" onClick={closeSettings}>
-            完成
+            {t('toolbar.done')}
           </Button>
         </div>
       </div>

@@ -1,4 +1,6 @@
-import { dialog, ipcMain } from 'electron'
+import { dialogText } from './dialog'
+import { handle } from './handle'
+import { dialog } from 'electron'
 import { promises as fs } from 'node:fs'
 import { basename } from 'node:path'
 import type {
@@ -9,6 +11,7 @@ import type {
   TimelineTranscribeProgress,
   TimelineTranscribeRequest
 } from '@shared/ipc-contract'
+import { AppError } from '@shared/errors'
 import { parseSubtitle } from '@shared/subtitles'
 import type { TimelineDoc } from '@shared/timeline-schema'
 import { analyzeMedia } from '../timeline/analysis'
@@ -29,17 +32,17 @@ let activeExport: AbortController | null = null
 let activeTranscribe: AbortController | null = null
 
 export function registerTimelineIpc(): void {
-  ipcMain.handle('timeline:load', async (_event, timelineId: string) => {
+  handle('timeline:load', async (_event, timelineId: string) => {
     const root = getCurrentProjectRoot()
-    if (!root) throw new Error('没有打开的项目')
+    if (!root) throw new AppError('timeline.projectNotOpen', undefined, '没有打开的项目')
     return loadTimelineFile(root, timelineId)
   })
 
-  ipcMain.handle(
+  handle(
     'timeline:save',
     async (event, timelineId: string, doc: TimelineDoc) => {
       const root = getCurrentProjectRoot()
-      if (!root) throw new Error('没有打开的项目')
+      if (!root) throw new AppError('timeline.projectNotOpen', undefined, '没有打开的项目')
       await saveTimelineFile(root, timelineId, doc)
       if (!event.sender.isDestroyed()) {
         event.sender.send('timeline:changed', {
@@ -50,28 +53,28 @@ export function registerTimelineIpc(): void {
     }
   )
 
-  ipcMain.handle('timeline:duplicate', async (_event, sourceId: string) => {
+  handle('timeline:duplicate', async (_event, sourceId: string) => {
     const root = getCurrentProjectRoot()
-    if (!root) throw new Error('没有打开的项目')
+    if (!root) throw new AppError('timeline.projectNotOpen', undefined, '没有打开的项目')
     return duplicateTimelineFile(root, sourceId)
   })
 
-  ipcMain.handle('timeline:delete', async (_event, timelineId: string) => {
+  handle('timeline:delete', async (_event, timelineId: string) => {
     const root = getCurrentProjectRoot()
-    if (!root) throw new Error('没有打开的项目')
+    if (!root) throw new AppError('timeline.projectNotOpen', undefined, '没有打开的项目')
     await deleteTimelineFile(root, timelineId)
   })
 
-  ipcMain.handle('timeline:export-vtt', async (_event, doc: TimelineDoc) => {
+  handle('timeline:export-vtt', async (_event, doc: TimelineDoc) => {
     const root = getCurrentProjectRoot()
-    if (!root) throw new Error('没有打开的项目')
+    if (!root) throw new AppError('timeline.projectNotOpen', undefined, '没有打开的项目')
     return exportVtt(root, doc)
   })
 
-  ipcMain.handle(
+  handle(
     'timeline:transcribe',
     async (event, input: TimelineTranscribeRequest) => {
-      if (activeTranscribe) throw new Error('已有转写任务正在进行')
+      if (activeTranscribe) throw new AppError('timeline.transcribeBusy', undefined, '已有转写任务正在进行')
       const controller = new AbortController()
       activeTranscribe = controller
 
@@ -91,18 +94,18 @@ export function registerTimelineIpc(): void {
     }
   )
 
-  ipcMain.handle('timeline:transcribe-cancel', () => {
+  handle('timeline:transcribe-cancel', () => {
     activeTranscribe?.abort()
   })
 
-  ipcMain.handle(
+  handle(
     'timeline:analyze',
     async (_event, input: TimelineAnalysisRequest) => {
       const root =
         input.scope === 'global'
           ? await getLibraryRoot()
           : getCurrentProjectRoot()
-      if (!root) throw new Error('没有打开的项目')
+      if (!root) throw new AppError('timeline.projectNotOpen', undefined, '没有打开的项目')
       const absolute = resolveInside(root, input.path)
       const markers = await analyzeMedia(
         input.kind,
@@ -115,14 +118,14 @@ export function registerTimelineIpc(): void {
     }
   )
 
-  ipcMain.handle(
+  handle(
     'timeline:import-subtitles',
     async (_event, requestedPath?: string): Promise<TimelineSubtitleImportResult | null> => {
       let file = requestedPath
       if (!file) {
         const picked = await dialog.showOpenDialog({
-          title: '导入字幕',
-          filters: [{ name: '字幕文件', extensions: ['srt', 'vtt'] }],
+          title: dialogText('importSubtitle'),
+          filters: [{ name: dialogText('filters.subtitle'), extensions: ['srt', 'vtt'] }],
           properties: ['openFile']
         })
         file = picked.filePaths[0]
@@ -134,7 +137,7 @@ export function registerTimelineIpc(): void {
     }
   )
 
-  ipcMain.handle(
+  handle(
     'timeline:export',
     async (
       event,
@@ -142,8 +145,8 @@ export function registerTimelineIpc(): void {
       settings?: TimelineExportSettings
     ): Promise<TimelineExportResult> => {
       const root = getCurrentProjectRoot()
-      if (!root) throw new Error('没有打开的项目')
-      if (activeExport) throw new Error('已有导出任务正在进行')
+      if (!root) throw new AppError('timeline.projectNotOpen', undefined, '没有打开的项目')
+      if (activeExport) throw new AppError('timeline.exportBusy', undefined, '已有导出任务正在进行')
 
       const controller = new AbortController()
       activeExport = controller
@@ -169,7 +172,7 @@ export function registerTimelineIpc(): void {
     }
   )
 
-  ipcMain.handle('timeline:export-cancel', () => {
+  handle('timeline:export-cancel', () => {
     activeExport?.abort()
   })
 }

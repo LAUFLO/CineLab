@@ -53,7 +53,7 @@ CineLab is a local-first AI creation workspace. Generate images, video, audio an
 - Free-form nodes, drag connections and `+` on the right to generate; multiple projects and canvases, autosave, crash recovery and project covers.
 - `Ctrl/Cmd+F` searches every node and group on the current canvas, including titles, body text, prompts, models, source assets and output files.
 - Groups, storyboard groups, 2K stitching and version stacks; result nodes keep only the toolbar and hide the PromptBar.
-- Inline node editors for crop, cutout, subtitle removal, frame crop, outpaint, redraw, erase, element editing, relighting, multi-angle, color grading, portrait texture, expression adjustment, clip extraction, grid split and depth motion capture.
+- Inline node editors for crop, cutout, subtitle removal, frame crop, outpaint, redraw, erase, element editing (image / video), relighting, multi-angle, color grading, portrait texture, expression adjustment, clip extraction, grid split and depth motion capture.
 - Portrait texture: five groups × three levels. Expression adjustment: 5×5 emotion pad, live 3D head, automatic/manual face selection, with mask or multi-reference paths based on model capabilities.
 - Text nodes support WYSIWYG Markdown; reference slots accept images, video, audio and text, with `@` mentions for text nodes.
 
@@ -89,6 +89,7 @@ CineLab is a local-first AI creation workspace. Generate images, video, audio an
 
 - Video node → film-study node with automatic shot detection and first/middle/last frames; per-shot analysis of shot size, camera, movement, lighting, image, dialogue and prompt.
 - Automatic scene splitting with three nodes per shot; character sheets, style profiles, scenes and audio groups can be saved to the asset library.
+- Film Study insights: three text nodes for story structure, emotion curve and macro analysis, ready for CineBot to continue.
 - Cast/location selection builds generation nodes with first/last frames and prompts connected, without spending credits; rerun a single shot independently.
 
 **Local media**
@@ -104,16 +105,17 @@ CineLab is a local-first AI creation workspace. Generate images, video, audio an
 - `models.json` can be backed up, migrated and versioned; local adapters run in a separate utility process with health checks, versions, logs and hot reload.
 - Asset library with global/project media, prompt templates, character cards and styles; prompts, styles and workflow templates are available to CineBot and MCP.
 - Project data stays local: projects live in the `.cinelab` folder you choose, configuration lives in the user data directory.
+- UI in Simplified Chinese and English, following the system or switched manually; menus, error messages and new-item default names update with the language.
 
 ## Download and installation
 
-Current version: **v0.5.8**. See [CHANGELOG.md](CHANGELOG.md) for the full change log (Chinese).
+Current version: **v0.5.9**. See [CHANGELOG.md](CHANGELOG.md) for the full change log (Chinese).
 
 | Platform | Recommended file | Requirements |
 |---|---|---|
-| Windows | `CineLab-0.5.8-x64.exe` | Windows 10 / 11 x64 |
-| macOS (Apple Silicon) | `CineLab-0.5.8-arm64.dmg` | macOS 13+, Apple Silicon |
-| macOS (Intel) | `CineLab-0.5.8-x64.dmg` | macOS 13+, Intel |
+| Windows | `CineLab-0.5.9-x64.exe` | Windows 10 / 11 x64 |
+| macOS (Apple Silicon) | `CineLab-0.5.9-arm64.dmg` | macOS 13+, Apple Silicon |
+| macOS (Intel) | `CineLab-0.5.9-x64.dmg` | macOS 13+, Intel |
 
 ### Windows
 

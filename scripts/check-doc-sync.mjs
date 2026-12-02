@@ -247,11 +247,26 @@ for (const file of codeFiles) {
 }
 
 const errors = []
+function gitOutput(args) {
+  try { return execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim() } catch { return '' }
+}
+function verifiedDate(text) {
+  return text.match(/最后核对[:：]\s*(\d{4}-\d{2}-\d{2})/)?.[1] ?? ''
+}
+
 for (const [doc, sources] of required) {
   if (!changed.includes(doc)) {
     errors.push(
       doc + ' 需要同步，因为以下文件被修改：\n' +
         sources.map((file) => '    - ' + file).join('\n')
+    )
+    continue
+  }
+  const beforeDate = verifiedDate(gitOutput(['show', `${base}:${doc}`]))
+  const afterDate = verifiedDate(readFileSync(join(root, doc), 'utf8'))
+  if (beforeDate && afterDate === beforeDate) {
+    errors.push(
+      doc + ' 仅出现在 diff 中，「最后核对」仍为 ' + afterDate + '，请实质更新文档后再提交'
     )
   }
 }

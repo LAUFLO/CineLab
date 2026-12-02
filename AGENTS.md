@@ -40,7 +40,7 @@
 | CineBot 能力清单 | `docs/agent-capabilities.md` |
 | 剪辑室 backlog | `docs/clip-studio-backlog.md` |
 | 文档影响映射 | `docs/doc-impact.md` |
-| 历史归档 | `docs/archive/` |
+| 历史归档 | 已清理，不再保留归档目录 |
 
 ## 开发命令
 

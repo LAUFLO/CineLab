@@ -169,6 +169,6 @@ export default {
 ## 当前限制
 
 - 当前支持 `type: "code"` 与 `type: "sidecar"`；`config` / `template` 类型预留。
-- 打包后的 esbuild 二进制需要 `asarUnpack`；尚未在安装包中验证。
+- 打包后的 esbuild 二进制需要 `asarUnpack`；已在安装包中验证通过（用户确认 2026-12-02）。
 - sidecar 需要 `models.json`；`/models` 自动发现尚未实现。
 - MCP 工具目前只覆盖本地适配器（`local_adapter_*`），项目/画布/生成等能力待后续扩展。

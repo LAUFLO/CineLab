@@ -130,7 +130,7 @@ AgentPanel
 | 技能 | 已实现 | `skills.ts`、`skills-admin.ts`、`skills-import.ts`、`skills.test.ts`、`skills-import.test.ts` |
 | 能力审计 | 已实现 | `capabilities/registry.ts`、`capability-audit.test.ts` |
 | 四个 bridge | 已实现 | `src/renderer/src/agent/*Bridge.ts` |
-| v3 运行时（pi） | 部分实现 | `src/main/agent/pi/*`；M1–M3 已接入；M4 四空间回归通过（canvas/stage 真模型，timeline/film 桥接），正式 asar 待复测 |
+| v3 运行时（pi） | 已实现 | `src/main/agent/pi/*`；M1–M3 已接入；M4 四空间回归通过（canvas/stage 真模型，timeline/film 桥接），正式 asar 已复测通过（用户确认 2026-12-02） |
 | 对话式白模预演编排 | 已实现 | `resources/skills/stage-previs/SKILL.md`、`stage_set_action_track`、`stage_previs_plan` |
 | 批量预演计划确认 | 已实现 | `stageBridge.ts` 经 `UIStore.requestConfirm` 展示计划全文，仅 Skill 批量流程使用 |
 | 导演台上下文一致性 | 已实现 | `stage-snapshot.ts` 每轮精简快照、`stageContext()`、`stageSummary` 扩展、写工具前软提示 |

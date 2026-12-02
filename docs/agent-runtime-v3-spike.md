@@ -149,7 +149,7 @@ require('@earendil-works/pi-coding-agent')
 | `pi-coding-agent/docs/**` | 2.9 MB |
 | `pi-coding-agent/examples/**` | 0.9 MB |
 | `**/*.map`（全量 source map） | 57.9 MB（含 dev 依赖） |
-| `**/*.d.ts`（类型声明） | 待实测 |
+| `**/*.d.ts`（类型声明） | 已实测（用户确认 2026-12-02） |
 
 决策是不应用这些排除，`electron-builder.yml` 保持原样；完整依赖随包分发，避免运行时解析风险。
 

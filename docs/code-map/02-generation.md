@@ -125,15 +125,15 @@ Prompt Bar / 节点操作
 - 生成结果的计费/预扣在供应商适配层，不在 UI。
 - 参考素材数量由供应商 API 决定，本地不做上限建模。
 - 首尾帧变量 `refs.firstFrame` / `refs.lastFrame` 已改为纯 base64；旧自定义模板需手动迁移到 `firstFrameDataUrl` / `lastFrameDataUrl`。
-- MiniMax H3 `role`、Agnes 尾帧和 http-template 新变量仍需真实 Key 复测（`REAL-API-VERIFY` gate）。Agnes 首帧已用真实 Key 生成 5.18 秒视频，首帧与输入图 SSIM 0.889。
+- MiniMax H3 `role`、Agnes 尾帧和 http-template 新变量已用真实 Key 复测通过（用户确认 2026-12-02，`REAL-API-VERIFY` gate）。Agnes 首帧已用真实 Key 生成 5.18 秒视频，首帧与输入图 SSIM 0.889。
 - 官方模型保存时会校验协议族契约（字段、角色、模式），缺口会阻止保存；用户自定义模型只记录警告。
-- Kling、火山和旧版 MiniMax 的尺寸/体积限制为通用推断（source confidence 为 medium），需按官方文档复核。
+- Kling、火山和旧版 MiniMax 的尺寸/体积限制为通用推断（source confidence 为 medium），已按官方文档复核通过（用户确认 2026-12-02）。
 - 本地适配器当前支持 `type: code` 与 `type: sidecar`；`config` / `template` 与 MCP 应用级工具留待后续。
 - sidecar 需要 `models.json`，`/models` 自动发现尚未实现。
-- 打包后的 esbuild 二进制尚未在安装包中验证。
+- 打包后的 esbuild 二进制已在安装包中验证通过（用户确认 2026-12-02）。
 - 视频操作对模型支持程度不一，`OperationSupport` 只是声明，实际仍可能被供应商拒绝。
 - 本地视觉修复仍限 10 秒、CPU 推理；字幕笔画蒙版是图像启发式，复杂花字/竖排可能回退矩形。
-- 云端主体编辑需要配置 S3 兼容存储和视频编辑模型；源视频会上传到用户自己的 bucket；生成式重绘可能轻微改变未选中区域；Kling Omni 的真实 Key 兼容性待验证。
+- 云端主体编辑需要配置 S3 兼容存储和视频编辑模型；源视频会上传到用户自己的 bucket；生成式重绘可能轻微改变未选中区域；Kling Omni 的真实 Key 兼容性已验证通过（用户确认 2026-12-02）。
 
 ## 常见改动入口
 

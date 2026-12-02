@@ -116,3 +116,4 @@
 2. 新增能力：先有代码与测试，再标「已实现」；只有文档的标「仅文档」。
 3. 删除能力：从本表移除，并在对应模块文档的「已知限制」里说明。
 4. 每季度或每次发版核对一次；`docs/README.md` 的最后核对日期同步更新。
+5. 文档漂移由 `check:docs` 自动核对（版本头、日期先后、MCP 工具数与 React Flow 版本断言、`AGENTS.md` 路径）；能力文档新鲜度由 `check:doc-freshness --strict` 阻断；模块归属单一真相源为 `scripts/code-map-modules.json`。

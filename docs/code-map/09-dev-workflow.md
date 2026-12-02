@@ -76,7 +76,7 @@
 | 新增/删除文件、导出符号 | 运行 `corepack pnpm map:code`（自动更新 AUTO 区与 `_generated.md`） |
 | 能力状态变化 | 改对应模块文档的「当前状态」和 [08-capabilities.md](08-capabilities.md) |
 | 新增或修改 Agent 工具 | 在 `src/main/agent/tools/` 登记并补 `mcp` 元数据与执行 handler，运行 `corepack pnpm check:agent-coverage` |
-| 新增模块 | 在 `scripts/gen-code-map.mjs` 的 `MODULES` 登记，并创建 `docs/code-map/<NN>-<name>.md` |
+| 新增模块 | 在 `scripts/code-map-modules.json` 登记，并创建 `docs/code-map/<NN>-<name>.md` |
 | 方案完成 | 方案文档留本地，实施结论回写 `08-capabilities.md`（唯一能力真相源） |
 
 ## 4. 校验
@@ -101,7 +101,7 @@ corepack pnpm typecheck
 corepack pnpm test
 ```
 
-`check:docs` 已包含 `check:code-map`；单独调试时可用 `check:code-map`。
+`check:docs` 已包含 `check:code-map` 与 `check:doc-freshness --strict`；单独调试时可用 `check:code-map`。
 
 ## 5. 文档状态三档
 
@@ -125,7 +125,7 @@ corepack pnpm test
 2. 读 `docs/code-map/08-capabilities.md`；
 3. 出方案前按涉及模块读对应地图。
 
-## 4. 防回归门禁（2026-11-30 新增）
+## 8. 防回归门禁（2026-11-30 新增，2026-12-02 加固）
 
 以下脚本用于防止死代码、UI 空壳与文档漂移，已接入 Windows / macOS / Release 三条 CI：
 
@@ -133,7 +133,8 @@ corepack pnpm test
 |---|---|---|
 | `corepack pnpm check:dead-code --strict` | 零引用导出、不可达文件、未使用 import | `dead-code-exempt.json` |
 | `corepack pnpm check:interaction --strict` | 永久 disabled 按钮、空事件处理器 | `interaction-exempt.json` |
-| `corepack pnpm check:doc-freshness` | 功能改动后核心文档是否同步 | 比较提交时间 |
+| `corepack pnpm check:docs` | 版本头/日期先后、链接与路径、MCP 工具数与 React Flow 主版本、Agent 工具清单；已含 `check:doc-freshness --strict` | 无（阻断） |
+| `corepack pnpm check:doc-sync` | 模块文档出现在 diff 且「最后核对」实质更新；模块映射来自 `scripts/code-map-modules.json` | `doc-sync-exempt.json` |
 | `corepack pnpm check:plan <方案>` | 方案提到的文件是否都在改动中 | `plan-exempt.json` |
 
 新增豁免必须写明理由，禁止为让门禁通过而盲目加白名单。基线用 `--baseline` 生成，只记录已知项；门禁只拦新增问题。

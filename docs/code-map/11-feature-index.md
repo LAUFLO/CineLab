@@ -162,6 +162,7 @@
 | 错误码翻译 | `AppError` / `IpcResult` / `handle`、`translateError`、`errors` namespace | `src/shared/errors.ts`、`src/main/ipc/handle.ts`、`src/renderer/src/i18n/translate-error.ts` | 部分实现 |
 | 翻译资源校验 | key 集合、占位符、空值、排序、单文件 500 条 | `scripts/check-i18n.mjs` | 已实现 |
 | 术语表 | 中英固定译法与排版规范 | `src/shared/i18n/GLOSSARY.md` | 已实现 |
+| 文档漂移门禁 | 版本头/日期断言、MCP 工具数与 React Flow 版本断言、`AGENTS.md` 路径校验、能力文档 freshness strict、模块映射单一真相源 | `scripts/check-docs.mjs`、`scripts/check-doc-sync.mjs`、`scripts/code-map-modules.json` | 已实现 |
 
 ## 维护规则
 

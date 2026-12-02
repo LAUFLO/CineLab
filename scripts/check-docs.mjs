@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve } from 'node:path'
 
@@ -13,7 +14,8 @@ const CURRENT_DOCS = [
   'docs/models.md',
   'docs/backlog.md',
   'docs/branch-policy.md',
-  'docs/agent-capabilities.md'
+  'docs/agent-capabilities.md',
+  'docs/mcp.md'
 ]
 
 const HISTORICAL_DOCS = []
@@ -40,6 +42,21 @@ const PATH_PATTERN = /`((?:src|docs|scripts|resources|\.github)\/[^`\s]+)`/g
 
 function read(path) {
   return readFileSync(join(root, path), 'utf8')
+}
+
+// 当前版本写入 package.json 的提交日期（按天比较），用于拦截「适用版本是新版、最后核对却停在旧版」。
+function versionReleaseDay(version) {
+  try {
+    const output = execFileSync(
+      'git',
+      ['log', '-1', '--format=%ct', '-S', `"version": "${version}"`, '--', 'package.json'],
+      { cwd: root, encoding: 'utf8' }
+    ).trim()
+    const ts = Number(output)
+    return ts > 0 ? new Date(ts * 1000).toISOString().slice(0, 10) : ''
+  } catch {
+    return ''
+  }
 }
 
 function walk(directory) {
@@ -85,6 +102,18 @@ function checkMeta() {
     } else {
       const age = (Date.now() - Date.parse(`${verified[1]}T00:00:00Z`)) / 86400000
       if (age > 30) warnings.push(`${file} 最后核对已超过 30 天`)
+      const created = text.match(
+        /^[ \t]*>?[ \t]*日期[:：]\s*(\d{4}-\d{2}-\d{2})\s*$/m
+      )
+      if (created && created[1] > verified[1]) {
+        errors.push(`${file} 日期 ${created[1]} 晚于最后核对 ${verified[1]}`)
+      }
+      const released = versionReleaseDay(pkgVersion)
+      if (released && verified[1] < released) {
+        errors.push(
+          `${file} 最后核对 ${verified[1]} 早于适用版本 ${pkgVersion} 的发布日期 ${released}`
+        )
+      }
     }
   }
 }
@@ -104,6 +133,7 @@ function checkHistoricalDocs() {
 function checkLinks() {
   const files = [
     'README.md',
+    'AGENTS.md',
     ...walk('docs')
       .filter((file) => file.endsWith('.md'))
       .filter((file) => !file.endsWith('-plan.md') && !file.split(/[\\/]/).includes('archive'))
@@ -171,7 +201,7 @@ function checkIndex() {
 }
 
 function checkPathRefs() {
-  for (const file of [...CURRENT_DOCS, 'README.md', ...CODE_MAP_DOCS]) {
+  for (const file of [...CURRENT_DOCS, 'README.md', 'AGENTS.md', ...CODE_MAP_DOCS]) {
     if (!existsSync(join(root, file))) continue
 
     const text = stripFencedCode(read(file))
@@ -179,6 +209,7 @@ function checkPathRefs() {
     while ((match = PATH_PATTERN.exec(text))) {
       const target = match[1].replace(/[.,;:)\]}]+$/g, '')
       if (/[*<>{}|]|\.\.\./.test(target)) continue
+      if (/^scripts\/tmp\//.test(target)) continue
       if (/(^|\/)archive\//.test(target) || /-plan\.md$/.test(target)) {
         errors.push(`${file} 引用了不入库的方案文档：${target}`)
         continue
@@ -214,6 +245,52 @@ function checkAgentTools() {
   for (const name of names) {
     if (!doc.includes(name)) {
       errors.push(`docs/agent-capabilities.md 缺少工具：${name}`)
+    }
+  }
+}
+
+// 用户可见文档里的数字必须与代码一致；agent-capabilities.md 的「100」是 CineBot 工具数，不在此列。
+function checkClaimNumbers() {
+  const toolsDir = 'src/main/agent/tools'
+  const files = readdirSync(join(root, toolsDir)).filter((file) => file.endsWith('.ts'))
+  const names = files.flatMap((file) =>
+    [...read(`${toolsDir}/${file}`).matchAll(/^    name: '([^']+)'/gm)].map(
+      (match) => match[1]
+    )
+  )
+  const hidden = files.reduce(
+    (sum, file) => sum + [...read(`${toolsDir}/${file}`).matchAll(/expose:\s*false/g)].length,
+    0
+  )
+  const exclusive = [
+    ...read('src/main/mcp/exclusive-tools.ts').matchAll(/^    name: '([^']+)'/gm)
+  ].length
+  const expected = names.length - hidden + exclusive
+
+  for (const file of ['README.md', 'README.en.md', 'docs/mcp.md']) {
+    if (!existsSync(join(root, file))) continue
+    for (const match of read(file).matchAll(/(\d+)\s+(?:个工具|tools)/g)) {
+      if (Number(match[1]) !== expected) {
+        errors.push(
+          `${file} MCP 工具数写 ${match[1]}，实际 ${expected}（${names.length} 个 Agent 工具 - ${hidden} 个不暴露 + ${exclusive} 个专属）`
+        )
+      }
+    }
+  }
+
+  const reactFlowMajor = Number(
+    String(JSON.parse(read('package.json')).dependencies['@xyflow/react']).match(/^(\d+)/)?.[1] || 0
+  )
+  if (reactFlowMajor) {
+    for (const file of ['AGENTS.md', 'docs/architecture.md', 'docs/code-map/00-overview.md']) {
+      if (!existsSync(join(root, file))) continue
+      for (const match of read(file).matchAll(/React Flow\s+v?(\d+)/g)) {
+        if (Number(match[1]) !== reactFlowMajor) {
+          errors.push(
+            `${file} React Flow 写 ${match[1]}，依赖 @xyflow/react 为 ${reactFlowMajor}`
+          )
+        }
+      }
     }
   }
 }
@@ -330,6 +407,7 @@ checkLinks()
 checkIndex()
 checkPathRefs()
 checkAgentTools()
+checkClaimNumbers()
 checkCodeMap()
 checkEvidenceAnchors()
 
@@ -345,5 +423,5 @@ if (errors.length > 0) {
 }
 
 console.log(
-  `[check-docs] 通过：${CURRENT_DOCS.length} 份现行文档、${CODE_MAP_DOCS.length} 份代码地图；版本头与 package.json 一致，路径、数字、链接、索引和 Agent 工具清单一致`
+  `[check-docs] 通过：${CURRENT_DOCS.length} 份现行文档、${CODE_MAP_DOCS.length} 份代码地图；版本头、日期、路径、链接、索引、MCP/React Flow 数字和 Agent 工具清单一致`
 )

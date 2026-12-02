@@ -1,11 +1,11 @@
 # CineLab Agent 助手完整功能范围
 
 日期：2026-11-08
-状态：范围已确认；Phase 1–4 已实施，完整版剩余项见 `docs/roadmap-plan.md`
+状态：范围已确认；Phase 1–4 已实施，完整版剩余项见 `docs/backlog.md`
 适用范围：画布、剪辑室、导演台、拉片四个创作空间
-关联文档：`docs/agent-capabilities.md`（当前工具）、`docs/agent-capability-plan.md`（阶段记录）、`docs/agent-plan.md`、`docs/clip-studio-plan.md`、`docs/director-stage-plan.md`、`docs/film-study-plan.md`
+关联文档：`docs/agent-capabilities.md`（当前工具）、`docs/code-map/06-agent.md`（实现入口）；阶段方案存本地 `.opencode/plans/`，不入库
 
-> 2026-11-11 更新：本文保留完整版范围总表。当前已落地画布、剪辑、导演台、拉片的工具和节点操作桥；“拉片室”已降级为分镜表的高级编辑，不再是主入口。未完成项以 `docs/roadmap-plan.md` 为准。
+> 2026-11-11 更新：本文保留完整版范围总表。当前已落地画布、剪辑、导演台、拉片的工具和节点操作桥；“拉片室”已降级为分镜表的高级编辑，不再是主入口。未完成项以 `docs/backlog.md` 为准。
 
 ## 0. 结论
 
@@ -594,7 +594,7 @@ Agent 是 CineLab 的创作搭档，与用户共用同一套项目、画布、�
 ## 13. 下一步
 
 1. 确认本文的完整版范围与优先级。
-2. 拆 `docs/agent-architecture-plan.md`：运行时、工具协议、数据结构、IPC、权限、确认、撤销、恢复；把 `StageCommand`、`stage.*` 和技能子系统纳入架构。
+2. 架构拆分记录在本地 `.opencode/plans/`（不入库）：运行时、工具协议、数据结构、IPC、权限、确认、撤销、恢复；把 `StageCommand`、`stage.*` 和技能子系统纳入架构。
 3. 技能子系统已实现，见 `docs/agent-capabilities.md`。
-4. 批次实施记录见 `docs/agent-architecture-plan.md` 与 `docs/roadmap-plan.md`。
+4. 批次实施记录在本地 `.opencode/plans/`（不入库），当前剩余项见 `docs/backlog.md`。
 5. 先落批次 1 的工具注册表、画布操作层、`StageCommand` 骨架和技能目录骨架，再进入画布助手与导演台。

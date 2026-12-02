@@ -16,6 +16,18 @@
 3. 代码地图：`docs/code-map/00-overview.md`、`01-canvas.md`、`02-generation.md`、`03-clip-studio.md`、`04-director-stage.md`、`05-film-study.md`、`06-agent.md`、`07-storage-ipc.md`、`09-dev-workflow.md`、`10-ui.md`、`11-feature-index.md`
 4. `docs/doc-impact.md`
 
+## 敏感语义声明（必须逐条附代码证据）
+
+以下声明机器判不了，审计时必须打开证据文件确认行为，不能只看文件名或文档自述：
+
+| 声明 | 出现位置 | 必需证据 |
+|---|---|---|
+| 数据默认留在本机、仅显式配置云存储时上传 | `README.md`、`README.en.md` | `src/main/storage/s3.ts`：确认上传入口只在显式配置后调用，默认路径不上传 |
+| 只监听本机、Bearer token 鉴权、只读模式拒绝全部写工具 | `docs/mcp.md` | `src/main/mcp/` 下 server 绑定与 `write-runner.ts` 的只读分支 |
+| 能力状态（已实现 / 部分实现 / 仅文档） | `docs/code-map/08-capabilities.md` | 每行证据文件必须存在且符号可查，不能把「文档写了」当「代码有」 |
+
+判定为「正文偏移」或「已失效」的，写进偏移清单，并在发版 PR 描述里附报告路径。
+
 ## 方法（每份文档）
 
 1. 读取全文，提取所有「已实现 / 部分实现 / 仅文档」声明、反引号引用的路径与符号、数字统计、版本与状态描述。

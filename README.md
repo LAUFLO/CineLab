@@ -65,7 +65,7 @@ CineLab 是一个本地优先的 AI 创作工作台。图片、视频、音频�
 - 生成提案确认后才提交；支持权限模式、回合撤销、项目内会话和三级技能目录。
 - 支持从文件夹或 ZIP 导入技能，按全局 / 项目范围启用。
 
-**MCP** 让外部 Agent 接入同一套能力，当前开放 100 个工具：
+**MCP** 让外部 Agent 接入同一套能力，当前开放 107 个工具：
 
 - 内置 MCP server，支持 HTTP 与 stdio，仅监听本机，使用 Bearer token 鉴权。
 - 工具名与 CineBot 一致，覆盖项目、画布、剪辑室、导演台、拉片、资产、提示词、风格、技能、素材入库和人声分离。
@@ -138,7 +138,7 @@ CineLab 是一个本地优先的 AI 创作工作台。图片、视频、音频�
 - 模型配置、设置和 MCP token 保存在用户数据目录：Windows 为 `%APPDATA%\CineLab`，macOS 为 `~/Library/Application Support/CineLab`。
 - `models.json` 可以单独备份、迁移到另一台机器。
 - 项目可通过界面导出为压缩包，也可以调用 MCP `project_export`。
-- 所有数据默认留在本机，CineLab 不上传项目内容。
+- 所有数据默认留在本机；仅当显式配置云存储时才上传素材（见 `src/main/storage/s3.ts`）。
 
 ## 文档
 
@@ -149,7 +149,7 @@ CineLab 是一个本地优先的 AI 创作工作台。图片、视频、音频�
 - [模型配置](docs/models.md)：`models.json` 格式与 Provider 配置
 - [界面规格](docs/ui-spec.md)：布局尺寸、节点结构、Prompt Bar 和工具栏清单
 - [CineBot 能力清单](docs/agent-capabilities.md)：当前工具、参数校验、确认规则和回合撤销
-- [MCP](docs/mcp.md)：HTTP / stdio 配置、100 个工具、只读模式和排查
+- [MCP](docs/mcp.md)：HTTP / stdio 配置、107 个工具、只读模式和排查
 
 ## 开发与贡献
 

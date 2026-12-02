@@ -65,7 +65,7 @@ CineLab is a local-first AI creation workspace. Generate images, video, audio an
 - Generation proposals are submitted after confirmation; permission modes, turn undo, project-scoped sessions and a three-level skill directory are included.
 - Import skills from folders or ZIP files and enable them globally or per project.
 
-**MCP** exposes the same capabilities to external agents with 100 tools:
+**MCP** exposes the same capabilities to external agents with 107 tools:
 
 - Built-in MCP server with HTTP and stdio transports, local-only listening and Bearer token authentication.
 - Tool names match CineBot and cover projects, canvas, Clip Studio, Director Stage, Film Study, assets, prompts, styles, skills, media ingest and stem separation.
@@ -138,7 +138,7 @@ Verify the installer against `SHA256SUMS.txt` on the release page. If update che
 - Model configuration, settings and MCP tokens live in the user data directory: `%APPDATA%\CineLab` on Windows and `~/Library/Application Support/CineLab` on macOS.
 - `models.json` can be backed up and migrated separately.
 - Projects can be exported as archives from the UI or through MCP `project_export`.
-- All data stays local by default; CineLab does not upload project content.
+- All data stays local by default; media is uploaded only when cloud storage is explicitly configured (see `src/main/storage/s3.ts`).
 
 ## Documentation
 
@@ -149,7 +149,7 @@ Verify the installer against `SHA256SUMS.txt` on the release page. If update che
 - [Model configuration](docs/models.md): `models.json` format and provider setup
 - [UI specification](docs/ui-spec.md): layout, nodes, Prompt Bar and toolbars
 - [CineBot capabilities](docs/agent-capabilities.md): current tools, validation, confirmation rules and turn undo
-- [MCP](docs/mcp.md): HTTP / stdio, 100 tools, read-only mode and troubleshooting
+- [MCP](docs/mcp.md): HTTP / stdio, 107 tools, read-only mode and troubleshooting
 
 ## Development and contributing
 

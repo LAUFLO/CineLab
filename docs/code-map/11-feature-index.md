@@ -1,6 +1,6 @@
 # 11 功能索引
 
-日期：2026-11-30
+日期：2026-12-02
 状态：现行
 适用版本：v0.5.9
 最后核对：2026-12-02
@@ -128,8 +128,8 @@
 | 图层合并 | 本地 Canvas 合成，写回同一节点新版本；不调模型 | `layer-compose.ts`、`src/renderer/src/stores/canvas/slices/graph.ts`、`src/main/ipc/media.ts` | 部分实现（P2） |
 | 图层拖出/拖回、已分离区、多组选择 | 独立节点 + 重新附着；面板显隐/锁定；100 版本保护 | `LayerEditorOverlay.tsx`、`src/renderer/src/stores/canvas/slices/assets.ts`、`src/renderer/src/canvas/Canvas.tsx` | 已实现（P3） |
 | 图层分离内联编辑 | 节点上方工具栏与底部面板就地替换；多选区（最多 4）；提交后恢复 | `LayerSplitOverlay.tsx`、`NodeToolbar.tsx`、`PromptBar.tsx`、`src/renderer/src/stores/ui.ts` | 已实现（P6） |
-| 节点内联操作编辑器 | 18 个源内容操作改为节点内 UI：框选/蒙版/方向球/扩图/时间条/宫格线/参数面板/生成提示词面板（720 全景、画面推演、九宫格生成）；拖动时隐藏浮层；媒体尺寸自愈 | `NodeInlineEditorHost.tsx`、`Inline*Editor.tsx`、`inline-generation.ts`、`src/renderer/src/styles/infrastructure.css`、`src/renderer/src/canvas/media-size.ts` | 部分实现（真实生成待验证） |
-| 元素编辑统一 | 图片节点「元素编辑」父项 + 二级菜单（元素替换/消除/修改），与视频一致；框选+裁主体图，图片提示词按「图 1 中与图 N 相同的主体」匹配参考图、不传 mask（Agnes 实测用「图 N」「移除」，不用「参考图 N」「消除」）；图片走 i2i，视频走视频编辑模型 | `src/shared/subject-edit-prompt.ts`、`ImageSubjectEditor.tsx`、`subject-edit-run.ts`、`SubjectEditOverlay.tsx` | 已实现（真实生成待复测） |
+| 节点内联操作编辑器 | 18 个源内容操作改为节点内 UI：框选/蒙版/方向球/扩图/时间条/宫格线/参数面板/生成提示词面板（720 全景、画面推演、九宫格生成）；拖动时隐藏浮层；媒体尺寸自愈 | `NodeInlineEditorHost.tsx`、`Inline*Editor.tsx`、`inline-generation.ts`、`src/renderer/src/styles/infrastructure.css`、`src/renderer/src/canvas/media-size.ts` | 已实现（真实生成已验证：用户确认 2026-12-02） |
+| 元素编辑统一 | 图片节点「元素编辑」父项 + 二级菜单（元素替换/消除/修改），与视频一致；框选+裁主体图，图片提示词按「图 1 中与图 N 相同的主体」匹配参考图、不传 mask（Agnes 实测用「图 N」「移除」，不用「参考图 N」「消除」）；图片走 i2i，视频走视频编辑模型 | `src/shared/subject-edit-prompt.ts`、`ImageSubjectEditor.tsx`、`subject-edit-run.ts`、`SubjectEditOverlay.tsx` | 已实现（真实生成已复测通过：用户确认 2026-12-02） |
 | 图层 Agent 工具 | `layer_merge` / `layer_detach` / `layer_attach` | `src/main/agent/tools/canvas.ts`、`src/renderer/src/agent/canvasBridge.ts` | 已实现（P4） |
 | 组件在线更新 | 六组件 checkUpdates、24h 持久化缓存、更新按钮/红点、任务占用阻断 | `src/main/components/service.ts`、`src/main/ipc/components.ts`、`src/renderer/src/panels/ComponentsSection.tsx` | 已实现（v0.5.6，manifest 已上传） |
 
@@ -162,6 +162,7 @@
 | 错误码翻译 | `AppError` / `IpcResult` / `handle`、`translateError`、`errors` namespace | `src/shared/errors.ts`、`src/main/ipc/handle.ts`、`src/renderer/src/i18n/translate-error.ts` | 部分实现 |
 | 翻译资源校验 | key 集合、占位符、空值、排序、单文件 500 条 | `scripts/check-i18n.mjs` | 已实现 |
 | 术语表 | 中英固定译法与排版规范 | `src/shared/i18n/GLOSSARY.md` | 已实现 |
+| 文档漂移门禁 | 版本头/日期断言、MCP 工具数与 React Flow 版本断言、`AGENTS.md` 路径校验、能力文档 freshness strict、模块映射单一真相源 | `scripts/check-docs.mjs`、`scripts/check-doc-sync.mjs`、`scripts/code-map-modules.json` | 已实现 |
 
 ## 维护规则
 

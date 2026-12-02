@@ -1,6 +1,6 @@
 # 08 能力清单
 
-日期：2026-11-30
+日期：2026-12-02
 状态：现行
 适用版本：v0.5.9
 最后核对：2026-12-02
@@ -95,13 +95,13 @@
 | 模块 | 能力 | 现状 | 证据 |
 |---|---|---|---|
 | 02 | 图层分离：模型 `layer` 分层 + 本地图层合成 | P0–P6 已实施：节点内框选（工具栏/PromptBar 就地切换，提交后恢复）、四种输入、多选区（最多 4）、图层叠加、拖动/缩放、拖出/拖回、已分离放回、合并写回、对应 Agent 工具；P5 组件在线更新已发布（v0.5.6），详见下一行 | `src/renderer/src/canvas/nodes/LayerSplitOverlay.tsx`、`LayerEditorOverlay.tsx`、`layer-compose.ts`、`src/main/agent/tools/canvas.ts` |
-| 02 | 节点内联操作编辑器 | 源内容操作（清单见 `node-operation-specs.ts`）已改为节点内 UI：裁剪、框选抠图、框选去字幕、画面裁切、扩图、重绘、擦除、元素编辑、打光、多角度、色彩校正、人像质感、片段截取、宫格切分、九宫格生成、深度动作捕捉、720 度全景图、画面推演；空模型显示去配置提示，面板内容滚动/按钮固定，提示词框完整边框；拖动隐藏浮层、媒体尺寸自愈完成；真实模型生成待有 Key 环境复测 | `NodeInlineEditorHost.tsx`、`InlinePromptEditor.tsx`、`InlineMaskEditor.tsx`、`InlineSphereEditor.tsx`、`InlineOutpaintEditor.tsx`、`InlineModelField.tsx`、`infrastructure.css`、`media-size.ts` |
+| 02 | 节点内联操作编辑器 | 源内容操作（清单见 `node-operation-specs.ts`）已改为节点内 UI：裁剪、框选抠图、框选去字幕、画面裁切、扩图、重绘、擦除、元素编辑、打光、多角度、色彩校正、人像质感、片段截取、宫格切分、九宫格生成、深度动作捕捉、720 度全景图、画面推演；空模型显示去配置提示，面板内容滚动/按钮固定，提示词框完整边框；拖动隐藏浮层、媒体尺寸自愈完成；真实模型生成已用真实 Key 复测通过（用户确认 2026-12-02） | `NodeInlineEditorHost.tsx`、`InlinePromptEditor.tsx`、`InlineMaskEditor.tsx`、`InlineSphereEditor.tsx`、`InlineOutpaintEditor.tsx`、`InlineModelField.tsx`、`infrastructure.css`、`media-size.ts` |
 | 02 | 图片/视频元素编辑统一：图片节点为「元素编辑」父项 + 悬浮二级菜单（元素替换/元素消除/元素修改），与视频节点一致；框选主体后裁出主体图，提示词按「图 1 中与图 N 相同的主体」做参考图匹配（Agnes 实测：用「图 N」和「移除」，不能用「参考图 N」「消除」），图片侧只发原图 + 框选裁图、不传 mask，替换图作为后续参考图；图片走 image.i2i（Data URI 参考图），视频走 Kling Omni / Seedance；旧蒙版入口保留为兼容别名 | `src/shared/subject-edit-prompt.ts`、`src/shared/generation.ts`、`src/renderer/src/canvas/nodes/ImageSubjectEditor.tsx`、`subject-edit-run.ts`、`SubjectEditOverlay.tsx`、`node-operations.ts`、`operation-model-guard.ts` |
 | 02 | 组件在线更新 | 已完成（v0.5.6）：六组件 checkUpdates、24h 持久化缓存、启动后台检查、更新按钮/红点、任务占用阻断；四个组件 manifest 与 `vision-models` v2 已上传，隔离实例 v1→v2 更新跑通；修复 `portable` 平台校验 | `src/main/components/service.ts`、`src/main/components/manifest.ts`、`src/main/ipc/components.ts`、`src/renderer/src/panels/ComponentsSection.tsx`、`src/renderer/src/stores/components.ts` |
 | 04 | 场景图 → 白膜 | VLM 解析已消费 sizeClass/facing/room/scale/pitch；深度校准未接，`depth` 默认为空 | `src/main/scene/analyze.ts`、`src/shared/stage-from-scene-build.ts` |
 | 04 | 舞台对象资产 | 只有 human/box/sphere/plane/gltf/crowd；无家具/建筑/自然资产库 | `src/shared/scene-object-presets.ts` |
 
-| 06 | Agent 运行时 v3（pi） | M1–M3 已接入动态 import、v2 会话、确认、撤销、自动续跑、前端新事件；M4 四空间回归通过（canvas/stage 真模型，timeline/film 桥接），正式 asar 待复测 | `src/main/agent/pi/` |
+| 06 | Agent 运行时 v3（pi） | M1–M3 已接入动态 import、v2 会话、确认、撤销、自动续跑、前端新事件；M4 四空间回归通过（canvas/stage 真模型，timeline/film 桥接），正式 asar 已复测通过（用户确认 2026-12-02） | `src/main/agent/pi/` |
 | 12 | 界面中英双语 | 全量完成：P0 基础设施、P1 壳层与设置、P2 画布与节点、P3 剪辑室与导演台、P4 节点操作 labelKey + CineBot + 内置内容、P5 英文 e2e 8 页面与 `check:i18n --strict`；561 处主进程裸 Error 已错误码化（仅剩 7 处取消语义），`errors` 拆为 `errors` + `errors-app`（21 namespace）；新建默认名称按当前语言生成，旧数据保留原名；资产库目录固定英文并自动迁移 | `src/shared/i18n/`、`src/main/i18n/`、`src/renderer/src/i18n/`、`scripts/check-i18n.mjs` |
 
 ## 仅文档 / 计划中
@@ -116,3 +116,4 @@
 2. 新增能力：先有代码与测试，再标「已实现」；只有文档的标「仅文档」。
 3. 删除能力：从本表移除，并在对应模块文档的「已知限制」里说明。
 4. 每季度或每次发版核对一次；`docs/README.md` 的最后核对日期同步更新。
+5. 文档漂移由 `check:docs` 自动核对（版本头、日期先后、MCP 工具数与 React Flow 版本断言、`AGENTS.md` 路径）；能力文档新鲜度由 `check:doc-freshness --strict` 阻断；模块归属单一真相源为 `scripts/code-map-modules.json`。

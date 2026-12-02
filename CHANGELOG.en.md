@@ -8,6 +8,44 @@ and versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.5.9] - 2026-12-02
+
+### Added
+
+- Full bilingual UI: `ui.language` supports system / 简体中文 / English; main-process menus, tray, native dialogs, Settings, canvas, Clip Studio, Director Stage, CineBot and built-in content are all bilingual, and switching applies instantly.
+- Main-process error codes: 226 IPC handlers now use `AppError` / `IpcResult`; 561 errors migrated to bilingual error codes, and messages follow the UI language.
+- Image-node "Element Edit": element remove, modify and replace; select a subject, crop the subject image, handle multiple subjects, and pick the replacement image from canvas, Library or local upload.
+- Operation model guard: image operations check `image.i2i` / multi-image capability, disabling unavailable operations with a reason.
+- Three Film Study insight text nodes: story structure, emotion curve and macro analysis, with matching Agent tools.
+- Canvas context menu can save selected node outputs to the Library, organized by file type.
+- Clip Studio project-folder entry and timeline splitter; project cards can open the project folder directly.
+- Director Stage high-frequency actions are now standalone buttons with a slimmer top bar.
+
+### Changed
+
+- 720 panorama, shot extrapolation and nine-grid generation (multi-camera / story) now use the in-node panel instead of a centered dialog.
+- Default names for new projects, canvases, nodes and groups follow the current UI language; existing data keeps its original names without retroactive translation.
+- Library folders use fixed English names (`characters` / `scenes` / `props` / `styles` / `audio` / `prompts` / `workflows`); legacy Chinese folders are migrated on startup and labels follow the UI language.
+- Removed the "Reference node" entry; deleted legacy Agent v2, old timeline utilities and zero-reference exports.
+- The default shot-extrapolation prompt now explicitly asks for a pose change; image element-edit prompts were corrected based on Agnes tests.
+- README restructured: first-screen pitch, quick start, layered features and dual-architecture installation; release flow now includes a README review requirement.
+
+### Fixed
+
+- Node selection border hidden behind images; gap between image and border; inconsistent `+` connector stroke width.
+- Tooltips not showing on some controls.
+- Element modify description lost when adding a subject before typing the description.
+- Generated nodes briefly showing "Failed / Interrupted" right after creation.
+- "Panorama view" button overlapped the top window controls and could not be clicked.
+- `Save as workflow` text wrapping in the project menu.
+- Director Stage menu font and width inconsistencies.
+
+### Engineering
+
+- Dependency upgrades: Electron 45.5.0, Vite 8.4.0, Vitest 5.1.2, pi-ai / pi-coding-agent 1.6.1, etc.; `cross-spawn` raised to 7.1.0 to fix the security audit.
+- Added four regression gates (dead code / interaction / docs / plan self-check) wired into CI; docs restructured around current documents and the code map.
+- Added English e2e (8 pages), `check:i18n` resource validation and bilingual release notes.
+
 ## [0.5.8] - 2026-11-29
 
 ### Added

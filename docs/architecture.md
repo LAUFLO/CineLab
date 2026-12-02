@@ -23,7 +23,7 @@
 | 桌面壳 | Electron 45 | 主进程原生 Node，全部逻辑用 TypeScript |
 | 构建 | electron-vite | main / preload / renderer 一套配置 |
 | 前端 | React 19 + TypeScript 7 + Vite 8 | 严格类型、快速 HMR |
-| 画布 | React Flow 12（`@xyflow/react`） | 节点即 DOM，自定义节点自由度高 |
+| 画布 | React Flow 13（`@xyflow/react`） | 节点即 DOM，自定义节点自由度高 |
 | 状态 | Zustand 5 | 画布、时间线、场景、Agent、设置分开管理 |
 | 样式 | Tailwind CSS 4 + CSS 变量 | 主题只换变量 |
 | 校验 | Zod 4 | 前后端共享 schema |

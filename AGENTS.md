@@ -4,7 +4,7 @@
 
 本地运行的 AI 创作无限画布工具。围绕无限画布与节点式生成构建，模型接入完全开放，数据存在本地项目文件夹。
 
-技术栈：Electron 45 + React 19 + React Flow 12 + Zustand + Tailwind 4 + TypeScript 7。
+技术栈：Electron 45 + React 19 + React Flow 13 + Zustand + Tailwind 4 + TypeScript 7。
 
 ## 自动接续规则
 
@@ -35,8 +35,7 @@
 | 技术架构 | `docs/architecture.md` |
 | 模型配置 | `models.json`（用户数据目录） |
 | 模型配置说明 | `docs/models.md` |
-| 后续路线图 | `docs/roadmap-plan.md` |
-| Agent 架构参考 | `docs/agent-architecture-plan.md` |
+| 剩余待办 | `docs/backlog.md` |
 | Agent 完整范围 | `docs/agent-full-scope.md` |
 | CineBot 能力清单 | `docs/agent-capabilities.md` |
 | 剪辑室 backlog | `docs/clip-studio-backlog.md` |

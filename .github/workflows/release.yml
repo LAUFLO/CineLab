@@ -80,6 +80,7 @@ jobs:
       - run: pnpm check:encryption
       - run: pnpm check:docs
       - name: 能力清单同步门禁
+        shell: pwsh
         run: |
           git fetch origin main --quiet
           $changed = git diff --name-only origin/main HEAD

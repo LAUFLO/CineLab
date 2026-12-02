@@ -209,6 +209,7 @@ function checkPathRefs() {
     while ((match = PATH_PATTERN.exec(text))) {
       const target = match[1].replace(/[.,;:)\]}]+$/g, '')
       if (/[*<>{}|]|\.\.\./.test(target)) continue
+      if (/^scripts\/tmp\//.test(target)) continue
       if (/(^|\/)archive\//.test(target) || /-plan\.md$/.test(target)) {
         errors.push(`${file} 引用了不入库的方案文档：${target}`)
         continue

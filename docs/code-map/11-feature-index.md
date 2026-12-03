@@ -69,6 +69,7 @@
 | 剪辑、裁剪、分割 | `TimelineCommand`、`timeline-edit` | `src/shared/timeline-commands.ts` | 已实现 |
 | 转场、关键帧 | transition/keyframes | `src/shared/timeline-transition.ts`、`timeline-keyframes.ts` | 已实现 |
 | 字幕 | 字幕轨 + VTT 导出 | `src/shared/subtitles.ts`、`src/main/timeline/vtt.ts` | 已实现 |
+| 自动字幕模型 | 默认 Whisper large-v3-turbo q5_0（574 MB），替换原 base（148 MB）；老用户识别旧版并提示更新，安装后清理旧权重 | `src/main/components/manifest.ts`、`src/main/components/installer.ts`、`src/main/components/service.ts`、`src/main/timeline/transcribe.ts` | 已实现（待真实转写验收） |
 | 音频 | 音量/淡入淡出/变速/音效 | `src/shared/audio-fx.ts`、`src/main/timeline/audio-mix.ts` | 已实现 |
 | 成片导出 | fast-path、stream-copy、滤镜 | `src/main/timeline/export.ts` | 已实现 |
 | 转录、静音、节拍 | 时间线分析 | `src/main/timeline/transcribe.ts`、`analysis.ts` | 已实现 |
@@ -132,6 +133,7 @@
 | 元素编辑统一 | 图片节点「元素编辑」父项 + 二级菜单（元素替换/消除/修改），与视频一致；框选+裁主体图，图片提示词按「图 1 中与图 N 相同的主体」匹配参考图、不传 mask（Agnes 实测用「图 N」「移除」，不用「参考图 N」「消除」）；图片走 i2i，视频走视频编辑模型 | `src/shared/subject-edit-prompt.ts`、`ImageSubjectEditor.tsx`、`subject-edit-run.ts`、`SubjectEditOverlay.tsx` | 已实现（真实生成已复测通过：用户确认 2026-12-02） |
 | 图层 Agent 工具 | `layer_merge` / `layer_detach` / `layer_attach` | `src/main/agent/tools/canvas.ts`、`src/renderer/src/agent/canvasBridge.ts` | 已实现（P4） |
 | 组件在线更新 | 六组件 checkUpdates、24h 持久化缓存、更新按钮/红点、任务占用阻断 | `src/main/components/service.ts`、`src/main/ipc/components.ts`、`src/renderer/src/panels/ComponentsSection.tsx` | 已实现（v0.5.6，manifest 已上传） |
+| 本地运行时平台矩阵 | `depth-runtime` / `whisper-runtime` 按 Win x64、macOS arm64、macOS x64 构建；Intel 的 torch 锁 2.2.2 | `scripts/build-depth-runtime-macos.mjs`、`scripts/build-whisper-macos.mjs`、`.github/workflows/build-depth-macos.yml` | 已实现（待产物发布验证） |
 
 ## Agent 与存储
 

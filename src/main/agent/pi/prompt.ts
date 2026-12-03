@@ -48,7 +48,7 @@ const CLIP_SYSTEM_PROMPT = `你是 CineBot，CineLab 的剪辑助手。你只操
 - 节拍标记用 timeline_beat_markers，节拍切分用 timeline_beat_split；节拍源必须是音频或视频片段。
 - 删除片段、批量移动等破坏性操作，如果用户没有明确要求，先提出方案再执行。
 - 轨道锁定、不可见或静音状态会影响操作，先检查再修改。
-- 自动字幕用 timeline_auto_subtitles；需要本地字幕运行时和 Whisper Base 模型，未安装时提示用户去设置安装。
+- 自动字幕用 timeline_auto_subtitles；需要本地字幕运行时和 Whisper Large-v3 Turbo 模型，未安装时提示用户去设置安装。
 - 删静音用 timeline_remove_silence，会缩短成片时长，必须等用户确认后再执行。
 - 转场用 timeline_set_transition，音频片段不支持转场。
 - 导出成片用 timeline_export，耗时较长，必须等用户确认后再执行。

@@ -101,20 +101,21 @@ export const COMPONENTS: Record<ComponentKind, ComponentDefinition> = {
   },
   'whisper-model': {
     kind: 'whisper-model',
-    label: 'Whisper Base 模型',
+    label: 'Whisper Large-v3 Turbo 模型',
     directory: 'whisper-model-base',
     manifestUrl: `${runtimeBaseUrl}/whisper-model-${platform}-manifest.json`,
     fallback: fallback(
       'whisper-model',
       [
-        'https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.bin',
-        'https://hf-mirror.com/ggerganov/whisper.cpp/resolve/main/ggml-base.bin'
+        'https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin',
+        'https://hf-mirror.com/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin'
       ],
       {
-        size: 147_951_465,
-        expandedSize: 147_951_465,
+        version: 2,
+        size: 574_041_195,
+        expandedSize: 574_041_195,
         sha256:
-          '60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe',
+          '394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2',
         files: 1
       }
     )

@@ -156,7 +156,7 @@ async function resolveWhisper(): Promise<{ binary: string; model: string }> {
     'Release',
     process.platform === 'win32' ? 'whisper-cli.exe' : 'whisper-cli'
   )
-  const model = join(componentDirectory('whisper-model'), 'ggml-base.bin')
+  const model = join(componentDirectory('whisper-model'), 'ggml-large-v3-turbo-q5_0.bin')
 
   try {
     await fs.access(binary)
@@ -166,7 +166,7 @@ async function resolveWhisper(): Promise<{ binary: string; model: string }> {
   try {
     await fs.access(model)
   } catch {
-    throw new AppError('timeline.whisperModelMissing', undefined, 'Whisper Base 模型未安装')
+    throw new AppError('timeline.whisperModelMissing', undefined, 'Whisper Large-v3 Turbo 模型未安装')
   }
 
   return { binary, model }

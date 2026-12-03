@@ -33,8 +33,8 @@
         "uninstallHint": "After uninstalling, cutout, video matting, smart inpainting, and subject removal stop working. Existing asset nodes are unaffected, and you can download it again anytime."
       },
       "whisperModel": {
-        "description": "OpenAI Whisper base multilingual model (MIT). About 148 MB; transcribes Chinese and English on CPU, and the first run is slower than later ones.",
-        "name": "Whisper Base model",
+        "description": "OpenAI Whisper large-v3-turbo q5_0 multilingual model (MIT), about 574 MB. More accurate than base for Chinese and other languages; the first run is slower than later ones. Installing this version removes the old Base weights automatically.",
+        "name": "Whisper Large-v3 Turbo model",
         "uninstallHint": "After uninstalling, local transcription has no weights and Auto Subtitles stops working. Existing subtitle tracks are unaffected, and you can download it again anytime."
       },
       "whisperRuntime": {

@@ -127,7 +127,7 @@ Current version: **v0.5.9**. See [CHANGELOG.md](CHANGELOG.md) for the full chang
 
 - Separate Apple Silicon (arm64) and Intel (x64) installers are provided; choose by chip. macOS 13+ required.
 - The installer is unsigned and not notarized. On first launch, right-click → Open, or allow it in System Settings → Privacy & Security.
-- Depth capture, vision enhancement and local subtitle components download per platform; vision enhancement depends on the Depth Motion Capture runtime.
+- Depth capture, vision enhancement and local subtitle components download per platform and work on both Apple Silicon and Intel; vision enhancement depends on the Local AI Runtime.
 - Auto-update is not available on macOS yet; download new versions manually. Configuration lives in `~/Library/Application Support/CineLab`.
 
 Verify the installer against `SHA256SUMS.txt` on the release page. If update checks or downloads fail, the app offers "Open release page" and "Download in browser" fallbacks, trying the mirror proxy before the original GitHub URL.

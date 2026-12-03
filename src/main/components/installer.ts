@@ -5,8 +5,14 @@ import { extractZipSafely } from './zip-extract'
 
 export const MODEL_FILES: Partial<Record<ComponentKind, string>> = {
   'depth-model': 'video_depth_anything_vits.pth',
-  'whisper-model': 'ggml-base.bin',
+  'whisper-model': 'ggml-large-v3-turbo-q5_0.bin',
   'stem-model': 'htdemucs.th'
+}
+
+// Files an older install may still have on disk. They are removed after the
+// current model installs successfully, so upgrades do not keep two copies.
+export const LEGACY_MODEL_FILES: Partial<Record<ComponentKind, string[]>> = {
+  'whisper-model': ['ggml-base.bin']
 }
 
 export async function installComponentFiles(
@@ -42,6 +48,9 @@ export async function installComponentFiles(
 
     if (hasBackup) {
       await fs.rm(backup, { force: true }).catch(() => undefined)
+    }
+    for (const legacy of LEGACY_MODEL_FILES[kind] ?? []) {
+      await fs.rm(join(targetDir, legacy), { force: true }).catch(() => undefined)
     }
     await writeManifest(targetDir, manifest)
     return

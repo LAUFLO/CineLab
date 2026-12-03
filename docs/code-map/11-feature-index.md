@@ -69,6 +69,7 @@
 | 剪辑、裁剪、分割 | `TimelineCommand`、`timeline-edit` | `src/shared/timeline-commands.ts` | 已实现 |
 | 转场、关键帧 | transition/keyframes | `src/shared/timeline-transition.ts`、`timeline-keyframes.ts` | 已实现 |
 | 字幕 | 字幕轨 + VTT 导出 | `src/shared/subtitles.ts`、`src/main/timeline/vtt.ts` | 已实现 |
+| 自动字幕模型 | 默认 Whisper large-v3-turbo q5_0（574 MB），替换原 base（148 MB） | `src/main/components/manifest.ts`、`src/main/components/installer.ts`、`src/main/timeline/transcribe.ts` | 已实现（待真实转写验收） |
 | 音频 | 音量/淡入淡出/变速/音效 | `src/shared/audio-fx.ts`、`src/main/timeline/audio-mix.ts` | 已实现 |
 | 成片导出 | fast-path、stream-copy、滤镜 | `src/main/timeline/export.ts` | 已实现 |
 | 转录、静音、节拍 | 时间线分析 | `src/main/timeline/transcribe.ts`、`analysis.ts` | 已实现 |

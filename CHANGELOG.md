@@ -8,6 +8,7 @@
 ### 修复
 
 - Intel Mac（macOS x64）补齐本地运行时组件：构建脚本支持 `CINELAB_MAC_ARCH=x64`，新增 `depth-runtime` / `whisper-runtime` 的 darwin-x64 zip 与 manifest CI job；Intel 的 torch 锁 2.2.2（PyPI 2.3.0+ 无 macOS x86_64 wheel），arm64 保持 2.8.0；本地深度捕捉、视觉增强、人声分离与自动字幕在 Intel Mac 上可用。
+- 本地字幕模型从 Whisper Base（148 MB）升级为 Whisper Large-v3 Turbo q5_0（574 MB，MIT），whisper.cpp v1.7.6 直接支持；中文与多语言准确率提升，组件页体积自动跟随 manifest。
 
 ## [0.5.9] - 2026-12-02
 

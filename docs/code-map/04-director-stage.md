@@ -3,7 +3,7 @@
 日期：2026-11-30
 状态：现行
 适用版本：v0.5.9
-最后核对：2026-12-02
+最后核对：2026-12-03
 
 ## 这个模块负责什么
 
@@ -31,6 +31,8 @@
 | 按对白分镜 | `src/shared/stage-dialogue.ts` |
 | 镜头表 | `src/shared/stage-shot-list.ts` |
 | 场景图→白膜 | `src/main/scene/analyze.ts`、`src/shared/scene-draft.ts` |
+| 分镜→StageDoc | `src/shared/stage-from-shotplan.ts` |
+| 场级流水线布局 | `src/shared/pipeline-layout.ts` |
 | 预演导出 | `src/main/stage/export.ts`、`src/renderer/src/stage/stage-render.ts` |
 | 无限网格地面 | `src/renderer/src/stage/stage-ground.ts` |
 | 导演台 UI | `src/renderer/src/stage/StageWindow.tsx`、`StageViewport.tsx` |
@@ -140,6 +142,9 @@ StageWindow → scene.analyze
 | 机位可视化摆位 | 已实现 | `StageViewport.tsx` 的 `syncTransformControls` / `onTransformDragging` 支持把 gizmo 挂到相机机身并写 `updateCamera({position})`；注视点手柄复用控制点拖拽写 `updateCamera({target})`；`stageStore.selectCamera` 保留导演视角，机位列表双击预览画面 |
 | 新手三步向导 | 已实现 | `StageBeginnerGuide.tsx` 空场景浮层：选起点（导入/生成参考图或空白）→ 加人物 → 一键分镜；节奏三档与单人/双人/群戏预设复用 `autoCoverage`；`ShotInspector` 术语面板折叠为高级设置；localStorage 记忆跳过状态 |
 | 出片闭环增强 | 已实现 | Toast 支持操作按钮，导出完成可一键选中并定位回画布节点；导出前提示 720p/24fps，超 5 分钟确认、超 30 分钟拦截；`stageStore.exporting` 为 UI 与 Agent 共用单导出锁；CineBot 建议提示词升级为含运镜与导出的完整示例 |
+| 分镜表 → StageDoc | 已实现（P1） | `src/shared/stage-from-shotplan.ts`、`stage-from-shotplan.test.ts`；场景主体占位、机位、语义镜头、相机轨迹、15 秒截断 |
+| 场级流水线布局 | 已实现（P1） | `src/shared/pipeline-layout.ts`、`pipeline-layout.test.ts`；全片层 + 每场 group + 镜单元每行 3 个 + 剪辑室定位 |
+| 预演时间区间导出 | 已实现（P1） | `src/main/stage/export.ts`、`src/shared/ipc-contract.ts`；`startMs/endMs`，区间导出只出预演视频 |
 
 ## 已知限制
 
@@ -147,6 +152,7 @@ StageWindow → scene.analyze
 - 「从参考图生成」的深度校准仍未接入，比例依赖 VLM 提示与 `calibration.scale`。
 - 场景图的深度校准未接入，比例可能失准。
 - 舞台对象没有影视资产库（只有基础几何/人群）。
+- 分镜 → StageDoc 目前只创建主体占位和机位，未从「画面内容」生成布景/道具，动作轨未接（P2/P3）。
 - 整片导出逐帧渲染，时长与分辨率决定耗时；取消会清理临时文件。
 - 成片最多 200 条 entry，单镜 15 秒。
 
@@ -165,7 +171,7 @@ StageWindow → scene.analyze
 | 文件 | 行数 |
 |---|---|
 | `src/main/scene/analyze.ts` | 197 |
-| `src/main/stage/export.ts` | 822 |
+| `src/main/stage/export.ts` | 850 |
 | `src/main/stage/storage.ts` | 159 |
 | `src/renderer/src/stage/ShotInspector.tsx` | 329 |
 | `src/renderer/src/stage/StageBeginnerGuide.tsx` | 249 |
@@ -174,7 +180,8 @@ StageWindow → scene.analyze
 | `src/renderer/src/stage/StageTimeline.tsx` | 832 |
 | `src/renderer/src/stage/StageViewport.tsx` | 1275 |
 | `src/renderer/src/stage/StageWindow.tsx` | 1555 |
-| `src/renderer/src/stage/preview-runner.ts` | 204 |
+| `src/renderer/src/stage/preview-runner.ts` | 208 |
+| `src/renderer/src/stage/previs-cache.ts` | 87 |
 | `src/renderer/src/stage/stage-active.ts` | 10 |
 | `src/renderer/src/stage/stage-figure.ts` | 143 |
 | `src/renderer/src/stage/stage-from-scene.ts` | 64 |
@@ -184,15 +191,24 @@ StageWindow → scene.analyze
 | `src/renderer/src/stage/stage-scene.ts` | 149 |
 | `src/renderer/src/stage/stage-weather.ts` | 103 |
 | `src/renderer/src/stage/stageStore.ts` | 1148 |
+| `src/shared/pipeline-layout.test.ts` | 208 |
+| `src/shared/pipeline-layout.ts` | 178 |
+| `src/shared/pipeline-schema.ts` | 121 |
 | `src/shared/scene-analyze.ts` | 22 |
 | `src/shared/scene-calibrate.ts` | 71 |
 | `src/shared/scene-draft.ts` | 126 |
 | `src/shared/scene-object-presets.ts` | 106 |
+| `src/shared/shotplan-mode.test.ts` | 66 |
+| `src/shared/shotplan-mode.ts` | 80 |
+| `src/shared/shotplan-units.test.ts` | 136 |
+| `src/shared/shotplan-units.ts` | 106 |
 | `src/shared/stage-auto-coverage.ts` | 205 |
 | `src/shared/stage-camera-moves.ts` | 82 |
 | `src/shared/stage-commands.ts` | 1198 |
 | `src/shared/stage-dialogue.ts` | 142 |
 | `src/shared/stage-from-scene-build.ts` | 126 |
+| `src/shared/stage-from-shotplan.test.ts` | 124 |
+| `src/shared/stage-from-shotplan.ts` | 176 |
 | `src/shared/stage-lighting.ts` | 242 |
 | `src/shared/stage-motions.ts` | 434 |
 | `src/shared/stage-paths.ts` | 482 |
@@ -219,6 +235,7 @@ StageWindow → scene.analyze
 | `src/renderer/src/stage/StageViewport.tsx` | `StageViewport` |
 | `src/renderer/src/stage/StageWindow.tsx` | `StageWindow` |
 | `src/renderer/src/stage/preview-runner.ts` | `StagePreviewExportResult`、`exportStagePreviewToCanvas` |
+| `src/renderer/src/stage/previs-cache.ts` | `PrevisSliceRange`、`PrevisCacheEntry`、`stageDocHash`、`shotHash`、`getPrevisCache`、`setPrevisCache`、`invalidatePrevisCache` |
 | `src/renderer/src/stage/stage-active.ts` | `setActiveStageNode`、`activeStageNodeId` |
 | `src/renderer/src/stage/stage-figure.ts` | `createStageFigure`、`applyStageFigurePose` |
 | `src/renderer/src/stage/stage-from-scene.ts` | `GenerateStageFromSceneInput`、`GenerateStageFromSceneResult`、`generateStageFromScene` |
@@ -227,15 +244,20 @@ StageWindow → scene.analyze
 | `src/renderer/src/stage/stage-scene.ts` | `waitForStageModels`、`createStageObject`、`disposeObject3D` |
 | `src/renderer/src/stage/stage-weather.ts` | `StageWeatherKind`、`StageWeather`、`createStageWeather` |
 | `src/renderer/src/stage/stageStore.ts` | `StagePlaybackScope`、`StageViewMode`、`StageTransformMode`、`StageDrawMode`、`StagePathDraft`、`StageViewCapture`、`syncStageNodeSummary`、`useStageStore` |
+| `src/shared/pipeline-layout.ts` | `PipelinePoint`、`PipelineSize`、`PipelineRect`、`PipelineShotSlot`、`PipelineLayoutUnit`、`PipelineSceneLayout`、`PipelineLayout`、`PipelineLayoutOptions`、`buildPipelineLayout` |
+| `src/shared/pipeline-schema.ts` | `PipelineStage`、`PipelineChangeAction`、`PipelineRisk`、`PipelineChange`、`PipelineWarning`、`PipelineInputs`、`PipelinePlan`、`PipelineDocSnapshot`、`PipelineStateSnapshot`、`isPipelinePlan`、`pipelineStageOfDoc` |
 | `src/shared/scene-analyze.ts` | `SceneAnalyzeInput`、`SceneAnalyzeResult` |
 | `src/shared/scene-calibrate.ts` | `DepthStats`、`CalibratedScene`、`calibrateScene` |
 | `src/shared/scene-draft.ts` | `SceneSetKind`、`SceneSizeClass`、`SceneDepthLayer`、`SceneFacing`、`SceneHeightHint`、`ScenePitchHint`、`SceneDraftObject`、`SceneDraftRoom`、`SceneDraftCamera`、`SceneDraft`、`SCENE_MAX_OBJECTS`、`parseSceneDraft` |
 | `src/shared/scene-object-presets.ts` | `SceneObjectShape`、`SceneObjectPreset`、`builtinObjectPresets`、`findObjectPreset`、`FALLBACK_OBJECT_PRESET` |
+| `src/shared/shotplan-mode.ts` | `InferredMode`、`inferGenerationMode`、`generationModePriority`、`strongestMode` |
+| `src/shared/shotplan-units.ts` | `GenerationUnitSuggestion`、`SuggestGenerationUnitsOptions`、`suggestGenerationUnits` |
 | `src/shared/stage-auto-coverage.ts` | `AutoCoverageMode`、`AutoCoverageOptions`、`AutoCoveragePlan`、`buildAutoCoverage` |
 | `src/shared/stage-camera-moves.ts` | `CameraMovePreset`、`CAMERA_MOVE_PRESETS`、`buildCameraMoveTrack` |
 | `src/shared/stage-commands.ts` | `StageCommand`、`StageEffect`、`StageChange`、`StageCommandResult`、`StageApplyResult`、`emptyStageChange`、`applyStageCommand`、`applyStageCommands`、`StageHistoryState`、`STAGE_HISTORY_LIMIT`、`createStageHistory`、`pushStageHistory`、`undoStageHistory`、`redoStageHistory` |
 | `src/shared/stage-dialogue.ts` | `DialogueLine`、`parseDialogue`、`buildDialogueCoverage` |
 | `src/shared/stage-from-scene-build.ts` | `StageDraftBuild`、`buildStageFromDraft` |
+| `src/shared/stage-from-shotplan.ts` | `BuildStageFromShotPlanInput`、`BuildStageFromShotPlanResult`、`buildStageFromShotPlan` |
 | `src/shared/stage-lighting.ts` | `StageTimeOfDay`、`StageLighting`、`StageLightingPreset`、`resolveStageLighting`、`STAGE_LIGHTING_PRESETS`、`applyLightingPreset` |
 | `src/shared/stage-motions.ts` | `STAGE_BONES`、`StageBone`、`StagePoseName`、`BoneRotation`、`MotionFrame`、`StageMotion`、`STAGE_MOTIONS`、`sampleStageMotion`、`isStagePoseName` |
 | `src/shared/stage-paths.ts` | `smoothPath`、`pathLength`、`positionAtT`、`tangentAtT`、`pathPointsWithHeight`、`smoothPathPoints`、`normalizeTimeKeys`、`atForTime`、`simplifyPathPoints`、`CameraTrackFromPathArgs`、`cameraTrackFromPath`、`mergeCameraTrack`、`ActionTrackFromPathArgs`、`actionTrackFromPath`、`mergeActionTrack`、`poseOnlyActionTrack`、`scalePathTimes`、`pathColor` |

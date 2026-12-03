@@ -54,11 +54,45 @@ export interface OutputRef {
   textRecognition?: TextRecognition
 }
 
+export type CanvasDocKind = 'script' | 'shotplan' | 'anchor' | 'note'
+
+export interface CanvasDocIssue {
+  line: number
+  code: string
+  severity: 'error' | 'warning'
+  message: string
+}
+
+export interface CanvasDocMeta {
+  kind: CanvasDocKind
+  /** Markdown 解析缓存，真相源仍是节点 text */
+  structured?: unknown
+  parseIssues?: CanvasDocIssue[]
+  parseError?: { code: string; line: number }
+  version: number
+  confirmedAt?: string
+  stale?: boolean
+  /** 分镜行生成方式覆盖：shotId -> generationMode */
+  generationModeOverrides?: Record<string, string>
+  /** 转标准格式前的原文备份 */
+  originalMarkdown?: string
+  /** 最后一次转标准格式时间 */
+  convertedAt?: string
+}
+
 export interface CineNodeData extends Record<string, unknown> {
   kind: NodeKind
   title: string
   status: NodeStatus
   text?: string
+  /** text 节点的结构化文档元数据（剧本/分镜/锚定串） */
+  doc?: CanvasDocMeta
+  /** 上游预演或尾帧已更新，等待重新生成 */
+  pipelineStale?: boolean
+  /** 等待上游视频完成，暂不可生成 */
+  pipelineWaiting?: boolean
+  /** 由流水线创建的连线 changeId，重试时跳过 */
+  pipelineEdgeChanges?: string[]
   outputUrl?: string
   outputs?: OutputRef[]
   selectedOutputId?: string

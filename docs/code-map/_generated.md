@@ -7,15 +7,15 @@
 
 | 编号 | 模块 | 文件 | 行数 |
 |---|---|---|---|
-| 01 | [画布](./01-canvas.md) | 116 | 38122 |
-| 02 | [生成与模型](./02-generation.md) | 75 | 17720 |
+| 01 | [画布](./01-canvas.md) | 125 | 39939 |
+| 02 | [生成与模型](./02-generation.md) | 75 | 17743 |
 | 03 | [剪辑室](./03-clip-studio.md) | 43 | 9248 |
-| 04 | [导演台与白模预演](./04-director-stage.md) | 39 | 14106 |
+| 04 | [导演台与白模预演](./04-director-stage.md) | 49 | 15420 |
 | 05 | [逐帧拉片](./05-film-study.md) | 13 | 5905 |
-| 06 | [CineBot 与 Agent](./06-agent.md) | 68 | 20795 |
-| 07 | [存储、IPC 与安全](./07-storage-ipc.md) | 81 | 15312 |
-| 10 | [UI 组件与面板](./10-ui.md) | 58 | 13177 |
-| 12 | [i18n](./12-i18n.md) | 7 | 499 |
+| 06 | [CineBot 与 Agent](./06-agent.md) | 75 | 24531 |
+| 07 | [存储、IPC 与安全](./07-storage-ipc.md) | 84 | 15472 |
+| 10 | [UI 组件与面板](./10-ui.md) | 58 | 13249 |
+| 12 | [i18n](./12-i18n.md) | 7 | 504 |
 
 > 只统计互斥归属的目录/文件；renderer 的节点组件统一归 01，其他模块在正文中引用。
 
@@ -93,6 +93,28 @@
 | `style_delete` | `library.styleDelete` | 是 |  |
 | `asset_ingest` | `media.assetIngest` | 是 |  |
 | `stem_separate` | `media.stemSeparate` | 是 |  |
+| `pipeline_get` | `pipeline.get` |  | 是 |
+| `pipeline_plan` | `pipeline.plan` |  | 是 |
+| `pipeline_run` | `pipeline.run` | 是 |  |
+| `shotplan_get` | `shotplan.get` |  | 是 |
+| `shotplan_to_stage` | `shotplan.toStage` | 是 |  |
+| `story_to_shotplan` | `story.toShotplan` |  | 是 |
+| `shotplan_to_prompts` | `shotplan.toPrompts` |  | 是 |
+| `timeline_assemble` | `timeline.assemble` | 是 |  |
+| `document_set_kind` | `document.setKind` |  |  |
+| `story_save` | `story.save` | 是 |  |
+| `shotplan_update` | `shotplan.update` | 是 |  |
+| `story_get` | `story.get` |  | 是 |
+| `asset_get` | `asset.get` |  | 是 |
+| `asset_update` | `asset.update` | 是 |  |
+| `generation_batch` | `generation.batch` | 是 |  |
+| `previs_render` | `previs.render` | 是 |  |
+| `pipeline_retry` | `pipeline.retry` | 是 |  |
+| `pipeline_focus` | `pipeline.focus` |  | 是 |
+| `pipeline_cancel` | `pipeline.cancel` |  | 是 |
+| `shotplan_validate` | `shotplan.validate` |  | 是 |
+| `shotplan_rebuild_unit` | `shotplan.rebuildUnit` | 是 |  |
+| `story_standardize` | `story.standardize` |  |  |
 | `project_create` | `project.create` | 是 |  |
 | `project_open` | `project.open` | 是 |  |
 | `project_export` | `project.export` | 是 |  |
@@ -182,6 +204,7 @@
 | `NodeToolbar.tsx` |
 | `PanoramaViewer.tsx` |
 | `RemakeMappingDialog.tsx` |
+| `ShotplanLocatorDialog.tsx` |
 | `SphereDialog.tsx` |
 | `StageNodeView.tsx` |
 | `StudioNodeView.tsx` |
@@ -204,6 +227,7 @@
 - `src/main/__tests__/protocol.test.ts`
 - `src/main/agent/__tests__/capabilities.test.ts`
 - `src/main/agent/__tests__/model.test.ts`
+- `src/main/agent/__tests__/pipeline-roles.test.ts`
 - `src/main/agent/__tests__/proposals.test.ts`
 - `src/main/agent/__tests__/skills-admin.test.ts`
 - `src/main/agent/__tests__/skills-import.test.ts`
@@ -245,6 +269,7 @@
 - `src/main/media/__tests__/concat.test.ts`
 - `src/main/media/__tests__/paths.test.ts`
 - `src/main/media/__tests__/range.test.ts`
+- `src/main/pipeline/__tests__/storage.test.ts`
 - `src/main/project/__tests__/manager.test.ts`
 - `src/main/providers/__tests__/agnes.test.ts`
 - `src/main/providers/__tests__/golden-bodies.test.ts`
@@ -330,4 +355,13 @@
 - `src/shared/__tests__/timeline-snap.test.ts`
 - `src/shared/__tests__/timeline-tools.test.ts`
 - `src/shared/__tests__/timeline-transition.test.ts`
+- `src/shared/canvas-commands.doc.test.ts`
 - `src/shared/image-edit-prompt.test.ts`
+- `src/shared/pipeline-layout.test.ts`
+- `src/shared/pipeline-retry.test.ts`
+- `src/shared/pipeline-skills.test.ts`
+- `src/shared/shotplan-mode.test.ts`
+- `src/shared/shotplan-schema.test.ts`
+- `src/shared/shotplan-units.test.ts`
+- `src/shared/stage-from-shotplan.test.ts`
+- `src/shared/story-schema.test.ts`

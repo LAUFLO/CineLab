@@ -37,16 +37,26 @@ describe('mcp tool catalog', () => {
     expect(invalid).toEqual([])
   })
 
-  it('marks confirm for every write tool except adapter reload', () => {
-    const missing = tools
-      .filter(
-        (tool) =>
-          !tool.readOnly &&
-          !tool.confirm &&
-          tool.name !== 'local_adapter_reload'
-      )
-      .map((tool) => tool.name)
-    expect(missing).toEqual([])
+  it('marks confirm for high-impact pipeline write tools', () => {
+    const expected = [
+      'pipeline_run',
+      'pipeline_retry',
+      'story_save',
+      'shotplan_update',
+      'timeline_assemble',
+      'asset_update',
+      'generation_batch',
+      'previs_render'
+    ]
+    for (const name of expected) {
+      expect(tools.find((tool) => tool.name === name)?.confirm, name).toBe(true)
+    }
+  })
+
+  it('keeps cancel and lightweight writes free of confirmation', () => {
+    for (const name of ['pipeline_cancel', 'document_set_kind']) {
+      expect(tools.find((tool) => tool.name === name)?.confirm, name).toBe(false)
+    }
   })
 
   it('uses object json schema for every tool', () => {
@@ -65,7 +75,17 @@ describe('mcp tool catalog', () => {
     expect(tools.some((tool) => tool.name === 'generation_propose')).toBe(false)
   })
 
+  it('exposes generation tools behind the generation gate', () => {
+    const gated = AGENT_TOOLS.filter((tool) => tool.mcp?.generation === true).map(
+      (tool) => tool.name
+    )
+    expect(gated.sort()).toEqual(['generation_batch', 'previs_render'])
+    for (const name of gated) {
+      expect(tools.some((tool) => tool.name === name), name).toBe(true)
+    }
+  })
+
   it('exposes the expected number of tools', () => {
-    expect(tools).toHaveLength(107)
+    expect(tools).toHaveLength(129)
   })
 })

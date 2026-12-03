@@ -35,6 +35,7 @@
     agent/sessions/*.jsonl    Agent 会话
     agent/proposals/          Agent 提案
     skills/                   项目技能
+    pipeline/plans/*.json     流水线计划
 ```
 
 ## IPC 与 preload
@@ -146,11 +147,12 @@ Renderer
 | `src/main/ipc/film-study.ts` | 247 |
 | `src/main/ipc/generate.ts` | 81 |
 | `src/main/ipc/handle.ts` | 43 |
-| `src/main/ipc/index.ts` | 172 |
+| `src/main/ipc/index.ts` | 174 |
 | `src/main/ipc/library.ts` | 321 |
 | `src/main/ipc/local-adapters.ts` | 23 |
 | `src/main/ipc/mcp.ts` | 42 |
 | `src/main/ipc/media.ts` | 300 |
+| `src/main/ipc/pipeline.ts` | 28 |
 | `src/main/ipc/project.ts` | 167 |
 | `src/main/ipc/scene.ts` | 142 |
 | `src/main/ipc/settings.ts` | 159 |
@@ -172,6 +174,8 @@ Renderer
 | `src/main/library/workflows.ts` | 318 |
 | `src/main/logger.ts` | 34 |
 | `src/main/menu.ts` | 63 |
+| `src/main/pipeline/__tests__/storage.test.ts` | 57 |
+| `src/main/pipeline/storage.ts` | 45 |
 | `src/main/project/manager.ts` | 572 |
 | `src/main/protocol.ts` | 164 |
 | `src/main/security/external-url.ts` | 14 |
@@ -192,7 +196,7 @@ Renderer
 | `src/main/workflows/instantiate.ts` | 200 |
 | `src/main/workflows/thumbnail.ts` | 137 |
 | `src/preload/index.d.ts` | 10 |
-| `src/preload/index.ts` | 718 |
+| `src/preload/index.ts` | 722 |
 | `src/renderer/src/stores/components.ts` | 31 |
 | `src/renderer/src/stores/depth-tasks.ts` | 76 |
 | `src/renderer/src/stores/library.ts` | 440 |
@@ -201,11 +205,11 @@ Renderer
 | `src/renderer/src/stores/settings.ts` | 65 |
 | `src/renderer/src/stores/update.ts` | 41 |
 | `src/shared/asset-schema.ts` | 12 |
-| `src/shared/ipc-contract.ts` | 823 |
+| `src/shared/ipc-contract.ts` | 833 |
 | `src/shared/library-migration.ts` | 17 |
 | `src/shared/library-schema.ts` | 104 |
 | `src/shared/models-file.ts` | 66 |
-| `src/shared/preferences.ts` | 399 |
+| `src/shared/preferences.ts` | 413 |
 | `src/shared/project-schema.ts` | 485 |
 | `src/shared/project-templates.ts` | 33 |
 | `src/shared/template-vars.ts` | 66 |
@@ -236,6 +240,7 @@ Renderer
 | `src/main/ipc/local-adapters.ts` | `registerLocalAdapterIpc` |
 | `src/main/ipc/mcp.ts` | `registerMcpIpc` |
 | `src/main/ipc/media.ts` | `registerMediaIpc` |
+| `src/main/ipc/pipeline.ts` | `registerPipelineIpc` |
 | `src/main/ipc/project.ts` | `registerProjectIpc` |
 | `src/main/ipc/scene.ts` | `registerSceneIpc` |
 | `src/main/ipc/settings.ts` | `registerSettingsIpc` |
@@ -257,6 +262,7 @@ Renderer
 | `src/main/library/workflows.ts` | `assertWorkflowSlug`、`workflowSlug`、`listWorkflows`、`readWorkflow`、`saveWorkflow`、`renameWorkflow`、`deleteWorkflow`、`exportWorkflowZip`、`importWorkflowZip` |
 | `src/main/logger.ts` | `setupLogging`、`logDirectory` |
 | `src/main/menu.ts` | `installApplicationMenu` |
+| `src/main/pipeline/storage.ts` | `pipelinePlanDirectory`、`savePipelinePlan`、`loadPipelinePlan` |
 | `src/main/project/manager.ts` | `setCurrentProjectRoot`、`getCurrentProjectRoot`、`defaultProjectsDir`、`migrateLegacyCanvas`、`readRecent`、`writeProjectCover`、`writeProjectCoverFromAsset`、`readProjectCover`、`removeProjectCover`、`createProject`、`openProject`、`saveCanvas`、`bootstrap`、`bootstrapOnce`、`renameProject`、`createCanvas`、`switchCanvas`、`renameCanvas`、`deleteCanvas`、`closeProject`、`deleteProject` |
 | `src/main/protocol.ts` | `ASSET_SCHEME`、`registerAssetScheme`、`registerAssetProtocol` |
 | `src/main/security/external-url.ts` | `isAllowedExternalUrl` |

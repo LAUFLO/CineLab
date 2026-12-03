@@ -1,5 +1,9 @@
 import type { Edge, Node, XYPosition } from '@xyflow/react'
+import { parseShotPlanMarkdown } from './shotplan-schema'
+import { parseStoryMarkdown } from './story-schema'
 import type {
+  CanvasDocKind,
+  CanvasDocMeta,
   CineNodeData,
   FilmNodeData,
   GroupNodeData,
@@ -18,9 +22,69 @@ export type CanvasCommandNode =
 
 export type CanvasCommandEdge = Edge
 
+function buildDocMeta(doc: CanvasDocMeta, text: string): CanvasDocMeta {
+  const base = {
+    ...doc,
+    version: doc.version + 1,
+    confirmedAt: undefined
+  }
+
+  if (doc.kind === 'script') {
+    const result = parseStoryMarkdown(text)
+    const firstError = result.issues.find((issue) => issue.severity === 'error')
+    return {
+      ...base,
+      structured: result.doc,
+      parseIssues: result.issues.slice(0, 50),
+      parseError: firstError
+        ? { code: firstError.code, line: firstError.line }
+        : undefined
+    }
+  }
+
+  if (doc.kind === 'shotplan') {
+    const result = parseShotPlanMarkdown(text)
+    const firstError = result.issues.find((issue) => issue.severity === 'error')
+    return {
+      ...base,
+      structured: result.plan,
+      parseIssues: result.issues.slice(0, 50),
+      parseError: firstError
+        ? { code: firstError.code, line: firstError.line }
+        : undefined
+    }
+  }
+
+  return base
+}
+
+function buildDocFromKind(
+  kind: CanvasDocKind,
+  text: string,
+  previous?: CanvasDocMeta
+): CanvasDocMeta {
+  const base: CanvasDocMeta = {
+    ...(previous ?? {}),
+    kind,
+    version: previous?.version ?? 0
+  }
+  if (kind === 'script' || kind === 'shotplan') {
+    return buildDocMeta(base, text)
+  }
+  return {
+    ...base,
+    version: base.version + 1,
+    structured: undefined,
+    parseIssues: undefined,
+    parseError: undefined
+  }
+}
+
 export type CanvasCommand =
   | { type: 'updateTitle'; nodeId: string; title: string }
   | { type: 'updateText'; nodeId: string; text: string }
+  | { type: 'updateDocKind'; nodeId: string; docKind: CanvasDocKind; text?: string }
+  | { type: 'updateNodeData'; nodeId: string; data: Record<string, unknown> }
   | { type: 'updatePrompt'; nodeId: string; prompt: string }
   | { type: 'moveNode'; nodeId: string; position: XYPosition }
   | { type: 'addNode'; node: CanvasCommandNode }
@@ -140,7 +204,73 @@ export function applyCanvasCommand(
       return {
         nodes: state.nodes.map((item) =>
           item.id === node.id && item.type === 'cine'
-            ? ({ ...item, data: { ...item.data, text: command.text } } as CanvasCommandNode)
+            ? ({
+                ...item,
+                data: {
+                  ...item.data,
+                  text: command.text,
+                  ...(item.data.doc
+                    ? { doc: buildDocMeta(item.data.doc, command.text) }
+                    : {})
+                }
+              } as CanvasCommandNode)
+            : item
+        ),
+        edges: state.edges,
+        change,
+        warnings
+      }
+    }
+
+    case 'updateDocKind': {
+      const node = state.nodes.find((item) => item.id === command.nodeId)
+      if (!node || node.type !== 'cine' || node.data.kind !== 'text') {
+        warnings.push(`找不到文本节点：${command.nodeId}`)
+        return { ...state, change, warnings }
+      }
+      const previous = String(node.data.text ?? '')
+      const nextText = command.text ?? previous
+      if (nextText !== previous) {
+        change.previousTexts[node.id] = previous
+      }
+      change.updatedNodeIds.push(node.id)
+      return {
+        nodes: state.nodes.map((item) =>
+          item.id === node.id && item.type === 'cine'
+            ? ({
+                ...item,
+                data: {
+                  ...item.data,
+                  text: nextText,
+                  doc: buildDocFromKind(
+                    command.docKind,
+                    nextText,
+                    item.data.doc
+                  )
+                }
+              } as CanvasCommandNode)
+            : item
+        ),
+        edges: state.edges,
+        change,
+        warnings
+      }
+    }
+
+    case 'updateNodeData': {
+      const node = state.nodes.find((item) => item.id === command.nodeId)
+      if (!node) {
+        warnings.push(`找不到节点：${command.nodeId}`)
+        return { ...state, change, warnings }
+      }
+      change.updatedNodeIds.push(node.id)
+      return {
+        nodes: state.nodes.map((item) =>
+          item.id === node.id
+            ? ({
+                ...item,
+                data: { ...item.data, ...command.data }
+              } as CanvasCommandNode)
             : item
         ),
         edges: state.edges,

@@ -75,10 +75,11 @@ export function sendCommand(
 
 export async function runWrite(
   tool: string,
-  _summary: string,
+  summary: string,
   args: Record<string, unknown>,
   _destructive = false,
-  timeoutMs = 30_000
+  timeoutMs = 30_000,
+  requiresConfirm = false
 ): Promise<CallToolResult> {
   const preferences = await getPreferences()
   if (preferences.mcp.readOnly) {
@@ -86,12 +87,65 @@ export async function runWrite(
       'MCP 当前为只读模式，请在设置中关闭只读后再执行写操作'
     )
   }
+  if (requiresConfirm && preferences.mcp.requireConfirm) {
+    return {
+      content: [
+        {
+          type: 'text',
+          text: JSON.stringify(
+            {
+              status: 'pending_confirmation',
+              tool,
+              summary,
+              message:
+                'MCP 写操作默认需要确认。请在 CineLab 设置中关闭「写操作确认」后重试。'
+            },
+            null,
+            2
+          )
+        }
+      ],
+      isError: true
+    }
+  }
 
   const commandResult = await sendCommand(tool, args, timeoutMs)
   if (!commandResult.ok) {
     return errorResult(commandResult.error ?? '执行失败')
   }
   return result(commandResult.result)
+}
+
+/** 生成类工具：默认拒绝，需在设置中显式允许外部 Agent 提交生成 */
+export async function runGenerationWrite(
+  tool: string,
+  summary: string,
+  args: Record<string, unknown>,
+  timeoutMs = 30_000
+): Promise<CallToolResult> {
+  const preferences = await getPreferences()
+  if (!preferences.mcp.allowGeneration) {
+    return {
+      content: [
+        {
+          type: 'text',
+          text: JSON.stringify(
+            {
+              status: 'disabled',
+              tool,
+              summary,
+              message:
+                '外部 Agent 提交生成默认关闭。请在 CineLab 设置 → MCP 中开启「允许外部 Agent 提交生成」后重试。'
+            },
+            null,
+            2
+          )
+        }
+      ],
+      isError: true
+    }
+  }
+  return runWrite(tool, summary, args, false, timeoutMs, false)
 }
 
 export async function runRead(

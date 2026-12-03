@@ -63,7 +63,8 @@
     "stemSourceMissing": "源视频已不存在，无法重试",
     "taskDone": "{{name}}完成",
     "taskFailed": "{{name}}失败",
-    "videoPlaybackLimit": "同时最多播放 {{limit}} 个视频，已暂停最早播放的预览"
+    "videoPlaybackLimit": "同时最多播放 {{limit}} 个视频，已暂停最早播放的预览",
+    "waitingUpstream": "等待上游视频完成后再生成"
   },
   "project": {
     "untitled": "未命名项目"

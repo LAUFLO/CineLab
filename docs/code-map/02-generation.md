@@ -189,7 +189,7 @@ Prompt Bar / 节点操作
 | `src/main/media/video.ts` | 247 |
 | `src/main/media/vision-tasks.ts` | 102 |
 | `src/main/media/vision.ts` | 445 |
-| `src/main/providers/agnes.ts` | 219 |
+| `src/main/providers/agnes.ts` | 220 |
 | `src/main/providers/headers.ts` | 30 |
 | `src/main/providers/http-template.ts` | 877 |
 | `src/main/providers/http.ts` | 27 |
@@ -205,7 +205,7 @@ Prompt Bar / 节点操作
 | `src/main/storage/s3.ts` | 482 |
 | `src/main/storage/store.ts` | 252 |
 | `src/renderer/src/stores/generation-history.ts` | 151 |
-| `src/renderer/src/stores/generation.ts` | 327 |
+| `src/renderer/src/stores/generation.ts` | 349 |
 | `src/renderer/src/stores/stem-tasks.ts` | 307 |
 | `src/renderer/src/stores/vision-tasks.ts` | 104 |
 | `src/shared/cloud-storage.ts` | 78 |

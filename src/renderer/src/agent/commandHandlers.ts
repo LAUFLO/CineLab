@@ -6,6 +6,7 @@ import { executeCanvasTool } from './canvasBridge'
 import { executeFilmTool } from './filmBridge'
 import { executeProjectTool } from './projectBridge'
 import { executeStageTool } from './stageBridge'
+import { executePipelineTool, isPipelineToolName } from './pipelineBridge'
 import { executeTimelineTool } from './timelineBridge'
 import i18n from '../i18n'
 
@@ -31,6 +32,9 @@ export async function executeAgentTool(
   }
   if (call.name.startsWith('stage_')) {
     return executeStageTool(call)
+  }
+  if (isPipelineToolName(call.name)) {
+    return executePipelineTool(call)
   }
   if (call.name.startsWith('timeline_')) {
     return executeTimelineTool(call)

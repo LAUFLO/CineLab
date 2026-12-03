@@ -1039,6 +1039,12 @@ export async function executeStageTool(
         fps,
         ...(items ? { items } : {}),
         ...(frameDensity ? { frameDensity } : {}),
+        ...(typeof call.args.startMs === 'number'
+          ? { startMs: call.args.startMs }
+          : {}),
+        ...(typeof call.args.endMs === 'number'
+          ? { endMs: call.args.endMs }
+          : {}),
         turnId: call.turnId
       }).finally(() => useStageStore.getState().setExporting(false))
 

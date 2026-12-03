@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { createPortal } from 'react-dom'
 import {
@@ -33,6 +39,10 @@ import { useLibraryStore } from '../../stores/library'
 import { useStudioStore } from '../../stores/studio'
 import { useSettingsStore } from '../../stores/settings'
 import { TextEditorDialog } from './TextEditorDialog'
+import { ShotplanLocatorDialog } from './ShotplanLocatorDialog'
+import { parseShotPlanMarkdown } from '@shared/shotplan-schema'
+import type { ShotPlanRow } from '@shared/shotplan-types'
+import type { CanvasDocKind } from '@shared/canvas-schema'
 import { MARKDOWN_CLASS, renderMarkdown } from './text-markdown'
 import { createStudioFromNode } from '../../studio/nodes'
 import { assetUrl } from '../../lib/asset-url'
@@ -62,6 +72,7 @@ const VERSION_BTN_CLASS =
 
 export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
   const { t } = useTranslation('canvas')
+  const { t: tDoc } = useTranslation('canvas-doc')
   const meta = NODE_META[data.kind]
   const { screenToFlowPosition, fitView } = useReactFlow()
   const openMenu = useUIStore((state) => state.openMenu)
@@ -117,6 +128,53 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
   const [panoramaOpen, setPanoramaOpen] = useState(false)
   const [ocrOpen, setOcrOpen] = useState(false)
   const textEditorOpen = useUIStore((state) => state.textEditorNodeId === id)
+  const [shotplanLocatorOpen, setShotplanLocatorOpen] = useState(false)
+
+  const shotplanRows = useMemo(() => {
+    if (data.doc?.kind !== 'shotplan') return []
+    const structured = data.doc.structured as
+      | { rows?: ShotPlanRow[] }
+      | undefined
+    if (structured?.rows) return structured.rows
+    return parseShotPlanMarkdown(data.text ?? '').plan.rows
+  }, [data.doc, data.text])
+
+  const locateShot = (shotId: string): void => {
+    setShotplanLocatorOpen(false)
+    const target = useCanvasStore
+      .getState()
+      .nodes.find(
+        (node) =>
+          node.type === 'cine' &&
+          node.data.kind === 'video' &&
+          Array.isArray(node.data.shotIds) &&
+          (node.data.shotIds as string[]).includes(shotId)
+      )
+    if (target) {
+      void fitView({
+        nodes: [target],
+        padding: '19%',
+        duration: 300,
+        maxZoom: 2
+      })
+    }
+  }
+
+  const handleShotplanRowDoubleClick = (event: MouseEvent): void => {
+    if (data.doc?.kind !== 'shotplan') return
+    const row = (event.target as HTMLElement | null)?.closest('tr')
+    if (!row) return
+    const table = row.closest('table')
+    if (!table) return
+    const rows = Array.from(table.querySelectorAll('tbody tr'))
+    const index = rows.indexOf(row)
+    const shot = shotplanRows[index]
+    if (!shot) return
+    event.stopPropagation()
+    locateShot(shot.id)
+  }
+
+
   const closeTextEditor = useUIStore((state) => state.closeTextEditor)
   const [previewRatio, setPreviewRatio] = useState<number | null>(null)
   const [audioMode, setAudioMode] = useState<AudioActionMode | null>(null)
@@ -139,10 +197,13 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
     useUIStore.getState().openTextEditor(id)
   }
 
-  const saveText = (text: string): void => {
-    useCanvasStore
-      .getState()
-      .applyCommands([{ type: 'updateText', nodeId: id, text }])
+  const saveText = (text: string, docKind: CanvasDocKind): void => {
+    const nextKind = docKind ?? data.doc?.kind ?? 'note'
+    useCanvasStore.getState().applyCommands([
+      nextKind !== (data.doc?.kind ?? 'note')
+        ? { type: 'updateDocKind', nodeId: id, docKind: nextKind, text }
+        : { type: 'updateText', nodeId: id, text }
+    ])
     patchNodeData(id, { status: 'done' })
     closeTextEditor()
   }
@@ -470,6 +531,10 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
           const target = event.target as HTMLElement
           if (target.closest('button, input, textarea, a')) return
           event.stopPropagation()
+          if (data.doc?.kind === 'shotplan') {
+            setShotplanLocatorOpen(true)
+            return
+          }
           void fitView({
             nodes: currentNode ? [currentNode] : [{ id }],
             padding: '19%',
@@ -582,6 +647,70 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
           ) : (
             <span className="min-w-0 truncate">{data.title}</span>
           )}
+          {data.doc ? (
+            <span
+              className={`ml-1.5 shrink-0 rounded-pill px-1.5 py-px text-[9px] leading-[14px] ${
+                data.doc.parseError
+                  ? 'bg-[color-mix(in_srgb,var(--warning)_14%,transparent)] text-warning'
+                  : 'bg-surface-hover text-fg-subtle'
+              }`}
+            >
+              {tDoc(`kind.${data.doc.kind}`)}
+            </span>
+          ) : null}
+          {data.doc &&
+          (data.doc.kind === 'script' || data.doc.kind === 'shotplan') ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="none"
+              className={`nodrag nopan ml-1 shrink-0 !h-auto !min-h-0 !rounded-pill !px-1.5 !py-px !text-[9px] !font-normal leading-[14px] ${
+                data.doc.confirmedAt
+                  ? 'bg-[color-mix(in_srgb,var(--success)_14%,transparent)] text-success'
+                  : 'bg-surface-hover text-fg-subtle hover:text-fg'
+              }`}
+              title={tDoc('confirmHint')}
+              onClick={(event) => {
+                event.stopPropagation()
+                if (!data.doc || data.doc.parseError) return
+                useCanvasStore.getState().applyCommands([
+                  {
+                    type: 'updateNodeData',
+                    nodeId: id,
+                    data: {
+                      doc: {
+                        ...data.doc,
+                        confirmedAt: new Date().toISOString()
+                      }
+                    }
+                  }
+                ])
+              }}
+            >
+              {data.doc.confirmedAt ? tDoc('confirmed') : tDoc('confirm')}
+            </Button>
+          ) : null}
+          {data.doc?.parseError ? (
+            <span
+              className="ml-1 shrink-0 text-[10px] text-warning"
+              title={tDoc('parseErrorAt', {
+                line: data.doc.parseError.line,
+                code: tDoc(`issue.${data.doc.parseError.code}` as never)
+              })}
+            >
+              {tDoc('parseError')}
+            </span>
+          ) : null}
+          {data.pipelineStale ? (
+            <span className="ml-1 shrink-0 text-[10px] text-warning">
+              {tDoc('stale')}
+            </span>
+          ) : null}
+          {data.pipelineWaiting ? (
+            <span className="ml-1 shrink-0 text-[10px] text-fg-subtle">
+              {tDoc('waiting')}
+            </span>
+          ) : null}
           {data.kind !== 'audio' && data.status === 'done' ? (
             <span className="ml-1.5 shrink-0 text-[10px] text-success">
               {t('node.completed')}
@@ -673,6 +802,7 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
                 ) : assetSrc && current?.kind === 'text' ? (
                   <div
                     className={MARKDOWN_CLASS}
+                    onDoubleClick={handleShotplanRowDoubleClick}
                     dangerouslySetInnerHTML={{
                       __html: renderMarkdown(data.text ?? t('node.textGenerated'))
                     }}
@@ -753,6 +883,7 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
                 {!assetSrc && data.kind === 'text' && data.text ? (
                   <div
                     className={MARKDOWN_CLASS}
+                    onDoubleClick={handleShotplanRowDoubleClick}
                     dangerouslySetInnerHTML={{
                       __html: renderMarkdown(data.text)
                     }}
@@ -1018,8 +1149,15 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
         open={textEditorOpen}
         title={data.title}
         initialText={data.text ?? ''}
+        docKind={data.doc?.kind}
         onClose={closeTextEditor}
         onSave={saveText}
+      />
+      <ShotplanLocatorDialog
+        open={shotplanLocatorOpen}
+        rows={shotplanRows}
+        onClose={() => setShotplanLocatorOpen(false)}
+        onLocate={locateShot}
       />
       <Dialog
         open={ocrOpen}

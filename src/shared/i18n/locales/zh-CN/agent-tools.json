@@ -62,6 +62,28 @@
     "videoNotAnalyzed": "这个视频还没有拉片，请先执行逐帧拉片",
     "videoOutputMissing": "当前视频还没有可用的视频输出"
   },
+  "pipeline": {
+    "anchorNotFound": "找不到锚定节点",
+    "docKindInvalid": "文档类型不合法",
+    "focusNotFound": "没有找到可聚焦的场或镜节点",
+    "groupMissing": "场组尚未创建",
+    "modelMissing": "未配置可用的视频模型",
+    "noVideoOutputs": "没有已完成的视频输出，无法组装时间线",
+    "planInvalid": "计划格式不正确",
+    "rebuildInvalid": "重建参数不合法",
+    "restoreUnavailable": "没有可恢复的原文备份",
+    "shotNotFound": "找不到分镜行",
+    "shotplanNotFound": "找不到分镜表节点",
+    "shotplanParseFailed": "分镜表第 {{line}} 行解析失败：{{code}}",
+    "stageNodeNotFound": "找不到导演台节点",
+    "standardTextRequired": "确认转换时必须提供标准格式 text",
+    "storyNotFound": "找不到剧本节点",
+    "storyNotStandard": "剧本不是标准格式，先转标准格式",
+    "timelineAssembleFailed": "时间线组装失败",
+    "toolFailed": "流水线工具执行失败",
+    "toolNotFound": "未知流水线工具：{{name}}",
+    "unitNotFound": "找不到生成单元"
+  },
   "project": {
     "exportCanceled": "导出已取消",
     "noProjectOpen": "没有打开的项目",

@@ -1069,6 +1069,12 @@ export function PromptBar() {
     const titles: string[] = []
     for (const entry of nodes) {
       if (entry.type !== 'cine' || entry.data.kind !== 'text') continue
+      if (
+        entry.data.doc?.kind === 'script' ||
+        entry.data.doc?.kind === 'shotplan'
+      ) {
+        continue
+      }
       if (!entry.data.text?.trim()) continue
       titles.push(entry.data.title)
     }
@@ -1310,6 +1316,12 @@ export function PromptBar() {
 
     const collect = (entry: (typeof nodes)[number]): void => {
       if (entry.type !== 'cine' || entry.data.kind !== 'text') return
+      if (
+        entry.data.doc?.kind === 'script' ||
+        entry.data.doc?.kind === 'shotplan'
+      ) {
+        return
+      }
       if (seen.has(entry.id)) return
       const text = entry.data.text?.trim()
       if (!text) return
@@ -1630,6 +1642,12 @@ export function PromptBar() {
     for (const entry of nodes) {
       if (entry.id === node.id || isGroupNode(entry)) continue
       if (entry.data.kind !== 'text') continue
+      if (
+        entry.data.doc?.kind === 'script' ||
+        entry.data.doc?.kind === 'shotplan'
+      ) {
+        continue
+      }
       if (!entry.data.text?.trim()) continue
       push({
         key: `text:${entry.id}`,

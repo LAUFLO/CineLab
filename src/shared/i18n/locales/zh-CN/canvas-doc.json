@@ -1,0 +1,32 @@
+{
+  "confirm": "确认",
+  "confirmHint": "确认这个文档版本；修改内容后会自动取消确认",
+  "confirmed": "已确认",
+  "issue": {
+    "badDialogue": "台词格式不正确",
+    "badDuration": "时长格式不正确",
+    "badMode": "生成方式无法识别",
+    "badSceneHeading": "场景标题不完整",
+    "badShotNo": "镜号不正确",
+    "emptyDocument": "文档为空",
+    "emptyScene": "场景没有内容",
+    "emptyTable": "没有找到分镜表格",
+    "missingColumn": "缺少必需列",
+    "missingScene": "缺少场景标题",
+    "unknownAngle": "摄影角度不在标准词表",
+    "unknownFraming": "景别不在标准词表"
+  },
+  "kind": {
+    "anchor": "锚定",
+    "note": "备注",
+    "script": "剧本",
+    "shotplan": "分镜"
+  },
+  "kindLabel": "文档类型",
+  "locatorEmpty": "分镜表还没有镜头",
+  "locatorTitle": "定位镜头",
+  "parseError": "解析失败",
+  "parseErrorAt": "第 {{line}} 行：{{code}}",
+  "stale": "待更新",
+  "waiting": "等待上游"
+}

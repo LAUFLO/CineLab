@@ -111,6 +111,7 @@ export const COMPONENTS: Record<ComponentKind, ComponentDefinition> = {
         'https://hf-mirror.com/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin'
       ],
       {
+        version: 2,
         size: 574_041_195,
         expandedSize: 574_041_195,
         sha256:

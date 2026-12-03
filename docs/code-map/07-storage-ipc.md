@@ -130,9 +130,9 @@ Renderer
 | 文件 | 行数 |
 |---|---|
 | `src/main/components/downloader.ts` | 117 |
-| `src/main/components/installer.ts` | 103 |
-| `src/main/components/manifest.ts` | 217 |
-| `src/main/components/service.ts` | 308 |
+| `src/main/components/installer.ts` | 112 |
+| `src/main/components/manifest.ts` | 218 |
+| `src/main/components/service.ts` | 328 |
 | `src/main/components/zip-extract.ts` | 163 |
 | `src/main/export/project-export.ts` | 138 |
 | `src/main/export/zip.ts` | 159 |
@@ -216,7 +216,7 @@ Renderer
 | 文件 | 导出 |
 |---|---|
 | `src/main/components/downloader.ts` | `DownloadOptions`、`downloadFile` |
-| `src/main/components/installer.ts` | `MODEL_FILES`、`installComponentFiles` |
+| `src/main/components/installer.ts` | `MODEL_FILES`、`LEGACY_MODEL_FILES`、`installComponentFiles` |
 | `src/main/components/manifest.ts` | `ComponentDefinition`、`COMPONENTS`、`COMPONENT_KINDS`、`fetchManifest` |
 | `src/main/components/service.ts` | `componentsRoot`、`componentDirectory`、`listComponentStatus`、`checkComponentUpdates`、`installComponent`、`pauseComponent`、`removeComponent`、`isComponentInstalled` |
 | `src/main/components/zip-extract.ts` | `ZipLimits`、`isSafeZipEntryName`、`isSymlinkEntry`、`extractZipSafely` |

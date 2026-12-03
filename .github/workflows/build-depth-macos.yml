@@ -3,6 +3,12 @@ name: Build depth runtime macOS
 on:
   workflow_dispatch:
 
+env:
+  # Release tag the component manifests point at; keep in sync with the
+  # manifest base URL in src/main/components/manifest.ts.
+  DEPTH_DOWNLOAD_BASE: https://github.com/LAUFLO/CineLab/releases/download/depth-components-v1
+  WHISPER_DOWNLOAD_BASE: https://github.com/LAUFLO/CineLab/releases/download/depth-components-v1
+
 jobs:
   depth:
     runs-on: macos-15

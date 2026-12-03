@@ -1,5 +1,4 @@
 import { AppError } from '@shared/errors'
-import type { AssetScope } from './asset-schema'
 
 /**
  * 逐帧拉片 v2 数据模型。
@@ -11,16 +10,6 @@ import type { AssetScope } from './asset-schema'
  *
  * v2 不兼容 v1，旧 study 不读取、不迁移。
  */
-export const FILM_STUDY_V2_SCHEMA = 2
-
-export interface FilmStudyFrame {
-  index: number
-  time: number
-  /** 相对项目根的图片路径 */
-  file: string
-  note?: string
-}
-
 export interface FilmStudyShot {
   /** 从 1 开始，连续递增 */
   index: number
@@ -89,43 +78,6 @@ export interface FilmStudyAudio {
   bgm?: { bpm?: number; key?: string; source?: string }
   voicePaths?: Record<string, string>
   sfx?: Array<{ time: number; type: string; event?: string }>
-}
-
-export interface FilmStudyV2 {
-  schemaVersion: 2
-  id: string
-  sourceNodeId: string
-  sourcePath: string
-  sourceScope?: AssetScope
-  sourceName: string
-  duration: number
-  fps: number
-  frameInterval: number
-  frames: FilmStudyFrame[]
-  shots: FilmStudyShot[]
-  scenes: FilmStudyScene[]
-  style?: FilmStudyStyle
-  audio?: FilmStudyAudio
-  createdAt: string
-  updatedAt: string
-}
-
-export interface FilmStudyV2Input {
-  id: string
-  sourceNodeId: string
-  sourcePath: string
-  sourceScope?: AssetScope
-  sourceName: string
-  duration: number
-  fps: number
-  frameInterval: number
-  frames?: FilmStudyFrame[]
-  shots?: FilmStudyShot[]
-  scenes?: FilmStudyScene[]
-  style?: FilmStudyStyle
-  audio?: FilmStudyAudio
-  createdAt?: string
-  updatedAt?: string
 }
 
 function fail(path: string, message: string): never {

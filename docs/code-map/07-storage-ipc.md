@@ -2,7 +2,7 @@
 
 日期：2026-11-30
 状态：现行
-适用版本：v0.5.9
+适用版本：v0.6.0
 最后核对：2026-12-04
 
 ## 这个模块负责什么
@@ -196,7 +196,7 @@ Renderer
 | `src/main/workflows/instantiate.ts` | 200 |
 | `src/main/workflows/thumbnail.ts` | 137 |
 | `src/preload/index.d.ts` | 10 |
-| `src/preload/index.ts` | 721 |
+| `src/preload/index.ts` | 725 |
 | `src/renderer/src/stores/components.ts` | 31 |
 | `src/renderer/src/stores/depth-tasks.ts` | 76 |
 | `src/renderer/src/stores/library.ts` | 440 |
@@ -205,11 +205,11 @@ Renderer
 | `src/renderer/src/stores/settings.ts` | 65 |
 | `src/renderer/src/stores/update.ts` | 41 |
 | `src/shared/asset-schema.ts` | 12 |
-| `src/shared/ipc-contract.ts` | 829 |
+| `src/shared/ipc-contract.ts` | 839 |
 | `src/shared/library-migration.ts` | 17 |
 | `src/shared/library-schema.ts` | 104 |
 | `src/shared/models-file.ts` | 66 |
-| `src/shared/preferences.ts` | 399 |
+| `src/shared/preferences.ts` | 413 |
 | `src/shared/project-schema.ts` | 499 |
 | `src/shared/project-templates.ts` | 33 |
 | `src/shared/template-vars.ts` | 66 |

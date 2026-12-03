@@ -2,7 +2,7 @@
 
 日期：2026-11-30
 状态：现行
-适用版本：v0.5.9
+适用版本：v0.6.0
 最后核对：2026-12-02
 
 ## 这个模块负责什么
@@ -138,7 +138,7 @@ StudyNodeCard → FilmStudyApi.auto
 | `src/main/film-study/shots.ts` | 286 |
 | `src/main/film-study/style.ts` | 190 |
 | `src/renderer/src/stores/film-study.ts` | 970 |
-| `src/shared/film-study-v2.ts` | 298 |
+| `src/shared/film-study-v2.ts` | 250 |
 | `src/shared/film-study.ts` | 226 |
 <!-- AUTO:files:end -->
 
@@ -155,6 +155,6 @@ StudyNodeCard → FilmStudyApi.auto
 | `src/main/film-study/shots.ts` | `buildShotPrompt`、`parseShotAnalysis`、`analyzeShots` |
 | `src/main/film-study/style.ts` | `buildStylePrompt`、`parseStyle`、`aggregateStyle` |
 | `src/renderer/src/stores/film-study.ts` | `buildStructureMarkdown`、`buildEmotionMarkdown`、`buildMacroMarkdown`、`createInsightNodes`、`refreshStudySheetNode`、`useFilmStudyStore` |
-| `src/shared/film-study-v2.ts` | `FILM_STUDY_V2_SCHEMA`、`FilmStudyFrame`、`FilmStudyShot`、`FilmStudyScene`、`FilmStudyStyle`、`FilmStudyAudio`、`FilmStudyV2`、`FilmStudyV2Input`、`sortScenes` |
+| `src/shared/film-study-v2.ts` | `FilmStudyShot`、`FilmStudyScene`、`FilmStudyStyle`、`FilmStudyAudio`、`sortScenes` |
 | `src/shared/film-study.ts` | `FilmStudyFrame`、`FilmStudySegment`、`FilmStudyMacroAnalysis`、`FilmStudyStoryLine`、`FilmStudyAudiencePoint`、`FilmStudySubtitle`、`FilmStudySummary`、`FilmStudy`、`FilmStudyOutputOptions`、`FilmStudyAudioMode`、`FilmStudyAutoRequest`、`FilmStudyAutoAsset`、`FilmStudyAutoResult`、`FilmStudyExtractRequest`、`FilmStudyExtractResult`、`FilmStudyExportResult`、`FilmStudyProgress` |
 <!-- AUTO:exports:end -->

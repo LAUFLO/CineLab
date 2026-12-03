@@ -1,42 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  sortScenes,
-  type FilmStudyScene,
-  type FilmStudyShot,
-  type FilmStudyV2
-} from '../film-study-v2'
-
-function shot(index: number, start: number, end: number): FilmStudyShot {
-  return {
-    index,
-    startTime: start,
-    endTime: end,
-    duration: end - start,
-    firstFrame: `frames/${index}_first.jpg`,
-    lastFrame: `frames/${index}_last.jpg`
-  }
-}
-
-function study(overrides: Partial<FilmStudyV2> = {}): FilmStudyV2 {
-  return {
-    schemaVersion: 2,
-    id: 'study-1',
-    sourceNodeId: 'node-1',
-    sourcePath: 'assets/ref.mp4',
-    sourceName: '参考片',
-    duration: 10,
-    fps: 30,
-    frameInterval: 0.5,
-    frames: [],
-    shots: [shot(1, 0, 5), shot(2, 5, 10)],
-    scenes: [
-      { id: 'S1', name: '室内', shots: [1, 2] }
-    ],
-    createdAt: '2026-11-18T00:00:00.000Z',
-    updatedAt: '2026-11-18T00:00:00.000Z',
-    ...overrides
-  }
-}
+import { sortScenes, type FilmStudyScene } from '../film-study-v2'
 
 describe('sortScenes', () => {
   const scene = (id: string, start: number, end: number): FilmStudyScene => ({

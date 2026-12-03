@@ -2,7 +2,7 @@
 
 日期：2026-11-30
 状态：现行
-适用版本：v0.5.9
+适用版本：v0.6.0
 最后核对：2026-12-03
 
 ## 这个模块负责什么
@@ -165,7 +165,7 @@ CineBot
 | `src/renderer/src/canvas/AddNodeMenu.tsx` | 253 |
 | `src/renderer/src/canvas/AlignmentGuides.tsx` | 30 |
 | `src/renderer/src/canvas/BottomBar.tsx` | 153 |
-| `src/renderer/src/canvas/Canvas.tsx` | 851 |
+| `src/renderer/src/canvas/Canvas.tsx` | 885 |
 | `src/renderer/src/canvas/CanvasContextMenu.tsx` | 201 |
 | `src/renderer/src/canvas/EdgeContextMenu.tsx` | 43 |
 | `src/renderer/src/canvas/GroupToolbar.tsx` | 248 |
@@ -199,7 +199,7 @@ CineBot
 | `src/renderer/src/canvas/nodes/AudioActionBar.tsx` | 227 |
 | `src/renderer/src/canvas/nodes/AudioPlayer.tsx` | 381 |
 | `src/renderer/src/canvas/nodes/BoxHandles.tsx` | 48 |
-| `src/renderer/src/canvas/nodes/CineNodeView.tsx` | 1286 |
+| `src/renderer/src/canvas/nodes/CineNodeView.tsx` | 1425 |
 | `src/renderer/src/canvas/nodes/CropDialog.tsx` | 159 |
 | `src/renderer/src/canvas/nodes/DepthCaptureDialog.tsx` | 147 |
 | `src/renderer/src/canvas/nodes/FilmNodeView.tsx` | 60 |
@@ -226,6 +226,7 @@ CineBot
 | `src/renderer/src/canvas/nodes/NodeInlineEditorHost.tsx` | 504 |
 | `src/renderer/src/canvas/nodes/NodeToolbar.tsx` | 1766 |
 | `src/renderer/src/canvas/nodes/PanoramaViewer.tsx` | 216 |
+| `src/renderer/src/canvas/nodes/ShotplanLocatorDialog.tsx` | 55 |
 | `src/renderer/src/canvas/nodes/SphereDialog.tsx` | 410 |
 | `src/renderer/src/canvas/nodes/StageNodeView.tsx` | 124 |
 | `src/renderer/src/canvas/nodes/StudioNodeView.tsx` | 832 |
@@ -249,7 +250,7 @@ CineBot
 | `src/renderer/src/canvas/nodes/node-operations.ts` | 860 |
 | `src/renderer/src/canvas/nodes/playbackBudget.ts` | 95 |
 | `src/renderer/src/canvas/nodes/reference-params.ts` | 45 |
-| `src/renderer/src/canvas/nodes/study-sheet.ts` | 295 |
+| `src/renderer/src/canvas/nodes/study-sheet.ts` | 285 |
 | `src/renderer/src/canvas/nodes/subject-edit-run.ts` | 120 |
 | `src/renderer/src/canvas/nodes/text-markdown.ts` | 108 |
 | `src/renderer/src/canvas/nodes/useBoxEditor.ts` | 133 |
@@ -262,7 +263,8 @@ CineBot
 | `src/renderer/src/canvas/promptbar/ModelMenu.tsx` | 106 |
 | `src/renderer/src/canvas/promptbar/ParamPanel.tsx` | 241 |
 | `src/renderer/src/canvas/promptbar/UploadMenu.tsx` | 48 |
-| `src/renderer/src/stores/canvas-model.ts` | 349 |
+| `src/renderer/src/canvas/tail-frame.ts` | 136 |
+| `src/renderer/src/stores/canvas-model.ts` | 335 |
 | `src/renderer/src/stores/canvas.ts` | 209 |
 | `src/renderer/src/stores/canvas/slices/assets.ts` | 905 |
 | `src/renderer/src/stores/canvas/slices/graph.ts` | 831 |
@@ -271,8 +273,9 @@ CineBot
 | `src/renderer/src/stores/canvas/slices/viewport.ts` | 21 |
 | `src/renderer/src/stores/edge-references.ts` | 94 |
 | `src/renderer/src/stores/toolbar.ts` | 70 |
-| `src/shared/canvas-commands.ts` | 303 |
-| `src/shared/canvas-schema.ts` | 440 |
+| `src/shared/canvas-commands.doc.test.ts` | 246 |
+| `src/shared/canvas-commands.ts` | 433 |
+| `src/shared/canvas-schema.ts` | 474 |
 | `src/shared/components.ts` | 62 |
 | `src/shared/image-edit-prompt.test.ts` | 105 |
 | `src/shared/image-edit-prompt.ts` | 195 |
@@ -351,6 +354,7 @@ CineBot
 | `src/renderer/src/canvas/nodes/NodeInlineEditorHost.tsx` | `NodeInlineEditorHost` |
 | `src/renderer/src/canvas/nodes/NodeToolbar.tsx` | `NodeToolbar` |
 | `src/renderer/src/canvas/nodes/PanoramaViewer.tsx` | `PanoramaViewer` |
+| `src/renderer/src/canvas/nodes/ShotplanLocatorDialog.tsx` | `ShotplanLocatorDialog` |
 | `src/renderer/src/canvas/nodes/SphereDialog.tsx` | `SphereDialog` |
 | `src/renderer/src/canvas/nodes/StageNodeView.tsx` | `StageNodeView` |
 | `src/renderer/src/canvas/nodes/StudioNodeView.tsx` | `StudioNodeView` |
@@ -374,7 +378,7 @@ CineBot
 | `src/renderer/src/canvas/nodes/node-operations.ts` | `OperationContext`、`OperationMenuItem`、`OperationRequirementType`、`OperationRequires`、`OperationSection`、`NodeOutputTarget`、`NodeOperation`、`OPERATION_SECTION_KEYS`、`NODE_OPERATIONS`、`buildOperationPrompt`、`operationsForKind`、`defaultPrimaryForKind` |
 | `src/renderer/src/canvas/nodes/playbackBudget.ts` | `acquireVideoPlayback`、`releaseVideoPlayback`、`acquireAudioPlayback`、`releaseAudioPlayback`、`pauseAllPlayback` |
 | `src/renderer/src/canvas/nodes/reference-params.ts` | `paramsForReference` |
-| `src/renderer/src/canvas/nodes/study-sheet.ts` | `studyClock`、`segmentDuration`、`segmentMetaLine`、`STUDY_TABLE_HEADERS`、`StudyTableRow`、`buildStudyTableRows`、`buildStudyTableMarkdown`、`buildShotMarkdown`、`buildStyleMarkdown`、`ShotGroup`、`groupShotsByScene` |
+| `src/renderer/src/canvas/nodes/study-sheet.ts` | `studyClock`、`segmentDuration`、`STUDY_TABLE_HEADERS`、`StudyTableRow`、`buildStudyTableRows`、`buildStudyTableMarkdown`、`buildShotMarkdown`、`buildStyleMarkdown`、`ShotGroup`、`groupShotsByScene` |
 | `src/renderer/src/canvas/nodes/subject-edit-run.ts` | `SubjectEditMark`、`SubjectModelOption`、`RunSubjectEditInput`、`runSubjectEdit` |
 | `src/renderer/src/canvas/nodes/text-markdown.ts` | `MARKDOWN_CONTENT_CLASS`、`MARKDOWN_CLASS`、`renderMarkdown` |
 | `src/renderer/src/canvas/nodes/useBoxEditor.ts` | `Box`、`DragMode`、`useBoxEditor` |
@@ -387,7 +391,7 @@ CineBot
 | `src/renderer/src/canvas/promptbar/ParamPanel.tsx` | `ParamPanel` |
 | `src/renderer/src/canvas/promptbar/UploadMenu.tsx` | `UploadMenu` |
 | `src/renderer/src/canvas/tail-frame.ts` | `createTailFrameForTargets` |
-| `src/renderer/src/stores/canvas-model.ts` | `CineNode`、`StudioNode`、`StageNode`、`FilmNode`、`VideoOpNode`、`GroupNode`、`CanvasNode`、`CineEdge`、`commandTurns`、`isGroupNode`、`isMediaNode`、`isStudioNode`、`isStageNode`、`isFilmNode`、`isVideoOpNode`、`nodeSize`、`nodeOutputs`、`selectedNodeOutput`、`Snapshot`、`NodeClipboard`、`HISTORY_LIMIT`、`cloneSnapshot`、`GroupArrangeMode`、`externalWrite` …（共 37 个） |
+| `src/renderer/src/stores/canvas-model.ts` | `CineNode`、`StudioNode`、`StageNode`、`FilmNode`、`VideoOpNode`、`GroupNode`、`CanvasNode`、`CineEdge`、`commandTurns`、`isGroupNode`、`isStudioNode`、`isStageNode`、`isFilmNode`、`isVideoOpNode`、`nodeSize`、`nodeOutputs`、`selectedNodeOutput`、`Snapshot`、`NodeClipboard`、`HISTORY_LIMIT`、`cloneSnapshot`、`GroupArrangeMode`、`externalWrite`、`AddAssetLayout` …（共 36 个） |
 | `src/renderer/src/stores/canvas.ts` | `CanvasStore`、`useCanvasStore` |
 | `src/renderer/src/stores/canvas/slices/assets.ts` | `createAssetsSlice` |
 | `src/renderer/src/stores/canvas/slices/graph.ts` | `createGraphSlice` |
@@ -397,7 +401,7 @@ CineBot
 | `src/renderer/src/stores/edge-references.ts` | `clearEdgeReferences` |
 | `src/renderer/src/stores/toolbar.ts` | `PinnedMap`、`useToolbarStore`、`TOOLBAR_MAX_PRIMARY` |
 | `src/shared/canvas-commands.ts` | `CanvasCommandNode`、`CanvasCommandEdge`、`CanvasCommand`、`CanvasCommandChange`、`CanvasCommandState`、`CanvasCommandResult`、`emptyCanvasChange`、`applyCanvasCommand`、`applyCanvasBatch` |
-| `src/shared/canvas-schema.ts` | `NodeKind`、`CanvasNodeKind`、`FilmStatus`、`NodeStatus`、`LayerTransform`、`DetachedLayerRef`、`OutputRef`、`LocalTaskRef`、`CineNodeData`、`StudioNodeData`、`FilmNodeData`、`StageNodeData`、`VideoOpNodeData`、`GroupColor`、`GROUP_COLORS`、`GROUP_LABELS`、`GroupMode`、`GroupRatio`、`GROUP_RATIOS`、`GROUP_RATIO_LABEL`、`GROUP_RATIO_VALUE`、`STORYBOARD_MAX_NODES`、`STORYBOARD_CELL_WIDTH`、`STORYBOARD_GAP` …（共 40 个） |
+| `src/shared/canvas-schema.ts` | `NodeKind`、`CanvasNodeKind`、`FilmStatus`、`NodeStatus`、`LayerTransform`、`DetachedLayerRef`、`OutputRef`、`LocalTaskRef`、`CanvasDocKind`、`CanvasDocIssue`、`CanvasDocMeta`、`CineNodeData`、`StudioNodeData`、`FilmNodeData`、`StageNodeData`、`VideoOpNodeData`、`GroupColor`、`GROUP_COLORS`、`GROUP_LABELS`、`GroupMode`、`GroupRatio`、`GROUP_RATIOS`、`GROUP_RATIO_LABEL`、`GROUP_RATIO_VALUE` …（共 43 个） |
 | `src/shared/components.ts` | `ComponentKind`、`ComponentState`、`ComponentManifest`、`ComponentStatus`、`ComponentUpdateInfo`、`ComponentEvent` |
 | `src/shared/image-edit-prompt.ts` | `ImageEditAction`、`SelectionKind`、`SelectionDescriptor`、`EditReference`、`ImageEditPlan`、`ERASE_INSTRUCTION`、`MOVE_INSTRUCTION`、`PANORAMA_PROMPT`、`TIME_PROMPTS`、`compileImageEditPrompt`、`buildRepaintPrompt`、`buildErasePrompt`、`buildElementEditPrompt` |
 | `src/shared/node-operation-specs.ts` | `NodeOperationAgentSpec`、`NodeOperationParamType`、`NodeOperationParamSpec`、`NodeOperationOutputTarget`、`isResultOutputOp`、`isResultOutput`、`nodeOperationOutputTarget`、`NODE_OPERATION_AGENT_SPECS`、`nodeOperationAgentSpec`、`validateNodeOperationParams` |

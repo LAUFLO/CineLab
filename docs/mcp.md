@@ -1,8 +1,8 @@
 # MCP server
 
-日期：2026-12-02
+日期：2026-12-03
 状态：现行
-适用版本：v0.5.9
+适用版本：v0.6.0
 最后核对：2026-12-03
 
 > 外部 Agent 通过 MCP（Model Context Protocol）连接 CineLab。
@@ -104,7 +104,7 @@ macOS:   ~/Library/Application Support/cinelab/mcp.json
 
 ## 6. 工具
 
-共 104 个工具，按类别如下。写工具直接执行，只读模式下全部拒绝。
+共 126 个工具，按类别如下。写工具直接执行，只读模式下全部拒绝。
 
 ### 6.1 适配器（3）
 

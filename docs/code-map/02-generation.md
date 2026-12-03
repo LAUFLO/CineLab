@@ -2,7 +2,7 @@
 
 日期：2026-11-30
 状态：现行
-适用版本：v0.5.9
+适用版本：v0.6.0
 最后核对：2026-12-04
 
 ## 这个模块负责什么
@@ -189,7 +189,7 @@ Prompt Bar / 节点操作
 | `src/main/media/video.ts` | 247 |
 | `src/main/media/vision-tasks.ts` | 102 |
 | `src/main/media/vision.ts` | 453 |
-| `src/main/providers/agnes.ts` | 219 |
+| `src/main/providers/agnes.ts` | 220 |
 | `src/main/providers/headers.ts` | 30 |
 | `src/main/providers/http-template.ts` | 877 |
 | `src/main/providers/http.ts` | 27 |

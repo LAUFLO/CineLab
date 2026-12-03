@@ -26,21 +26,11 @@ import {
   type GroupNodeData,
   type GroupRatio,
   type LocalTaskRef,
-  type NodeKind,
   type OutputRef,
   type StageNodeData,
   type StudioNodeData,
   type VideoOpNodeData
 } from '@shared/canvas-schema'
-import { VIDEO_OPERATIONS, type VideoOperationId } from '@shared/operation-schema'
-import type { GeneratedAsset } from '@shared/generation'
-import type { DirectorStageDoc } from '@shared/stage-schema'
-import {
-  applyCanvasBatch,
-  type CanvasCommand,
-  type CanvasCommandChange
-} from '@shared/canvas-commands'
-import { clearEdgeReferences } from './edge-references'
 
 export type CineNode = Node<CineNodeData, 'cine'>
 export type StudioNode = Node<StudioNodeData, 'studio'>
@@ -64,10 +54,6 @@ export const commandTurns = new Set<string>()
 
 export function isGroupNode(node: CanvasNode): node is GroupNode {
   return node.type === 'group'
-}
-
-export function isMediaNode(node: CanvasNode): node is CineNode {
-  return node.type === 'cine'
 }
 
 export function isStudioNode(node: CanvasNode): node is StudioNode {

@@ -24,16 +24,6 @@ export function segmentDuration(segment: FilmStudySegment): number {
   return Math.max(0, segment.endTime - segment.startTime)
 }
 
-export function segmentMetaLine(segment: FilmStudySegment): string {
-  return [
-    segment.shotSize ? `景别 ${segment.shotSize}` : '',
-    segment.cameraAngle ? `机位 ${segment.cameraAngle}` : '',
-    segment.cameraMove ? `运镜 ${segment.cameraMove}` : ''
-  ]
-    .filter(Boolean)
-    .join(' · ')
-}
-
 function escapeCell(value?: string): string {
   return (value ?? '—')
     .replace(/\|/g, '\\|')

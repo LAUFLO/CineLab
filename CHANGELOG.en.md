@@ -8,6 +8,32 @@ and versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-03
+
+### Added
+
+- Script-to-cut pipeline: script and shot-plan document nodes support parsing, confirmation, standardization and restoring the original text. One plan connects scene groups, shot groups, Director Stage previs, keyframe / video generation and timeline assembly, with generation-unit merging, first/last-frame continuity, previs slice caching, resume after failure, cancellation and canvas focus.
+- Built-in Fatloong screenwriting, directing and prompt-master skills; they enter the pipeline by role when uploaded or imported.
+- Film Study rebuilt: nine unified outputs (shot sheet, shot group, story insights, shot videos, scenes, style, full mix, vocals and background); VLM splits scenes and picks a representative shot for each, and shot groups hold four columns including video.
+- Video smart matting supports box selection: still one "Smart Matting" entry, then choose automatic or box mode in the in-node editor. The subject inside the box is kept, the rest becomes transparent, and the result is exported as WebM with alpha.
+- Canvas thumbnails and low-zoom detail: image nodes load 512px thumbnails first; video nodes always show a poster and play button, and low zoom keeps thumbnails, play buttons and text summaries.
+- Agnes Video 2.5 Flash support, plus Intel Mac local runtimes for depth capture, vision enhancement, stem separation and automatic subtitles.
+- The local subtitle model moves from Whisper Base to Large-v3 Turbo for better Chinese and multilingual accuracy; existing installs are prompted to update and old weights are removed.
+
+### Changed
+
+- CineBot now exposes 119 tools and MCP 126 tools, including new pipeline and shot-plan tools; pipeline writes require confirmation by default and generation tools are disabled by default.
+- Film Study drops character sheets, casting and one-click remake; it now uses scene representative shots and nine unified outputs, with audio split into full mix / vocals / background entries.
+- Canvas interactions: selecting all child nodes deletes the whole group; the first Delete after box selection removes selected nodes; Toast moved above the bottom toolbar so it no longer covers it.
+- Canvas performance: viewport changes no longer write to the store, nodes are memoized, dragging degrades gracefully, and low-zoom LOD unmounts players, toolbars and overlays.
+
+### Fixed
+
+- Video matting color corruption caused by treating BGR as RGBA; the worker now uses `bgra`.
+- Transparent videos and images show a checkerboard inside nodes instead of a black or white background.
+- Film Study node layout, insight parsing and emotion-curve fallbacks, plus running states and old-data hints.
+- Missing thumbnails fall back to the original image instead of showing a white node.
+
 ## [0.5.9] - 2026-12-02
 
 ### Added

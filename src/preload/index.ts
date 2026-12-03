@@ -667,6 +667,10 @@ const api: CineApi = {
     }) => invoke('scene:upload-asset', input),
     pickModel: () => invoke('scene:pick-model')
   },
+  pipeline: {
+    savePlan: (plan) => invoke('pipeline:save-plan', plan),
+    loadPlan: (planId) => invoke('pipeline:load-plan', planId)
+  },
   skills: {
     list: () => invoke('skills:list'),
     files: (scope, name) => invoke('skills:files', scope, name),

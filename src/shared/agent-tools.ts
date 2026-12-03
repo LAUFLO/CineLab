@@ -4,6 +4,7 @@ export type AgentToolScope =
   | 'canvas'
   | 'timeline'
   | 'stage'
+  | 'pipeline'
   | 'film'
   | 'project'
   | 'library'
@@ -17,6 +18,7 @@ export type McpToolCategory =
   | '生成'
   | '剪辑室'
   | '导演台'
+  | '流水线'
   | '拉片'
   | '资产'
   | '提示词'
@@ -32,6 +34,10 @@ export interface AgentToolMcpMeta {
   expose?: boolean
   /** 危险操作：删除、清空类 */
   destructive?: boolean
+  /** 高影响写操作：MCP 默认返回 pending_confirmation */
+  confirm?: boolean
+  /** 生成类工具：MCP 默认拒绝，需在设置中允许外部 Agent 提交生成 */
+  generation?: boolean
   /** 对外描述；缺省复用 description */
   description?: string
 }
@@ -65,22 +71,3 @@ export function filterAgentTools(
   )
 }
 
-export function toModelTools(
-  tools: AgentToolDefinition[]
-): Array<{
-  type: 'function'
-  function: {
-    name: string
-    description: string
-    parameters: Record<string, unknown>
-  }
-}> {
-  return tools.map((tool) => ({
-    type: 'function',
-    function: {
-      name: tool.name,
-      description: tool.description,
-      parameters: tool.parameters
-    }
-  }))
-}

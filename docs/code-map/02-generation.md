@@ -3,7 +3,7 @@
 日期：2026-11-30
 状态：现行
 适用版本：v0.5.9
-最后核对：2026-12-02
+最后核对：2026-12-04
 
 ## 这个模块负责什么
 
@@ -205,7 +205,7 @@ Prompt Bar / 节点操作
 | `src/main/storage/s3.ts` | 482 |
 | `src/main/storage/store.ts` | 252 |
 | `src/renderer/src/stores/generation-history.ts` | 151 |
-| `src/renderer/src/stores/generation.ts` | 327 |
+| `src/renderer/src/stores/generation.ts` | 349 |
 | `src/renderer/src/stores/stem-tasks.ts` | 307 |
 | `src/renderer/src/stores/vision-tasks.ts` | 116 |
 | `src/shared/cloud-storage.ts` | 78 |

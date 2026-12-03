@@ -12,7 +12,11 @@ import type {
 } from '@shared/components'
 import { COMPONENTS, COMPONENT_KINDS, fetchManifest } from './manifest'
 import { downloadFile } from './downloader'
-import { installComponentFiles, MODEL_FILES } from './installer'
+import {
+  installComponentFiles,
+  LEGACY_MODEL_FILES,
+  MODEL_FILES
+} from './installer'
 
 interface RuntimeState {
   state: ComponentStatus['state']
@@ -53,13 +57,29 @@ async function readInstalled(kind: ComponentKind): Promise<ComponentManifest | n
       process.platform === 'win32'
         ? join(dir, 'python', 'python.exe')
         : join(dir, 'python', 'bin', 'python3')
-    const required = modelFile
-      ? join(dir, modelFile)
-      : kind === 'whisper-runtime'
-        ? join(dir, 'Release', whisperBinary)
-        : kind === 'vision-models'
-          ? join(dir, 'models', 'big-lama.pt')
-          : pythonBinary
+    let required: string
+    if (modelFile) {
+      const candidates = [modelFile, ...(LEGACY_MODEL_FILES[kind] ?? [])]
+      let found: string | null = null
+      for (const candidate of candidates) {
+        const path = join(dir, candidate)
+        try {
+          await fs.stat(path)
+          found = path
+          break
+        } catch {
+          // Try the next candidate; an old install may only have the legacy file.
+        }
+      }
+      if (!found) throw new Error('missing model file for ' + kind)
+      required = found
+    } else if (kind === 'whisper-runtime') {
+      required = join(dir, 'Release', whisperBinary)
+    } else if (kind === 'vision-models') {
+      required = join(dir, 'models', 'big-lama.pt')
+    } else {
+      required = pythonBinary
+    }
     await fs.stat(required)
     if (kind === 'vision-models') {
       // worker.py / inspyrenet 已移到应用侧；组件只需模型权重。

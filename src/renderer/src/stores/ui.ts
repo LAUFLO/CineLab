@@ -104,6 +104,8 @@ interface UIStore {
   minimapVisible: boolean
   fitViewToken: number
   arrangeToken: number
+  focusNodeId: string | null
+  focusNodeToken: number
   groupRenameId: string | null
   tool: CanvasTool
   addMenuToken: number
@@ -195,6 +197,7 @@ interface UIStore {
   clearToast: () => void
   requestFitView: () => void
   requestArrange: () => void
+  requestFocusNode: (nodeId: string) => void
 }
 
 export const useUIStore = create<UIStore>((set) => ({
@@ -213,6 +216,8 @@ export const useUIStore = create<UIStore>((set) => ({
   minimapVisible: false,
   fitViewToken: 0,
   arrangeToken: 0,
+  focusNodeId: null,
+  focusNodeToken: 0,
   groupRenameId: null,
   tool: 'select',
   addMenuToken: 0,
@@ -304,5 +309,10 @@ export const useUIStore = create<UIStore>((set) => ({
   requestFitView: () =>
     set((state) => ({ fitViewToken: state.fitViewToken + 1 })),
   requestArrange: () =>
-    set((state) => ({ arrangeToken: state.arrangeToken + 1 }))
+    set((state) => ({ arrangeToken: state.arrangeToken + 1 })),
+  requestFocusNode: (nodeId) =>
+    set((state) => ({
+      focusNodeId: nodeId,
+      focusNodeToken: state.focusNodeToken + 1
+    }))
 }))

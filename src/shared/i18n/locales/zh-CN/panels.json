@@ -33,8 +33,8 @@
         "uninstallHint": "卸载后，抠图、视频抠像、智能修复和主体消除将无法使用。已生成的素材节点不受影响，可随时重新下载。"
       },
       "whisperModel": {
-        "description": "OpenAI Whisper base 多语言模型（MIT）。约 148MB，CPU 转写中文和英文，首次转写会比后续慢。",
-        "name": "Whisper Base 模型",
+        "description": "OpenAI Whisper large-v3-turbo q5_0 多语言模型（MIT）。约 574MB，CPU 转写中文和多语言；比 base 更准，首次转写会比后续慢。安装新版本会自动清理旧 Base 权重。",
+        "name": "Whisper Large-v3 Turbo 模型",
         "uninstallHint": "卸载后，本地转写缺少模型权重，「自动字幕」将无法使用。已生成的字幕轨不受影响，可随时重新下载。"
       },
       "whisperRuntime": {
@@ -233,6 +233,11 @@
     "projectOptionNoProject": "项目技能（未打开项目）",
     "requirements": "标准技能需要 SKILL.md，frontmatter 包含合法的 name 和 description，正文不能为空。支持 references/ 和 assets/；当前版本不导入或执行 scripts/。",
     "reselect": "重新选择",
+    "roleDirector": "导演",
+    "roleLabel": "用途分类",
+    "roleNone": "普通",
+    "rolePrompt": "提示词",
+    "roleScreenwriting": "编剧",
     "shadowEffect": "导入后会按作用域优先级遮蔽低层同名技能。",
     "source": "来源：{{source}}",
     "target": "导入到",

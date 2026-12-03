@@ -3,7 +3,7 @@
 日期：2026-11-30
 状态：现行
 适用版本：v0.5.9
-最后核对：2026-12-02
+最后核对：2026-12-04
 
 ## 这个模块负责什么
 
@@ -35,6 +35,7 @@
     agent/sessions/*.jsonl    Agent 会话
     agent/proposals/          Agent 提案
     skills/                   项目技能
+    pipeline/plans/*.json     流水线计划
 ```
 
 ## IPC 与 preload
@@ -101,6 +102,7 @@ Renderer
 | 安全策略 | 已实现 | `security/`、`external-url.test.ts`、`navigation.test.ts` |
 | 更新/组件 | 已实现 | `update/`、`components/`、`fallback.test.ts` |
 | 版本更新内容 | 已实现 | `scripts/changelog.mjs`、`scripts/release-notes.mjs`、`electron-builder*.yml`、`SettingsPanel.tsx` |
+| 组件模型迁移 | 已实现 | `LEGACY_MODEL_FILES` 识别旧 `ggml-base.bin`、manifest v2 更新提示、安装后清理旧权重；测试覆盖旧版识别与清理 | `src/main/components/service.ts`、`installer.ts`、`__tests__/service.test.ts` |
 
 ## 已知限制
 
@@ -130,9 +132,9 @@ Renderer
 | 文件 | 行数 |
 |---|---|
 | `src/main/components/downloader.ts` | 117 |
-| `src/main/components/installer.ts` | 103 |
-| `src/main/components/manifest.ts` | 217 |
-| `src/main/components/service.ts` | 308 |
+| `src/main/components/installer.ts` | 112 |
+| `src/main/components/manifest.ts` | 218 |
+| `src/main/components/service.ts` | 328 |
 | `src/main/components/zip-extract.ts` | 163 |
 | `src/main/export/project-export.ts` | 138 |
 | `src/main/export/zip.ts` | 159 |
@@ -145,11 +147,12 @@ Renderer
 | `src/main/ipc/film-study.ts` | 255 |
 | `src/main/ipc/generate.ts` | 81 |
 | `src/main/ipc/handle.ts` | 43 |
-| `src/main/ipc/index.ts` | 172 |
+| `src/main/ipc/index.ts` | 174 |
 | `src/main/ipc/library.ts` | 321 |
 | `src/main/ipc/local-adapters.ts` | 23 |
 | `src/main/ipc/mcp.ts` | 42 |
 | `src/main/ipc/media.ts` | 300 |
+| `src/main/ipc/pipeline.ts` | 28 |
 | `src/main/ipc/project.ts` | 167 |
 | `src/main/ipc/scene.ts` | 142 |
 | `src/main/ipc/settings.ts` | 159 |
@@ -171,6 +174,8 @@ Renderer
 | `src/main/library/workflows.ts` | 318 |
 | `src/main/logger.ts` | 34 |
 | `src/main/menu.ts` | 63 |
+| `src/main/pipeline/__tests__/storage.test.ts` | 58 |
+| `src/main/pipeline/storage.ts` | 45 |
 | `src/main/project/manager.ts` | 572 |
 | `src/main/protocol.ts` | 164 |
 | `src/main/security/external-url.ts` | 14 |
@@ -216,7 +221,7 @@ Renderer
 | 文件 | 导出 |
 |---|---|
 | `src/main/components/downloader.ts` | `DownloadOptions`、`downloadFile` |
-| `src/main/components/installer.ts` | `MODEL_FILES`、`installComponentFiles` |
+| `src/main/components/installer.ts` | `MODEL_FILES`、`LEGACY_MODEL_FILES`、`installComponentFiles` |
 | `src/main/components/manifest.ts` | `ComponentDefinition`、`COMPONENTS`、`COMPONENT_KINDS`、`fetchManifest` |
 | `src/main/components/service.ts` | `componentsRoot`、`componentDirectory`、`listComponentStatus`、`checkComponentUpdates`、`installComponent`、`pauseComponent`、`removeComponent`、`isComponentInstalled` |
 | `src/main/components/zip-extract.ts` | `ZipLimits`、`isSafeZipEntryName`、`isSymlinkEntry`、`extractZipSafely` |
@@ -235,6 +240,7 @@ Renderer
 | `src/main/ipc/local-adapters.ts` | `registerLocalAdapterIpc` |
 | `src/main/ipc/mcp.ts` | `registerMcpIpc` |
 | `src/main/ipc/media.ts` | `registerMediaIpc` |
+| `src/main/ipc/pipeline.ts` | `registerPipelineIpc` |
 | `src/main/ipc/project.ts` | `registerProjectIpc` |
 | `src/main/ipc/scene.ts` | `registerSceneIpc` |
 | `src/main/ipc/settings.ts` | `registerSettingsIpc` |
@@ -256,6 +262,7 @@ Renderer
 | `src/main/library/workflows.ts` | `assertWorkflowSlug`、`workflowSlug`、`listWorkflows`、`readWorkflow`、`saveWorkflow`、`renameWorkflow`、`deleteWorkflow`、`exportWorkflowZip`、`importWorkflowZip` |
 | `src/main/logger.ts` | `setupLogging`、`logDirectory` |
 | `src/main/menu.ts` | `installApplicationMenu` |
+| `src/main/pipeline/storage.ts` | `pipelinePlanDirectory`、`savePipelinePlan`、`loadPipelinePlan` |
 | `src/main/project/manager.ts` | `setCurrentProjectRoot`、`getCurrentProjectRoot`、`defaultProjectsDir`、`migrateLegacyCanvas`、`readRecent`、`writeProjectCover`、`writeProjectCoverFromAsset`、`readProjectCover`、`removeProjectCover`、`createProject`、`openProject`、`saveCanvas`、`bootstrap`、`bootstrapOnce`、`renameProject`、`createCanvas`、`switchCanvas`、`renameCanvas`、`deleteCanvas`、`closeProject`、`deleteProject` |
 | `src/main/protocol.ts` | `ASSET_SCHEME`、`registerAssetScheme`、`registerAssetProtocol` |
 | `src/main/security/external-url.ts` | `isAllowedExternalUrl` |

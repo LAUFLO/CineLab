@@ -280,7 +280,7 @@
     "noTranscribableAudio": "The timeline has no audio to transcribe",
     "projectNotOpen": "No project is open",
     "transcribeBusy": "A transcription task is already running",
-    "whisperModelMissing": "The Whisper Base model is not installed",
+    "whisperModelMissing": "The Whisper Large-v3 Turbo model is not installed",
     "whisperRuntimeMissing": "The local subtitle runtime is not installed"
   }
 }

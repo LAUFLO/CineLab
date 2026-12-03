@@ -368,7 +368,7 @@ export const TIMELINE_TOOLS: AgentToolDefinition[] = [
     id: 'timeline.autoSubtitles',
     name: 'timeline_auto_subtitles',
     description:
-      '对指定片段或整条时间线做语音转写，自动生成字幕片段。省略 clipId 时优先使用当前选中片段；没有选中则转写整条时间线。需要先安装本地字幕运行时和 Whisper Base 模型。',
+      '对指定片段或整条时间线做语音转写，自动生成字幕片段。省略 clipId 时优先使用当前选中片段；没有选中则转写整条时间线。需要先安装本地字幕运行时和 Whisper Large-v3 Turbo 模型。',
     profiles: ['clip'],
     readOnly: false,
     scope: 'timeline',

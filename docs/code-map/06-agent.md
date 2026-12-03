@@ -3,7 +3,7 @@
 日期：2026-11-30
 状态：现行
 适用版本：v0.5.9
-最后核对：2026-12-02
+最后核对：2026-12-04
 
 ## 这个模块负责什么
 
@@ -26,23 +26,24 @@ CineBot 会话、工具注册与执行、生成提案、技能、能力审计。
 
 ## MCP server
 
-外部 Agent 通过 `src/main/mcp/` 连接 CineLab：内置 Streamable HTTP server（`127.0.0.1` + Bearer token），以及 stdio 桥接进程。MCP 不再手写工具注册：`auto-tools.ts` 遍历 `AGENT_TOOLS`，按每个工具的 `mcp` 元数据按 `mcp` 元数据投影工具（数量见 `_generated.md`），再合并 8 个专属工具（项目、适配器、打开剪辑室/导演台、生成提交）。工具名与 CineBot 一致；参数直接使用 `AgentToolDefinition.parameters` 的 JSON Schema，低层 `Server` 注册 `tools/list` 与 `tools/call`，`schema-validate.ts` 做轻量预校验。写操作执行前需要应用内确认；配置与安全说明见 `docs/mcp.md`。
+外部 Agent 通过 `src/main/mcp/` 连接 CineLab：内置 Streamable HTTP server（`127.0.0.1` + Bearer token），以及 stdio 桥接进程。MCP 不再手写工具注册：`auto-tools.ts` 遍历 `AGENT_TOOLS`，按每个工具的 `mcp` 元数据投影工具（数量见 `_generated.md`），再合并 8 个专属工具（项目、适配器、打开剪辑室/导演台、生成提交）。工具名与 CineBot 一致；参数直接使用 `AgentToolDefinition.parameters` 的 JSON Schema，低层 `Server` 注册 `tools/list` 与 `tools/call`，`schema-validate.ts` 做轻量预校验。写操作按工具分级：`mcp.confirm` 标记的高影响工具默认返回 `pending_confirmation`，生成类工具默认 `disabled`，其余写工具直接执行；只读模式优先。配置与安全说明见 `docs/mcp.md`。
 
 ## 工具分组
 
-`src/main/agent/tools/index.ts` 聚合 12 组（完整清单见 `_generated.md`）：
+`src/main/agent/tools/index.ts` 聚合 13 组（完整清单见 `_generated.md`）：
 
 | 组 | 文件 | 负责 |
 |---|---|---|
 | 画布 | `canvas.ts` | 节点、连线、文本、分组、节点操作、拉片 |
 | 生成 | `generation.ts` | 生成目录、生成提案、模型选择 |
 | 导演台 | `stage.ts` | 对象、机位、镜头、语义镜头、世界、场景图、预演导出 |
+| 流水线 | `pipeline.ts` | 分镜表读取、场组/导演台/视频占位编排、分镜转 StageDoc、按生成方式展开关键帧/预演节点链、剧本转分镜骨架、分镜转提示词任务、按分镜组装时间线 |
 | 时间线 | `timeline.ts` | 片段、轨道、字幕、导出、节拍 |
 | 拉片 | `film.ts` | 拉片读取、自动拉片、导出 |
 | 能力 | `capability.ts` | 能力目录、模型能力查询 |
 | 技能 | `skills.ts` | 技能列表、读取、执行 |
 
-工具确认由 `toolConfirmationReason` 统一判断，例如删除片段、删除静音、导出成片、删除节点/连线、覆盖文本、节点操作、删除导演台对象等。完整清单见 [_generated.md](_generated.md) 与 `docs/agent-capabilities.md`。
+工具确认由 `toolConfirmationReason` 统一判断，例如删除片段、删除静音、导出成片、删除节点/连线、覆盖文本、节点操作、删除导演台对象、执行流水线计划、分镜转导演台等。完整清单见 [_generated.md](_generated.md) 与 `docs/agent-capabilities.md`。
 
 ## 运行时
 
@@ -62,7 +63,7 @@ CineBot 会话、工具注册与执行、生成提案、技能、能力审计。
 执行路径有两条：
 
 1. **主进程工具**：`main-tools.ts` 直接查目录、发请求、读项目文件；
-2. **渲染进程操作**：通过 `AgentApi.toolResult` 与四个 bridge（`canvasBridge`、`filmBridge`、`stageBridge`、`timelineBridge`）把工具调用落到对应 store/UI。
+2. **渲染进程操作**：通过 `AgentApi.toolResult` 与五个 bridge（`canvasBridge`、`filmBridge`、`stageBridge`、`timelineBridge`、`pipelineBridge`）把工具调用落到对应 store/UI。
 
 ## 生成提案
 
@@ -136,6 +137,7 @@ AgentPanel
 | 导演台上下文一致性 | 已实现 | `stage-snapshot.ts` 每轮精简快照、`stageContext()`、`stageSummary` 扩展、写工具前软提示 |
 | 错误提示与重试 | 已实现 | `AgentPanel` 错误卡片保留模型厂商原文，按钮下置；`agentStore.retryLastTurn` 重新发送最后一轮 |
 | 工具失败聚合 | 已实现 | `ThoughtGroup` 相邻同工具失败合并，原因限两行，失败项浅红底 |
+| 自动字幕工具描述 | 已实现 | `timeline_auto_subtitles` 与 pi 提示同步 Whisper large-v3-turbo；仍要求先安装本地运行时与模型 | `src/main/agent/tools/timeline.ts`、`src/main/agent/pi/prompt.ts` |
 
 ## 已知限制
 
@@ -164,6 +166,7 @@ AgentPanel
 <!-- AUTO:files:start -->
 | 文件 | 行数 |
 |---|---|
+| `src/main/agent/__tests__/pipeline-roles.test.ts` | 25 |
 | `src/main/agent/capabilities/registry.ts` | 22 |
 | `src/main/agent/capabilities/types.ts` | 91 |
 | `src/main/agent/main-tools.ts` | 605 |
@@ -172,7 +175,7 @@ AgentPanel
 | `src/main/agent/pi/loader.ts` | 34 |
 | `src/main/agent/pi/model-runtime.ts` | 725 |
 | `src/main/agent/pi/permissions.ts` | 28 |
-| `src/main/agent/pi/prompt.ts` | 161 |
+| `src/main/agent/pi/prompt.ts` | 168 |
 | `src/main/agent/pi/resources.ts` | 41 |
 | `src/main/agent/pi/runtime.ts` | 597 |
 | `src/main/agent/pi/session-lock.ts` | 53 |
@@ -181,26 +184,27 @@ AgentPanel
 | `src/main/agent/pi/tools.ts` | 142 |
 | `src/main/agent/proposals.ts` | 491 |
 | `src/main/agent/session.ts` | 9 |
-| `src/main/agent/skills-admin.ts` | 606 |
-| `src/main/agent/skills-config.ts` | 111 |
-| `src/main/agent/skills-import.ts` | 482 |
+| `src/main/agent/skills-admin.ts` | 642 |
+| `src/main/agent/skills-config.ts` | 127 |
+| `src/main/agent/skills-import.ts` | 485 |
 | `src/main/agent/skills.ts` | 217 |
 | `src/main/agent/tools/canvas.ts` | 744 |
 | `src/main/agent/tools/capability.ts` | 137 |
 | `src/main/agent/tools/errors.ts` | 11 |
 | `src/main/agent/tools/film.ts` | 578 |
 | `src/main/agent/tools/generation.ts` | 373 |
-| `src/main/agent/tools/index.ts` | 178 |
+| `src/main/agent/tools/index.ts` | 185 |
 | `src/main/agent/tools/library.ts` | 367 |
 | `src/main/agent/tools/media.ts` | 78 |
+| `src/main/agent/tools/pipeline.ts` | 757 |
 | `src/main/agent/tools/project.ts` | 89 |
 | `src/main/agent/tools/scope.ts` | 10 |
 | `src/main/agent/tools/skill-admin.ts` | 131 |
 | `src/main/agent/tools/skills.ts` | 98 |
-| `src/main/agent/tools/stage.ts` | 1423 |
+| `src/main/agent/tools/stage.ts` | 1432 |
 | `src/main/agent/tools/timeline.ts` | 1014 |
 | `src/main/agent/tools/workflow.ts` | 104 |
-| `src/main/mcp/auto-tools.ts` | 161 |
+| `src/main/mcp/auto-tools.ts` | 168 |
 | `src/main/mcp/catalog.ts` | 11 |
 | `src/main/mcp/config.ts` | 54 |
 | `src/main/mcp/exclusive-tools.ts` | 243 |
@@ -208,7 +212,7 @@ AgentPanel
 | `src/main/mcp/server.ts` | 228 |
 | `src/main/mcp/stdio-bridge.ts` | 104 |
 | `src/main/mcp/tool-types.ts` | 26 |
-| `src/main/mcp/write-runner.ts` | 108 |
+| `src/main/mcp/write-runner.ts` | 162 |
 | `src/renderer/src/agent/AgentPanel.tsx` | 1320 |
 | `src/renderer/src/agent/agentStore.ts` | 1287 |
 | `src/renderer/src/agent/canvasBridge.ts` | 1408 |
@@ -220,17 +224,22 @@ AgentPanel
 | `src/renderer/src/agent/panel/ProposalCard.tsx` | 172 |
 | `src/renderer/src/agent/panel/ThoughtGroup.tsx` | 131 |
 | `src/renderer/src/agent/panel/utils.tsx` | 156 |
+| `src/renderer/src/agent/pipelineBridge.ts` | 2455 |
 | `src/renderer/src/agent/projectBridge.ts` | 87 |
-| `src/renderer/src/agent/stageBridge.ts` | 1071 |
+| `src/renderer/src/agent/stageBridge.ts` | 1077 |
 | `src/renderer/src/agent/timelineBridge.ts` | 1093 |
 | `src/renderer/src/mcp/commandBridge.ts` | 185 |
 | `src/shared/agent-commands.ts` | 40 |
 | `src/shared/agent-proposal.ts` | 140 |
-| `src/shared/agent-tools.ts` | 87 |
+| `src/shared/agent-tools.ts` | 74 |
 | `src/shared/agent.ts` | 268 |
 | `src/shared/capabilities.ts` | 354 |
 | `src/shared/mcp-command.ts` | 14 |
-| `src/shared/skills.ts` | 273 |
+| `src/shared/pipeline-retry.test.ts` | 161 |
+| `src/shared/pipeline-retry.ts` | 69 |
+| `src/shared/pipeline-skills.test.ts` | 51 |
+| `src/shared/pipeline-skills.ts` | 46 |
+| `src/shared/skills.ts` | 285 |
 | `src/shared/stage-snapshot.ts` | 86 |
 <!-- AUTO:files:end -->
 
@@ -266,6 +275,7 @@ AgentPanel
 | `src/main/agent/tools/index.ts` | `AGENT_TOOLS`、`getTool`、`toolConfirmationReason`、`assertToolAllowed` |
 | `src/main/agent/tools/library.ts` | `LIBRARY_TOOLS` |
 | `src/main/agent/tools/media.ts` | `MEDIA_TOOLS` |
+| `src/main/agent/tools/pipeline.ts` | `PIPELINE_TOOLS`、`validatePipelineToolArgs` |
 | `src/main/agent/tools/project.ts` | `PROJECT_TOOLS` |
 | `src/main/agent/tools/scope.ts` | `assertSelectedNode` |
 | `src/main/agent/tools/skill-admin.ts` | `SKILL_ADMIN_TOOLS` |
@@ -279,7 +289,7 @@ AgentPanel
 | `src/main/mcp/schema-validate.ts` | `JsonSchema`、`ValidationResult`、`validateJsonSchema` |
 | `src/main/mcp/server.ts` | `startMcpServer`、`stopMcpServer`、`McpServerStatus`、`mcpStatus`、`mcpConfigSnapshot`、`resetMcpToken` |
 | `src/main/mcp/tool-types.ts` | `McpToolMeta`、`McpToolDefinition` |
-| `src/main/mcp/write-runner.ts` | `registerMcpCommandIpc`、`result`、`errorResult`、`sendCommand`、`runWrite`、`runRead` |
+| `src/main/mcp/write-runner.ts` | `registerMcpCommandIpc`、`result`、`errorResult`、`sendCommand`、`runWrite`、`runGenerationWrite`、`runRead` |
 | `src/renderer/src/agent/AgentPanel.tsx` | `AgentPanel` |
 | `src/renderer/src/agent/agentStore.ts` | `AgentMessage`、`AgentActivity`、`agentTurnChangeCount`、`AGENT_CONTEXT_BUDGET_TOKENS`、`AGENT_KEEP_RECENT_MESSAGES`、`AgentContextStats`、`agentContextStats`、`useAgentStore` |
 | `src/renderer/src/agent/canvasBridge.ts` | `executeCanvasTool` |
@@ -291,16 +301,19 @@ AgentPanel
 | `src/renderer/src/agent/panel/ProposalCard.tsx` | `ProposalCard` |
 | `src/renderer/src/agent/panel/ThoughtGroup.tsx` | `buildRows`、`ThoughtGroup` |
 | `src/renderer/src/agent/panel/utils.tsx` | `toolLabel`、`relativeTime`、`modelNameOf`、`MentionItem`、`renderInline`、`RenderItem`、`buildRenderItems` |
+| `src/renderer/src/agent/pipelineBridge.ts` | `PipelineToolResult`、`PIPELINE_TOOL_NAMES`、`isPipelineToolName`、`executePipelineTool` |
 | `src/renderer/src/agent/projectBridge.ts` | `ProjectToolResult`、`executeProjectTool` |
 | `src/renderer/src/agent/stageBridge.ts` | `StageToolResult`、`executeStageTool` |
 | `src/renderer/src/agent/timelineBridge.ts` | `TimelineToolResult`、`executeTimelineTool` |
 | `src/renderer/src/mcp/commandBridge.ts` | `initMcpCommandBridge` |
 | `src/shared/agent-commands.ts` | `agentToolCommands` |
 | `src/shared/agent-proposal.ts` | `PROPOSAL_TTL_MS`、`proposalExpiresAt`、`isProposalExpired`、`NormalizedParams`、`normalizeGenerationParams`、`proposalCount`、`proposalStatusLabel` |
-| `src/shared/agent-tools.ts` | `AgentToolScope`、`McpToolCategory`、`AgentToolMcpMeta`、`AgentToolDefinition`、`filterAgentTools`、`toModelTools` |
+| `src/shared/agent-tools.ts` | `AgentToolScope`、`McpToolCategory`、`AgentToolMcpMeta`、`AgentToolDefinition`、`filterAgentTools` |
 | `src/shared/agent.ts` | `AgentProfileId`、`AgentPermissionMode`、`AgentScope`、`AgentAttachment`、`AgentReference`、`AgentChatRequest`、`AgentModelInfo`、`AgentGenerationModels`、`AgentSessionInfo`、`AgentUsage`、`AgentProposalStatus`、`AgentProposal`、`AgentProposalDraft`、`AgentToolCall`、`AgentToolResult`、`AgentTurnChange`、`AgentTurnStatus`、`AgentTurn`、`AgentEvent`、`AgentSessionMessage`、`AgentSessionSnapshot`、`AgentToolCallRequest`、`AgentToolResultInput`、`AgentConfirmInput` …（共 26 个） |
 | `src/shared/capabilities.ts` | `ModelInputFeature`、`ModelOutputFeature`、`AdapterCapability`、`CapabilityGapKind`、`CapabilityGap`、`EffectiveCapabilities`、`ADAPTER_CAPABILITIES`、`resolveAdapter`、`contractFor`、`normalizeFeatureSets`、`effectiveCapabilities` |
 | `src/shared/mcp-command.ts` | `McpWriteCommand`、`McpWriteResult` |
-| `src/shared/skills.ts` | `SkillScope`、`SkillFrontmatter`、`SkillSummary`、`SkillAdminEntry`、`SkillFileEntry`、`SkillFileContent`、`SkillWriteInput`、`SkillOverrideInput`、`SkillUploadFolder`、`SkillUploadResult`、`SkillCloneInput`、`SkillImportKind`、`SkillImportScope`、`SkillImportPreview`、`SkillImportInstallInput`、`SkillMarkdownInspection`、`SkillReadResult`、`SKILL_NAME_PATTERN`、`MAX_SKILL_DESCRIPTION_LENGTH`、`MAX_SKILL_BODY_BYTES`、`MAX_SKILL_REFERENCE_BYTES`、`MAX_SKILL_PATH_LENGTH`、`MAX_SKILL_UPLOAD_FILES`、`MAX_SKILL_UPLOAD_BYTES` …（共 30 个） |
+| `src/shared/pipeline-retry.ts` | `PipelineNodeMetaSource`、`existingPipelineChangeIds`、`allPipelineChangeIds`、`PipelinePlanNodeSourceList`、`changesForRetry` |
+| `src/shared/pipeline-skills.ts` | `ResolvedPipelineSkill`、`resolvePipelineSkills` |
+| `src/shared/skills.ts` | `SkillScope`、`SKILL_PIPELINE_ROLES`、`SkillPipelineRole`、`SkillFrontmatter`、`SkillSummary`、`SkillAdminEntry`、`SkillFileEntry`、`SkillFileContent`、`SkillWriteInput`、`SkillOverrideInput`、`SkillUploadFolder`、`SkillUploadResult`、`SkillCloneInput`、`SkillImportKind`、`SkillImportScope`、`SkillImportPreview`、`SkillImportInstallInput`、`SkillMarkdownInspection`、`SkillReadResult`、`SKILL_NAME_PATTERN`、`MAX_SKILL_DESCRIPTION_LENGTH`、`MAX_SKILL_BODY_BYTES`、`MAX_SKILL_REFERENCE_BYTES`、`MAX_SKILL_PATH_LENGTH` …（共 32 个） |
 | `src/shared/stage-snapshot.ts` | `STAGE_SNAPSHOT_MAX_CHARS`、`buildStageSnapshot` |
 <!-- AUTO:exports:end -->

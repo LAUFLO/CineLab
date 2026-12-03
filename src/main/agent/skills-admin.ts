@@ -5,6 +5,7 @@ import {
   MAX_SKILL_UPLOAD_BYTES,
   MAX_SKILL_UPLOAD_FILES,
   SKILL_NAME_PATTERN,
+  SKILL_PIPELINE_ROLES,
   normalizeSkillPath,
   parseSkillMarkdown,
   type SkillAdminEntry,
@@ -12,6 +13,7 @@ import {
   type SkillFileContent,
   type SkillFileEntry,
   type SkillOverrideInput,
+  type SkillPipelineRole,
   type SkillScope,
   type SkillUploadFolder,
   type SkillUploadResult,
@@ -19,8 +21,8 @@ import {
 } from '@shared/skills'
 import { AppError } from '@shared/errors'
 import {
+  builtinSkillsDirectory,
   isWithin,
-  projectSkillsDirectory,
   readSkillManifest,
   skillLocations
 } from './skills'
@@ -137,9 +139,33 @@ async function writeSkillFile(file: string, content: string): Promise<void> {
   await fs.rename(tmp, file)
 }
 
+async function readBuiltinPipelineRoles(): Promise<
+  Record<string, SkillPipelineRole>
+> {
+  try {
+    const raw = await fs.readFile(
+      join(builtinSkillsDirectory(), 'pipeline-roles.json'),
+      'utf8'
+    )
+    const parsed = JSON.parse(raw) as Record<string, string>
+    const roles: Record<string, SkillPipelineRole> = {}
+    for (const [name, role] of Object.entries(parsed)) {
+      if (
+        (SKILL_PIPELINE_ROLES as readonly string[]).includes(role)
+      ) {
+        roles[name] = role as SkillPipelineRole
+      }
+    }
+    return roles
+  } catch {
+    return {}
+  }
+}
+
 export async function listSkillAdmin(root: string): Promise<SkillAdminEntry[]> {
   const overrides = await loadSkillOverrides(root)
   const entries: SkillAdminEntry[] = []
+  const builtinRoles = await readBuiltinPipelineRoles()
 
   for (const location of skillLocations(root)) {
     let directories
@@ -161,8 +187,15 @@ export async function listSkillAdmin(root: string): Promise<SkillAdminEntry[]> {
       if (!summary) continue
 
       const override = overrides[skillOverrideKey(location.scope, summary.name)]
+      const pipelineRole =
+        override?.pipelineRole ??
+        (location.scope === 'builtin' ? builtinRoles[summary.name] : undefined)
       entries.push({
         ...summary,
+        ...(pipelineRole ? { pipelineRole } : {}),
+        ...(override?.pipelineRole
+          ? { pipelineRole: override.pipelineRole }
+          : {}),
         disableModelInvocation:
           override?.disableModelInvocation ??
           summary.disableModelInvocation ??
@@ -560,6 +593,9 @@ export async function setSkillOverride(
     ...(input.enabled !== undefined ? { enabled: input.enabled } : {}),
     ...(input.disableModelInvocation !== undefined
       ? { disableModelInvocation: input.disableModelInvocation }
+      : {}),
+    ...(input.pipelineRole !== undefined
+      ? { pipelineRole: input.pipelineRole }
       : {})
   })
 

@@ -280,7 +280,7 @@
     "noTranscribableAudio": "时间线上没有可转写的音频",
     "projectNotOpen": "没有打开的项目",
     "transcribeBusy": "已有转写任务正在进行",
-    "whisperModelMissing": "Whisper Base 模型未安装",
+    "whisperModelMissing": "Whisper Large-v3 Turbo 模型未安装",
     "whisperRuntimeMissing": "本地字幕运行时未安装"
   }
 }

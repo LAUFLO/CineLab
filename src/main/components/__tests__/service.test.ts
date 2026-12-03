@@ -65,3 +65,58 @@ describe('component update checks', () => {
     expect(env.fetchManifest).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('whisper model migration', () => {
+  it('treats a legacy base install as installed and offers the new model', async () => {
+    const previous = env.userData
+    env.userData = await fs.mkdtemp(join(tmpdir(), 'cinelab-components-legacy-'))
+    try {
+      const dir = join(env.userData, 'components', 'whisper-model-base')
+      await fs.mkdir(dir, { recursive: true })
+      await fs.writeFile(join(dir, 'ggml-base.bin'), 'stub')
+      await fs.writeFile(
+        join(dir, 'manifest.json'),
+        JSON.stringify({ version: 1, kind: 'whisper-model' })
+      )
+      env.fetchManifest.mockResolvedValue({ version: 2, size: 10 })
+
+      vi.resetModules()
+      const service = await import('../service')
+      const items = await service.checkComponentUpdates(true)
+      expect(
+        items.find((item) => item.kind === 'whisper-model')?.updateAvailable
+      ).toBe(true)
+
+      const status = await service.listComponentStatus()
+      expect(
+        status.find((item) => item.kind === 'whisper-model')?.state
+      ).toBe('installed')
+    } finally {
+      const temp = env.userData
+      env.userData = previous
+      await fs.rm(temp, { recursive: true, force: true })
+    }
+  })
+
+  it('removes the legacy file after installing the new model', async () => {
+    const dir = join(env.userData, 'components', 'whisper-model-base')
+    const download = join(env.userData, 'whisper-download.bin')
+    await fs.writeFile(download, 'new')
+    const { installComponentFiles } = await import('../installer')
+    await installComponentFiles('whisper-model', download, dir, {
+      version: 2,
+      kind: 'whisper-model',
+      platform: 'test',
+      size: 3,
+      expandedSize: 3,
+      sha256: '',
+      urls: [],
+      files: 1
+    })
+
+    await expect(fs.stat(join(dir, 'ggml-base.bin'))).rejects.toThrow()
+    await expect(
+      fs.stat(join(dir, 'ggml-large-v3-turbo-q5_0.bin'))
+    ).resolves.toBeDefined()
+  })
+})

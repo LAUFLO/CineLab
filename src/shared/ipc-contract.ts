@@ -1,3 +1,4 @@
+import type { PipelinePlan } from './pipeline-schema'
 import type { AssetRef, AssetScope } from './asset-schema'
 import type {
   CanvasData,
@@ -588,6 +589,9 @@ export interface StageExportInput {
   shotId?: string
   resolution: '720p' | '1080p'
   fps: 24 | 30
+  /** 可选时间区间；scope=shot 时相对镜头起点，scope=program 时相对成片时间线 */
+  startMs?: number
+  endMs?: number
   items?: Partial<StageExportItems>
   /** 分镜图密度：每镜三张（首/中/尾）或仅首帧 */
   frameDensity?: StageFrameDensity
@@ -784,6 +788,11 @@ export interface McpApi {
   copy(text: string): Promise<void>
 }
 
+interface PipelineApi {
+  savePlan(plan: PipelinePlan): Promise<void>
+  loadPlan(planId: string): Promise<PipelinePlan | null>
+}
+
 export interface CineApi {
   app: {
     getInfo(): Promise<AppInfo>
@@ -825,4 +834,5 @@ export interface CineApi {
   stage: StageApi
   scene: SceneApi
   skills: SkillsApi
+  pipeline: PipelineApi
 }

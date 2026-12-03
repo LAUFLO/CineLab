@@ -4,6 +4,7 @@ import type {
   SkillAdminEntry,
   SkillImportKind,
   SkillImportPreview,
+  SkillPipelineRole,
   SkillScope
 } from '@shared/skills'
 import { Icon } from '../../components/Icon'
@@ -36,6 +37,9 @@ export function SkillImportDialog({
 }: SkillImportDialogProps) {
   const { t } = useTranslation('panels')
   const [scope, setScope] = useState<'global' | 'project'>('global')
+  const [pipelineRole, setPipelineRole] = useState<SkillPipelineRole | 'none'>(
+    'none'
+  )
   const [preview, setPreview] = useState<SkillImportPreview | null>(null)
   const [overwrite, setOverwrite] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -44,6 +48,7 @@ export function SkillImportDialog({
   useEffect(() => {
     if (!open) return
     setScope('global')
+    setPipelineRole('none')
     setPreview(null)
     setOverwrite(false)
     setBusy(false)
@@ -102,7 +107,8 @@ export function SkillImportDialog({
       const entry = await window.api.skills.installImport({
         token: preview.token,
         scope,
-        ...(conflict ? { overwrite: true } : {})
+        ...(conflict ? { overwrite: true } : {}),
+        ...(pipelineRole !== 'none' ? { pipelineRole } : {})
       })
       setPreview(null)
       onImported(entry)
@@ -177,6 +183,30 @@ export function SkillImportDialog({
               {projectPath
                 ? t('skillImport.projectOption')
                 : t('skillImport.projectOptionNoProject')}
+            </option>
+          </NativeSelect>
+        </label>
+
+        <label className="flex flex-col gap-1.5">
+          <span className="text-[11px] text-fg-subtle">
+            {t('skillImport.roleLabel')}
+          </span>
+          <NativeSelect
+            value={pipelineRole}
+            onChange={(event) =>
+              setPipelineRole(
+                event.target.value as SkillPipelineRole | 'none'
+              )
+            }
+            disabled={busy}
+          >
+            <option value="none">{t('skillImport.roleNone')}</option>
+            <option value="screenwriting">
+              {t('skillImport.roleScreenwriting')}
+            </option>
+            <option value="director">{t('skillImport.roleDirector')}</option>
+            <option value="storyboard-prompt">
+              {t('skillImport.rolePrompt')}
             </option>
           </NativeSelect>
         </label>

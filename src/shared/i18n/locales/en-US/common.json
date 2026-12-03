@@ -65,7 +65,8 @@
     "stemSourceMissing": "The source video no longer exists. Can't retry.",
     "taskDone": "{{name}} complete",
     "taskFailed": "{{name}} failed",
-    "videoPlaybackLimit": "Up to {{limit}} videos can play at once; the earliest preview was paused"
+    "videoPlaybackLimit": "Up to {{limit}} videos can play at once; the earliest preview was paused",
+    "waitingUpstream": "Wait for the upstream video before generating"
   },
   "project": {
     "untitled": "Untitled project"

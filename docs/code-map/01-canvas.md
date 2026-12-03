@@ -3,7 +3,7 @@
 日期：2026-11-30
 状态：现行
 适用版本：v0.5.9
-最后核对：2026-12-02
+最后核对：2026-12-03
 
 ## 这个模块负责什么
 
@@ -29,7 +29,7 @@
 
 ### 媒体节点 `CineNodeData`
 
-关键字段：`kind`、`title`、`status`（idle/queued/running/done/error）、`text`、`prompt`、`inputMode`、`style`、`outputs: OutputRef[]`、`selectedOutputId`、`progress`、`error`、`templates`、`assetOnly`、`mediaFrame`。`prompt`、`inputMode`、`style` 按节点保存；`style` 是 Prompt Bar 选择的风格快照，只影响生成提示词拼接，新建节点不继承。`assetOnly` 表示素材/派生结果节点，隐藏 PromptBar，只保留 NodeToolbar；`mediaFrame` 为 `standard`（400 内容框）或 `compact`（240 内容框）。
+关键字段：`kind`、`title`、`status`（idle/queued/running/done/error）、`text`、`doc`、`prompt`、`inputMode`、`style`、`outputs: OutputRef[]`、`selectedOutputId`、`progress`、`error`、`templates`、`assetOnly`、`mediaFrame`。`prompt`、`inputMode`、`style` 按节点保存；`style` 是 Prompt Bar 选择的风格快照，只影响生成提示词拼接，新建节点不继承。`assetOnly` 表示素材/派生结果节点，隐藏 PromptBar，只保留 NodeToolbar；`mediaFrame` 为 `standard`（400 内容框）或 `compact`（240 内容框）。
 
 图片/视频节点统一用 `mediaFrameNodeSize`：单节点 400×225 内容框，分组/批量 240×135 内容框，标题栏额外 28px；21:9 对应 400×171 / 240×103。旧项目在 `loadCanvas` 中按分组、拉片/剪辑室来源和旧宽度推断档位并归一化。
 
@@ -45,20 +45,31 @@
 | 视频操作 `VideoOpNodeData` | `operation`、`sourceNodeId`、`resultNodeId`、`range`（仅片段重拍）、`modelKey`；旧元素替换节点会在加载时移除，结果节点保留 |
 | 分组 `GroupNodeData` | `color`、`mode`（normal/storyboard）、`ratio`、`gridCols/gridRows`、`showIndex` |
 
+### 结构化文档节点
+
+text 节点可带 `doc?: CanvasDocMeta`，把 Markdown 正文解析成结构化文档：
+
+- `kind: 'script'`：按编剧 skill 的 `【场景X：地点 / 时间 / 视觉】` 格式解析；兼容 `## 场`。产出 `StoryDoc`（场次、台词、动作、转场、角色）。
+- `kind: 'shotplan'`：按导演 skill 的九列表格解析，支持额外“生成方式”“提示词”两列；按 `### 场景 N` 分节。产出 `ShotPlan`。
+- `kind: 'anchor'`：锚定串文本，可被 @ 提及拼入提示词。
+- `kind: 'note'`：普通备注，不解析。
+
+Markdown 仍是唯一真相源，`structured` 是解析缓存。`updateText` / `updateDocKind` 后重新解析，解析失败写 `parseError` 与 `parseIssues`（最多 50 条），节点标题旁显示文档类型徽标和黄色“解析失败”提示；内容变更自动清空 `confirmedAt`。`script` / `shotplan` 默认不参与提示词拼接，`anchor` / `note` 仍可被引用。
+
 ### 项目画布
 
 `CanvasData`：`viewport` + `nodes`（≤5000）+ `edges`（≤10000）；项目文件用 `canvases[]` + `activeCanvasId` 支持多画布。
 
 ## 命令层
 
-`CanvasCommand` 只有 8 种：
+`CanvasCommand` 只有 10 种：
 
 ```ts
-updateTitle / updateText / updatePrompt / moveNode
+updateTitle / updateText / updateDocKind / updateNodeData / updatePrompt / moveNode
 addNode / removeNode / connect / removeEdge
 ```
 
-`applyCanvasCommand` / `applyCanvasBatch` 是纯函数，返回新状态 + `CanvasCommandChange`（创建/更新/删除的节点与连线、previousTitles/Texts/Positions）。撤销、Agent 回合回滚、生成提案的占位节点都复用这套 change。
+`applyCanvasCommand` / `applyCanvasBatch` 是纯函数，返回新状态 + `CanvasCommandChange`（创建/更新/删除的节点与连线、previousTitles/Texts/Positions）。撤销、Agent 回合回滚、生成提案的占位节点都复用这套 change。`updateText` 和 `updateDocKind` 会按节点 `doc.kind` 调用剧本/分镜解析器；`updateDocKind` 可同时携带新正文，避免类型切换与保存分两步。`updateNodeData` 用于尾帧连续性、流水线幂等元数据和 stale 标记，支持所有画布节点类型（cine、group、stage、studio、film、video-op）。
 
 Store 切片：`viewport`、`graph`、`assets`、`groups`、`history`；`HISTORY_LIMIT = 60`。
 
@@ -161,7 +172,7 @@ CineBot
 | `src/renderer/src/canvas/MultiSelectBar.tsx` | 362 |
 | `src/renderer/src/canvas/NodeContextMenu.tsx` | 571 |
 | `src/renderer/src/canvas/PresetPromptDialog.tsx` | 287 |
-| `src/renderer/src/canvas/PromptBar.tsx` | 2714 |
+| `src/renderer/src/canvas/PromptBar.tsx` | 2732 |
 | `src/renderer/src/canvas/StatusBar.tsx` | 103 |
 | `src/renderer/src/canvas/StoryboardToolbar.tsx` | 362 |
 | `src/renderer/src/canvas/StyleLibraryDialog.tsx` | 430 |
@@ -221,7 +232,7 @@ CineBot
 | `src/renderer/src/canvas/nodes/StudyNodeCard.tsx` | 593 |
 | `src/renderer/src/canvas/nodes/SubjectEditOverlay.tsx` | 929 |
 | `src/renderer/src/canvas/nodes/SubtitleDialog.tsx` | 176 |
-| `src/renderer/src/canvas/nodes/TextEditorDialog.tsx` | 140 |
+| `src/renderer/src/canvas/nodes/TextEditorDialog.tsx` | 160 |
 | `src/renderer/src/canvas/nodes/ToolbarSettings.tsx` | 158 |
 | `src/renderer/src/canvas/nodes/TrimDialog.tsx` | 121 |
 | `src/renderer/src/canvas/nodes/VideoCropDialog.tsx` | 122 |
@@ -267,6 +278,12 @@ CineBot
 | `src/shared/image-edit-prompt.ts` | 195 |
 | `src/shared/node-operation-specs.ts` | 504 |
 | `src/shared/operation-schema.ts` | 93 |
+| `src/shared/shotplan-schema.test.ts` | 132 |
+| `src/shared/shotplan-schema.ts` | 392 |
+| `src/shared/shotplan-types.ts` | 65 |
+| `src/shared/story-schema.test.ts` | 91 |
+| `src/shared/story-schema.ts` | 286 |
+| `src/shared/story-types.ts` | 40 |
 <!-- AUTO:files:end -->
 
 <!-- AUTO:exports:start -->
@@ -369,6 +386,7 @@ CineBot
 | `src/renderer/src/canvas/promptbar/ModelMenu.tsx` | `ModelMenu` |
 | `src/renderer/src/canvas/promptbar/ParamPanel.tsx` | `ParamPanel` |
 | `src/renderer/src/canvas/promptbar/UploadMenu.tsx` | `UploadMenu` |
+| `src/renderer/src/canvas/tail-frame.ts` | `createTailFrameForTargets` |
 | `src/renderer/src/stores/canvas-model.ts` | `CineNode`、`StudioNode`、`StageNode`、`FilmNode`、`VideoOpNode`、`GroupNode`、`CanvasNode`、`CineEdge`、`commandTurns`、`isGroupNode`、`isMediaNode`、`isStudioNode`、`isStageNode`、`isFilmNode`、`isVideoOpNode`、`nodeSize`、`nodeOutputs`、`selectedNodeOutput`、`Snapshot`、`NodeClipboard`、`HISTORY_LIMIT`、`cloneSnapshot`、`GroupArrangeMode`、`externalWrite` …（共 37 个） |
 | `src/renderer/src/stores/canvas.ts` | `CanvasStore`、`useCanvasStore` |
 | `src/renderer/src/stores/canvas/slices/assets.ts` | `createAssetsSlice` |
@@ -384,4 +402,8 @@ CineBot
 | `src/shared/image-edit-prompt.ts` | `ImageEditAction`、`SelectionKind`、`SelectionDescriptor`、`EditReference`、`ImageEditPlan`、`ERASE_INSTRUCTION`、`MOVE_INSTRUCTION`、`PANORAMA_PROMPT`、`TIME_PROMPTS`、`compileImageEditPrompt`、`buildRepaintPrompt`、`buildErasePrompt`、`buildElementEditPrompt` |
 | `src/shared/node-operation-specs.ts` | `NodeOperationAgentSpec`、`NodeOperationParamType`、`NodeOperationParamSpec`、`NodeOperationOutputTarget`、`isResultOutputOp`、`isResultOutput`、`nodeOperationOutputTarget`、`NODE_OPERATION_AGENT_SPECS`、`nodeOperationAgentSpec`、`validateNodeOperationParams` |
 | `src/shared/operation-schema.ts` | `VideoOperationId`、`VideoOperationDef`、`VIDEO_OPERATIONS`、`OperationBindings`、`isVideoOperation` |
+| `src/shared/shotplan-schema.ts` | `ShotPlanIssue`、`ShotPlanParseResult`、`parseShotPlanMarkdown` |
+| `src/shared/shotplan-types.ts` | `GenerationMode`、`PrevisMode`、`KeyframeSource`、`ShotContinuity`、`ShotPlanRow`、`ShotScene`、`ShotPlan` |
+| `src/shared/story-schema.ts` | `StoryParseIssue`、`StoryParseResult`、`parseStoryMarkdown` |
+| `src/shared/story-types.ts` | `StoryCharacter`、`StoryDialogue`、`StoryScene`、`StoryDoc` |
 <!-- AUTO:exports:end -->

@@ -1,0 +1,32 @@
+{
+  "confirm": "Confirm",
+  "confirmHint": "Confirm this document version; editing clears confirmation",
+  "confirmed": "Confirmed",
+  "issue": {
+    "badDialogue": "Invalid dialogue",
+    "badDuration": "Invalid duration",
+    "badMode": "Unknown generation mode",
+    "badSceneHeading": "Incomplete scene heading",
+    "badShotNo": "Invalid shot number",
+    "emptyDocument": "Empty document",
+    "emptyScene": "Scene has no content",
+    "emptyTable": "No shot list table found",
+    "missingColumn": "Missing required column",
+    "missingScene": "Missing scene heading",
+    "unknownAngle": "Camera angle not in the standard list",
+    "unknownFraming": "Framing not in the standard list"
+  },
+  "kind": {
+    "anchor": "Anchor",
+    "note": "Note",
+    "script": "Script",
+    "shotplan": "Shot list"
+  },
+  "kindLabel": "Document type",
+  "locatorEmpty": "No shots in the shot list",
+  "locatorTitle": "Locate shot",
+  "parseError": "Parse failed",
+  "parseErrorAt": "Line {{line}}: {{code}}",
+  "stale": "Stale",
+  "waiting": "Waiting"
+}

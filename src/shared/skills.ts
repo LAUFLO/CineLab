@@ -1,5 +1,13 @@
 export type SkillScope = 'builtin' | 'global' | 'project'
 
+export const SKILL_PIPELINE_ROLES = [
+  'screenwriting',
+  'director',
+  'storyboard-prompt'
+] as const
+
+export type SkillPipelineRole = (typeof SKILL_PIPELINE_ROLES)[number]
+
 export interface SkillFrontmatter {
   name: string
   description: string
@@ -12,6 +20,8 @@ export interface SkillSummary extends SkillFrontmatter {
 }
 
 export interface SkillAdminEntry extends SkillSummary {
+  /** 流水线用途分类；普通技能不设置 */
+  pipelineRole?: SkillPipelineRole
   /** 是否参与 Agent 技能列表 */
   enabled: boolean
   /** 内置技能只读 */
@@ -43,6 +53,7 @@ export interface SkillOverrideInput {
   name: string
   enabled?: boolean
   disableModelInvocation?: boolean
+  pipelineRole?: SkillPipelineRole
 }
 
 export type SkillUploadFolder = 'references' | 'assets'
@@ -79,6 +90,7 @@ export interface SkillImportInstallInput {
   token: string
   scope: SkillImportScope
   overwrite?: boolean
+  pipelineRole?: SkillPipelineRole
 }
 
 export type SkillMarkdownInspection =

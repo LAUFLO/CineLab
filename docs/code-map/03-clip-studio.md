@@ -3,7 +3,7 @@
 日期：2026-11-30
 状态：现行
 适用版本：v0.5.9
-最后核对：2026-12-02
+最后核对：2026-12-03
 
 ## 这个模块负责什么
 
@@ -101,6 +101,7 @@ StudioWindow → TimelineApi.export
 | 音频处理 | 已实现 | `audio-fx.test.ts`、`audio-mix.ts` |
 | 成片导出 | 已实现 | `main/timeline/export.ts` |
 | 转录/分析 | 已实现 | `transcribe.ts`、`analysis.ts` |
+| 自动字幕模型 | 已实现 | 默认 Whisper large-v3-turbo q5_0（574 MB）；老用户识别旧 base 并提示更新，安装后清理旧权重 | `transcribe.ts`、`src/main/components/manifest.ts`、`service.ts`、`installer.ts` |
 | 全屏窗口拖动 | 已实现 | `StudioWindow` 顶部 40px `WindowDragStrip`，内容区 no-drag |
 
 ## 已知限制
@@ -108,7 +109,7 @@ StudioWindow → TimelineApi.export
 - 时间线与导演台镜头是两套模型，联动时先确认字段映射。
 - 导出依赖 ffmpeg 与项目 `exports` 目录；长片导出耗时。
 - `MAX_CLIPS = 5000`、`MAX_TRACKS = 50`；超大工程要拆分。
-- 转录依赖组件运行时，未安装时不可用。
+- 转录依赖组件运行时与 Whisper large-v3-turbo 模型，未安装时不可用；模型约 574 MB。
 - 字幕烧录字体按平台选择：Windows 用 `Microsoft YaHei`，macOS 用 `PingFang SC`。
 
 ## 常见改动入口

@@ -240,7 +240,7 @@ export const cineNodeSchema = z.object({
     params: z.record(z.string(), z.unknown()).optional(),
     workflowSlot: z.enum(['upload', 'generate']).optional(),
     style: styleCardSchema.optional()
-  }),
+  }).passthrough(),
   style: z
     .object({
       width: z.number().optional(),
@@ -309,7 +309,7 @@ export const stageNodeSchema = z.object({
     cameraCount: z.number().int().min(0).optional(),
     shotCount: z.number().int().min(0).optional(),
     templates: z.array(z.string().max(100)).max(20)
-  }),
+  }).passthrough(),
   style: z
     .object({
       width: z.number().optional(),
@@ -405,7 +405,7 @@ export const groupNodeSchema = z.object({
     gridCols: z.number().int().min(1).max(10).optional(),
     gridRows: z.number().int().min(1).max(10).optional(),
     showIndex: z.boolean().optional()
-  }),
+  }).passthrough(),
   style: z.object({
     width: z.number().positive(),
     height: z.number().positive()

@@ -3,11 +3,11 @@
 日期：2026-12-02
 状态：现行
 适用版本：v0.5.9
-最后核对：2026-12-02
+最后核对：2026-12-03
 
 > 外部 Agent 通过 MCP（Model Context Protocol）连接 CineLab。
 > 只监听 `127.0.0.1`，使用 Bearer token 认证。
-> 写操作默认逐次确认，并提供只读模式。
+> 默认开启只读模式与写操作确认，生成类工具默认拒绝；三者都能在设置页调整。
 
 ## 1. 在应用内配置
 
@@ -17,7 +17,7 @@
 - 显示 / 隐藏 / 复制 token，重置 token（旧 token 立即失效，客户端配置自动更新）；
 - 一键复制 HTTP 或 stdio 的客户端配置，支持 Claude Desktop、Cursor、Cline、Windsurf、Codex、Trae、Qoder、WorkBuddy 等常用客户端；
 - 打开 `mcp.json` 所在目录；
-- 开关 MCP server、开关只读模式；
+- 开关 MCP server、开关只读模式、开关写操作确认、允许外部 Agent 提交生成；
 - 查看全部已注册工具及只读 / 写 / 危险标记。
 
 修改开关后立即生效，不需要重启应用。关闭 server 会断开已连接的会话，并删除 `mcp.json`。
@@ -42,7 +42,7 @@ macOS:   ~/Library/Application Support/cinelab/mcp.json
     "args": ["C:\\...\\out\\main\\cinelab-mcp.js"],
     "env": { "ELECTRON_RUN_AS_NODE": "1" }
   },
-  "pid": 1234,
+  "pid": 1264,
   "startedAt": "2026-11-24T07:00:00.000Z"
 }
 ```
@@ -114,7 +114,7 @@ macOS:   ~/Library/Application Support/cinelab/mcp.json
 | `local_adapter_reload` | 重载本地适配器 | 否 |  |
 | `local_adapter_logs` | 读取适配器日志 | 是 |  |
 
-### 6.2 项目（5）
+### 6.2 项目（8）
 
 | 工具 | 作用 | 只读 | 危险 |
 |---|---|---|---|
@@ -123,8 +123,11 @@ macOS:   ~/Library/Application Support/cinelab/mcp.json
 | `project_create` | 创建项目 | 否 |  |
 | `project_open` | 打开项目 | 否 |  |
 | `project_export` | 导出项目 | 否 |  |
+| `workflow_list` | 列出工作流 | 是 |  |
+| `workflow_save` | 保存工作流 | 否 |  |
+| `workflow_apply` | 应用工作流 | 否 |  |
 
-### 6.3 画布（12）
+### 6.3 画布（15）
 
 | 工具 | 作用 | 只读 | 危险 |
 |---|---|---|---|
@@ -140,6 +143,9 @@ macOS:   ~/Library/Application Support/cinelab/mcp.json
 | `canvas_ungroup` | 解散分组 | 否 |  |
 | `canvas_node_operations` | 列出节点操作 | 是 |  |
 | `canvas_node_operation` | 执行节点操作 | 否 |  |
+| `layer_merge` | 合并图层 | 否 |  |
+| `layer_detach` | 分离图层 | 否 |  |
+| `layer_attach` | 放回图层 | 否 |  |
 
 ### 6.4 生成（2）
 
@@ -166,13 +172,13 @@ macOS:   ~/Library/Application Support/cinelab/mcp.json
 | `timeline_set_track` | 设置轨道 | 否 |  |
 | `timeline_add_marker` | 添加标记 | 否 |  |
 | `timeline_auto_subtitles` | 自动字幕 | 否 |  |
-| `timeline_remove_silence` | 删除静音 | 否 |  |
+| `timeline_remove_silence` | 删除静音 | 否 | 是 |
 | `timeline_set_transition` | 设置转场 | 否 |  |
 | `timeline_export` | 导出时间线 | 否 |  |
 | `timeline_export_subtitles` | 导出字幕 VTT | 否 |  |
 | `timeline_open` | 打开剪辑室（传 `nodeId` 打开已有，省略则创建） | 否 |  |
 
-### 6.6 导演台（23）
+### 6.6 导演台（25）
 
 | 工具 | 作用 | 只读 | 危险 |
 |---|---|---|---|
@@ -189,7 +195,6 @@ macOS:   ~/Library/Application Support/cinelab/mcp.json
 | `stage_set_background` | 设置背景 | 否 |  |
 | `stage_update_object` | 修改对象 | 否 |  |
 | `stage_export_preview` | 导出预演 | 否 |  |
-| `stage_capture` | 截图到画布 | 否 |  |
 | `stage_set_active_camera` | 切换活动机位 | 否 |  |
 | `stage_remove_object` | 删除对象 | 否 | 是 |
 | `stage_set_shot_intent` | 设置镜头意图 | 否 |  |
@@ -198,9 +203,38 @@ macOS:   ~/Library/Application Support/cinelab/mcp.json
 | `stage_dialogue_coverage` | 按对白分镜 | 否 |  |
 | `stage_add_objects` | 批量添加对象 | 否 |  |
 | `stage_from_scene_image` | 从场景图生成白膜 | 否 |  |
+| `stage_set_action_track` | 设置动作轨 | 否 |  |
+| `stage_previs_plan` | 预演计划确认 | 否 |  |
+| `stage_capture` | 截图到画布 | 否 |  |
 | `stage_open` | 打开导演台（传 `nodeId` 打开已有，省略则创建） | 否 |  |
 
-### 6.7 拉片（11）
+### 6.7 流水线（22）
+
+| 工具 | 作用 | 只读 | 确认 | 生成 |
+|---|---|---|---|---|
+| `pipeline_get` | 读取流水线状态 | 是 |  |  |
+| `pipeline_plan` | 生成预演编排计划 | 是 |  |  |
+| `pipeline_run` | 执行预演编排 | 否 | 是 |  |
+| `pipeline_retry` | 重跑流水线计划 | 否 | 是 |  |
+| `pipeline_cancel` | 取消流水线计划 | 是 |  |  |
+| `story_get` | 读取剧本结构 | 是 |  |  |
+| `story_save` | 保存剧本 | 否 | 是 |  |
+| `story_to_shotplan` | 剧本转分镜骨架 | 是 |  |  |
+| `story_standardize` | 剧本转标准格式 | 否 |  |  |
+| `shotplan_get` | 读取分镜表 | 是 |  |  |
+| `shotplan_update` | 保存分镜表 | 否 | 是 |  |
+| `shotplan_validate` | 校验分镜表 | 是 |  |  |
+| `shotplan_to_stage` | 分镜转导演台 | 否 |  |  |
+| `shotplan_to_prompts` | 分镜转提示词任务 | 是 |  |  |
+| `shotplan_rebuild_unit` | 重建单镜单元 | 否 |  |  |
+| `asset_get` | 读取资产锚定 | 是 |  |  |
+| `asset_update` | 更新资产锚定 | 否 | 是 |  |
+| `document_set_kind` | 设置文档类型 | 否 |  |  |
+| `timeline_assemble` | 组装时间线 | 否 | 是 |  |
+| `generation_batch` | 按生成单元建节点/提交 | 否 | 是 | 是 |
+| `previs_render` | 导出场景预演 | 否 | 是 | 是 |
+
+### 6.8 拉片（13）
 
 | 工具 | 作用 | 只读 | 危险 |
 |---|---|---|---|
@@ -212,8 +246,10 @@ macOS:   ~/Library/Application Support/cinelab/mcp.json
 | `film_study_export` | 导出拉片 | 否 |  |
 | `film_study_update_segment` | 修改段落 | 否 |  |
 | `film_study_extract_subtitles` | 提取字幕 | 否 |  |
+| `film_study_get_insights` | 读取拉片洞察 | 是 |  |
+| `film_study_create_insights` | 创建拉片洞察节点 | 否 |  |
 
-### 6.8 资产（3）
+### 6.9 资产（3）
 
 | 工具 | 作用 | 只读 | 危险 |
 |---|---|---|---|
@@ -221,14 +257,36 @@ macOS:   ~/Library/Application Support/cinelab/mcp.json
 | `asset_ingest` | 素材入库 | 否 |  |
 | `stem_separate` | 人声/背景音分离 | 否 |  |
 
-### 6.9 能力（2）
+### 6.10 提示词模板（6）
+
+| 工具 | 作用 | 只读 | 危险 |
+|---|---|---|---|
+| `preset_list` | 列出提示词模板 | 是 |  |
+| `preset_search` | 搜索提示词模板 | 是 |  |
+| `preset_read` | 读取提示词模板 | 是 |  |
+| `preset_create` | 创建提示词模板 | 否 |  |
+| `preset_update` | 修改提示词模板 | 否 |  |
+| `preset_delete` | 删除提示词模板 | 否 | 是 |
+
+### 6.11 风格（6）
+
+| 工具 | 作用 | 只读 | 危险 |
+|---|---|---|---|
+| `style_list` | 列出风格 | 是 |  |
+| `style_search` | 搜索风格 | 是 |  |
+| `style_read` | 读取风格 | 是 |  |
+| `style_create` | 创建风格 | 否 |  |
+| `style_update` | 修改风格 | 否 |  |
+| `style_delete` | 删除风格 | 否 | 是 |
+
+### 6.12 能力（2）
 
 | 工具 | 作用 | 只读 | 危险 |
 |---|---|---|---|
 | `capability_catalog` | 能力目录 | 是 |  |
 | `capability_search` | 搜索能力 | 是 |  |
 
-### 6.10 技能（5）
+### 6.13 技能（5）
 
 | 工具 | 作用 | 只读 | 危险 |
 |---|---|---|---|
@@ -240,29 +298,9 @@ macOS:   ~/Library/Application Support/cinelab/mcp.json
 
 时间线工具要求剪辑室已打开，外部 Agent 可以先调用 `timeline_open({ nodeId })` 打开已有剪辑室；导演台工具需要 `nodeId`；拉片工具需要 `nodeId` 或 `studyId`。写工具复用 CineBot 的画布、时间线、导演台和拉片执行器，不直接改项目 JSON。
 
-### 6.11 提示词模板（6）
+`generation_propose` 不暴露给 MCP，生成提案只走 CineBot 对话。
 
-| 工具 | 作用 | 只读 | 危险 |
-|---|---|---|---|
-| `preset_list` | 列出提示词模板 | 是 |  |
-| `preset_search` | 搜索提示词模板 | 是 |  |
-| `preset_read` | 读取提示词模板 | 是 |  |
-| `preset_create` | 创建提示词模板 | 否 |  |
-| `preset_update` | 修改提示词模板 | 否 |  |
-| `preset_delete` | 删除提示词模板 | 否 | 是 |
-
-### 6.12 风格（6）
-
-| 工具 | 作用 | 只读 | 危险 |
-|---|---|---|---|
-| `style_list` | 列出风格 | 是 |  |
-| `style_search` | 搜索风格 | 是 |  |
-| `style_read` | 读取风格 | 是 |  |
-| `style_create` | 创建风格 | 否 |  |
-| `style_update` | 修改风格 | 否 |  |
-| `style_delete` | 删除风格 | 否 | 是 |
-
-### 6.13 旧名迁移
+### 6.14 旧名迁移
 
 之前版本使用过以下工具名，现已统一为 CineBot 名，不保留别名：
 
@@ -280,9 +318,10 @@ macOS:   ~/Library/Application Support/cinelab/mcp.json
 
 ## 7. 写操作执行
 
-- 写操作直接执行，不再在 CineLab 窗口弹出确认框。
-- 安全阀是「只读模式」：开启后所有写工具直接拒绝，不产生任何修改。
-- 删除节点、删除连线、删除片段、删除对象/镜头在工具清单中标记为危险操作，但不额外确认。
+- 高影响写工具在「写操作确认」开启时返回 `pending_confirmation`，关闭后直接执行。
+- 安全阀优先级：只读模式 > 生成开关 > 写操作确认。
+- 删除节点、删除连线、删除片段、删除对象/镜头在工具清单中标记为危险操作。
+- `generation_batch` / `previs_render` 只有在「允许外部 Agent 提交生成」开启后才能执行。
 - 不提供批量删除、清空画布、删除项目、删除画布等能力。
 - `generation_start` 只对已有节点提交生成，模型和参数由 CineLab 校验。
 - 只读模式下所有写工具直接拒绝。
@@ -308,6 +347,8 @@ macOS:   ~/Library/Application Support/cinelab/mcp.json
 | 401 | 设置页或 `mcp.json` 的 token 是否与客户端配置一致 |
 | 连接失败 | CineLab 是否运行；设置页 MCP 是否启用；端口是否被其他进程占用 |
 | stdio 无响应 | 客户端是否设置 `ELECTRON_RUN_AS_NODE=1`；`mcp.json` 是否存在 |
-| 写工具被拒绝 | 是否开启了只读模式；确认框是否被最小化窗口挡住 |
+| 写工具返回 `pending_confirmation` | 在设置 → MCP 关闭「写操作确认」，或由用户在应用内确认 |
+| 生成工具返回 `disabled` | 在设置 → MCP 开启「允许外部 Agent 提交生成」 |
+| 写工具被拒绝 | 是否开启了只读模式 |
 | 工具返回适配器错误 | 调 `local_adapter_logs` 查看构建、进程输出 |
 | token 变了 | 删除过 `mcp.json` 或重置过设置；重新复制新 token |

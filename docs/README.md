@@ -20,7 +20,7 @@
 | [backlog.md](backlog.md) | 剩余待办（当前能力见 code-map/08-capabilities.md） | 2026-11-30 |
 | [branch-policy.md](branch-policy.md) | 分支类型、main 保护、PR 与清理流程 | 2026-11-13 |
 | [agent-capabilities.md](agent-capabilities.md) | CineBot 当前工具、参数、确认和撤销 | 2026-11-18 |
-| [mcp.md](mcp.md) | MCP server：设置页配置、HTTP/stdio、107 个工具、只读模式与排查 | 2026-12-02 |
+| [mcp.md](mcp.md) | MCP server：设置页配置、HTTP/stdio、126 个工具、只读模式与排查 | 2026-12-02 |
 
 ## 2. 参考文档
 

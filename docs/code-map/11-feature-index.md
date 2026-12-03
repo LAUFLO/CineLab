@@ -3,7 +3,7 @@
 日期：2026-12-02
 状态：现行
 适用版本：v0.5.9
-最后核对：2026-12-02
+最后核对：2026-12-03
 
 > 用途：出方案前先按关键词搜这张表，判断「已有实现」还是「需要新建」。
 > 原则：搜到就复用或扩展；搜不到再读对应模块地图确认，最后才新建。
@@ -26,6 +26,7 @@
 | 节点工具栏操作 | 操作数以 `node-operation-specs.ts` 为准 | `src/shared/node-operation-specs.ts` | 已实现 |
 | 视频画面裁切 | 6 档预设 + 自定义宽高比，居中裁切 | `src/shared/media.ts`、`src/renderer/src/canvas/nodes/VideoCropDialog.tsx`、`src/main/media/video.ts` | 已实现 |
 | 文本节点所见即所得 | Milkdown 核心、Markdown 输入规则、无预览切换和格式工具栏 | `src/renderer/src/canvas/nodes/WysiwygMarkdownEditor.tsx`、`TextEditorDialog.tsx` | 已实现 |
+| 文本节点结构化文档 | 剧本/分镜/锚定/备注四种 `doc`；剧本按 `【场景X】` 解析、分镜按九列表格解析（含生成方式/提示词列）；解析错误行号、类型徽标、编辑器内类型选择 | `src/shared/story-schema.ts`、`src/shared/shotplan-schema.ts`、`src/shared/canvas-commands.ts`、`CineNodeView.tsx`、`TextEditorDialog.tsx` | 已实现 |
 | 节点搜索 | 当前画布全部节点/分组、标题/类型/正文/提示词/模型/来源素材/输出文件、类型筛选、选中居中 | `src/renderer/src/panels/NodeSearch.tsx`、`src/renderer/src/canvas/node-search.ts` | 已实现 |
 | 版本栈、上游引用 | `OutputRef` + `clearEdgeReferences` | `src/renderer/src/stores/canvas-model.ts` | 已实现 |
 | 项目画布、多画布 | `.cinelab` 项目 | `src/main/project/manager.ts` | 已实现 |
@@ -99,6 +100,31 @@
 | 机位可视化摆位 | 导演视角 gizmo 拖机身改 position、注视点手柄拖 target；选中机位保留导演视角，列表双击预览画面 | `src/renderer/src/stage/StageViewport.tsx`、`stageStore.ts`、`StageWindow.tsx` | 已实现 |
 | 新手三步向导 | 空场景浮层：选起点→加人物→一键分镜；节奏三档与单人/双人/群戏预设复用 `autoCoverage`；语义术语折叠为高级设置 | `src/renderer/src/stage/StageBeginnerGuide.tsx`、`StageWindow.tsx`、`ShotInspector.tsx` | 已实现 |
 | 出片闭环增强 | 导出 toast 查看节点、长导出确认与单导出锁、CineBot 建议提示词升级 | `StageWindow.tsx`、`stores/ui.ts`、`components/Toast.tsx`、`AgentPanel.tsx` | 已实现 |
+| 分镜 → 场组布局 | 剧本 → 分镜 → 场组从左到右排列，场组纵向堆叠；组内导演台在左、镜单元每行 3 个、剪辑室在右侧；场组高度同时容纳导演台和单元，互不重叠 | `src/shared/pipeline-layout.ts` | 已实现 |
+| 分镜 → 导演台 | 场景主体占位、每镜一个机位、语义镜头 intent、相机轨迹求解、15 秒截断 | `src/shared/stage-from-shotplan.ts` | 已实现 |
+| 预演编排工具 | `pipeline_get/plan/run/retry/cancel/focus`、`shotplan_get/to_stage`；计划只生成不写画布，执行时批量建场组/导演台/视频占位；重跑默认跳过已落地节点并保留用户拖动位置，聚焦按节点尺寸自适应缩放 | `src/main/agent/tools/pipeline.ts`、`src/renderer/src/agent/pipelineBridge.ts` | 已实现 |
+| 预演时间区间导出 | `startMs/endMs`，单镜相对镜头、整片相对成片时间线；区间导出只出预演视频 | `src/main/stage/export.ts`、`src/shared/ipc-contract.ts` | 已实现（P1） |
+| 生成方式推断 | 复杂运镜→PREVIS、台词/近景→I2V、多角色→多参考、备注首尾帧→首尾帧、空镜→T2V；分镜表第十列可覆盖 | `src/shared/shotplan-mode.ts` | 已实现（P2） |
+| 生成单元合并 | 同场连续短镜合并到 4 秒下限，关键镜单独成单元，记录 `trimToMs`；计划按单元建 video 节点 | `src/shared/shotplan-units.ts`、`pipeline-layout.ts` | 已实现（P2） |
+| 按模式展开节点链 | I2V/多参考加关键帧 image 节点并连视频；PREVIS 连该场导演台；T2V 只建 video | `src/renderer/src/agent/pipelineBridge.ts` | 已实现（P2） |
+| 尾帧连续性 | A 生成完成自动抽尾帧，建/更新「尾帧」image 节点并连到 B 首帧，B 标待更新 | `src/renderer/src/canvas/tail-frame.ts`、`stores/generation.ts` | 已实现（P3） |
+| 剧本转分镜骨架 | `story_to_shotplan` 返回场次骨架、目标结构和转换说明，CineBot 生成后写回 | `src/renderer/src/agent/pipelineBridge.ts` | 已实现（P4） |
+| 分镜转提示词任务 | `shotplan_to_prompts` 返回逐镜任务、模型方言、锚定串和写回说明 | `src/renderer/src/agent/pipelineBridge.ts` | 已实现（P4） |
+| 时间线组装 | `timeline_assemble` 按分镜顺序把有输出的视频节点连到剪辑室 | `src/renderer/src/agent/pipelineBridge.ts`、`studio/nodes.ts` | 已实现（P5） |
+| 技能用途分类 | 上传时选编剧/导演/提示词；项目 > 全局 > 内置解析，计划里注明 | `src/shared/pipeline-skills.ts`、`SkillImportDialog.tsx` | 已实现（P6） |
+| 文档类型与写回 | `document_set_kind` 设置备注/剧本/分镜/锚定；`story_save`、`shotplan_update` 新建或更新 doc 节点并解析 | `src/renderer/src/agent/pipelineBridge.ts` | 已实现（P4） |
+| 预演参考模式 | `reference-video` 连导演台、`first-frame` 导出后抽首帧连视频、`camera-only` 只留提示词 | `src/renderer/src/agent/pipelineBridge.ts` | 已实现（P3/P6） |
+| 预演切片缓存 | StageDoc 哈希 + 每镜时间区间；未变复用预演视频，变化返回失效镜头 | `src/renderer/src/stage/previs-cache.ts` | 已实现（P6） |
+| 视频等待状态 | 有上游尾帧依赖的新视频标 waiting，上游完成自动清除 | `canvas-schema.ts`、`pipelineBridge.ts`、`tail-frame.ts` | 已实现（P6） |
+| 分镜表双击定位 | 双击分镜表 Markdown 表格行直接定位对应视频节点；双击非行区域打开镜头列表 | `ShotplanLocatorDialog.tsx`、`CineNodeView.tsx` | 已实现（P6） |
+| 时间线组装 | `timeline_assemble` 按分镜顺序创建 TimelineDoc 视频片段并保存，同时建剪辑室节点 | `pipelineBridge.ts`、`timeline-schema.ts` | 已实现（P5） |
+| 批量生成授权提交 | `generation_batch` 默认清单，`submit=true` 才提交；MCP 默认不暴露 | `pipelineBridge.ts`、`tools/pipeline.ts` | 已实现（P6） |
+| 计划真实取消 | `pipeline_cancel` 中断运行中的计划并返回剩余变更 | `pipelineBridge.ts` | 已实现（P6） |
+| 官方三棒角色映射 | 内置技能通过 `pipeline-roles.json` 自动进入流水线 | `resources/skills/pipeline-roles.json`、`skills-admin.ts` | 已实现（P6） |
+| 按镜增量重建 | `shotplan_rebuild_unit` 修改某镜生成方式，只删除并重建该镜单元，其他单元不动 | `pipelineBridge.ts`、`pipeline.ts` | 已实现（P6） |
+| 预演片段接线 | 预演导出视频连到对应 PREVIS 视频节点，`previsRef` 记录起止时间和节点 | `pipelineBridge.ts`、`previs-cache.ts` | 已实现（P6） |
+| 剧本标准化 | `story_standardize` 先返回问题等待确认，确认后写回标准格式并备份原文，可 restore | `pipelineBridge.ts`、`pipeline.ts` | 已实现（P6） |
+| 流水线重试幂等 | group/stage/video/image 都写 `pipelinePlan`，重试跳过已创建 change | `canvas-commands.ts`、`pipeline-retry.ts` | 已实现（P6） |
 
 ## 逐帧拉片
 

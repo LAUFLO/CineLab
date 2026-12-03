@@ -447,7 +447,10 @@ export async function installSkillImport(input: {
   return setSkillOverride(input.projectRoot, {
     scope: input.data.scope as SkillScope,
     name: validated.name,
-    enabled: true
+    enabled: true,
+    ...(input.data.pipelineRole
+      ? { pipelineRole: input.data.pipelineRole }
+      : {})
   })
 }
 

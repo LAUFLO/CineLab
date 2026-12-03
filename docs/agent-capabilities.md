@@ -8,7 +8,7 @@
 
 > 2026-12-03：本地运行时平台矩阵与字幕模型迁移见 `08-capabilities.md`、`11-feature-index.md`。
 
-当前注册 100 个工具，覆盖画布、剪辑室、导演台、拉片、生成提案、资产库、提示词模板、风格、素材处理、项目管理、技能和技能管理。
+当前注册 122 个工具，覆盖画布、剪辑室、导演台、拉片、生成提案、资产库、提示词模板、风格、素材处理、项目管理、技能和技能管理。
 本文件记录已开放给 CineBot 的能力、参数校验、确认规则和回合撤销方式。
 所有写操作都走命令层；UI 和 Agent 共用执行器。
 
@@ -29,6 +29,12 @@
 ### 导演台（24）
 
 `stage_get`、`stage_capabilities`、`stage_add_object`、`stage_add_objects`、`stage_transform_object`、`stage_add_camera`、`stage_transform_camera`、`stage_add_shot`、`stage_update_shot`、`stage_remove_shot`、`stage_set_camera_track`、`stage_set_background`、`stage_update_object`、`stage_export_preview`、`stage_set_active_camera`、`stage_remove_object`、`stage_set_shot_intent`、`stage_clear_shot_intent`、`stage_auto_coverage`、`stage_dialogue_coverage`、`stage_from_scene_image`、`stage_capture`、`stage_set_action_track`、`stage_previs_plan`
+
+### 流水线（22）
+
+`pipeline_run` 默认幂等：已有节点按 changeId 跳过，保留用户拖动后的位置；`pipeline_focus` 按场或镜聚焦，场组自动退远、单镜保持 2 倍。
+
+`pipeline_get`、`pipeline_plan`、`pipeline_run`、`pipeline_retry`、`pipeline_cancel`、`pipeline_focus`、`shotplan_get`、`shotplan_validate`、`shotplan_rebuild_unit`、`shotplan_to_stage`、`story_to_shotplan`、`story_standardize`、`shotplan_to_prompts`、`timeline_assemble`、`document_set_kind`、`story_save`、`shotplan_update`、`story_get`、`asset_get`、`asset_update`、`generation_batch`、`previs_render`
 
 ### 剪辑室（18）
 

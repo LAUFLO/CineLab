@@ -14,6 +14,7 @@ const ft = i18n.getFixedT(null, 'common') as unknown as (
   options?: Record<string, unknown>
 ) => string
 import { trimLayerOutputs } from '../canvas/nodes/layer-compose'
+import { createTailFrameForTargets } from '../canvas/tail-frame'
 import { useGenerationHistoryStore } from './generation-history'
 import { usePreferencesStore } from './preferences'
 import { useUIStore } from './ui'
@@ -59,7 +60,9 @@ export const useGenerationStore = create<GenerationState>((set, get) => ({
           patchNode(event.nodeId, {
             status: 'queued',
             progress: 0,
-            error: undefined
+            error: undefined,
+            pipelineStale: undefined,
+            pipelineWaiting: undefined
           })
           break
         }
@@ -173,8 +176,18 @@ export const useGenerationStore = create<GenerationState>((set, get) => ({
             error: undefined,
             outputs,
             selectedOutputId: baseOutput?.id ?? outputs[0]?.id,
+            pipelineWaiting: undefined,
             ...(text ? { text } : {})
           })
+
+          if (node?.data.kind === 'video') {
+            const videoAsset = event.assets.find(
+              (asset) => asset.kind === 'video'
+            )
+            if (videoAsset) {
+              void createTailFrameForTargets(event.nodeId, videoAsset)
+            }
+          }
 
           const sized = sortedAssets.find(
             (asset) => asset.width && asset.height && asset.width > 0
@@ -297,6 +310,15 @@ export const useGenerationStore = create<GenerationState>((set, get) => ({
     }),
 
   run: async (request, options) => {
+    const node = useCanvasStore
+      .getState()
+      .nodes.find((entry) => entry.id === request.nodeId)
+    if (node?.type === 'cine' && node.data.pipelineWaiting) {
+      useUIStore
+        .getState()
+        .showToast(ft('feedback.waitingUpstream'), 'error')
+      return
+    }
     if (!options?.retry) retryCounts.delete(request.nodeId)
     // 节点创建到队列 queued 事件之间还没有 runId，先占位；
     // 否则 CineNodeView 会把 busy 且无 runId 的节点误判为“任务已中断”。

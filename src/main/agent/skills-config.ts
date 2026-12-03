@@ -1,11 +1,16 @@
 import { app } from 'electron'
 import { AppError } from '@shared/errors'
+import {
+  SKILL_PIPELINE_ROLES,
+  type SkillPipelineRole
+} from '@shared/skills'
 import { promises as fs } from 'node:fs'
 import { dirname, join } from 'node:path'
 
 export interface SkillOverride {
   enabled?: boolean
   disableModelInvocation?: boolean
+  pipelineRole?: SkillPipelineRole
 }
 
 export type SkillOverrides = Record<string, SkillOverride>
@@ -42,6 +47,12 @@ async function readConfigFile(file: string): Promise<SkillOverrides> {
       if (typeof value.enabled === 'boolean') entry.enabled = value.enabled
       if (typeof value.disableModelInvocation === 'boolean') {
         entry.disableModelInvocation = value.disableModelInvocation
+      }
+      if (
+        typeof value.pipelineRole === 'string' &&
+        (SKILL_PIPELINE_ROLES as readonly string[]).includes(value.pipelineRole)
+      ) {
+        entry.pipelineRole = value.pipelineRole as SkillPipelineRole
       }
       if (Object.keys(entry).length > 0) result[key] = entry
     }
@@ -86,7 +97,11 @@ export async function saveSkillOverride(
   const key = skillOverrideKey(scope, name)
   const next: SkillOverride = { ...(current[key] ?? {}), ...patch }
 
-  for (const field of ['enabled', 'disableModelInvocation'] as const) {
+  for (const field of [
+    'enabled',
+    'disableModelInvocation',
+    'pipelineRole'
+  ] as const) {
     if (next[field] === undefined) delete next[field]
   }
 
@@ -105,6 +120,7 @@ export async function removeSkillOverride(
 ): Promise<void> {
   await saveSkillOverride(root, scope, name, {
     enabled: undefined,
-    disableModelInvocation: undefined
+    disableModelInvocation: undefined,
+    pipelineRole: undefined
   })
 }

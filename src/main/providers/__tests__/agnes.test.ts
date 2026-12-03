@@ -57,6 +57,7 @@ describe('buildAgnesBody', () => {
 
     expect(body.mode).toBe('keyframe')
     expect(body.first_frame).toBe('AAAA')
+    expect(body.aspect_ratio).toBeUndefined()
     expect(body.audios).toBeUndefined()
   })
 

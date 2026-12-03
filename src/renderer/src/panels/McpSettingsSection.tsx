@@ -194,6 +194,38 @@ export function McpSettingsSection(): React.JSX.Element {
             }}
           />
         </div>
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <div className="text-[12.5px] text-fg">{t('mcp.confirmWrites')}</div>
+            <div className="mt-0.5 text-[11px] text-fg-subtle">
+              {t('mcp.confirmWritesHint')}
+            </div>
+          </div>
+          <Switch
+            checked={preferences.mcp.requireConfirm}
+            label={t('mcp.confirmWrites')}
+            onChange={(checked) => {
+              void updateMcp({ requireConfirm: checked }).then(refresh)
+            }}
+          />
+        </div>
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <div className="text-[12.5px] text-fg">
+              {t('mcp.allowGeneration')}
+            </div>
+            <div className="mt-0.5 text-[11px] text-fg-subtle">
+              {t('mcp.allowGenerationHint')}
+            </div>
+          </div>
+          <Switch
+            checked={preferences.mcp.allowGeneration}
+            label={t('mcp.allowGeneration')}
+            onChange={(checked) => {
+              void updateMcp({ allowGeneration: checked }).then(refresh)
+            }}
+          />
+        </div>
       </div>
 
       <div className="flex flex-col gap-3 rounded-card border border-border bg-surface-raised p-4">

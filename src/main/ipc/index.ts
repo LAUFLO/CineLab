@@ -22,6 +22,7 @@ import { registerTimelineIpc } from './timeline'
 import { registerAgentIpc } from './agent'
 import { registerFilmStudyIpc } from './film-study'
 import { registerStageIpc } from './stage'
+import { registerPipelineIpc } from './pipeline'
 import { registerSceneIpc } from './scene'
 import { registerSkillsIpc } from './skills'
 import { registerComponentsIpc } from './components'
@@ -51,6 +52,7 @@ export function registerIpc(): void {
   registerAgentIpc()
   registerFilmStudyIpc()
   registerStageIpc()
+  registerPipelineIpc()
   registerSceneIpc()
   registerSkillsIpc()
   registerComponentsIpc()

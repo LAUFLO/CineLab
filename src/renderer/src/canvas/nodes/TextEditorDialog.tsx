@@ -12,9 +12,11 @@ import {
   Button,
   DIALOG_SURFACE,
   Dialog,
-  IconButton
+  IconButton,
+  NativeSelect
 } from '../../components/ui'
 import type { WysiwygMarkdownEditorHandle } from './WysiwygMarkdownEditor'
+import type { CanvasDocKind } from '@shared/canvas-schema'
 
 const WysiwygMarkdownEditor = lazy(async () => {
   const module = await import('./WysiwygMarkdownEditor')
@@ -25,19 +27,23 @@ interface TextEditorDialogProps {
   open: boolean
   title: string
   initialText: string
+  docKind?: CanvasDocKind
   onClose: () => void
-  onSave: (text: string) => void
+  onSave: (text: string, docKind: CanvasDocKind) => void
 }
 
 export function TextEditorDialog({
   open,
   title,
   initialText,
+  docKind = 'note',
   onClose,
   onSave
 }: TextEditorDialogProps) {
   const { t } = useTranslation('canvas-overlays')
+  const { t: tDoc } = useTranslation('canvas-doc')
   const [draft, setDraft] = useState(initialText)
+  const [draftKind, setDraftKind] = useState<CanvasDocKind>(docKind)
   const editorRef = useRef<WysiwygMarkdownEditorHandle>(null)
   const saveRef = useRef<() => void>(() => undefined)
 
@@ -48,14 +54,15 @@ export function TextEditorDialog({
     } catch {
       // 序列化失败时退回最后一次监听值，避免无法保存
     }
-    onSave(text)
-  }, [draft, onSave])
+    onSave(text, draftKind)
+  }, [draft, draftKind, onSave])
   saveRef.current = save
 
   useEffect(() => {
     if (!open) return
     setDraft(initialText)
-  }, [open, initialText])
+    setDraftKind(docKind)
+  }, [open, initialText, docKind])
 
   useEffect(() => {
     if (!open) return
@@ -88,9 +95,22 @@ export function TextEditorDialog({
             {title}
           </span>
         </div>
+        <label className="ml-auto flex shrink-0 items-center gap-1.5 text-[11px] text-fg-subtle">
+          <span>{tDoc('kindLabel')}</span>
+          <NativeSelect
+            value={draftKind}
+            onChange={(event) =>
+              setDraftKind(event.target.value as CanvasDocKind)
+            }
+          >
+            <option value="note">{tDoc('kind.note')}</option>
+            <option value="script">{tDoc('kind.script')}</option>
+            <option value="shotplan">{tDoc('kind.shotplan')}</option>
+            <option value="anchor">{tDoc('kind.anchor')}</option>
+          </NativeSelect>
+        </label>
         <IconButton
           label={t('common.close')}
-          className="ml-auto"
           onClick={onClose}
         >
           <Icon name="close" size={14} />

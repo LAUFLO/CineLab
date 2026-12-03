@@ -1,6 +1,7 @@
 import agentEn from './locales/en-US/agent.json'
 import agentToolsEn from './locales/en-US/agent-tools.json'
 import canvasEn from './locales/en-US/canvas.json'
+import canvasDocEn from './locales/en-US/canvas-doc.json'
 import canvasModelConfigEn from './locales/en-US/canvas-model-config.json'
 import canvasMenuEn from './locales/en-US/canvas-menu.json'
 import canvasNodeRunnerEn from './locales/en-US/canvas-node-runner.json'
@@ -22,6 +23,7 @@ import studioEn from './locales/en-US/studio.json'
 import agentZh from './locales/zh-CN/agent.json'
 import agentToolsZh from './locales/zh-CN/agent-tools.json'
 import canvasZh from './locales/zh-CN/canvas.json'
+import canvasDocZh from './locales/zh-CN/canvas-doc.json'
 import canvasModelConfigZh from './locales/zh-CN/canvas-model-config.json'
 import canvasMenuZh from './locales/zh-CN/canvas-menu.json'
 import canvasNodeRunnerZh from './locales/zh-CN/canvas-node-runner.json'
@@ -45,6 +47,7 @@ export const NAMESPACES = [
   'common',
   'settings',
   'canvas',
+  'canvas-doc',
   'canvas-model-config',
   'canvas-menu',
   'canvas-node-runner',
@@ -70,6 +73,7 @@ export const resources = {
     common: commonZh,
     settings: settingsZh,
     canvas: canvasZh,
+    'canvas-doc': canvasDocZh,
     'canvas-model-config': canvasModelConfigZh,
     'canvas-menu': canvasMenuZh,
     'canvas-node-runner': canvasNodeRunnerZh,
@@ -93,6 +97,7 @@ export const resources = {
     common: commonEn,
     settings: settingsEn,
     canvas: canvasEn,
+    'canvas-doc': canvasDocEn,
     'canvas-model-config': canvasModelConfigEn,
     'canvas-menu': canvasMenuEn,
     'canvas-node-runner': canvasNodeRunnerEn,

@@ -89,6 +89,10 @@ export interface Preferences {
     enabled: boolean
     /** 只读模式：写工具直接拒绝，不弹确认框 */
     readOnly: boolean
+    /** 写工具是否默认要求确认；关闭后 MCP 写工具直接执行 */
+    requireConfirm: boolean
+    /** 是否允许外部 Agent 提交生成；关闭时 generation_batch / previs_render 直接拒绝 */
+    allowGeneration: boolean
   }
 }
 
@@ -160,7 +164,9 @@ export const DEFAULT_PREFERENCES: Preferences = {
   },
   mcp: {
     enabled: true,
-    readOnly: false
+    readOnly: false,
+    requireConfirm: true,
+    allowGeneration: false
   }
 }
 
@@ -392,7 +398,15 @@ export function normalizePreferences(input: unknown): Preferences {
     },
     mcp: {
       enabled: readBoolean(mcp.enabled, DEFAULT_PREFERENCES.mcp.enabled),
-      readOnly: readBoolean(mcp.readOnly, DEFAULT_PREFERENCES.mcp.readOnly)
+      readOnly: readBoolean(mcp.readOnly, DEFAULT_PREFERENCES.mcp.readOnly),
+      requireConfirm: readBoolean(
+        mcp.requireConfirm,
+        DEFAULT_PREFERENCES.mcp.requireConfirm
+      ),
+      allowGeneration: readBoolean(
+        mcp.allowGeneration,
+        DEFAULT_PREFERENCES.mcp.allowGeneration
+      )
     }
   }
 }

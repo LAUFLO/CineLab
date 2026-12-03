@@ -109,8 +109,17 @@ export async function exportStagePreview(
 
   const size = previewSizeForShot(shot, input.resolution)
   const fps = input.fps === 30 ? 30 : 24
-  const total = stagePreviewFrameCount(shot.durationMs, fps)
-  const durationSeconds = shot.durationMs / 1000
+  const rangeStart = Math.max(
+    0,
+    Math.min(input.startMs ?? 0, shot.durationMs)
+  )
+  const rangeEnd = Math.max(
+    rangeStart,
+    Math.min(input.endMs ?? shot.durationMs, shot.durationMs)
+  )
+  const rangeDuration = rangeEnd - rangeStart
+  const total = stagePreviewFrameCount(rangeDuration, fps)
+  const durationSeconds = rangeDuration / 1000
 
   const exportsDir = join(projectRoot, 'exports')
   const fileName = `白模预演-${Date.now()}.mp4`
@@ -174,7 +183,7 @@ export async function exportStagePreview(
     try {
       for (let index = 0; index < total; index += 1) {
         signal?.throwIfAborted()
-        const timeMs = (index * 1000) / fps
+        const timeMs = rangeStart + (index * 1000) / fps
         const dataUrl = await win.webContents.executeJavaScript(
           `window.__renderStageFrame(${timeMs})`
         )
@@ -382,6 +391,7 @@ export async function exportStageProgram(
   const fps = input.fps === 30 ? 30 : 24
   // UI 只提供「导出预演」按钮，缺省只生成白模预演视频；
   // 镜头片段/分镜图/镜头表等仅在 Agent 显式传 items 时生成。
+  const sliced = input.startMs !== undefined || input.endMs !== undefined
   const items: StageExportItems = {
     previs: true,
     clips: false,
@@ -389,7 +399,16 @@ export async function exportStageProgram(
     overview: false,
     shotList: false,
     script: false,
-    ...input.items
+    ...input.items,
+    ...(sliced
+      ? {
+          clips: false,
+          frames: false,
+          overview: false,
+          shotList: false,
+          script: false
+        }
+      : {})
   }
   const frameDensity: StageFrameDensity =
     input.frameDensity === 'first-only' ? 'first-only' : 'three'
@@ -399,8 +418,17 @@ export async function exportStageProgram(
   if (!firstShot) throw new AppError('stage.programShotMissing', undefined, '成片镜头不存在')
 
   const size = previewSizeForShot(firstShot, input.resolution)
-  const total = stagePreviewFrameCount(timeline.durationMs, fps)
-  const durationSeconds = timeline.durationMs / 1000
+  const rangeStart = Math.max(
+    0,
+    Math.min(input.startMs ?? 0, timeline.durationMs)
+  )
+  const rangeEnd = Math.max(
+    rangeStart,
+    Math.min(input.endMs ?? timeline.durationMs, timeline.durationMs)
+  )
+  const rangeDuration = rangeEnd - rangeStart
+  const total = stagePreviewFrameCount(rangeDuration, fps)
+  const durationSeconds = rangeDuration / 1000
 
   const stamp = Date.now()
   const relativeDir = `exports/previs/${stamp}`
@@ -452,7 +480,7 @@ export async function exportStageProgram(
 
     for (let index = 0; index < total; index += 1) {
       signal?.throwIfAborted()
-      const timeMs = (index * 1000) / fps
+      const timeMs = rangeStart + (index * 1000) / fps
       const segment = programAt(timeline, timeMs)
       const shotId = segment?.shotId
 

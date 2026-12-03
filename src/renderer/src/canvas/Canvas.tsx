@@ -157,11 +157,14 @@ function CanvasInner({ theme }: { theme: Theme }) {
   )
   const fitViewToken = useUIStore((state) => state.fitViewToken)
   const arrangeToken = useUIStore((state) => state.arrangeToken)
+  const focusNodeId = useUIStore((state) => state.focusNodeId)
+  const focusNodeToken = useUIStore((state) => state.focusNodeToken)
   const {
     screenToFlowPosition,
     fitView,
     getNodes,
     setNodes,
+    setCenter,
     flowToScreenPosition,
     getZoom
   } = useReactFlow()
@@ -242,6 +245,37 @@ function CanvasInner({ theme }: { theme: Theme }) {
     arrangeNodes()
     window.setTimeout(() => void fitView({ padding: '8%', duration: 300 }), 50)
   }, [arrangeToken, arrangeNodes, fitView])
+
+  useEffect(() => {
+    if (focusNodeToken === 0 || !focusNodeId) return
+    const nodes = getNodes()
+    const target = nodes.find((node) => node.id === focusNodeId)
+    if (!target) return
+    const byId = new Map(nodes.map((node) => [node.id, node]))
+    let x = target.position.x
+    let y = target.position.y
+    let parentId = target.parentId
+    while (parentId) {
+      const parent = byId.get(parentId)
+      if (!parent) break
+      x += parent.position.x
+      y += parent.position.y
+      parentId = parent.parentId
+    }
+    const width =
+      target.measured?.width ?? Number(target.style?.width ?? 260)
+    const height =
+      target.measured?.height ?? Number(target.style?.height ?? 220)
+    // 场组较大时自动退远，单镜保持 2 倍聚焦
+    const zoom = Math.min(
+      2,
+      Math.max(0.5, 1400 / Math.max(width, height))
+    )
+    void setCenter(x + width / 2, y + height / 2, {
+      zoom,
+      duration: 300
+    })
+  }, [focusNodeToken, focusNodeId, setCenter, getNodes])
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {

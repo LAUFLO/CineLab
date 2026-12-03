@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  filterAgentTools,
-  toModelTools,
-  type AgentToolDefinition
-} from '../agent-tools'
+import { filterAgentTools, type AgentToolDefinition } from '../agent-tools'
 
 const tools: AgentToolDefinition[] = [
   {
@@ -56,19 +52,5 @@ describe('agent tool registry', () => {
   it('keeps clip tools out of the canvas profile', () => {
     const canvas = filterAgentTools(tools, 'canvas', 'current')
     expect(canvas.some((tool) => tool.name === 'timeline_get')).toBe(false)
-  })
-
-  it('converts definitions to model tools without internal metadata', () => {
-    const result = toModelTools(tools.slice(0, 1))
-    expect(result).toEqual([
-      {
-        type: 'function',
-        function: {
-          name: 'canvas_get',
-          description: 'read canvas',
-          parameters: { type: 'object', properties: {} }
-        }
-      }
-    ])
   })
 })

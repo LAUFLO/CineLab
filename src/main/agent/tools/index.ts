@@ -4,23 +4,21 @@ import type {
   AgentScope,
   AgentToolCall
 } from '@shared/agent'
-import {
-  filterAgentTools,
-  toModelTools,
-  type AgentToolDefinition
-} from '@shared/agent-tools'
+import type { AgentToolDefinition } from '@shared/agent-tools'
 import { nodeOperationAgentSpec } from '@shared/node-operation-specs'
 import { AgentToolError } from './errors'
 import { validateCanvasToolArgs } from './canvas'
 import { validateCapabilityToolArgs } from './capability'
 import { validateGenerationToolArgs } from './generation'
 import { validateStageToolArgs } from './stage'
+import { validatePipelineToolArgs } from './pipeline'
 import { validateTimelineToolArgs } from './timeline'
 import { validateFilmToolArgs } from './film'
 import { validateSkillToolArgs } from './skills'
 import { CANVAS_TOOLS } from './canvas'
 import { GENERATION_TOOLS } from './generation'
 import { STAGE_TOOLS } from './stage'
+import { PIPELINE_TOOLS } from './pipeline'
 import { TIMELINE_TOOLS } from './timeline'
 import { FILM_TOOLS } from './film'
 import { CAPABILITY_TOOLS } from './capability'
@@ -35,6 +33,7 @@ export { AgentToolError } from './errors'
 export { CANVAS_TOOLS } from './canvas'
 export { GENERATION_TOOLS } from './generation'
 export { STAGE_TOOLS } from './stage'
+export { PIPELINE_TOOLS } from './pipeline'
 export { TIMELINE_TOOLS } from './timeline'
 export { FILM_TOOLS } from './film'
 export { CAPABILITY_TOOLS } from './capability'
@@ -49,6 +48,7 @@ export const AGENT_TOOLS = [
   ...CANVAS_TOOLS,
   ...GENERATION_TOOLS,
   ...STAGE_TOOLS,
+  ...PIPELINE_TOOLS,
   ...TIMELINE_TOOLS,
   ...FILM_TOOLS,
   ...CAPABILITY_TOOLS,
@@ -124,6 +124,12 @@ export function toolConfirmationReason(
   if (call.name === 'stage_export_preview') {
     return '将渲染并导出白模预演视频，耗时取决于镜头长度。'
   }
+  if (call.name === 'pipeline_run') {
+    return '将按计划批量创建场组、导演台和视频占位节点。'
+  }
+  if (call.name === 'shotplan_to_stage') {
+    return '将创建新的导演台节点并写入预演场景。'
+  }
   if (call.name === 'timeline_split_by_shots') {
     return '将按镜头分析视频并切分片段，片段结构会改变。'
   }
@@ -171,6 +177,7 @@ export function assertToolAllowed(
   validateCapabilityToolArgs(call)
   validateGenerationToolArgs(call, scope)
   validateStageToolArgs(call, scope)
+  validatePipelineToolArgs(call, scope)
   validateTimelineToolArgs(call, scope)
   validateFilmToolArgs(call, scope)
   validateSkillToolArgs(call)

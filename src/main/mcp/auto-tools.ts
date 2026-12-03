@@ -16,6 +16,7 @@ import type { McpToolDefinition, McpToolMeta } from './tool-types'
 import {
   errorResult,
   registerMcpCommandIpc,
+  runGenerationWrite,
   runRead,
   runWrite
 } from './write-runner'
@@ -65,20 +66,26 @@ function projectedTools(): McpToolDefinition[] {
       category: meta.category,
       readOnly,
       destructive: meta.destructive,
-      confirm: !readOnly,
+      confirm: meta.confirm === true,
       execute: readOnly
         ? (args) =>
             viaMain ? runMainTool(tool.name, args) : runRead(tool.name, args)
-        : (args) =>
-            viaMain
-              ? runMainTool(tool.name, args)
-              : runWrite(
-                  tool.name,
-                  meta.title,
-                  args,
-                  meta.destructive === true,
-                  tool.name === 'stem_separate' ? 30 * 60_000 : 30_000
-                )
+        : (args) => {
+            if (viaMain) return runMainTool(tool.name, args)
+            const timeoutMs =
+              tool.name === 'stem_separate' ? 30 * 60_000 : 30_000
+            if (meta.generation === true) {
+              return runGenerationWrite(tool.name, meta.title, args, timeoutMs)
+            }
+            return runWrite(
+              tool.name,
+              meta.title,
+              args,
+              meta.destructive === true,
+              timeoutMs,
+              meta.confirm === true
+            )
+          }
     })
   }
 

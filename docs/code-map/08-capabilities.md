@@ -3,7 +3,7 @@
 日期：2026-12-02
 状态：现行
 适用版本：v0.5.9
-最后核对：2026-12-02
+最后核对：2026-12-03
 
 > 只写用户能感知的能力，三档状态：**已实现 / 部分实现 / 仅文档**。
 > 「部分实现」表示功能入口存在但行为不完整，方案里不能当已完成。
@@ -17,6 +17,7 @@
 | 01 | 项目画布打开/保存/多画布 | `src/main/project/`、`src/shared/project-schema.ts` |
 | 01 | 文本节点引用槽位与 @ 提及，文本内容拼入提示词 | `PromptBar.tsx`、`promptbar-model.tsx`、`MentionMenu.tsx` |
 | 01 | 文本节点 Markdown 所见即所得：Milkdown、输入规则、无预览切换和格式工具栏 | `WysiwygMarkdownEditor.tsx`、`TextEditorDialog.tsx`、`text-markdown.ts` |
+| 01 | 文本节点结构化文档：`doc` 元数据、剧本/分镜 Markdown 解析、解析错误定位、类型徽标与编辑器内类型选择 | `src/shared/story-schema.ts`、`src/shared/shotplan-schema.ts`、`src/shared/canvas-commands.ts`、`CineNodeView.tsx`、`TextEditorDialog.tsx` |
 | 01 | 当前画布节点搜索：全部节点与分组、标题/类型/正文/提示词/模型/来源素材/输出文件、类型筛选、关键词高亮、选中居中 | `panels/NodeSearch.tsx`、`canvas/node-search.ts` |
 | 01 | 结果/素材节点隐藏 PromptBar，保留 NodeToolbar；旧项目按输出 op/model 兜底 | `PromptBar.tsx`、`node-operation-specs.ts`、`stores/canvas/slices/assets.ts` |
 | 02 | 多供应商模型配置、生成任务、参数预设 | `src/main/providers/`、`src/main/engine/` |
@@ -41,6 +42,29 @@
 | 04 | 关节骨架与动作（数量以 `stage-motions.ts` 为准） | `src/shared/stage-motions.ts`、`stage-figure.ts` |
 | 04 | 自动分镜与按对白分镜 | `stage-auto-coverage.ts`、`stage-dialogue.ts` |
 | 04 | 单镜预演导出与截图回画布 | `src/main/stage/export.ts`、`StageWindow.tsx` |
+| 04 | 分镜表 → 场组布局：剧本 → 分镜 → 场组从左到右排列，场组之间纵向堆叠；组内导演台与镜单元、关键帧与视频槽位均不重叠 | `src/shared/pipeline-layout.ts`、`pipeline-layout.test.ts` |
+| 04 | 分镜表 → 导演台 StageDoc：场景主体占位、机位、语义镜头、相机轨迹 | `src/shared/stage-from-shotplan.ts`、`stage-from-shotplan.test.ts` |
+| 04 | 预演时间区间导出：`startMs/endMs`，单镜相对镜头、整片相对成片时间线 | `src/main/stage/export.ts`、`src/shared/ipc-contract.ts` |
+| 04 | 生成方式推断：复杂运镜→PREVIS、台词/近景→I2V、多角色→多参考、空镜→T2V；分镜表第十列可覆盖 | `src/shared/shotplan-mode.ts`、`shotplan-mode.test.ts` |
+| 04 | 生成单元合并：同场连续短镜合并到模型下限，关键镜单独成单元，记录 `trimToMs` | `src/shared/shotplan-units.ts`、`shotplan-units.test.ts` |
+| 06 | 预演编排 Agent 工具：`pipeline_get/plan/run`、`shotplan_get/to_stage` | `src/main/agent/tools/pipeline.ts`、`src/renderer/src/agent/pipelineBridge.ts` |
+| 04 | 尾帧连续性：源视频完成后自动抽尾帧、建/更新「尾帧」image 节点、连到目标视频首帧、目标标记待更新 | `src/renderer/src/canvas/tail-frame.ts`、`stores/generation.ts` |
+| 04 | 预演参考三模式：`reference-video` 连导演台、`first-frame` 抽预演首帧、`camera-only` 只留提示词 | `pipelineBridge.ts`、`preview-runner.ts` |
+| 06 | 剧本转分镜骨架、分镜转提示词任务、按分镜组装时间线、文档类型设置与剧本/分镜写回 | `src/renderer/src/agent/pipelineBridge.ts`、`tools/pipeline.ts` |
+| 06 | 剧本标准化：`story_standardize` 两阶段确认、标准格式校验、原文备份与恢复 | `pipelineBridge.ts`、`tools/pipeline.ts` |
+| 06 | 流水线重试幂等：`updateNodeData` 支持全部画布节点类型，group/stage/video 都带 `pipelinePlan` 元数据，`pipeline_retry` 跳过已落地 change | `canvas-commands.ts`、`pipeline-retry.ts`、`pipelineBridge.ts` |
+| 06 | 重跑布局保留位置：`pipeline_run` 默认按 changeId 跳过已创建节点（`force=true` 才重建），用户拖动后的 stage/video 位置不变 | `pipeline-retry.ts`、`pipelineBridge.ts`、`tools/pipeline.ts` |
+| 06 | 场/镜聚焦：`pipeline_focus` 按 sceneId 定位场组，按 shotId 定位视频节点；子节点用绝对坐标 `setCenter`，场组按尺寸自动退远、单镜保持 2 倍 | `pipelineBridge.ts`、`tools/pipeline.ts`、`stores/ui.ts`、`Canvas.tsx` |
+| 07 | 流水线元数据持久化：cine/stage/group 的 `doc`、`pipelinePlan`、`pipelineEdgeChanges`、生成单元字段不再被项目 schema 剥离 | `project-schema.ts`、`project-schema.test.ts` |
+| 02 | Agnes Video 2.5 Flash：keyframe 模式不发送 `aspect_ratio`，避免服务端 400；`generation_batch` 按分镜时长传 `duration` | `providers/agnes.ts`、`agnes.test.ts`、`pipelineBridge.ts` |
+| 06 | 技能用途分类：上传时选编剧/导演/提示词，按项目 > 全局 > 内置解析 | `src/shared/pipeline-skills.ts`、`SkillImportDialog.tsx` |
+| 04 | 预演切片缓存：StageDoc 哈希 + 每镜时间区间，未变时复用预演视频，变化时返回失效镜头；导出视频连到对应 PREVIS 视频节点并写 `previsRef` | `src/renderer/src/stage/previs-cache.ts`、`pipelineBridge.ts` |
+| 04 | 视频等待状态：有上游尾帧依赖的新视频标 waiting，上游完成自动清除 | `canvas-schema.ts`、`pipelineBridge.ts`、`tail-frame.ts` |
+| 01 | 分镜表行级双击定位：双击分镜表 Markdown 表格行，直接定位对应视频节点；双击非行区域打开镜头列表 | `CineNodeView.tsx`、`ShotplanLocatorDialog.tsx` |
+| 06 | 批量生成授权提交：`generation_batch` 默认只列清单，`submit=true` 才提交；MCP 默认拒绝，需在设置中开启「允许外部 Agent 提交生成」 | `pipelineBridge.ts`、`tools/pipeline.ts`、`write-runner.ts` |
+| 06 | 计划真实取消：运行中的计划可被 `pipeline_cancel` 中断并返回剩余变更 | `pipelineBridge.ts` |
+| 06 | 官方三棒角色映射：`pipeline-roles.json` 让内置技能自动进入流水线 | `resources/skills/pipeline-roles.json`、`skills-admin.ts` |
+| 06 | CineBot 流水线意图分流：明确指令在同一轮内 `pipeline_plan` → `pipeline_run`（强确认后直接建架子）；模糊意图只读状态并询问范围；节点「确认」徽标等同对话确认 | `src/main/agent/pi/prompt.ts`、`tools/pipeline.ts` |
 | 05 | 拉片洞察：剧情结构 / 情绪曲线 / 宏观分析自动生成三个文本节点，3 列打组；CineBot 可读取与创建 | `stores/film-study.ts`、`agent/tools/film.ts` |
 | 05 | 切镜/转场、首中尾帧、逐镜理解、取证与复核、分场、角色/风格、镜头三节点、分镜表、复刻建图 | `src/main/film-study/`、`stores/film-study.ts` |
 | 06 | CineBot 工具、生成提案、会话、技能 | `src/main/agent/` |
@@ -48,7 +72,7 @@
 | 06 | 本地可信适配器 MCP server（HTTP + stdio）、认证与工具（数量见 `_generated.md`） | `src/main/mcp/`、`docs/mcp.md` |
 | 06 | MCP 工具从 `AGENT_TOOLS` 投影，工具名与 CineBot 统一 | `src/main/mcp/auto-tools.ts`、`src/shared/agent-tools.ts` |
 | 06 | MCP 项目/适配器/工作台打开等 专属工具（数量见 `_generated.md`） | `src/main/mcp/exclusive-tools.ts`、`src/main/mcp/write-runner.ts` |
-| 06 | MCP 写工具与生成提交（免确认、只读模式） | `src/main/mcp/write-runner.ts`、`src/renderer/src/mcp/commandBridge.ts` |
+| 06 | MCP 写工具分级：高影响流水线写工具默认 `pending_confirmation`，生成类工具默认 `disabled`；只读模式优先；生成开关可在设置页开启 | `src/main/mcp/write-runner.ts`、`auto-tools.ts`、`McpSettingsSection.tsx` |
 | 06 | MCP 独立 scope：`allowAnyNode` 不依赖画布选中节点 | `src/shared/agent.ts`、`src/renderer/src/mcp/commandBridge.ts` |
 | 06 | 四个 bridge 改为 handler 表，仅保留少量 `call.name ===` 兼容分支 | `src/renderer/src/agent/canvasBridge.ts`、`timelineBridge.ts`、`stageBridge.ts`、`filmBridge.ts` |
 | 02 | 提示词模板与风格库工具：`preset_*` / `style_*` 读写 | `src/main/agent/tools/library.ts`、`src/main/agent/main-tools.ts` |

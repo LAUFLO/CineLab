@@ -387,6 +387,15 @@ export const STAGE_TOOLS: AgentToolDefinition[] = [
         },
         resolution: { type: 'string', enum: ['720p', '1080p'] },
         fps: { type: 'number', enum: [24, 30] },
+        startMs: {
+          type: 'number',
+          description:
+            '可选，导出区间起点（毫秒）；scope=shot 时相对镜头起点，program 时相对成片时间线'
+        },
+        endMs: {
+          type: 'number',
+          description: '可选，导出区间终点（毫秒）；缺省到镜头或成片结尾'
+        },
         items: {
           type: 'object',
           properties: {

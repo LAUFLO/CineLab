@@ -71,22 +71,3 @@ export function filterAgentTools(
   )
 }
 
-export function toModelTools(
-  tools: AgentToolDefinition[]
-): Array<{
-  type: 'function'
-  function: {
-    name: string
-    description: string
-    parameters: Record<string, unknown>
-  }
-}> {
-  return tools.map((tool) => ({
-    type: 'function',
-    function: {
-      name: tool.name,
-      description: tool.description,
-      parameters: tool.parameters
-    }
-  }))
-}

@@ -181,7 +181,7 @@ StageWindow → scene.analyze
 | `src/renderer/src/stage/StageViewport.tsx` | 1275 |
 | `src/renderer/src/stage/StageWindow.tsx` | 1555 |
 | `src/renderer/src/stage/preview-runner.ts` | 208 |
-| `src/renderer/src/stage/previs-cache.ts` | 87 |
+| `src/renderer/src/stage/previs-cache.ts` | 84 |
 | `src/renderer/src/stage/stage-active.ts` | 10 |
 | `src/renderer/src/stage/stage-figure.ts` | 143 |
 | `src/renderer/src/stage/stage-from-scene.ts` | 64 |
@@ -193,7 +193,7 @@ StageWindow → scene.analyze
 | `src/renderer/src/stage/stageStore.ts` | 1148 |
 | `src/shared/pipeline-layout.test.ts` | 208 |
 | `src/shared/pipeline-layout.ts` | 178 |
-| `src/shared/pipeline-schema.ts` | 121 |
+| `src/shared/pipeline-schema.ts` | 111 |
 | `src/shared/scene-analyze.ts` | 22 |
 | `src/shared/scene-calibrate.ts` | 71 |
 | `src/shared/scene-draft.ts` | 126 |
@@ -235,7 +235,7 @@ StageWindow → scene.analyze
 | `src/renderer/src/stage/StageViewport.tsx` | `StageViewport` |
 | `src/renderer/src/stage/StageWindow.tsx` | `StageWindow` |
 | `src/renderer/src/stage/preview-runner.ts` | `StagePreviewExportResult`、`exportStagePreviewToCanvas` |
-| `src/renderer/src/stage/previs-cache.ts` | `PrevisSliceRange`、`PrevisCacheEntry`、`stageDocHash`、`shotHash`、`getPrevisCache`、`setPrevisCache`、`invalidatePrevisCache` |
+| `src/renderer/src/stage/previs-cache.ts` | `PrevisSliceRange`、`PrevisCacheEntry`、`stageDocHash`、`shotHash`、`getPrevisCache`、`setPrevisCache` |
 | `src/renderer/src/stage/stage-active.ts` | `setActiveStageNode`、`activeStageNodeId` |
 | `src/renderer/src/stage/stage-figure.ts` | `createStageFigure`、`applyStageFigurePose` |
 | `src/renderer/src/stage/stage-from-scene.ts` | `GenerateStageFromSceneInput`、`GenerateStageFromSceneResult`、`generateStageFromScene` |
@@ -245,7 +245,7 @@ StageWindow → scene.analyze
 | `src/renderer/src/stage/stage-weather.ts` | `StageWeatherKind`、`StageWeather`、`createStageWeather` |
 | `src/renderer/src/stage/stageStore.ts` | `StagePlaybackScope`、`StageViewMode`、`StageTransformMode`、`StageDrawMode`、`StagePathDraft`、`StageViewCapture`、`syncStageNodeSummary`、`useStageStore` |
 | `src/shared/pipeline-layout.ts` | `PipelinePoint`、`PipelineSize`、`PipelineRect`、`PipelineShotSlot`、`PipelineLayoutUnit`、`PipelineSceneLayout`、`PipelineLayout`、`PipelineLayoutOptions`、`buildPipelineLayout` |
-| `src/shared/pipeline-schema.ts` | `PipelineStage`、`PipelineChangeAction`、`PipelineRisk`、`PipelineChange`、`PipelineWarning`、`PipelineInputs`、`PipelinePlan`、`PipelineDocSnapshot`、`PipelineStateSnapshot`、`isPipelinePlan`、`pipelineStageOfDoc` |
+| `src/shared/pipeline-schema.ts` | `PipelineStage`、`PipelineChangeAction`、`PipelineRisk`、`PipelineChange`、`PipelineWarning`、`PipelineInputs`、`PipelinePlan`、`PipelineDocSnapshot`、`PipelineStateSnapshot`、`isPipelinePlan` |
 | `src/shared/scene-analyze.ts` | `SceneAnalyzeInput`、`SceneAnalyzeResult` |
 | `src/shared/scene-calibrate.ts` | `DepthStats`、`CalibratedScene`、`calibrateScene` |
 | `src/shared/scene-draft.ts` | `SceneSetKind`、`SceneSizeClass`、`SceneDepthLayer`、`SceneFacing`、`SceneHeightHint`、`ScenePitchHint`、`SceneDraftObject`、`SceneDraftRoom`、`SceneDraftCamera`、`SceneDraft`、`SCENE_MAX_OBJECTS`、`parseSceneDraft` |

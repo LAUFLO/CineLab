@@ -23,7 +23,6 @@ import { AppError } from '@shared/errors'
 import {
   builtinSkillsDirectory,
   isWithin,
-  projectSkillsDirectory,
   readSkillManifest,
   skillLocations
 } from './skills'

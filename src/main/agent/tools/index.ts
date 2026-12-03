@@ -4,11 +4,7 @@ import type {
   AgentScope,
   AgentToolCall
 } from '@shared/agent'
-import {
-  filterAgentTools,
-  toModelTools,
-  type AgentToolDefinition
-} from '@shared/agent-tools'
+import type { AgentToolDefinition } from '@shared/agent-tools'
 import { nodeOperationAgentSpec } from '@shared/node-operation-specs'
 import { AgentToolError } from './errors'
 import { validateCanvasToolArgs } from './canvas'

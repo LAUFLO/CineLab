@@ -81,6 +81,3 @@ export function setPrevisCache(entry: PrevisCacheEntry): void {
   cache.set(entry.sceneId, entry)
 }
 
-export function invalidatePrevisCache(sceneId: string): void {
-  cache.delete(sceneId)
-}

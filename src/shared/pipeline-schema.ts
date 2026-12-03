@@ -1,7 +1,5 @@
 import type { ResolvedPipelineSkill } from './pipeline-skills'
 import type { SkillPipelineRole } from './skills'
-import type { StoryDoc } from './story-types'
-import type { ShotPlan } from './shotplan-types'
 
 export type PipelineStage =
   | 'story'
@@ -110,11 +108,3 @@ export function isPipelinePlan(value: unknown): value is PipelinePlan {
   )
 }
 
-export function pipelineStageOfDoc(
-  doc: StoryDoc | ShotPlan | undefined
-): PipelineStage | null {
-  if (!doc) return null
-  if ('characters' in doc && 'scenes' in doc) return 'story'
-  if ('rows' in doc && 'scenes' in doc) return 'shotplan'
-  return null
-}

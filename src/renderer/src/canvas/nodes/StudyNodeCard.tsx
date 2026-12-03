@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { CineNodeData } from '@shared/canvas-schema'
+import type { FilmStudyOutputOptions } from '@shared/film-study'
 import { modelInputs, type ModelDef } from '@shared/provider-schema'
+import { useReactFlow } from '@xyflow/react'
 import { Icon } from '../../components/Icon'
-import { useCanvasStore } from '../../stores/canvas'
+import { useCanvasStore, type CanvasNode } from '../../stores/canvas'
 import { useFilmStudyStore } from '../../stores/film-study'
 import { useSettingsStore } from '../../stores/settings'
 import { useTranslation } from 'react-i18next'
@@ -25,6 +27,36 @@ const STAGE_KEYS = [
   'studyNode.stageAggregate'
 ] as const
 
+const OUTPUT_KEYS = [
+  ['sheet', 'card.outputSheet'],
+  ['storyboard', 'card.outputStoryboard'],
+  ['insight', 'card.outputInsight'],
+  ['motion', 'card.outputMotion'],
+  ['scene', 'card.outputScene'],
+  ['style', 'card.outputStyle'],
+  ['music', 'card.outputMusic'],
+  ['vocal', 'card.audioVocal'],
+  ['background', 'card.audioBackground']
+] as const
+
+type OutputKey = (typeof OUTPUT_KEYS)[number][0]
+type CineCanvasNode = Extract<CanvasNode, { type: 'cine' }>
+
+function normalizeOutputs(
+  value?: FilmStudyOutputOptions
+): Record<OutputKey, boolean> {
+  return {
+    sheet: value?.sheet !== false,
+    storyboard: value?.storyboard !== false,
+    insight: value?.insight !== false,
+    motion: value?.motion !== false,
+    scene: value?.scene !== false,
+    style: value?.style !== false,
+    music: value?.music === true,
+    vocal: value?.vocal === true,
+    background: value?.background === true
+  }
+}
 
 
 function stageIndex(progress: number): number {
@@ -40,19 +72,27 @@ function percent(value?: number): string {
 
 export function StudyNodeCard({ nodeId, data }: StudyNodeCardProps) {
   const { t } = useTranslation('canvas')
+  const { t: tf } = useTranslation('film-study')
   const providers = useSettingsStore((state) => state.providers)
   const runAuto = useFilmStudyStore((state) => state.runAuto)
   const cancel = useFilmStudyStore((state) => state.cancel)
   const openSheet = useFilmStudyStore((state) => state.openSheet)
   const opening = useFilmStudyStore((state) => state.sheetLoading)
+  const { fitView } = useReactFlow()
+  const showToast = useUIStore((state) => state.showToast)
   const summary = data.studySummary
   const busy = data.status === 'queued' || data.status === 'running'
   const ready = data.status === 'done' && Boolean(data.studyId)
+  const legacyStudy = ready && data.studyOutputs?.scene === undefined
   const [modelKey, setModelKey] = useState(data.studyModelKey ?? '')
+  const [outputs, setOutputs] = useState(() =>
+    normalizeOutputs(data.studyOutputs)
+  )
 
   useEffect(() => {
     setModelKey(data.studyModelKey ?? '')
-  }, [nodeId, data.studyModelKey])
+    setOutputs(normalizeOutputs(data.studyOutputs))
+  }, [nodeId, data.studyModelKey, data.studyOutputs])
 
   const visionModels = useMemo(
     () =>
@@ -75,6 +115,158 @@ export function StudyNodeCard({ nodeId, data }: StudyNodeCardProps) {
     { value: '', label: t('studyNode.autoSelect') },
     ...visionModels
   ]
+
+  const focusOutput = (filter: (node: CineCanvasNode) => boolean): boolean => {
+    const state = useCanvasStore.getState()
+    const ids = new Set(data.studyOutputNodeIds ?? [])
+    const cineNodes = state.nodes.filter(
+      (node): node is CineCanvasNode => node.type === 'cine'
+    )
+    const matched = cineNodes.filter((node) => {
+      const ref = node.data.studyRef
+      const belongs = ids.has(node.id) || ref?.studyId === data.studyId
+      return belongs && filter(node)
+    })
+    if (matched.length === 0) return false
+    void fitView({ nodes: matched, padding: '20%', duration: 300 })
+    return true
+  }
+
+  const resultActions = [
+    {
+      key: 'sheet',
+      label: t('studyNode.resultShotList'),
+      run: () => void openSheet(nodeId)
+    },
+    {
+      key: 'storyboard',
+      label: tf('card.outputStoryboard'),
+      run: () => {
+        if (
+          !focusOutput(
+            (node) =>
+              node.data.studyRef?.kind === 'shot' ||
+              node.data.studyRef?.kind === 'shot-text'
+          )
+        ) {
+          showToast(tf('parse.noShotNodes'), 'error')
+        }
+      }
+    },
+    {
+      key: 'insight',
+      label: tf('card.outputInsight'),
+      run: () => {
+        if (
+          !focusOutput((node) =>
+            ['structure', 'emotion', 'macro'].includes(
+              node.data.studyRef?.kind ?? ''
+            )
+          )
+        ) {
+          showToast(tf('parse.noInsight'), 'error')
+        }
+      }
+    },
+    {
+      key: 'motion',
+      label: tf('card.outputMotion'),
+      run: () => {
+        if (
+          !focusOutput(
+            (node) =>
+              node.data.kind === 'video' &&
+              node.data.studyRef?.kind === 'shot'
+          )
+        ) {
+          showToast(tf('parse.noShotNodes'), 'error')
+        }
+      }
+    },
+    {
+      key: 'scene',
+      label: tf('card.outputScene'),
+      run: () => {
+        if (!focusOutput((node) => node.data.studyRef?.kind === 'scene')) {
+          void useFilmStudyStore.getState().addStudyGroup(nodeId, 'scene')
+        }
+      }
+    },
+    {
+      key: 'style',
+      label: tf('card.outputStyle'),
+      run: () => {
+        if (!focusOutput((node) => node.data.studyRef?.kind === 'style')) {
+          void useFilmStudyStore.getState().addStudyGroup(nodeId, 'style')
+        }
+      }
+    },
+    {
+      key: 'music',
+      label: tf('card.audioOriginal'),
+      run: () => {
+        if (
+          !focusOutput(
+            (node) =>
+              node.data.studyRef?.kind === 'audio' &&
+              node.data.studyRef.key === 'original'
+          )
+        ) {
+          void useFilmStudyStore.getState().addStudyAudio(nodeId, 'original')
+        }
+      }
+    },
+    {
+      key: 'vocal',
+      label: tf('card.audioVocal'),
+      run: () => {
+        if (
+          !focusOutput(
+            (node) =>
+              node.data.studyRef?.kind === 'audio' &&
+              node.data.studyRef.key === 'vocal'
+          )
+        ) {
+          void useFilmStudyStore.getState().addStudyAudio(nodeId, 'vocal')
+        }
+      }
+    },
+    {
+      key: 'background',
+      label: tf('card.audioBackground'),
+      run: () => {
+        if (
+          !focusOutput(
+            (node) =>
+              node.data.studyRef?.kind === 'audio' &&
+              node.data.studyRef.key === 'background'
+          )
+        ) {
+          void useFilmStudyStore.getState().addStudyAudio(nodeId, 'background')
+        }
+      }
+    }
+  ]
+
+  const toggleOutput = async (key: OutputKey): Promise<void> => {
+    if ((key === 'vocal' || key === 'background') && !outputs[key]) {
+      let installed = false
+      try {
+        const status = await window.api.components.status()
+        installed =
+          status.find((item) => item.kind === 'stem-model')?.state ===
+          'installed'
+      } catch {
+        installed = false
+      }
+      if (!installed) {
+        useUIStore.getState().showToast(tf('parse.stemComponentRequired'), 'error')
+        useSettingsStore.getState().openPanel('components')
+        return
+      }
+    }
+    setOutputs((prev) => ({ ...prev, [key]: !prev[key] }))
+  }
 
   const start = (): void => {
     const store = useCanvasStore.getState()
@@ -104,10 +296,25 @@ export function StudyNodeCard({ nodeId, data }: StudyNodeCardProps) {
       })
     }
 
+    const config: FilmStudyOutputOptions = {
+      sheet: outputs.sheet,
+      storyboard: outputs.storyboard,
+      insight: outputs.insight,
+      motion: outputs.motion,
+      scene: outputs.scene,
+      style: outputs.style,
+      music: outputs.music,
+      vocal: outputs.vocal,
+      background: outputs.background
+    }
+    store.patchNodeData(nodeId, {
+      studyModelKey: modelKey || undefined,
+      studyOutputs: config
+    })
     void runAuto(nodeId, {
       interval: 0,
       modelKey: modelKey || undefined,
-      outputs: { storyboard: true, sheet: true }
+      outputs: config
     })
   }
 
@@ -146,7 +353,6 @@ export function StudyNodeCard({ nodeId, data }: StudyNodeCardProps) {
 
   const countLine = summary
     ? [
-        summary.castCount ? t('studyNode.castCount', { count: summary.castCount }) : '',
         summary.sceneCount ? t('studyNode.sceneCount', { count: summary.sceneCount }) : '',
         summary.dialogueCount
         ? t('studyNode.dialogueCount', { count: summary.dialogueCount })
@@ -229,92 +435,70 @@ export function StudyNodeCard({ nodeId, data }: StudyNodeCardProps) {
           </div>
         </div>
       ) : (
-        <label className="nodrag nopan flex items-center gap-2 text-[11px] text-fg-subtle">
-          <span className="w-[52px] shrink-0">{t('studyNode.analyzeModel')}</span>
-          <Select
-            value={modelKey}
-            options={modelOptions}
-            onChange={(value) => setModelKey(value)}
-            className="!ml-auto !h-[26px] !w-[170px] !min-w-0 !rounded-md !px-2 !text-[11px]"
-          />
-        </label>
+        <>
+          <label className="nodrag nopan flex items-center gap-2 text-[11px] text-fg-subtle">
+            <span className="w-[52px] shrink-0">{t('studyNode.analyzeModel')}</span>
+            <Select
+              value={modelKey}
+              options={modelOptions}
+              onChange={(value) => setModelKey(value)}
+              className="!ml-auto !h-[26px] !w-[170px] !min-w-0 !rounded-md !px-2 !text-[11px]"
+            />
+          </label>
+          {!ready ? (
+            <div className="nodrag nopan grid grid-cols-3 gap-1">
+              {OUTPUT_KEYS.map(([key, labelKey]) => (
+                <Button
+                  key={key}
+                  type="button"
+                  variant="ghost"
+                  size="none"
+                  className={cn(
+                    CHIP_CLASS,
+                    'flex items-center justify-center gap-1 !border',
+                    outputs[key]
+                      ? '!border-accent !bg-[color-mix(in_srgb,var(--accent)_14%,transparent)] !text-fg'
+                      : '!border-border !bg-transparent !text-fg-subtle'
+                  )}
+                  onClick={(event) => {
+                    event.stopPropagation()
+                    void toggleOutput(key)
+                  }}
+                >
+                  <span
+                    className={cn(
+                      'h-1.5 w-1.5 rounded-full',
+                      outputs[key] ? 'bg-accent' : 'bg-border'
+                    )}
+                  />
+                  {tf(labelKey)}
+                </Button>
+              ))}
+            </div>
+          ) : null}
+        </>
       )}
 
-      <div className="nodrag nopan grid grid-cols-4 gap-1">
-        <Button
-          type="button"
-          variant="ghost"
-          size="none"
-          disabled={!ready || opening}
-          className={cn(
-            CHIP_CLASS,
-            CHIP_DISABLED_CLASS,
-            ready && '!text-fg'
-          )}
-          onClick={(event) => {
-            event.stopPropagation()
-            if (ready) void openSheet(nodeId)
-          }}
-        >
-          {t('studyNode.resultShotList')}
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="none"
-          disabled={!ready || opening}
-          title={t('studyNode.shotNodeR1')}
-          className={cn(CHIP_CLASS, CHIP_DISABLED_CLASS)}
-          onClick={(event) => {
-            event.stopPropagation()
-            if (ready) void openSheet(nodeId)
-          }}
-        >
-          {t('studyNode.shot')}
-        </Button>
-        {(
-          [
-            [t('studyNode.categoryCast'), 'cast'],
-            [t('studyNode.categoryScene'), 'scene'],
-            [t('studyNode.categoryStyle'), 'style'],
-            [t('studyNode.categoryAudio'), 'audio']
-          ] as const
-        ).map(([label, kind]) => (
-          <Button
-            key={kind}
-            type="button"
-            variant="ghost"
-            size="none"
-            disabled={!ready}
-            title={ready ? label : t('studyNode.unavailableAfterStudy')}
-            className={cn(CHIP_CLASS, CHIP_DISABLED_CLASS)}
-            onClick={(event) => {
-              event.stopPropagation()
-              void useFilmStudyStore.getState().addStudyGroup(nodeId, kind)
-            }}
-          >
-            {label}
-          </Button>
-        ))}
-        <Button
-          type="button"
-          variant="ghost"
-          size="none"
-          disabled={!ready}
-          title={
-              ready
-                ? t('studyNode.remakeHint')
-                : t('studyNode.unavailableAfterStudy')
-            }
-          className={cn(CHIP_CLASS, CHIP_DISABLED_CLASS)}
-          onClick={(event) => {
-            event.stopPropagation()
-            void useFilmStudyStore.getState().remakeAll(nodeId)
-          }}
-        >
-          {t('studyNode.remake')}
-        </Button>
-      </div>
+      {ready ? (
+        <div className="nodrag nopan grid grid-cols-3 gap-1">
+          {resultActions.map((action) => (
+            <Button
+              key={action.key}
+              type="button"
+              variant="ghost"
+              size="none"
+              disabled={opening}
+              className={cn(CHIP_CLASS, CHIP_DISABLED_CLASS)}
+              onClick={(event) => {
+                event.stopPropagation()
+                action.run()
+              }}
+            >
+              {action.label}
+            </Button>
+          ))}
+        </div>
+      ) : null}
 
       {data.status === 'error' ? (
         <div
@@ -325,12 +509,18 @@ export function StudyNodeCard({ nodeId, data }: StudyNodeCardProps) {
         </div>
       ) : null}
 
+      {legacyStudy ? (
+        <div className="text-[10px] leading-[1.4] text-fg-subtle">
+          {t('studyNode.legacyHint')}
+        </div>
+      ) : null}
+
       {data.studyAnalysisError ? (
         <div
-          className="text-[10px] leading-[1.4] text-warning"
+          className="line-clamp-2 text-[10px] leading-[1.4] text-warning"
           title={data.studyAnalysisError}
         >
-          {t('studyNode.aiDescriptionFailed')}
+          {t('studyNode.aiDescriptionFailed')}：{data.studyAnalysisError}
         </div>
       ) : null}
 
@@ -349,34 +539,18 @@ export function StudyNodeCard({ nodeId, data }: StudyNodeCardProps) {
             {t('studyNode.cancel')}
           </Button>
         ) : ready ? (
-          <>
-            <Button
-              type="button"
-              variant="ghost"
-              size="none"
-              disabled={opening}
-              className="nodrag nopan h-[30px] gap-[5px] rounded-md border border-border-strong bg-surface-hover px-[11px] text-xs !font-normal !text-fg enabled:hover:!border-border-selected enabled:hover:!bg-surface-raised disabled:!pointer-events-auto disabled:!cursor-not-allowed disabled:!opacity-45"
-              onClick={(event) => {
-                event.stopPropagation()
-                void openSheet(nodeId)
-              }}
-            >
-              <Icon name="film" size={12} />
-              {opening ? t('studyNode.opening') : t('studyNode.openShotList')}
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              size="none"
-              className="nodrag nopan h-[30px] rounded-md px-[11px] text-xs"
-              onClick={(event) => {
-                event.stopPropagation()
-                start()
-              }}
-            >
-              {t('studyNode.restart')}
-            </Button>
-          </>
+          <Button
+            type="button"
+            variant="secondary"
+            size="none"
+            className="nodrag nopan h-[30px] rounded-md px-[11px] text-xs"
+            onClick={(event) => {
+              event.stopPropagation()
+              start()
+            }}
+          >
+            {t('studyNode.restart')}
+          </Button>
         ) : (
           <Button
             type="button"

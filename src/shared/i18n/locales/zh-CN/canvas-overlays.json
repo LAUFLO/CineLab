@@ -298,6 +298,19 @@
     "submitting": "提交中…",
     "undo": "撤销"
   },
+  "mattingEditor": {
+    "auto": "自动",
+    "box": "框选",
+    "boxRequired": "请先在画面上框选主体",
+    "cancel": "取消",
+    "failed": "抠像提交失败",
+    "hintAuto": "自动识别画面主体，整帧抠像",
+    "hintBox": "只保留框内主体，框外透明",
+    "start": "开始抠像",
+    "starting": "提交中…",
+    "submitted": "已开始视频抠像，完成后自动写入节点",
+    "title": "视频抠像"
+  },
   "modelOption": {
     "noApiKey": "未配置 API Key",
     "noReference": "不支持参考图"
@@ -391,7 +404,6 @@
     "description": "原片角色和场景默认保留；也可以换成资产库里的资产，或新建一个空白节点后续生成。",
     "keepOriginal": "保持原片",
     "newBlank": "新建空白节点",
-    "noCast": "没有识别到角色，直接复刻。",
     "noScene": "没有识别到场景，直接复刻。",
     "scene": "场景",
     "start": "开始复刻",

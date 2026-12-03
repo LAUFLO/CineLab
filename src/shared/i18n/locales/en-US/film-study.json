@@ -1,4 +1,16 @@
 {
+  "card": {
+    "audioBackground": "Background",
+    "audioOriginal": "Original",
+    "audioVocal": "Vocals",
+    "outputInsight": "Insights",
+    "outputMotion": "Shot clips",
+    "outputMusic": "Audio",
+    "outputScene": "Scenes",
+    "outputSheet": "Shot table",
+    "outputStoryboard": "Shot group",
+    "outputStyle": "Style"
+  },
   "field": {
     "coreCreativeIntent": "Creative intent",
     "informationStrategy": "Information strategy",
@@ -26,15 +38,17 @@
   },
   "parse": {
     "analysisFailed": "Storyboard generated, but AI description failed: {{message}}",
+    "audioCreated": "Created {{title}}",
     "failed": "Film study failed",
     "noAudio": "No audio data yet",
-    "noCast": "No cast data yet",
+    "noInsight": "No insight data yet. Run the study again to generate it.",
     "noResult": "Film study returned no result",
     "noScenes": "No scene data yet",
     "noShotNodes": "No shot nodes yet",
     "noSourceVideo": "The film study node has no source video",
     "noStyle": "No style data yet",
     "shotsAnalyzed": "Split into {{count}} shots and finished AI description",
-    "shotsCreated": "Split into {{count}} shots"
+    "shotsCreated": "Split into {{count}} shots",
+    "stemComponentRequired": "Vocal/background separation needs the HTDemucs component. Install it in Settings → Models & Runtimes → Components first."
   }
 }

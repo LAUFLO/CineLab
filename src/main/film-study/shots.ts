@@ -23,10 +23,6 @@ const SHOT_SCHEMA = {
             type: 'string',
             enum: ['特写', '近景', '中景', '全景', '远景', '航拍']
           },
-          castIds: {
-            type: 'array',
-            items: { type: 'string' }
-          },
           cameraAngle: { type: 'string' },
           cameraMove: { type: 'string' },
           lighting: { type: 'string' },
@@ -164,13 +160,6 @@ export function parseShotAnalysis(
           (line): line is { speaker?: string; text: string } => line !== null
         )
       if (dialogue.length > 0) patch.dialogue = dialogue
-    }
-
-    if (Array.isArray(value.castIds)) {
-      const castIds = value.castIds
-        .map((id) => text(id))
-        .filter((id): id is string => Boolean(id))
-      if (castIds.length > 0) patch.castIds = castIds
     }
 
     out.set(index, patch)

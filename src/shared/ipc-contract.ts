@@ -46,6 +46,8 @@ import type { LocalAdapterStatus } from './local-adapter'
 import type { McpWriteCommand, McpWriteResult } from './mcp-command'
 import type {
   FilmStudy,
+  FilmStudyAudioMode,
+  FilmStudyAutoAsset,
   FilmStudyAutoRequest,
   FilmStudyAutoResult,
   FilmStudyExportResult,
@@ -530,6 +532,10 @@ export interface FilmStudyApi {
     modelKey?: string
   ): Promise<FilmStudy>
   splitScenes(studyId: string, modelKey?: string): Promise<FilmStudy>
+  extractAudio(
+    studyId: string,
+    mode: FilmStudyAudioMode
+  ): Promise<FilmStudyAutoAsset>
   contactSheet(studyId: string): Promise<GeneratedAsset>
   onProgress(callback: (progress: FilmStudyProgress) => void): () => void
 }

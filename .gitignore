@@ -19,6 +19,7 @@ __pycache__/
 models.json
 artifacts/
 .opencode/
+.research/
 docs/assets/
 coverage/
 lint.json

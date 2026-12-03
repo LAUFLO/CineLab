@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  Local-first AI creation workspace · Infinite canvas + CineBot + MCP
+  Local-first AI creation workspace · Infinite canvas · Script to final cut + CineBot + MCP
 </p>
 
 <p align="center">
@@ -31,10 +31,10 @@
 
 ## Why CineLab
 
-CineLab is a local-first AI creation workspace. Generate images, video, audio and text on one infinite canvas; edit, previsualize, study reference films and collaborate with agents inside the same project.
+CineLab is a local-first AI creation workspace. Generate images, video, audio and text on one infinite canvas; write scripts and shot plans, previsualize, study reference films, edit and collaborate with agents inside the same project.
 
 - **One canvas for generation and sequencing**: nodes, connections, references, result nodes, groups, storyboard groups and version stacks stay on the canvas. No moving files between tools.
-- **From generation to finished cut**: the Clip Studio owns the timeline, the Director Stage handles 3D previs, and Film Study turns reference footage into reproducible shot lists.
+- **From script to final cut**: script and shot-plan documents, scene and shot groups, Director Stage previs, generation units and timeline assembly form one pipeline; the Clip Studio owns the final timeline and Film Study turns reference footage into reproducible shot lists.
 - **Agents can take over**: CineBot ships with 90+ tools; external agents use the same capabilities through MCP. Generation proposals are submitted only after confirmation.
 - **Models stay open**: configure providers, models, Base URLs, API keys, headers and parameters yourself. OpenAI-compatible endpoints, self-hosted services, proxies and custom HTTP templates are all supported.
 
@@ -51,6 +51,7 @@ CineLab is a local-first AI creation workspace. Generate images, video, audio an
 ### Canvas and generation
 
 - Free-form nodes, drag connections and `+` on the right to generate; multiple projects and canvases, autosave, crash recovery and project covers.
+- Image nodes load 512px thumbnails; video nodes always show a poster and play button, play only on click, and keep legible content summaries when zoomed out.
 - `Ctrl/Cmd+F` searches every node and group on the current canvas, including titles, body text, prompts, models, source assets and output files.
 - Groups, storyboard groups, 2K stitching and version stacks; result nodes keep only the toolbar and hide the PromptBar.
 - Inline node editors for crop, cutout, subtitle removal, frame crop, outpaint, redraw, erase, element editing (image / video), relighting, multi-angle, color grading, portrait texture, expression adjustment, clip extraction, grid split and depth motion capture.
@@ -61,17 +62,24 @@ CineLab is a local-first AI creation workspace. Generate images, video, audio an
 
 **CineBot** is the in-app agent with 90+ tools:
 
-- Covers canvas, Clip Studio, Director Stage, Film Study, generation, asset library, prompts, styles, skills and projects.
+- Covers canvas, Clip Studio, Director Stage, the script-to-cut pipeline, Film Study, generation, asset library, prompts, styles, skills and projects.
 - Generation proposals are submitted after confirmation; permission modes, turn undo, project-scoped sessions and a three-level skill directory are included.
 - Import skills from folders or ZIP files and enable them globally or per project.
 
-**MCP** exposes the same capabilities to external agents with 129 tools:
+**MCP** exposes the same capabilities to external agents with 126 tools:
 
 - Built-in MCP server with HTTP and stdio transports, local-only listening and Bearer token authentication.
-- Tool names match CineBot and cover projects, canvas, Clip Studio, Director Stage, Film Study, assets, prompts, styles, skills, media ingest and stem separation.
+- Tool names match CineBot and cover projects, canvas, Clip Studio, Director Stage, the script-to-cut pipeline, Film Study, assets, prompts, styles, skills, media ingest and stem separation.
 - Write tools execute directly; read-only mode rejects every write; destructive tools are marked as dangerous in Settings.
 
 ### Post-production and previs
+
+**Pipeline**
+
+- Script and shot-plan document nodes: structured Markdown parsing, validation, confirmation and conversion to the standard format, with the original text backed up and restorable.
+- One plan runs script → shot plan → scene and shot groups → Director Stage previs → keyframe / video generation → timeline assembly, laying out the canvas by scene.
+- Generation-unit merging, first/last-frame continuity, previs slice caching, resume after failure, plan cancellation and canvas focus. Only a plan is produced by default; generation is submitted after confirmation.
+- Built-in screenwriting, directing and prompt-master skills enter the pipeline automatically by role when uploaded or imported.
 
 **Clip Studio**
 
@@ -88,14 +96,16 @@ CineLab is a local-first AI creation workspace. Generate images, video, audio an
 **Film Study**
 
 - Video node → film-study node with automatic shot detection and first/middle/last frames; per-shot analysis of shot size, camera, movement, lighting, image, dialogue and prompt.
-- Automatic scene splitting with three nodes per shot; character sheets, style profiles, scenes and audio groups can be saved to the asset library.
+- Nine unified outputs: shot sheet, shot group, story insights, shot videos, scenes, style, full mix, vocals and background. Shot groups hold four columns including video.
+- VLM scene splitting picks a representative shot for every scene; scenes, styles and audio groups can be saved to the asset library, and old data is flagged for regeneration.
 - Film Study insights: three text nodes for story structure, emotion curve and macro analysis, ready for CineBot to continue.
-- Cast/location selection builds generation nodes with first/last frames and prompts connected, without spending credits; rerun a single shot independently.
+- Audio is split into full mix / vocals / background entries; vocals and background reuse local Demucs.
 
 **Local media**
 
 - Stem extraction, depth motion capture, frame extraction, cropping, audio/video separation, subtitle removal and clip retakes.
-- Frame crop supports 16:9 / 9:16 / 1:1 / 4:3 / 3:4 / 21:9 and custom ratios; cutout, outpaint, layer split, grid split and storyboard stitching are included.
+- Video smart matting with automatic or box selection: keep the subject inside the box and make the rest transparent, exporting WebM with alpha. Image cutout, outpaint, layer split, grid split and storyboard stitching also run inside the node.
+- Frame crop supports 16:9 / 9:16 / 1:1 / 4:3 / 3:4 / 21:9 and custom ratios.
 - Models and runtimes download on demand instead of shipping in the installer.
 
 ### Models, assets and data
@@ -109,13 +119,13 @@ CineLab is a local-first AI creation workspace. Generate images, video, audio an
 
 ## Download and installation
 
-Current version: **v0.5.9**. See [CHANGELOG.md](CHANGELOG.md) for the full change log (Chinese).
+Current version: **v0.6.0**. See [CHANGELOG.md](CHANGELOG.md) for the full change log (Chinese).
 
 | Platform | Recommended file | Requirements |
 |---|---|---|
-| Windows | `CineLab-0.5.9-x64.exe` | Windows 10 / 11 x64 |
-| macOS (Apple Silicon) | `CineLab-0.5.9-arm64.dmg` | macOS 13+, Apple Silicon |
-| macOS (Intel) | `CineLab-0.5.9-x64.dmg` | macOS 13+, Intel |
+| Windows | `CineLab-0.6.0-x64.exe` | Windows 10 / 11 x64 |
+| macOS (Apple Silicon) | `CineLab-0.6.0-arm64.dmg` | macOS 13+, Apple Silicon |
+| macOS (Intel) | `CineLab-0.6.0-x64.dmg` | macOS 13+, Intel |
 
 ### Windows
 
@@ -149,7 +159,7 @@ Verify the installer against `SHA256SUMS.txt` on the release page. If update che
 - [Model configuration](docs/models.md): `models.json` format and provider setup
 - [UI specification](docs/ui-spec.md): layout, nodes, Prompt Bar and toolbars
 - [CineBot capabilities](docs/agent-capabilities.md): current tools, validation, confirmation rules and turn undo
-- [MCP](docs/mcp.md): HTTP / stdio, 129 tools, read-only mode and troubleshooting
+- [MCP](docs/mcp.md): HTTP / stdio, 126 tools, read-only mode and troubleshooting
 
 ## Development and contributing
 

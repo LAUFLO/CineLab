@@ -242,7 +242,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
     return (
       <div
         ref={containerRef}
-        className={`video-node relative h-full w-full min-h-0 min-w-0 overflow-hidden bg-media-bg @container [&:fullscreen]:h-screen [&:fullscreen]:w-screen`}
+        className={`video-node transparent-checker relative h-full w-full min-h-0 min-w-0 overflow-hidden @container [&:fullscreen]:h-screen [&:fullscreen]:w-screen`}
       >
         <video
           ref={videoRef}

@@ -1,8 +1,8 @@
 # CineLab 文档索引
 
-日期：2026-12-02
+日期：2026-12-03
 状态：现行
-适用版本：v0.5.9
+适用版本：v0.6.0
 最后核对：2026-12-03
 
 > 远程仓库只保留稳定契约、参考文档和一份精简的归档。过程记录、截图和批次 evidence 放本地 `.opencode/`，不入库。
@@ -20,7 +20,7 @@
 | [backlog.md](backlog.md) | 剩余待办（当前能力见 code-map/08-capabilities.md） | 2026-11-30 |
 | [branch-policy.md](branch-policy.md) | 分支类型、main 保护、PR 与清理流程 | 2026-11-13 |
 | [agent-capabilities.md](agent-capabilities.md) | CineBot 当前工具、参数、确认和撤销 | 2026-11-18 |
-| [mcp.md](mcp.md) | MCP server：设置页配置、HTTP/stdio、126 个工具、只读模式与排查 | 2026-12-02 |
+| [mcp.md](mcp.md) | MCP server：设置页配置、HTTP/stdio、126 个工具、只读模式与排查 | 2026-12-03 |
 
 ## 2. 参考文档
 

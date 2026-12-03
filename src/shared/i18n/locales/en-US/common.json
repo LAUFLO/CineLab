@@ -11,11 +11,13 @@
     "secondary": "Other action"
   },
   "app": {
+    "localTaskInterrupted": "Local task interrupted: local processing stopped when the app quit. Run it again from the source node.",
     "name": "CineLab",
     "openingProject": "Opening project...",
     "projectOpenFailed": "Failed to open project",
     "saveFailedBeforeClose": "Save failed, close cancelled: {{message}}",
     "stageLoadFailed": "Failed to load Director Stage",
+    "studyInterrupted": "Film study interrupted: the local task stopped when the app quit. Run the study again.",
     "taskInterrupted": "Task interrupted: the queue was cleared after restart. Generate again."
   },
   "closeConfirm": {

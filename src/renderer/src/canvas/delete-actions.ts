@@ -18,13 +18,32 @@ interface DeleteTarget {
 }
 
 /** 选中项 + 分组子节点，保证嵌套节点也能被识别 */
-function collectDeleteTarget(nodes: CanvasNode[]): DeleteTarget {
+export function collectDeleteTarget(nodes: CanvasNode[]): DeleteTarget {
   const selected = nodes.filter((node) => node.selected)
   const ids = new Set(selected.map((node) => node.id))
 
   for (const group of selected.filter(isGroupNode)) {
     for (const child of nodes.filter((node) => node.parentId === group.id)) {
       ids.add(child.id)
+    }
+  }
+
+  // 框选时分组框通常不会被直接选中：如果组内子节点全部在删除范围内，
+  // 把分组本身也加入，避免删完子节点后留下空组框。
+  const groups = nodes.filter(isGroupNode)
+  let changed = true
+  while (changed) {
+    changed = false
+    for (const group of groups) {
+      if (ids.has(group.id)) continue
+      const children = nodes.filter((node) => node.parentId === group.id)
+      if (
+        children.length > 0 &&
+        children.every((child) => ids.has(child.id))
+      ) {
+        ids.add(group.id)
+        changed = true
+      }
     }
   }
 

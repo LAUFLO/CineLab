@@ -1,4 +1,16 @@
 {
+  "card": {
+    "audioBackground": "背景音",
+    "audioOriginal": "整轨",
+    "audioVocal": "人声",
+    "outputInsight": "剧情洞察",
+    "outputMotion": "镜头视频",
+    "outputMusic": "音频",
+    "outputScene": "场景",
+    "outputSheet": "分镜表",
+    "outputStoryboard": "镜头组",
+    "outputStyle": "风格"
+  },
   "field": {
     "coreCreativeIntent": "创作意图",
     "informationStrategy": "信息策略",
@@ -26,15 +38,17 @@
   },
   "parse": {
     "analysisFailed": "分镜已生成，AI 描述失败：{{message}}",
+    "audioCreated": "已生成{{title}}",
     "failed": "拉片失败",
     "noAudio": "还没有音频数据",
-    "noCast": "还没有角色数据",
+    "noInsight": "还没有剧情洞察数据，请重新拉片生成",
     "noResult": "拉片没有返回结果",
     "noScenes": "还没有场景数据",
     "noShotNodes": "还没有镜头节点",
     "noSourceVideo": "拉片节点没有源视频",
     "noStyle": "还没有风格数据",
     "shotsAnalyzed": "已拆出 {{count}} 个分镜并完成 AI 描述",
-    "shotsCreated": "已拆出 {{count}} 个分镜"
+    "shotsCreated": "已拆出 {{count}} 个分镜",
+    "stemComponentRequired": "人声/背景音分离需要「HTDemucs 人声分离模型」，请先在 设置 → 模型与运行时 → 组件 中安装"
   }
 }

@@ -3,12 +3,15 @@ import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import type {
   FilmStudy,
+  FilmStudyAudiencePoint,
   FilmStudyAutoAsset,
   FilmStudyAutoRequest,
   FilmStudyAutoResult,
   FilmStudyFrame,
+  FilmStudyMacroAnalysis,
   FilmStudyProgress,
-  FilmStudySegment
+  FilmStudySegment,
+  FilmStudyStoryLine
 } from '@shared/film-study'
 import { AppError } from '@shared/errors'
 import type { FilmStudyShot } from '@shared/film-study-v2'
@@ -28,7 +31,6 @@ import {
 } from './shot-detect'
 import { analyzeProduction } from './production'
 import { reviewProduction } from './production-review'
-import { aggregateCast } from './cast'
 import { aggregateStyle } from './style'
 import { analyzeShots } from './shots'
 
@@ -58,6 +60,17 @@ interface AutoAnalysisSegment {
   imagePrompt?: string
   voiceOver?: string
   musicCue?: string
+  primaryLine?: string
+  sharedLines?: string[]
+  structureRole?: string
+}
+
+function readNumber(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isFinite(value) ? value : undefined
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
 }
 
 export function cancelAutoFilmStudy(nodeId: string): void {
@@ -153,7 +166,8 @@ function buildAutoSegments(shots: ShotRange[], frames: FilmStudyFrame[]): FilmSt
 function buildPrompt(
   study: FilmStudy,
   cuts: number[],
-  frames: FilmStudyFrame[]
+  frames: FilmStudyFrame[],
+  retry = false
 ): string {
   const cutList = cuts.map(
     (time, index) => `切点 ${index + 1}：${formatTime(time)}`
@@ -189,12 +203,57 @@ function buildPrompt(
     '- imagePrompt：可直接用于生成该分镜首帧的画面提示词，中文，包含主体、动作、环境、景别、机位、光线、风格',
     '- voiceOver：人声/对白，没有则留空',
     '- musicCue：音乐/音效，没有则留空',
+    '- primaryLine：该段主要承载的剧情线名称；sharedLines：同时承载的其它剧情线；structureRole：该段的结构角色（铺垫/冲突/高潮/解决等）',
+    '',
+    '在 segments 之外，同时输出整片洞察：',
+    '- macroAnalysis：整体结构、叙事策略、节奏模式、信息策略、创作意图、写作教训',
+    '- storyLines：全片剧情线列表，title 必填，id 可省略',
+    '- audienceCurvePoints：观众情绪曲线，time 用全片秒数，intensity 用 0–100，title/emotionType 必填',
     '',
     '只输出 JSON，不要 Markdown、解释或代码块：',
     JSON.stringify({
       type: 'object',
       required: ['segments'],
       properties: {
+        macroAnalysis: {
+          type: 'object',
+          properties: {
+            overallStructure: { type: 'string' },
+            narrativeStrategy: { type: 'string' },
+            rhythmPattern: { type: 'string' },
+            informationStrategy: { type: 'string' },
+            coreCreativeIntent: { type: 'string' },
+            writingLessons: { type: 'array', items: { type: 'string' } }
+          }
+        },
+        storyLines: {
+          type: 'array',
+          items: {
+            type: 'object',
+            required: ['title'],
+            properties: {
+              title: { type: 'string' },
+              subtitle: { type: 'string' },
+              description: { type: 'string' }
+            }
+          }
+        },
+        audienceCurvePoints: {
+          type: 'array',
+          items: {
+            type: 'object',
+            required: ['time', 'intensity', 'title'],
+            properties: {
+              time: { type: 'number' },
+              intensity: { type: 'number' },
+              valence: { type: 'number' },
+              emotionType: { type: 'string' },
+              rhythmRole: { type: 'string' },
+              title: { type: 'string' },
+              description: { type: 'string' }
+            }
+          }
+        },
         segments: {
           type: 'array',
           items: {
@@ -212,13 +271,22 @@ function buildPrompt(
               visualDescription: { type: 'string' },
               imagePrompt: { type: 'string' },
               voiceOver: { type: 'string' },
-              musicCue: { type: 'string' }
+              musicCue: { type: 'string' },
+              primaryLine: { type: 'string' },
+              sharedLines: { type: 'array', items: { type: 'string' } },
+              structureRole: { type: 'string' }
             }
           }
         }
       }
     }),
-    `from/to 从 1 开始，to 表示结束切点编号，最大 ${cuts.length}。`
+    `from/to 从 1 开始，to 表示结束切点编号，最大 ${cuts.length}。`,
+    ...(retry
+      ? [
+          '',
+          '上一次返回的内容无法解析。请严格只输出一个合法 JSON 对象：不要省略引号或逗号，不要输出 Markdown，segments 必填；其他字段可以精简。'
+        ]
+      : [])
   ].join('\n')
 }
 
@@ -268,7 +336,14 @@ function applyAnalysis(
       visualDescription: readText(segment.visualDescription),
       imagePrompt: readText(segment.imagePrompt),
       voiceOver: readText(segment.voiceOver),
-      musicCue: readText(segment.musicCue)
+      musicCue: readText(segment.musicCue),
+      primaryLine: readText(segment.primaryLine),
+      sharedLines: Array.isArray(segment.sharedLines)
+        ? segment.sharedLines
+            .map(readText)
+            .filter((item): item is string => Boolean(item))
+        : undefined,
+      structureRole: readText(segment.structureRole)
     })
   }
 
@@ -307,16 +382,93 @@ function applyAnalysis(
         visualDescription: group.visualDescription,
         imagePrompt: group.imagePrompt,
         voiceOver: group.voiceOver,
-        musicCue: group.musicCue
+        musicCue: group.musicCue,
+        primaryLine: group.primaryLine,
+        sharedLines: group.sharedLines,
+        structureRole: group.structureRole
       }))
     }
   }
 
+  const macroRecord = isRecord(record.macroAnalysis)
+    ? record.macroAnalysis
+    : null
+  const macroAnalysis: FilmStudyMacroAnalysis | undefined = macroRecord
+    ? {
+        overallStructure: readText(macroRecord.overallStructure),
+        narrativeStrategy: readText(macroRecord.narrativeStrategy),
+        rhythmPattern: readText(macroRecord.rhythmPattern),
+        informationStrategy: readText(macroRecord.informationStrategy),
+        coreCreativeIntent: readText(macroRecord.coreCreativeIntent),
+        writingLessons: Array.isArray(macroRecord.writingLessons)
+          ? macroRecord.writingLessons
+              .map(readText)
+              .filter((item): item is string => Boolean(item))
+          : undefined
+      }
+    : undefined
+
+  const storyLines: FilmStudyStoryLine[] | undefined = Array.isArray(
+    record.storyLines
+  )
+    ? record.storyLines
+        .filter(isRecord)
+        .map((item) => ({
+          id: randomUUID(),
+          title: readText(item.title) ?? '未命名剧情线',
+          subtitle: readText(item.subtitle),
+          description: readText(item.description)
+        }))
+    : undefined
+
+  const audienceCurvePoints: FilmStudyAudiencePoint[] | undefined = Array.isArray(
+    record.audienceCurvePoints
+  )
+    ? record.audienceCurvePoints
+        .filter(isRecord)
+        .map((item): FilmStudyAudiencePoint | null => {
+          const time = readNumber(item.time)
+          if (time === undefined) return null
+          return {
+            id: randomUUID(),
+            time: Math.max(0, Math.min(time, study.duration)),
+            intensity: Math.max(
+              0,
+              Math.min(100, readNumber(item.intensity) ?? 50)
+            ),
+            valence: readNumber(item.valence),
+            emotionType: readText(item.emotionType) ?? 'neutral',
+            rhythmRole: readText(item.rhythmRole),
+            title: readText(item.title) ?? '情绪点',
+            description: readText(item.description)
+          }
+        })
+        .filter((item): item is FilmStudyAudiencePoint => item !== null)
+    : undefined
+
   return {
     ...study,
     segments: segments ?? study.segments,
+    ...(macroAnalysis ? { macroAnalysis } : {}),
+    ...(storyLines ? { storyLines } : {}),
+    ...(audienceCurvePoints ? { audienceCurvePoints } : {}),
     autoAnalyzedAt: new Date().toISOString()
   }
+}
+
+/** 模型没给情绪曲线时，用逐镜理解的情绪标签生成兜底曲线。 */
+function buildEmotionFallback(study: FilmStudy): FilmStudyAudiencePoint[] {
+  const shots = study.shots ?? []
+  return shots
+    .filter((shot) => Boolean(shot.emotion || shot.actionSummary))
+    .map((shot) => ({
+      id: randomUUID(),
+      time: shot.startTime + shot.duration / 2,
+      intensity: 50,
+      emotionType: shot.emotion ?? 'neutral',
+      title: `镜 ${String(shot.index).padStart(2, '0')} · ${shot.emotion ?? shot.actionSummary}`,
+      description: shot.actionSummary
+    }))
 }
 
 async function pickModel(modelKey?: string): Promise<string | null> {
@@ -334,12 +486,22 @@ async function pickModel(modelKey?: string): Promise<string | null> {
   return null
 }
 
+function isRetryableAnalysisError(error: unknown): boolean {
+  return (
+    error instanceof SyntaxError ||
+    (error instanceof AppError &&
+      (error.code === 'filmStudy.noStoryboardData' ||
+        error.code === 'filmStudy.emptyAnalysis'))
+  )
+}
+
 async function requestAnalysis(
   study: FilmStudy,
   cuts: number[],
   frames: FilmStudyFrame[],
   root: string,
-  modelKey: string
+  modelKey: string,
+  retry = false
 ): Promise<FilmStudy> {
   const slash = modelKey.indexOf('/')
   if (slash <= 0) throw new AppError('filmStudy.modelKeyInvalid', undefined, '模型标识无效')
@@ -375,13 +537,13 @@ async function requestAnalysis(
       },
       body: JSON.stringify({
         model: model.remoteModel,
-        temperature: 0.2,
-        max_tokens: 4096,
+        temperature: retry ? 0 : 0.2,
+        max_tokens: 8192,
         messages: [
           {
             role: 'user',
             content: [
-              { type: 'text', text: buildPrompt(study, cuts, frames) },
+              { type: 'text', text: buildPrompt(study, cuts, frames, retry) },
               ...content
             ]
           }
@@ -589,6 +751,7 @@ export async function autoFilmStudy(
           fps: probe.fps,
           hasAudio: probe.hasAudio
         })
+        shotsData[index] = { ...shotsData[index], clip: file }
         emit({
           nodeId: input.nodeId,
           studyId,
@@ -697,23 +860,6 @@ export async function autoFilmStudy(
         nodeId: input.nodeId,
         studyId,
         status: 'running',
-        percent: 86,
-        message: '正在聚合角色'
-      })
-      study = {
-        ...study,
-        cast: await aggregateCast(
-          study,
-          root,
-          modelKey,
-          controller.signal
-        )
-      }
-
-      emit({
-        nodeId: input.nodeId,
-        studyId,
-        status: 'running',
         percent: 87,
         message: '正在提取风格'
       })
@@ -735,8 +881,43 @@ export async function autoFilmStudy(
         message: '正在分析分镜'
       })
       try {
-        study = await requestAnalysis(study, cuts, frames, root, modelKey)
-        study = { ...study, analysisModel: modelKey }
+        let analyzedStudy: FilmStudy
+        try {
+          analyzedStudy = await requestAnalysis(
+            study,
+            cuts,
+            frames,
+            root,
+            modelKey
+          )
+        } catch (error) {
+          if (!isRetryableAnalysisError(error)) throw error
+          emit({
+            nodeId: input.nodeId,
+            studyId,
+            status: 'running',
+            percent: 88,
+            message: 'AI 返回格式异常，正在重试'
+          })
+          analyzedStudy = await requestAnalysis(
+            study,
+            cuts,
+            frames,
+            root,
+            modelKey,
+            true
+          )
+        }
+        const emotionFallback = analyzedStudy.audienceCurvePoints?.length
+          ? undefined
+          : buildEmotionFallback(analyzedStudy)
+        study = {
+          ...analyzedStudy,
+          analysisModel: modelKey,
+          ...(emotionFallback?.length
+            ? { audienceCurvePoints: emotionFallback }
+            : {})
+        }
         analyzed = true
       } catch (error) {
         analysisError =
@@ -782,12 +963,15 @@ export async function autoFilmStudy(
     }
     study = {
       ...study,
-      scenes: (study.scenes ?? []).map((scene) => ({
-        ...scene,
-        ...(study.shots?.[scene.shots[0] - 1]?.midFrame
-          ? { basePath: study.shots[scene.shots[0] - 1].midFrame }
-          : {})
-      }))
+      scenes: (study.scenes ?? []).map((scene) => {
+        const shot =
+          study.shots?.[(scene.baseShot ?? scene.shots[0]) - 1] ??
+          study.shots?.[scene.shots[0] - 1]
+        return {
+          ...scene,
+          ...(shot?.midFrame ? { basePath: shot.midFrame } : {})
+        }
+      })
     }
     emit({
       nodeId: input.nodeId,

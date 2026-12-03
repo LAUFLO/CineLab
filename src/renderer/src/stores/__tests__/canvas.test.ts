@@ -3,6 +3,7 @@ import { NodeChangeset } from '@xyflow/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { FilmStudy } from '@shared/film-study'
 import { useCanvasStore, type CanvasNode } from '../canvas'
+import { nodeSize } from '../canvas-model'
 
 const reset = (): void => {
   useCanvasStore.setState({
@@ -444,6 +445,50 @@ describe('canvas store', () => {
     expect(node?.data.error).toBe('任务已中断，请重试')
     expect(node?.data.stemTaskId).toBeUndefined()
     expect(node?.data.stemMode).toBe('vocal')
+  })
+
+  it('uses style size for layout before nodes are measured', () => {
+    const id = useCanvasStore.getState().addNode('text', { x: 0, y: 0 })
+    useCanvasStore.getState().resizeNode(id, 480, 420)
+    const node = useCanvasStore
+      .getState()
+      .nodes.find((entry) => entry.id === id)
+    expect(node ? nodeSize(node) : null).toEqual({ width: 420, height: 480 })
+  })
+
+  it('records local task info on pending nodes and clears it after output', () => {
+    const id = useCanvasStore
+      .getState()
+      .addPendingNodes('video', { x: 0, y: 0 }, 1, '视频 · 抠像', 'source-1', {
+        localTask: {
+          kind: 'vision',
+          op: 'matting',
+          sourceNodeId: 'source-1'
+        }
+      })[0]
+
+    expect(
+      useCanvasStore.getState().nodes.find((node) => node.id === id)?.data
+        .localTask
+    ).toEqual({ kind: 'vision', op: 'matting', sourceNodeId: 'source-1' })
+
+    useCanvasStore.getState().applyOutput(
+      id,
+      {
+        id: 'asset-1',
+        path: 'assets/video/a.webm',
+        kind: 'video',
+        createdAt: '2026-12-02T00:00:00.000Z',
+        model: 'InSPyReNet 视频抠像'
+      },
+      'matting'
+    )
+
+    const node = useCanvasStore
+      .getState()
+      .nodes.find((entry) => entry.id === id)
+    expect(node?.data.localTask).toBeUndefined()
+    expect(node?.data.status).toBe('done')
   })
 
   it('marks operation result nodes as asset-only and preserves it after output', () => {

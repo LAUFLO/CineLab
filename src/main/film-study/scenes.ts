@@ -26,7 +26,9 @@ const SCENE_SCHEMA = {
           name: { type: 'string' },
           location: { type: 'string' },
           daypart: { type: 'string' },
-          lighting: { type: 'string' }
+          lighting: { type: 'string' },
+          palette: { type: 'string' },
+          baseShot: { type: 'number' }
         }
       }
     }
@@ -81,9 +83,11 @@ export function buildScenePrompt(study: FilmStudy): string {
   return [
     `你在给《${study.sourceName}》分场。`,
     '场 = 同一地点、同一时间、同一组人物的一段连续戏。',
+    '注意：出现转场、换地点、换时间、换一组人物，都应该切成新场景；一个视频可以有多个场景。',
     `全片共 ${shotCountOf(study)} 个镜头，镜头表如下：`,
     ...rows,
     '下面附上按时间顺序排列的代表帧，图 1 对应第一个镜头。',
+    '每个场景请给出 name/location/daypart/lighting/palette，并用 baseShot 选出最能代表该场景的一个镜号。',
     '只输出 JSON，不要 Markdown、解释或代码块，结构如下：',
     JSON.stringify(SCENE_SCHEMA),
     'scenes 的 shots 是闭区间镜号 [起始, 结束]，必须覆盖全片、按时间顺序、不重叠。'
@@ -139,6 +143,7 @@ export function parseScenes(raw: string, shotCount: number): FilmStudyScene[] {
         ? value.name.trim()
         : [location, daypart].filter(Boolean).join(' · ') || `第 ${index + 1} 场`
 
+    const baseShot = Number(value.baseShot)
     scenes.push({
       id: `S${index + 1}`,
       name,
@@ -146,6 +151,12 @@ export function parseScenes(raw: string, shotCount: number): FilmStudyScene[] {
       ...(daypart ? { daypart } : {}),
       ...(typeof value.lighting === 'string' && value.lighting.trim()
         ? { lighting: value.lighting.trim() }
+        : {}),
+      ...(typeof value.palette === 'string' && value.palette.trim()
+        ? { palette: value.palette.trim() }
+        : {}),
+      ...(Number.isInteger(baseShot) && baseShot >= start && baseShot <= end
+        ? { baseShot }
         : {}),
       shots: [start, end]
     })

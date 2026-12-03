@@ -25,21 +25,12 @@ import {
   type GroupMode,
   type GroupNodeData,
   type GroupRatio,
-  type NodeKind,
+  type LocalTaskRef,
   type OutputRef,
   type StageNodeData,
   type StudioNodeData,
   type VideoOpNodeData
 } from '@shared/canvas-schema'
-import { VIDEO_OPERATIONS, type VideoOperationId } from '@shared/operation-schema'
-import type { GeneratedAsset } from '@shared/generation'
-import type { DirectorStageDoc } from '@shared/stage-schema'
-import {
-  applyCanvasBatch,
-  type CanvasCommand,
-  type CanvasCommandChange
-} from '@shared/canvas-commands'
-import { clearEdgeReferences } from './edge-references'
 
 export type CineNode = Node<CineNodeData, 'cine'>
 export type StudioNode = Node<StudioNodeData, 'studio'>
@@ -65,10 +56,6 @@ export function isGroupNode(node: CanvasNode): node is GroupNode {
   return node.type === 'group'
 }
 
-export function isMediaNode(node: CanvasNode): node is CineNode {
-  return node.type === 'cine'
-}
-
 export function isStudioNode(node: CanvasNode): node is StudioNode {
   return node.type === 'studio'
 }
@@ -86,18 +73,21 @@ export function isVideoOpNode(node: CanvasNode): node is VideoOpNode {
 }
 
 export function nodeSize(node: CanvasNode): { width: number; height: number } {
-  if (isGroupNode(node)) {
-    return {
-      width: node.measured?.width ?? Number(node.style?.width ?? 320),
-      height: node.measured?.height ?? Number(node.style?.height ?? 200)
-    }
-  }
-
-  const meta = NODE_META[node.data.kind]
-  return {
-    width: node.measured?.width ?? meta.width,
-    height: node.measured?.height ?? meta.height + TITLE_HEIGHT
-  }
+  // style 是业务层写入的布局尺寸（resizeNode / addNode），节点尚未渲染时
+  // measured 为空；布局计算必须以 style 为准，否则分组会按默认尺寸算小、互相压住。
+  const styleWidth = Number(node.style?.width)
+  const styleHeight = Number(node.style?.height)
+  const width =
+    Number.isFinite(styleWidth) && styleWidth > 0
+      ? styleWidth
+      : (node.measured?.width ??
+        (isGroupNode(node) ? 320 : NODE_META[node.data.kind].width))
+  const height =
+    Number.isFinite(styleHeight) && styleHeight > 0
+      ? styleHeight
+      : (node.measured?.height ??
+        (isGroupNode(node) ? 200 : NODE_META[node.data.kind].height + TITLE_HEIGHT))
+  return { width, height }
 }
 
 export function nodeOutputs(node: CanvasNode): OutputRef[] {
@@ -151,6 +141,8 @@ export interface AddAssetLayout {
   scope?: 'project' | 'global'
   /** 结果/素材节点：隐藏下方 PromptBar，只保留上方工具栏 */
   assetOnly?: boolean
+  /** 本地长任务占位：记录来源操作，重启中断后可重新执行 */
+  localTask?: LocalTaskRef
   /** 有分组时只连一条线到分组，而不是逐个连子节点 */
   connectGroup?: boolean
   /** 分组创建后的回调，用于记录分组 id */
@@ -259,7 +251,8 @@ export function findFreeOrigin(
   gap: number
 ): XYPosition {
   let y = origin.y
-  const candidates = nodes.filter((node) => !isGroupNode(node))
+  // 只避让顶层节点与分组；子节点 position 相对父节点，不能当绝对坐标参与检测。
+  const candidates = nodes.filter((node) => !node.parentId)
 
   for (let attempt = 0; attempt < 50; attempt += 1) {
     const candidate: NodeRect = { x: origin.x, y, width, height }

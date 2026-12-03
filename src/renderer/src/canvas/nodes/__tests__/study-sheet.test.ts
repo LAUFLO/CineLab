@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import type { FilmStudy } from '@shared/film-study'
 import type { FilmStudyScene, FilmStudyShot } from '@shared/film-study-v2'
 import {
-  buildRemakePrompt,
   buildShotMarkdown,
   buildStudyTableMarkdown,
   buildStudyTableRows,
@@ -158,18 +157,9 @@ describe('buildShotMarkdown', () => {
           evidence: ['传感器噪声 0.42', '24fps 无重复帧'],
           material: 'real'
         },
-        castIds: ['lin'],
         imagePrompt: 'cinematic medium shot'
       },
-      scene('S1', 1, 8),
-      [
-        {
-          id: 'lin',
-          name: '林小雨',
-          importance: 'lead',
-          shotIndexes: [7]
-        }
-      ]
+      scene('S1', 1, 8)
     )
 
     expect(markdown).toContain('镜 07')
@@ -177,7 +167,6 @@ describe('buildShotMarkdown', () => {
     expect(markdown).toContain('林小雨：你瞒了我多久')
     expect(markdown).toContain('制作方式：实拍 86%')
     expect(markdown).toContain('传感器噪声 0.42')
-    expect(markdown).toContain('角色：林小雨')
     expect(markdown).toContain('场景：S1 · 场 S1')
     expect(markdown).toContain('### 提示词')
     expect(markdown).toContain('cinematic medium shot')
@@ -188,31 +177,6 @@ describe('buildShotMarkdown', () => {
     expect(markdown).toContain('镜 01')
     expect(markdown).not.toContain('### 提示词')
     expect(markdown).not.toContain('制作方式')
-  })
-})
-
-describe('buildRemakePrompt', () => {
-  it('prefers the video prompt', () => {
-    expect(
-      buildRemakePrompt({
-        ...shot(1),
-        videoPrompt: 'she walks in',
-        imagePrompt: 'cinematic'
-      })
-    ).toBe('she walks in')
-  })
-
-  it('falls back to the image prompt and description', () => {
-    expect(buildRemakePrompt({ ...shot(1), imagePrompt: 'cinematic' })).toBe(
-      'cinematic'
-    )
-    expect(
-      buildRemakePrompt({ ...shot(1), visualDescription: '女子站在门口' })
-    ).toBe('女子站在门口')
-  })
-
-  it('returns an empty string when nothing is available', () => {
-    expect(buildRemakePrompt(shot(1))).toBe('')
   })
 })
 

@@ -23,6 +23,7 @@ import { NodeEditOverlayShell } from './NodeEditOverlayShell'
 import { InlineGridEditor } from './InlineGridEditor'
 import { ImageSubjectEditor } from './ImageSubjectEditor'
 import { InlineMaskEditor } from './InlineMaskEditor'
+import { InlineMattingEditor } from './InlineMattingEditor'
 import { InlineMotionEditor } from './InlineMotionEditor'
 import { InlineOutpaintEditor } from './InlineOutpaintEditor'
 import { InlinePanelEditor } from './InlinePanelEditor'
@@ -149,6 +150,12 @@ export function NodeInlineEditorHost({
 
   if (active.mode === 'image-subject') {
     return <ImageSubjectEditor editor={active} current={current} rect={rect} />
+  }
+
+  if (active.mode === 'matting') {
+    return (
+      <InlineMattingEditor editor={active} current={current} rect={rect} />
+    )
   }
 
   if (active.mode === 'mask') {

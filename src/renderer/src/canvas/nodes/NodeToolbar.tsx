@@ -414,7 +414,15 @@ export function NodeToolbar({
         source.origin,
         1,
         `${source.title} · ${title}`,
-        nodeId
+        nodeId,
+        {
+          localTask: {
+            kind: 'vision',
+            op: 'subtitle',
+            itemId: 'box',
+            sourceNodeId: nodeId
+          }
+        }
       )
 
     showToast(t('nodeToolbar.started', { title }))
@@ -489,7 +497,15 @@ export function NodeToolbar({
         source.origin,
         1,
         `${source.title} · ${label}`,
-        nodeId
+        nodeId,
+        {
+          localTask: {
+            kind: 'vision',
+            op: 'cutout',
+            itemId: 'box',
+            sourceNodeId: nodeId
+          }
+        }
       )
 
     showToast(t('nodeToolbar.started', { label }))
@@ -800,7 +816,14 @@ export function NodeToolbar({
         source.origin,
         1,
         `${source.title} · ${t('nodeToolbar.depth')}`,
-        nodeId
+        nodeId,
+        {
+          localTask: {
+            kind: 'depth',
+            op: 'motion-capture',
+            sourceNodeId: nodeId
+          }
+        }
       )[0]
 
     try {

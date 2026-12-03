@@ -36,6 +36,7 @@ export type NodeEditorMode =
   | 'box'
   | 'prompt'
   | 'subject'
+  | 'matting'
 
 interface NodeEditOverlayShellProps {
   open: boolean

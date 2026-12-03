@@ -6,6 +6,7 @@ import { promises as fs } from 'node:fs'
 import { join } from 'node:path'
 import type {
   FilmStudy,
+  FilmStudyAudioMode,
   FilmStudyAutoRequest,
   FilmStudyExtractRequest
 } from '@shared/film-study'
@@ -20,6 +21,7 @@ import {
   exportFilmStudyBundle,
   extractFilmStudy,
   extractFilmStudySubtitles,
+  extractStudyAudio,
   importFilmStudyAnalysis,
   importFilmStudySubtitles,
   loadFilmStudy,
@@ -236,6 +238,12 @@ export function registerFilmStudyIpc(): void {
     'film-study:split-scenes',
     (_event, studyId: string, modelKey?: string) =>
       resplitFilmStudyScenes(requireProjectRoot(), studyId, modelKey)
+  )
+
+  handle(
+    'film-study:extract-audio',
+    (_event, studyId: string, mode: FilmStudyAudioMode) =>
+      extractStudyAudio(requireProjectRoot(), studyId, mode)
   )
 
   handle(

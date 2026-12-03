@@ -46,6 +46,22 @@ describe('canvasDataSchema', () => {
     expect(parsed.nodes[0]).not.toHaveProperty('data.style')
   })
 
+  it('保留本地任务占位信息', () => {
+    const input = canvas()
+    ;(input.nodes[0].data as Record<string, unknown>).localTask = {
+      kind: 'vision',
+      op: 'matting',
+      sourceNodeId: 'node-0'
+    }
+
+    const parsed = canvasDataSchema.parse(input)
+    expect(parsed.nodes[0]).toMatchObject({
+      data: {
+        localTask: { kind: 'vision', op: 'matting', sourceNodeId: 'node-0' }
+      }
+    })
+  })
+
   it('保留流水线元数据和文档结构', () => {
     const input = canvas()
     input.nodes[0].data = {

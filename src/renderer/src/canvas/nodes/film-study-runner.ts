@@ -40,7 +40,7 @@ export function createStudyNodeFromVideo(
 
   state.patchNodeData(studyNodeId, {
     title: ox('filmStudyRun.nodeTitle', { title: sourceEntry.data.title }),
-    status: 'queued',
+    status: 'idle',
     progress: 0,
     error: undefined,
     sourceNodeId: videoNodeId,
@@ -48,7 +48,7 @@ export function createStudyNodeFromVideo(
     sourceScope: current.scope,
     sourceName: sourceEntry.data.title,
     studyInterval: interval,
-    studyOutputs: { storyboard: true, sheet: true }
+    studyOutputs: { storyboard: true, sheet: true, insight: true }
   })
   state.onConnect({ source: videoNodeId, target: studyNodeId })
   return studyNodeId

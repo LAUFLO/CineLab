@@ -89,6 +89,7 @@ export async function ingestAsset(input: IngestInput): Promise<GeneratedAsset> {
   let duration: number | undefined
   let fps: number | undefined
   let hasAudio: boolean | undefined
+  let thumbPath: string | undefined
 
   if (input.kind === 'image') {
     try {
@@ -101,7 +102,7 @@ export async function ingestAsset(input: IngestInput): Promise<GeneratedAsset> {
       // 尺寸读取失败时保留调用方传入值
     }
 
-    await writeThumbnail(input.projectPath, hash, input.data)
+    thumbPath = await writeThumbnail(input.projectPath, hash, input.data)
   }
 
   if (input.kind === 'video' || input.kind === 'audio') {
@@ -130,6 +131,7 @@ export async function ingestAsset(input: IngestInput): Promise<GeneratedAsset> {
     duration,
     fps,
     hasAudio,
+    ...(thumbPath ? { thumbPath } : {}),
     ...(input.layer ? { layer: input.layer } : {}),
     ...(input.textRecognition
       ? { textRecognition: input.textRecognition }
@@ -141,22 +143,25 @@ async function writeThumbnail(
   projectPath: string,
   hash: string,
   data: Buffer
-): Promise<void> {
+): Promise<string | undefined> {
   try {
     const image = nativeImage.createFromBuffer(data)
-    if (image.isEmpty()) return
+    if (image.isEmpty()) return undefined
 
     const size = image.getSize()
     const width = Math.min(512, size.width)
     const thumb = image.resize({ width, quality: 'good' })
-    const thumbPath = join(projectPath, 'assets', 'thumb', `${hash}.png`)
+    const relativePath = `assets/thumb/${hash}.png`
+    const thumbPath = join(projectPath, relativePath)
 
     if (!(await fileExists(thumbPath))) {
       await fs.mkdir(dirname(thumbPath), { recursive: true })
       await fs.writeFile(thumbPath, thumb.toPNG())
     }
+    return relativePath
   } catch (error) {
     console.warn('[assets] thumbnail failed', error)
+    return undefined
   }
 }
 

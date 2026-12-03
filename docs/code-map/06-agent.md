@@ -2,8 +2,8 @@
 
 日期：2026-11-30
 状态：现行
-适用版本：v0.5.9
-最后核对：2026-12-04
+适用版本：v0.6.0
+最后核对：2026-12-03
 
 ## 这个模块负责什么
 
@@ -191,7 +191,7 @@ AgentPanel
 | `src/main/agent/tools/canvas.ts` | 744 |
 | `src/main/agent/tools/capability.ts` | 137 |
 | `src/main/agent/tools/errors.ts` | 11 |
-| `src/main/agent/tools/film.ts` | 741 |
+| `src/main/agent/tools/film.ts` | 578 |
 | `src/main/agent/tools/generation.ts` | 373 |
 | `src/main/agent/tools/index.ts` | 185 |
 | `src/main/agent/tools/library.ts` | 367 |
@@ -215,9 +215,9 @@ AgentPanel
 | `src/main/mcp/write-runner.ts` | 162 |
 | `src/renderer/src/agent/AgentPanel.tsx` | 1320 |
 | `src/renderer/src/agent/agentStore.ts` | 1287 |
-| `src/renderer/src/agent/canvasBridge.ts` | 1414 |
+| `src/renderer/src/agent/canvasBridge.ts` | 1408 |
 | `src/renderer/src/agent/commandHandlers.ts` | 73 |
-| `src/renderer/src/agent/filmBridge.ts` | 735 |
+| `src/renderer/src/agent/filmBridge.ts` | 574 |
 | `src/renderer/src/agent/panel/ContextRing.tsx` | 55 |
 | `src/renderer/src/agent/panel/MessageActions.tsx` | 33 |
 | `src/renderer/src/agent/panel/MessageBubble.tsx` | 38 |

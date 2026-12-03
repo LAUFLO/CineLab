@@ -128,6 +128,8 @@ export interface GeneratedAsset {
   duration?: number
   fps?: number
   hasAudio?: boolean
+  /** 项目内缩略图相对路径（assets/thumb/<hash>.png） */
+  thumbPath?: string
   text?: string
   /** 生成来源操作，例如 panorama */
   op?: string

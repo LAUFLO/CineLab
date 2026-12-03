@@ -387,7 +387,7 @@ def task_matte_video(vision: Vision, args: argparse.Namespace) -> dict:
         "-f",
         "rawvideo",
         "-pix_fmt",
-        "rgba",
+        "bgra",
         "-s",
         f"{width}x{height}",
         "-r",
@@ -411,18 +411,21 @@ def task_matte_video(vision: Vision, args: argparse.Namespace) -> dict:
     ]
     encoder = subprocess.Popen(command, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
 
+    rect = rect_region(args, width, height)
     processed = 0
     previous_alpha = None
     try:
         for frame in ffmpeg_decode(args.ffmpeg, args.input, width, height):
             if processed >= frames:
                 break
-            alpha = saliency_alpha(vision, frame)
+            alpha = saliency_alpha_in_rect(vision, frame, rect)
             if previous_alpha is not None:
                 alpha = alpha * 0.65 + previous_alpha * 0.35
             previous_alpha = alpha
-            rgba = np.dstack([frame, alpha * 255]).astype(np.uint8)
-            encoder.stdin.write(rgba.tobytes())
+            # frame 来自 ffmpeg 的 bgr24，alpha 追加后是 BGRA；
+            # 编码器输入必须声明 bgra，否则按 rgba 解释会交换红蓝通道。
+            bgra = np.dstack([frame, alpha * 255]).astype(np.uint8)
+            encoder.stdin.write(bgra.tobytes())
             processed += 1
             progress(processed / frames * 100, f"抠像 {processed}/{frames} 帧")
     finally:

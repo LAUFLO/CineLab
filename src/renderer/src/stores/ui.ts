@@ -67,6 +67,7 @@ export type InlineEditorMode =
   | 'prompt'
   | 'subject'
   | 'image-subject'
+  | 'matting'
 
 export interface InlineEditorRect {
   x: number
@@ -114,6 +115,7 @@ interface UIStore {
   searchOpen: boolean
   textEditorNodeId: string | null
   attachTargetNodeId: string | null
+  selectedCount: number
   activeNodeEditor:
     | 'layer-split'
     | 'portrait'
@@ -122,6 +124,7 @@ interface UIStore {
     | 'outpaint'
     | 'grid-split'
     | 'mask'
+    | 'matting'
     | 'motion'
     | 'timeline'
     | 'sphere'
@@ -139,6 +142,7 @@ interface UIStore {
       | 'outpaint'
       | 'grid-split'
       | 'mask'
+      | 'matting'
       | 'motion'
       | 'timeline'
       | 'sphere'
@@ -172,6 +176,7 @@ interface UIStore {
   openTextEditor: (nodeId: string) => void
   closeTextEditor: () => void
   setAttachTarget: (nodeId: string | null) => void
+  setSelectedCount: (count: number) => void
   applyPrompt: (prompt: string) => void
   clearPendingPrompt: () => void
   insertPrompt: (prompt: string) => void
@@ -222,6 +227,7 @@ export const useUIStore = create<UIStore>((set) => ({
   searchOpen: false,
   textEditorNodeId: null,
   attachTargetNodeId: null,
+  selectedCount: 0,
   activeNodeEditor: null,
   inlineEditor: null,
   setTool: (tool) => set({ tool }),
@@ -268,7 +274,16 @@ export const useUIStore = create<UIStore>((set) => ({
   consumeNodeCommand: () => set({ nodeCommand: null }),
   openTextEditor: (nodeId) => set({ textEditorNodeId: nodeId }),
   closeTextEditor: () => set({ textEditorNodeId: null }),
-  setAttachTarget: (nodeId) => set({ attachTargetNodeId: nodeId }),
+  setAttachTarget: (nodeId) =>
+    set((state) =>
+      state.attachTargetNodeId === nodeId
+        ? state
+        : { attachTargetNodeId: nodeId }
+    ),
+  setSelectedCount: (count) =>
+    set((state) =>
+      state.selectedCount === count ? state : { selectedCount: count }
+    ),
   setActiveNodeEditor: (activeNodeEditor) => set({ activeNodeEditor }),
   openInlineEditor: (inlineEditor) =>
     set({

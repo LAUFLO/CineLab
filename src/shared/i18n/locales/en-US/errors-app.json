@@ -8,6 +8,7 @@
     "modelHttpError": "The model returned HTTP {{status}}: {{message}}",
     "modelKeyInvalid": "Invalid model key",
     "modelNotFound": "Model not found",
+    "noAudioTrack": "This video has no audio track",
     "noFrames": "The film study has no frames yet",
     "noFramesExtracted": "No frames were extracted. Check the video file",
     "noStoryboardData": "The model did not return shot data",

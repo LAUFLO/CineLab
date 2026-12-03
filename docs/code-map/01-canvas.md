@@ -2,8 +2,8 @@
 
 日期：2026-11-30
 状态：现行
-适用版本：v0.5.9
-最后核对：2026-12-03
+适用版本：v0.6.0
+最后核对：2026-12-04
 
 ## 这个模块负责什么
 
@@ -131,10 +131,14 @@ CineBot
 | 版本栈与上游引用 | 已实现 | `CineNodeData.outputs`、`edge-references.ts` |
 | Agent 操作节点 | 已实现 | `canvas.ts` 工具、`nodeOperationAgentSpec` |
 | 分镜组/宫格 | 已实现 | `StoryboardToolbar.tsx`、`GroupNodeData` |
+| 大画布渲染优化 | 已实现 | `CineNodeView.tsx`、`Canvas.tsx`、`infrastructure.css`；节点只订阅当前/父节点、viewport 不写 store、低缩放 LOD、拖动降级 |
+| 图片缩略图 | 已实现（新资产） | `assets/ingest.ts` 写入 `thumbPath`、`OutputRef` 持久化、`CineNodeView` 优先加载 512px 缩略图 |
+| 分组整组删除 | 已实现 | `delete-actions.ts` `collectDeleteTarget`；框选全部子节点时组框一起删除 |
 
 ## 已知限制
 
 - 画布节点上限 5000、连线上限 10000；大项目要注意。
+- 旧资产没有 `thumbPath` 时图片节点仍加载原图。
 - 节点搜索只覆盖当前画布；跨画布搜索未实现。
 - 撤销上限 60 步。
 - 部分节点操作（蒙版类、需要对话框的）不能无人值守执行，只能走 UI 或生成提案。
@@ -161,12 +165,12 @@ CineBot
 | `src/renderer/src/canvas/AddNodeMenu.tsx` | 253 |
 | `src/renderer/src/canvas/AlignmentGuides.tsx` | 30 |
 | `src/renderer/src/canvas/BottomBar.tsx` | 153 |
-| `src/renderer/src/canvas/Canvas.tsx` | 820 |
+| `src/renderer/src/canvas/Canvas.tsx` | 885 |
 | `src/renderer/src/canvas/CanvasContextMenu.tsx` | 201 |
 | `src/renderer/src/canvas/EdgeContextMenu.tsx` | 43 |
 | `src/renderer/src/canvas/GroupToolbar.tsx` | 248 |
 | `src/renderer/src/canvas/MultiSelectBar.tsx` | 362 |
-| `src/renderer/src/canvas/NodeContextMenu.tsx` | 586 |
+| `src/renderer/src/canvas/NodeContextMenu.tsx` | 571 |
 | `src/renderer/src/canvas/PresetPromptDialog.tsx` | 287 |
 | `src/renderer/src/canvas/PromptBar.tsx` | 2732 |
 | `src/renderer/src/canvas/StatusBar.tsx` | 103 |
@@ -177,7 +181,7 @@ CineBot
 | `src/renderer/src/canvas/WorkflowSaveDialog.tsx` | 226 |
 | `src/renderer/src/canvas/alignment.ts` | 114 |
 | `src/renderer/src/canvas/context-actions.ts` | 306 |
-| `src/renderer/src/canvas/delete-actions.ts` | 126 |
+| `src/renderer/src/canvas/delete-actions.ts` | 145 |
 | `src/renderer/src/canvas/edges/FlowEdge.tsx` | 84 |
 | `src/renderer/src/canvas/emotion/EmotionHeadPreview.tsx` | 240 |
 | `src/renderer/src/canvas/emotion/EmotionOverlay.tsx` | 406 |
@@ -195,7 +199,7 @@ CineBot
 | `src/renderer/src/canvas/nodes/AudioActionBar.tsx` | 227 |
 | `src/renderer/src/canvas/nodes/AudioPlayer.tsx` | 381 |
 | `src/renderer/src/canvas/nodes/BoxHandles.tsx` | 48 |
-| `src/renderer/src/canvas/nodes/CineNodeView.tsx` | 1256 |
+| `src/renderer/src/canvas/nodes/CineNodeView.tsx` | 1425 |
 | `src/renderer/src/canvas/nodes/CropDialog.tsx` | 159 |
 | `src/renderer/src/canvas/nodes/DepthCaptureDialog.tsx` | 147 |
 | `src/renderer/src/canvas/nodes/FilmNodeView.tsx` | 60 |
@@ -204,6 +208,7 @@ CineBot
 | `src/renderer/src/canvas/nodes/ImageSubjectEditor.tsx` | 521 |
 | `src/renderer/src/canvas/nodes/InlineGridEditor.tsx` | 170 |
 | `src/renderer/src/canvas/nodes/InlineMaskEditor.tsx` | 695 |
+| `src/renderer/src/canvas/nodes/InlineMattingEditor.tsx` | 217 |
 | `src/renderer/src/canvas/nodes/InlineModelField.tsx` | 68 |
 | `src/renderer/src/canvas/nodes/InlineMotionEditor.tsx` | 236 |
 | `src/renderer/src/canvas/nodes/InlineOutpaintEditor.tsx` | 236 |
@@ -217,16 +222,15 @@ CineBot
 | `src/renderer/src/canvas/nodes/LayerStackPreview.tsx` | 66 |
 | `src/renderer/src/canvas/nodes/MaskEditorDialog.tsx` | 426 |
 | `src/renderer/src/canvas/nodes/ModelConfigDialog.tsx` | 1871 |
-| `src/renderer/src/canvas/nodes/NodeEditOverlayShell.tsx` | 255 |
-| `src/renderer/src/canvas/nodes/NodeInlineEditorHost.tsx` | 497 |
-| `src/renderer/src/canvas/nodes/NodeToolbar.tsx` | 1743 |
+| `src/renderer/src/canvas/nodes/NodeEditOverlayShell.tsx` | 256 |
+| `src/renderer/src/canvas/nodes/NodeInlineEditorHost.tsx` | 504 |
+| `src/renderer/src/canvas/nodes/NodeToolbar.tsx` | 1766 |
 | `src/renderer/src/canvas/nodes/PanoramaViewer.tsx` | 216 |
-| `src/renderer/src/canvas/nodes/RemakeMappingDialog.tsx` | 164 |
 | `src/renderer/src/canvas/nodes/ShotplanLocatorDialog.tsx` | 55 |
 | `src/renderer/src/canvas/nodes/SphereDialog.tsx` | 410 |
 | `src/renderer/src/canvas/nodes/StageNodeView.tsx` | 124 |
 | `src/renderer/src/canvas/nodes/StudioNodeView.tsx` | 832 |
-| `src/renderer/src/canvas/nodes/StudyNodeCard.tsx` | 419 |
+| `src/renderer/src/canvas/nodes/StudyNodeCard.tsx` | 593 |
 | `src/renderer/src/canvas/nodes/SubjectEditOverlay.tsx` | 929 |
 | `src/renderer/src/canvas/nodes/SubtitleDialog.tsx` | 176 |
 | `src/renderer/src/canvas/nodes/TextEditorDialog.tsx` | 160 |
@@ -235,18 +239,18 @@ CineBot
 | `src/renderer/src/canvas/nodes/VideoCropDialog.tsx` | 122 |
 | `src/renderer/src/canvas/nodes/VideoOpNodeView.tsx` | 659 |
 | `src/renderer/src/canvas/nodes/VideoPlayer.tsx` | 357 |
-| `src/renderer/src/canvas/nodes/VideoPreview.tsx` | 210 |
+| `src/renderer/src/canvas/nodes/VideoPreview.tsx` | 230 |
 | `src/renderer/src/canvas/nodes/WysiwygMarkdownEditor.tsx` | 179 |
 | `src/renderer/src/canvas/nodes/erase-composite.ts` | 83 |
 | `src/renderer/src/canvas/nodes/film-study-runner.ts` | 68 |
 | `src/renderer/src/canvas/nodes/inline-generation.ts` | 135 |
 | `src/renderer/src/canvas/nodes/layer-compose.ts` | 209 |
 | `src/renderer/src/canvas/nodes/layer-split-prompt.ts` | 142 |
-| `src/renderer/src/canvas/nodes/node-operation-runner.ts` | 1555 |
+| `src/renderer/src/canvas/nodes/node-operation-runner.ts` | 1606 |
 | `src/renderer/src/canvas/nodes/node-operations.ts` | 860 |
 | `src/renderer/src/canvas/nodes/playbackBudget.ts` | 95 |
 | `src/renderer/src/canvas/nodes/reference-params.ts` | 45 |
-| `src/renderer/src/canvas/nodes/study-sheet.ts` | 311 |
+| `src/renderer/src/canvas/nodes/study-sheet.ts` | 285 |
 | `src/renderer/src/canvas/nodes/subject-edit-run.ts` | 120 |
 | `src/renderer/src/canvas/nodes/text-markdown.ts` | 108 |
 | `src/renderer/src/canvas/nodes/useBoxEditor.ts` | 133 |
@@ -260,10 +264,10 @@ CineBot
 | `src/renderer/src/canvas/promptbar/ParamPanel.tsx` | 241 |
 | `src/renderer/src/canvas/promptbar/UploadMenu.tsx` | 48 |
 | `src/renderer/src/canvas/tail-frame.ts` | 136 |
-| `src/renderer/src/stores/canvas-model.ts` | 342 |
+| `src/renderer/src/stores/canvas-model.ts` | 335 |
 | `src/renderer/src/stores/canvas.ts` | 209 |
-| `src/renderer/src/stores/canvas/slices/assets.ts` | 846 |
-| `src/renderer/src/stores/canvas/slices/graph.ts` | 829 |
+| `src/renderer/src/stores/canvas/slices/assets.ts` | 905 |
+| `src/renderer/src/stores/canvas/slices/graph.ts` | 831 |
 | `src/renderer/src/stores/canvas/slices/groups.ts` | 793 |
 | `src/renderer/src/stores/canvas/slices/history.ts` | 467 |
 | `src/renderer/src/stores/canvas/slices/viewport.ts` | 21 |
@@ -271,7 +275,7 @@ CineBot
 | `src/renderer/src/stores/toolbar.ts` | 70 |
 | `src/shared/canvas-commands.doc.test.ts` | 246 |
 | `src/shared/canvas-commands.ts` | 433 |
-| `src/shared/canvas-schema.ts` | 454 |
+| `src/shared/canvas-schema.ts` | 474 |
 | `src/shared/components.ts` | 62 |
 | `src/shared/image-edit-prompt.test.ts` | 105 |
 | `src/shared/image-edit-prompt.ts` | 195 |
@@ -307,7 +311,7 @@ CineBot
 | `src/renderer/src/canvas/WorkflowSaveDialog.tsx` | `WorkflowSaveDialog` |
 | `src/renderer/src/canvas/alignment.ts` | `NodeBounds`、`AlignmentMatch`、`AlignmentResult`、`boundsOfNode`、`boundsOfNodes`、`computeAlignment` |
 | `src/renderer/src/canvas/context-actions.ts` | `uploadMaterialsAt`、`copySelection`、`duplicateSelectionDeep`、`pasteAt`、`saveSelectionToLibrary` |
-| `src/renderer/src/canvas/delete-actions.ts` | `requestDeleteSelection` |
+| `src/renderer/src/canvas/delete-actions.ts` | `collectDeleteTarget`、`requestDeleteSelection` |
 | `src/renderer/src/canvas/edges/FlowEdge.tsx` | `FlowEdge` |
 | `src/renderer/src/canvas/emotion/EmotionHeadPreview.tsx` | `EmotionHeadPreview` |
 | `src/renderer/src/canvas/emotion/EmotionOverlay.tsx` | `EmotionOverlay` |
@@ -320,7 +324,7 @@ CineBot
 | `src/renderer/src/canvas/media-size.ts` | `MediaSize`、`probeMediaSize`、`fitNodeToMedia`、`syncNodeSizeToMedia` |
 | `src/renderer/src/canvas/node-search.ts` | `NodeSearchKind`、`NodeSearchField`、`NodeSearchFieldValue`、`NodeSearchEntry`、`NodeSearchRange`、`NodeSearchMatch`、`CanvasNodeSearchOptions`、`buildNodeSearchIndex`、`searchNodeEntries` |
 | `src/renderer/src/canvas/nodes/AiOperationDialog.tsx` | `AiOperationDialog` |
-| `src/renderer/src/canvas/nodes/AudioActionBar.tsx` | `AudioActionMode`、`AudioActionBar` |
+| `src/renderer/src/canvas/nodes/AudioActionBar.tsx` | `AudioActionMode`、`AudioActionBarProps`、`AudioActionBar` |
 | `src/renderer/src/canvas/nodes/AudioPlayer.tsx` | `timeLabel`、`AudioPlayer` |
 | `src/renderer/src/canvas/nodes/BoxHandles.tsx` | `BoxHandles` |
 | `src/renderer/src/canvas/nodes/CineNodeView.tsx` | `CineNodeView` |
@@ -332,6 +336,7 @@ CineBot
 | `src/renderer/src/canvas/nodes/ImageSubjectEditor.tsx` | `ImageSubjectEditor` |
 | `src/renderer/src/canvas/nodes/InlineGridEditor.tsx` | `InlineGridEditor` |
 | `src/renderer/src/canvas/nodes/InlineMaskEditor.tsx` | `InlineMaskEditor` |
+| `src/renderer/src/canvas/nodes/InlineMattingEditor.tsx` | `InlineMattingEditor` |
 | `src/renderer/src/canvas/nodes/InlineModelField.tsx` | `InlineModelField` |
 | `src/renderer/src/canvas/nodes/InlineMotionEditor.tsx` | `InlineMotionEditor` |
 | `src/renderer/src/canvas/nodes/InlineOutpaintEditor.tsx` | `InlineOutpaintEditor` |
@@ -349,7 +354,6 @@ CineBot
 | `src/renderer/src/canvas/nodes/NodeInlineEditorHost.tsx` | `NodeInlineEditorHost` |
 | `src/renderer/src/canvas/nodes/NodeToolbar.tsx` | `NodeToolbar` |
 | `src/renderer/src/canvas/nodes/PanoramaViewer.tsx` | `PanoramaViewer` |
-| `src/renderer/src/canvas/nodes/RemakeMappingDialog.tsx` | `RemakeMappingDialog` |
 | `src/renderer/src/canvas/nodes/ShotplanLocatorDialog.tsx` | `ShotplanLocatorDialog` |
 | `src/renderer/src/canvas/nodes/SphereDialog.tsx` | `SphereDialog` |
 | `src/renderer/src/canvas/nodes/StageNodeView.tsx` | `StageNodeView` |
@@ -370,11 +374,11 @@ CineBot
 | `src/renderer/src/canvas/nodes/inline-generation.ts` | `ImageModelOption`、`listImageModels`、`defaultParams`、`createOperationNode`、`RunImageOperationInput`、`runImageOperation` |
 | `src/renderer/src/canvas/nodes/layer-compose.ts` | `LayerGroup`、`attachTransform`、`trimLayerOutputs`、`resolveLayerGroup`、`DrawLayerGroupOptions`、`drawLayerGroup`、`composeLayerGroup` |
 | `src/renderer/src/canvas/nodes/layer-split-prompt.ts` | `LayerSplitMode`、`LayerSplitSource`、`layerSplitModeOf`、`clampAutoMax`、`layerMaxImages`、`normalizeLayerRect`、`buildLayerSplitPrompt`、`validateLayerSource` |
-| `src/renderer/src/canvas/nodes/node-operation-runner.ts` | `NodeOperationUiEffect`、`NodeOperationUiHost`、`NodeOperationRequest`、`NodeOperationResult`、`NodeOperationSummary`、`NodeOperationsSummary`、`listNodeOperations`、`executeNodeOperation` |
+| `src/renderer/src/canvas/nodes/node-operation-runner.ts` | `NodeOperationUiEffect`、`NodeOperationUiHost`、`NodeOperationRequest`、`NodeOperationResult`、`NodeOperationSummary`、`NodeOperationsSummary`、`listNodeOperations`、`startVideoMatting`、`executeNodeOperation` |
 | `src/renderer/src/canvas/nodes/node-operations.ts` | `OperationContext`、`OperationMenuItem`、`OperationRequirementType`、`OperationRequires`、`OperationSection`、`NodeOutputTarget`、`NodeOperation`、`OPERATION_SECTION_KEYS`、`NODE_OPERATIONS`、`buildOperationPrompt`、`operationsForKind`、`defaultPrimaryForKind` |
 | `src/renderer/src/canvas/nodes/playbackBudget.ts` | `acquireVideoPlayback`、`releaseVideoPlayback`、`acquireAudioPlayback`、`releaseAudioPlayback`、`pauseAllPlayback` |
 | `src/renderer/src/canvas/nodes/reference-params.ts` | `paramsForReference` |
-| `src/renderer/src/canvas/nodes/study-sheet.ts` | `studyClock`、`segmentDuration`、`segmentMetaLine`、`STUDY_TABLE_HEADERS`、`StudyTableRow`、`buildStudyTableRows`、`buildStudyTableMarkdown`、`buildShotMarkdown`、`buildRemakePrompt`、`buildStyleMarkdown`、`ShotGroup`、`groupShotsByScene` |
+| `src/renderer/src/canvas/nodes/study-sheet.ts` | `studyClock`、`segmentDuration`、`STUDY_TABLE_HEADERS`、`StudyTableRow`、`buildStudyTableRows`、`buildStudyTableMarkdown`、`buildShotMarkdown`、`buildStyleMarkdown`、`ShotGroup`、`groupShotsByScene` |
 | `src/renderer/src/canvas/nodes/subject-edit-run.ts` | `SubjectEditMark`、`SubjectModelOption`、`RunSubjectEditInput`、`runSubjectEdit` |
 | `src/renderer/src/canvas/nodes/text-markdown.ts` | `MARKDOWN_CONTENT_CLASS`、`MARKDOWN_CLASS`、`renderMarkdown` |
 | `src/renderer/src/canvas/nodes/useBoxEditor.ts` | `Box`、`DragMode`、`useBoxEditor` |
@@ -387,7 +391,7 @@ CineBot
 | `src/renderer/src/canvas/promptbar/ParamPanel.tsx` | `ParamPanel` |
 | `src/renderer/src/canvas/promptbar/UploadMenu.tsx` | `UploadMenu` |
 | `src/renderer/src/canvas/tail-frame.ts` | `createTailFrameForTargets` |
-| `src/renderer/src/stores/canvas-model.ts` | `CineNode`、`StudioNode`、`StageNode`、`FilmNode`、`VideoOpNode`、`GroupNode`、`CanvasNode`、`CineEdge`、`commandTurns`、`isGroupNode`、`isMediaNode`、`isStudioNode`、`isStageNode`、`isFilmNode`、`isVideoOpNode`、`nodeSize`、`nodeOutputs`、`selectedNodeOutput`、`Snapshot`、`NodeClipboard`、`HISTORY_LIMIT`、`cloneSnapshot`、`GroupArrangeMode`、`externalWrite` …（共 37 个） |
+| `src/renderer/src/stores/canvas-model.ts` | `CineNode`、`StudioNode`、`StageNode`、`FilmNode`、`VideoOpNode`、`GroupNode`、`CanvasNode`、`CineEdge`、`commandTurns`、`isGroupNode`、`isStudioNode`、`isStageNode`、`isFilmNode`、`isVideoOpNode`、`nodeSize`、`nodeOutputs`、`selectedNodeOutput`、`Snapshot`、`NodeClipboard`、`HISTORY_LIMIT`、`cloneSnapshot`、`GroupArrangeMode`、`externalWrite`、`AddAssetLayout` …（共 36 个） |
 | `src/renderer/src/stores/canvas.ts` | `CanvasStore`、`useCanvasStore` |
 | `src/renderer/src/stores/canvas/slices/assets.ts` | `createAssetsSlice` |
 | `src/renderer/src/stores/canvas/slices/graph.ts` | `createGraphSlice` |
@@ -397,7 +401,7 @@ CineBot
 | `src/renderer/src/stores/edge-references.ts` | `clearEdgeReferences` |
 | `src/renderer/src/stores/toolbar.ts` | `PinnedMap`、`useToolbarStore`、`TOOLBAR_MAX_PRIMARY` |
 | `src/shared/canvas-commands.ts` | `CanvasCommandNode`、`CanvasCommandEdge`、`CanvasCommand`、`CanvasCommandChange`、`CanvasCommandState`、`CanvasCommandResult`、`emptyCanvasChange`、`applyCanvasCommand`、`applyCanvasBatch` |
-| `src/shared/canvas-schema.ts` | `NodeKind`、`CanvasNodeKind`、`FilmStatus`、`NodeStatus`、`LayerTransform`、`DetachedLayerRef`、`OutputRef`、`CanvasDocKind`、`CanvasDocIssue`、`CanvasDocMeta`、`CineNodeData`、`StudioNodeData`、`FilmNodeData`、`StageNodeData`、`VideoOpNodeData`、`GroupColor`、`GROUP_COLORS`、`GROUP_LABELS`、`GroupMode`、`GroupRatio`、`GROUP_RATIOS`、`GROUP_RATIO_LABEL`、`GROUP_RATIO_VALUE`、`STORYBOARD_MAX_NODES` …（共 42 个） |
+| `src/shared/canvas-schema.ts` | `NodeKind`、`CanvasNodeKind`、`FilmStatus`、`NodeStatus`、`LayerTransform`、`DetachedLayerRef`、`OutputRef`、`LocalTaskRef`、`CanvasDocKind`、`CanvasDocIssue`、`CanvasDocMeta`、`CineNodeData`、`StudioNodeData`、`FilmNodeData`、`StageNodeData`、`VideoOpNodeData`、`GroupColor`、`GROUP_COLORS`、`GROUP_LABELS`、`GroupMode`、`GroupRatio`、`GROUP_RATIOS`、`GROUP_RATIO_LABEL`、`GROUP_RATIO_VALUE` …（共 43 个） |
 | `src/shared/components.ts` | `ComponentKind`、`ComponentState`、`ComponentManifest`、`ComponentStatus`、`ComponentUpdateInfo`、`ComponentEvent` |
 | `src/shared/image-edit-prompt.ts` | `ImageEditAction`、`SelectionKind`、`SelectionDescriptor`、`EditReference`、`ImageEditPlan`、`ERASE_INSTRUCTION`、`MOVE_INSTRUCTION`、`PANORAMA_PROMPT`、`TIME_PROMPTS`、`compileImageEditPrompt`、`buildRepaintPrompt`、`buildErasePrompt`、`buildElementEditPrompt` |
 | `src/shared/node-operation-specs.ts` | `NodeOperationAgentSpec`、`NodeOperationParamType`、`NodeOperationParamSpec`、`NodeOperationOutputTarget`、`isResultOutputOp`、`isResultOutput`、`nodeOperationOutputTarget`、`NODE_OPERATION_AGENT_SPECS`、`nodeOperationAgentSpec`、`validateNodeOperationParams` |

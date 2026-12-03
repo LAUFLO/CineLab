@@ -1,4 +1,5 @@
 import {
+  memo,
   useEffect,
   useMemo,
   useRef,
@@ -12,8 +13,10 @@ import {
   Position,
   useReactFlow,
   useViewport,
+  useViewportStore,
   type NodeProps
 } from '@xyflow/react'
+import { useShallow } from 'zustand/react/shallow'
 import {
   NODE_META,
   TITLE_HEIGHT,
@@ -27,6 +30,7 @@ import {
   absolutePosition,
   nodeSize,
   useCanvasStore,
+  type CanvasNode,
   type CineNode
 } from '../../stores/canvas'
 import { useGenerationStore } from '../../stores/generation'
@@ -34,6 +38,7 @@ import { useGenerationHistoryStore } from '../../stores/generation-history'
 import { syncNodeSizeToMedia } from '../media-size'
 import { useStageStore } from '../../stage/stageStore'
 import { cancelStemTaskFromNode, retryStemTask } from '../../stores/stem-tasks'
+import { cancelVisionTaskFromNode } from '../../stores/vision-tasks'
 import { useUIStore } from '../../stores/ui'
 import { useLibraryStore } from '../../stores/library'
 import { useStudioStore } from '../../stores/studio'
@@ -47,8 +52,13 @@ import { MARKDOWN_CLASS, renderMarkdown } from './text-markdown'
 import { createStudioFromNode } from '../../studio/nodes'
 import { assetUrl } from '../../lib/asset-url'
 import { AudioPlayer, timeLabel } from './AudioPlayer'
-import { AudioActionBar, type AudioActionMode } from './AudioActionBar'
+import {
+  AudioActionBar,
+  type AudioActionBarProps,
+  type AudioActionMode
+} from './AudioActionBar'
 import { NodeToolbar } from './NodeToolbar'
+import { executeNodeOperation } from './node-operation-runner'
 import { PanoramaViewer } from './PanoramaViewer'
 import { VideoPlayer } from './VideoPlayer'
 import { SubjectEditOverlay } from './SubjectEditOverlay'
@@ -70,8 +80,39 @@ const NODE_ICON: Record<NodeKind, IconName> = {
 const VERSION_BTN_CLASS =
   '!h-5 !w-5 shrink-0 !rounded-md !p-0 !text-fg-muted enabled:hover:!bg-surface-hover enabled:hover:!text-fg disabled:!cursor-default disabled:!opacity-25'
 
-export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
+type AudioActionBarHostProps = Omit<AudioActionBarProps, 'anchor'> & {
+  node: CanvasNode
+  parent?: CanvasNode
+  width: number
+  height: number
+}
+
+/** 只有音频节点打开操作条时才订阅视口，避免所有节点随平移重渲染。 */
+function AudioActionBarHost({
+  node,
+  parent,
+  width,
+  height,
+  ...props
+}: AudioActionBarHostProps) {
+  const viewport = useViewport()
+  const absolute = absolutePosition(node, parent ? [node, parent] : [node])
+  return (
+    <AudioActionBar
+      {...props}
+      anchor={{
+        left: absolute.x * viewport.zoom + viewport.x,
+        top: absolute.y * viewport.zoom + viewport.y,
+        width: width * viewport.zoom,
+        height: height * viewport.zoom
+      }}
+    />
+  )
+}
+
+function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
   const { t } = useTranslation('canvas')
+  const { t: tn } = useTranslation('canvas-node-runner')
   const { t: tDoc } = useTranslation('canvas-doc')
   const meta = NODE_META[data.kind]
   const { screenToFlowPosition, fitView } = useReactFlow()
@@ -87,39 +128,45 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
   const patchNodeData = useCanvasStore((state) => state.patchNodeData)
   const applyOutput = useCanvasStore((state) => state.applyOutput)
   const resizeNode = useCanvasStore((state) => state.resizeNode)
-  const multiSelected = useCanvasStore(
-    (state) => state.nodes.filter((node) => node.selected).length > 1
+  // 只订阅当前节点和父节点；不要订阅全量 nodes，否则拖动任意节点都会让所有节点重渲染。
+  const { currentNode, parentNode } = useCanvasStore(
+    useShallow((state) => {
+      const self = state.nodes.find((entry) => entry.id === id)
+      const parent = self?.parentId
+        ? state.nodes.find((entry) => entry.id === self.parentId)
+        : undefined
+      return { currentNode: self, parentNode: parent }
+    })
   )
+  const multiSelected = useUIStore((state) => state.selectedCount > 1)
+  // 低于 30% 缩放时只渲染占位，卸载图片/视频/文本内容，供大画布 LOD 使用。
+  const lowDetail = useViewportStore((state) => state.transform[2] < 0.3)
   const storyboardIndex = useCanvasStore((state) => {
-    const self = state.nodes.find((node) => node.id === id)
-    const parent = self?.parentId
-      ? state.nodes.find((node) => node.id === self.parentId)
-      : undefined
-    if (!parent || parent.type !== 'group') return 0
-    if (parent.data.mode !== 'storyboard' || parent.data.showIndex === false) {
+    if (
+      !parentNode ||
+      parentNode.type !== 'group' ||
+      parentNode.data.mode !== 'storyboard' ||
+      parentNode.data.showIndex === false
+    ) {
       return 0
     }
-    const siblings = state.nodes.filter((node) => node.parentId === parent.id)
+    const siblings = state.nodes.filter(
+      (node) => node.parentId === parentNode.id
+    )
     return siblings.findIndex((node) => node.id === id) + 1
   })
   const cancelGeneration = useGenerationStore((state) => state.cancel)
   const runningRunId = useGenerationStore((state) => state.running[id])
   const openLibraryPicker = useLibraryStore((state) => state.openPicker)
-  const allNodes = useCanvasStore((state) => state.nodes)
-  const currentNode = allNodes.find((entry) => entry.id === id)
   const nodeWidth = currentNode ? nodeSize(currentNode).width : meta.width
   const nodeHeight = currentNode
     ? nodeSize(currentNode).height
     : meta.height + TITLE_HEIGHT
-  const absolute = currentNode ? absolutePosition(currentNode, allNodes) : null
-  const viewport = useViewport()
-  const audioAnchor = absolute
-    ? {
-        left: absolute.x * viewport.zoom + viewport.x,
-        top: absolute.y * viewport.zoom + viewport.y,
-        width: nodeWidth * viewport.zoom,
-        height: nodeHeight * viewport.zoom
-      }
+  const absolute = currentNode
+    ? absolutePosition(
+        currentNode,
+        parentNode ? [currentNode, parentNode] : [currentNode]
+      )
     : null
   const toolbarAlign = 'center' as const
   const [editingTitle, setEditingTitle] = useState(false)
@@ -279,6 +326,34 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
     void useGenerationStore.getState().run(entry.request)
   }
 
+  const localTask = data.localTask
+  const rerunLocalTask = async (): Promise<void> => {
+    if (!localTask) return
+    const state = useCanvasStore.getState()
+    const source = state.nodes.find(
+      (node) => node.id === localTask.sourceNodeId
+    )
+    if (!source) {
+      showToast(tn('nodeRunner.localTaskSourceMissing'), 'error')
+      return
+    }
+    const result = await executeNodeOperation({
+      nodeId: localTask.sourceNodeId,
+      operationId: localTask.op,
+      ...(localTask.itemId ? { itemId: localTask.itemId } : {})
+    })
+    if (!result.ok) {
+      showToast(
+        result.needsUi
+          ? tn('nodeRunner.localTaskRerunFromSource')
+          : (result.error ?? t('node.generateFailed')),
+        'error'
+      )
+      return
+    }
+    useCanvasStore.getState().removeNodesByIds([id])
+  }
+
   const outputs = data.outputs ?? []
   const selectedIndex = outputs.findIndex(
     (item) => item.id === data.selectedOutputId
@@ -289,6 +364,24 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
   const assetSrc = current
     ? assetUrl(current.path, current.scope)
     : data.outputUrl
+  const [imageThumbFailed, setImageThumbFailed] = useState(false)
+  // 画布节点优先加载 512px 缩略图；旧资产没有 thumbPath 时按 assets/img/<hash> 推导，
+  // 缩略图缺失则在 onError 回退原图。原图留给预览/图层编辑。
+  const derivedThumbPath =
+    current?.kind === 'image'
+      ? (current.thumbPath ??
+        current.path.replace(
+          /^assets\/img\/([^/]+)\.[^.]+$/,
+          'assets/thumb/$1.png'
+        ))
+      : undefined
+  const imageSrc =
+    derivedThumbPath && !imageThumbFailed
+      ? assetUrl(derivedThumbPath, current?.scope ?? 'project')
+      : assetSrc
+  useEffect(() => {
+    setImageThumbFailed(false)
+  }, [current?.id, current?.thumbPath])
   const layerGroup = current?.layerGroupId
     ? resolveLayerGroup(outputs, current.id)
     : null
@@ -325,15 +418,16 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
           output.layerAttached === false
       )
     : []
-  const statusBusy = data.status === 'queued' || data.status === 'running'
-  // 应用重启会清空生成队列；没有活动 runId 的 running 节点视为已中断
-  const isInterrupted = statusBusy && !runningRunId
-  const isBusy = statusBusy && Boolean(runningRunId)
   const stemMode =
     data.stemMode === 'vocal' || data.stemMode === 'background'
       ? data.stemMode
       : null
-  const stemProgress =
+  const localTaskBusy = Boolean(localTask || stemMode)
+  const statusBusy = data.status === 'queued' || data.status === 'running'
+  // 运行中的节点一律显示「生成中」；只有真正的 error 才显示「失败」。
+  // 本地任务（抠像/去字幕/分离/拉片）不走 runId，不能据此判中断。
+  const isBusy = statusBusy && (Boolean(runningRunId) || localTaskBusy)
+  const taskProgress =
     typeof data.progress === 'number' ? Math.round(data.progress) : null
   const busyLabel =
     data.status === 'queued'
@@ -343,10 +437,13 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
             : '…'
         }`
       : stemMode
-        ? `${t('node.separating')}${stemProgress !== null ? ` ${stemProgress}%` : '…'}`
-        : null
+        ? `${t('node.separating')}${taskProgress !== null ? ` ${taskProgress}%` : '…'}`
+        : localTaskBusy
+          ? `${tn('nodeRunner.localTaskRunning')}${taskProgress !== null ? ` ${taskProgress}%` : '…'}`
+          : null
   const cancelBusy = (): void => {
     if (cancelStemTaskFromNode(id)) return
+    if (cancelVisionTaskFromNode(id)) return
     void cancelGeneration(id)
   }
   const mergeLayers = async (): Promise<void> => {
@@ -526,6 +623,7 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
       <div
         data-cnode
         data-selected={selected || undefined}
+        data-low-detail={lowDetail || undefined}
         className="group relative flex h-full w-full flex-col"
         onDoubleClick={(event) => {
           const target = event.target as HTMLElement
@@ -716,7 +814,12 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
               {t('node.completed')}
             </span>
           ) : null}
-          {data.status === 'error' || isInterrupted ? (
+          {statusBusy ? (
+            <span className="ml-1.5 shrink-0 text-[10px] text-fg-subtle">
+              {t('node.generating')}
+            </span>
+          ) : null}
+          {data.status === 'error' ? (
             <span className="ml-1.5 shrink-0 text-[10px] text-danger">
               {t('node.failed')}
             </span>
@@ -782,7 +885,51 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
                 : 'items-center justify-center'
             } ${data.kind === 'study' ? 'px-[10px] pt-2 pb-[10px]' : ''}`}
           >
-            {data.kind === 'study' ? (
+            {lowDetail ? (
+              data.kind === 'study' ? (
+                <div className="flex h-full w-full flex-col justify-center gap-1 p-2 text-[10px] leading-[1.4] text-fg-subtle">
+                  <span className="truncate">{t('studyNode.filmStudy')}</span>
+                  {data.studySummary ? (
+                    <span className="truncate">
+                      {t('studyNode.shotCount', {
+                        count:
+                          data.studySummary.shotCount ??
+                          data.studySummary.segmentCount
+                      })}
+                    </span>
+                  ) : null}
+                </div>
+              ) : data.kind === 'audio' ? (
+                <div className="flex h-full w-full items-center justify-center text-[11px] tabular-nums text-fg-subtle">
+                  {timeLabel(current?.duration ?? 0, false)}
+                </div>
+              ) : current?.kind === 'video' || data.kind === 'video' ? (
+                <VideoPreview
+                  src={assetSrc ?? null}
+                  path={current?.path}
+                  fps={current?.fps}
+                  nodeWidth={nodeWidth}
+                  alpha={Boolean(current?.model?.includes('视频抠像'))}
+                />
+              ) : imageSrc ? (
+                <img
+                  src={imageSrc}
+                  alt=""
+                  className="transparent-checker h-full w-full object-cover"
+                  loading="lazy"
+                  decoding="async"
+                  onError={() => {
+                    if (imageSrc !== assetSrc) setImageThumbFailed(true)
+                  }}
+                />
+              ) : data.kind === 'text' && data.text ? (
+                <div className="line-clamp-4 whitespace-pre-wrap p-2 text-[10px] leading-[1.4] text-fg-subtle">
+                  {data.text}
+                </div>
+              ) : (
+                <div className="h-full w-full bg-surface-hover" />
+              )
+            ) : data.kind === 'study' ? (
               <StudyNodeCard nodeId={id} data={data} />
             ) : (
               <>
@@ -792,7 +939,7 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
                     path={current?.path}
                     scope={current?.scope}
                     busy={isBusy}
-                    busyProgress={stemMode ? stemProgress : null}
+                    busyProgress={stemMode ? taskProgress : null}
                     busyLabel={busyLabel ?? undefined}
                     onCancel={cancelBusy}
                     selecting={audioMode === 'trim'}
@@ -824,6 +971,7 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
                       path={current?.path}
                       fps={current?.fps}
                       nodeWidth={nodeWidth}
+                      alpha={Boolean(current?.model?.includes('视频抠像'))}
                       onMediaSize={(width, height) =>
                         syncNodeSizeToMedia(id, width, height)
                       }
@@ -840,10 +988,11 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
                     />
                   ) : (
                     <img
-                      src={assetSrc}
+                      src={imageSrc}
                       alt=""
-                      className="h-full w-full object-cover"
+                      className="transparent-checker h-full w-full object-cover"
                       loading="lazy"
+                      decoding="async"
                       onLoad={(event) =>
                         syncNodeSizeToMedia(
                           id,
@@ -851,6 +1000,9 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
                           event.currentTarget.naturalHeight
                         )
                       }
+                      onError={() => {
+                        if (imageSrc !== assetSrc) setImageThumbFailed(true)
+                      }}
                     />
                   )
                 ) : data.workflowSlot === 'upload' ? (
@@ -949,14 +1101,12 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
                   </div>
                 ) : null}
 
-                {data.status === 'error' || isInterrupted ? (
+                {data.status === 'error' ? (
                   <div className="absolute right-2 bottom-2 left-2 flex max-h-[52px] max-w-[520px] items-center gap-2 overflow-hidden rounded-md bg-[color-mix(in_srgb,var(--danger)_14%,transparent)] px-2 py-1.5 text-[11px] leading-[1.5] text-danger">
                     <span className="line-clamp-2 min-w-0 flex-1">
-                      {isInterrupted
-                        ? t('node.interrupted')
-                        : (data.error ?? t('node.generateFailed'))}
+                      {data.error ?? t('node.generateFailed')}
                     </span>
-                    {stemMode ? (
+                    {stemMode || localTask ? (
                       <Button
                         type="button"
                         variant="ghost"
@@ -991,10 +1141,15 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
                       onClick={(event) => {
                         event.stopPropagation()
                         if (stemMode) void retryStemTask(id)
+                        else if (localTask) void rerunLocalTask()
                         else retryGeneration()
                       }}
                     >
-                      {stemMode ? t('node.retrySeparate') : t('node.regenerate')}
+                      {stemMode
+                        ? t('node.retrySeparate')
+                        : localTask
+                          ? tn('nodeRunner.rerunLocalTask')
+                          : t('node.regenerate')}
                     </Button>
                   </div>
                 ) : null}
@@ -1109,14 +1264,20 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
           </div>
         ) : null}
 
-        {data.kind === 'audio' && audioMode && selected ? (
-          <AudioActionBar
+        {data.kind === 'audio' &&
+        audioMode &&
+        selected &&
+        currentNode?.type === 'cine' ? (
+          <AudioActionBarHost
+            node={currentNode}
+            parent={parentNode}
+            width={nodeWidth}
+            height={nodeHeight}
             mode={audioMode}
             duration={current?.duration ?? 0}
             selection={audioSelection}
             rate={audioRate}
             busy={audioBusy}
-            anchor={audioAnchor}
             onSelectionChange={(start, end) =>
               setAudioSelection({ start, end })
             }
@@ -1253,3 +1414,11 @@ export function CineNodeView({ id, data, selected }: NodeProps<CineNode>) {
     </>
   )
 }
+
+export const CineNodeView = memo(
+  CineNodeViewInner,
+  (prev, next) =>
+    prev.id === next.id &&
+    prev.selected === next.selected &&
+    prev.data === next.data
+)

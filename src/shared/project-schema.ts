@@ -81,6 +81,7 @@ export const outputRefSchema = z.object({
   duration: z.number().optional(),
   fps: z.number().optional(),
   hasAudio: z.boolean().optional(),
+  thumbPath: z.string().max(500).optional(),
   op: z.string().optional(),
   parentOutputId: z.string().optional(),
   layer: assetLayerSchema.optional(),
@@ -162,7 +163,12 @@ export const cineNodeSchema = z.object({
         storyboard: z.boolean().optional(),
         sheet: z.boolean().optional(),
         motion: z.boolean().optional(),
-        music: z.boolean().optional()
+        music: z.boolean().optional(),
+        vocal: z.boolean().optional(),
+        background: z.boolean().optional(),
+        scene: z.boolean().optional(),
+        style: z.boolean().optional(),
+        insight: z.boolean().optional()
       })
       .optional(),
     studyAnalyzed: z.boolean().optional(),
@@ -222,6 +228,14 @@ export const cineNodeSchema = z.object({
     error: z.string().max(2000).optional(),
     templates: z.array(z.string().max(100)).max(20),
     assetOnly: z.boolean().optional(),
+    localTask: z
+      .object({
+        kind: z.enum(['vision', 'stem', 'depth']),
+        op: z.string().max(100),
+        itemId: z.string().max(100).optional(),
+        sourceNodeId: z.string().max(120)
+      })
+      .optional(),
     modelKey: z.string().max(300).optional(),
     params: z.record(z.string(), z.unknown()).optional(),
     workflowSlot: z.enum(['upload', 'generate']).optional(),

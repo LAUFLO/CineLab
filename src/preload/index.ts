@@ -23,6 +23,7 @@ import type { DirectorStageDoc } from '../shared/stage-schema'
 import type { StageExportProgress } from '../shared/ipc-contract'
 import type {
   FilmStudy,
+  FilmStudyAudioMode,
   FilmStudyAutoRequest,
   FilmStudyExtractRequest,
   FilmStudyProgress
@@ -560,6 +561,8 @@ const api: CineApi = {
       invoke('film-study:rerun-shot', studyId, index, modelKey),
     splitScenes: (studyId: string, modelKey?: string) =>
       invoke('film-study:split-scenes', studyId, modelKey),
+    extractAudio: (studyId: string, mode: FilmStudyAudioMode) =>
+      invoke('film-study:extract-audio', studyId, mode),
     contactSheet: (studyId: string) =>
       invoke('film-study:contact-sheet', studyId),
     onProgress: (callback: (progress: FilmStudyProgress) => void) => {

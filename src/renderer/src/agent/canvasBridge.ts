@@ -319,10 +319,7 @@ const SPACE_TOOLS: Record<string, string[]> = {
     'film_study_get',
     'film_study_get_shot',
     'film_study_update_shot',
-    'film_study_remake',
     'film_study_split_scenes',
-    'film_study_map_cast',
-    'film_study_build_timeline',
     'film_study_auto',
     'film_study_export',
     'skill_list',
@@ -377,10 +374,7 @@ const SPACE_TOOLS: Record<string, string[]> = {
     'film_study_get',
     'film_study_get_shot',
     'film_study_update_shot',
-    'film_study_remake',
     'film_study_split_scenes',
-    'film_study_map_cast',
-    'film_study_build_timeline',
     'film_study_auto',
     'film_study_export'
   ]

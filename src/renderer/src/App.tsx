@@ -3,6 +3,7 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useRef,
   useState,
   type ReactNode
 } from 'react'
@@ -39,11 +40,6 @@ const FilmStudySheet = lazy(() =>
     default: module.FilmStudySheet
   }))
 )
-const RemakeMappingDialog = lazy(() =>
-  import('./canvas/nodes/RemakeMappingDialog').then((module) => ({
-    default: module.RemakeMappingDialog
-  }))
-)
 import { AgentPanel } from './agent/AgentPanel'
 import { initAgentBridge } from './agent/commandHandlers'
 import { initMcpCommandBridge } from './mcp/commandBridge'
@@ -72,6 +68,8 @@ import { Button, Toast as ToastView } from './components/ui'
 
 export default function App() {
   const { t } = useTranslation()
+  const tRef = useRef(t)
+  tRef.current = t
   const { resolved, toggle } = useTheme()
 
   const phase = useProjectStore((state) => state.phase)
@@ -220,7 +218,9 @@ export default function App() {
     scheduleSave()
   }, [nodes, edges, hydrated, phase, scheduleSave])
 
-  // 应用重启会清空生成队列；项目里遗留的 running/queued 节点不应永远显示生成中
+  // 应用重启会清空内存中的任务队列；项目里遗留的 running/queued 节点不应永远显示生成中。
+  // 本地视觉任务（抠像/去字幕等）和云端生成分开提示；不依赖 t，
+  // 避免切换界面语言时重跑并误杀正在运行的本地任务。
   useEffect(() => {
     if (!hydrated || phase !== 'ready') return
     const state = useCanvasStore.getState()
@@ -236,12 +236,14 @@ export default function App() {
       `interrupted check running=${Object.keys(running).join(',')} nodes=${interrupted.length} total=${state.nodes.length}`
     )
     for (const node of interrupted) {
-      state.patchNodeData(node.id, {
-        status: 'error',
-        error: t('app.taskInterrupted')
-      })
+      const message = node.data.localTask
+        ? tRef.current('app.localTaskInterrupted')
+        : node.data.kind === 'study'
+          ? tRef.current('app.studyInterrupted')
+          : tRef.current('app.taskInterrupted')
+      state.patchNodeData(node.id, { status: 'error', error: message })
     }
-  }, [hydrated, phase, t])
+  }, [hydrated, phase])
 
   useEffect(() => {
     const onWheel = (event: WheelEvent): void => {
@@ -359,9 +361,6 @@ export default function App() {
           <FilmStudySheet />
         </Suspense>
       ) : null}
-      <Suspense fallback={null}>
-        <RemakeMappingDialog />
-      </Suspense>
       {phase === 'ready' ? <AgentPanel /> : null}
       <WindowControls theme={resolved} onToggleTheme={toggle} />
       <Toast />

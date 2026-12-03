@@ -3,7 +3,7 @@
 日期：2026-11-30
 状态：现行
 适用版本：v0.5.9
-最后核对：2026-12-02
+最后核对：2026-12-03
 
 ## 这个模块负责什么
 
@@ -101,6 +101,7 @@ Renderer
 | 安全策略 | 已实现 | `security/`、`external-url.test.ts`、`navigation.test.ts` |
 | 更新/组件 | 已实现 | `update/`、`components/`、`fallback.test.ts` |
 | 版本更新内容 | 已实现 | `scripts/changelog.mjs`、`scripts/release-notes.mjs`、`electron-builder*.yml`、`SettingsPanel.tsx` |
+| 组件模型迁移 | 已实现 | `LEGACY_MODEL_FILES` 识别旧 `ggml-base.bin`、manifest v2 更新提示、安装后清理旧权重；测试覆盖旧版识别与清理 | `src/main/components/service.ts`、`installer.ts`、`__tests__/service.test.ts` |
 
 ## 已知限制
 

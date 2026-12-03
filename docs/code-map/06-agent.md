@@ -3,7 +3,7 @@
 日期：2026-11-30
 状态：现行
 适用版本：v0.5.9
-最后核对：2026-12-02
+最后核对：2026-12-03
 
 ## 这个模块负责什么
 
@@ -136,6 +136,7 @@ AgentPanel
 | 导演台上下文一致性 | 已实现 | `stage-snapshot.ts` 每轮精简快照、`stageContext()`、`stageSummary` 扩展、写工具前软提示 |
 | 错误提示与重试 | 已实现 | `AgentPanel` 错误卡片保留模型厂商原文，按钮下置；`agentStore.retryLastTurn` 重新发送最后一轮 |
 | 工具失败聚合 | 已实现 | `ThoughtGroup` 相邻同工具失败合并，原因限两行，失败项浅红底 |
+| 自动字幕工具描述 | 已实现 | `timeline_auto_subtitles` 与 pi 提示同步 Whisper large-v3-turbo；仍要求先安装本地运行时与模型 | `src/main/agent/tools/timeline.ts`、`src/main/agent/pi/prompt.ts` |
 
 ## 已知限制
 

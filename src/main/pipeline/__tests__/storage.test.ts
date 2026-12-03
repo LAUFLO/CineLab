@@ -1,4 +1,5 @@
 import { promises as fs } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { PipelinePlan } from '@shared/pipeline-schema'
@@ -7,7 +8,7 @@ import { loadPipelinePlan, savePipelinePlan } from '../storage'
 const roots: string[] = []
 
 async function tempRoot(): Promise<string> {
-  const root = await fs.mkdtemp(join(process.cwd(), 'scripts', 'tmp', 'pipeline-'))
+  const root = await fs.mkdtemp(join(tmpdir(), 'cinelab-pipeline-'))
   roots.push(root)
   return root
 }

@@ -54,7 +54,7 @@
 | 06 | 剧本标准化：`story_standardize` 两阶段确认、标准格式校验、原文备份与恢复 | `pipelineBridge.ts`、`tools/pipeline.ts` |
 | 06 | 流水线重试幂等：`updateNodeData` 支持全部画布节点类型，group/stage/video 都带 `pipelinePlan` 元数据，`pipeline_retry` 跳过已落地 change | `canvas-commands.ts`、`pipeline-retry.ts`、`pipelineBridge.ts` |
 | 06 | 重跑布局保留位置：`pipeline_run` 默认按 changeId 跳过已创建节点（`force=true` 才重建），用户拖动后的 stage/video 位置不变 | `pipeline-retry.ts`、`pipelineBridge.ts`、`tools/pipeline.ts` |
-| 06 | 场/镜聚焦：`pipeline_focus` 按 sceneId 定位场组，按 shotId 定位视频节点；子节点用绝对坐标 `setCenter`，视口准确跳转 | `pipelineBridge.ts`、`tools/pipeline.ts`、`stores/ui.ts`、`Canvas.tsx` |
+| 06 | 场/镜聚焦：`pipeline_focus` 按 sceneId 定位场组，按 shotId 定位视频节点；子节点用绝对坐标 `setCenter`，场组按尺寸自动退远、单镜保持 2 倍 | `pipelineBridge.ts`、`tools/pipeline.ts`、`stores/ui.ts`、`Canvas.tsx` |
 | 07 | 流水线元数据持久化：cine/stage/group 的 `doc`、`pipelinePlan`、`pipelineEdgeChanges`、生成单元字段不再被项目 schema 剥离 | `project-schema.ts`、`project-schema.test.ts` |
 | 02 | Agnes Video 2.5 Flash：keyframe 模式不发送 `aspect_ratio`，避免服务端 400；`generation_batch` 按分镜时长传 `duration` | `providers/agnes.ts`、`agnes.test.ts`、`pipelineBridge.ts` |
 | 06 | 技能用途分类：上传时选编剧/导演/提示词，按项目 > 全局 > 内置解析 | `src/shared/pipeline-skills.ts`、`SkillImportDialog.tsx` |

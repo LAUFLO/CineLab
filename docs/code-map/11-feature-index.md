@@ -100,9 +100,9 @@
 | 机位可视化摆位 | 导演视角 gizmo 拖机身改 position、注视点手柄拖 target；选中机位保留导演视角，列表双击预览画面 | `src/renderer/src/stage/StageViewport.tsx`、`stageStore.ts`、`StageWindow.tsx` | 已实现 |
 | 新手三步向导 | 空场景浮层：选起点→加人物→一键分镜；节奏三档与单人/双人/群戏预设复用 `autoCoverage`；语义术语折叠为高级设置 | `src/renderer/src/stage/StageBeginnerGuide.tsx`、`StageWindow.tsx`、`ShotInspector.tsx` | 已实现 |
 | 出片闭环增强 | 导出 toast 查看节点、长导出确认与单导出锁、CineBot 建议提示词升级 | `StageWindow.tsx`、`stores/ui.ts`、`components/Toast.tsx`、`AgentPanel.tsx` | 已实现 |
-| 分镜 → 场组布局 | 全片层（剧本/分镜/资产）、每场一个纵向 group、导演台在组内左上、镜单元每行 3 个、剪辑室在右侧 | `src/shared/pipeline-layout.ts` | 已实现 |
+| 分镜 → 场组布局 | 剧本 → 分镜 → 场组从左到右排列，场组纵向堆叠；组内导演台在左、镜单元每行 3 个、剪辑室在右侧；场组高度同时容纳导演台和单元，互不重叠 | `src/shared/pipeline-layout.ts` | 已实现 |
 | 分镜 → 导演台 | 场景主体占位、每镜一个机位、语义镜头 intent、相机轨迹求解、15 秒截断 | `src/shared/stage-from-shotplan.ts` | 已实现 |
-| 预演编排工具 | `pipeline_get/plan/run`、`shotplan_get/to_stage`；计划只生成不写画布，执行时批量建场组/导演台/视频占位 | `src/main/agent/tools/pipeline.ts`、`src/renderer/src/agent/pipelineBridge.ts` | 已实现（P1） |
+| 预演编排工具 | `pipeline_get/plan/run/retry/cancel/focus`、`shotplan_get/to_stage`；计划只生成不写画布，执行时批量建场组/导演台/视频占位；重跑默认跳过已落地节点并保留用户拖动位置，聚焦按节点尺寸自适应缩放 | `src/main/agent/tools/pipeline.ts`、`src/renderer/src/agent/pipelineBridge.ts` | 已实现 |
 | 预演时间区间导出 | `startMs/endMs`，单镜相对镜头、整片相对成片时间线；区间导出只出预演视频 | `src/main/stage/export.ts`、`src/shared/ipc-contract.ts` | 已实现（P1） |
 | 生成方式推断 | 复杂运镜→PREVIS、台词/近景→I2V、多角色→多参考、备注首尾帧→首尾帧、空镜→T2V；分镜表第十列可覆盖 | `src/shared/shotplan-mode.ts` | 已实现（P2） |
 | 生成单元合并 | 同场连续短镜合并到 4 秒下限，关键镜单独成单元，记录 `trimToMs`；计划按单元建 video 节点 | `src/shared/shotplan-units.ts`、`pipeline-layout.ts` | 已实现（P2） |

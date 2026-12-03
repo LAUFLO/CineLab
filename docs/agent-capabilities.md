@@ -32,6 +32,8 @@
 
 ### 流水线（22）
 
+`pipeline_run` 默认幂等：已有节点按 changeId 跳过，保留用户拖动后的位置；`pipeline_focus` 按场或镜聚焦，场组自动退远、单镜保持 2 倍。
+
 `pipeline_get`、`pipeline_plan`、`pipeline_run`、`pipeline_retry`、`pipeline_cancel`、`pipeline_focus`、`shotplan_get`、`shotplan_validate`、`shotplan_rebuild_unit`、`shotplan_to_stage`、`story_to_shotplan`、`story_standardize`、`shotplan_to_prompts`、`timeline_assemble`、`document_set_kind`、`story_save`、`shotplan_update`、`story_get`、`asset_get`、`asset_update`、`generation_batch`、`previs_render`
 
 ### 剪辑室（18）

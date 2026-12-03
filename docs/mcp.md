@@ -104,7 +104,7 @@ macOS:   ~/Library/Application Support/cinelab/mcp.json
 
 ## 6. 工具
 
-共 107 个工具，按类别如下。写工具直接执行，只读模式下全部拒绝。
+共 104 个工具，按类别如下。写工具直接执行，只读模式下全部拒绝。
 
 ### 6.1 适配器（3）
 
@@ -207,10 +207,7 @@ macOS:   ~/Library/Application Support/cinelab/mcp.json
 | `film_study_get` | 读取拉片 | 是 |  |
 | `film_study_get_shot` | 读取镜头 | 是 |  |
 | `film_study_update_shot` | 修改镜头 | 否 |  |
-| `film_study_remake` | 复刻镜头 | 否 |  |
 | `film_study_split_scenes` | 自动分场 | 否 |  |
-| `film_study_map_cast` | 选角选景 | 否 |  |
-| `film_study_build_timeline` | 建时间线 | 否 |  |
 | `film_study_auto` | 自动拉片 | 否 |  |
 | `film_study_export` | 导出拉片 | 否 |  |
 | `film_study_update_segment` | 修改段落 | 否 |  |
@@ -301,7 +298,7 @@ macOS:   ~/Library/Application Support/cinelab/mcp.json
 
 ## 9. 当前范围
 
-- 已提供：适配器查询/重载/日志；项目列表与当前项目；画布摘要、节点增删改连线、分组、节点操作；生成目录与生成提交；剪辑室时间线读取、画幅、片段/轨道/标记/转场、按镜头切分、节拍、去静音、自动字幕与导出；导演台对象/机位/镜头/运镜/背景/世界/自动分镜/预演导出；拉片读取、修改、自动拉片、分场、字幕、复刻、建时间线与导出；资产库搜索；能力目录、能力搜索与技能读取。
+- 已提供：适配器查询/重载/日志；项目列表与当前项目；画布摘要、节点增删改连线、分组、节点操作；生成目录与生成提交；剪辑室时间线读取、画幅、片段/轨道/标记/转场、按镜头切分、节拍、去静音、自动字幕与导出；导演台对象/机位/镜头/运镜/背景/世界/自动分镜/预演导出；拉片读取、修改、自动拉片、分场、字幕与导出；资产库搜索；能力目录、能力搜索与技能读取。
 - 后续：项目创建/打开/导出、撤销与重做、生成提案（`generation_propose`）。
 
 ## 10. 排查

@@ -8,6 +8,7 @@
     "modelHttpError": "模型返回 HTTP {{status}}：{{message}}",
     "modelKeyInvalid": "模型标识无效",
     "modelNotFound": "找不到该模型",
+    "noAudioTrack": "当前视频没有音轨",
     "noFrames": "拉片还没有帧",
     "noFramesExtracted": "没有抽到任何画面，请检查视频文件",
     "noStoryboardData": "模型没有返回分镜数据",

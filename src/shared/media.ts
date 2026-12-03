@@ -302,7 +302,7 @@ export interface VisionTaskRequest {
   scope?: 'project' | 'global'
   /** inpaint-image 使用，PNG data URL，透明区域表示需要修复 */
   mask?: string
-  /** repair-video / matte-image 使用，坐标基于原图像素 */
+  /** repair-video / matte-image / matte-video 使用，坐标基于原图像素 */
   rect?: VisionRect
   /** repair-video 使用；subtitle 为字幕笔画级蒙版，缺省矩形 */
   maskMode?: VisionMaskMode

@@ -23,7 +23,8 @@ import {
   parseAspectRatio,
   type SplitAvMode,
   type StemMode,
-  type SubtitleRect
+  type SubtitleRect,
+  type VisionRect
 } from '@shared/media'
 import {
   absolutePosition,
@@ -36,6 +37,7 @@ import {
 import { trackDepthTask } from '../../stores/depth-tasks'
 import { trackStemTask } from '../../stores/stem-tasks'
 import { trackVisionTask } from '../../stores/vision-tasks'
+import { useUIStore } from '../../stores/ui'
 import {
   buildOperationPrompt,
   operationsForKind,
@@ -43,7 +45,7 @@ import {
   type OperationContext,
   type OperationMenuItem
 } from './node-operations'
-import { createStudyNodeFromVideo, runFilmStudyAuto } from './film-study-runner'
+import { createStudyNodeFromVideo } from './film-study-runner'
 
 export type NodeOperationUiEffect =
   | {
@@ -986,7 +988,7 @@ async function executeTrim(
 }
 
 async function executeFilmStudy(
-  request: NodeOperationRequest,
+  _request: NodeOperationRequest,
   node: CanvasNode,
   params: Record<string, unknown>,
   host?: NodeOperationUiHost
@@ -1004,31 +1006,8 @@ async function executeFilmStudy(
     host,
     interval > 0
       ? nr('nodeRunner.studyCreatedInterval', { interval })
-      : nr('nodeRunner.studyCreated')
+      : nr('nodeRunner.studyCreatedPending')
   )
-  if (request.turnId) {
-    await runFilmStudyAuto(studyNodeId, {
-      interval,
-      outputs: { storyboard: true, sheet: true }
-    })
-    const finished = findNode(studyNodeId)
-    const studyId =
-      finished?.type === 'cine' ? String(finished.data.studyId ?? '') : ''
-    if (!studyId) {
-      return {
-        ok: false,
-        error:
-          finished?.type === 'cine'
-            ? String(finished.data.error ?? nr('nodeRunner.studyNoResult'))
-            : nr('nodeRunner.studyNodeGone')
-      }
-    }
-  } else {
-    void runFilmStudyAuto(studyNodeId, {
-      interval,
-      outputs: { storyboard: true, sheet: true }
-    })
-  }
   return {
     ok: true,
     result: { studyNodeId }
@@ -1093,7 +1072,14 @@ async function executeMotionCapture(
       originFor(node),
       1,
       `${node.data.title} · ${nr('nodeRunner.depthTitle')}`,
-      node.id
+      node.id,
+      {
+        localTask: {
+          kind: 'depth',
+          op: 'motion-capture',
+          sourceNodeId: node.id
+        }
+      }
     )[0]
   try {
     const { taskId } = await window.api.media.startDepthCapture({
@@ -1192,7 +1178,15 @@ async function executeSubtitle(
         originFor(node),
         1,
         `${node.data.title} · ${title}`,
-        node.id
+        node.id,
+        {
+          localTask: {
+            kind: 'vision',
+            op: 'subtitle',
+            itemId: 'smart',
+            sourceNodeId: node.id
+          }
+        }
       )[0]
     try {
       const { taskId } = await window.api.media.startVisionTask({
@@ -1227,7 +1221,15 @@ async function executeSubtitle(
       originFor(node),
       1,
       `${node.data.title} · ${title}`,
-      node.id
+      node.id,
+      {
+        localTask: {
+          kind: 'vision',
+          op: 'subtitle',
+          itemId: 'box',
+          sourceNodeId: node.id
+        }
+      }
     )[0]
   host?.setRunning?.(true)
   consumeToast(host, nr('nodeRunner.subtitleRunning'))
@@ -1254,14 +1256,20 @@ async function executeSubtitle(
   }
 }
 
-async function executeMatting(
-  request: NodeOperationRequest,
-  node: CanvasNode,
-  host?: NodeOperationUiHost
+/** 创建视频抠像占位节点并提交任务；UI 内联编辑器和 Agent 共用。 */
+export async function startVideoMatting(
+  nodeId: string,
+  rect?: VisionRect
 ): Promise<NodeOperationResult> {
+  const node = findNode(nodeId)
+  if (!node || node.type !== 'cine') {
+    return { ok: false, error: nr('nodeRunner.nodeNotFound') }
+  }
   const output = selectedNodeOutput(node)
   if (!output) return { ok: false, error: nr('nodeRunner.noOutput') }
-  if (!(await visionReady())) return needsVision(host)
+  if (!(await visionReady())) {
+    return { ok: false, error: nr('nodeRunner.visionRuntimeMissing') }
+  }
 
   const pendingId = useCanvasStore
     .getState()
@@ -1270,13 +1278,21 @@ async function executeMatting(
       originFor(node),
       1,
       `${node.data.title} · ${nr('nodeRunner.mattingShort')}`,
-      node.id
+      node.id,
+      {
+        localTask: {
+          kind: 'vision',
+          op: 'matting',
+          sourceNodeId: node.id
+        }
+      }
     )[0]
   try {
     const { taskId } = await window.api.media.startVisionTask({
       kind: 'matte-video',
       path: output.path,
-      ...(output.scope ? { scope: output.scope } : {})
+      ...(output.scope ? { scope: output.scope } : {}),
+      ...(rect ? { rect } : {})
     })
     trackVisionTask(taskId, {
       mode: 'pending',
@@ -1285,14 +1301,41 @@ async function executeMatting(
       op: 'matting',
       title: nr('nodeRunner.mattingTitle')
     })
-    consumeToast(host, nr('nodeRunner.mattingStarted'))
     return { ok: true, result: { taskId, createdNodeId: pendingId } }
   } catch (error) {
     markFailed(pendingId, error)
-    const message = errorMessage(error, nr('nodeRunner.mattingFailed'))
-    host?.toast(message, 'error')
-    return { ok: false, error: message }
+    return {
+      ok: false,
+      error: errorMessage(error, nr('nodeRunner.mattingFailed'))
+    }
   }
+}
+
+async function executeMatting(
+  request: NodeOperationRequest,
+  node: CanvasNode,
+  host?: NodeOperationUiHost
+): Promise<NodeOperationResult> {
+  const output = selectedNodeOutput(node)
+  if (!output) return { ok: false, error: nr('nodeRunner.noOutput') }
+
+  // UI 入口先进入节点原位编辑：选择自动/框选后再提交。
+  if (host && !request.turnId) {
+    useUIStore.getState().openInlineEditor({
+      nodeId: node.id,
+      operationId: 'matting',
+      mode: 'matting'
+    })
+    return { ok: true, result: { dialog: 'matting' } }
+  }
+
+  const result = await startVideoMatting(node.id)
+  if (result.ok) {
+    consumeToast(host, nr('nodeRunner.mattingStarted'))
+  } else if (result.error) {
+    consumeToast(host, result.error, 'error')
+  }
+  return result
 }
 
 async function executeObjectRemove(
@@ -1377,7 +1420,15 @@ async function executeCutout(
       originFor(node),
       1,
       `${node.data.title} · ${label}`,
-      node.id
+      node.id,
+      {
+        localTask: {
+          kind: 'vision',
+          op: op.id,
+          ...(item?.id ? { itemId: item.id } : {}),
+          sourceNodeId: node.id
+        }
+      }
     )[0]
 
   try {

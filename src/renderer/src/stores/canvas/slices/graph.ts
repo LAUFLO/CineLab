@@ -634,6 +634,7 @@ export const createGraphSlice: StateCreator<CanvasStore, [], [], GraphSlice> = (
       duration: asset.duration,
       fps: asset.fps,
       hasAudio: asset.hasAudio,
+      ...(asset.thumbPath ? { thumbPath: asset.thumbPath } : {}),
       op
     }
 
@@ -660,6 +661,7 @@ export const createGraphSlice: StateCreator<CanvasStore, [], [], GraphSlice> = (
             status: 'done',
             progress: 100,
             error: undefined,
+            localTask: undefined,
             ...(isMedia ? { mediaFrame: frame } : {}),
             assetOnly:
               entry.data.assetOnly === true || isResultOutputOp(op)

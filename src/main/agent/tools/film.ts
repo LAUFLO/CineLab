@@ -120,47 +120,6 @@ export const FILM_TOOLS: AgentToolDefinition[] = [
     },
   },
   {
-    id: 'film.studyRemake',
-    name: 'film_study_remake',
-    description:
-      '按拉片镜头在画布上创建复刻生成节点：每镜建一个普通视频节点，预填提示词并连好首帧、尾帧和镜头文本。只建图，不提交生成。indices 为空时复刻全部镜头。',
-    profiles: ['canvas'],
-    readOnly: false,
-    scope: 'film',
-    modes: ['current', 'full-access'],
-    parameters: {
-      type: 'object',
-      properties: {
-        nodeId: {
-          type: 'string',
-          description: '拉片节点 ID，或作为拉片来源的视频节点 ID'
-        },
-        studyId: {
-          type: 'string',
-          description: '拉片数据 ID，已知时可直接复刻'
-        },
-        indices: {
-          type: 'array',
-          description: '要复刻的镜号；省略表示全部',
-          items: { type: 'number' }
-        },
-        choices: {
-          type: 'object',
-          description:
-            '选角/选景映射：键为 cast:<id> 或 scene:<id>，值为 original、new 或 asset:<资产路径>',
-          additionalProperties: { type: 'string' }
-        }
-      },
-      additionalProperties: false
-    },
-    replay: 'unsafe',
-    mcp: {
-      title: '复刻镜头',
-      category: '拉片',
-    },
-    requiresConfirm: true
-  },
-  {
     id: 'film.studySplitScenes',
     name: 'film_study_split_scenes',
     description:
@@ -190,80 +149,6 @@ export const FILM_TOOLS: AgentToolDefinition[] = [
     replay: 'safe',
     mcp: {
       title: '自动分场',
-      category: '拉片',
-    },
-    requiresConfirm: true
-  },
-  {
-    id: 'film.studyMapCast',
-    name: 'film_study_map_cast',
-    description:
-      '写入选角/选景映射：原片角色或场景替换为资产路径、占位节点，或保持原片。',
-    profiles: ['canvas'],
-    readOnly: false,
-    scope: 'film',
-    modes: ['current', 'full-access'],
-    parameters: {
-      type: 'object',
-      properties: {
-        nodeId: {
-          type: 'string',
-          description: '拉片节点 ID，或作为拉片来源的视频节点 ID'
-        },
-        studyId: {
-          type: 'string',
-          description: '拉片数据 ID，已知时可直接修改'
-        },
-        cast: {
-          type: 'object',
-          description: '角色映射，键为角色 id',
-          additionalProperties: { type: 'object' }
-        },
-        scenes: {
-          type: 'object',
-          description: '场景映射，键为场景 id',
-          additionalProperties: { type: 'object' }
-        }
-      },
-      additionalProperties: false
-    },
-    replay: 'safe',
-    mcp: {
-      title: '选角选景',
-      category: '拉片',
-    },
-  },
-  {
-    id: 'film.studyBuildTimeline',
-    name: 'film_study_build_timeline',
-    description:
-      '把复刻生成的视频节点按镜号建一条剪辑室时间线并打开剪辑室。indices 为空时使用全部已生成镜头。执行前需要用户确认。',
-    profiles: ['canvas'],
-    readOnly: false,
-    scope: 'film',
-    modes: ['current', 'full-access'],
-    parameters: {
-      type: 'object',
-      properties: {
-        nodeId: {
-          type: 'string',
-          description: '拉片节点 ID，或作为拉片来源的视频节点 ID'
-        },
-        studyId: {
-          type: 'string',
-          description: '拉片数据 ID，已知时可直接建时间线'
-        },
-        indices: {
-          type: 'array',
-          description: '要放进时间线的镜号；省略表示全部',
-          items: { type: 'number' }
-        }
-      },
-      additionalProperties: false
-    },
-    replay: 'unsafe',
-    mcp: {
-      title: '建时间线',
       category: '拉片',
     },
     requiresConfirm: true
@@ -507,10 +392,7 @@ export function validateFilmToolArgs(
       call.name === 'film_study_get' ||
       call.name === 'film_study_get_shot' ||
       call.name === 'film_study_update_shot' ||
-      call.name === 'film_study_remake' ||
       call.name === 'film_study_split_scenes' ||
-      call.name === 'film_study_map_cast' ||
-      call.name === 'film_study_build_timeline' ||
       call.name === 'film_study_export' ||
       call.name === 'film_study_update_segment' ||
       call.name === 'film_study_extract_subtitles'
@@ -550,56 +432,11 @@ export function validateFilmToolArgs(
     }
 
     if (
-      call.name === 'film_study_remake' ||
-      call.name === 'film_study_build_timeline'
-    ) {
-      const indices = call.args.indices
-      if (indices !== undefined) {
-        if (
-          !Array.isArray(indices) ||
-          indices.some(
-            (value) =>
-              typeof value !== 'number' ||
-              !Number.isInteger(value) ||
-              value < 1
-          )
-        ) {
-          throw new AgentToolError(
-            'invalid_params',
-            'indices 必须是正整数数组'
-          )
-        }
-      }
-    }
-
-    if (call.name === 'film_study_remake') {
-      const choices = call.args.choices
-      if (
-        choices !== undefined &&
-        (!choices || typeof choices !== 'object' || Array.isArray(choices))
-      ) {
-        throw new AgentToolError('invalid_params', 'choices 必须是对象')
-      }
-    }
-
-    if (
       call.name === 'film_study_split_scenes' &&
       call.args.modelKey !== undefined &&
       typeof call.args.modelKey !== 'string'
     ) {
       throw new AgentToolError('invalid_params', 'modelKey 必须是字符串')
-    }
-
-    if (call.name === 'film_study_map_cast') {
-      for (const key of ['cast', 'scenes'] as const) {
-        const value = call.args[key]
-        if (
-          value !== undefined &&
-          (!value || typeof value !== 'object' || Array.isArray(value))
-        ) {
-          throw new AgentToolError('invalid_params', `${key} 必须是对象`)
-        }
-      }
     }
 
     if (call.name === 'film_study_auto') {

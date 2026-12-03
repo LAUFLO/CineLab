@@ -368,7 +368,13 @@ async function ensureStemFiles(
 
 export async function separateStems(
   projectRoot: string,
-  request: { path: string; mode: StemMode; sourceKind?: 'video' | 'audio' },
+  request: {
+    path: string
+    mode: StemMode
+    sourceKind?: 'video' | 'audio'
+    /** 只产出音频，不额外提取无声视频（拉片音频用） */
+    audioOnly?: boolean
+  },
   options: StemOptions = {}
 ): Promise<StemTaskResult> {
   await ensureComponents()
@@ -396,7 +402,7 @@ export async function separateStems(
       : Boolean(probe.width && probe.height)
 
   let video: GeneratedAsset | null = null
-  if (hasVideo) {
+  if (hasVideo && !request.audioOnly) {
     options.onProgress?.(5, '提取无声视频')
     video = await extractSilentVideo(projectRoot, absolute)
   }

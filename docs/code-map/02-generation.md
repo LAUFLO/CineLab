@@ -154,7 +154,7 @@ Prompt Bar / 节点操作
 <!-- AUTO:files:start -->
 | 文件 | 行数 |
 |---|---|
-| `src/main/assets/ingest.ts` | 163 |
+| `src/main/assets/ingest.ts` | 168 |
 | `src/main/engine/generation-error.ts` | 63 |
 | `src/main/engine/queue.ts` | 90 |
 | `src/main/engine/start-generation.ts` | 615 |
@@ -179,7 +179,7 @@ Prompt Bar / 节点操作
 | `src/main/media/range.ts` | 32 |
 | `src/main/media/sound-library.ts` | 54 |
 | `src/main/media/stem-tasks.ts` | 204 |
-| `src/main/media/stems.ts` | 418 |
+| `src/main/media/stems.ts` | 424 |
 | `src/main/media/stitch.ts` | 88 |
 | `src/main/media/subject-crop.ts` | 64 |
 | `src/main/media/subtitle-detect.ts` | 204 |
@@ -188,7 +188,7 @@ Prompt Bar / 节点操作
 | `src/main/media/video-ops.ts` | 141 |
 | `src/main/media/video.ts` | 247 |
 | `src/main/media/vision-tasks.ts` | 102 |
-| `src/main/media/vision.ts` | 445 |
+| `src/main/media/vision.ts` | 453 |
 | `src/main/providers/agnes.ts` | 219 |
 | `src/main/providers/headers.ts` | 30 |
 | `src/main/providers/http-template.ts` | 877 |
@@ -207,10 +207,10 @@ Prompt Bar / 节点操作
 | `src/renderer/src/stores/generation-history.ts` | 151 |
 | `src/renderer/src/stores/generation.ts` | 327 |
 | `src/renderer/src/stores/stem-tasks.ts` | 307 |
-| `src/renderer/src/stores/vision-tasks.ts` | 104 |
+| `src/renderer/src/stores/vision-tasks.ts` | 116 |
 | `src/shared/cloud-storage.ts` | 78 |
 | `src/shared/filters.ts` | 108 |
-| `src/shared/generation.ts` | 181 |
+| `src/shared/generation.ts` | 183 |
 | `src/shared/http-template.ts` | 110 |
 | `src/shared/local-adapter.ts` | 14 |
 | `src/shared/media.ts` | 386 |
@@ -286,7 +286,7 @@ Prompt Bar / 节点操作
 | `src/renderer/src/stores/generation-history.ts` | `GenerationHistoryStatus`、`GenerationHistoryEntry`、`useGenerationHistoryStore` |
 | `src/renderer/src/stores/generation.ts` | `useGenerationStore` |
 | `src/renderer/src/stores/stem-tasks.ts` | `trackStemTask`、`subscribeStemTasks`、`cancelStemTaskFromNode`、`cancelAllTrackedStemTasks`、`confirmCancelStemTasks`、`retryStemTask` |
-| `src/renderer/src/stores/vision-tasks.ts` | `trackVisionTask`、`subscribeVisionTasks` |
+| `src/renderer/src/stores/vision-tasks.ts` | `trackVisionTask`、`cancelVisionTaskFromNode`、`subscribeVisionTasks` |
 | `src/shared/cloud-storage.ts` | `CloudStorageConfig`、`CloudStorageInput`、`CloudStorageStatus`、`CloudUploadResult`、`CloudStorageTestResult`、`CloudUploadRecord`、`CloudUploadStats`、`CloudClearResult`、`DEFAULT_CLOUD_STORAGE` |
 | `src/shared/filters.ts` | `DEFAULT_FILTER`、`FilterPreset`、`FILTER_PRESETS`、`canvasFilterString` |
 | `src/shared/generation.ts` | `OutputKind`、`ReferenceMedia`、`ReferenceRole`、`VideoRange`、`VideoSubjectMarkRect`、`VideoSubjectMark`、`ImageSubjectMark`、`VideoOperationOptions`、`ReferenceInput`、`LayerBounds`、`LayerBox`、`AssetLayer`、`TextRecognitionStyle`、`TextRecognitionRun`、`TextRecognitionLine`、`TextRecognition`、`GeneratedAsset`、`GenerateRequest`、`GenerationEvent`、`GenerateHandle` |

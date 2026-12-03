@@ -24,7 +24,7 @@ export function Toast({
         unstyled
           ? className
           : cn(
-              'fixed bottom-6 left-1/2 z-[1100] -translate-x-1/2 rounded-card border px-4 py-2 text-sm shadow-float',
+              'fixed bottom-20 left-1/2 z-[1100] -translate-x-1/2 rounded-card border px-4 py-2 text-sm shadow-float',
               tone === 'error'
                 ? 'border-danger bg-surface-raised text-danger'
                 : tone === 'success'

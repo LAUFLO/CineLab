@@ -1,7 +1,6 @@
 import i18n from '../../i18n'
 import type { FilmStudy, FilmStudySegment } from '@shared/film-study'
 import type {
-  FilmStudyCast,
   FilmStudyScene,
   FilmStudyShot,
   FilmStudyStyle
@@ -192,8 +191,7 @@ const PRODUCTION_LABEL: Record<string, string> = {
 
 export function buildShotMarkdown(
   shot: FilmStudyShot,
-  scene?: FilmStudyScene,
-  cast: FilmStudyCast[] = []
+  scene?: FilmStudyScene
 ): string {
   const lines: string[] = [
     `## 镜 ${String(shot.index).padStart(2, '0')} · ${studyClock(shot.startTime)} – ${studyClock(shot.endTime)}（${shot.duration.toFixed(1)}s）`,
@@ -238,10 +236,6 @@ export function buildShotMarkdown(
       `- 制作方式：${label} ${Math.round(shot.production.confidence * 100)}%${evidence}`
     )
   }
-  const castNames = (shot.castIds ?? [])
-    .map((id) => cast.find((item) => item.id === id)?.name ?? id)
-    .filter(Boolean)
-  if (castNames.length) lines.push(`- 角色：${castNames.join('、')}`)
   if (scene) lines.push(`- 场景：${scene.id} · ${scene.name}`)
 
   if (shot.imagePrompt) {
@@ -252,16 +246,6 @@ export function buildShotMarkdown(
   }
 
   return lines.join('\n')
-}
-
-export function buildRemakePrompt(shot: FilmStudyShot): string {
-  return (
-    shot.videoPrompt ||
-    shot.imagePrompt ||
-    shot.visualDescription ||
-    shot.actionSummary ||
-    ''
-  )
 }
 
 export function buildStyleMarkdown(style: FilmStudyStyle): string {  const lines: string[] = ['# 风格档案', '']

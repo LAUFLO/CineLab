@@ -120,6 +120,34 @@ body[data-node-dragging] [data-node-chrome] {
   transition: opacity 80ms ease;
 }
 
+/* 拖动或低缩放时去掉阴影/过渡，减少大画布的合成开销。 */
+body[data-node-dragging] [data-node-card],
+[data-low-detail] [data-node-card] {
+  box-shadow: none;
+  transition: none;
+}
+
+body[data-node-dragging] .react-flow__edge-flow-band,
+[data-low-detail] .react-flow__edge-flow-band {
+  animation: none;
+}
+
+/* 透明素材的棋盘格底：用于图片抠图、视频抠像、透明 WebM 封面。 */
+.transparent-checker {
+  background-color: var(--surface);
+  background-image:
+    linear-gradient(45deg, var(--surface-hover) 25%, transparent 25%),
+    linear-gradient(-45deg, var(--surface-hover) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, var(--surface-hover) 75%),
+    linear-gradient(-45deg, transparent 75%, var(--surface-hover) 75%);
+  background-position:
+    0 0,
+    0 8px,
+    8px -8px,
+    -8px 0;
+  background-size: 16px 16px;
+}
+
 .react-flow__attribution {
   display: none;
 }

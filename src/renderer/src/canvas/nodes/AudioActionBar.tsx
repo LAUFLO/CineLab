@@ -6,7 +6,7 @@ import { Button, Input } from '../../components/ui'
 
 export type AudioActionMode = 'trim' | 'speed'
 
-interface AudioActionBarProps {
+export interface AudioActionBarProps {
   mode: AudioActionMode
   duration: number
   selection: { start: number; end: number }

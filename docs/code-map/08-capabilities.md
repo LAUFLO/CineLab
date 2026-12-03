@@ -26,7 +26,7 @@
 | 02 | 本地可信适配器 registry、esbuild 构建、utilityProcess 热重载、设置页管理 | `src/main/local-adapters/`、`src/shared/local-adapter.ts`、`SettingsPanel` |
 | 02 | L4 sidecar（OpenAI / http-template）健康检查、版本与日志 | `src/main/local-adapters/registry.ts`、`docs/local-adapters.md` |
 | 02 | http-template 条件字段、$map、状态/错误映射、多结果、HMAC 签名、显式 multipart、同步结果 | `src/main/providers/http-template.ts`、`http-template-dsl.test.ts` |
-| 02 | 视觉增强：抠像、视频抠像、智能去字幕走本地 LaMa；主体消除走云端视频编辑（Kling 3.0 Omni / Seedance 2.5），主体图作为参考图，源视频经云端存储上传；主体编辑在视频节点上直接框选（复用节点播放器），提交后自动删除源视频；本地 LaMa 保留给字幕擦除与图片局部修复 | `src/main/media/vision.ts`、`src/main/media/subtitle-detect.ts`、`src/main/storage/s3.ts`、`src/main/providers/kling.ts`、`src/renderer/src/canvas/nodes/SubjectEditOverlay.tsx`、`subject-edit-run.ts` |
+| 02 | 视觉增强：抠像、视频抠像、智能去字幕走本地 LaMa；视频抠像在节点原位选择自动/框选（框外透明）；主体消除走云端视频编辑（Kling 3.0 Omni / Seedance 2.5），主体图作为参考图，源视频经云端存储上传；主体编辑在视频节点上直接框选（复用节点播放器），提交后自动删除源视频；本地 LaMa 保留给字幕擦除与图片局部修复 | `src/main/media/vision.ts`、`src/main/media/subtitle-detect.ts`、`src/main/storage/s3.ts`、`src/main/providers/kling.ts`、`src/renderer/src/canvas/nodes/InlineMattingEditor.tsx`、`SubjectEditOverlay.tsx`、`subject-edit-run.ts` |
 | 02 | 扩图走配置图片模型的图生图：精确优先，无精确选项时自动选最接近尺寸；完全无法控制比例的模型置灰 | `src/shared/outpaint.ts`、`src/renderer/src/canvas/nodes/AiOperationDialog.tsx`、`NodeToolbar.tsx` |
 | 02 | 本地人声/背景音分离：Demucs htdemucs、视频/音频源、无声视频 + 音频输出、FIFO 任务与取消；真实素材听感待验收 | `src/main/media/stems.ts`、`src/main/media/stem-tasks.ts`、`resources/stem-worker/worker.py` |
 | 03 | 时间线、剪辑、转场、关键帧、字幕、音频 | `src/main/timeline/`、`src/shared/timeline-*` |
@@ -42,7 +42,7 @@
 | 04 | 自动分镜与按对白分镜 | `stage-auto-coverage.ts`、`stage-dialogue.ts` |
 | 04 | 单镜预演导出与截图回画布 | `src/main/stage/export.ts`、`StageWindow.tsx` |
 | 05 | 拉片洞察：剧情结构 / 情绪曲线 / 宏观分析自动生成三个文本节点，3 列打组；CineBot 可读取与创建 | `stores/film-study.ts`、`agent/tools/film.ts` |
-| 05 | 切镜/转场、首中尾帧、逐镜理解、取证与复核、分场、角色/风格、镜头三节点、分镜表、复刻建图 | `src/main/film-study/`、`stores/film-study.ts` |
+| 05 | 切镜/转场、首中尾帧、逐镜理解、取证与复核、分场（模型选代表镜）、风格、镜头四节点（首/尾/视频/文本）、分镜表、两步拉片流程、音频三按钮（整轨/人声/背景音） | `src/main/film-study/`、`stores/film-study.ts`、`StudyNodeCard.tsx`、`assets.ts` |
 | 06 | CineBot 工具、生成提案、会话、技能 | `src/main/agent/` |
 | 06 | 技能文件夹/ZIP 导入、SKILL.md 校验、卡片启用开关 | `src/main/agent/skills-import.ts`、`SkillsSection.tsx`、`SkillImportDialog.tsx` |
 | 06 | 本地可信适配器 MCP server（HTTP + stdio）、认证与工具（数量见 `_generated.md`） | `src/main/mcp/`、`docs/mcp.md` |

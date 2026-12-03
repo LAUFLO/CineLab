@@ -356,7 +356,15 @@ export async function runVisionTask(
           '--fps',
           String(fps),
           '--frames',
-          String(frames)
+          String(frames),
+          ...(request.rect
+            ? rectArgs({
+                x: Math.round(request.rect.x * scale),
+                y: Math.round(request.rect.y * scale),
+                width: Math.max(2, Math.round(request.rect.width * scale)),
+                height: Math.max(2, Math.round(request.rect.height * scale))
+              })
+            : [])
         ],
         options
       )

@@ -5,6 +5,8 @@ import { dirname, join } from 'node:path'
 import { AppError } from '@shared/errors'
 import type {
   FilmStudy,
+  FilmStudyAudioMode,
+  FilmStudyAutoAsset,
   FilmStudyExtractRequest,
   FilmStudyExtractResult,
   FilmStudyFrame,
@@ -13,6 +15,7 @@ import type {
 } from '@shared/film-study'
 import type { GeneratedAsset } from '@shared/generation'
 import { probeMedia, runFfmpeg } from '../media/ffmpeg'
+import { separateStems } from '../media/stems'
 import { resolveInside, resolveMediaPath } from '../media/paths'
 import { ingestAsset } from '../assets/ingest'
 import { httpFetch } from '../providers/http'
@@ -94,6 +97,82 @@ export async function saveFilmStudy(
   await fs.writeFile(temp, `${JSON.stringify(next, null, 2)}\n`, 'utf8')
   await fs.rename(temp, target)
   return next
+}
+
+/** 拉片音频：整轨 ffmpeg 提取；人声/背景音走本地 Demucs。 */
+export async function extractStudyAudio(
+  root: string,
+  studyId: string,
+  mode: FilmStudyAudioMode
+): Promise<FilmStudyAutoAsset> {
+  const study = await loadFilmStudy(root, studyId)
+  const absolute = await resolveMediaPath(
+    root,
+    study.sourcePath,
+    study.sourceScope
+  )
+  const probe = await probeMedia(absolute)
+  if (!probe.hasAudio) {
+    throw new AppError(
+      'filmStudy.noAudioTrack',
+      undefined,
+      '当前视频没有音轨'
+    )
+  }
+
+  if (mode === 'original') {
+    const dir = join(root, 'assets', 'study', studyId, 'audio')
+    await fs.mkdir(dir, { recursive: true })
+    const file = `assets/study/${studyId}/audio/original.m4a`
+    await runFfmpeg(
+      [
+        '-y',
+        '-i',
+        absolute,
+        '-vn',
+        '-c:a',
+        'aac',
+        '-b:a',
+        '192k',
+        join(root, file)
+      ],
+      {}
+    )
+    await saveFilmStudy(root, {
+      ...study,
+      audio: { ...(study.audio ?? {}), bgmPath: file }
+    })
+    return {
+      path: file,
+      kind: 'audio',
+      title: '原音轨',
+      duration: probe.duration,
+      hasAudio: true
+    }
+  }
+
+  const result = await separateStems(root, {
+    path: study.sourcePath,
+    mode,
+    sourceKind: 'video',
+    audioOnly: true
+  })
+  await saveFilmStudy(root, {
+    ...study,
+    audio: {
+      ...(study.audio ?? {}),
+      ...(mode === 'vocal'
+        ? { vocalPath: result.audio.path }
+        : { backgroundPath: result.audio.path })
+    }
+  })
+  return {
+    path: result.audio.path,
+    kind: 'audio',
+    title: mode === 'vocal' ? '人声' : '背景音',
+    duration: result.audio.duration,
+    hasAudio: true
+  }
 }
 
 export async function createFilmStudyContactSheet(

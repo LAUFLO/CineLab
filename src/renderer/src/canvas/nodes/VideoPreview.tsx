@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useViewport } from '@xyflow/react'
+import { useViewportStore } from '@xyflow/react'
 import { Icon } from '../../components/Icon'
 import { Button } from '../../components/ui'
 import { acquireVideoPlayback, releaseVideoPlayback } from './playbackBudget'
@@ -12,6 +12,8 @@ interface VideoPreviewProps {
   fps?: number
   /** 节点逻辑宽度，用于按缩放比例判断是否缩得太小 */
   nodeWidth?: number
+  /** 带 alpha 的视频（抠像结果）：封面直接挂 video，避免 ffmpeg 抽帧丢失透明度 */
+  alpha?: boolean
   /** 成片/封面兜底（剪辑室节点用） */
   poster?: string | null
   onTimeChange?: (time: number) => void
@@ -37,13 +39,15 @@ export function VideoPreview({
   path,
   fps,
   nodeWidth = 480,
+  alpha = false,
   poster,
   onTimeChange,
   onDurationChange,
   onMediaSize
 }: VideoPreviewProps) {
   const { t } = useTranslation('canvas-overlays')
-  const viewport = useViewport()
+  // 只订阅缩放值；平移时不要重渲染每个视频封面。
+  const zoom = useViewportStore((state) => state.transform[2])
   const id = useId()
   const playerRef = useRef<VideoPlayerHandle>(null)
   const [active, setActive] = useState(false)
@@ -51,7 +55,7 @@ export function VideoPreview({
   const [thumb, setThumb] = useState<string | null>(poster ?? null)
   const [thumbFailed, setThumbFailed] = useState(false)
 
-  const screenWidth = nodeWidth * viewport.zoom
+  const screenWidth = nodeWidth * zoom
   // 缩小后仍保留播放按钮，让用户知道这是视频；只有点击才挂载播放器
   const buttonSize =
     screenWidth >= 320
@@ -72,7 +76,7 @@ export function VideoPreview({
       setThumb(poster)
       return
     }
-    if (!path) {
+    if (!path || alpha) {
       setThumb(null)
       return
     }
@@ -90,7 +94,7 @@ export function VideoPreview({
     return () => {
       alive = false
     }
-  }, [poster, path])
+  }, [alpha, poster, path])
 
   // 卸载：释放名额
   useEffect(() => {
@@ -104,7 +108,7 @@ export function VideoPreview({
     return () => window.clearTimeout(timer)
   }, [active])
 
-  // 源变化：回封面
+  // 源变化或进入低缩放：回封面
   useEffect(() => {
     setActive(false)
     setPlaying(false)
@@ -133,7 +137,7 @@ export function VideoPreview({
   }
 
   return (
-    <div className="relative h-full w-full min-h-0 min-w-0 overflow-hidden bg-media-bg">
+    <div className="transparent-checker relative h-full w-full min-h-0 min-w-0 overflow-hidden">
       {active && src ? (
         <VideoPlayer
           ref={playerRef}
@@ -147,11 +151,27 @@ export function VideoPreview({
           onPause={handlePause}
           onEnded={handleEnded}
         />
+      ) : alpha && src ? (
+        <video
+          src={src}
+          muted
+          playsInline
+          preload="auto"
+          className="h-full w-full object-contain"
+          onLoadedData={(event) =>
+            onMediaSize?.(
+              event.currentTarget.videoWidth,
+              event.currentTarget.videoHeight
+            )
+          }
+        />
       ) : thumb && !thumbFailed ? (
         <img
           src={thumb}
           alt=""
           className="h-full w-full object-contain"
+          loading="lazy"
+          decoding="async"
           onLoad={(event) =>
             onMediaSize?.(
               event.currentTarget.naturalWidth,

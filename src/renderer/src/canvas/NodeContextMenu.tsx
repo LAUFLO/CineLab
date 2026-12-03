@@ -1,4 +1,4 @@
-import { AUDIO_FOLDER, CHARACTER_FOLDER, SCENE_FOLDER } from '@shared/library-schema'
+import { AUDIO_FOLDER, SCENE_FOLDER } from '@shared/library-schema'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
@@ -356,12 +356,6 @@ function buildSections(node: CanvasNode, ctx: MenuContext): MenuSection[] {
 
   if (cine?.data.kind === 'image') {
     const libraryActions: MenuAction[] = []
-    if (cine.data.studyRef?.kind === 'cast') {
-      libraryActions.push({
-        label: ct('contextMenu.addRole'),
-        run: () => void saveNodeToLibrary(node, CHARACTER_FOLDER)
-      })
-    }
     if (cine.data.studyRef?.kind === 'scene') {
       libraryActions.push({
         label: ct('contextMenu.addScene'),
@@ -391,10 +385,6 @@ function buildSections(node: CanvasNode, ctx: MenuContext): MenuSection[] {
       actions: [
         ...(cine.data.studyRef?.kind === 'shot-text'
           ? [
-              {
-                label: ct('contextMenu.remakeShot'),
-                run: () => void useFilmStudyStore.getState().remakeShot(node.id)
-              },
               {
                 label: ct('contextMenu.rerunShot'),
                 run: () => void useFilmStudyStore.getState().rerunShot(node.id)
@@ -458,11 +448,6 @@ function buildSections(node: CanvasNode, ctx: MenuContext): MenuSection[] {
           label: ct('contextMenu.reanalyze'),
           disabled: !cine.data.sourcePath,
           run: () => void ctx.runAuto(node.id)
-        },
-        {
-          label: ct('contextMenu.remakeFilm'),
-          disabled: !cine.data.studyId,
-          run: () => void useFilmStudyStore.getState().remakeAll(node.id)
         }
       ]
     })

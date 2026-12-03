@@ -7,8 +7,7 @@ import type { AssetScope } from './asset-schema'
  * 与 v1 的区别：
  * - 镜头是核心单元（shots），段落（segments）不再承担分镜职责
  * - 场次（scenes）由 VLM 分场得到，按镜号范围表示
- * - 角色（cast）、场景（scenes）、风格（style）、音频（audio）独立聚合
- * - 复刻映射（mapping）记录原片角色/场景到用户资产的替换关系
+ * - 场景（scenes）、风格（style）、音频（audio）独立聚合
  *
  * v2 不兼容 v1，旧 study 不读取、不迁移。
  */
@@ -51,7 +50,6 @@ export interface FilmStudyShot {
     evidence: string[]
     material?: 'real' | 'ai' | 'rendered' | 'unknown'
   }
-  castIds?: string[]
   imagePrompt?: string
   videoPrompt?: string
   status?: 'pending' | 'generated' | 'edited'
@@ -67,24 +65,9 @@ export interface FilmStudyScene {
   palette?: string
   /** [起始镜号, 结束镜号]，闭区间 */
   shots: [number, number]
+  /** 模型选出的场景代表镜号；缺省回退首镜 */
+  baseShot?: number
   basePath?: string
-}
-
-export interface FilmStudyCast {
-  id: string
-  name: string
-  role?: string
-  importance: 'lead' | 'supporting' | 'extra'
-  appearance?: string
-  /** 抽帧裁脸，相对项目根 */
-  facePath?: string
-  /** 抽帧造型，相对项目根 */
-  lookPaths?: string[]
-  /** 原片人声切片，相对项目根 */
-  voicePath?: string
-  shotIndexes: number[]
-  /** 可选的生成设定图，相对项目根 */
-  generatedRefPath?: string
 }
 
 export interface FilmStudyStyle {
@@ -97,23 +80,15 @@ export interface FilmStudyStyle {
 }
 
 export interface FilmStudyAudio {
+  /** 整条原音轨 */
   bgmPath?: string
+  /** 分离后的人声 */
+  vocalPath?: string
+  /** 分离后的背景音 */
+  backgroundPath?: string
   bgm?: { bpm?: number; key?: string; source?: string }
   voicePaths?: Record<string, string>
   sfx?: Array<{ time: number; type: string; event?: string }>
-}
-
-export interface FilmStudyMappingTarget {
-  kind: 'original' | 'node' | 'asset'
-  path?: string
-  nodeId?: string
-  /** 替换后的显示名，用于提示词替换 */
-  name?: string
-}
-
-export interface FilmStudyMapping {
-  cast: Record<string, FilmStudyMappingTarget>
-  scenes: Record<string, FilmStudyMappingTarget>
 }
 
 export interface FilmStudyV2 {
@@ -129,10 +104,8 @@ export interface FilmStudyV2 {
   frames: FilmStudyFrame[]
   shots: FilmStudyShot[]
   scenes: FilmStudyScene[]
-  cast: FilmStudyCast[]
   style?: FilmStudyStyle
   audio?: FilmStudyAudio
-  mapping?: FilmStudyMapping
   createdAt: string
   updatedAt: string
 }
@@ -149,10 +122,8 @@ export interface FilmStudyV2Input {
   frames?: FilmStudyFrame[]
   shots?: FilmStudyShot[]
   scenes?: FilmStudyScene[]
-  cast?: FilmStudyCast[]
   style?: FilmStudyStyle
   audio?: FilmStudyAudio
-  mapping?: FilmStudyMapping
   createdAt?: string
   updatedAt?: string
 }
@@ -249,25 +220,6 @@ function checkScene(
   }
 
   return value as unknown as FilmStudyScene
-}
-
-function checkCast(
-  value: unknown,
-  index: number,
-  shotCount: number
-): FilmStudyCast {
-  const path = `cast[${index}]`
-  if (!isRecord(value)) fail(path, '必须是对象')
-  if (!isNonEmptyString(value.id)) fail(`${path}.id`, '必须是非空字符串')
-  if (!Array.isArray(value.shotIndexes)) {
-    fail(`${path}.shotIndexes`, '必须是数组')
-  }
-  for (const [i, shotIndex] of value.shotIndexes.entries()) {
-    if (!Number.isInteger(shotIndex) || shotIndex < 1 || shotIndex > shotCount) {
-      fail(`${path}.shotIndexes[${i}]`, `必须在 1–${shotCount}`)
-    }
-  }
-  return value as unknown as FilmStudyCast
 }
 
 /**

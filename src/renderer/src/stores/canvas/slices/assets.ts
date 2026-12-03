@@ -196,7 +196,8 @@ addAssetNodes: (
         height: asset.height,
         duration: asset.duration,
         fps: asset.fps,
-        hasAudio: asset.hasAudio
+        hasAudio: asset.hasAudio,
+        ...(asset.thumbPath ? { thumbPath: asset.thumbPath } : {})
       }
 
       const column = index % columns
@@ -301,10 +302,15 @@ addShotNodes: (study, origin, sourceNodeId) => {
 
     const imageWidth = 240
     const textWidth = 320
+    const videoWidth = 320
     const cellHeight = Math.round(imageWidth * (9 / 16)) + TITLE_HEIGHT
+    const videoHeight = Math.round(videoWidth * (9 / 16)) + TITLE_HEIGHT
+    const hasClips = shots.some((shot) => Boolean(shot.clip))
+    const rowHeight = hasClips ? Math.max(cellHeight, videoHeight) : cellHeight
     const gap = GROUP_GAP
-    const groupWidth =
-      GROUP_PADDING * 2 + imageWidth * 2 + textWidth + gap * 2
+    const columnsWidth =
+      imageWidth * 2 + (hasClips ? videoWidth + textWidth + gap * 3 : textWidth + gap * 2)
+    const groupWidth = GROUP_PADDING * 2 + columnsWidth
     const createdAt = new Date().toISOString()
     const groups = groupShotsByScene(shots, study.scenes)
     const createdNodes: Array<CineNode | GroupNode> = []
@@ -315,7 +321,7 @@ addShotNodes: (study, origin, sourceNodeId) => {
     for (const [groupIndex, group] of groups.entries()) {
       const rows = group.shots.length
       const contentHeight =
-        rows * cellHeight + Math.max(0, rows - 1) * gap
+        rows * rowHeight + Math.max(0, rows - 1) * gap
       const groupHeight =
         GROUP_HEADER_HEIGHT + GROUP_PADDING + contentHeight
       const start = findFreeOrigin(
@@ -343,7 +349,7 @@ addShotNodes: (study, origin, sourceNodeId) => {
       })
 
       group.shots.forEach((shot, row) => {
-        const y = GROUP_HEADER_HEIGHT + row * (cellHeight + gap)
+        const y = GROUP_HEADER_HEIGHT + row * (rowHeight + gap)
         const frames = [
           { path: shot.firstFrame, label: '首', x: GROUP_PADDING },
           {
@@ -403,6 +409,54 @@ addShotNodes: (study, origin, sourceNodeId) => {
           })
         }
 
+        if (hasClips && shot.clip) {
+          const clipOutput: OutputRef = {
+            id: `${study.id}-${shot.index}-clip`,
+            path: shot.clip,
+            scope: 'project',
+            kind: 'video',
+            createdAt,
+            model: '逐帧拉片',
+            duration: shot.duration,
+            width: 1280,
+            height: 720
+          }
+          const videoId = nextId('video')
+          ids.push(videoId)
+          createdNodes.push({
+            id: videoId,
+            type: 'cine',
+            parentId: groupId,
+            position: {
+              x: GROUP_PADDING + imageWidth * 2 + gap * 2,
+              y
+            },
+            selected: false,
+            zIndex: 1,
+            data: {
+              kind: 'video',
+              title: sharedT(
+                'canvas',
+                'titles.studyShotClip',
+                { index: String(shot.index).padStart(2, '0') },
+                `镜 ${String(shot.index).padStart(2, '0')} 片段`
+              ),
+              status: 'done',
+              mediaFrame: 'compact',
+              assetOnly: true,
+              outputs: [clipOutput],
+              selectedOutputId: clipOutput.id,
+              templates: NODE_META.video.templates,
+              studyRef: {
+                studyId: study.id,
+                kind: 'shot',
+                index: shot.index
+              }
+            },
+            style: { width: videoWidth, height: videoHeight }
+          })
+        }
+
         const textId = nextId('text')
         ids.push(textId)
         createdNodes.push({
@@ -410,7 +464,11 @@ addShotNodes: (study, origin, sourceNodeId) => {
           type: 'cine',
           parentId: groupId,
           position: {
-            x: GROUP_PADDING + imageWidth * 2 + gap * 2,
+            x:
+              GROUP_PADDING +
+              imageWidth * 2 +
+              gap * (hasClips ? 3 : 2) +
+              (hasClips ? videoWidth : 0),
             y
           },
           selected: false,
@@ -425,7 +483,7 @@ addShotNodes: (study, origin, sourceNodeId) => {
             ),
             status: 'done',
             assetOnly: true,
-            text: buildShotMarkdown(shot, group.scene, study.cast ?? []),
+            text: buildShotMarkdown(shot, group.scene),
             templates: NODE_META.text.templates,
             studyRef: {
               studyId: study.id,
@@ -534,7 +592,8 @@ addShotNodes: (study, origin, sourceNodeId) => {
           templates: meta.templates,
           // addPendingNodes 是操作/生成结果的占位 API：默认隐藏 PromptBar，
           // 只保留上方工具栏；需要创作入口时用 addNode 或显式 assetOnly:false。
-          ...(layout?.assetOnly === false ? {} : { assetOnly: true })
+          ...(layout?.assetOnly === false ? {} : { assetOnly: true }),
+          ...(layout?.localTask ? { localTask: layout.localTask } : {})
         },
         style: { width, height }
       }

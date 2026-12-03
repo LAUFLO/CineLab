@@ -298,6 +298,19 @@
     "submitting": "Submitting...",
     "undo": "Undo"
   },
+  "mattingEditor": {
+    "auto": "Auto",
+    "box": "Select area",
+    "boxRequired": "Select a subject on the frame first.",
+    "cancel": "Cancel",
+    "failed": "Failed to submit matting.",
+    "hintAuto": "Detect the main subject and matte the full frame.",
+    "hintBox": "Keep the subject inside the box; everything outside becomes transparent.",
+    "start": "Start matting",
+    "starting": "Submitting...",
+    "submitted": "Video matting started; the result is written to the node when done.",
+    "title": "Video matting"
+  },
   "modelOption": {
     "noApiKey": "No API key configured",
     "noReference": "Reference images not supported"
@@ -391,7 +404,6 @@
     "description": "Original cast and scenes are kept by default; you can switch to library assets or create a blank node to generate later.",
     "keepOriginal": "Keep original",
     "newBlank": "New blank node",
-    "noCast": "No cast detected; remaking directly.",
     "noScene": "No scenes detected; remaking directly.",
     "scene": "Scenes",
     "start": "Start remake",

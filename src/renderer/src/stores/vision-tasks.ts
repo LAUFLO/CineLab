@@ -23,6 +23,18 @@ export function trackVisionTask(taskId: string, meta: VisionTaskMeta): void {
   metas.set(taskId, meta)
 }
 
+/** 从节点取消本地视觉任务；返回是否命中（云端生成不走这里） */
+export function cancelVisionTaskFromNode(nodeId: string): boolean {
+  for (const [taskId, meta] of metas) {
+    const ids = meta.mode === 'pending' ? meta.pendingIds : [meta.nodeId]
+    if (meta.nodeId === nodeId || ids.includes(nodeId)) {
+      void window.api.media.cancelVisionTask(taskId)
+      return true
+    }
+  }
+  return false
+}
+
 export function subscribeVisionTasks(): () => void {
   if (started) return () => undefined
   started = true

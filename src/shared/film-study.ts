@@ -1,8 +1,6 @@
 import type { AssetScope } from './asset-schema'
 import type {
   FilmStudyAudio,
-  FilmStudyCast,
-  FilmStudyMapping,
   FilmStudyScene,
   FilmStudyShot,
   FilmStudyStyle
@@ -112,14 +110,10 @@ export interface FilmStudy {
   shots?: FilmStudyShot[]
   /** v2 分场结果；旧数据没有 */
   scenes?: FilmStudyScene[]
-  /** v2 角色表；旧数据没有 */
-  cast?: FilmStudyCast[]
   /** v2 风格档案；旧数据没有 */
   style?: FilmStudyStyle
   /** v2 音频分析；旧数据没有 */
   audio?: FilmStudyAudio
-  /** 复刻映射：原片角色/场景 → 用户资产或占位节点 */
-  mapping?: FilmStudyMapping
   macroAnalysis?: FilmStudyMacroAnalysis
   storyLines?: FilmStudyStoryLine[]
   audienceCurvePoints?: FilmStudyAudiencePoint[]
@@ -140,9 +134,20 @@ export interface FilmStudyOutputOptions {
   motion?: boolean
   /** 提取整条音轨作为 BGM 参考 */
   music?: boolean
+  /** 拉片完成后自动分离人声 */
+  vocal?: boolean
+  /** 拉片完成后自动分离背景音 */
+  background?: boolean
+  /** 生成场景组 */
+  scene?: boolean
+  /** 生成风格档案文本节点 */
+  style?: boolean
   /** 生成剧情结构 / 情绪曲线 / 宏观分析三个文本节点 */
   insight?: boolean
 }
+
+/** 拉片音频：整轨 / 人声 / 背景音 */
+export type FilmStudyAudioMode = 'original' | 'vocal' | 'background'
 
 export interface FilmStudyAutoRequest {
   nodeId: string

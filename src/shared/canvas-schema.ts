@@ -42,6 +42,8 @@ export interface OutputRef {
   duration?: number
   fps?: number
   hasAudio?: boolean
+  /** 项目内缩略图相对路径（assets/thumb/<hash>.png） */
+  thumbPath?: string
   op?: string
   parentOutputId?: string
   layer?: AssetLayer
@@ -52,6 +54,17 @@ export interface OutputRef {
   layerLocked?: boolean
   detachedFrom?: DetachedLayerRef
   textRecognition?: TextRecognition
+}
+
+/** 本地长任务占位信息：任务不随项目持久化，应用退出后需要重新执行 */
+export interface LocalTaskRef {
+  kind: 'vision' | 'stem' | 'depth'
+  /** 重新执行时传给 executeNodeOperation 的操作 id */
+  op: string
+  /** 带菜单的操作（如去字幕）需要记录子项 */
+  itemId?: string
+  /** 发起任务的源节点 id */
+  sourceNodeId: string
 }
 
 export interface CineNodeData extends Record<string, unknown> {
@@ -96,6 +109,11 @@ export interface CineNodeData extends Record<string, unknown> {
     sheet?: boolean
     motion?: boolean
     music?: boolean
+    vocal?: boolean
+    background?: boolean
+    scene?: boolean
+    style?: boolean
+    insight?: boolean
   }
   /** 拉片节点：AI 描述是否成功 */
   studyAnalyzed?: boolean
@@ -106,7 +124,7 @@ export interface CineNodeData extends Record<string, unknown> {
   /** v2：指向 study 的镜头/角色/场景等，节点只存引用 */
   studyRef?: {
     studyId: string
-    kind: 'shot' | 'shot-text' | 'cast' | 'scene' | 'style' | 'audio' | 'sheet' | 'structure' | 'emotion' | 'macro'
+    kind: 'shot' | 'shot-text' | 'scene' | 'style' | 'audio' | 'sheet' | 'structure' | 'emotion' | 'macro'
     index?: number
     key?: string
   }
@@ -137,6 +155,8 @@ export interface CineNodeData extends Record<string, unknown> {
   templates: string[]
   /** 纯素材节点：由上传创建，不显示提示词输入框 */
   assetOnly?: boolean
+  /** 本地长任务占位：应用重启后任务已中断，可回到源节点重新执行 */
+  localTask?: LocalTaskRef
 }
 
 export interface StudioNodeData extends Record<string, unknown> {

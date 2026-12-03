@@ -32,7 +32,6 @@ function study(overrides: Partial<FilmStudyV2> = {}): FilmStudyV2 {
     scenes: [
       { id: 'S1', name: '室内', shots: [1, 2] }
     ],
-    cast: [],
     createdAt: '2026-11-18T00:00:00.000Z',
     updatedAt: '2026-11-18T00:00:00.000Z',
     ...overrides

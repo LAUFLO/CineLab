@@ -17,7 +17,8 @@ import {
   SelectionMode,
   useReactFlow,
   type Edge,
-  type FinalConnectionState
+  type FinalConnectionState,
+  type Viewport
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import {
@@ -134,8 +135,10 @@ function CanvasInner({ theme }: { theme: Theme }) {
   const onEdgesChange = useCanvasStore((state) => state.onEdgesChange)
   const onConnect = useCanvasStore((state) => state.onConnect)
   const addNode = useCanvasStore((state) => state.addNode)
-  const viewport = useCanvasStore((state) => state.viewport)
+  // 视口高频变化不写 React state；初始值只取一次，移动时直接写 CSS 变量。
+  const initialViewport = useRef(useCanvasStore.getState().viewport).current
   const setViewport = useCanvasStore((state) => state.setViewport)
+  const containerRef = useRef<HTMLDivElement>(null)
   const arrangeNodes = useCanvasStore((state) => state.arrangeNodes)
   const setBoxSelecting = useCanvasStore((state) => state.setBoxSelecting)
   const tool = useUIStore((state) => state.tool)
@@ -173,6 +176,9 @@ function CanvasInner({ theme }: { theme: Theme }) {
 
   const handMode = tool === 'hand' || spaceHeld
   const selectedNodes = nodes.filter((node) => node.selected)
+  useEffect(() => {
+    useUIStore.getState().setSelectedCount(selectedNodes.length)
+  }, [selectedNodes.length])
   const singleGroupSelected =
     selectedNodes.length === 1 && isGroupNode(selectedNodes[0])
   const selectedNodeIdSet = useMemo(
@@ -255,16 +261,18 @@ function CanvasInner({ theme }: { theme: Theme }) {
 
       if (shortcutMatches(event, 'canvas.delete')) {
         const state = useCanvasStore.getState()
+        // 框选节点时相连的边也会被选中；节点优先，删除节点会同时清理相连边。
+        if (state.nodes.some((node) => node.selected)) {
+          event.preventDefault()
+          requestDeleteSelection()
+          return
+        }
         const selectedEdges = state.edges.filter((edge) => edge.selected)
         if (selectedEdges.length > 0) {
           event.preventDefault()
           state.removeEdges(selectedEdges.map((edge) => edge.id))
           return
         }
-        if (!state.nodes.some((node) => node.selected)) return
-
-        event.preventDefault()
-        requestDeleteSelection()
         return
       }
 
@@ -492,9 +500,28 @@ function CanvasInner({ theme }: { theme: Theme }) {
   const alignmentContext = useCallback(
     (draggedNodes: CanvasNode[]) => {
       const draggedIds = new Set(draggedNodes.map((node) => node.id))
-      const others = (getNodes() as CanvasNode[]).filter(
-        (node) => !draggedIds.has(node.id) && !node.hidden && !isGroupNode(node)
+      // 只保留拖动节点附近的节点参与对齐，避免每帧对全画布做 O(n) 计算。
+      const margin = 2000
+      const minX = Math.min(...draggedNodes.map((node) => node.position.x))
+      const maxX = Math.max(
+        ...draggedNodes.map((node) => node.position.x + nodeSize(node).width)
       )
+      const minY = Math.min(...draggedNodes.map((node) => node.position.y))
+      const maxY = Math.max(
+        ...draggedNodes.map((node) => node.position.y + nodeSize(node).height)
+      )
+      const others = (getNodes() as CanvasNode[]).filter((node) => {
+        if (draggedIds.has(node.id) || node.hidden || isGroupNode(node)) {
+          return false
+        }
+        const size = nodeSize(node)
+        return (
+          node.position.x + size.width >= minX - margin &&
+          node.position.x <= maxX + margin &&
+          node.position.y + size.height >= minY - margin &&
+          node.position.y <= maxY + margin
+        )
+      })
 
       return { draggedIds, others }
     },
@@ -548,7 +575,16 @@ function CanvasInner({ theme }: { theme: Theme }) {
         })
       }
 
-      setGuides(nextGuides)
+      setGuides((prev) =>
+        prev.length === nextGuides.length &&
+        prev.every(
+          (guide, index) =>
+            guide.orientation === nextGuides[index].orientation &&
+            guide.position === nextGuides[index].position
+        )
+          ? prev
+          : nextGuides
+      )
     },
     [alignmentContext, findAttachTarget, flowToScreenPosition, getZoom, snapToGrid]
   )
@@ -624,6 +660,31 @@ function CanvasInner({ theme }: { theme: Theme }) {
     [alignmentContext, findAttachTarget, getNodes, setNodes, getZoom, snapToGrid]
   )
 
+  const handleMove = useCallback(
+    (_event: MouseEvent | TouchEvent | null, next: Viewport) => {
+      const el = containerRef.current
+      if (!el) return
+      el.style.setProperty('--canvas-zoom', String(next.zoom))
+      el.style.setProperty(
+        '--canvas-zoom-inverse',
+        String(1 / (next.zoom || 1))
+      )
+      el.style.setProperty(
+        '--node-toolbar-offset',
+        `${10 / (next.zoom || 1)}px`
+      )
+    },
+    []
+  )
+
+  const handleMoveEnd = useCallback(
+    (event: MouseEvent | TouchEvent | null, next: Viewport) => {
+      handleMove(event, next)
+      setViewport(next)
+    },
+    [handleMove, setViewport]
+  )
+
   useEffect(() => {
     return () => {
       delete document.body.dataset.nodeDragging
@@ -663,7 +724,17 @@ function CanvasInner({ theme }: { theme: Theme }) {
     theme === 'light' ? 'rgba(0,0,0,0.22)' : 'rgba(255,255,255,0.24)'
 
   return (
-    <>
+    <div
+      ref={containerRef}
+      className="absolute inset-0"
+      style={
+        {
+          '--canvas-zoom': initialViewport.zoom,
+          '--canvas-zoom-inverse': 1 / (initialViewport.zoom || 1),
+          '--node-toolbar-offset': `${10 / (initialViewport.zoom || 1)}px`
+        } as CSSProperties
+      }
+    >
       <ReactFlow
         nodes={nodes}
         edges={displayEdges}
@@ -692,17 +763,11 @@ function CanvasInner({ theme }: { theme: Theme }) {
         onNodeDoubleClick={handleNodeDoubleClick}
         minZoom={0.1}
         maxZoom={4}
-        defaultViewport={viewport}
-        onMove={(_event, next) => setViewport(next)}
+        defaultViewport={initialViewport}
+        onMove={handleMove}
+        onMoveEnd={handleMoveEnd}
         data-hand-tool={handMode || undefined}
         data-single-group={singleGroupSelected || undefined}
-        style={
-          {
-            '--canvas-zoom': viewport.zoom,
-            '--canvas-zoom-inverse': 1 / (viewport.zoom || 1),
-            '--node-toolbar-offset': `${10 / (viewport.zoom || 1)}px`
-          } as CSSProperties
-        }
         panOnScroll={canvasPreferences.scrollMode === 'pan'}
         zoomOnScroll={canvasPreferences.scrollMode === 'zoom'}
         panOnDrag={handMode ? true : [1]}
@@ -770,7 +835,7 @@ function CanvasInner({ theme }: { theme: Theme }) {
       <ShortcutPanel />
       <HistoryPanel />
       <NodeSearch />
-    </>
+    </div>
   )
 }
 

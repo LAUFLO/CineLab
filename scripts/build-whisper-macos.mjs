@@ -6,12 +6,16 @@ import { join, resolve } from 'node:path'
 
 const WHISPER_VERSION = 'v1.7.6'
 const RUNTIME_VERSION = 1
-const PLATFORM = 'darwin-arm64'
+
+// Build for the runner's architecture: arm64 (default) or Intel x64.
+const ARCH = process.env.CINELAB_MAC_ARCH === 'x64' ? 'x64' : 'arm64'
+const PLATFORM = ARCH === 'x64' ? 'darwin-x64' : 'darwin-arm64'
+const OSX_ARCH = ARCH === 'x64' ? 'x86_64' : 'arm64'
 
 const repo = resolve(import.meta.dirname, '..')
 const outputDir = resolve(process.argv[2] ?? join(repo, 'build/components'))
 const build = resolve(
-  process.argv[3] ?? join(process.env.TMPDIR ?? '/tmp', 'cinelab-whisper-macos')
+  process.argv[3] ?? join(process.env.TMPDIR ?? '/tmp', `cinelab-whisper-macos-${ARCH}`)
 )
 const source = join(build, 'whisper.cpp')
 const runtime = join(build, 'runtime')
@@ -62,8 +66,10 @@ async function main() {
     cmakeBuild,
     '-DCMAKE_BUILD_TYPE=Release',
     '-DBUILD_SHARED_LIBS=OFF',
+    // Compile for the selected architecture even when the runner differs.
+    `-DCMAKE_OSX_ARCHITECTURES=${OSX_ARCH}`,
     // GitHub macOS runners do not consistently expose i8mm; use the portable
-    // ARMv8.2 baseline instead of host-specific code generation.
+    // ARMv8.2 baseline instead of host-specific code generation. Harmless on x64.
     '-DGGML_NATIVE=OFF',
     '-DWHISPER_BUILD_TESTS=OFF',
     '-DWHISPER_BUILD_EXAMPLES=ON'
@@ -111,7 +117,7 @@ async function main() {
   }
   const manifestPath = join(
     outputDir,
-    `whisper-runtime-manifest-${PLATFORM}.json`
+    `whisper-runtime-${PLATFORM}-manifest.json`
   )
   await writeFile(manifestPath, JSON.stringify(manifest, null, 2), 'utf8')
 

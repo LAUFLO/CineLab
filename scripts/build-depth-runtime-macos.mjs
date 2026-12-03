@@ -8,18 +8,24 @@ import { pipeline } from 'node:stream/promises'
 
 const PYTHON_VERSION = '3.11.18'
 const PYTHON_RELEASE = '20261110'
-const TORCH_VERSION = '2.8.0'
 const NUMPY_VERSION = '2.1.3'
 const OPENCV_VERSION = '4.10.0.84'
 const VDA_REF = '4f5ae23172ba60fd7bc11ef671cca678842c7072'
 const RUNTIME_VERSION = 1
-const PLATFORM = 'darwin-arm64'
 const PYTHON_TAG = '3.11'
+
+// macOS architecture: arm64 (default) or x64. PyPI stopped publishing macOS
+// x86_64 torch wheels after 2.2.2, so the Intel build pins that version; VDA's
+// own requirements ask for 2.1.1 and the arm64 build already runs on 2.8.0.
+const ARCH = process.env.CINELAB_MAC_ARCH === 'x64' ? 'x64' : 'arm64'
+const PLATFORM = ARCH === 'x64' ? 'darwin-x64' : 'darwin-arm64'
+const PYTHON_ARCH = ARCH === 'x64' ? 'x86_64' : 'aarch64'
+const TORCH_VERSION = ARCH === 'x64' ? '2.2.2' : '2.8.0'
 
 const repo = resolve(import.meta.dirname, '..')
 const outputDir = resolve(process.argv[2] ?? join(repo, 'build/components'))
 const build = resolve(
-  process.argv[3] ?? join(process.env.TMPDIR ?? '/tmp', 'cinelab-depth-macos')
+  process.argv[3] ?? join(process.env.TMPDIR ?? '/tmp', `cinelab-depth-macos-${ARCH}`)
 )
 const runtime = join(build, 'runtime')
 const pythonDir = join(runtime, 'python')
@@ -61,10 +67,10 @@ async function main() {
 
   const archive = join(
     build,
-    `cpython-${PYTHON_VERSION}+${PYTHON_RELEASE}-aarch64-apple-darwin-install_only.tar.gz`
+    `cpython-${PYTHON_VERSION}+${PYTHON_RELEASE}-${PYTHON_ARCH}-apple-darwin-install_only.tar.gz`
   )
   if (!existsSync(archive)) {
-    const name = `cpython-${PYTHON_VERSION}%2B${PYTHON_RELEASE}-aarch64-apple-darwin-install_only.tar.gz`
+    const name = `cpython-${PYTHON_VERSION}%2B${PYTHON_RELEASE}-${PYTHON_ARCH}-apple-darwin-install_only.tar.gz`
     await download(
       `https://github.com/astral-sh/python-build-standalone/releases/download/${PYTHON_RELEASE}/${name}`,
       archive

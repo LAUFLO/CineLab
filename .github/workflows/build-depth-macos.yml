@@ -43,5 +43,51 @@ jobs:
           name: whisper-runtime-macos-arm64
           path: |
             build/components/whisper-runtime-darwin-arm64-v1.zip
-            build/components/whisper-runtime-manifest-darwin-arm64.json
+            build/components/whisper-runtime-darwin-arm64-manifest.json
+          if-no-files-found: error
+
+  depth-x64:
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    env:
+      CINELAB_MAC_ARCH: x64
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Build depth runtime (Intel)
+        run: node scripts/build-depth-runtime-macos.mjs build/components
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: depth-runtime-macos-x64
+          path: |
+            build/components/depth-runtime-darwin-x64-v1.zip
+            build/components/depth-runtime-manifest-darwin-x64.json
+          if-no-files-found: error
+
+  whisper-x64:
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    env:
+      CINELAB_MAC_ARCH: x64
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Build whisper runtime (Intel)
+        run: node scripts/build-whisper-macos.mjs build/components
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: whisper-runtime-macos-x64
+          path: |
+            build/components/whisper-runtime-darwin-x64-v1.zip
+            build/components/whisper-runtime-darwin-x64-manifest.json
           if-no-files-found: error

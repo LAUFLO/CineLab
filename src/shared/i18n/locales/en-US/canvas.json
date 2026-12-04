@@ -117,6 +117,7 @@
     "adjustLayer": "Adjust layer position or size, then merge into a new image",
     "alreadyInLibrary": "Already in the library; click to save another copy",
     "arrangeDegraded": "Too many nodes; simplified layout applied",
+    "arrangeFailed": "Tidy failed, please retry",
     "audioDurationFailed": "Failed to read audio duration",
     "backgroundLocked": "Background locked",
     "baseImage": "Base",

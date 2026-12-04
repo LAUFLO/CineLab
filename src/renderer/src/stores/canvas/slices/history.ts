@@ -99,7 +99,6 @@ export const createHistorySlice: StateCreator<
     const all = get().nodes
     const edges = get().edges
     if (all.length === 0) return
-    get().pushHistory()
 
     const styleSize = (value: string | number | undefined): number | undefined => {
       if (value === undefined || value === '') return undefined
@@ -160,10 +159,18 @@ export const createHistorySlice: StateCreator<
     const originX = Math.min(...topNodes.map((node) => node.position.x))
     const originY = Math.min(...topNodes.map((node) => node.position.y))
 
-    const result = layoutCanvasGraph(layoutNodes, layoutEdges, {
-      originX,
-      originY
-    })
+    let result
+    try {
+      result = layoutCanvasGraph(layoutNodes, layoutEdges, {
+        originX,
+        originY
+      })
+    } catch {
+      useUIStore.getState().showToast(ct('node.arrangeFailed'), 'error')
+      return
+    }
+
+    get().pushHistory()
 
     const nodes = all.map((node) => {
       if (node.parentId) return node
@@ -190,8 +197,6 @@ export const createHistorySlice: StateCreator<
       for (const groupId of groups) get().arrangeGroupLayout(groupId)
       return []
     }
-
-    get().pushHistory()
 
     const ids = new Set(selected.map((node) => node.id))
     const layoutSize = (node: CanvasNode): { width: number; height: number } => {
@@ -233,11 +238,17 @@ export const createHistorySlice: StateCreator<
     const originX = Math.min(...selected.map((node) => node.position.x))
     const originY = Math.min(...selected.map((node) => node.position.y))
 
-    const positions =
-      layoutEdges.length === 0
-        ? gridPositions(layoutNodes, originX, originY, 60)
-        : layoutCanvasGraph(layoutNodes, layoutEdges, { originX, originY })
-            .positions
+    let positions
+    try {
+      positions =
+        layoutEdges.length === 0
+          ? gridPositions(layoutNodes, originX, originY, 60)
+          : layoutCanvasGraph(layoutNodes, layoutEdges, { originX, originY })
+              .positions
+    } catch {
+      useUIStore.getState().showToast(ct('node.arrangeFailed'), 'error')
+      return []
+    }
 
     const bounds = boundsOf(layoutNodes, positions)
     const obstacles = all
@@ -281,6 +292,7 @@ export const createHistorySlice: StateCreator<
       }
     })
 
+    get().pushHistory()
     set({ nodes })
     return selected.map((node) => node.id)
   },

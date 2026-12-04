@@ -3,7 +3,7 @@
 日期：2026-11-30
 状态：现行
 适用版本：v0.6.0
-最后核对：2026-12-03
+最后核对：2026-12-04
 
 ## 这个模块负责什么
 
@@ -64,6 +64,8 @@
 
 `engine/generation-error.ts` 把错误转成可读文案，优先识别配额问题（402/403 `insufficient_user_quota`），避免误报成 Key 无效。
 
+`ipc/generate.ts` 广播错误时同时保留上游原始响应（`detail`，上限 2000 字符），日志记录 `code` 与 `rawMessage`；画布节点用 `NodeErrorPanel` 展示摘要与原文，支持复制。
+
 ## 媒体与素材
 
 `main/media/`：
@@ -113,7 +115,7 @@ Prompt Bar / 节点操作
 | 视频画面裁切 | 已实现；6 档预设 + 自定义宽高比，居中裁切 | `shared/media.ts`、`main/media/video.ts`、`renderer/src/canvas/nodes/VideoCropDialog.tsx` |
 | 扩图（生图模型图生图） | 已实现；精确优先，无精确选项时自动选最接近的尺寸，完全无法控制比例的模型置灰 | `shared/outpaint.ts`、`renderer/src/canvas/nodes/AiOperationDialog.tsx`、`NodeToolbar.tsx` |
 | 人声/背景音分离 | 已实现；真实素材听感待验收 | `main/media/stems.ts`、`stem-tasks.ts`、`resources/stem-worker/worker.py` |
-| 错误文案 | 已实现 | `generation-error.test.ts` |
+| 错误文案与原文 | 已实现 | `generation-error.test.ts`、`src/renderer/src/canvas/nodes/NodeErrorPanel.tsx` |
 | 图片数量批量 | 已实现：供应商忽略 `n` 时由客户端顺序补发单张请求凑足 1–4 张，共用取消信号并按张数映射进度 | `src/main/engine/start-generation.ts`、`src/main/engine/__tests__/start-generation.test.ts` |
 | 官方/自定义风格库（官方 43 个） | 已实现 | `src/main/library/styles.ts`、`src/shared/style-schema.ts`、`src/shared/style-prompt.ts`、`src/renderer/src/canvas/StyleLibraryDialog.tsx`、`PromptBar.tsx` |
 | 预设提示词 | 已实现 | `src/shared/prompt-preset.ts`、`src/renderer/src/canvas/PresetPromptDialog.tsx`、`PromptBar.tsx`、`LibraryWindow.tsx`；名称胶囊原位展开，风格置顶 |
@@ -205,12 +207,12 @@ Prompt Bar / 节点操作
 | `src/main/storage/s3.ts` | 482 |
 | `src/main/storage/store.ts` | 252 |
 | `src/renderer/src/stores/generation-history.ts` | 151 |
-| `src/renderer/src/stores/generation.ts` | 349 |
+| `src/renderer/src/stores/generation.ts` | 356 |
 | `src/renderer/src/stores/stem-tasks.ts` | 307 |
 | `src/renderer/src/stores/vision-tasks.ts` | 116 |
 | `src/shared/cloud-storage.ts` | 78 |
 | `src/shared/filters.ts` | 108 |
-| `src/shared/generation.ts` | 183 |
+| `src/shared/generation.ts` | 185 |
 | `src/shared/http-template.ts` | 110 |
 | `src/shared/local-adapter.ts` | 14 |
 | `src/shared/media.ts` | 386 |

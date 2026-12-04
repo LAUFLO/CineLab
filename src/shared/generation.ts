@@ -173,6 +173,8 @@ export type GenerationEvent =
       nodeId: string
       runId: string
       message: string
+      /** 上游原始错误文本，供详情展示与反馈使用 */
+      detail?: string
       retryable?: boolean
     }
   | { type: 'cancelled'; nodeId: string; runId: string }

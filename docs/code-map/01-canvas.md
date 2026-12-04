@@ -29,9 +29,11 @@
 
 ### 媒体节点 `CineNodeData`
 
-关键字段：`kind`、`title`、`status`（idle/queued/running/done/error）、`text`、`doc`、`prompt`、`inputMode`、`style`、`outputs: OutputRef[]`、`selectedOutputId`、`progress`、`error`、`templates`、`assetOnly`、`mediaFrame`。`prompt`、`inputMode`、`style` 按节点保存；`style` 是 Prompt Bar 选择的风格快照，只影响生成提示词拼接，新建节点不继承。`assetOnly` 表示素材/派生结果节点，隐藏 PromptBar，只保留 NodeToolbar；`mediaFrame` 为 `standard`（400 内容框）或 `compact`（240 内容框）。
+关键字段：`kind`、`title`、`status`（idle/queued/running/done/error）、`text`、`doc`、`prompt`、`inputMode`、`style`、`outputs: OutputRef[]`、`selectedOutputId`、`progress`、`error`、`errorDetail`、`templates`、`assetOnly`、`mediaFrame`。`prompt`、`inputMode`、`style` 按节点保存；`style` 是 Prompt Bar 选择的风格快照，只影响生成提示词拼接，新建节点不继承。`assetOnly` 表示素材/派生结果节点，隐藏 PromptBar，只保留 NodeToolbar；`mediaFrame` 为 `standard`（400 内容框）或 `compact`（240 内容框）。
 
-图片/视频节点统一用 `mediaFrameNodeSize`：单节点 400×225 内容框，分组/批量 240×135 内容框，标题栏额外 28px；21:9 对应 400×171 / 240×103。旧项目在 `loadCanvas` 中按分组、拉片/剪辑室来源和旧宽度推断档位并归一化。
+图片/视频节点统一用 `mediaFrameNodeSize`：单节点 400×225 内容框，分组/批量 240×135 内容框；节点尺寸 = 媒体显示尺寸 + 2px 外描边 + 标题栏 28px，显示尺寸保留 2 位小数，生成完成后按输出真实宽高校准，保证边框内沿贴合画面。21:9 对应约 400×171。旧项目在 `loadCanvas` 中按分组、拉片/剪辑室来源和旧宽度推断档位并归一化；选中态用外环高亮，不挤占媒体区域。
+
+生成失败时节点主体区展示 `NodeErrorPanel`：摘要、模型、上游原始响应和复制；音频节点使用紧凑模式。文本编辑器宽度 1200、高度 760，便于编辑分镜表。
 
 `OutputRef` 是一次生成结果：`id`、`path`、`scope`、`kind`、`model`、`width/height/duration/fps`、`parentOutputId`、`layer`、`textRecognition`。
 
@@ -192,14 +194,14 @@ CineBot
 | `src/renderer/src/canvas/emotion/emotion-presets.ts` | 78 |
 | `src/renderer/src/canvas/emotion/face-detection.ts` | 146 |
 | `src/renderer/src/canvas/emotion/face-detector.worker.ts` | 97 |
-| `src/renderer/src/canvas/media-size.ts` | 92 |
+| `src/renderer/src/canvas/media-size.ts` | 83 |
 | `src/renderer/src/canvas/node-search.test.ts` | 101 |
 | `src/renderer/src/canvas/node-search.ts` | 378 |
 | `src/renderer/src/canvas/nodes/AiOperationDialog.tsx` | 352 |
 | `src/renderer/src/canvas/nodes/AudioActionBar.tsx` | 227 |
 | `src/renderer/src/canvas/nodes/AudioPlayer.tsx` | 381 |
 | `src/renderer/src/canvas/nodes/BoxHandles.tsx` | 48 |
-| `src/renderer/src/canvas/nodes/CineNodeView.tsx` | 1425 |
+| `src/renderer/src/canvas/nodes/CineNodeView.tsx` | 1505 |
 | `src/renderer/src/canvas/nodes/CropDialog.tsx` | 159 |
 | `src/renderer/src/canvas/nodes/DepthCaptureDialog.tsx` | 147 |
 | `src/renderer/src/canvas/nodes/FilmNodeView.tsx` | 60 |
@@ -223,6 +225,7 @@ CineBot
 | `src/renderer/src/canvas/nodes/MaskEditorDialog.tsx` | 426 |
 | `src/renderer/src/canvas/nodes/ModelConfigDialog.tsx` | 1871 |
 | `src/renderer/src/canvas/nodes/NodeEditOverlayShell.tsx` | 256 |
+| `src/renderer/src/canvas/nodes/NodeErrorPanel.tsx` | 226 |
 | `src/renderer/src/canvas/nodes/NodeInlineEditorHost.tsx` | 504 |
 | `src/renderer/src/canvas/nodes/NodeToolbar.tsx` | 1766 |
 | `src/renderer/src/canvas/nodes/PanoramaViewer.tsx` | 216 |
@@ -275,7 +278,7 @@ CineBot
 | `src/renderer/src/stores/toolbar.ts` | 70 |
 | `src/shared/canvas-commands.doc.test.ts` | 246 |
 | `src/shared/canvas-commands.ts` | 433 |
-| `src/shared/canvas-schema.ts` | 474 |
+| `src/shared/canvas-schema.ts` | 481 |
 | `src/shared/components.ts` | 62 |
 | `src/shared/image-edit-prompt.test.ts` | 105 |
 | `src/shared/image-edit-prompt.ts` | 195 |
@@ -351,6 +354,7 @@ CineBot
 | `src/renderer/src/canvas/nodes/MaskEditorDialog.tsx` | `MaskEditorDialog` |
 | `src/renderer/src/canvas/nodes/ModelConfigDialog.tsx` | `ModelConfigValue`、`ModelConfigDialog` |
 | `src/renderer/src/canvas/nodes/NodeEditOverlayShell.tsx` | `NodeEditOverlayRect`、`NodeEditorMode`、`NodeEditOverlayShell` |
+| `src/renderer/src/canvas/nodes/NodeErrorPanel.tsx` | `NodeErrorPanelProps`、`NodeErrorPanel` |
 | `src/renderer/src/canvas/nodes/NodeInlineEditorHost.tsx` | `NodeInlineEditorHost` |
 | `src/renderer/src/canvas/nodes/NodeToolbar.tsx` | `NodeToolbar` |
 | `src/renderer/src/canvas/nodes/PanoramaViewer.tsx` | `PanoramaViewer` |
@@ -401,7 +405,7 @@ CineBot
 | `src/renderer/src/stores/edge-references.ts` | `clearEdgeReferences` |
 | `src/renderer/src/stores/toolbar.ts` | `PinnedMap`、`useToolbarStore`、`TOOLBAR_MAX_PRIMARY` |
 | `src/shared/canvas-commands.ts` | `CanvasCommandNode`、`CanvasCommandEdge`、`CanvasCommand`、`CanvasCommandChange`、`CanvasCommandState`、`CanvasCommandResult`、`emptyCanvasChange`、`applyCanvasCommand`、`applyCanvasBatch` |
-| `src/shared/canvas-schema.ts` | `NodeKind`、`CanvasNodeKind`、`FilmStatus`、`NodeStatus`、`LayerTransform`、`DetachedLayerRef`、`OutputRef`、`LocalTaskRef`、`CanvasDocKind`、`CanvasDocIssue`、`CanvasDocMeta`、`CineNodeData`、`StudioNodeData`、`FilmNodeData`、`StageNodeData`、`VideoOpNodeData`、`GroupColor`、`GROUP_COLORS`、`GROUP_LABELS`、`GroupMode`、`GroupRatio`、`GROUP_RATIOS`、`GROUP_RATIO_LABEL`、`GROUP_RATIO_VALUE` …（共 43 个） |
+| `src/shared/canvas-schema.ts` | `NodeKind`、`CanvasNodeKind`、`FilmStatus`、`NodeStatus`、`LayerTransform`、`DetachedLayerRef`、`OutputRef`、`LocalTaskRef`、`CanvasDocKind`、`CanvasDocIssue`、`CanvasDocMeta`、`CineNodeData`、`StudioNodeData`、`FilmNodeData`、`StageNodeData`、`VideoOpNodeData`、`GroupColor`、`GROUP_COLORS`、`GROUP_LABELS`、`GroupMode`、`GroupRatio`、`GROUP_RATIOS`、`GROUP_RATIO_LABEL`、`GROUP_RATIO_VALUE` …（共 44 个） |
 | `src/shared/components.ts` | `ComponentKind`、`ComponentState`、`ComponentManifest`、`ComponentStatus`、`ComponentUpdateInfo`、`ComponentEvent` |
 | `src/shared/image-edit-prompt.ts` | `ImageEditAction`、`SelectionKind`、`SelectionDescriptor`、`EditReference`、`ImageEditPlan`、`ERASE_INSTRUCTION`、`MOVE_INSTRUCTION`、`PANORAMA_PROMPT`、`TIME_PROMPTS`、`compileImageEditPrompt`、`buildRepaintPrompt`、`buildErasePrompt`、`buildElementEditPrompt` |
 | `src/shared/node-operation-specs.ts` | `NodeOperationAgentSpec`、`NodeOperationParamType`、`NodeOperationParamSpec`、`NodeOperationOutputTarget`、`isResultOutputOp`、`isResultOutput`、`nodeOperationOutputTarget`、`NODE_OPERATION_AGENT_SPECS`、`nodeOperationAgentSpec`、`validateNodeOperationParams` |

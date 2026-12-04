@@ -111,6 +111,8 @@ export interface CineNodeData extends Record<string, unknown> {
   selectedOutputId?: string
   progress?: number
   error?: string
+  /** 生成失败时保留的上游原始响应 */
+  errorDetail?: string
   /** 媒体节点尺寸档位：standard=400，compact=240 */
   mediaFrame?: MediaFramePreset
   /** Prompt Bar 中最近一次输入的提示词，按节点保留 */
@@ -428,6 +430,8 @@ export const NODE_META: Record<CanvasNodeKind, NodeMeta> = {
 export const NODE_KINDS: NodeKind[] = ['text', 'image', 'video', 'audio']
 
 export const TITLE_HEIGHT = 28
+/** 媒体节点边框宽度；节点尺寸按媒体显示尺寸 + 两侧边框计算 */
+export const MEDIA_BORDER = 1
 
 export const MEDIA_FRAME_STANDARD = 400
 export const MEDIA_FRAME_COMPACT = 240
@@ -454,11 +458,11 @@ export function mediaFrameContentSize(
     height = 9
   }
 
-  const frameHeight = Math.max(1, Math.round((frame * 9) / 16))
+  const frameHeight = (frame * 9) / 16
   const scale = Math.min(frame / width, frameHeight / height)
   return {
-    width: Math.max(1, Math.round(width * scale)),
-    height: Math.max(1, Math.round(height * scale))
+    width: Math.max(1, Math.round(width * scale * 100) / 100),
+    height: Math.max(1, Math.round(height * scale * 100) / 100)
   }
 }
 
@@ -469,5 +473,8 @@ export function mediaFrameNodeSize(
   frame: number
 ): { width: number; height: number } {
   const content = mediaFrameContentSize(sourceWidth, sourceHeight, frame)
-  return { width: content.width, height: content.height + TITLE_HEIGHT }
+  return {
+    width: content.width + MEDIA_BORDER * 2,
+    height: content.height + MEDIA_BORDER * 2 + TITLE_HEIGHT
+  }
 }

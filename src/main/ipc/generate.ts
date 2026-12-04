@@ -47,7 +47,9 @@ export function registerGenerateIpc(): void {
     log.error('generation failed', {
       nodeId: job.nodeId,
       runId: job.id,
+      code: appError.code,
       message,
+      rawMessage: appError.message,
       retryable: isRetryable(error)
     })
     broadcast({
@@ -55,6 +57,7 @@ export function registerGenerateIpc(): void {
       nodeId: job.nodeId,
       runId: job.id,
       message,
+      detail: appError.message.slice(0, 2000),
       retryable: isRetryable(error)
     })
   })

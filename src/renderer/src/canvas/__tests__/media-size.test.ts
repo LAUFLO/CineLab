@@ -45,15 +45,15 @@ describe('fitNodeToMedia', () => {
   it('fits media into the standard 16:9 box while preserving aspect ratio', () => {
     expect(
       fitNodeToMedia('node-1', { width: 300, height: 600 })
-    ).toBe(253)
-    expect(state.resizeNode).toHaveBeenCalledWith('node-1', 253, 113)
+    ).toBe(255)
+    expect(state.resizeNode).toHaveBeenCalledWith('node-1', 255, 114.5)
   })
 
   it('fits extremely tall media without stretching', () => {
     expect(
       fitNodeToMedia('node-1', { width: 100, height: 1000 })
-    ).toBe(253)
-    expect(state.resizeNode).toHaveBeenCalledWith('node-1', 253, 23)
+    ).toBe(255)
+    expect(state.resizeNode).toHaveBeenCalledWith('node-1', 255, 24.5)
   })
 
   it('uses the compact 240 box for grouped media', () => {
@@ -70,8 +70,8 @@ describe('fitNodeToMedia', () => {
     ]
     expect(
       fitNodeToMedia('node-1', { width: 1600, height: 900 })
-    ).toBe(163)
-    expect(state.resizeNode).toHaveBeenCalledWith('node-1', 163, 240)
+    ).toBe(165)
+    expect(state.resizeNode).toHaveBeenCalledWith('node-1', 165, 242)
   })
 
   it('syncs the parent group after resizing', () => {

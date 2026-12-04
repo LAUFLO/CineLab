@@ -314,6 +314,7 @@ export type ClipboardContent =
 
 export interface ClipboardApi {
   read(): Promise<ClipboardContent>
+  write(text: string): Promise<void>
 }
 
 export interface ExportApi {

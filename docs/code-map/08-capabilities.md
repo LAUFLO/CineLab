@@ -3,7 +3,7 @@
 日期：2026-12-02
 状态：现行
 适用版本：v0.6.0
-最后核对：2026-12-03
+最后核对：2026-12-04
 
 > 只写用户能感知的能力，三档状态：**已实现 / 部分实现 / 仅文档**。
 > 「部分实现」表示功能入口存在但行为不完整，方案里不能当已完成。
@@ -21,6 +21,7 @@
 | 01 | 当前画布节点搜索：全部节点与分组、标题/类型/正文/提示词/模型/来源素材/输出文件、类型筛选、关键词高亮、选中居中 | `panels/NodeSearch.tsx`、`canvas/node-search.ts` |
 | 01 | 结果/素材节点隐藏 PromptBar，保留 NodeToolbar；旧项目按输出 op/model 兜底 | `PromptBar.tsx`、`node-operation-specs.ts`、`stores/canvas/slices/assets.ts` |
 | 02 | 多供应商模型配置、生成任务、参数预设 | `src/main/providers/`、`src/main/engine/` |
+| 02 | 生成失败详情：保留上游原始响应，节点内直接展示与复制；音频节点紧凑错误面板 | `src/renderer/src/canvas/nodes/NodeErrorPanel.tsx`、`src/main/ipc/generate.ts` |
 | 02 | 参考图/视频/音频输入、素材导入 | `src/shared/reference-inputs.ts`、`src/main/assets/` |
 | 02 | 首尾帧统一载荷与校验、MiniMax H3 role | `src/main/providers/media.ts`、`src/main/providers/minimax.ts`、`src/shared/reference-inputs.ts`；Agnes 首帧已真实复测 |
 | 02 | 协议族 ModelContract、契约缺口与 golden 请求体 | `src/shared/model-contracts.ts`、`src/main/providers/__tests__/golden-bodies.test.ts`、`src/main/__tests__/capability-audit.test.ts` |

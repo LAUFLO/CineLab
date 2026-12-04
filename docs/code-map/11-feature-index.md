@@ -3,7 +3,7 @@
 日期：2026-12-02
 状态：现行
 适用版本：v0.6.0
-最后核对：2026-12-03
+最后核对：2026-12-04
 
 > 用途：出方案前先按关键词搜这张表，判断「已有实现」还是「需要新建」。
 > 原则：搜到就复用或扩展；搜不到再读对应模块地图确认，最后才新建。
@@ -55,7 +55,7 @@
 | 图片局部修复 | `inpaint-image` worker 已接分块/合成；当前无渲染入口 | `src/main/media/vision.ts`、`resources/vision-worker/worker.py` | 部分实现（无 UI 入口） |
 | 素材入库 | `ingestAsset` | `src/main/assets/ingest.ts` | 已实现 |
 | 3D 模型入库 | `kind:'model'` → `assets/model/`，`.glb` / `.gltf` | `src/main/assets/ingest.ts`、`src/main/ipc/scene.ts` | 已实现 |
-| 错误文案 | 配额/鉴权/超时 | `src/main/engine/generation-error.ts` | 已实现 |
+| 错误文案与详情 | 配额/鉴权/超时；保留上游原始响应，节点内展示与复制；音频节点紧凑面板 | `src/main/engine/generation-error.ts`、`src/renderer/src/canvas/nodes/NodeErrorPanel.tsx`、`src/main/ipc/generate.ts` | 已实现 |
 | 风格库、风格胶囊 | 官方只读（43 个）+ 自定义、按输入框居中浮窗（一行 8 列小封面）、分类浏览、单击即应用、单选胶囊内联输入框首行（× 角标）；资产库“风格”同源展示；官方新增韦斯·安德森 | `src/main/library/styles.ts`、`docs/style-library/styles.json`、`StyleLibraryDialog.tsx`、`PromptBar.tsx`、`LibraryWindow.tsx`、`StyleFolderGrid.tsx`、`src/shared/style-prompt.ts` | 已实现 |
 | 预设提示词 | 资产库“提示词”同源、按输入框居中浮窗、CRUD、三列卡片（标题行操作 + 全文预览）、名称胶囊任意位置插入、胶囊不重叠（绿色无图标）、发送原位展开、风格置顶；官方「画面去脏」只读 | `docs/prompt-library/presets.json`、`src/main/library/templates.ts`、`src/shared/prompt-preset.ts`、`PresetPromptDialog.tsx`、`PromptBar.tsx`、`promptbar-model.tsx`、`LibraryWindow.tsx` | 已实现 |
 | 资产库提示词卡片 | 按钮行统一尺寸、卡片等高、新建提示词在面包屑右侧；官方项隐藏编辑/删除并显示「官方」徽标 | `TemplateGrid.tsx`、`LibraryWindow.tsx` | 已实现 |

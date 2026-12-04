@@ -605,7 +605,8 @@ const api: CineApi = {
       invoke('export:pick-file', kind)
   },
   clipboard: {
-    read: () => invoke('clipboard:read')
+    read: () => invoke('clipboard:read'),
+    write: (text: string) => invoke('clipboard:write', text)
   },
   agent: {
     chat: (input) => invoke('agent:chat', input),

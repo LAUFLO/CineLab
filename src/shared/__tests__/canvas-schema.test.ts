@@ -20,24 +20,24 @@ describe('node metadata', () => {
 
   it('fits media into standard and compact frames, including 21:9', () => {
     expect(mediaFrameNodeSize(1920, 1080, MEDIA_FRAME_STANDARD)).toEqual({
-      width: 400,
-      height: 253
+      width: 402,
+      height: 255
     })
     expect(mediaFrameNodeSize(21, 9, MEDIA_FRAME_STANDARD)).toEqual({
-      width: 400,
-      height: 199
+      width: 402,
+      height: 201.43
     })
     expect(mediaFrameNodeSize(1080, 1920, MEDIA_FRAME_STANDARD)).toEqual({
-      width: 127,
-      height: 253
+      width: 128.56,
+      height: 255
     })
     expect(mediaFrameNodeSize(1024, 1024, MEDIA_FRAME_STANDARD)).toEqual({
-      width: 225,
-      height: 253
+      width: 227,
+      height: 255
     })
     expect(mediaFrameNodeSize(21, 9, MEDIA_FRAME_COMPACT)).toEqual({
-      width: 240,
-      height: 131
+      width: 242,
+      height: 132.86
     })
   })
 

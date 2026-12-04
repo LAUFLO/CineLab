@@ -3,7 +3,7 @@
 日期：2026-11-30
 状态：现行
 适用版本：v0.6.0
-最后核对：2026-12-03
+最后核对：2026-12-04
 
 ## 这个模块负责什么
 
@@ -43,6 +43,8 @@
 `shared/ipc-contract.ts` 定义 `CineApi`；`preload/index.ts` 用 `contextBridge` 暴露，渲染进程不直接访问 Node/Electron。
 
 IPC 模块（`main/ipc/`）：`app`、`project`、`workflow`、`settings`、`storage`、`generate`、`library`、`media`、`timeline`、`film-study`、`stage`、`agent`、`skills`、`components`、`export`、`scene`、`update`、`clipboard`、`local-adapters`、`mcp`（完整列表见 `_generated.md`）。
+
+`clipboard` 提供 `read`（把剪贴板素材读入项目）与 `write`（复制错误详情等文本）。生成失败的上游原始响应保存在 `cineNodeSchema` 的 `errorDetail`（上限 2000 字符），旧项目缺省为 `undefined`。
 
 完整接口与方法见 [_generated.md](_generated.md) 的「IPC 接口」。
 
@@ -140,12 +142,12 @@ Renderer
 | `src/main/export/zip.ts` | 159 |
 | `src/main/index.ts` | 253 |
 | `src/main/ipc/agent.ts` | 466 |
-| `src/main/ipc/clipboard.ts` | 40 |
+| `src/main/ipc/clipboard.ts` | 43 |
 | `src/main/ipc/components.ts` | 87 |
 | `src/main/ipc/dialog.ts` | 7 |
 | `src/main/ipc/export.ts` | 313 |
 | `src/main/ipc/film-study.ts` | 255 |
-| `src/main/ipc/generate.ts` | 81 |
+| `src/main/ipc/generate.ts` | 84 |
 | `src/main/ipc/handle.ts` | 43 |
 | `src/main/ipc/index.ts` | 174 |
 | `src/main/ipc/library.ts` | 321 |
@@ -196,7 +198,7 @@ Renderer
 | `src/main/workflows/instantiate.ts` | 200 |
 | `src/main/workflows/thumbnail.ts` | 137 |
 | `src/preload/index.d.ts` | 10 |
-| `src/preload/index.ts` | 725 |
+| `src/preload/index.ts` | 726 |
 | `src/renderer/src/stores/components.ts` | 31 |
 | `src/renderer/src/stores/depth-tasks.ts` | 76 |
 | `src/renderer/src/stores/library.ts` | 440 |
@@ -205,12 +207,12 @@ Renderer
 | `src/renderer/src/stores/settings.ts` | 65 |
 | `src/renderer/src/stores/update.ts` | 41 |
 | `src/shared/asset-schema.ts` | 12 |
-| `src/shared/ipc-contract.ts` | 839 |
+| `src/shared/ipc-contract.ts` | 840 |
 | `src/shared/library-migration.ts` | 17 |
 | `src/shared/library-schema.ts` | 104 |
 | `src/shared/models-file.ts` | 66 |
 | `src/shared/preferences.ts` | 413 |
-| `src/shared/project-schema.ts` | 499 |
+| `src/shared/project-schema.ts` | 500 |
 | `src/shared/project-templates.ts` | 33 |
 | `src/shared/template-vars.ts` | 66 |
 | `src/shared/update.ts` | 44 |

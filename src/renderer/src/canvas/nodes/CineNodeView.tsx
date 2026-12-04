@@ -64,6 +64,7 @@ import { VideoPlayer } from './VideoPlayer'
 import { SubjectEditOverlay } from './SubjectEditOverlay'
 import { VideoPreview } from './VideoPreview'
 import { StudyNodeCard } from './StudyNodeCard'
+import { NodeErrorPanel } from './NodeErrorPanel'
 import { LayerEditorOverlay } from './LayerEditorOverlay'
 import { LayerEditorPanel } from './LayerEditorPanel'
 import { resolveLayerGroup } from './layer-compose'
@@ -176,6 +177,7 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
   const [ocrOpen, setOcrOpen] = useState(false)
   const textEditorOpen = useUIStore((state) => state.textEditorNodeId === id)
   const [shotplanLocatorOpen, setShotplanLocatorOpen] = useState(false)
+  const [errorDetailOpen, setErrorDetailOpen] = useState(false)
 
   const shotplanRows = useMemo(() => {
     if (data.doc?.kind !== 'shotplan') return []
@@ -322,7 +324,12 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
       showToast(t('node.paramsMissing'), 'error')
       return
     }
-    patchNodeData(id, { status: 'queued', progress: 0, error: undefined })
+    patchNodeData(id, {
+      status: 'queued',
+      progress: 0,
+      error: undefined,
+      errorDetail: undefined
+    })
     void useGenerationStore.getState().run(entry.request)
   }
 
@@ -427,6 +434,16 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
   // 运行中的节点一律显示「生成中」；只有真正的 error 才显示「失败」。
   // 本地任务（抠像/去字幕/分离/拉片）不走 runId，不能据此判中断。
   const isBusy = statusBusy && (Boolean(runningRunId) || localTaskBusy)
+  const openErrorCheck = (): void => {
+    useSettingsStore
+      .getState()
+      .openPanel(stemMode || localTask ? 'components' : 'models')
+  }
+  const retryFailed = (): void => {
+    if (stemMode) void retryStemTask(id)
+    else if (localTask) void rerunLocalTask()
+    else retryGeneration()
+  }
   const taskProgress =
     typeof data.progress === 'number' ? Math.round(data.progress) : null
   const busyLabel =
@@ -608,6 +625,10 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
   useEffect(() => {
     if (!selected) setAudioMode(null)
   }, [selected])
+
+  useEffect(() => {
+    if (data.status !== 'error') setErrorDetailOpen(false)
+  }, [data.status])
 
   useEffect(() => {
     if (!previewOpen) return
@@ -872,7 +893,7 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
             showLayerComposite ? 'overflow-visible' : 'overflow-hidden'
           } ${
             selected && !nodeEditorActive
-              ? 'border-2 border-border-selected'
+              ? 'border border-border-selected ring-2 ring-border-selected'
               : 'border border-border group-hover:border-border-strong'
           } ${attachTargetNodeId === id ? 'ring-2 ring-accent ring-offset-2 ring-offset-canvas' : ''}`}
         >
@@ -929,6 +950,19 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
               ) : (
                 <div className="h-full w-full bg-surface-hover" />
               )
+            ) : data.status === 'error' &&
+              outputs.length === 0 &&
+              data.kind !== 'study' ? (
+              <NodeErrorPanel
+                title={data.title}
+                error={data.error ?? t('node.generateFailed')}
+                detail={data.errorDetail}
+                model={data.modelKey}
+                local={Boolean(stemMode || localTask)}
+                compact={data.kind === 'audio'}
+                onCheck={openErrorCheck}
+                onRetry={retryFailed}
+              />
             ) : data.kind === 'study' ? (
               <StudyNodeCard nodeId={id} data={data} />
             ) : (
@@ -1101,12 +1135,74 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
                   </div>
                 ) : null}
 
-                {data.status === 'error' ? (
-                  <div className="absolute right-2 bottom-2 left-2 flex max-h-[52px] max-w-[520px] items-center gap-2 overflow-hidden rounded-md bg-[color-mix(in_srgb,var(--danger)_14%,transparent)] px-2 py-1.5 text-[11px] leading-[1.5] text-danger">
-                    <span className="line-clamp-2 min-w-0 flex-1">
+                {data.status === 'error' &&
+                errorDetailOpen &&
+                outputs.length > 0 ? (
+                  <NodeErrorPanel
+                    overlay
+                    compact={data.kind === 'audio'}
+                    title={data.title}
+                    error={data.error ?? t('node.generateFailed')}
+                    detail={data.errorDetail}
+                    model={data.modelKey}
+                    local={Boolean(stemMode || localTask)}
+                    onClose={() => setErrorDetailOpen(false)}
+                    onCheck={openErrorCheck}
+                    onRetry={retryFailed}
+                  />
+                ) : null}
+
+                {data.status === 'error' &&
+                (lowDetail || outputs.length > 0) ? (
+                  <div className="absolute right-2 bottom-2 left-2 flex max-w-[520px] flex-col gap-1 rounded-md bg-[color-mix(in_srgb,var(--danger)_14%,transparent)] px-2 py-1.5 text-[11px] leading-[1.5] text-danger">
+                    <span className="line-clamp-2 min-w-0">
                       {data.error ?? t('node.generateFailed')}
                     </span>
-                    {stemMode || localTask ? (
+                    <div className="flex items-center justify-end gap-1.5">
+                      {outputs.length > 0 ? (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="none"
+                          className="nodrag nopan !h-6 shrink-0 !rounded-md !bg-transparent !px-1.5 !text-[11px] !font-normal !text-danger hover:!bg-[color-mix(in_srgb,var(--danger)_12%,transparent)] hover:!text-danger"
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            setErrorDetailOpen(true)
+                          }}
+                        >
+                          <Icon name="chevron-down" size={12} />
+                          <span className="ml-1">
+                            {t('node.errorDetailShort')}
+                          </span>
+                        </Button>
+                      ) : null}
+                      {stemMode || localTask ? (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="none"
+                          className="nodrag nopan !h-6 shrink-0 !rounded-md !border !border-[color-mix(in_srgb,var(--danger)_45%,transparent)] !bg-transparent !px-2 !text-[11px] !font-normal !text-danger hover:!bg-[color-mix(in_srgb,var(--danger)_12%,transparent)] hover:!text-danger"
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            openErrorCheck()
+                          }}
+                        >
+                          {t('node.checkComponents')}
+                        </Button>
+                      ) : (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="none"
+                          className="nodrag nopan !h-6 shrink-0 !rounded-md !border !border-[color-mix(in_srgb,var(--danger)_45%,transparent)] !bg-transparent !px-2 !text-[11px] !font-normal !text-danger hover:!bg-[color-mix(in_srgb,var(--danger)_12%,transparent)] hover:!text-danger"
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            openErrorCheck()
+                          }}
+                        >
+                          {t('node.checkModelConfig')}
+                        </Button>
+                      )}
                       <Button
                         type="button"
                         variant="ghost"
@@ -1114,43 +1210,16 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
                         className="nodrag nopan !h-6 shrink-0 !rounded-md !border !border-[color-mix(in_srgb,var(--danger)_45%,transparent)] !bg-transparent !px-2 !text-[11px] !font-normal !text-danger hover:!bg-[color-mix(in_srgb,var(--danger)_12%,transparent)] hover:!text-danger"
                         onClick={(event) => {
                           event.stopPropagation()
-                          useSettingsStore.getState().openPanel('components')
+                          retryFailed()
                         }}
                       >
-                        {t('node.checkComponents')}
+                        {stemMode
+                          ? t('node.retrySeparate')
+                          : localTask
+                            ? tn('nodeRunner.rerunLocalTask')
+                            : t('node.regenerate')}
                       </Button>
-                    ) : (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="none"
-                        className="nodrag nopan !h-6 shrink-0 !rounded-md !border !border-[color-mix(in_srgb,var(--danger)_45%,transparent)] !bg-transparent !px-2 !text-[11px] !font-normal !text-danger hover:!bg-[color-mix(in_srgb,var(--danger)_12%,transparent)] hover:!text-danger"
-                        onClick={(event) => {
-                          event.stopPropagation()
-                          useSettingsStore.getState().openPanel('models')
-                        }}
-                      >
-                        {t('node.checkModelConfig')}
-                      </Button>
-                    )}
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="none"
-                      className="nodrag nopan !h-6 shrink-0 !rounded-md !border !border-[color-mix(in_srgb,var(--danger)_45%,transparent)] !bg-transparent !px-2 !text-[11px] !font-normal !text-danger hover:!bg-[color-mix(in_srgb,var(--danger)_12%,transparent)] hover:!text-danger"
-                      onClick={(event) => {
-                        event.stopPropagation()
-                        if (stemMode) void retryStemTask(id)
-                        else if (localTask) void rerunLocalTask()
-                        else retryGeneration()
-                      }}
-                    >
-                      {stemMode
-                        ? t('node.retrySeparate')
-                        : localTask
-                          ? tn('nodeRunner.rerunLocalTask')
-                          : t('node.regenerate')}
-                    </Button>
+                    </div>
                   </div>
                 ) : null}
               </>
@@ -1335,7 +1404,7 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
       (current.kind === 'image' || current.kind === 'video')
         ? createPortal(
             <div
-              className="fixed inset-0 z-[250] flex items-center justify-center bg-overlay p-12 [&_img]:max-h-full [&_img]:max-w-full [&_img]:rounded-card [&_img]:object-contain [&_img]:shadow-float [&_video]:max-h-full [&_video]:max-w-full [&_video]:rounded-card [&_video]:object-contain [&_video]:shadow-float"
+              className="fixed inset-0 z-[250] flex items-center justify-center bg-overlay p-12 [&_img]:max-h-full [&_img]:max-w-full [&_img]:object-contain [&_img]:shadow-float [&_video]:max-h-full [&_video]:max-w-full [&_video]:object-contain [&_video]:shadow-float"
               onPointerDown={() => setPreviewOpen(false)}
             >
               {canPanorama ? (
@@ -1369,7 +1438,18 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
                 />
               ) : (
                 <div
-                  className="aspect-video max-h-[calc(100vh-96px)] w-[min(1280px,calc(100vw-96px))] overflow-hidden rounded-card bg-media-bg shadow-float"
+                  className="max-h-[calc(100vh-96px)] overflow-hidden bg-media-bg shadow-float"
+                  style={{
+                    aspectRatio:
+                      current.width && current.height
+                        ? `${current.width} / ${current.height}`
+                        : '16 / 9',
+                    width: `min(1280px, calc(100vw - 96px), calc((100vh - 96px) * ${
+                      current.width && current.height
+                        ? current.width / current.height
+                        : 16 / 9
+                    }))`
+                  }}
                   onPointerDown={(event) => event.stopPropagation()}
                 >
                   <VideoPlayer

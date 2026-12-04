@@ -104,6 +104,7 @@ interface UIStore {
   minimapVisible: boolean
   fitViewToken: number
   arrangeToken: number
+  selectionArrangeToken: number
   focusNodeId: string | null
   focusNodeToken: number
   groupRenameId: string | null
@@ -197,6 +198,7 @@ interface UIStore {
   clearToast: () => void
   requestFitView: () => void
   requestArrange: () => void
+  requestArrangeSelection: () => void
   requestFocusNode: (nodeId: string) => void
 }
 
@@ -216,6 +218,7 @@ export const useUIStore = create<UIStore>((set) => ({
   minimapVisible: false,
   fitViewToken: 0,
   arrangeToken: 0,
+  selectionArrangeToken: 0,
   focusNodeId: null,
   focusNodeToken: 0,
   groupRenameId: null,
@@ -310,6 +313,10 @@ export const useUIStore = create<UIStore>((set) => ({
     set((state) => ({ fitViewToken: state.fitViewToken + 1 })),
   requestArrange: () =>
     set((state) => ({ arrangeToken: state.arrangeToken + 1 })),
+  requestArrangeSelection: () =>
+    set((state) => ({
+      selectionArrangeToken: state.selectionArrangeToken + 1
+    })),
   requestFocusNode: (nodeId) =>
     set((state) => ({
       focusNodeId: nodeId,

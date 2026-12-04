@@ -140,6 +140,7 @@ function CanvasInner({ theme }: { theme: Theme }) {
   const setViewport = useCanvasStore((state) => state.setViewport)
   const containerRef = useRef<HTMLDivElement>(null)
   const arrangeNodes = useCanvasStore((state) => state.arrangeNodes)
+  const arrangeSelection = useCanvasStore((state) => state.arrangeSelection)
   const setBoxSelecting = useCanvasStore((state) => state.setBoxSelecting)
   const tool = useUIStore((state) => state.tool)
   const setTool = useUIStore((state) => state.setTool)
@@ -160,6 +161,9 @@ function CanvasInner({ theme }: { theme: Theme }) {
   )
   const fitViewToken = useUIStore((state) => state.fitViewToken)
   const arrangeToken = useUIStore((state) => state.arrangeToken)
+  const selectionArrangeToken = useUIStore(
+    (state) => state.selectionArrangeToken
+  )
   const focusNodeId = useUIStore((state) => state.focusNodeId)
   const focusNodeToken = useUIStore((state) => state.focusNodeToken)
   const {
@@ -251,6 +255,21 @@ function CanvasInner({ theme }: { theme: Theme }) {
     arrangeNodes()
     window.setTimeout(() => void fitView({ padding: '8%', duration: 300 }), 50)
   }, [arrangeToken, arrangeNodes, fitView])
+
+  useEffect(() => {
+    if (selectionArrangeToken === 0) return
+    const ids = arrangeSelection()
+    if (ids.length === 0) return
+    window.setTimeout(
+      () =>
+        void fitView({
+          nodes: ids.map((id) => ({ id })),
+          padding: '12%',
+          duration: 300
+        }),
+      50
+    )
+  }, [selectionArrangeToken, arrangeSelection, fitView])
 
   useEffect(() => {
     if (focusNodeToken === 0 || !focusNodeId) return

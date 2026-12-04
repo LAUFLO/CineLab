@@ -1,12 +1,20 @@
 import type { XYPosition } from '@xyflow/react'
+import { layoutCanvasGraph } from '@shared/canvas-layout'
 import { GROUP_GAP, GROUP_HEADER_HEIGHT, GROUP_PADDING, GROUP_RATIO_VALUE, STORYBOARD_CELL_WIDTH, STORYBOARD_GAP, STORYBOARD_MAX_NODES, TITLE_HEIGHT, type GroupRatio } from '@shared/canvas-schema'
 import { sharedT } from '@shared/i18n'
+import i18n from '../../../i18n'
+import { useUIStore } from '../../ui'
+
+const gt = i18n.getFixedT(null, 'canvas') as unknown as (
+  key: string,
+  options?: Record<string, unknown>
+) => string
 import { commandTurns, isGroupNode, nodeSize, nextId, childrenOf, absolutePosition, contentBounds, defaultGroupSize, type GroupNode, type CanvasNode } from '../../canvas-model'
 
 import type { StateCreator } from 'zustand'
 import type { CanvasStore } from '../../canvas'
 
-type GroupsSlice = Pick<CanvasStore, 'createGroupFromNodes' | 'groupSelection' | 'mergeSelection' | 'createStoryboard' | 'arrangeStoryboard' | 'setGroupMode' | 'setStoryboardGrid' | 'setStoryboardRatio' | 'toggleStoryboardIndex' | 'clearGroupChildren' | 'ungroup' | 'deleteGroupWithChildren' | 'renameGroup' | 'setGroupColor' | 'arrangeGroup' | 'detachNode' | 'syncGroupBounds'>
+type GroupsSlice = Pick<CanvasStore, 'createGroupFromNodes' | 'groupSelection' | 'mergeSelection' | 'createStoryboard' | 'arrangeStoryboard' | 'setGroupMode' | 'setStoryboardGrid' | 'setStoryboardRatio' | 'toggleStoryboardIndex' | 'clearGroupChildren' | 'ungroup' | 'deleteGroupWithChildren' | 'renameGroup' | 'setGroupColor' | 'arrangeGroup' | 'arrangeGroupLayout' | 'detachNode' | 'syncGroupBounds'>
 
 export const createGroupsSlice: StateCreator<
   CanvasStore,
@@ -708,6 +716,59 @@ arrangeGroup: (groupId, mode) => {
 
     set({ nodes })
     get().syncGroupBounds(groupId)
+  },
+arrangeGroupLayout: (groupId) => {
+    const all = get().nodes
+    const group = all.find((node) => node.id === groupId)
+    if (!group || !isGroupNode(group)) return
+
+    const children = childrenOf(all, groupId)
+    if (children.length === 0) return
+
+    const ids = new Set(children.map((child) => child.id))
+    const edges = get().edges.filter(
+      (edge) => ids.has(edge.source) && ids.has(edge.target)
+    )
+
+    if (edges.length === 0) {
+      get().arrangeGroup(groupId, 'grid')
+      return
+    }
+
+    get().pushHistory()
+
+    const layoutNodes = children.map((child) => {
+      const size = nodeSize(child)
+      return {
+        id: child.id,
+        width: size.width,
+        height: size.height,
+        x: child.position.x,
+        y: child.position.y,
+        kind:
+          typeof child.data.kind === 'string' ? child.data.kind : undefined
+      }
+    })
+
+    const originX = Math.min(...children.map((child) => child.position.x))
+    const originY = Math.min(...children.map((child) => child.position.y))
+    const result = layoutCanvasGraph(
+      layoutNodes,
+      edges.map((edge) => ({ source: edge.source, target: edge.target })),
+      { originX, originY }
+    )
+
+    const nodes = all.map((node) => {
+      const position = result.positions.get(node.id)
+      return position ? { ...node, position } : node
+    })
+
+    set({ nodes })
+    get().syncGroupBounds(groupId)
+
+    if (result.degraded) {
+      useUIStore.getState().showToast(gt('node.arrangeDegraded'), 'error')
+    }
   },
 detachNode: (nodeId) => {
     const all = get().nodes

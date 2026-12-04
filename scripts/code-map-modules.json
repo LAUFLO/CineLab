@@ -16,6 +16,7 @@
       "src/renderer/src/stores/toolbar.ts",
       "src/shared/canvas-commands.doc.test.ts",
       "src/shared/canvas-commands.ts",
+    "src/shared/canvas-layout.ts",
       "src/shared/canvas-schema.ts",
       "src/shared/canvas-summary.ts",
       "src/shared/components.ts",

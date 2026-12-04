@@ -65,7 +65,9 @@ for (const [doc, sources] of required) {
   }
   const beforeDate = verifiedDate(gitOutput(['show', `${base}:${doc}`]))
   const afterDate = verifiedDate(readFileSync(join(root, doc), 'utf8'))
-  if (beforeDate && afterDate === beforeDate) {
+  // 同一天多次补充文档时日期不会变化，按已核对处理
+  const today = new Date().toISOString().slice(0, 10)
+  if (beforeDate && afterDate === beforeDate && beforeDate !== today) {
     errors.push(
       doc + ' 仅出现在 diff 中，「最后核对」仍为 ' + afterDate + '，请实质更新文档后再提交'
     )

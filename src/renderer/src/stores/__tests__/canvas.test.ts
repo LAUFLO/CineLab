@@ -184,29 +184,29 @@ describe('canvas store', () => {
       useCanvasStore.getState().nodes.map((node) => [node.id, node])
     )
     expect(byId.get('image-1')?.style).toMatchObject({
-      width: 400,
-      height: 253
+      width: 402,
+      height: 255
     })
     expect(byId.get('video-1')?.style).toMatchObject({
-      width: 400,
-      height: 253
+      width: 402,
+      height: 255
     })
     expect(byId.get('image-child')?.style).toMatchObject({
-      width: 240,
-      height: 163
+      width: 242,
+      height: 165
     })
     expect(byId.get('image-child')?.data.mediaFrame).toBe('compact')
     expect(byId.get('image-ultrawide')?.style).toMatchObject({
-      width: 400,
-      height: 199
+      width: 402,
+      height: 201.43
     })
     expect(byId.get('image-square')?.style).toMatchObject({
-      width: 225,
-      height: 253
+      width: 227,
+      height: 255
     })
     expect(byId.get('image-recovered')?.style).toMatchObject({
-      width: 225,
-      height: 253
+      width: 227,
+      height: 255
     })
   })
 
@@ -240,13 +240,13 @@ describe('canvas store', () => {
       useCanvasStore.getState().nodes.map((node) => [node.id, node])
     )
     expect(byId.get(standardId)?.style).toMatchObject({
-      width: 400,
-      height: 253
+      width: 402,
+      height: 255
     })
     expect(byId.get(standardId)?.data.mediaFrame).toBe('standard')
     expect(byId.get(compactId)?.style).toMatchObject({
-      width: 240,
-      height: 163
+      width: 242,
+      height: 165
     })
     expect(byId.get(compactId)?.data.mediaFrame).toBe('compact')
   })

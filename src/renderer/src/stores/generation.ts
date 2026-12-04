@@ -174,6 +174,7 @@ export const useGenerationStore = create<GenerationState>((set, get) => ({
             status: 'done',
             progress: 100,
             error: undefined,
+            errorDetail: undefined,
             outputs,
             selectedOutputId: baseOutput?.id ?? outputs[0]?.id,
             pipelineWaiting: undefined,
@@ -255,7 +256,8 @@ export const useGenerationStore = create<GenerationState>((set, get) => ({
             patchNode(event.nodeId, {
               status: 'queued',
               progress: 0,
-              error: undefined
+              error: undefined,
+              errorDetail: undefined
             })
             // 重试等待期间同样先占位，避免节点被误判为“任务已中断”
             set({
@@ -279,7 +281,8 @@ export const useGenerationStore = create<GenerationState>((set, get) => ({
           patchNode(event.nodeId, {
             status: 'error',
             progress: 0,
-            error: event.message
+            error: event.message,
+            errorDetail: event.detail
           })
           useUIStore
             .getState()
@@ -331,7 +334,11 @@ export const useGenerationStore = create<GenerationState>((set, get) => ({
       const running = { ...get().running }
       delete running[request.nodeId]
       set({ running })
-      patchNode(request.nodeId, { status: 'error', error: message })
+      patchNode(request.nodeId, {
+        status: 'error',
+        error: message,
+        errorDetail: message.slice(0, 2000)
+      })
       useGenerationHistoryStore.getState().fail(request.nodeId, message, false)
       useUIStore
         .getState()

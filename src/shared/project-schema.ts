@@ -226,6 +226,7 @@ export const cineNodeSchema = z.object({
     selectedOutputId: z.string().max(120).optional(),
     progress: z.number().min(0).max(100).optional(),
     error: z.string().max(2000).optional(),
+    errorDetail: z.string().max(2000).optional(),
     templates: z.array(z.string().max(100)).max(20),
     assetOnly: z.boolean().optional(),
     localTask: z

@@ -36,4 +36,7 @@ async function readClipboard(): Promise<ClipboardContent> {
 
 export function registerClipboardIpc(): void {
   handle('clipboard:read', () => readClipboard())
+  handle('clipboard:write', (_event, text: string) => {
+    clipboard.writeText(String(text ?? ''))
+  })
 }

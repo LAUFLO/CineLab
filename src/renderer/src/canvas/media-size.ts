@@ -1,8 +1,4 @@
-import {
-  mediaFrameNodeSize,
-  mediaFramePixels,
-  TITLE_HEIGHT
-} from '@shared/canvas-schema'
+import { mediaFrameNodeSize, mediaFramePixels } from '@shared/canvas-schema'
 import { nodeSize, useCanvasStore } from '../stores/canvas'
 
 export interface MediaSize {
@@ -43,8 +39,8 @@ export function fitNodeToMedia(
   )
 
   if (
-    Math.abs(nodeSize(node).width - next.width) > 1 ||
-    Math.abs(nodeSize(node).height - next.height) > 1
+    Math.abs(nodeSize(node).width - next.width) > 0.5 ||
+    Math.abs(nodeSize(node).height - next.height) > 0.5
   ) {
     store.resizeNode(nodeId, next.height, next.width)
     if (node.parentId) store.syncGroupBounds(node.parentId)
@@ -71,16 +67,11 @@ export function syncNodeSizeToMedia(
   if (node.data.kind !== 'image' && node.data.kind !== 'video') return false
 
   const current = nodeSize(node)
-  const currentHeight = Math.max(1, current.height - TITLE_HEIGHT)
-  if (Math.abs(current.width / currentHeight - width / height) <= 0.005) {
-    return false
-  }
-
   const frame = node.data.mediaFrame ?? 'standard'
   const next = mediaFrameNodeSize(width, height, mediaFramePixels(frame))
   if (
-    Math.abs(next.width - current.width) <= 1 &&
-    Math.abs(next.height - current.height) <= 1
+    Math.abs(next.width - current.width) <= 0.5 &&
+    Math.abs(next.height - current.height) <= 0.5
   ) {
     return false
   }

@@ -7,13 +7,13 @@
 
 | 编号 | 模块 | 文件 | 行数 |
 |---|---|---|---|
-| 01 | [画布](./01-canvas.md) | 125 | 40554 |
-| 02 | [生成与模型](./02-generation.md) | 75 | 17776 |
+| 01 | [画布](./01-canvas.md) | 126 | 40858 |
+| 02 | [生成与模型](./02-generation.md) | 75 | 17785 |
 | 03 | [剪辑室](./03-clip-studio.md) | 43 | 9248 |
 | 04 | [导演台与白模预演](./04-director-stage.md) | 49 | 15407 |
 | 05 | [逐帧拉片](./05-film-study.md) | 12 | 5613 |
 | 06 | [CineBot 与 Agent](./06-agent.md) | 75 | 24177 |
-| 07 | [存储、IPC 与安全](./07-storage-ipc.md) | 84 | 15504 |
+| 07 | [存储、IPC 与安全](./07-storage-ipc.md) | 84 | 15513 |
 | 10 | [UI 组件与面板](./10-ui.md) | 58 | 13263 |
 | 12 | [i18n](./12-i18n.md) | 7 | 504 |
 
@@ -29,7 +29,7 @@
 | `StorageApi` | `getCloud`、`saveCloud`、`clearCloud`、`testCloud`、`upload`、`getUploads`、`clearUploads` |
 | `GenerateApi` | `run`、`cancel`、`cancelAll`、`onEvent` |
 | `LibraryApi` | `root`、`chooseRoot`、`pickRoot`、`setRoot`、`migrateRoot`、`migrateDefault`、`cancelMigrate`、`onMigrateProgress`、`resetRoot`、`revealRoot`、`tree`、`listAssets`、`listAllAssets`、`createFolder`、`renameFolder`、`deleteFolder`、`importAssets`、`addAsset`、`renameAsset`、`moveAsset`、`deleteAsset`、`setAssetTags`、`reveal`、`listCharacters`、`listStyles`、`saveStyle`、`deleteStyle`、`pickStyleCover`、`pickImageDataUrl`、`saveAssets`、`listTemplates`、`saveTemplate`、`deleteTemplate`、`thumbCacheInfo`、`clearThumbCache` |
-| `ClipboardApi` | `read` |
+| `ClipboardApi` | `read`、`write` |
 | `ExportApi` | `project`、`canvasPng`、`asset`、`deleteFile`、`assets`、`concatVideos`、`pickFile` |
 | `MediaApi` | `splitGrid`、`stitch`、`extractFrame`、`splitAv`、`startStemTask`、`cancelStemTask`、`onStemTaskEvent`、`cropVideo`、`probe`、`exists`、`existsMany`、`thumbnail`、`readImageDataUrl`、`proxy`、`audioPeaks`、`listSounds`、`importSound`、`cropImage`、`cropImageRect`、`trimVideo`、`trimAudio`、`audioSpeed`、`removeSubtitles`、`detectSubtitleRect`、`captureDepth`、`startDepthCapture`、`cancelDepthCapture`、`onDepthCaptureEvent`、`subjectCandidates`、`subjectCrop`、`startVisionTask`、`cancelVisionTask`、`onVisionTaskEvent`、`saveComposite` |
 | `ComponentsApi` | `status`、`checkUpdates`、`install`、`pause`、`remove`、`onEvent` |
@@ -198,6 +198,7 @@
 | `MaskEditorDialog.tsx` |
 | `ModelConfigDialog.tsx` |
 | `NodeEditOverlayShell.tsx` |
+| `NodeErrorPanel.tsx` |
 | `NodeInlineEditorHost.tsx` |
 | `NodeToolbar.tsx` |
 | `PanoramaViewer.tsx` |

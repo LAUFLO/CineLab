@@ -22,6 +22,7 @@
 | 01 | 结果/素材节点隐藏 PromptBar，保留 NodeToolbar；旧项目按输出 op/model 兜底 | `PromptBar.tsx`、`node-operation-specs.ts`、`stores/canvas/slices/assets.ts` |
 | 02 | 多供应商模型配置、生成任务、参数预设 | `src/main/providers/`、`src/main/engine/` |
 | 02 | 生成失败详情：保留上游原始响应，节点内直接展示与复制；音频节点紧凑错误面板 | `src/renderer/src/canvas/nodes/NodeErrorPanel.tsx`、`src/main/ipc/generate.ts` |
+| 01 | 自动布局：分层 + 重心排序 + 居中；孤立节点网格区、多连通分量按行；全画布 / 选中 / 分组三种入口 | `src/shared/canvas-layout.ts`、`src/renderer/src/stores/canvas/slices/history.ts` |
 | 02 | 参考图/视频/音频输入、素材导入 | `src/shared/reference-inputs.ts`、`src/main/assets/` |
 | 02 | 首尾帧统一载荷与校验、MiniMax H3 role | `src/main/providers/media.ts`、`src/main/providers/minimax.ts`、`src/shared/reference-inputs.ts`；Agnes 首帧已真实复测 |
 | 02 | 协议族 ModelContract、契约缺口与 golden 请求体 | `src/shared/model-contracts.ts`、`src/main/providers/__tests__/golden-bodies.test.ts`、`src/main/__tests__/capability-audit.test.ts` |

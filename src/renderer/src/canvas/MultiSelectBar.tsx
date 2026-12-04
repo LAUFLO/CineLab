@@ -266,6 +266,19 @@ export function MultiSelectBar() {
         )
       ) : null}
 
+      {selected.length >= 2 ? (
+        <Button
+          type="button"
+          variant="ghost"
+          size="none"
+          className={BTN_CLASS}
+          onClick={() => useUIStore.getState().requestArrangeSelection()}
+        >
+          <Icon name="grid" size={14} />
+          <span>{t('multiSelect.arrange')}</span>
+        </Button>
+      ) : null}
+
       {canMerge ? (
         <Button
           type="button"

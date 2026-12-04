@@ -33,6 +33,9 @@ export function GroupToolbar() {
   const viewport = useCanvasStore((state) => state.viewport)
   const ungroup = useCanvasStore((state) => state.ungroup)
   const arrangeGroup = useCanvasStore((state) => state.arrangeGroup)
+  const arrangeGroupLayout = useCanvasStore(
+    (state) => state.arrangeGroupLayout
+  )
   const setGroupColor = useCanvasStore((state) => state.setGroupColor)
   const deleteGroupWithChildren = useCanvasStore(
     (state) => state.deleteGroupWithChildren
@@ -147,23 +150,40 @@ export function GroupToolbar() {
           >
             {(
               [
-                ['row', t('group.arrangeRow')],
-                ['column', t('group.arrangeColumn')],
-                ['grid', t('group.arrangeGrid')]
+                {
+                  key: 'tidy',
+                  label: t('group.arrangeLayout'),
+                  run: () => arrangeGroupLayout(group.id)
+                },
+                {
+                  key: 'row',
+                  label: t('group.arrangeRow'),
+                  run: () => arrangeGroup(group.id, 'row')
+                },
+                {
+                  key: 'column',
+                  label: t('group.arrangeColumn'),
+                  run: () => arrangeGroup(group.id, 'column')
+                },
+                {
+                  key: 'grid',
+                  label: t('group.arrangeGrid'),
+                  run: () => arrangeGroup(group.id, 'grid')
+                }
               ] as const
-            ).map(([mode, label]) => (
+            ).map((action) => (
               <Button
-                key={mode}
+                key={action.key}
                 type="button"
                 variant="ghost"
                 size="none"
                 className="!flex h-8 w-full items-center !justify-start !rounded-md px-2.5 text-[13px] !font-normal"
                 onClick={() => {
-                  arrangeGroup(group.id, mode)
+                  action.run()
                   setMenu(null)
                 }}
               >
-                {label}
+                {action.label}
               </Button>
             ))}
           </Popover>

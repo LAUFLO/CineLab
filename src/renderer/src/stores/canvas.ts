@@ -154,6 +154,8 @@ export interface CanvasStore {
   removeNode: (id: string) => void
   clearSelection: () => void
   arrangeNodes: () => void
+  /** 整理选中节点，返回参与整理的顶层节点 id */
+  arrangeSelection: () => string[]
   pushHistory: () => void
   undo: () => void
   redo: () => void
@@ -182,6 +184,8 @@ export interface CanvasStore {
   renameGroup: (groupId: string, title: string) => void
   setGroupColor: (groupId: string, color: GroupColor) => void
   arrangeGroup: (groupId: string, mode: GroupArrangeMode) => void
+  /** 按连线整理分组内部；无连线时回退网格 */
+  arrangeGroupLayout: (groupId: string) => void
   detachNode: (nodeId: string) => void
   syncGroupBounds: (groupId: string) => void
 }

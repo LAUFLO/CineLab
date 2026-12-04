@@ -88,6 +88,7 @@
     "viewShotList": "查看分镜表"
   },
   "multiSelect": {
+    "arrange": "整理",
     "copyUnsupported": "选中的节点不支持创建副本",
     "createdCopies": "已创建 {{count}} 个副本",
     "delete": "删除",
@@ -115,6 +116,7 @@
     "addToLibraryHint": "添加到资产库",
     "adjustLayer": "调整图层位置或尺寸，合并生成新图片",
     "alreadyInLibrary": "已在资产库，点击再存一份",
+    "arrangeDegraded": "节点过多，已使用简化布局",
     "audioDurationFailed": "无法读取音频时长",
     "backgroundLocked": "背景已锁定",
     "baseImage": "底图",

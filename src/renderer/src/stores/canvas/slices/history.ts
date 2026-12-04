@@ -1,10 +1,93 @@
 import { NODE_META, TITLE_HEIGHT } from '@shared/canvas-schema'
+import { layoutCanvasGraph } from '@shared/canvas-layout'
 import { externalWrite, isGroupNode, nodeSize, HISTORY_LIMIT, cloneSnapshot, remapNodeReferences, remapEdges, childrenOf, type CanvasNode } from '../../canvas-model'
+import { useUIStore } from '../../ui'
+import i18n from '../../../i18n'
+
+const ct = i18n.getFixedT(null, 'canvas') as unknown as (
+  key: string,
+  options?: Record<string, unknown>
+) => string
+
+interface LayoutRect {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+function intersects(a: LayoutRect, b: LayoutRect): boolean {
+  return (
+    a.x < b.x + b.width &&
+    a.x + a.width > b.x &&
+    a.y < b.y + b.height &&
+    a.y + a.height > b.y
+  )
+}
+
+function boundsOf(
+  nodes: Array<{ id: string; width: number; height: number }>,
+  positions: Map<string, { x: number; y: number }>
+): LayoutRect {
+  let minX = Number.POSITIVE_INFINITY
+  let minY = Number.POSITIVE_INFINITY
+  let maxX = Number.NEGATIVE_INFINITY
+  let maxY = Number.NEGATIVE_INFINITY
+  for (const node of nodes) {
+    const position = positions.get(node.id)
+    if (!position) continue
+    minX = Math.min(minX, position.x)
+    minY = Math.min(minY, position.y)
+    maxX = Math.max(maxX, position.x + node.width)
+    maxY = Math.max(maxY, position.y + node.height)
+  }
+  return {
+    x: minX,
+    y: minY,
+    width: maxX - minX,
+    height: maxY - minY
+  }
+}
+
+function gridPositions(
+  nodes: Array<{ id: string; width: number; height: number; x: number; y: number }>,
+  originX: number,
+  originY: number,
+  gap: number
+): Map<string, { x: number; y: number }> {
+  const sorted = [...nodes].sort((a, b) => a.y - b.y || a.x - b.x)
+  const columns = Math.max(1, Math.ceil(Math.sqrt(sorted.length)))
+  const columnWidths: number[] = []
+  const rowHeights: number[] = []
+  sorted.forEach((node, index) => {
+    const column = index % columns
+    const row = Math.floor(index / columns)
+    columnWidths[column] = Math.max(columnWidths[column] ?? 0, node.width)
+    rowHeights[row] = Math.max(rowHeights[row] ?? 0, node.height)
+  })
+
+  const positions = new Map<string, { x: number; y: number }>()
+  let y = originY
+  for (let row = 0; row < rowHeights.length; row += 1) {
+    let x = originX
+    for (let column = 0; column < columns; column += 1) {
+      const node = sorted[row * columns + column]
+      if (!node) break
+      positions.set(node.id, {
+        x,
+        y: y + (rowHeights[row] - node.height) / 2
+      })
+      x += (columnWidths[column] ?? 0) + gap
+    }
+    y += (rowHeights[row] ?? 0) + gap
+  }
+  return positions
+}
 
 import type { StateCreator } from 'zustand'
 import type { CanvasStore } from '../../canvas'
 
-type HistorySlice = Pick<CanvasStore, 'arrangeNodes' | 'pushHistory' | 'undo' | 'redo' | 'copySelection' | 'pasteNodes' | 'duplicateSelection' | 'removeNodesByIds'>
+type HistorySlice = Pick<CanvasStore, 'arrangeNodes' | 'arrangeSelection' | 'pushHistory' | 'undo' | 'redo' | 'copySelection' | 'pasteNodes' | 'duplicateSelection' | 'removeNodesByIds'>
 
 export const createHistorySlice: StateCreator<
   CanvasStore,
@@ -12,7 +95,7 @@ export const createHistorySlice: StateCreator<
   [],
   HistorySlice
 > = (set, get) => ({
-arrangeNodes: () => {
+  arrangeNodes: () => {
     const all = get().nodes
     const edges = get().edges
     if (all.length === 0) return
@@ -44,131 +127,162 @@ arrangeNodes: () => {
       }
     }
 
-    // 顶层节点作为布局块；分组把组内节点视为一个整体
     const topNodes = all.filter((node) => !node.parentId)
-    const blockNodes = new Map<string, Set<string>>()
-    for (const node of topNodes) {
-      const ids = new Set<string>([node.id])
-      if (isGroupNode(node)) {
-        for (const child of all) {
-          if (child.parentId === node.id) ids.add(child.id)
-        }
-      }
-      blockNodes.set(node.id, ids)
-    }
+    if (topNodes.length === 0) return
 
     const blockOf = new Map<string, string>()
-    for (const [blockId, ids] of blockNodes) {
-      for (const id of ids) blockOf.set(id, blockId)
-    }
+    for (const node of all) blockOf.set(node.id, node.parentId ?? node.id)
 
-    const incoming = new Map<string, Set<string>>()
-    const outgoing = new Map<string, Set<string>>()
-    for (const blockId of blockNodes.keys()) {
-      incoming.set(blockId, new Set())
-      outgoing.set(blockId, new Set())
-    }
+    const layoutNodes = topNodes.map((node) => {
+      const size = layoutSize(node)
+      return {
+        id: node.id,
+        width: size.width,
+        height: size.height,
+        x: node.position.x,
+        y: node.position.y,
+        kind: isGroupNode(node) ? 'group' : node.data.kind
+      }
+    })
 
+    const layoutEdges: Array<{ source: string; target: string }> = []
+    const seenEdges = new Set<string>()
     for (const edge of edges) {
-      const from = blockOf.get(edge.source)
-      const to = blockOf.get(edge.target)
-      if (!from || !to || from === to) continue
-      incoming.get(to)?.add(from)
-      outgoing.get(from)?.add(to)
+      const source = blockOf.get(edge.source)
+      const target = blockOf.get(edge.target)
+      if (!source || !target || source === target) continue
+      const key = source + '\u0000' + target
+      if (seenEdges.has(key)) continue
+      seenEdges.add(key)
+      layoutEdges.push({ source, target })
     }
 
-    const isolated = new Set(
-      [...blockNodes.keys()].filter(
-        (blockId) =>
-          (incoming.get(blockId)?.size ?? 0) === 0 &&
-          (outgoing.get(blockId)?.size ?? 0) === 0
-      )
-    )
+    const originX = Math.min(...topNodes.map((node) => node.position.x))
+    const originY = Math.min(...topNodes.map((node) => node.position.y))
 
-    // 按连线拓扑分层；孤立节点放到最后一列
-    const levels = new Map<string, number>()
-    for (const blockId of blockNodes.keys()) {
-      if (!isolated.has(blockId)) levels.set(blockId, 0)
-    }
-
-    let changed = true
-    let guard = 0
-    while (changed && guard < blockNodes.size + 2) {
-      changed = false
-      guard += 1
-      for (const blockId of levels.keys()) {
-        const sources = [...(incoming.get(blockId) ?? [])].filter(
-          (source) => !isolated.has(source)
-        )
-        if (sources.length === 0) continue
-        const next = Math.max(
-          ...sources.map((source) => (levels.get(source) ?? 0) + 1)
-        )
-        if ((levels.get(blockId) ?? 0) < next) {
-          levels.set(blockId, next)
-          changed = true
-        }
-      }
-    }
-
-    // 循环依赖导致层数异常时，退化为同层排列
-    const maxLevel = Math.max(0, ...levels.values())
-    if (maxLevel > blockNodes.size) {
-      for (const key of levels.keys()) levels.set(key, 0)
-    }
-
-    const isolatedLevel =
-      Math.max(0, ...levels.values()) + (isolated.size > 0 ? 1 : 0)
-    for (const blockId of isolated) levels.set(blockId, isolatedLevel)
-
-    const columns = new Map<number, string[]>()
-    for (const blockId of blockNodes.keys()) {
-      const level = levels.get(blockId) ?? 0
-      const list = columns.get(level) ?? []
-      list.push(blockId)
-      columns.set(level, list)
-    }
-
-    const sortedLevels = [...columns.keys()].sort((a, b) => a - b)
-    for (const level of sortedLevels) {
-      const list = columns.get(level) ?? []
-      list.sort((a, b) => {
-        const nodeA = all.find((node) => node.id === a)
-        const nodeB = all.find((node) => node.id === b)
-        return (nodeA?.position.y ?? 0) - (nodeB?.position.y ?? 0)
-      })
-    }
-
-    const GAP_X = 80
-    const GAP_Y = 60
-    const positions = new Map<string, { x: number; y: number }>()
-    let cursorX = 0
-
-    for (const level of sortedLevels) {
-      const list = columns.get(level) ?? []
-      let columnWidth = 0
-      let cursorY = 0
-
-      for (const blockId of list) {
-        const node = all.find((item) => item.id === blockId)
-        if (!node) continue
-        const size = layoutSize(node)
-        positions.set(blockId, { x: cursorX, y: cursorY })
-        cursorY += size.height + GAP_Y
-        columnWidth = Math.max(columnWidth, size.width)
-      }
-
-      cursorX += columnWidth + GAP_X
-    }
+    const result = layoutCanvasGraph(layoutNodes, layoutEdges, {
+      originX,
+      originY
+    })
 
     const nodes = all.map((node) => {
       if (node.parentId) return node
-      const position = positions.get(node.id)
+      const position = result.positions.get(node.id)
       if (!position) return node
       return { ...node, position }
     })
 
     set({ nodes })
+
+    if (result.degraded) {
+      useUIStore.getState().showToast(ct('node.arrangeDegraded'), 'error')
+    }
+  },
+  arrangeSelection: () => {
+    const all = get().nodes
+    const selected = all.filter((node) => node.selected && !node.parentId)
+    if (selected.length < 2) {
+      const groups = new Set(
+        all
+          .filter((node) => node.selected && node.parentId)
+          .map((node) => node.parentId as string)
+      )
+      for (const groupId of groups) get().arrangeGroupLayout(groupId)
+      return []
+    }
+
+    get().pushHistory()
+
+    const ids = new Set(selected.map((node) => node.id))
+    const layoutSize = (node: CanvasNode): { width: number; height: number } => {
+      const measuredWidth = node.measured?.width
+      const measuredHeight = node.measured?.height
+      const styleWidth = Number(node.style?.width)
+      const styleHeight = Number(node.style?.height)
+      if (isGroupNode(node)) {
+        return {
+          width: measuredWidth ?? (Number.isFinite(styleWidth) ? styleWidth : 320),
+          height: measuredHeight ?? (Number.isFinite(styleHeight) ? styleHeight : 200)
+        }
+      }
+      const meta = NODE_META[node.data.kind]
+      return {
+        width: measuredWidth ?? (Number.isFinite(styleWidth) ? styleWidth : meta.width),
+        height:
+          measuredHeight ??
+          (Number.isFinite(styleHeight) ? styleHeight : meta.height + TITLE_HEIGHT)
+      }
+    }
+
+    const layoutNodes = selected.map((node) => {
+      const size = layoutSize(node)
+      return {
+        id: node.id,
+        width: size.width,
+        height: size.height,
+        x: node.position.x,
+        y: node.position.y,
+        kind: isGroupNode(node) ? 'group' : node.data.kind
+      }
+    })
+
+    const layoutEdges = get()
+      .edges.filter((edge) => ids.has(edge.source) && ids.has(edge.target))
+      .map((edge) => ({ source: edge.source, target: edge.target }))
+
+    const originX = Math.min(...selected.map((node) => node.position.x))
+    const originY = Math.min(...selected.map((node) => node.position.y))
+
+    const positions =
+      layoutEdges.length === 0
+        ? gridPositions(layoutNodes, originX, originY, 60)
+        : layoutCanvasGraph(layoutNodes, layoutEdges, { originX, originY })
+            .positions
+
+    const bounds = boundsOf(layoutNodes, positions)
+    const obstacles = all
+      .filter((node) => !node.selected && !node.parentId)
+      .map((node) => {
+        const size = layoutSize(node)
+        return {
+          x: node.position.x,
+          y: node.position.y,
+          width: size.width,
+          height: size.height
+        }
+      })
+
+    let offsetX = 0
+    let offsetY = 0
+    for (let attempt = 0; attempt < 50; attempt += 1) {
+      const moved = {
+        x: bounds.x + offsetX,
+        y: bounds.y + offsetY,
+        width: bounds.width,
+        height: bounds.height
+      }
+      if (!obstacles.some((obstacle) => intersects(moved, obstacle))) break
+      const step = Math.floor(attempt / 2) + 1
+      if (attempt % 2 === 0) {
+        offsetX = step * (bounds.width + 80)
+        offsetY = 0
+      } else {
+        offsetX = 0
+        offsetY = step * (bounds.height + 80)
+      }
+    }
+
+    const nodes = all.map((node) => {
+      const position = positions.get(node.id)
+      if (!position) return node
+      return {
+        ...node,
+        position: { x: position.x + offsetX, y: position.y + offsetY }
+      }
+    })
+
+    set({ nodes })
+    return selected.map((node) => node.id)
   },
 pushHistory: () => {
     if (externalWrite.depth > 0) return

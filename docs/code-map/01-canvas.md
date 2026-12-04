@@ -35,6 +35,16 @@
 
 生成失败时节点主体区展示 `NodeErrorPanel`：摘要、模型、上游原始响应和复制；音频节点使用紧凑模式。文本编辑器宽度 1200、高度 760，便于编辑分镜表。
 
+## 自动布局
+
+`arrangeNodes` 使用 `src/shared/canvas-layout.ts` 的 `layoutCanvasGraph`：按连线拓扑分层，层内重心排序，交叉数相同时用相邻交换缩短边总长度；节点在层内水平居中，各列垂直居中；孤立节点放在主图下方网格区，多连通分量按行排列。
+
+- 全画布整理：状态栏「整理画布」或 `Alt+Shift+F`，从现有包围盒左上角开始，完成后 `fitView`
+- 选中整理：多选工具栏「整理」（≥2 个选中），只处理选中顶层节点，碰撞时整体平移，`fitView` 选区
+- 分组整理：分组「排列 → 整理」，有连线时分层，无连线时回退网格，完成后 `syncGroupBounds`
+
+节点超过 1500 个时退化为分层 + 原 y 堆叠并提示；分组只有一层，不作为嵌套块处理。
+
 `OutputRef` 是一次生成结果：`id`、`path`、`scope`、`kind`、`model`、`width/height/duration/fps`、`parentOutputId`、`layer`、`textRecognition`。
 
 ### 专用节点
@@ -167,11 +177,11 @@ CineBot
 | `src/renderer/src/canvas/AddNodeMenu.tsx` | 253 |
 | `src/renderer/src/canvas/AlignmentGuides.tsx` | 30 |
 | `src/renderer/src/canvas/BottomBar.tsx` | 153 |
-| `src/renderer/src/canvas/Canvas.tsx` | 885 |
+| `src/renderer/src/canvas/Canvas.tsx` | 904 |
 | `src/renderer/src/canvas/CanvasContextMenu.tsx` | 201 |
 | `src/renderer/src/canvas/EdgeContextMenu.tsx` | 43 |
-| `src/renderer/src/canvas/GroupToolbar.tsx` | 248 |
-| `src/renderer/src/canvas/MultiSelectBar.tsx` | 362 |
+| `src/renderer/src/canvas/GroupToolbar.tsx` | 268 |
+| `src/renderer/src/canvas/MultiSelectBar.tsx` | 375 |
 | `src/renderer/src/canvas/NodeContextMenu.tsx` | 571 |
 | `src/renderer/src/canvas/PresetPromptDialog.tsx` | 287 |
 | `src/renderer/src/canvas/PromptBar.tsx` | 2732 |
@@ -268,16 +278,17 @@ CineBot
 | `src/renderer/src/canvas/promptbar/UploadMenu.tsx` | 48 |
 | `src/renderer/src/canvas/tail-frame.ts` | 136 |
 | `src/renderer/src/stores/canvas-model.ts` | 335 |
-| `src/renderer/src/stores/canvas.ts` | 209 |
+| `src/renderer/src/stores/canvas.ts` | 213 |
 | `src/renderer/src/stores/canvas/slices/assets.ts` | 905 |
 | `src/renderer/src/stores/canvas/slices/graph.ts` | 831 |
-| `src/renderer/src/stores/canvas/slices/groups.ts` | 793 |
-| `src/renderer/src/stores/canvas/slices/history.ts` | 467 |
+| `src/renderer/src/stores/canvas/slices/groups.ts` | 854 |
+| `src/renderer/src/stores/canvas/slices/history.ts` | 581 |
 | `src/renderer/src/stores/canvas/slices/viewport.ts` | 21 |
 | `src/renderer/src/stores/edge-references.ts` | 94 |
 | `src/renderer/src/stores/toolbar.ts` | 70 |
 | `src/shared/canvas-commands.doc.test.ts` | 246 |
 | `src/shared/canvas-commands.ts` | 433 |
+| `src/shared/canvas-layout.ts` | 748 |
 | `src/shared/canvas-schema.ts` | 481 |
 | `src/shared/components.ts` | 62 |
 | `src/shared/image-edit-prompt.test.ts` | 105 |
@@ -405,6 +416,7 @@ CineBot
 | `src/renderer/src/stores/edge-references.ts` | `clearEdgeReferences` |
 | `src/renderer/src/stores/toolbar.ts` | `PinnedMap`、`useToolbarStore`、`TOOLBAR_MAX_PRIMARY` |
 | `src/shared/canvas-commands.ts` | `CanvasCommandNode`、`CanvasCommandEdge`、`CanvasCommand`、`CanvasCommandChange`、`CanvasCommandState`、`CanvasCommandResult`、`emptyCanvasChange`、`applyCanvasCommand`、`applyCanvasBatch` |
+| `src/shared/canvas-layout.ts` | `LayoutNodeInput`、`LayoutEdgeInput`、`LayoutOptions`、`LayoutResult`、`layoutCanvasGraph` |
 | `src/shared/canvas-schema.ts` | `NodeKind`、`CanvasNodeKind`、`FilmStatus`、`NodeStatus`、`LayerTransform`、`DetachedLayerRef`、`OutputRef`、`LocalTaskRef`、`CanvasDocKind`、`CanvasDocIssue`、`CanvasDocMeta`、`CineNodeData`、`StudioNodeData`、`FilmNodeData`、`StageNodeData`、`VideoOpNodeData`、`GroupColor`、`GROUP_COLORS`、`GROUP_LABELS`、`GroupMode`、`GroupRatio`、`GROUP_RATIOS`、`GROUP_RATIO_LABEL`、`GROUP_RATIO_VALUE` …（共 44 个） |
 | `src/shared/components.ts` | `ComponentKind`、`ComponentState`、`ComponentManifest`、`ComponentStatus`、`ComponentUpdateInfo`、`ComponentEvent` |
 | `src/shared/image-edit-prompt.ts` | `ImageEditAction`、`SelectionKind`、`SelectionDescriptor`、`EditReference`、`ImageEditPlan`、`ERASE_INSTRUCTION`、`MOVE_INSTRUCTION`、`PANORAMA_PROMPT`、`TIME_PROMPTS`、`compileImageEditPrompt`、`buildRepaintPrompt`、`buildErasePrompt`、`buildElementEditPrompt` |

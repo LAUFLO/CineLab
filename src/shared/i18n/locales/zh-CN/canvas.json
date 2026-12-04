@@ -117,6 +117,7 @@
     "adjustLayer": "调整图层位置或尺寸，合并生成新图片",
     "alreadyInLibrary": "已在资产库，点击再存一份",
     "arrangeDegraded": "节点过多，已使用简化布局",
+    "arrangeFailed": "整理失败，请重试",
     "audioDurationFailed": "无法读取音频时长",
     "backgroundLocked": "背景已锁定",
     "baseImage": "底图",

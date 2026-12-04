@@ -735,8 +735,6 @@ arrangeGroupLayout: (groupId) => {
       return
     }
 
-    get().pushHistory()
-
     const layoutNodes = children.map((child) => {
       const size = nodeSize(child)
       return {
@@ -752,11 +750,19 @@ arrangeGroupLayout: (groupId) => {
 
     const originX = Math.min(...children.map((child) => child.position.x))
     const originY = Math.min(...children.map((child) => child.position.y))
-    const result = layoutCanvasGraph(
-      layoutNodes,
-      edges.map((edge) => ({ source: edge.source, target: edge.target })),
-      { originX, originY }
-    )
+    let result
+    try {
+      result = layoutCanvasGraph(
+        layoutNodes,
+        edges.map((edge) => ({ source: edge.source, target: edge.target })),
+        { originX, originY }
+      )
+    } catch {
+      useUIStore.getState().showToast(gt('node.arrangeFailed'), 'error')
+      return
+    }
+
+    get().pushHistory()
 
     const nodes = all.map((node) => {
       const position = result.positions.get(node.id)

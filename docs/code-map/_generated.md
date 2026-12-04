@@ -7,7 +7,7 @@
 
 | 编号 | 模块 | 文件 | 行数 |
 |---|---|---|---|
-| 01 | [画布](./01-canvas.md) | 127 | 41837 |
+| 01 | [画布](./01-canvas.md) | 127 | 41855 |
 | 02 | [生成与模型](./02-generation.md) | 75 | 17785 |
 | 03 | [剪辑室](./03-clip-studio.md) | 43 | 9248 |
 | 04 | [导演台与白模预演](./04-director-stage.md) | 49 | 15407 |
@@ -306,6 +306,7 @@
 - `src/renderer/src/canvas/nodes/__tests__/wysiwyg-markdown-editor.test.ts`
 - `src/renderer/src/canvas/portrait/portrait-texture.test.ts`
 - `src/renderer/src/components/ui/native-controls.test.ts`
+- `src/renderer/src/stores/__tests__/arrange-error.test.ts`
 - `src/renderer/src/stores/__tests__/canvas.test.ts`
 - `src/renderer/src/stores/__tests__/edge-references.test.ts`
 - `src/shared/__tests__/agent-proposal.test.ts`

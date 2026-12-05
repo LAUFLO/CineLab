@@ -4,7 +4,7 @@
     "name": "胶片感",
     "category": "电影感",
     "cover": "covers/35mm-film.webp",
-    "prompt": "35mm 胶片摄影，ISO 800 粗颗粒与轻微噪点，柔焦，低对比，暖琥珀色调，高光带柔和光晕，阴影通透，画面有轻微划痕。",
+    "prompt": "35mm 胶片摄影，自然曝光，暖色偏移，细密颗粒与轻微噪点，高光柔和光晕，暗部微褪色，轻微漏光，柔和反差，真实色彩，生活化影像质感。",
     "version": 1,
     "source": "official"
   },
@@ -28,10 +28,10 @@
   },
   {
     "id": "documentary-handheld",
-    "name": "纪实跟拍",
+    "name": "纪实摄影",
     "category": "电影感",
     "cover": "covers/documentary-handheld.webp",
-    "prompt": "纪实摄影，自然光，真实皮肤纹理，轻微手持晃动，现场感，色彩克制，暗部保留环境细节。",
+    "prompt": "纪实摄影，自然光与真实街景，不刻意摆拍，环境叙事，真实皮肤与生活纹理，轻微手持跟拍感，现场感，色彩克制，暗部保留环境细节。",
     "version": 1,
     "source": "official"
   },
@@ -94,7 +94,7 @@
     "name": "水彩手绘",
     "category": "动画与手绘",
     "cover": "covers/watercolor-handdrawn.webp",
-    "prompt": "手绘水彩，明显纸纹，湿画法颜料晕染，边缘自然渗开，低饱和莫兰迪色，大量留白。",
+    "prompt": "手绘水彩插画，透明水彩湿画法，分层叠色与颜料晕染，边缘自然渗开，水痕扩散，纸纤维纹理，低饱和自然色，大量留白与呼吸感。",
     "version": 1,
     "source": "official"
   },
@@ -175,7 +175,7 @@
     "name": "赛博朋克",
     "category": "科幻与未来",
     "cover": "covers/cyberpunk.webp",
-    "prompt": "赛博朋克，霓虹雨夜，湿地面强反射，青蓝与品红主色，全息广告闪烁，体积雾，高对比。",
+    "prompt": "赛博朋克，霓虹雨夜，湿地面强反射，青蓝与品红主色，全息广告闪烁，体积雾，高对比；未来科技视觉，密集电子光源，金属与玻璃质感，暗部细节，光污染氛围。",
     "version": 1,
     "source": "official"
   },
@@ -265,7 +265,7 @@
     "name": "水墨写意",
     "category": "国风与东方",
     "cover": "covers/ink-wash.webp",
-    "prompt": "当代水墨，宣纸纹理与墨色晕染，飞白与枯笔，大面积留白，少量朱红点染，墨迹缓慢扩散。",
+    "prompt": "中国水墨写意，宣纸纹理与墨色浓淡，干湿笔触与飞白，泼墨变化，书法性线条，虚实相生，大片留白，少量朱红点染，诗意构图。",
     "version": 1,
     "source": "official"
   },
@@ -283,7 +283,7 @@
     "name": "工笔重彩",
     "category": "国风与东方",
     "cover": "covers/gongbi.webp",
-    "prompt": "工笔重彩，细线勾勒稳定，矿物色平涂，装饰性纹样，绢本质感，色彩浓丽但不艳。",
+    "prompt": "工笔重彩，细线勾勒与层层分染，矿物颜料平涂设色，清晰轮廓，精细纹样，雅致配色，细腻装饰，绢本绘画质感。",
     "version": 1,
     "source": "official"
   },
@@ -292,7 +292,7 @@
     "name": "敦煌壁画",
     "category": "国风与东方",
     "cover": "covers/dunhuang.webp",
-    "prompt": "敦煌壁画，土红、石青、石绿配色，斑驳墙面质感，飘带与装饰纹样，暖色矿物颜料，壁画式平面稳定感。",
+    "prompt": "敦煌壁画，土红、石青、石绿矿物颜料，平面人物造型，飞天飘带与连续纹样，古壁斑驳，颜料剥落与细微裂纹，壁画肌理。",
     "version": 1,
     "source": "official"
   },
@@ -383,6 +383,294 @@
     "category": "电影感",
     "cover": "covers/wes-anderson.webp",
     "prompt": "韦斯·安德森式电影画面，严格的左右对称与居中构图，平视正面机位，平面化舞台调度，粉彩与芥末黄的低饱和配色，薄荷绿、脏粉、奶油色块，精致复古美术指导，对称排列的道具与建筑，柔和均匀的正面光，微缩模型般的布景，冷静克制的叙事感，35mm 胶片质感。",
+    "version": 1,
+    "source": "official"
+  },
+  {
+    "id": "cinematic-still",
+    "name": "电影质感",
+    "category": "电影感",
+    "cover": "covers/cinematic-still.webp",
+    "prompt": "电影静帧，叙事性构图与低照度光影，冷暖色彩分离，浅景深与柔和镜头光晕，高动态范围，细腻胶片颗粒，真实材质与电影级色彩分级。",
+    "version": 1,
+    "source": "official"
+  },
+  {
+    "id": "silent-film",
+    "name": "黑白默片",
+    "category": "电影感",
+    "cover": "covers/silent-film.webp",
+    "prompt": "黑白默片美学，高反差明暗与戏剧性布光，复古电影曝光，胶片划痕与闪烁，柔焦边缘，丰富灰阶，旧电影颗粒与年代感。",
+    "version": 1,
+    "source": "official"
+  },
+  {
+    "id": "vintage-oriental",
+    "name": "旧时东方复古",
+    "category": "国风与东方",
+    "cover": "covers/vintage-oriental.webp",
+    "prompt": "旧时东方复古美学，低饱和综合色调，老照片质感，柔和明暗，文艺书卷气，克制构图，旧室内氛围，细腻年代纹理与安静怀旧感。",
+    "version": 1,
+    "source": "official"
+  },
+  {
+    "id": "stop-motion",
+    "name": "定格动画",
+    "category": "动画与手绘",
+    "cover": "covers/stop-motion.webp",
+    "prompt": "定格动画，手工模型与微缩布景，逐帧质感，布偶或黏土角色，手作纹理，场景搭建，童话叙事，微型世界与电影感布光。",
+    "version": 1,
+    "source": "official"
+  },
+  {
+    "id": "surrealism",
+    "name": "超现实主义",
+    "category": "奇幻与超现实",
+    "cover": "covers/surrealism.webp",
+    "prompt": "超现实主义，写实物件与梦境逻辑，不可能空间，异常比例，日常物体意外并置，悬浮状态，清晰边缘，寂静光线，象征性意象。",
+    "version": 1,
+    "source": "official"
+  },
+  {
+    "id": "art-nouveau",
+    "name": "新艺术",
+    "category": "复古媒介",
+    "cover": "covers/art-nouveau.webp",
+    "prompt": "新艺术风格，流动植物曲线与花卉装饰纹样，精细线框与优雅轮廓，对称式装饰布局，平面色块与柔和渐变，精致印刷质感。",
+    "version": 1,
+    "source": "official"
+  },
+  {
+    "id": "riso-print",
+    "name": "Riso 孔版印刷",
+    "category": "复古媒介",
+    "cover": "covers/riso-print.webp",
+    "prompt": "Riso 孔版印刷，有限双色或三色油墨叠印，轻微印刷错位，网点颗粒与粗糙纸张纹理，硬边色块，平面造型，手工印刷质感。",
+    "version": 1,
+    "source": "official"
+  },
+  {
+    "id": "glitch-art",
+    "name": "故障艺术",
+    "category": "科幻与未来",
+    "cover": "covers/glitch-art.webp",
+    "prompt": "数字故障艺术，RGB 通道错位与色彩分离，水平扫描线与像素撕裂，信号干扰和数据块错位，数字噪点，高反差电子质感。",
+    "version": 1,
+    "source": "official"
+  },
+  {
+    "id": "ccd-camera",
+    "name": "CCD 数码质感",
+    "category": "复古媒介",
+    "cover": "covers/ccd-camera.webp",
+    "prompt": "早期 CCD 数码相机质感，正面直闪，低像素清晰度与轻微过曝，高饱和色彩，冷白高光，暗部噪点，锐利数码边缘，千禧年随拍构图。",
+    "version": 1,
+    "source": "official"
+  },
+  {
+    "id": "american-retro-ad",
+    "name": "美式复古广告",
+    "category": "复古媒介",
+    "cover": "covers/american-retro-ad.webp",
+    "prompt": "美式复古广告美学，怀旧红黄蓝配色，平面商业构图，网点印刷质感，粗体色块与有限色盘，轻微褪色，复古包装与旧海报质感，高明度对比。",
+    "version": 1,
+    "source": "official"
+  },
+  {
+    "id": "street-photo",
+    "name": "街头摄影",
+    "category": "电影感",
+    "cover": "covers/street-photo.webp",
+    "prompt": "街头摄影，抓拍瞬间与城市现场，动态人物与偶然构图，视觉节奏，真实街景，快门定格，观察感，都市氛围与自然光。",
+    "version": 1,
+    "source": "official"
+  },
+  {
+    "id": "portrait-photo",
+    "name": "写真摄影",
+    "category": "电影感",
+    "cover": "covers/portrait-photo.webp",
+    "prompt": "写真摄影，人物主体与干净氛围，柔和光线，清晰肤质，背景简洁，情绪表达，肖像构图，通透画面，精致人像质感。",
+    "version": 1,
+    "source": "official"
+  },
+  {
+    "id": "chibi",
+    "name": "Q 版",
+    "category": "动画与手绘",
+    "cover": "covers/chibi.webp",
+    "prompt": "Q 版造型，大头小身与圆润比例，夸张表情，可爱简化结构，明亮配色，卡通轮廓，亲和视觉，IP 角色感。",
+    "version": 1,
+    "source": "official"
+  },
+  {
+    "id": "colored-pencil",
+    "name": "彩铅手绘",
+    "category": "动画与手绘",
+    "cover": "covers/colored-pencil.webp",
+    "prompt": "彩色铅笔绘制，细密排线与柔和叠色，局部高光，颗粒笔触与纸面纹理，清晰轮廓，温暖配色，丰富细节，精致手绘质感。",
+    "version": 1,
+    "source": "official"
+  },
+  {
+    "id": "pencil-sketch",
+    "name": "铅笔素描",
+    "category": "动画与手绘",
+    "cover": "covers/pencil-sketch.webp",
+    "prompt": "石墨铅笔，黑白灰层次，结构线稿与交叉排线，明暗塑造，边缘虚实，细腻轮廓，纸张纹理，写生感与学院派素描质感。",
+    "version": 1,
+    "source": "official"
+  },
+  {
+    "id": "charcoal-drawing",
+    "name": "炭笔表现",
+    "category": "动画与手绘",
+    "cover": "covers/charcoal-drawing.webp",
+    "prompt": "炭笔绘制，强烈黑白对比，粗犷笔触与深重阴影，擦拭肌理，粉尘颗粒，边缘破碎，动态排线，情绪张力与表现性素描质感。",
+    "version": 1,
+    "source": "official"
+  },
+  {
+    "id": "oil-realism",
+    "name": "油画写实",
+    "category": "动画与手绘",
+    "cover": "covers/oil-realism.webp",
+    "prompt": "写实油画，厚涂与罩染结合，真实光影与细腻色彩过渡，厚重颜料肌理，丰富明暗层次，古典色调，真实材质，沉稳构图与画布质感。",
+    "version": 1,
+    "source": "official"
+  },
+  {
+    "id": "flat-vector",
+    "name": "扁平矢量插画",
+    "category": "动画与手绘",
+    "cover": "covers/flat-vector.webp",
+    "prompt": "扁平矢量插画，纯几何块面与简化造型，清晰硬边，弱化立体光影，无真实材质，有限色盘，图形化构图，大面积留白，商业编辑插画。",
+    "version": 1,
+    "source": "official"
+  },
+  {
+    "id": "isometric-illustration",
+    "name": "等距插画",
+    "category": "动画与手绘",
+    "cover": "covers/isometric-illustration.webp",
+    "prompt": "等距投影插画，三十度轴线，无透视消失点，统一比例，微缩场景，模块化几何体，清晰空间结构，柔和环境阴影，整洁边缘。",
+    "version": 1,
+    "source": "official"
+  },
+  {
+    "id": "low-poly",
+    "name": "低多边形",
+    "category": "动画与手绘",
+    "cover": "covers/low-poly.webp",
+    "prompt": "低多边形三维艺术，低面数网格，三角形切面，平面着色，硬边折线，简化几何体，分面光影，切面色彩渐变，几何雕塑感。",
+    "version": 1,
+    "source": "official"
+  },
+  {
+    "id": "paper-cut-layered",
+    "name": "分层剪纸",
+    "category": "动画与手绘",
+    "cover": "covers/paper-cut-layered.webp",
+    "prompt": "分层剪纸插画，多层卡纸叠放，清晰切割边缘，镂空轮廓，纸张纤维，浅浮雕层次，柔和投影，有限色盘，手工不规则边缘。",
+    "version": 1,
+    "source": "official"
+  },
+  {
+    "id": "stained-glass",
+    "name": "彩色玻璃",
+    "category": "动画与手绘",
+    "cover": "covers/stained-glass.webp",
+    "prompt": "彩色玻璃镶嵌，黑色铅条分区，半透明玻璃片，宝石色调，透射光，玻璃纹理，分块造型，明亮折射光斑，装饰性构图。",
+    "version": 1,
+    "source": "official"
+  },
+  {
+    "id": "fauvism",
+    "name": "野兽派",
+    "category": "动画与手绘",
+    "cover": "covers/fauvism.webp",
+    "prompt": "野兽派绘画，高饱和非自然色，粗重深色轮廓，平面化色块，强烈互补色冲突，压平透视，主观用色，大胆粗笔触，装饰性构图。",
+    "version": 1,
+    "source": "official"
+  },
+  {
+    "id": "dada-collage",
+    "name": "达达拼贴",
+    "category": "复古媒介",
+    "cover": "covers/dada-collage.webp",
+    "prompt": "达达主义拼贴，异质照片碎片，撕纸边缘，无意义印刷纸片，比例错置，荒诞并置，手工拼贴痕迹，不规则版面，胶水与纸张肌理，混合媒介。",
+    "version": 1,
+    "source": "official"
+  },
+  {
+    "id": "abstract-expressionism",
+    "name": "抽象表现主义",
+    "category": "动画与手绘",
+    "cover": "covers/abstract-expressionism.webp",
+    "prompt": "抽象表现主义，非具象满画面构图，动作绘画，大幅挥洒笔触，滴洒与飞溅颜料，刮擦拖拽痕迹，厚重颜料肌理，自发线条，强烈情绪能量。",
+    "version": 1,
+    "source": "official"
+  },
+  {
+    "id": "art-deco",
+    "name": "装饰艺术",
+    "category": "复古媒介",
+    "cover": "covers/art-deco.webp",
+    "prompt": "装饰艺术风格，几何对称，阶梯形结构，放射纹样，硬朗线条，黑金配色，流线装饰，金属光泽，奢华秩序感，海报式构图。",
+    "version": 1,
+    "source": "official"
+  },
+  {
+    "id": "psychedelic-art",
+    "name": "迷幻艺术",
+    "category": "复古媒介",
+    "cover": "covers/psychedelic-art.webp",
+    "prompt": "迷幻艺术，荧光撞色，流梯曲线，波纹扭曲，万花筒结构，连续变形，视觉幻觉，有机图案，高饱和渐变，梦境感画面。",
+    "version": 1,
+    "source": "official"
+  },
+  {
+    "id": "naive-art",
+    "name": "朴素艺术",
+    "category": "动画与手绘",
+    "cover": "covers/naive-art.webp",
+    "prompt": "朴素艺术，扁平透视，稚拙造型，不规则比例，童真线条，鲜明手绘色彩，民间叙事感，直白构图，装饰性平面，天真手绘质感。",
+    "version": 1,
+    "source": "official"
+  },
+  {
+    "id": "graffiti-art",
+    "name": "涂鸦艺术",
+    "category": "复古媒介",
+    "cover": "covers/graffiti-art.webp",
+    "prompt": "涂鸦艺术，喷漆笔触，模板图形，油漆滴落，粗放线条，墙面肌理，街头配色，手写标记感，重叠图层，街头视觉冲击。",
+    "version": 1,
+    "source": "official"
+  },
+  {
+    "id": "woodcut-print",
+    "name": "木刻版画",
+    "category": "复古媒介",
+    "cover": "covers/woodcut-print.webp",
+    "prompt": "木刻版画风，粗黑刻线，刀刻纹理，高反差黑白，凸版油墨，排线刀痕，块面留白，压印质感，传统版画构图，纸张纤维。",
+    "version": 1,
+    "source": "official"
+  },
+  {
+    "id": "lacquer-art",
+    "name": "漆画",
+    "category": "国风与东方",
+    "cover": "covers/lacquer-art.webp",
+    "prompt": "东方漆画艺术，黑漆底，朱红与金箔，蛋壳镶嵌，螺钿质感，层层髹涂，研磨显色，漆面光泽，装饰性平面构图，细密工艺肌理。",
+    "version": 1,
+    "source": "official"
+  },
+  {
+    "id": "blue-white-porcelain",
+    "name": "青花瓷绘",
+    "category": "国风与东方",
+    "cover": "covers/blue-white-porcelain.webp",
+    "prompt": "青花瓷绘，钴蓝线描，白瓷底色，蓝白单色，釉下绘制，花鸟纹样，连续边饰，留白构图，瓷釉光泽，传统瓷绘质感。",
     "version": 1,
     "source": "official"
   }

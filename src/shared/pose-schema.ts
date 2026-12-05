@@ -32,6 +32,13 @@ export type PoseSeries = (typeof POSE_SERIES)[number]
 
 export type PoseSource = 'official' | 'user'
 
+export type PoseCategorySource = 'official' | 'user'
+
+export interface PoseCategoryEntry {
+  name: string
+  source: PoseCategorySource
+}
+
 export interface PoseView {
   /** 稳定 id：官方 std_P001_front；用户 姿势/<目录>/front */
   id: string
@@ -90,7 +97,8 @@ export interface PoseSaveInput {
   id?: string
   name: string
   nameEn?: string
-  category: PoseCategory
+  /** 官方分类或用户自定义分类名称 */
+  category: string
   views: PoseViewInput[]
   /** 手动指定封面视角；缺省正面优先 */
   coverAngle?: PoseAngle
@@ -115,6 +123,15 @@ export function validatePoseNameEn(name: string): string | null {
   const trimmed = name.trim()
   if (trimmed.length > 80) return '英文名称不能超过 80 个字符'
   if (ILLEGAL_NAME.test(trimmed)) return '英文名称不能包含 \\ / : * ? " < > |'
+  return null
+}
+
+export function validatePoseCategoryName(name: string): string | null {
+  const trimmed = name.trim()
+  if (!trimmed) return '分类名称不能为空'
+  if (trimmed === '全部') return '「全部」是内置筛选名称，不能作为分类名'
+  if (trimmed.length > 30) return '分类名称不能超过 30 个字符'
+  if (ILLEGAL_NAME.test(trimmed)) return '分类名称不能包含 \\ / : * ? " < > |'
   return null
 }
 

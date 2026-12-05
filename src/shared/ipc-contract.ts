@@ -67,7 +67,12 @@ import type {
   ThumbCacheInfo
 } from './library-schema'
 import type { StyleCard, StyleSaveInput } from './style-schema'
-import type { PoseGroup, PoseRef, PoseSaveInput } from './pose-schema'
+import type {
+  PoseCategoryEntry,
+  PoseGroup,
+  PoseRef,
+  PoseSaveInput
+} from './pose-schema'
 import type {
   LibraryMigrateProgress,
   LibraryMigrateResult
@@ -300,6 +305,13 @@ export interface LibraryApi {
   savePose(input: PoseSaveInput): Promise<PoseGroup>
   deletePose(id: string): Promise<void>
   checkPoseRefs(refs: PoseRef[]): Promise<string[]>
+  listPoseCategories(): Promise<PoseCategoryEntry[]>
+  savePoseCategory(name: string): Promise<PoseCategoryEntry[]>
+  renamePoseCategory(
+    oldName: string,
+    newName: string
+  ): Promise<PoseCategoryEntry[]>
+  deletePoseCategory(name: string): Promise<PoseCategoryEntry[]>
   pickPoseImage(): Promise<{ path: string; dataUrl: string } | null>
   pickImageDataUrl(): Promise<{ path: string; dataUrl: string } | null>
   saveAssets(inputs: SaveAssetInput[], folder?: string): Promise<LibraryAsset[]>

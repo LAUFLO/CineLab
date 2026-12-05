@@ -356,6 +356,13 @@ const api: CineApi = {
     deletePose: (id: string) => invoke('library:delete-pose', id),
     checkPoseRefs: (refs: PoseRef[]) =>
       invoke('library:check-pose-refs', refs),
+    listPoseCategories: () => invoke('library:list-pose-categories'),
+    savePoseCategory: (name: string) =>
+      invoke('library:save-pose-category', name),
+    renamePoseCategory: (oldName: string, newName: string) =>
+      invoke('library:rename-pose-category', oldName, newName),
+    deletePoseCategory: (name: string) =>
+      invoke('library:delete-pose-category', name),
     pickPoseImage: () => invoke('library:pick-pose-image'),
     pickImageDataUrl: () => invoke('library:pick-image-data-url')
   },

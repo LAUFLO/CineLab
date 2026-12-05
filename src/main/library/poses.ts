@@ -8,13 +8,14 @@ import {
   POSE_CATEGORIES,
   POSE_ANGLE_KEYS,
   isPoseAngle,
-  isPoseCategory,
   poseFolderName,
   poseNameKey,
   poseViewId,
+  validatePoseCategoryName,
   validatePoseName,
   validatePoseNameEn,
   type PoseAngle,
+  type PoseCategoryEntry,
   type PoseGroup,
   type PoseRef,
   type PoseSaveInput,
@@ -24,6 +25,7 @@ import { getLibraryRoot } from './config'
 import { getCurrentProjectRoot } from '../project/manager'
 
 const POSE_META = 'pose.json'
+const CATEGORIES_META = 'categories.json'
 const IMAGE_EXT = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp'])
 
 /** 官方姿势随应用分发：开发期读 docs/pose-library，打包后读 resources/poses。 */
@@ -95,7 +97,7 @@ async function listUserPoses(): Promise<PoseGroup[]> {
     const name = String(meta.name ?? '').trim()
     const category = String(meta.category ?? '').trim()
     const views = Array.isArray(meta.views) ? meta.views : []
-    if (!name || !isPoseCategory(category) || views.length === 0) continue
+    if (!name || !category || views.length === 0) continue
 
     const groupId = `${POSES_FOLDER}/${entry.name}`
     groups.push({
@@ -117,6 +119,131 @@ async function listUserPoses(): Promise<PoseGroup[]> {
   }
 
   return groups.sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'))
+}
+
+async function readUserCategoryNames(): Promise<string[]> {
+  const root = join(await getLibraryRoot(), POSES_FOLDER)
+  try {
+    const raw = JSON.parse(
+      await fs.readFile(join(root, CATEGORIES_META), 'utf8')
+    ) as unknown
+    const list = Array.isArray(raw)
+      ? raw
+      : (raw as { categories?: unknown }).categories
+    if (!Array.isArray(list)) return []
+    const official = new Set<string>(POSE_CATEGORIES)
+    return [
+      ...new Set(
+        list
+          .map((item) => String(item).trim())
+          .filter((item) => item && !official.has(item))
+      )
+    ]
+  } catch {
+    return []
+  }
+}
+
+async function writeUserCategoryNames(names: string[]): Promise<void> {
+  const root = join(await getLibraryRoot(), POSES_FOLDER)
+  await fs.mkdir(root, { recursive: true })
+  await fs.writeFile(
+    join(root, CATEGORIES_META),
+    JSON.stringify({ categories: names }, null, 2),
+    'utf8'
+  )
+}
+
+export async function listPoseCategories(): Promise<PoseCategoryEntry[]> {
+  const user = await readUserCategoryNames()
+  return [
+    ...POSE_CATEGORIES.map((name) => ({
+      name,
+      source: 'official' as const
+    })),
+    ...user.map((name) => ({ name, source: 'user' as const }))
+  ]
+}
+
+export async function savePoseCategory(
+  name: string
+): Promise<PoseCategoryEntry[]> {
+  const trimmed = name.trim()
+  const error = validatePoseCategoryName(trimmed)
+  if (error) throw new Error(error)
+  const categories = await listPoseCategories()
+  if (
+    categories.some(
+      (item) => poseNameKey(item.name) === poseNameKey(trimmed)
+    )
+  ) {
+    throw new AppError('library.poseCategoryDuplicate', { name: trimmed })
+  }
+  const user = await readUserCategoryNames()
+  user.push(trimmed)
+  await writeUserCategoryNames(user)
+  return listPoseCategories()
+}
+
+export async function renamePoseCategory(
+  oldName: string,
+  newName: string
+): Promise<PoseCategoryEntry[]> {
+  const trimmed = newName.trim()
+  const error = validatePoseCategoryName(trimmed)
+  if (error) throw new Error(error)
+  const user = await readUserCategoryNames()
+  const index = user.findIndex(
+    (name) => poseNameKey(name) === poseNameKey(oldName)
+  )
+  if (index < 0) throw new AppError('library.poseCategoryEditOfficial')
+  if (
+    (await listPoseCategories()).some(
+      (item) =>
+        poseNameKey(item.name) === poseNameKey(trimmed) &&
+        poseNameKey(item.name) !== poseNameKey(oldName)
+    )
+  ) {
+    throw new AppError('library.poseCategoryDuplicate', { name: trimmed })
+  }
+
+  user[index] = trimmed
+  await writeUserCategoryNames(user)
+
+  const libraryRoot = await getLibraryRoot()
+  for (const group of await listUserPoses()) {
+    if (group.category !== oldName) continue
+    const file = join(libraryRoot, group.id, POSE_META)
+    try {
+      const meta = JSON.parse(await fs.readFile(file, 'utf8')) as Record<
+        string,
+        unknown
+      >
+      meta.category = trimmed
+      await fs.writeFile(file, JSON.stringify(meta, null, 2), 'utf8')
+    } catch {
+      // 忽略损坏的用户姿势，避免一个坏文件阻断整个分类改名
+    }
+  }
+
+  return listPoseCategories()
+}
+
+export async function deletePoseCategory(
+  name: string
+): Promise<PoseCategoryEntry[]> {
+  const user = await readUserCategoryNames()
+  const index = user.findIndex((item) => item === name)
+  if (index < 0) throw new AppError('library.poseCategoryDeleteOfficial')
+  const used = (await listUserPoses()).filter(
+    (group) => group.category === name
+  ).length
+  if (used > 0) {
+    throw new AppError('library.poseCategoryInUse', { count: used })
+  }
+  user.splice(index, 1)
+  await writeUserCategoryNames(user)
+  return listPoseCategories()
 }
 
 export async function listPoses(): Promise<PoseGroup[]> {
@@ -165,7 +292,8 @@ export async function savePose(input: PoseSaveInput): Promise<PoseGroup> {
   if (nameError) throw new Error(nameError)
   const nameEnError = validatePoseNameEn(nameEn)
   if (nameEnError) throw new Error(nameEnError)
-  if (!isPoseCategory(category)) {
+  const categories = await listPoseCategories()
+  if (!categories.some((item) => item.name === category)) {
     throw new AppError('library.poseCategoryInvalid')
   }
   if (!Array.isArray(input.views) || input.views.length === 0) {

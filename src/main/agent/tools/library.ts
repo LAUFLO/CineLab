@@ -1,5 +1,5 @@
 import type { AgentToolDefinition } from '@shared/agent-tools'
-import { POSE_ANGLES, POSE_CATEGORIES } from '@shared/pose-schema'
+import { POSE_ANGLES } from '@shared/pose-schema'
 
 const limitParameter = {
   type: 'integer',
@@ -378,8 +378,8 @@ export const LIBRARY_TOOLS: AgentToolDefinition[] = [
       properties: {
         category: {
           type: 'string',
-          enum: [...POSE_CATEGORIES],
-          description: '动作姿势分类'
+          maxLength: 30,
+          description: '动作姿势分类，支持官方分类或自定义分类名称'
         },
         series: {
           type: 'string',
@@ -412,8 +412,8 @@ export const LIBRARY_TOOLS: AgentToolDefinition[] = [
         },
         category: {
           type: 'string',
-          enum: [...POSE_CATEGORIES],
-          description: '动作姿势分类'
+          maxLength: 30,
+          description: '动作姿势分类，支持官方分类或自定义分类名称'
         },
         series: {
           type: 'string',
@@ -467,7 +467,12 @@ export const LIBRARY_TOOLS: AgentToolDefinition[] = [
       properties: {
         name: { type: 'string', minLength: 1, maxLength: 30 },
         nameEn: { type: 'string', maxLength: 80 },
-        category: { type: 'string', enum: [...POSE_CATEGORIES] },
+        category: {
+          type: 'string',
+          minLength: 1,
+          maxLength: 30,
+          description: '官方分类或自定义分类名称'
+        },
         views: {
           type: 'array',
           minItems: 1,
@@ -508,7 +513,12 @@ export const LIBRARY_TOOLS: AgentToolDefinition[] = [
         id: { type: 'string', description: '姿势组 id' },
         name: { type: 'string', minLength: 1, maxLength: 30 },
         nameEn: { type: 'string', maxLength: 80 },
-        category: { type: 'string', enum: [...POSE_CATEGORIES] },
+        category: {
+          type: 'string',
+          minLength: 1,
+          maxLength: 30,
+          description: '官方分类或自定义分类名称'
+        },
         views: {
           type: 'array',
           minItems: 1,
@@ -560,7 +570,7 @@ export const LIBRARY_TOOLS: AgentToolDefinition[] = [
     id: 'library.poseApply',
     name: 'pose_apply',
     description:
-      '把动作姿势组的一个视角应用到画布节点：在提示词末尾插入 @名称·视角，并把参考图加入节点 poseRefs。',
+      '把动作姿势组的一个视角应用到画布节点：在提示词末尾插入 @名称・视角，并把参考图加入节点 poseRefs。',
     profiles: ['canvas'],
     readOnly: false,
     scope: 'canvas',

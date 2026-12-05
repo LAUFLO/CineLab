@@ -14,7 +14,6 @@ import type {
   TemplateInput
 } from '@shared/library-schema'
 import { PROMPT_FOLDER, POSES_FOLDER, STYLE_FOLDER } from '@shared/library-schema'
-import { POSE_CATEGORIES, type PoseCategory } from '@shared/pose-schema'
 import type { PoseGroup } from '@shared/pose-schema'
 import { WORKFLOW_FOLDER } from '@shared/workflow-schema'
 import { Icon } from '../../components/Icon'
@@ -34,6 +33,7 @@ import { FolderTree } from './FolderTree'
 import { NameDialog } from './NameDialog'
 import { StyleFolderGrid, filterStyles } from './StyleFolderGrid'
 import { PoseFolderGrid, filterPoses } from './PoseFolderGrid'
+import { PoseCategoryDialog } from './PoseCategoryDialog'
 import { PoseForm } from '../../canvas/PoseForm'
 import { TemplateDialog } from './TemplateDialog'
 import { TemplateGrid } from './TemplateGrid'
@@ -58,15 +58,23 @@ function toOutput(asset: LibraryAsset): OutputRef {
   }
 }
 
+/** 特殊库由程序管理，侧栏只展示一级入口，内部目录不暴露。 */
+const SPECIAL_FOLDERS = new Set<string>([
+  STYLE_FOLDER,
+  POSES_FOLDER,
+  PROMPT_FOLDER,
+  WORKFLOW_FOLDER
+])
+
 function withSpecialCounts(
   nodes: LibraryFolderNode[],
   styleCount: number,
   templateCount: number,
   poseCount: number
 ): LibraryFolderNode[] {
-  return nodes
-    .filter((node) => !node.path.startsWith('风格/'))
-    .map((node) => ({
+  return nodes.map((node) => {
+    const special = SPECIAL_FOLDERS.has(node.path)
+    return {
       ...node,
       assetCount:
         node.path === STYLE_FOLDER
@@ -76,13 +84,16 @@ function withSpecialCounts(
             : node.path === POSES_FOLDER
               ? poseCount
               : node.assetCount,
-      children: withSpecialCounts(
-        node.children,
-        styleCount,
-        templateCount,
-        poseCount
-      )
-    }))
+      children: special
+        ? []
+        : withSpecialCounts(
+            node.children,
+            styleCount,
+            templateCount,
+            poseCount
+          )
+    }
+  })
 }
 
 async function addAssetToCanvas(asset: LibraryAsset): Promise<void> {
@@ -165,6 +176,8 @@ export function LibraryWindow() {
   const loadStyles = useLibraryStore((state) => state.loadStyles)
   const poses = useLibraryStore((state) => state.poses)
   const loadPoses = useLibraryStore((state) => state.loadPoses)
+  const poseCategories = useLibraryStore((state) => state.poseCategories)
+  const loadPoseCategories = useLibraryStore((state) => state.loadPoseCategories)
   const deletePose = useLibraryStore((state) => state.deletePose)
   const loading = useLibraryStore((state) => state.loading)
   const error = useLibraryStore((state) => state.error)
@@ -220,7 +233,8 @@ export function LibraryWindow() {
   const [tagDraft, setTagDraft] = useState('')
   const [poseFormOpen, setPoseFormOpen] = useState(false)
   const [editingPose, setEditingPose] = useState<PoseGroup | null>(null)
-  const [poseCategory, setPoseCategory] = useState<'全部' | PoseCategory>('全部')
+  const [poseCategory, setPoseCategory] = useState('全部')
+  const [poseCategoryDialogOpen, setPoseCategoryDialogOpen] = useState(false)
 
   const isStyleFolder = folder === STYLE_FOLDER
   const isPoseFolder = folder === POSES_FOLDER
@@ -254,6 +268,10 @@ export function LibraryWindow() {
       ...nodes
     ]
   }, [tree, styles.length, templates.length, poses.length, workflows.length])
+  const moveTree = useMemo(
+    () => displayTree.filter((node) => !SPECIAL_FOLDERS.has(node.path)),
+    [displayTree]
+  )
 
   useEffect(() => {
     if (!open || !isStyleFolder) return
@@ -263,7 +281,15 @@ export function LibraryWindow() {
   useEffect(() => {
     if (!open || !isPoseFolder) return
     void loadPoses()
-  }, [open, isPoseFolder, loadPoses])
+    void loadPoseCategories()
+  }, [open, isPoseFolder, loadPoses, loadPoseCategories])
+
+  useEffect(() => {
+    if (poseCategory === '全部') return
+    if (!poseCategories.some((item) => item.name === poseCategory)) {
+      setPoseCategory('全部')
+    }
+  }, [poseCategories, poseCategory])
 
   useEffect(() => {
     if (!open || !isWorkflowFolder) return
@@ -632,7 +658,12 @@ export function LibraryWindow() {
             <FolderTree
               tree={displayTree}
               current={folder}
-              readOnly={isStyleFolder || isPoseFolder}
+              readOnly={
+                isStyleFolder ||
+                isPoseFolder ||
+                isTemplateFolder ||
+                isWorkflowFolder
+              }
               onSelect={handleSelectFolder}
               onCreate={handleCreateFolder}
               onRename={(node) =>
@@ -784,7 +815,7 @@ export function LibraryWindow() {
 
             {!loading && isPoseFolder ? (
               <>
-                <div className="mb-3 flex flex-wrap gap-1.5">
+                <div className="mb-3 flex flex-wrap items-center gap-1.5">
                   <Button
                     size="xs"
                     variant={poseCategory === '全部' ? 'primary' : 'ghost'}
@@ -792,16 +823,25 @@ export function LibraryWindow() {
                   >
                     {t('common.all')}
                   </Button>
-                  {POSE_CATEGORIES.map((item) => (
+                  {poseCategories.map((item) => (
                     <Button
-                      key={item}
+                      key={item.name}
                       size="xs"
-                      variant={poseCategory === item ? 'primary' : 'ghost'}
-                      onClick={() => setPoseCategory(item)}
+                      variant={poseCategory === item.name ? 'primary' : 'ghost'}
+                      onClick={() => setPoseCategory(item.name)}
                     >
-                      {item}
+                      {item.name}
                     </Button>
                   ))}
+                  <Button
+                    size="xs"
+                    variant="ghost"
+                    className="ml-auto shrink-0"
+                    onClick={() => setPoseCategoryDialogOpen(true)}
+                  >
+                    <Icon name="settings" size={12} />
+                    {t('pose.categoryManage')}
+                  </Button>
                 </div>
                 <PoseFolderGrid
                   poses={filteredPoses}
@@ -1009,7 +1049,7 @@ export function LibraryWindow() {
           </div>
           <div className="mt-3 max-h-[340px] overflow-y-auto rounded-card border border-border bg-surface-raised p-1.5">
             <FolderTree
-              tree={tree}
+              tree={moveTree}
               current={moveFolder}
               onSelect={(path) => setMoveFolder(path)}
               onCreate={() => {}}
@@ -1368,6 +1408,11 @@ export function LibraryWindow() {
           onSave={handleSaveTemplate}
         />
       ) : null}
+
+      <PoseCategoryDialog
+        open={poseCategoryDialogOpen}
+        onClose={() => setPoseCategoryDialogOpen(false)}
+      />
 
       {poseFormOpen ? (
         <Dialog

@@ -7,14 +7,14 @@
 
 | 编号 | 模块 | 文件 | 行数 |
 |---|---|---|---|
-| 01 | [画布](./01-canvas.md) | 129 | 42778 |
-| 02 | [生成与模型](./02-generation.md) | 77 | 18114 |
+| 01 | [画布](./01-canvas.md) | 129 | 42810 |
+| 02 | [生成与模型](./02-generation.md) | 77 | 18131 |
 | 03 | [剪辑室](./03-clip-studio.md) | 43 | 9248 |
 | 04 | [导演台与白模预演](./04-director-stage.md) | 49 | 15407 |
 | 05 | [逐帧拉片](./05-film-study.md) | 12 | 5613 |
-| 06 | [CineBot 与 Agent](./06-agent.md) | 75 | 24585 |
-| 07 | [存储、IPC 与安全](./07-storage-ipc.md) | 85 | 16082 |
-| 10 | [UI 组件与面板](./10-ui.md) | 60 | 13597 |
+| 06 | [CineBot 与 Agent](./06-agent.md) | 75 | 24594 |
+| 07 | [存储、IPC 与安全](./07-storage-ipc.md) | 85 | 16302 |
+| 10 | [UI 组件与面板](./10-ui.md) | 61 | 13847 |
 | 12 | [i18n](./12-i18n.md) | 7 | 509 |
 
 > 只统计互斥归属的目录/文件；renderer 的节点组件统一归 01，其他模块在正文中引用。
@@ -28,7 +28,7 @@
 | `SettingsApi` | `listProviders`、`saveProvider`、`deleteProvider`、`testConnection`、`fetchModels`、`modelsConfig`、`pendingModels`、`applyPendingModels`、`discardPendingModels`、`onModelsPending`、`openModelsFile`、`downloadModelSkill`、`copyText`、`getOperationBindings`、`saveOperationBindings`、`getPreferences`、`resolvedLanguage`、`savePreferences`、`resetPreferences`、`exportPreferences`、`importPreferences`、`chooseProjectDir`、`openDataDir`、`onModelsChanged`、`onLanguageChanged` |
 | `StorageApi` | `getCloud`、`saveCloud`、`clearCloud`、`testCloud`、`upload`、`getUploads`、`clearUploads` |
 | `GenerateApi` | `run`、`cancel`、`cancelAll`、`onEvent` |
-| `LibraryApi` | `root`、`chooseRoot`、`pickRoot`、`setRoot`、`migrateRoot`、`migrateDefault`、`cancelMigrate`、`onMigrateProgress`、`resetRoot`、`revealRoot`、`tree`、`listAssets`、`listAllAssets`、`createFolder`、`renameFolder`、`deleteFolder`、`importAssets`、`addAsset`、`renameAsset`、`moveAsset`、`deleteAsset`、`setAssetTags`、`reveal`、`listCharacters`、`listStyles`、`saveStyle`、`deleteStyle`、`pickStyleCover`、`listPoses`、`savePose`、`deletePose`、`checkPoseRefs`、`pickPoseImage`、`pickImageDataUrl`、`saveAssets`、`listTemplates`、`saveTemplate`、`deleteTemplate`、`thumbCacheInfo`、`clearThumbCache` |
+| `LibraryApi` | `root`、`chooseRoot`、`pickRoot`、`setRoot`、`migrateRoot`、`migrateDefault`、`cancelMigrate`、`onMigrateProgress`、`resetRoot`、`revealRoot`、`tree`、`listAssets`、`listAllAssets`、`createFolder`、`renameFolder`、`deleteFolder`、`importAssets`、`addAsset`、`renameAsset`、`moveAsset`、`deleteAsset`、`setAssetTags`、`reveal`、`listCharacters`、`listStyles`、`saveStyle`、`deleteStyle`、`pickStyleCover`、`listPoses`、`savePose`、`deletePose`、`checkPoseRefs`、`listPoseCategories`、`savePoseCategory`、`renamePoseCategory`、`deletePoseCategory`、`pickPoseImage`、`pickImageDataUrl`、`saveAssets`、`listTemplates`、`saveTemplate`、`deleteTemplate`、`thumbCacheInfo`、`clearThumbCache` |
 | `ClipboardApi` | `read`、`write` |
 | `ExportApi` | `project`、`canvasPng`、`asset`、`deleteFile`、`assets`、`concatVideos`、`pickFile` |
 | `MediaApi` | `splitGrid`、`stitch`、`extractFrame`、`splitAv`、`startStemTask`、`cancelStemTask`、`onStemTaskEvent`、`cropVideo`、`probe`、`exists`、`existsMany`、`thumbnail`、`readImageDataUrl`、`proxy`、`audioPeaks`、`listSounds`、`importSound`、`cropImage`、`cropImageRect`、`trimVideo`、`trimAudio`、`audioSpeed`、`removeSubtitles`、`detectSubtitleRect`、`captureDepth`、`startDepthCapture`、`cancelDepthCapture`、`onDepthCaptureEvent`、`subjectCandidates`、`subjectCrop`、`startVisionTask`、`cancelVisionTask`、`onVisionTaskEvent`、`saveComposite` |
@@ -265,6 +265,7 @@
 - `src/main/ipc/__tests__/components.test.ts`
 - `src/main/ipc/__tests__/index.test.ts`
 - `src/main/library/__tests__/migrate-root.test.ts`
+- `src/main/library/__tests__/poses.test.ts`
 - `src/main/library/__tests__/store.test.ts`
 - `src/main/library/__tests__/tag-utils.test.ts`
 - `src/main/library/__tests__/workflows.test.ts`

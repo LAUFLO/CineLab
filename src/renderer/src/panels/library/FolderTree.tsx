@@ -1,7 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { LibraryFolderNode } from '@shared/library-schema'
-import { DEFAULT_LIBRARY_FOLDERS } from '@shared/library-schema'
+import {
+  DEFAULT_LIBRARY_FOLDERS,
+  POSES_FOLDER,
+  PROMPT_FOLDER,
+  STYLE_FOLDER
+} from '@shared/library-schema'
+import { WORKFLOW_FOLDER } from '@shared/workflow-schema'
 import { Icon } from '../../components/Icon'
 import { IconButton, Button } from '../../components/ui'
 import { folderLabel } from './folder-labels'
@@ -16,11 +22,22 @@ interface FolderTreeProps {
   readOnly?: boolean
 }
 
+const SPECIAL_FOLDERS = new Set<string>([
+  STYLE_FOLDER,
+  POSES_FOLDER,
+  PROMPT_FOLDER,
+  WORKFLOW_FOLDER
+])
+
 function isDefaultFolder(node: LibraryFolderNode): boolean {
   return (
     !node.path.includes('/') &&
     (DEFAULT_LIBRARY_FOLDERS as readonly string[]).includes(node.path)
   )
+}
+
+function isSpecialFolder(node: LibraryFolderNode): boolean {
+  return SPECIAL_FOLDERS.has(node.path)
 }
 
 interface TreeRowProps extends FolderTreeProps {
@@ -46,6 +63,7 @@ function TreeRow({
   const open = expanded.has(node.path)
   const hasChildren = node.children.length > 0
   const fixed = isDefaultFolder(node)
+  const special = isSpecialFolder(node)
 
   return (
     <div>
@@ -87,7 +105,7 @@ function TreeRow({
           ) : null}
         </Button>
 
-        {readOnly ? null : (
+        {readOnly || special ? null : (
           <div className="flex gap-px opacity-0 transition-opacity duration-[120ms] group-hover:opacity-100">
             <IconButton
               label={t('folders.createChild')}

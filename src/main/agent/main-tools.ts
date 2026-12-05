@@ -33,7 +33,6 @@ import {
 } from '../library/styles'
 import { deletePose, listPoses, savePose } from '../library/poses'
 import type {
-  PoseCategory,
   PoseSaveInput,
   PoseViewInput
 } from '@shared/pose-schema'
@@ -601,7 +600,7 @@ export async function executeMainTool(
     const input: PoseSaveInput = {
       name: String(call.args.name ?? ''),
       nameEn: String(call.args.nameEn ?? ''),
-      category: String(call.args.category ?? '') as PoseCategory,
+      category: String(call.args.category ?? ''),
       views
     }
     const pose = await savePose(input)
@@ -647,8 +646,8 @@ export async function executeMainTool(
           : existing.nameEn,
       category:
         typeof call.args.category === 'string'
-          ? (call.args.category as PoseCategory)
-          : (existing.category as PoseCategory),
+          ? call.args.category
+          : existing.category,
       views
     })
     return { ok: true, result: pose }

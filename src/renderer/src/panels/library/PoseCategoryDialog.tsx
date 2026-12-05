@@ -1,0 +1,184 @@
+import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import type { PoseCategoryEntry } from '@shared/pose-schema'
+import {
+  Button,
+  DIALOG_PANEL,
+  Dialog,
+  IconButton,
+  Input
+} from '../../components/ui'
+import { Icon } from '../../components/Icon'
+import { useLibraryStore } from '../../stores/library'
+import { useUIStore } from '../../stores/ui'
+
+interface PoseCategoryDialogProps {
+  open: boolean
+  onClose: () => void
+}
+
+export function PoseCategoryDialog({
+  open,
+  onClose
+}: PoseCategoryDialogProps) {
+  const { t } = useTranslation('library')
+  const categories = useLibraryStore((state) => state.poseCategories)
+  const loadPoseCategories = useLibraryStore((state) => state.loadPoseCategories)
+  const savePoseCategory = useLibraryStore((state) => state.savePoseCategory)
+  const renamePoseCategory = useLibraryStore((state) => state.renamePoseCategory)
+  const deletePoseCategory = useLibraryStore((state) => state.deletePoseCategory)
+  const error = useLibraryStore((state) => state.error)
+  const requestConfirm = useUIStore((state) => state.requestConfirm)
+  const [draft, setDraft] = useState('')
+  const [editing, setEditing] = useState<PoseCategoryEntry | null>(null)
+
+  useEffect(() => {
+    if (!open) return
+    setDraft('')
+    setEditing(null)
+    void loadPoseCategories()
+  }, [open, loadPoseCategories])
+
+  if (!open) return null
+
+  const submit = async (): Promise<void> => {
+    const name = draft.trim()
+    if (!name) return
+    const ok = editing
+      ? await renamePoseCategory(editing.name, name)
+      : await savePoseCategory(name)
+    if (ok) {
+      setDraft('')
+      setEditing(null)
+    }
+  }
+
+  const remove = (category: PoseCategoryEntry): void => {
+    requestConfirm({
+      title: t('pose.categoryDeleteTitle'),
+      message: t('pose.categoryDeleteMessage', { name: category.name }),
+      confirmLabel: t('common.delete'),
+      danger: true,
+      onConfirm: () => void deletePoseCategory(category.name)
+    })
+  }
+
+  const official = categories.filter((item) => item.source === 'official')
+  const user = categories.filter((item) => item.source === 'user')
+
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      bare
+      ariaLabel={t('pose.categoryTitle')}
+      overlayClassName="fixed inset-0 z-[260] flex items-center justify-center bg-overlay"
+      panelClassName={`w-[520px] ${DIALOG_PANEL}`}
+    >
+      <div className="mb-1 text-sm text-fg">{t('pose.categoryTitle')}</div>
+      <div className="mb-[14px] text-xs leading-[1.6] text-fg-subtle">
+        {t('pose.categoryHint')}
+      </div>
+
+      <div className="mb-2 text-xs text-fg-muted">{t('pose.officialCategories')}</div>
+      <div className="mb-4 flex flex-wrap gap-1.5">
+        {official.map((item) => (
+          <span
+            key={item.name}
+            className="inline-flex h-6 items-center gap-1 rounded-full border border-border bg-surface px-2 text-xs text-fg"
+          >
+            {item.name}
+            <span className="text-[9px] text-fg-subtle">
+              {t('common.official')}
+            </span>
+          </span>
+        ))}
+      </div>
+
+      <div className="mb-2 text-xs text-fg-muted">{t('pose.userCategories')}</div>
+      <div className="mb-4 space-y-1">
+        {user.length === 0 ? (
+          <div className="rounded-card border border-dashed border-border px-3 py-2 text-xs text-fg-subtle">
+            {t('pose.categoryEmpty')}
+          </div>
+        ) : (
+          user.map((item) => (
+            <div
+              key={item.name}
+              className="flex items-center gap-2 rounded-md border border-border bg-surface px-2 py-1.5"
+            >
+              <span className="min-w-0 flex-1 truncate text-xs text-fg">
+                {item.name}
+              </span>
+              <IconButton
+                label={t('pose.categoryRename')}
+                size="xs"
+                onClick={() => {
+                  setEditing(item)
+                  setDraft(item.name)
+                }}
+              >
+                <Icon name="edit" size={12} />
+              </IconButton>
+              <IconButton
+                label={t('pose.categoryDelete')}
+                size="xs"
+                onClick={() => remove(item)}
+              >
+                <Icon name="trash" size={12} />
+              </IconButton>
+            </div>
+          ))
+        )}
+      </div>
+
+      <div className="flex items-center gap-2">
+        <Input
+          value={draft}
+          maxLength={30}
+          placeholder={
+            editing
+              ? t('pose.categoryRenamePlaceholder')
+              : t('pose.categoryAddPlaceholder')
+          }
+          onChange={(event) => setDraft(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') void submit()
+          }}
+        />
+        <Button
+          variant="secondary"
+          size="sm"
+          disabled={!draft.trim()}
+          onClick={() => void submit()}
+        >
+          {editing ? t('common.save') : t('pose.categoryAdd')}
+        </Button>
+        {editing ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setEditing(null)
+              setDraft('')
+            }}
+          >
+            {t('common.cancel')}
+          </Button>
+        ) : null}
+      </div>
+
+      {error ? (
+        <div className="mt-3 rounded-card border border-danger/40 px-3 py-2 text-xs text-danger">
+          {error}
+        </div>
+      ) : null}
+
+      <div className="mt-4 flex justify-end">
+        <Button variant="secondary" onClick={onClose}>
+          {t('common.close')}
+        </Button>
+      </div>
+    </Dialog>
+  )
+}

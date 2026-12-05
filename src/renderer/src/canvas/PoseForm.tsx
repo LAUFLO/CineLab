@@ -4,7 +4,6 @@ import {
   POSE_ANGLES,
   POSE_CATEGORIES,
   type PoseAngle,
-  type PoseCategory,
   type PoseGroup,
   type PoseViewInput
 } from '@shared/pose-schema'
@@ -46,24 +45,33 @@ export function PoseForm({ initial, onCancel, onSaved }: PoseFormProps) {
   const { t } = useTranslation('library')
   const savePose = useLibraryStore((state) => state.savePose)
   const pickPoseImage = useLibraryStore((state) => state.pickPoseImage)
+  const poseCategories = useLibraryStore((state) => state.poseCategories)
+  const loadPoseCategories = useLibraryStore((state) => state.loadPoseCategories)
   const error = useLibraryStore((state) => state.error)
   const [name, setName] = useState(initial?.name ?? '')
   const [nameEn, setNameEn] = useState(initial?.nameEn ?? '')
-  const [category, setCategory] = useState<PoseCategory>(
-    (initial?.category as PoseCategory) ?? '站姿'
-  )
+  const [category, setCategory] = useState(initial?.category ?? '站姿')
   const [drafts, setDrafts] = useState<ViewDraft[]>(() =>
     initial ? draftsOf(initial) : emptyDrafts()
   )
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
+    void loadPoseCategories()
+  }, [loadPoseCategories])
+
+  useEffect(() => {
     if (!initial) return
     setName(initial.name)
     setNameEn(initial.nameEn)
-    setCategory(initial.category as PoseCategory)
+    setCategory(initial.category)
     setDrafts(draftsOf(initial))
   }, [initial])
+
+  const categoryOptions =
+    poseCategories.length > 0
+      ? poseCategories.map((item) => ({ value: item.name, label: item.name }))
+      : POSE_CATEGORIES.map((item) => ({ value: item, label: item }))
 
   const hasAnyView = drafts.some(
     (draft) => draft.dataUrl || draft.imageSourcePath || draft.existingPath
@@ -156,11 +164,8 @@ export function PoseForm({ initial, onCancel, onSaved }: PoseFormProps) {
             <div className="mb-1.5 text-xs text-fg-muted">{t('pose.category')}</div>
             <Select
               value={category}
-              options={POSE_CATEGORIES.map((item) => ({
-                value: item,
-                label: item
-              }))}
-              onChange={(value) => setCategory(value as PoseCategory)}
+              options={categoryOptions}
+              onChange={setCategory}
               menuWidth="trigger"
             />
           </label>

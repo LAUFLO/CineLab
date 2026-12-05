@@ -45,7 +45,16 @@ import {
 import { setAssetTags } from '../library/tags'
 import { clearThumbCache, getThumbCacheInfo } from '../library/thumbs'
 import { deleteStyle, listStyles, saveStyle } from '../library/styles'
-import { checkPoseRefs, deletePose, listPoses, savePose } from '../library/poses'
+import {
+  checkPoseRefs,
+  deletePose,
+  deletePoseCategory,
+  listPoseCategories,
+  listPoses,
+  renamePoseCategory,
+  savePose,
+  savePoseCategory
+} from '../library/poses'
 
 export const ASSET_FILTERS = [
   {
@@ -273,6 +282,18 @@ export function registerLibraryIpc(): void {
     savePose(input)
   )
   handle('library:delete-pose', (_event, id: string) => deletePose(id))
+  handle('library:list-pose-categories', () => listPoseCategories())
+  handle('library:save-pose-category', (_event, name: string) =>
+    savePoseCategory(name)
+  )
+  handle(
+    'library:rename-pose-category',
+    (_event, oldName: string, newName: string) =>
+      renamePoseCategory(oldName, newName)
+  )
+  handle('library:delete-pose-category', (_event, name: string) =>
+    deletePoseCategory(name)
+  )
   handle('library:check-pose-refs', (_event, refs: PoseRef[]) =>
     checkPoseRefs(refs)
   )

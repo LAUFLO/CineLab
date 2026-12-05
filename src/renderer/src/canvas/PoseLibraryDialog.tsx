@@ -8,9 +8,7 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
-  POSE_CATEGORIES,
   type PoseAngle,
-  type PoseCategory,
   type PoseGroup,
   type PoseView
 } from '@shared/pose-schema'
@@ -19,6 +17,7 @@ import { Icon } from '../components/Icon'
 import { poseCoverUrl } from '../lib/pose-url'
 import { useLibraryStore } from '../stores/library'
 import { useUIStore } from '../stores/ui'
+import { PoseCategoryDialog } from '../panels/library/PoseCategoryDialog'
 import { PoseForm } from './PoseForm'
 
 interface PoseLibraryDialogProps {
@@ -41,16 +40,19 @@ export function PoseLibraryDialog({
   const { t } = useTranslation('library')
   const poses = useLibraryStore((state) => state.poses)
   const loadPoses = useLibraryStore((state) => state.loadPoses)
+  const poseCategories = useLibraryStore((state) => state.poseCategories)
+  const loadPoseCategories = useLibraryStore((state) => state.loadPoseCategories)
   const deletePose = useLibraryStore((state) => state.deletePose)
   const error = useLibraryStore((state) => state.error)
   const requestConfirm = useUIStore((state) => state.requestConfirm)
 
   const [query, setQuery] = useState('')
-  const [category, setCategory] = useState<'全部' | PoseCategory>('全部')
+  const [category, setCategory] = useState('全部')
   const [activeAngles, setActiveAngles] = useState<Record<string, PoseAngle>>({})
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<PoseGroup | null>(null)
+  const [categoryDialogOpen, setCategoryDialogOpen] = useState(false)
   const selectedKey = (selectedIds ?? []).join('\n')
   const wasOpen = useRef(false)
 
@@ -63,9 +65,18 @@ export function PoseLibraryDialog({
     wasOpen.current = true
     setFormOpen(false)
     setEditing(null)
+    setCategoryDialogOpen(false)
     setSelected(new Set(selectedKey ? selectedKey.split('\n') : []))
     void loadPoses()
-  }, [open, loadPoses, selectedKey])
+    void loadPoseCategories()
+  }, [open, loadPoses, loadPoseCategories, selectedKey])
+
+  useEffect(() => {
+    if (category === '全部') return
+    if (!poseCategories.some((item) => item.name === category)) {
+      setCategory('全部')
+    }
+  }, [poseCategories, category])
 
   const activeView = (group: PoseGroup): PoseView => {
     const angle = activeAngles[group.id]
@@ -123,8 +134,9 @@ export function PoseLibraryDialog({
   }
 
   return (
-    <Popover
-      open={open}
+    <>
+      <Popover
+        open={open}
       onClose={onClose}
       anchorRef={anchorRef}
       avoidRef={avoidRef}
@@ -187,7 +199,7 @@ export function PoseLibraryDialog({
               </IconButton>
             </div>
 
-            <div className="flex shrink-0 flex-wrap gap-1.5 px-3 pb-1 pt-0.5">
+            <div className="flex shrink-0 flex-wrap items-center gap-1.5 px-3 pb-1 pt-0.5">
               <Button
                 size="xs"
                 variant={category === '全部' ? 'primary' : 'ghost'}
@@ -195,16 +207,25 @@ export function PoseLibraryDialog({
               >
                 {t('common.all')}
               </Button>
-              {POSE_CATEGORIES.map((item) => (
+              {poseCategories.map((item) => (
                 <Button
-                  key={item}
+                  key={item.name}
                   size="xs"
-                  variant={category === item ? 'primary' : 'ghost'}
-                  onClick={() => setCategory(item)}
+                  variant={category === item.name ? 'primary' : 'ghost'}
+                  onClick={() => setCategory(item.name)}
                 >
-                  {item}
+                  {item.name}
                 </Button>
               ))}
+              <Button
+                size="xs"
+                variant="ghost"
+                className="ml-auto shrink-0"
+                onClick={() => setCategoryDialogOpen(true)}
+              >
+                <Icon name="settings" size={12} />
+                {t('pose.categoryManage')}
+              </Button>
             </div>
 
             <div className="min-h-0 flex-1 overflow-y-auto p-3">
@@ -315,6 +336,12 @@ export function PoseLibraryDialog({
           </>
         )}
       </div>
-    </Popover>
+      </Popover>
+
+      <PoseCategoryDialog
+        open={categoryDialogOpen}
+        onClose={() => setCategoryDialogOpen(false)}
+      />
+    </>
   )
 }

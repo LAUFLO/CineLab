@@ -96,36 +96,38 @@ export function PoseCategoryDialog({
       </div>
 
       <div className="mb-2 text-xs text-fg-muted">{t('pose.userCategories')}</div>
-      <div className="mb-4 space-y-1">
+      <div className="mb-4 flex flex-wrap items-center gap-1.5">
         {user.length === 0 ? (
-          <div className="rounded-card border border-dashed border-border px-3 py-2 text-xs text-fg-subtle">
+          <div className="rounded-full border border-dashed border-border px-3 py-1 text-xs text-fg-subtle">
             {t('pose.categoryEmpty')}
           </div>
         ) : (
           user.map((item) => (
             <div
               key={item.name}
-              className="flex items-center gap-2 rounded-md border border-border bg-surface px-2 py-1.5"
+              className="inline-flex h-7 items-center gap-0.5 rounded-full border border-border bg-surface pl-2.5 pr-0.5"
             >
-              <span className="min-w-0 flex-1 truncate text-xs text-fg">
+              <span className="max-w-[160px] truncate text-xs text-fg">
                 {item.name}
               </span>
               <IconButton
                 label={t('pose.categoryRename')}
                 size="xs"
+                className="rounded-full"
                 onClick={() => {
                   setEditing(item)
                   setDraft(item.name)
                 }}
               >
-                <Icon name="edit" size={12} />
+                <Icon name="edit" size={11} />
               </IconButton>
               <IconButton
                 label={t('pose.categoryDelete')}
                 size="xs"
+                className="rounded-full"
                 onClick={() => remove(item)}
               >
-                <Icon name="trash" size={12} />
+                <Icon name="trash" size={11} />
               </IconButton>
             </div>
           ))
@@ -134,6 +136,7 @@ export function PoseCategoryDialog({
 
       <div className="flex items-center gap-2">
         <Input
+          size="sm"
           className="min-w-0 flex-1"
           value={draft}
           maxLength={30}
@@ -150,7 +153,7 @@ export function PoseCategoryDialog({
         {editing ? (
           <Button
             variant="ghost"
-            size="md"
+            size="sm"
             className="shrink-0 whitespace-nowrap"
             onClick={() => {
               setEditing(null)
@@ -161,21 +164,21 @@ export function PoseCategoryDialog({
           </Button>
         ) : null}
         <Button
-          variant="secondary"
-          size="md"
-          className="shrink-0 whitespace-nowrap"
-          onClick={onClose}
-        >
-          {t('common.close')}
-        </Button>
-        <Button
           variant="primary"
-          size="md"
+          size="sm"
           className="shrink-0 whitespace-nowrap"
           disabled={!draft.trim()}
           onClick={() => void submit()}
         >
           {editing ? t('common.save') : t('pose.categoryAdd')}
+        </Button>
+        <Button
+          variant="secondary"
+          size="sm"
+          className="shrink-0 whitespace-nowrap"
+          onClick={onClose}
+        >
+          {t('common.close')}
         </Button>
       </div>
 

@@ -256,14 +256,14 @@ export function PoseLibraryDialog({
                           </div>
                         </Button>
 
-                        <div className="mt-1 flex justify-center gap-1 px-1">
+                        <div className="mt-1.5 flex justify-center gap-1.5 px-1.5 pb-0.5">
                           {group.views.map((item) => (
                             <Button
                               key={item.id}
                               type="button"
                               variant="ghost"
                               size="none"
-                              className={`h-1.5 w-1.5 rounded-full p-0 ${
+                              className={`h-2 w-2 rounded-full p-0 ${
                                 item.angle === view.angle
                                   ? 'bg-pose'
                                   : 'bg-border hover:bg-fg-subtle'

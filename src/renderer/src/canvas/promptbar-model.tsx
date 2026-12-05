@@ -257,9 +257,13 @@ export function renderMentionText(
       return (
         <span
           key={index}
-          className="rounded-full bg-pose/10 text-fg ring-1 ring-inset ring-pose/40"
+          className="relative inline-block text-fg [text-indent:0]"
         >
-          {part}
+          <span
+            aria-hidden
+            className="pointer-events-none absolute -inset-x-[3px] inset-y-[1px] rounded-full bg-pose/10 ring-1 ring-pose/40"
+          />
+          <span className="relative">{part}</span>
         </span>
       )
     }

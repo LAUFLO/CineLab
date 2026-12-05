@@ -2,7 +2,7 @@
 
 日期：2026-11-30
 状态：现行
-适用版本：v0.6.0
+适用版本：v0.6.1
 最后核对：2026-12-05
 
 ## 这个模块负责什么
@@ -169,7 +169,7 @@ Renderer
 | `src/main/library/concurrency.ts` | 26 |
 | `src/main/library/config.ts` | 122 |
 | `src/main/library/migrate-root.ts` | 271 |
-| `src/main/library/poses.ts` | 464 |
+| `src/main/library/poses.ts` | 445 |
 | `src/main/library/store.ts` | 568 |
 | `src/main/library/styles.ts` | 332 |
 | `src/main/library/tag-utils.ts` | 4 |
@@ -204,7 +204,7 @@ Renderer
 | `src/preload/index.ts` | 743 |
 | `src/renderer/src/stores/components.ts` | 31 |
 | `src/renderer/src/stores/depth-tasks.ts` | 76 |
-| `src/renderer/src/stores/library.ts` | 539 |
+| `src/renderer/src/stores/library.ts` | 538 |
 | `src/renderer/src/stores/preferences.ts` | 308 |
 | `src/renderer/src/stores/project.ts` | 367 |
 | `src/renderer/src/stores/settings.ts` | 65 |
@@ -215,7 +215,7 @@ Renderer
 | `src/shared/library-schema.ts` | 106 |
 | `src/shared/models-file.ts` | 66 |
 | `src/shared/preferences.ts` | 413 |
-| `src/shared/project-schema.ts` | 526 |
+| `src/shared/project-schema.ts` | 519 |
 | `src/shared/project-templates.ts` | 33 |
 | `src/shared/template-vars.ts` | 66 |
 | `src/shared/update.ts` | 44 |
@@ -258,7 +258,7 @@ Renderer
 | `src/main/library/concurrency.ts` | `mapLimit` |
 | `src/main/library/config.ts` | `defaultLibraryRoot`、`ensureLibrary`、`getLibraryRoot`、`setLibraryRoot`、`resetLibraryRoot` |
 | `src/main/library/migrate-root.ts` | `cancelMigration`、`migrateLibraryRoot`、`migrateLibraryRootToDefault` |
-| `src/main/library/poses.ts` | `officialPosesRoot`、`listPoseCategories`、`savePoseCategory`、`renamePoseCategory`、`deletePoseCategory`、`listPoses`、`savePose`、`deletePose`、`resolvePoseImage`、`checkPoseRefs` |
+| `src/main/library/poses.ts` | `officialPosesRoot`、`listPoseCategories`、`savePoseCategory`、`renamePoseCategory`、`deletePoseCategory`、`listPoses`、`savePose`、`deletePose`、`checkPoseRefs` |
 | `src/main/library/store.ts` | `listAssets`、`listTree`、`listAllAssets`、`createFolder`、`renameFolder`、`deleteFolder`、`importFiles`、`addAsset`、`renameAsset`、`moveAsset`、`deleteAsset`、`revealPath`、`listCharacters` |
 | `src/main/library/styles.ts` | `officialStylesRoot`、`listStyles`、`saveStyle`、`deleteStyle` |
 | `src/main/library/tag-utils.ts` | `normalizeTags` |
@@ -300,7 +300,7 @@ Renderer
 | `src/shared/library-schema.ts` | `LibraryAssetKind`、`LibraryAsset`、`LibraryFolderNode`、`LibraryRootInfo`、`ThumbCacheInfo`、`SaveAssetInput`、`AddToLibraryInput`、`CharacterCard`、`PromptTemplate`、`TemplateInput`、`DEFAULT_LIBRARY_FOLDERS`、`CHARACTER_FOLDER`、`SCENE_FOLDER`、`AUDIO_FOLDER`、`PROMPT_FOLDER`、`STYLE_FOLDER`、`POSES_FOLDER`、`TEMPLATE_EXT` |
 | `src/shared/models-file.ts` | `ModelsFileModel`、`ModelsFileProvider`、`ModelsFile`、`ModelsConfigStatus` |
 | `src/shared/preferences.ts` | `CapabilityGroup`、`CanvasScrollMode`、`CanvasGridStyle`、`ProxyMode`、`CloseAction`、`Preferences`、`PREFERENCES_VERSION`、`AUTO_SAVE_DELAYS`、`CLOSE_ACTIONS`、`GENERATION_CONCURRENCY`、`HISTORY_LIMITS`、`AUTO_RETRY_COUNTS`、`UI_SCALES`、`CACHE_CLEAN_DAYS`、`REQUEST_TIMEOUTS`、`DEFAULT_PREFERENCES`、`normalizePreferences` |
-| `src/shared/project-schema.ts` | `nodeKindSchema`、`outputRefSchema`、`nodeStatusSchema`、`groupColorSchema`、`styleCardSchema`、`poseViewSchema`、`cineNodeSchema`、`studioNodeSchema`、`stageNodeSchema`、`filmNodeSchema`、`videoOpNodeSchema`、`groupNodeSchema`、`canvasNodeSchema`、`cineEdgeSchema`、`canvasDataSchema`、`projectMetaSchema`、`ProjectMeta`、`CanvasData`、`PersistedCineNode`、`PersistedStudioNode`、`PersistedStageNode`、`PersistedFilmNode`、`PersistedNode`、`PersistedEdge` …（共 26 个） |
+| `src/shared/project-schema.ts` | `nodeKindSchema`、`outputRefSchema`、`nodeStatusSchema`、`groupColorSchema`、`styleCardSchema`、`cineNodeSchema`、`studioNodeSchema`、`stageNodeSchema`、`filmNodeSchema`、`videoOpNodeSchema`、`groupNodeSchema`、`canvasNodeSchema`、`cineEdgeSchema`、`canvasDataSchema`、`projectMetaSchema`、`ProjectMeta`、`CanvasData`、`PersistedCineNode`、`PersistedStudioNode`、`PersistedStageNode`、`PersistedFilmNode`、`PersistedNode`、`PersistedEdge`、`ProjectSnapshot` …（共 25 个） |
 | `src/shared/project-templates.ts` | `ProjectTemplateId`、`ProjectTemplate`、`PROJECT_TEMPLATES`、`buildTemplateCanvas` |
 | `src/shared/template-vars.ts` | `TemplateTokenResolver`、`replaceTemplateVariables`、`createTemplateResolver` |
 | `src/shared/update.ts` | `UpdateState`、`UpdateFallbackKind`、`UpdateFallback`、`UpdateStatus`、`UpdateApi` |

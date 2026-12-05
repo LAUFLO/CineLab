@@ -16,9 +16,9 @@ interface FolderTreeProps {
   tree: LibraryFolderNode[]
   current: string
   onSelect: (path: string) => void
-  onCreate: (parent: string) => void
-  onRename: (node: LibraryFolderNode) => void
-  onDelete: (node: LibraryFolderNode) => void
+  onCreate?: (parent: string) => void
+  onRename?: (node: LibraryFolderNode) => void
+  onDelete?: (node: LibraryFolderNode) => void
   readOnly?: boolean
 }
 
@@ -102,32 +102,38 @@ function TreeRow({
 
         {readOnly || special ? null : (
           <div className="flex shrink-0 gap-px opacity-0 transition-opacity duration-[120ms] group-hover:opacity-100">
-            <IconButton
-              label={t('folders.createChild')}
-              size="xs"
-              className="!h-[21px] !w-[21px] !rounded-md cursor-pointer !text-fg-subtle hover:!bg-surface hover:!text-fg"
-              onClick={() => onCreate(node.path)}
-            >
-              <Icon name="folder-plus" size={13} />
-            </IconButton>
+            {onCreate ? (
+              <IconButton
+                label={t('folders.createChild')}
+                size="xs"
+                className="!h-[21px] !w-[21px] !rounded-md cursor-pointer !text-fg-subtle hover:!bg-surface hover:!text-fg"
+                onClick={() => onCreate(node.path)}
+              >
+                <Icon name="folder-plus" size={13} />
+              </IconButton>
+            ) : null}
             {fixed ? null : (
               <>
-                <IconButton
-                  label={t('common.rename')}
-                  size="xs"
-                  className="!h-[21px] !w-[21px] !rounded-md cursor-pointer !text-fg-subtle hover:!bg-surface hover:!text-fg"
-                  onClick={() => onRename(node)}
-                >
-                  <Icon name="edit" size={13} />
-                </IconButton>
-                <IconButton
-                  label={t('folders.deleteEmpty')}
-                  size="xs"
-                  className="!h-[21px] !w-[21px] !rounded-md cursor-pointer !text-fg-subtle hover:!bg-surface hover:!text-danger"
-                  onClick={() => onDelete(node)}
-                >
-                  <Icon name="trash" size={13} />
-                </IconButton>
+                {onRename ? (
+                  <IconButton
+                    label={t('common.rename')}
+                    size="xs"
+                    className="!h-[21px] !w-[21px] !rounded-md cursor-pointer !text-fg-subtle hover:!bg-surface hover:!text-fg"
+                    onClick={() => onRename(node)}
+                  >
+                    <Icon name="edit" size={13} />
+                  </IconButton>
+                ) : null}
+                {onDelete ? (
+                  <IconButton
+                    label={t('folders.deleteEmpty')}
+                    size="xs"
+                    className="!h-[21px] !w-[21px] !rounded-md cursor-pointer !text-fg-subtle hover:!bg-surface hover:!text-danger"
+                    onClick={() => onDelete(node)}
+                  >
+                    <Icon name="trash" size={13} />
+                  </IconButton>
+                ) : null}
               </>
             )}
           </div>
@@ -213,13 +219,13 @@ export function FolderTree(props: FolderTreeProps) {
           <Icon name="grid" size={13} />
           <span className="min-w-0 flex-1 truncate">{t('folders.root')}</span>
         </Button>
-        {props.readOnly ? null : (
+        {props.readOnly || !props.onCreate ? null : (
           <div className="flex gap-px opacity-0 transition-opacity duration-[120ms] group-hover:opacity-100">
             <IconButton
               label={t('folders.createRoot')}
               size="xs"
               className="!h-[21px] !w-[21px] !rounded-md cursor-pointer !text-fg-subtle hover:!bg-surface hover:!text-fg"
-              onClick={() => onCreate('')}
+              onClick={() => props.onCreate?.('')}
             >
               <Icon name="folder-plus" size={13} />
             </IconButton>

@@ -1052,9 +1052,6 @@ export function LibraryWindow() {
               tree={moveTree}
               current={moveFolder}
               onSelect={(path) => setMoveFolder(path)}
-              onCreate={() => {}}
-              onRename={() => {}}
-              onDelete={() => {}}
               readOnly
             />
           </div>

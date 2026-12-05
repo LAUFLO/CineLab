@@ -412,25 +412,6 @@ export async function deletePose(id: string): Promise<void> {
   await fs.rm(target, { recursive: true, force: true })
 }
 
-/** 返回姿势视角的绝对路径；scope 只支持 official/global。 */
-export async function resolvePoseImage(
-  poseId: string,
-  scope: 'official' | 'global'
-): Promise<string | null> {
-  const groups = await listPoses()
-  for (const group of groups) {
-    const view = group.views.find((item) => item.id === poseId)
-    if (!view) continue
-    const root =
-      scope === 'official'
-        ? await existingOfficialRoot()
-        : await getLibraryRoot()
-    if (!root) return null
-    return resolve(root, view.image)
-  }
-  return null
-}
-
 /** 项目打开后检查姿势参考图是否仍然存在。 */
 export async function checkPoseRefs(refs: PoseRef[]): Promise<string[]> {
   if (refs.length === 0) return []

@@ -11,8 +11,6 @@ export const POSE_CATEGORIES = [
   '动作'
 ] as const
 
-export type PoseCategory = (typeof POSE_CATEGORIES)[number]
-
 /** 视角顺序固定：正面 → 斜侧 → 侧面 → 俯视 → 仰视。 */
 export const POSE_ANGLES = ['正面', '斜侧', '侧面', '俯视', '仰视'] as const
 
@@ -154,10 +152,6 @@ export function poseMention(name: string, angle: string): string {
 /** 用户视角的稳定 id，例如 姿势/我的坐姿/front。 */
 export function poseViewId(groupId: string, angle: PoseAngle): string {
   return `${groupId}/${POSE_ANGLE_KEYS[angle]}`
-}
-
-export function isPoseCategory(value: string): value is PoseCategory {
-  return (POSE_CATEGORIES as readonly string[]).includes(value)
 }
 
 export function isPoseAngle(value: string): value is PoseAngle {

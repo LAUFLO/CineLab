@@ -51,6 +51,7 @@ CineLab is a local-first AI creation workspace. Generate images, video, audio an
 ### Canvas and generation
 
 - Free-form nodes, drag connections and `+` on the right to generate; multiple projects and canvases, autosave, crash recovery and project covers.
+- Canvas auto layout: arrange the whole canvas by layers and center of gravity, or only the selected nodes or groups.
 - Image nodes load 512px thumbnails; video nodes always show a poster and play button, play only on click, and keep legible content summaries when zoomed out.
 - `Ctrl/Cmd+F` searches every node and group on the current canvas, including titles, body text, prompts, models, source assets and output files.
 - Groups, storyboard groups, 2K stitching and version stacks; result nodes keep only the toolbar and hide the PromptBar.
@@ -114,18 +115,19 @@ CineLab is a local-first AI creation workspace. Generate images, video, audio an
 - Per-model capability configuration for input media, generation modes, reference audio/video, parameter panels and output features; inputs are validated at the generation entry.
 - `models.json` can be backed up, migrated and versioned; local adapters run in a separate utility process with health checks, versions, logs and hot reload.
 - Asset library with global/project media, prompt templates, character cards, styles and action poses; prompts, styles, action poses and workflow templates are available to CineBot and MCP.
+- Action Pose Library: 231 groups / 1,011 views of line art; multi-select inserts `@name・view` and adds the pose to reference slots; official poses are read-only, while custom poses and categories can be managed.
 - Project data stays local: projects live in the `.cinelab` folder you choose, configuration lives in the user data directory.
 - UI in Simplified Chinese and English, following the system or switched manually; menus, error messages and new-item default names update with the language.
 
 ## Download and installation
 
-Current version: **v0.6.0**. See [CHANGELOG.md](CHANGELOG.md) for the full change log (Chinese).
+Current version: **v0.6.1**. See [CHANGELOG.md](CHANGELOG.md) for the full change log (Chinese).
 
 | Platform | Recommended file | Requirements |
 |---|---|---|
-| Windows | `CineLab-0.6.0-x64.exe` | Windows 10 / 11 x64 |
-| macOS (Apple Silicon) | `CineLab-0.6.0-arm64.dmg` | macOS 13+, Apple Silicon |
-| macOS (Intel) | `CineLab-0.6.0-x64.dmg` | macOS 13+, Intel |
+| Windows | `CineLab-0.6.1-x64.exe` | Windows 10 / 11 x64 |
+| macOS (Apple Silicon) | `CineLab-0.6.1-arm64.dmg` | macOS 13+, Apple Silicon |
+| macOS (Intel) | `CineLab-0.6.1-x64.dmg` | macOS 13+, Intel |
 
 ### Windows
 

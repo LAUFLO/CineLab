@@ -10,7 +10,6 @@ import type {
 import type { StyleCard, StyleSaveInput } from '@shared/style-schema'
 import type { PoseGroup, PoseSaveInput, PoseCategoryEntry } from '@shared/pose-schema'
 import type { WorkflowSummary } from '@shared/workflow-schema'
-import { PROMPT_FOLDER } from '@shared/library-schema'
 
 export interface PendingAdd {
   sourcePath: string

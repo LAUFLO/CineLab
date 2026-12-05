@@ -127,13 +127,6 @@ export const styleCardSchema = z.object({
 
 const poseAngleSchema = z.enum(['正面', '斜侧', '侧面', '俯视', '仰视'])
 
-export const poseViewSchema = z.object({
-  id: z.string().min(1).max(300),
-  angle: poseAngleSchema,
-  image: z.string().max(2000),
-  cover: z.string().max(2000)
-})
-
 const poseRefSchema = z.object({
   poseId: z.string().min(1).max(300),
   groupId: z.string().min(1).max(300),

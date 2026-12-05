@@ -163,7 +163,7 @@ Prompt Bar / 节点操作
 | `src/main/assets/ingest.ts` | 288 |
 | `src/main/engine/generation-error.ts` | 63 |
 | `src/main/engine/queue.ts` | 90 |
-| `src/main/engine/start-generation.ts` | 615 |
+| `src/main/engine/start-generation.ts` | 621 |
 | `src/main/local-adapters/build.ts` | 64 |
 | `src/main/local-adapters/host-process.ts` | 175 |
 | `src/main/local-adapters/host.ts` | 285 |

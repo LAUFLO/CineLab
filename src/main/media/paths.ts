@@ -2,6 +2,7 @@ import { AppError } from '@shared/errors'
 import { promises as fs } from 'node:fs'
 import { resolve } from 'node:path'
 import { getLibraryRoot } from '../library/config'
+import { officialPosesRoot } from '../library/poses'
 
 export function resolveInside(root: string, relative: string): string {
   const absolute = resolve(root, relative)
@@ -24,13 +25,15 @@ export function resolveInside(root: string, relative: string): string {
 export async function resolveMediaPath(
   projectRoot: string,
   relative: string,
-  scope?: 'project' | 'global'
+  scope?: 'project' | 'global' | 'official'
 ): Promise<string> {
   const libraryRoot = await getLibraryRoot()
   const candidates =
-    scope === 'global'
-      ? [resolveInside(libraryRoot, relative), resolveInside(projectRoot, relative)]
-      : [resolveInside(projectRoot, relative), resolveInside(libraryRoot, relative)]
+    scope === 'official'
+      ? [resolveInside(officialPosesRoot(), relative)]
+      : scope === 'global'
+        ? [resolveInside(libraryRoot, relative), resolveInside(projectRoot, relative)]
+        : [resolveInside(projectRoot, relative), resolveInside(libraryRoot, relative)]
 
   for (const candidate of candidates) {
     try {

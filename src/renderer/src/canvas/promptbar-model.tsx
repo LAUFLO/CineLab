@@ -13,6 +13,7 @@ import {
   type ParamDef
 } from '@shared/provider-schema'
 import type { ReferenceInput } from '@shared/generation'
+import type { PoseRef } from '@shared/pose-schema'
 import { Icon } from '../components/Icon'
 import { Button } from '../components/ui'
 import i18n from '../i18n'
@@ -107,13 +108,15 @@ export function ratioOf(label: string): string | null {
   return match ? `${match[1]} / ${match[2]}` : null
 }
 
-export type MentionGroupName = '已引用' | '画布' | '资产库' | '角色'
+export type MentionGroupName = '已引用' | '画布' | '资产库' | '角色' | '姿势'
 
 export type RefKind = 'image' | 'video' | 'audio'
 export type MentionKind = RefKind | 'text'
 
 export interface PickedRef extends ReferenceInput {
   kind: RefKind
+  /** 动作姿势引用携带的快照，用于槽位标签和生成前移除 @ 标记 */
+  pose?: PoseRef
 }
 
 export interface MentionItem {
@@ -126,6 +129,7 @@ export interface MentionItem {
   thumb?: string
   kind?: MentionKind
   nodeId?: string
+  pose?: PoseRef
 }
 
 export const VIDEO_PATH = /\.(mp4|webm|mov|mkv)$/i
@@ -205,7 +209,7 @@ export function isVideoPath(path: string): boolean {
   return VIDEO_PATH.test(path)
 }
 
-export const MENTION_GROUPS: MentionGroupName[] = ['已引用', '画布', '资产库', '角色']
+export const MENTION_GROUPS: MentionGroupName[] = ['已引用', '画布', '资产库', '角色', '姿势']
 
 /**
  * @ 菜单去重：同一媒体文件（scope:path）只保留第一条。
@@ -234,18 +238,29 @@ export function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
-export function renderMentionText(text: string, names: string[]): ReactNode[] {
-  if (names.length === 0) return [text]
+export function renderMentionText(
+  text: string,
+  names: string[],
+  poseNames: string[] = []
+): ReactNode[] {
+  if (names.length === 0 && poseNames.length === 0) return [text]
 
-  const pattern = new RegExp(`(@(?:${names.map(escapeRegExp).join('|')}))`, 'g')
+  const allNames = [...new Set([...names, ...poseNames])]
+  const pattern = new RegExp(`(@(?:${allNames.map(escapeRegExp).join('|')}))`, 'g')
   return text.split(pattern).map((part, index) => {
     const mentioned =
-      part.startsWith('@') && names.some((name) => part === `@${name}`)
+      part.startsWith('@') && allNames.some((name) => part === `@${name}`)
+    const isPose =
+      mentioned && poseNames.some((name) => part === `@${name}`)
 
     return mentioned ? (
       <span
         key={index}
-        className="rounded-md bg-[color-mix(in_srgb,var(--link)_16%,transparent)] text-link"
+        className={
+          isPose
+            ? 'rounded-full border border-pose/50 bg-pose/10 px-1 text-fg'
+            : 'rounded-md bg-[color-mix(in_srgb,var(--link)_16%,transparent)] text-link'
+        }
       >
         {part}
       </span>
@@ -260,10 +275,11 @@ export function renderPromptText(
   text: string,
   names: string[],
   templates: PromptTemplate[],
-  onRemovePreset?: (token: PresetToken) => void
+  onRemovePreset?: (token: PresetToken) => void,
+  poseNames: string[] = []
 ): ReactNode[] {
   const tokens = findPresetTokens(text, templates)
-  if (tokens.length === 0) return renderMentionText(text, names)
+  if (tokens.length === 0) return renderMentionText(text, names, poseNames)
 
   const nodes: ReactNode[] = []
   let last = 0
@@ -272,7 +288,7 @@ export function renderPromptText(
     if (token.start > last) {
       nodes.push(
         <span key={`text-${index}`}>
-          {renderMentionText(text.slice(last, token.start), names)}
+          {renderMentionText(text.slice(last, token.start), names, poseNames)}
         </span>
       )
     }
@@ -309,7 +325,7 @@ export function renderPromptText(
   if (last < text.length) {
     nodes.push(
       <span key="text-tail">
-        {renderMentionText(text.slice(last), names)}
+        {renderMentionText(text.slice(last), names, poseNames)}
       </span>
     )
   }

@@ -66,7 +66,7 @@ CineLab is a local-first AI creation workspace. Generate images, video, audio an
 - Generation proposals are submitted after confirmation; permission modes, turn undo, project-scoped sessions and a three-level skill directory are included.
 - Import skills from folders or ZIP files and enable them globally or per project.
 
-**MCP** exposes the same capabilities to external agents with 126 tools:
+**MCP** exposes the same capabilities to external agents with 133 tools:
 
 - Built-in MCP server with HTTP and stdio transports, local-only listening and Bearer token authentication.
 - Tool names match CineBot and cover projects, canvas, Clip Studio, Director Stage, the script-to-cut pipeline, Film Study, assets, prompts, styles, skills, media ingest and stem separation.
@@ -113,7 +113,7 @@ CineLab is a local-first AI creation workspace. Generate images, video, audio an
 - Providers, models, Base URLs, API keys, headers and parameters are all local; use OpenAI-compatible endpoints, self-hosted services, proxies or custom HTTP templates.
 - Per-model capability configuration for input media, generation modes, reference audio/video, parameter panels and output features; inputs are validated at the generation entry.
 - `models.json` can be backed up, migrated and versioned; local adapters run in a separate utility process with health checks, versions, logs and hot reload.
-- Asset library with global/project media, prompt templates, character cards and styles; prompts, styles and workflow templates are available to CineBot and MCP.
+- Asset library with global/project media, prompt templates, character cards, styles and action poses; prompts, styles, action poses and workflow templates are available to CineBot and MCP.
 - Project data stays local: projects live in the `.cinelab` folder you choose, configuration lives in the user data directory.
 - UI in Simplified Chinese and English, following the system or switched manually; menus, error messages and new-item default names update with the language.
 
@@ -159,7 +159,7 @@ Verify the installer against `SHA256SUMS.txt` on the release page. If update che
 - [Model configuration](docs/models.md): `models.json` format and provider setup
 - [UI specification](docs/ui-spec.md): layout, nodes, Prompt Bar and toolbars
 - [CineBot capabilities](docs/agent-capabilities.md): current tools, validation, confirmation rules and turn undo
-- [MCP](docs/mcp.md): HTTP / stdio, 126 tools, read-only mode and troubleshooting
+- [MCP](docs/mcp.md): HTTP / stdio, 133 tools, read-only mode and troubleshooting
 
 ## Development and contributing
 

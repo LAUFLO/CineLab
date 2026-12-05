@@ -4,6 +4,7 @@ import type {
   AgentTurnChange
 } from '@shared/agent'
 import { sharedT } from '@shared/i18n'
+import { poseMention, type PoseRef } from '@shared/pose-schema'
 import {
   emptyCanvasChange,
   type CanvasCommand,
@@ -567,6 +568,56 @@ export async function executeCanvasTool(call: AgentToolCallRequest): Promise<{
       change?: AgentTurnChange
     }>
   > = {
+    pose_apply: async (call) => {
+      const nodeId = String(call.args.nodeId ?? '')
+      const poseId = String(call.args.poseId ?? '')
+      const node = state.nodes.find(
+        (entry) => entry.id === nodeId && entry.type === 'cine'
+      )
+      if (!node) return { ok: false, error: at('canvas.nodeNotFound') }
+
+      const groups = await window.api.library.listPoses()
+      const group = groups.find((item) =>
+        item.views.some((view) => view.id === poseId)
+      )
+      const view = group?.views.find((item) => item.id === poseId)
+      if (!group || !view) {
+        return { ok: false, error: '找不到这个动作姿势' }
+      }
+
+      const ref: PoseRef = {
+        poseId: view.id,
+        groupId: group.id,
+        mention: poseMention(group.name, view.angle),
+        mentionEn: group.nameEn
+          ? poseMention(group.nameEn, view.angle)
+          : undefined,
+        name: group.name,
+        nameEn: group.nameEn || undefined,
+        angle: view.angle,
+        path: view.image,
+        scope: group.source === 'official' ? 'official' : 'global',
+        cover: view.cover,
+        source: group.source,
+        series: group.series,
+        category: group.category
+      }
+      const current = Array.isArray(node.data.poseRefs)
+        ? (node.data.poseRefs as PoseRef[])
+        : []
+      const next = [
+        ...current.filter((item) => item.poseId !== ref.poseId),
+        ref
+      ]
+      const currentPrompt = String(node.data.prompt ?? '')
+      const mention = `@${ref.mention}`
+      const prompt = currentPrompt.includes(mention)
+        ? currentPrompt
+        : `${currentPrompt}${currentPrompt.trim() ? ' ' : ''}${mention}`
+      state.patchNodeData(nodeId, { poseRefs: next, prompt })
+      return { ok: true, result: { nodeId, poseId, mention } }
+    },
+
     canvas_node_operations: async (call) => {
       const nodeId = String(call.args.nodeId ?? '')
       const summary = listNodeOperations(nodeId)

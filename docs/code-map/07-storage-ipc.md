@@ -64,7 +64,7 @@ IPC 模块（`main/ipc/`）：`app`、`project`、`workflow`、`settings`、`sto
 
 ## 素材库
 
-`main/library/`：`config.ts`（根目录）、`store.ts`（索引/读写）、`tags.ts`/`tag-utils.ts`、`templates.ts`、`thumbs.ts`、`concurrency.ts`。
+`main/library/`：`config.ts`（根目录）、`store.ts`（索引/读写）、`styles.ts`、`poses.ts`、`tags.ts`/`tag-utils.ts`、`templates.ts`、`thumbs.ts`、`concurrency.ts`。
 
 ## 导出
 
@@ -140,19 +140,19 @@ Renderer
 | `src/main/components/manifest.ts` | 218 |
 | `src/main/components/service.ts` | 328 |
 | `src/main/components/zip-extract.ts` | 163 |
-| `src/main/export/project-export.ts` | 138 |
+| `src/main/export/project-export.ts` | 177 |
 | `src/main/export/zip.ts` | 159 |
 | `src/main/index.ts` | 253 |
 | `src/main/ipc/agent.ts` | 466 |
 | `src/main/ipc/clipboard.ts` | 43 |
 | `src/main/ipc/components.ts` | 87 |
 | `src/main/ipc/dialog.ts` | 7 |
-| `src/main/ipc/export.ts` | 313 |
+| `src/main/ipc/export.ts` | 321 |
 | `src/main/ipc/film-study.ts` | 255 |
 | `src/main/ipc/generate.ts` | 84 |
 | `src/main/ipc/handle.ts` | 43 |
 | `src/main/ipc/index.ts` | 174 |
-| `src/main/ipc/library.ts` | 321 |
+| `src/main/ipc/library.ts` | 360 |
 | `src/main/ipc/local-adapters.ts` | 23 |
 | `src/main/ipc/mcp.ts` | 42 |
 | `src/main/ipc/media.ts` | 300 |
@@ -169,6 +169,7 @@ Renderer
 | `src/main/library/concurrency.ts` | 26 |
 | `src/main/library/config.ts` | 122 |
 | `src/main/library/migrate-root.ts` | 271 |
+| `src/main/library/poses.ts` | 336 |
 | `src/main/library/store.ts` | 568 |
 | `src/main/library/styles.ts` | 332 |
 | `src/main/library/tag-utils.ts` | 4 |
@@ -181,7 +182,7 @@ Renderer
 | `src/main/pipeline/__tests__/storage.test.ts` | 58 |
 | `src/main/pipeline/storage.ts` | 45 |
 | `src/main/project/manager.ts` | 572 |
-| `src/main/protocol.ts` | 164 |
+| `src/main/protocol.ts` | 172 |
 | `src/main/security/external-url.ts` | 14 |
 | `src/main/security/navigation.ts` | 32 |
 | `src/main/settings/apply.ts` | 67 |
@@ -200,21 +201,21 @@ Renderer
 | `src/main/workflows/instantiate.ts` | 200 |
 | `src/main/workflows/thumbnail.ts` | 137 |
 | `src/preload/index.d.ts` | 10 |
-| `src/preload/index.ts` | 727 |
+| `src/preload/index.ts` | 736 |
 | `src/renderer/src/stores/components.ts` | 31 |
 | `src/renderer/src/stores/depth-tasks.ts` | 76 |
-| `src/renderer/src/stores/library.ts` | 440 |
+| `src/renderer/src/stores/library.ts` | 487 |
 | `src/renderer/src/stores/preferences.ts` | 308 |
 | `src/renderer/src/stores/project.ts` | 367 |
 | `src/renderer/src/stores/settings.ts` | 65 |
 | `src/renderer/src/stores/update.ts` | 41 |
-| `src/shared/asset-schema.ts` | 12 |
-| `src/shared/ipc-contract.ts` | 846 |
+| `src/shared/asset-schema.ts` | 19 |
+| `src/shared/ipc-contract.ts` | 855 |
 | `src/shared/library-migration.ts` | 17 |
-| `src/shared/library-schema.ts` | 104 |
+| `src/shared/library-schema.ts` | 106 |
 | `src/shared/models-file.ts` | 66 |
 | `src/shared/preferences.ts` | 413 |
-| `src/shared/project-schema.ts` | 500 |
+| `src/shared/project-schema.ts` | 526 |
 | `src/shared/project-templates.ts` | 33 |
 | `src/shared/template-vars.ts` | 66 |
 | `src/shared/update.ts` | 44 |
@@ -257,6 +258,7 @@ Renderer
 | `src/main/library/concurrency.ts` | `mapLimit` |
 | `src/main/library/config.ts` | `defaultLibraryRoot`、`ensureLibrary`、`getLibraryRoot`、`setLibraryRoot`、`resetLibraryRoot` |
 | `src/main/library/migrate-root.ts` | `cancelMigration`、`migrateLibraryRoot`、`migrateLibraryRootToDefault` |
+| `src/main/library/poses.ts` | `officialPosesRoot`、`listPoses`、`savePose`、`deletePose`、`resolvePoseImage`、`checkPoseRefs` |
 | `src/main/library/store.ts` | `listAssets`、`listTree`、`listAllAssets`、`createFolder`、`renameFolder`、`deleteFolder`、`importFiles`、`addAsset`、`renameAsset`、`moveAsset`、`deleteAsset`、`revealPath`、`listCharacters` |
 | `src/main/library/styles.ts` | `officialStylesRoot`、`listStyles`、`saveStyle`、`deleteStyle` |
 | `src/main/library/tag-utils.ts` | `normalizeTags` |
@@ -292,13 +294,13 @@ Renderer
 | `src/renderer/src/stores/project.ts` | `useProjectStore` |
 | `src/renderer/src/stores/settings.ts` | `useSettingsStore` |
 | `src/renderer/src/stores/update.ts` | `useUpdateStore` |
-| `src/shared/asset-schema.ts` | `AssetScope`、`AssetRef` |
+| `src/shared/asset-schema.ts` | `AssetScope`、`ReferenceScope`、`AssetRef` |
 | `src/shared/ipc-contract.ts` | `ThemeMode`、`AppInfo`、`ImportedProjectAsset`、`ProjectApi`、`WorkflowApi`、`SettingsApi`、`StorageApi`、`GenerateApi`、`LibraryApi`、`ExportResult`、`ClipboardContent`、`ClipboardApi`、`ExportApi`、`MediaApi`、`ComponentsApi`、`TimelineExportProgress`、`TimelineExportResult`、`TimelineVideoCodec`、`TimelineExportSettings`、`TimelineTranscribeRequest`、`TimelineTranscribeSegment`、`TimelineTranscribeResult`、`TimelineTranscribeProgress`、`TimelineAnalysisKind` …（共 50 个） |
 | `src/shared/library-migration.ts` | `LibraryMigrateProgress`、`LibraryMigrateResult` |
-| `src/shared/library-schema.ts` | `LibraryAssetKind`、`LibraryAsset`、`LibraryFolderNode`、`LibraryRootInfo`、`ThumbCacheInfo`、`SaveAssetInput`、`AddToLibraryInput`、`CharacterCard`、`PromptTemplate`、`TemplateInput`、`DEFAULT_LIBRARY_FOLDERS`、`CHARACTER_FOLDER`、`SCENE_FOLDER`、`AUDIO_FOLDER`、`PROMPT_FOLDER`、`STYLE_FOLDER`、`TEMPLATE_EXT` |
+| `src/shared/library-schema.ts` | `LibraryAssetKind`、`LibraryAsset`、`LibraryFolderNode`、`LibraryRootInfo`、`ThumbCacheInfo`、`SaveAssetInput`、`AddToLibraryInput`、`CharacterCard`、`PromptTemplate`、`TemplateInput`、`DEFAULT_LIBRARY_FOLDERS`、`CHARACTER_FOLDER`、`SCENE_FOLDER`、`AUDIO_FOLDER`、`PROMPT_FOLDER`、`STYLE_FOLDER`、`POSES_FOLDER`、`TEMPLATE_EXT` |
 | `src/shared/models-file.ts` | `ModelsFileModel`、`ModelsFileProvider`、`ModelsFile`、`ModelsConfigStatus` |
 | `src/shared/preferences.ts` | `CapabilityGroup`、`CanvasScrollMode`、`CanvasGridStyle`、`ProxyMode`、`CloseAction`、`Preferences`、`PREFERENCES_VERSION`、`AUTO_SAVE_DELAYS`、`CLOSE_ACTIONS`、`GENERATION_CONCURRENCY`、`HISTORY_LIMITS`、`AUTO_RETRY_COUNTS`、`UI_SCALES`、`CACHE_CLEAN_DAYS`、`REQUEST_TIMEOUTS`、`DEFAULT_PREFERENCES`、`normalizePreferences` |
-| `src/shared/project-schema.ts` | `nodeKindSchema`、`outputRefSchema`、`nodeStatusSchema`、`groupColorSchema`、`styleCardSchema`、`cineNodeSchema`、`studioNodeSchema`、`stageNodeSchema`、`filmNodeSchema`、`videoOpNodeSchema`、`groupNodeSchema`、`canvasNodeSchema`、`cineEdgeSchema`、`canvasDataSchema`、`projectMetaSchema`、`ProjectMeta`、`CanvasData`、`PersistedCineNode`、`PersistedStudioNode`、`PersistedStageNode`、`PersistedFilmNode`、`PersistedNode`、`PersistedEdge`、`ProjectSnapshot` …（共 25 个） |
+| `src/shared/project-schema.ts` | `nodeKindSchema`、`outputRefSchema`、`nodeStatusSchema`、`groupColorSchema`、`styleCardSchema`、`poseViewSchema`、`cineNodeSchema`、`studioNodeSchema`、`stageNodeSchema`、`filmNodeSchema`、`videoOpNodeSchema`、`groupNodeSchema`、`canvasNodeSchema`、`cineEdgeSchema`、`canvasDataSchema`、`projectMetaSchema`、`ProjectMeta`、`CanvasData`、`PersistedCineNode`、`PersistedStudioNode`、`PersistedStageNode`、`PersistedFilmNode`、`PersistedNode`、`PersistedEdge` …（共 26 个） |
 | `src/shared/project-templates.ts` | `ProjectTemplateId`、`ProjectTemplate`、`PROJECT_TEMPLATES`、`buildTemplateCanvas` |
 | `src/shared/template-vars.ts` | `TemplateTokenResolver`、`replaceTemplateVariables`、`createTemplateResolver` |
 | `src/shared/update.ts` | `UpdateState`、`UpdateFallbackKind`、`UpdateFallback`、`UpdateStatus`、`UpdateApi` |

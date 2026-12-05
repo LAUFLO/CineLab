@@ -34,6 +34,7 @@ import type {
   TemplateInput
 } from '../shared/library-schema'
 import type { StyleSaveInput } from '../shared/style-schema'
+import type { PoseSaveInput, PoseRef } from '../shared/pose-schema'
 import type {
   AudioPeaksRequest,
   AudioSpeedRequest,
@@ -350,6 +351,12 @@ const api: CineApi = {
       invoke('library:save-style', input),
     deleteStyle: (id: string) => invoke('library:delete-style', id),
     pickStyleCover: () => invoke('library:pick-style-cover'),
+    listPoses: () => invoke('library:list-poses'),
+    savePose: (input: PoseSaveInput) => invoke('library:save-pose', input),
+    deletePose: (id: string) => invoke('library:delete-pose', id),
+    checkPoseRefs: (refs: PoseRef[]) =>
+      invoke('library:check-pose-refs', refs),
+    pickPoseImage: () => invoke('library:pick-pose-image'),
     pickImageDataUrl: () => invoke('library:pick-image-data-url')
   },
   components: {
@@ -579,8 +586,10 @@ const api: CineApi = {
     }
   },
   export: {
-    project: (projectName: string) =>
-      invoke('export:project', projectName),
+    project: (
+      projectName: string,
+      options?: { includePoseImages?: boolean }
+    ) => invoke('export:project', projectName, options),
     canvasPng: (projectName: string, canvasName: string) =>
       invoke('export:canvas-png', projectName, canvasName),
     asset: (relPath: string, fileName: string, scope?: 'project' | 'global') =>

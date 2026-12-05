@@ -31,6 +31,7 @@ import {
 import { Icon } from '../components/Icon'
 import { isGroupNode, nodeSize, useCanvasStore, type CanvasNode } from '../stores/canvas'
 import { activeStageNodeId } from '../stage/stage-active'
+import type { PoseRef } from '@shared/pose-schema'
 import { useUIStore } from '../stores/ui'
 import { usePreferencesStore } from '../stores/preferences'
 import { studioOpen } from '../studio/scope'
@@ -153,6 +154,7 @@ function CanvasInner({ theme }: { theme: Theme }) {
   const closeContextMenu = useUIStore((state) => state.closeContextMenu)
   const openNodeContextMenu = useUIStore((state) => state.openNodeContextMenu)
   const openEdgeContextMenu = useUIStore((state) => state.openEdgeContextMenu)
+  const showToast = useUIStore((state) => state.showToast)
   const snapToGrid = useUIStore((state) => state.snapToGrid)
   const edgesVisible = useUIStore((state) => state.edgesVisible)
   const minimapVisible = useUIStore((state) => state.minimapVisible)
@@ -166,6 +168,33 @@ function CanvasInner({ theme }: { theme: Theme }) {
   )
   const focusNodeId = useUIStore((state) => state.focusNodeId)
   const focusNodeToken = useUIStore((state) => state.focusNodeToken)
+  const checkedPoseRefs = useRef('')
+
+  useEffect(() => {
+    const refs = nodes.flatMap((node) =>
+      node.type === 'cine' && Array.isArray(node.data.poseRefs)
+        ? (node.data.poseRefs as PoseRef[])
+        : []
+    )
+    if (refs.length === 0) {
+      checkedPoseRefs.current = ''
+      return
+    }
+    const key = refs
+      .map((ref) => `${ref.scope ?? 'project'}:${ref.path}`)
+      .sort()
+      .join('|')
+    if (checkedPoseRefs.current === key) return
+    checkedPoseRefs.current = key
+    void window.api.library
+      .checkPoseRefs(refs)
+      .then((missing) => {
+        if (missing.length > 0) {
+          showToast(t('poseRefsMissing', { count: missing.length }), 'error')
+        }
+      })
+      .catch(() => undefined)
+  }, [nodes, showToast, t])
   const {
     screenToFlowPosition,
     fitView,

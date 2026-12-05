@@ -31,6 +31,12 @@ import {
   listStyles,
   saveStyle
 } from '../library/styles'
+import { deletePose, listPoses, savePose } from '../library/poses'
+import type {
+  PoseCategory,
+  PoseSaveInput,
+  PoseViewInput
+} from '@shared/pose-schema'
 import { promises as fs } from 'node:fs'
 import { extname } from 'node:path'
 import { ingestAsset } from '../assets/ingest'
@@ -528,6 +534,135 @@ export async function executeMainTool(
     const style = styles.find((item) => item.id === id)
     if (!style) return { ok: false, error: '找不到这个风格' }
     return { ok: true, result: style }
+  }
+
+  if (call.name === 'pose_list' || call.name === 'pose_search') {
+    const category =
+      typeof call.args.category === 'string'
+        ? call.args.category.trim()
+        : undefined
+    const series =
+      typeof call.args.series === 'string' ? call.args.series.trim() : undefined
+    const query =
+      typeof call.args.query === 'string'
+        ? call.args.query.trim().toLowerCase()
+        : ''
+    const limit =
+      typeof call.args.limit === 'number' ? call.args.limit : 50
+    let poses = await listPoses()
+    if (category) poses = poses.filter((item) => item.category === category)
+    if (series) poses = poses.filter((item) => item.series === series)
+    if (query) {
+      poses = poses.filter(
+        (item) =>
+          item.name.toLowerCase().includes(query) ||
+          item.nameEn.toLowerCase().includes(query) ||
+          item.category.toLowerCase().includes(query) ||
+          item.series.toLowerCase().includes(query)
+      )
+    }
+    const max = Math.max(1, Math.min(100, limit))
+    return {
+      ok: true,
+      result: {
+        poses: poses.slice(0, max).map((item) => ({
+          id: item.id,
+          name: item.name,
+          nameEn: item.nameEn,
+          series: item.series,
+          category: item.category,
+          source: item.source,
+          views: item.views.map((view) => ({
+            id: view.id,
+            angle: view.angle
+          }))
+        })),
+        total: poses.length
+      }
+    }
+  }
+
+  if (call.name === 'pose_read') {
+    const id = String(call.args.id ?? '').trim()
+    const pose = (await listPoses()).find((item) => item.id === id)
+    if (!pose) return { ok: false, error: '找不到这个动作姿势' }
+    return { ok: true, result: pose }
+  }
+
+  if (call.name === 'pose_create') {
+    const rawViews = Array.isArray(call.args.views) ? call.args.views : []
+    const views: PoseViewInput[] = rawViews.map((view) => {
+      const item = view as Record<string, unknown>
+      return {
+        angle: String(item.angle ?? '') as PoseViewInput['angle'],
+        imageSourcePath: String(item.imagePath ?? '')
+      }
+    })
+    const input: PoseSaveInput = {
+      name: String(call.args.name ?? ''),
+      nameEn: String(call.args.nameEn ?? ''),
+      category: String(call.args.category ?? '') as PoseCategory,
+      views
+    }
+    const pose = await savePose(input)
+    return { ok: true, result: pose }
+  }
+
+  if (call.name === 'pose_update') {
+    const id = String(call.args.id ?? '').trim()
+    const existing = (await listPoses()).find((item) => item.id === id)
+    if (!existing) return { ok: false, error: '找不到这个动作姿势' }
+    if (existing.source === 'official') {
+      return { ok: false, error: '官方动作姿势不能修改' }
+    }
+
+    const rawViews = Array.isArray(call.args.views) ? call.args.views : null
+    const views: PoseViewInput[] = rawViews
+      ? rawViews.map((view) => {
+          const item = view as Record<string, unknown>
+          const angle = String(item.angle ?? '') as PoseViewInput['angle']
+          const imagePath = String(item.imagePath ?? '').trim()
+          return {
+            angle,
+            imageSourcePath: imagePath || undefined,
+            existingPath: imagePath
+              ? undefined
+              : existing.views.find((entry) => entry.angle === angle)?.image
+          }
+        })
+      : existing.views.map((view) => ({
+          angle: view.angle,
+          existingPath: view.image
+        }))
+
+    const pose = await savePose({
+      id,
+      name:
+        typeof call.args.name === 'string' && call.args.name.trim()
+          ? call.args.name
+          : existing.name,
+      nameEn:
+        typeof call.args.nameEn === 'string'
+          ? call.args.nameEn
+          : existing.nameEn,
+      category:
+        typeof call.args.category === 'string'
+          ? (call.args.category as PoseCategory)
+          : (existing.category as PoseCategory),
+      views
+    })
+    return { ok: true, result: pose }
+  }
+
+  if (call.name === 'pose_delete') {
+    const id = String(call.args.id ?? '').trim()
+    const existing = (await listPoses()).find((item) => item.id === id)
+    if (!existing) return { ok: false, error: '找不到这个动作姿势' }
+    if (existing.source === 'official') {
+      return { ok: false, error: '官方动作姿势不能删除' }
+    }
+    await deletePose(id)
+    return { ok: true, result: { id } }
   }
 
   if (call.name === 'capability_search') {

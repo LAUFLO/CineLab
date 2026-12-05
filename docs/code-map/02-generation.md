@@ -121,6 +121,7 @@ Prompt Bar / 节点操作
 | 错误文案与原文 | 已实现 | `generation-error.test.ts`、`src/renderer/src/canvas/nodes/NodeErrorPanel.tsx` |
 | 图片数量批量 | 已实现：供应商忽略 `n` 时由客户端顺序补发单张请求凑足 1–4 张，共用取消信号并按张数映射进度 | `src/main/engine/start-generation.ts`、`src/main/engine/__tests__/start-generation.test.ts` |
 | 官方/自定义风格库（官方 75 个） | 已实现 | `src/main/library/styles.ts`、`src/shared/style-schema.ts`、`src/shared/style-prompt.ts`、`src/renderer/src/canvas/StyleLibraryDialog.tsx`、`PromptBar.tsx` |
+| 动作姿势库（Shisei CC0，231 组 / 1,011 视角） | 已实现 | `docs/pose-library/`、`src/shared/pose-schema.ts`、`pose-mention.ts`、`src/main/library/poses.ts`、`PoseLibraryDialog.tsx`、`PromptBar.tsx`、`PoseForm.tsx`、`PoseFolderGrid.tsx` |
 | 预设提示词 | 已实现 | `src/shared/prompt-preset.ts`、`src/renderer/src/canvas/PresetPromptDialog.tsx`、`PromptBar.tsx`、`LibraryWindow.tsx`；名称胶囊原位展开，风格置顶 |
 
 ## 已知限制
@@ -178,7 +179,7 @@ Prompt Bar / 节点操作
 | `src/main/media/frames.ts` | 85 |
 | `src/main/media/grid.ts` | 68 |
 | `src/main/media/image.ts` | 90 |
-| `src/main/media/paths.ts` | 46 |
+| `src/main/media/paths.ts` | 49 |
 | `src/main/media/process.ts` | 28 |
 | `src/main/media/proxy.ts` | 73 |
 | `src/main/media/range.ts` | 32 |
@@ -226,6 +227,8 @@ Prompt Bar / 节点操作
 | `src/shared/outpaint.ts` | 414 |
 | `src/shared/param-constraints.ts` | 107 |
 | `src/shared/param-presets.ts` | 352 |
+| `src/shared/pose-mention.ts` | 49 |
+| `src/shared/pose-schema.ts` | 149 |
 | `src/shared/prompt-preset.ts` | 74 |
 | `src/shared/protocol-templates.ts` | 1444 |
 | `src/shared/provider-presets.ts` | 317 |
@@ -305,6 +308,8 @@ Prompt Bar / 节点操作
 | `src/shared/outpaint.ts` | `OUTPAINT_RATIOS`、`OutpaintRatio`、`OutpaintParamTarget`、`OutpaintSupport`、`OutpaintPlan`、`isOutpaintRatio`、`outpaintRatioOf`、`outpaintSupport`、`outpaintPrompt`、`planOutpaint` |
 | `src/shared/param-constraints.ts` | `ParamEvalContext`、`EvaluatedParam`、`evaluateParam`、`applyParamConstraints` |
 | `src/shared/param-presets.ts` | `ParamTemplate`、`PARAM_TEMPLATES`、`paramTemplatesFor` |
+| `src/shared/pose-mention.ts` | `stripPoseMentions`、`hasPoseMention`、`removePoseMention` |
+| `src/shared/pose-schema.ts` | `POSE_CATEGORIES`、`PoseCategory`、`POSE_ANGLES`、`PoseAngle`、`POSE_ANGLE_KEYS`、`POSE_SERIES`、`PoseSeries`、`PoseSource`、`PoseView`、`PoseGroup`、`PoseRef`、`PoseViewInput`、`PoseSaveInput`、`poseNameKey`、`validatePoseName`、`validatePoseNameEn`、`poseFolderName`、`poseMention`、`poseViewId`、`isPoseCategory`、`isPoseAngle` |
 | `src/shared/prompt-preset.ts` | `PresetToken`、`findPresetTokens`、`expandPresetTokens` |
 | `src/shared/protocol-templates.ts` | `ProtocolTemplate`、`ModelRule`、`PROTOCOL_TEMPLATES`、`MODEL_RULES`、`findProtocolTemplate`、`matchModelRule`、`mergeModeConfigs`、`mergeParamDefs`、`applyProtocolTemplate` |
 | `src/shared/provider-presets.ts` | `ProviderPreset`、`HOT_PROVIDER_IDS`、`PROVIDER_PRESETS`、`findProviderPresetById`、`findProviderPresetByBaseUrl`、`recommendedModelsForPreset` |

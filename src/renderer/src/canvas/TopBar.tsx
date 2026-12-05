@@ -118,9 +118,12 @@ export function TopBar() {
     window.setTimeout(() => setExportNotice(null), 3600)
   }
 
-  const exportProject = async (): Promise<void> => {
+  const exportProject = async (includePoseImages = false): Promise<void> => {
     setExportMenuOpen(false)
-    showExportResult(await window.api.export.project(name), t('topBar.projectExported'))
+    showExportResult(
+      await window.api.export.project(name, { includePoseImages }),
+      t('topBar.projectExported')
+    )
   }
 
   const exportCanvas = async (): Promise<void> => {
@@ -438,6 +441,16 @@ export function TopBar() {
                 >
                   <Icon name="folder" size={16} />
                   <span>{t('topBar.exportProject')}</span>
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="none"
+                  className="!flex h-[38px] w-full !justify-start rounded-md px-2.5 text-[13px] !font-normal"
+                  onClick={() => void exportProject(true)}
+                >
+                  <Icon name="pose" size={16} />
+                  <span>{t('topBar.exportProjectWithPoses')}</span>
                 </Button>
                 <Button
                   type="button"

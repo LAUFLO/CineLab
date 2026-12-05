@@ -5,6 +5,7 @@ import { Readable } from 'node:stream'
 import { getCurrentProjectRoot } from './project/manager'
 import { getLibraryRoot } from './library/config'
 import { officialStylesRoot } from './library/styles'
+import { officialPosesRoot } from './library/poses'
 import { parseByteRange } from './media/range'
 
 export const ASSET_SCHEME = 'cinelab-asset'
@@ -49,16 +50,23 @@ export function registerAssetProtocol(): void {
     const url = new URL(request.url)
     const host = url.hostname || 'local'
 
-    if (host !== 'local' && host !== 'global' && host !== 'style') {
+    if (
+      host !== 'local' &&
+      host !== 'global' &&
+      host !== 'style' &&
+      host !== 'pose'
+    ) {
       return new Response('Not found', { status: 404 })
     }
 
     const root =
       host === 'style'
         ? officialStylesRoot()
-        : host === 'global'
-          ? await getLibraryRoot()
-          : getCurrentProjectRoot()
+        : host === 'pose'
+          ? officialPosesRoot()
+          : host === 'global'
+            ? await getLibraryRoot()
+            : getCurrentProjectRoot()
 
     if (!root) {
       return new Response('No project', { status: 404 })

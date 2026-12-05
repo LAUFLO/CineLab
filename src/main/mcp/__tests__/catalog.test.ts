@@ -86,6 +86,6 @@ describe('mcp tool catalog', () => {
   })
 
   it('exposes the expected number of tools', () => {
-    expect(tools).toHaveLength(126)
+    expect(tools).toHaveLength(133)
   })
 })

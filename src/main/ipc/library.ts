@@ -10,6 +10,7 @@ import type {
   TemplateInput
 } from '@shared/library-schema'
 import type { StyleSaveInput } from '@shared/style-schema'
+import type { PoseSaveInput, PoseRef } from '@shared/pose-schema'
 import {
   defaultLibraryRoot,
   getLibraryRoot,
@@ -44,6 +45,7 @@ import {
 import { setAssetTags } from '../library/tags'
 import { clearThumbCache, getThumbCacheInfo } from '../library/thumbs'
 import { deleteStyle, listStyles, saveStyle } from '../library/styles'
+import { checkPoseRefs, deletePose, listPoses, savePose } from '../library/poses'
 
 export const ASSET_FILTERS = [
   {
@@ -260,6 +262,43 @@ export function registerLibraryIpc(): void {
             : extension === '.bmp'
               ? 'image/bmp'
               : 'image/jpeg'
+
+    return {
+      path: filePath,
+      dataUrl: `data:${mime};base64,${data.toString('base64')}`
+    }
+  })
+  handle('library:list-poses', () => listPoses())
+  handle('library:save-pose', (_event, input: PoseSaveInput) =>
+    savePose(input)
+  )
+  handle('library:delete-pose', (_event, id: string) => deletePose(id))
+  handle('library:check-pose-refs', (_event, refs: PoseRef[]) =>
+    checkPoseRefs(refs)
+  )
+  handle('library:pick-pose-image', async (event) => {
+    const win = windowFromEvent(event)
+    const options: Electron.OpenDialogOptions = {
+      title: dialogText('choosePoseImage'),
+      properties: ['openFile'],
+      filters: [{ name: dialogText('filters.image'), extensions: ['png', 'jpg', 'jpeg', 'webp'] }]
+    }
+
+    const result = win
+      ? await dialog.showOpenDialog(win, options)
+      : await dialog.showOpenDialog(options)
+
+    if (result.canceled || result.filePaths.length === 0) return null
+
+    const filePath = result.filePaths[0]
+    const data = await fs.readFile(filePath)
+    const extension = extname(filePath).toLowerCase()
+    const mime =
+      extension === '.png'
+        ? 'image/png'
+        : extension === '.webp'
+          ? 'image/webp'
+          : 'image/jpeg'
 
     return {
       path: filePath,

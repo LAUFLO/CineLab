@@ -1,4 +1,4 @@
-import type { AssetScope } from './asset-schema'
+import type { ReferenceScope } from './asset-schema'
 import type { VideoOperationId } from './operation-schema'
 
 import type { ImageEditPlan } from './image-edit-prompt'
@@ -70,7 +70,7 @@ export interface ReferenceInput {
   path: string
   role: ReferenceRole
   /** 省略时按项目内相对路径解析 */
-  scope?: AssetScope
+  scope?: ReferenceScope
   /** 参考媒体类型；省略时主进程按扩展名推断，兼容旧数据和 Agent 请求 */
   media?: ReferenceMedia
 }

@@ -29,7 +29,7 @@
 
 ### 媒体节点 `CineNodeData`
 
-关键字段：`kind`、`title`、`status`（idle/queued/running/done/error）、`text`、`doc`、`prompt`、`inputMode`、`style`、`outputs: OutputRef[]`、`selectedOutputId`、`progress`、`error`、`errorDetail`、`templates`、`assetOnly`、`mediaFrame`。`prompt`、`inputMode`、`style` 按节点保存；`style` 是 Prompt Bar 选择的风格快照，只影响生成提示词拼接，新建节点不继承。`assetOnly` 表示素材/派生结果节点，隐藏 PromptBar，只保留 NodeToolbar；`mediaFrame` 为 `standard`（400 内容框）或 `compact`（240 内容框）。
+关键字段：`kind`、`title`、`status`（idle/queued/running/done/error）、`text`、`doc`、`prompt`、`inputMode`、`style`、`poseRefs`、`outputs: OutputRef[]`、`selectedOutputId`、`progress`、`error`、`errorDetail`、`templates`、`assetOnly`、`mediaFrame`。`prompt`、`inputMode`、`style`、`poseRefs` 按节点保存；`style` 是 Prompt Bar 选择的风格快照，只影响生成提示词拼接，新建节点不继承；`poseRefs` 保存动作姿势引用快照，生成时作为参考图并移除提示词中的 @ 标记。`assetOnly` 表示素材/派生结果节点，隐藏 PromptBar，只保留 NodeToolbar；`mediaFrame` 为 `standard`（400 内容框）或 `compact`（240 内容框）。
 
 图片/视频节点统一用 `mediaFrameNodeSize`：单节点 400×225 内容框，分组/批量 240×135 内容框；节点尺寸 = 媒体显示尺寸 + 2px 外描边 + 标题栏 28px，显示尺寸保留 2 位小数，生成完成后按输出真实宽高校准，保证边框内沿贴合画面。21:9 对应约 400×171。旧项目在 `loadCanvas` 中按分组、拉片/剪辑室来源和旧宽度推断档位并归一化；选中态用外环高亮，不挤占媒体区域。
 
@@ -181,18 +181,20 @@ CineBot
 | `src/renderer/src/canvas/AddNodeMenu.tsx` | 253 |
 | `src/renderer/src/canvas/AlignmentGuides.tsx` | 30 |
 | `src/renderer/src/canvas/BottomBar.tsx` | 153 |
-| `src/renderer/src/canvas/Canvas.tsx` | 904 |
+| `src/renderer/src/canvas/Canvas.tsx` | 933 |
 | `src/renderer/src/canvas/CanvasContextMenu.tsx` | 201 |
 | `src/renderer/src/canvas/EdgeContextMenu.tsx` | 43 |
 | `src/renderer/src/canvas/GroupToolbar.tsx` | 268 |
 | `src/renderer/src/canvas/MultiSelectBar.tsx` | 375 |
 | `src/renderer/src/canvas/NodeContextMenu.tsx` | 571 |
+| `src/renderer/src/canvas/PoseForm.tsx` | 262 |
+| `src/renderer/src/canvas/PoseLibraryDialog.tsx` | 346 |
 | `src/renderer/src/canvas/PresetPromptDialog.tsx` | 287 |
-| `src/renderer/src/canvas/PromptBar.tsx` | 2749 |
+| `src/renderer/src/canvas/PromptBar.tsx` | 2920 |
 | `src/renderer/src/canvas/StatusBar.tsx` | 103 |
 | `src/renderer/src/canvas/StoryboardToolbar.tsx` | 362 |
 | `src/renderer/src/canvas/StyleLibraryDialog.tsx` | 430 |
-| `src/renderer/src/canvas/TopBar.tsx` | 538 |
+| `src/renderer/src/canvas/TopBar.tsx` | 551 |
 | `src/renderer/src/canvas/UpstreamWatcher.tsx` | 33 |
 | `src/renderer/src/canvas/WorkflowSaveDialog.tsx` | 226 |
 | `src/renderer/src/canvas/alignment.ts` | 114 |
@@ -275,8 +277,8 @@ CineBot
 | `src/renderer/src/canvas/portrait/PortraitPanel.tsx` | 128 |
 | `src/renderer/src/canvas/portrait/portrait-texture.test.ts` | 59 |
 | `src/renderer/src/canvas/portrait/portrait-texture.ts` | 189 |
-| `src/renderer/src/canvas/promptbar-model.tsx` | 319 |
-| `src/renderer/src/canvas/promptbar/MentionMenu.tsx` | 179 |
+| `src/renderer/src/canvas/promptbar-model.tsx` | 335 |
+| `src/renderer/src/canvas/promptbar/MentionMenu.tsx` | 180 |
 | `src/renderer/src/canvas/promptbar/ModelMenu.tsx` | 106 |
 | `src/renderer/src/canvas/promptbar/ParamPanel.tsx` | 241 |
 | `src/renderer/src/canvas/promptbar/UploadMenu.tsx` | 48 |
@@ -293,7 +295,7 @@ CineBot
 | `src/shared/canvas-commands.doc.test.ts` | 246 |
 | `src/shared/canvas-commands.ts` | 433 |
 | `src/shared/canvas-layout.ts` | 748 |
-| `src/shared/canvas-schema.ts` | 481 |
+| `src/shared/canvas-schema.ts` | 484 |
 | `src/shared/components.ts` | 62 |
 | `src/shared/image-edit-prompt.test.ts` | 105 |
 | `src/shared/image-edit-prompt.ts` | 195 |
@@ -319,6 +321,8 @@ CineBot
 | `src/renderer/src/canvas/GroupToolbar.tsx` | `GroupToolbar` |
 | `src/renderer/src/canvas/MultiSelectBar.tsx` | `MultiSelectBar` |
 | `src/renderer/src/canvas/NodeContextMenu.tsx` | `NodeContextMenu` |
+| `src/renderer/src/canvas/PoseForm.tsx` | `PoseForm` |
+| `src/renderer/src/canvas/PoseLibraryDialog.tsx` | `PoseLibraryDialog` |
 | `src/renderer/src/canvas/PresetPromptDialog.tsx` | `PresetPromptDialog` |
 | `src/renderer/src/canvas/PromptBar.tsx` | `PromptBar` |
 | `src/renderer/src/canvas/StatusBar.tsx` | `StatusBar` |

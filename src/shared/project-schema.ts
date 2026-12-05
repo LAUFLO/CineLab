@@ -125,6 +125,31 @@ export const styleCardSchema = z.object({
   source: z.enum(['official', 'user'])
 })
 
+const poseAngleSchema = z.enum(['正面', '斜侧', '侧面', '俯视', '仰视'])
+
+export const poseViewSchema = z.object({
+  id: z.string().min(1).max(300),
+  angle: poseAngleSchema,
+  image: z.string().max(2000),
+  cover: z.string().max(2000)
+})
+
+const poseRefSchema = z.object({
+  poseId: z.string().min(1).max(300),
+  groupId: z.string().min(1).max(300),
+  mention: z.string().min(1).max(300),
+  mentionEn: z.string().max(300).optional(),
+  name: z.string().max(300),
+  nameEn: z.string().max(300).optional(),
+  angle: poseAngleSchema,
+  path: z.string().min(1).max(2000),
+  scope: z.enum(['project', 'global', 'official']),
+  cover: z.string().max(2000),
+  source: z.enum(['official', 'user']),
+  series: z.string().max(30).optional(),
+  category: z.string().max(30).optional()
+})
+
 export const cineNodeSchema = z.object({
   id: z.string().min(1).max(120),
   type: z.literal('cine'),
@@ -240,7 +265,8 @@ export const cineNodeSchema = z.object({
     modelKey: z.string().max(300).optional(),
     params: z.record(z.string(), z.unknown()).optional(),
     workflowSlot: z.enum(['upload', 'generate']).optional(),
-    style: styleCardSchema.optional()
+    style: styleCardSchema.optional(),
+    poseRefs: z.array(poseRefSchema).optional()
   }).passthrough(),
   style: z
     .object({

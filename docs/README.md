@@ -20,7 +20,7 @@
 | [backlog.md](backlog.md) | 剩余待办（当前能力见 code-map/08-capabilities.md） | 2026-11-30 |
 | [branch-policy.md](branch-policy.md) | 分支类型、main 保护、PR 与清理流程 | 2026-11-13 |
 | [agent-capabilities.md](agent-capabilities.md) | CineBot 当前工具、参数、确认和撤销 | 2026-11-18 |
-| [mcp.md](mcp.md) | MCP server：设置页配置、HTTP/stdio、126 个工具、只读模式与排查 | 2026-12-03 |
+| [mcp.md](mcp.md) | MCP server：设置页配置、HTTP/stdio、133 个工具、只读模式与排查 | 2026-12-05 |
 
 ## 2. 参考文档
 
@@ -35,6 +35,7 @@
 | [clip-studio-backlog.md](clip-studio-backlog.md) | 剪辑室后续项 |
 | [doc-impact.md](doc-impact.md) | 代码路径 → 文档影响映射 |
 | [local-adapters.md](local-adapters.md) | 本地可信适配器：目录、manifest、接口、构建与热重载 |
+| [pose-library/README.md](pose-library/README.md) | 动作姿势库来源、CC0、视角映射与重新生成 |
 
 ## 3. 代码地图
 

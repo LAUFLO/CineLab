@@ -104,7 +104,7 @@ macOS:   ~/Library/Application Support/cinelab/mcp.json
 
 ## 6. 工具
 
-共 126 个工具，按类别如下。写工具直接执行，只读模式下全部拒绝。
+共 133 个工具，按类别如下。写工具直接执行，只读模式下全部拒绝。
 
 ### 6.1 适配器（3）
 
@@ -278,6 +278,18 @@ macOS:   ~/Library/Application Support/cinelab/mcp.json
 | `style_create` | 创建风格 | 否 |  |
 | `style_update` | 修改风格 | 否 |  |
 | `style_delete` | 删除风格 | 否 | 是 |
+
+### 6.11.1 动作姿势（7）
+
+| 工具 | 作用 | 只读 | 危险 |
+|---|---|---|---|
+| `pose_list` | 列出动作姿势 | 是 |  |
+| `pose_search` | 搜索动作姿势 | 是 |  |
+| `pose_read` | 读取动作姿势 | 是 |  |
+| `pose_create` | 创建动作姿势 | 否 |  |
+| `pose_update` | 修改动作姿势 | 否 |  |
+| `pose_delete` | 删除动作姿势 | 否 | 是 |
+| `pose_apply` | 应用到画布节点 | 否 |  |
 
 ### 6.12 能力（2）
 

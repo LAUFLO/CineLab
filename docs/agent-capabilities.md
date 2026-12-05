@@ -1,12 +1,12 @@
 # CineBot 能力清单
 
-日期：2026-12-04
+日期：2026-12-05
 状态：现行
 适用版本：v0.6.0
 最后核对：2026-12-05
 关联：`docs/code-map/06-agent.md`
 
-当前注册 119 个工具，覆盖画布、剪辑室、导演台、拉片、生成提案、资产库、提示词模板、风格、素材处理、项目管理、技能和技能管理。画布整理为纯界面操作，不新增 Agent 工具。风格库官方数量已扩展到 75 个，画布上传写入项目资产；均复用既有风格/素材工具，不新增工具。
+当前注册 126 个工具，覆盖画布、剪辑室、导演台、拉片、生成提案、资产库、提示词模板、风格、动作姿势、素材处理、项目管理、技能和技能管理。动作姿势库新增 7 个 `pose_*` 工具；风格库官方数量已扩展到 75 个，画布上传写入项目资产；均复用既有风格/素材工具，不新增风格工具。
 本文件记录已开放给 CineBot 的能力、参数校验、确认规则和回合撤销方式。
 所有写操作都走命令层；UI 和 Agent 共用执行器。
 
@@ -20,9 +20,9 @@
 
 `generation_catalog`、`generation_propose`、`library_search`、`asset_ingest`、`stem_separate`
 
-### 提示词与风格（12）
+### 提示词、风格与动作姿势（19）
 
-`preset_list`、`preset_search`、`preset_read`、`preset_create`、`preset_update`、`preset_delete`、`style_list`、`style_search`、`style_read`、`style_create`、`style_update`、`style_delete`
+`preset_list`、`preset_search`、`preset_read`、`preset_create`、`preset_update`、`preset_delete`、`style_list`、`style_search`、`style_read`、`style_create`、`style_update`、`style_delete`、`pose_list`、`pose_search`、`pose_read`、`pose_create`、`pose_update`、`pose_delete`、`pose_apply`
 
 ### 导演台（24）
 

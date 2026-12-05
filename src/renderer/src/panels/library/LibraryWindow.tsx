@@ -13,7 +13,8 @@ import type {
   PromptTemplate,
   TemplateInput
 } from '@shared/library-schema'
-import { PROMPT_FOLDER, STYLE_FOLDER } from '@shared/library-schema'
+import { PROMPT_FOLDER, POSES_FOLDER, STYLE_FOLDER } from '@shared/library-schema'
+import type { PoseGroup } from '@shared/pose-schema'
 import { WORKFLOW_FOLDER } from '@shared/workflow-schema'
 import { Icon } from '../../components/Icon'
 import {
@@ -31,6 +32,8 @@ import { AssetGrid } from './AssetGrid'
 import { FolderTree } from './FolderTree'
 import { NameDialog } from './NameDialog'
 import { StyleFolderGrid, filterStyles } from './StyleFolderGrid'
+import { PoseFolderGrid, filterPoses } from './PoseFolderGrid'
+import { PoseForm } from '../../canvas/PoseForm'
 import { TemplateDialog } from './TemplateDialog'
 import { TemplateGrid } from './TemplateGrid'
 import { WorkflowGrid } from './WorkflowGrid'
@@ -57,7 +60,8 @@ function toOutput(asset: LibraryAsset): OutputRef {
 function withSpecialCounts(
   nodes: LibraryFolderNode[],
   styleCount: number,
-  templateCount: number
+  templateCount: number,
+  poseCount: number
 ): LibraryFolderNode[] {
   return nodes
     .filter((node) => !node.path.startsWith('风格/'))
@@ -68,8 +72,15 @@ function withSpecialCounts(
           ? styleCount
           : node.path === PROMPT_FOLDER
             ? templateCount
-            : node.assetCount,
-      children: withSpecialCounts(node.children, styleCount, templateCount)
+            : node.path === POSES_FOLDER
+              ? poseCount
+              : node.assetCount,
+      children: withSpecialCounts(
+        node.children,
+        styleCount,
+        templateCount,
+        poseCount
+      )
     }))
 }
 
@@ -151,6 +162,9 @@ export function LibraryWindow() {
   const templates = useLibraryStore((state) => state.templates)
   const styles = useLibraryStore((state) => state.styles)
   const loadStyles = useLibraryStore((state) => state.loadStyles)
+  const poses = useLibraryStore((state) => state.poses)
+  const loadPoses = useLibraryStore((state) => state.loadPoses)
+  const deletePose = useLibraryStore((state) => state.deletePose)
   const loading = useLibraryStore((state) => state.loading)
   const error = useLibraryStore((state) => state.error)
   const pendingAdds = useLibraryStore((state) => state.pendingAdds)
@@ -203,15 +217,27 @@ export function LibraryWindow() {
   const [concatNarrationVolume, setConcatNarrationVolume] = useState(100)
   const [tagTarget, setTagTarget] = useState<LibraryAsset | null>(null)
   const [tagDraft, setTagDraft] = useState('')
+  const [poseFormOpen, setPoseFormOpen] = useState(false)
+  const [editingPose, setEditingPose] = useState<PoseGroup | null>(null)
 
   const isStyleFolder = folder === STYLE_FOLDER
+  const isPoseFolder = folder === POSES_FOLDER
   const isWorkflowFolder = folder === WORKFLOW_FOLDER
   const filteredStyles = useMemo(
     () => filterStyles(styles, query),
     [styles, query]
   )
+  const filteredPoses = useMemo(
+    () => filterPoses(poses, query),
+    [poses, query]
+  )
   const displayTree = useMemo(() => {
-    const nodes = withSpecialCounts(tree, styles.length, templates.length)
+    const nodes = withSpecialCounts(
+      tree,
+      styles.length,
+      templates.length,
+      poses.length
+    )
     if (workflows.length === 0) return nodes
     return [
       {
@@ -222,12 +248,17 @@ export function LibraryWindow() {
       },
       ...nodes
     ]
-  }, [tree, styles.length, templates.length, workflows.length])
+  }, [tree, styles.length, templates.length, poses.length, workflows.length])
 
   useEffect(() => {
     if (!open || !isStyleFolder) return
     void loadStyles()
   }, [open, isStyleFolder, loadStyles])
+
+  useEffect(() => {
+    if (!open || !isPoseFolder) return
+    void loadPoses()
+  }, [open, isPoseFolder, loadPoses])
 
   useEffect(() => {
     if (!open || !isWorkflowFolder) return
@@ -274,6 +305,16 @@ export function LibraryWindow() {
       confirmLabel: t('common.delete'),
       danger: true,
       onConfirm: () => void deleteAsset(asset.path)
+    })
+  }
+
+  const handleDeletePose = (group: PoseGroup): void => {
+    requestConfirm({
+      title: t('pose.deleteTitle'),
+      message: t('pose.deleteMessage', { name: group.name }),
+      confirmLabel: t('common.delete'),
+      danger: true,
+      onConfirm: () => void deletePose(group.id)
     })
   }
 
@@ -549,12 +590,14 @@ export function LibraryWindow() {
                     ? t('window.searchWorkflow')
                     : isStyleFolder
                       ? t('window.searchStyle')
-                      : t('window.searchCurrent')
+                      : isPoseFolder
+                        ? t('window.searchPose')
+                        : t('window.searchCurrent')
                 }
                 className="!w-[180px] !rounded-none !border-0 !bg-transparent !p-0 focus:!border-0"
               />
             </div>
-            {mode === 'browse' && !isTemplateFolder && !isStyleFolder && !isWorkflowFolder ? (
+            {mode === 'browse' && !isTemplateFolder && !isStyleFolder && !isWorkflowFolder && !isPoseFolder ? (
               <Button
                 variant="secondary"
                 size="sm"
@@ -584,7 +627,7 @@ export function LibraryWindow() {
             <FolderTree
               tree={displayTree}
               current={folder}
-              readOnly={isStyleFolder}
+              readOnly={isStyleFolder || isPoseFolder}
               onSelect={handleSelectFolder}
               onCreate={handleCreateFolder}
               onRename={(node) =>
@@ -642,6 +685,24 @@ export function LibraryWindow() {
                   >
                     <Icon name="plus" size={12} />
                     {t('window.newTemplate')}
+                  </Button>
+                </>
+              ) : null}
+              {isPoseFolder ? (
+                <>
+                  <div className="flex-1" />
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    className="shrink-0 whitespace-nowrap"
+                    onClick={() => {
+                      setEditingPose(null)
+                      setPoseFormOpen(true)
+                    }}
+                  >
+                    <Icon name="plus" size={12} />
+                    {t('window.newPose')}
                   </Button>
                 </>
               ) : null}
@@ -716,7 +777,19 @@ export function LibraryWindow() {
               </>
             ) : null}
 
-            {!loading && !isTemplateFolder && !isStyleFolder && !isWorkflowFolder ? (
+            {!loading && isPoseFolder ? (
+              <PoseFolderGrid
+                poses={poses}
+                query={query}
+                onEdit={(group) => {
+                  setEditingPose(group)
+                  setPoseFormOpen(true)
+                }}
+                onDelete={handleDeletePose}
+              />
+            ) : null}
+
+            {!loading && !isTemplateFolder && !isStyleFolder && !isWorkflowFolder && !isPoseFolder ? (
               <AssetGrid
                 assets={assets}
                 query={query}
@@ -768,7 +841,7 @@ export function LibraryWindow() {
               </>
             ) : (
               <>
-                {mode === 'browse' && !isStyleFolder && !isWorkflowFolder ? (
+                {mode === 'browse' && !isStyleFolder && !isWorkflowFolder && !isPoseFolder ? (
                   <Button
                     variant="secondary"
                     className="shrink-0 whitespace-nowrap"
@@ -778,7 +851,7 @@ export function LibraryWindow() {
                     {t('window.upload')}
                   </Button>
                 ) : null}
-                {!isStyleFolder && !isWorkflowFolder ? (
+                {!isStyleFolder && !isWorkflowFolder && !isPoseFolder ? (
                   <Button
                     variant="secondary"
                     className="shrink-0 whitespace-nowrap"
@@ -798,12 +871,21 @@ export function LibraryWindow() {
                         custom: styles.filter((style) => style.source === 'user')
                           .length
                       })
-                    : isWorkflowFolder
-                      ? t('window.workflowCount', { count: workflows.length })
-                      : t('window.assetCount', {
-                          count: assets.length,
-                          templates: templates.length
-                        })}
+                    : isPoseFolder
+                      ? t('window.poseCount', {
+                          count: filteredPoses.length,
+                          official: poses.filter(
+                            (pose) => pose.source === 'official'
+                          ).length,
+                          custom: poses.filter((pose) => pose.source === 'user')
+                            .length
+                        })
+                      : isWorkflowFolder
+                        ? t('window.workflowCount', { count: workflows.length })
+                        : t('window.assetCount', {
+                            count: assets.length,
+                            templates: templates.length
+                          })}
                 </span>
               </>
             )}
@@ -1259,6 +1341,36 @@ export function LibraryWindow() {
           onCancel={() => setTemplateDialog(null)}
           onSave={handleSaveTemplate}
         />
+      ) : null}
+
+      {poseFormOpen ? (
+        <Dialog
+          open
+          onClose={() => {
+            setPoseFormOpen(false)
+            setEditingPose(null)
+          }}
+          bare
+          size="lg"
+          ariaLabel={t('pose.title')}
+          overlayClassName="fixed inset-0 z-[260] flex items-center justify-center bg-overlay"
+          panelClassName="!max-w-[720px] !p-0"
+        >
+          <div className="h-[560px] w-[640px] max-w-[90vw]">
+            <PoseForm
+              initial={editingPose}
+              onCancel={() => {
+                setPoseFormOpen(false)
+                setEditingPose(null)
+              }}
+              onSaved={() => {
+                setPoseFormOpen(false)
+                setEditingPose(null)
+                void loadPoses()
+              }}
+            />
+          </div>
+        </Dialog>
       ) : null}
     </div>,
     document.body

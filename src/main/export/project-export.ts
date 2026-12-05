@@ -4,6 +4,8 @@ import { promises as fs } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, extname, join, relative } from 'node:path'
 import type { CanvasData, ProjectMeta } from '@shared/project-schema'
+import type { PoseRef } from '@shared/pose-schema'
+import { officialPosesRoot } from '../library/poses'
 import { zipDirectory } from './zip'
 
 interface ExportResult {
@@ -43,7 +45,8 @@ function globalOutputs(canvas: CanvasData): Array<{
 export async function stageProjectExport(
   projectRoot: string,
   staging: string,
-  libraryRoot: string
+  libraryRoot: string,
+  options: { includePoseImages?: boolean } = {}
 ): Promise<number> {
   let copiedAssets = 0
 
@@ -105,6 +108,40 @@ export async function stageProjectExport(
       output.path = localPath
     }
 
+    if (options.includePoseImages) {
+      const poseCopies = new Map<string, string>()
+      for (const node of canvas.nodes) {
+        if (node.type !== 'cine') continue
+        const refs = Array.isArray(node.data.poseRefs)
+          ? (node.data.poseRefs as PoseRef[])
+          : []
+        for (const ref of refs) {
+          if (ref.scope !== 'official' && ref.scope !== 'global') continue
+          const key = `${ref.scope}:${ref.path}`
+          let localPath = poseCopies.get(key)
+          if (!localPath) {
+            const sourceRoot =
+              ref.scope === 'official' ? officialPosesRoot() : libraryRoot
+            const source = join(sourceRoot, ref.path)
+            const data = await fs.readFile(source)
+            const hash = createHash('sha256')
+              .update(data)
+              .digest('hex')
+              .slice(0, 16)
+            const ext = extname(source).toLowerCase() || '.webp'
+            localPath = `assets/poses/${hash}${ext}`
+            await fs.mkdir(join(staging, 'assets', 'poses'), { recursive: true })
+            await fs.writeFile(join(staging, localPath), data)
+            poseCopies.set(key, localPath)
+            copiedAssets += 1
+          }
+          ref.scope = 'project'
+          ref.path = localPath
+          ref.cover = localPath
+        }
+      }
+    }
+
     await fs.writeFile(canvasPath, JSON.stringify(canvas, null, 2), 'utf8')
   }
 
@@ -113,7 +150,8 @@ export async function stageProjectExport(
 
 export async function exportProjectWithAssets(
   projectRoot: string,
-  targetFile: string
+  targetFile: string,
+  options: { includePoseImages?: boolean } = {}
 ): Promise<ExportResult> {
   const staging = await fs.mkdtemp(join(tmpdir(), 'cinelab-export-'))
 
@@ -122,7 +160,8 @@ export async function exportProjectWithAssets(
     const copiedAssets = await stageProjectExport(
       projectRoot,
       staging,
-      await getLibraryRoot()
+      await getLibraryRoot(),
+      options
     )
 
     await zipDirectory(staging, targetFile, {

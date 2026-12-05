@@ -90,6 +90,7 @@ export const DEFAULT_LIBRARY_FOLDERS = [
   'scenes',
   'props',
   'styles',
+  'poses',
   'audio',
   'prompts',
   'workflows'
@@ -100,4 +101,5 @@ export const SCENE_FOLDER = 'scenes'
 export const AUDIO_FOLDER = 'audio'
 export const PROMPT_FOLDER = 'prompts'
 export const STYLE_FOLDER = 'styles'
+export const POSES_FOLDER = 'poses'
 export const TEMPLATE_EXT = '.prompt.json'

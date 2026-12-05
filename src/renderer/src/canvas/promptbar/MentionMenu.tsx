@@ -57,6 +57,7 @@ export function MentionMenu({
     if (name === '画布') return t('mention.groupCanvas')
     if (name === '资产库') return t('mention.groupLibrary')
     if (name === '角色') return t('mention.groupCharacter')
+    if (name === '姿势') return t('mention.groupPose')
     return name
   }
 

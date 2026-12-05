@@ -39,24 +39,32 @@ function errorMessage(error: unknown): string {
 export function registerExportIpc(): void {
   handle(
     'export:project',
-    async (event, projectName: string): Promise<ExportResult> => {
+    async (
+      event,
+      projectName: string,
+      requestOptions?: { includePoseImages?: boolean }
+    ): Promise<ExportResult> => {
       const root = getCurrentProjectRoot()
       if (!root) return { ok: false, error: '没有打开的项目' }
 
       const win = BrowserWindow.fromWebContents(event.sender)
-      const options = {
+      const dialogOptions = {
         title: dialogText('exportProject'),
         defaultPath: join(app.getPath('documents'), `${safeName(projectName)}-${stamp()}.zip`),
         filters: [{ name: dialogText('filters.zip'), extensions: ['zip'] }]
       }
       const result = win
-        ? await dialog.showSaveDialog(win, options)
-        : await dialog.showSaveDialog(options)
+        ? await dialog.showSaveDialog(win, dialogOptions)
+        : await dialog.showSaveDialog(dialogOptions)
 
       if (result.canceled || !result.filePath) return { ok: false, canceled: true }
 
       try {
-        const exportResult = await exportProjectWithAssets(root, result.filePath)
+        const exportResult = await exportProjectWithAssets(
+          root,
+          result.filePath,
+          requestOptions
+        )
         return {
           ok: true,
           path: result.filePath,

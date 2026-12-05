@@ -865,10 +865,16 @@ export function PromptBar() {
       category: group.category
     }
     addPoseRef(ref)
-    if (!promptRef.current.includes(`@${ref.mention}`)) {
-      insertIntoPrompt(`@${ref.mention}`)
-    }
-    requestAnimationFrame(() => inputRef.current?.focus())
+    const mentionText = `@${ref.mention}`
+    const existingIndex = promptRef.current.indexOf(mentionText)
+    const cursor =
+      existingIndex >= 0
+        ? existingIndex + mentionText.length
+        : insertIntoPrompt(mentionText)
+    presetCursorRef.current = cursor
+    requestAnimationFrame(() => {
+      inputRef.current?.setSelectionRange(cursor, cursor)
+    })
   }
 
   const removePose = (ref: PoseRef): void => {
@@ -1315,6 +1321,9 @@ export function PromptBar() {
     }
     setStyleOpen(false)
     setPresetOpen(false)
+    const textarea = inputRef.current
+    presetCursorRef.current =
+      textarea?.selectionStart ?? promptRef.current.length
     ensureDialogSpace()
     setPoseOpen(true)
   }

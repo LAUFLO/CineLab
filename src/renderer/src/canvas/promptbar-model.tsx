@@ -253,14 +253,24 @@ export function renderMentionText(
     const isPose =
       mentioned && poseNames.some((name) => part === `@${name}`)
 
+    if (mentioned && isPose) {
+      return (
+        <span
+          key={index}
+          className="relative inline-block rounded-full text-fg [text-indent:0]"
+        >
+          <span className="invisible">{part}</span>
+          <span className="pointer-events-none absolute left-0 right-0 top-1/2 flex h-[22px] -translate-y-1/2 items-center overflow-hidden rounded-full border border-pose/50 bg-pose/10 px-1.5 text-[11px] leading-none text-fg">
+            <span className="min-w-0 flex-1 truncate">{part}</span>
+          </span>
+        </span>
+      )
+    }
+
     return mentioned ? (
       <span
         key={index}
-        className={
-          isPose
-            ? 'rounded-full border border-pose/50 bg-pose/10 px-1 text-fg'
-            : 'rounded-md bg-[color-mix(in_srgb,var(--link)_16%,transparent)] text-link'
-        }
+        className="rounded-md bg-[color-mix(in_srgb,var(--link)_16%,transparent)] text-link"
       >
         {part}
       </span>

@@ -8,13 +8,10 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
-  POSE_ANGLES,
   POSE_CATEGORIES,
-  POSE_SERIES,
   type PoseAngle,
   type PoseCategory,
   type PoseGroup,
-  type PoseSeries,
   type PoseView
 } from '@shared/pose-schema'
 import { Button, IconButton, Input, Popover } from '../components/ui'
@@ -33,13 +30,6 @@ interface PoseLibraryDialogProps {
   onSelect: (group: PoseGroup, view: PoseView) => void
 }
 
-const SERIES_LABEL = {
-  std: 'pose.seriesStd',
-  upper: 'pose.seriesUpper',
-  sexy: 'pose.seriesSexy',
-  custom: 'pose.seriesCustom'
-} as const
-
 export function PoseLibraryDialog({
   open,
   anchorRef,
@@ -56,7 +46,6 @@ export function PoseLibraryDialog({
   const requestConfirm = useUIStore((state) => state.requestConfirm)
 
   const [query, setQuery] = useState('')
-  const [series, setSeries] = useState<'全部' | PoseSeries>('全部')
   const [category, setCategory] = useState<'全部' | PoseCategory>('全部')
   const [activeAngles, setActiveAngles] = useState<Record<string, PoseAngle>>({})
   const [selected, setSelected] = useState<Set<string>>(new Set())
@@ -90,17 +79,14 @@ export function PoseLibraryDialog({
   const filtered = useMemo(() => {
     const keyword = query.trim().toLowerCase()
     return poses.filter((group) => {
-      if (series !== '全部' && group.series !== series) return false
       if (category !== '全部' && group.category !== category) return false
       if (!keyword) return true
       if (group.name.toLowerCase().includes(keyword)) return true
       if (group.nameEn.toLowerCase().includes(keyword)) return true
       if (group.category.toLowerCase().includes(keyword)) return true
-      if (t(SERIES_LABEL[group.series]).toLowerCase().includes(keyword))
-        return true
       return group.views.some((view) => view.angle.includes(keyword))
     })
-  }, [poses, series, category, query, t])
+  }, [poses, category, query])
 
   const startCreate = (): void => {
     setEditing(null)
@@ -202,20 +188,6 @@ export function PoseLibraryDialog({
             </div>
 
             <div className="flex shrink-0 flex-wrap gap-1.5 px-3 pb-1 pt-0.5">
-              {(['全部', ...POSE_SERIES.filter((item) => item !== 'custom')] as const).map(
-                (item) => (
-                  <Button
-                    key={item}
-                    size="xs"
-                    variant={series === item ? 'primary' : 'ghost'}
-                    onClick={() => setSeries(item as '全部' | PoseSeries)}
-                  >
-                    {item === '全部' ? t('common.all') : t(SERIES_LABEL[item as PoseSeries])}
-                  </Button>
-                )
-              )}
-            </div>
-            <div className="flex shrink-0 flex-wrap gap-1.5 px-3 pb-1">
               <Button
                 size="xs"
                 variant={category === '全部' ? 'primary' : 'ghost'}
@@ -241,23 +213,26 @@ export function PoseLibraryDialog({
                   {poses.length === 0 ? t('pose.loading') : t('pose.empty')}
                 </div>
               ) : (
-                <div className="grid grid-cols-8 gap-1.5">
+                <div className="grid grid-cols-5 gap-2.5">
                   {filtered.map((group) => {
                     const view = activeView(group)
                     const isSelected = selected.has(view.id)
                     return (
-                      <div key={group.id} className="group relative">
+                      <div
+                        key={group.id}
+                        className="group relative rounded-card border border-border bg-surface p-1.5 transition-colors hover:border-border-strong"
+                      >
                         <Button
                           unstyled
                           onClick={() => choose(group, view)}
                           className="block w-full text-left"
                           title={`${group.name} · ${view.angle}`}
                         >
-                          <div className="relative">
+                          <div className="relative overflow-hidden rounded-md bg-white">
                             <img
                               src={poseCoverUrl(group, view)}
                               alt={group.name}
-                              className="aspect-[3/4] w-full rounded-md bg-white object-contain transition-opacity hover:opacity-90"
+                              className="aspect-[3/4] w-full object-contain transition-opacity hover:opacity-90"
                               loading="lazy"
                             />
                             <span className="absolute left-0.5 top-0.5 rounded-full bg-surface/85 px-1 py-px text-[8px] text-fg-muted">
@@ -281,7 +256,7 @@ export function PoseLibraryDialog({
                           </div>
                         </Button>
 
-                        <div className="mt-0.5 flex justify-center gap-0.5">
+                        <div className="mt-1 flex justify-center gap-1 px-1">
                           {group.views.map((item) => (
                             <Button
                               key={item.id}
@@ -300,11 +275,11 @@ export function PoseLibraryDialog({
                         </div>
 
                         {group.source === 'user' ? (
-                          <div className="absolute right-0.5 top-5 flex gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
+                          <div className="absolute right-1 top-1 flex gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
                             <IconButton
                               label={t('pose.edit')}
                               unstyled
-                              className="flex h-5 w-5 items-center justify-center rounded bg-surface/90 text-fg-muted hover:bg-surface-hover hover:text-fg"
+                              className="flex h-5 w-5 items-center justify-center rounded-md border border-border bg-surface/95 text-fg-muted hover:bg-surface-hover hover:text-fg"
                               onClick={(event) => {
                                 event.stopPropagation()
                                 startEdit(group)
@@ -315,7 +290,7 @@ export function PoseLibraryDialog({
                             <IconButton
                               label={t('pose.deleteLabel')}
                               unstyled
-                              className="flex h-5 w-5 items-center justify-center rounded bg-surface/90 text-fg-muted hover:bg-surface-hover hover:text-fg"
+                              className="flex h-5 w-5 items-center justify-center rounded-md border border-border bg-surface/95 text-fg-muted hover:bg-surface-hover hover:text-fg"
                               onClick={(event) => {
                                 event.stopPropagation()
                                 remove(group)

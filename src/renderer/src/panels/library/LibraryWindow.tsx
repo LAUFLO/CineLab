@@ -14,6 +14,7 @@ import type {
   TemplateInput
 } from '@shared/library-schema'
 import { PROMPT_FOLDER, POSES_FOLDER, STYLE_FOLDER } from '@shared/library-schema'
+import { POSE_CATEGORIES, type PoseCategory } from '@shared/pose-schema'
 import type { PoseGroup } from '@shared/pose-schema'
 import { WORKFLOW_FOLDER } from '@shared/workflow-schema'
 import { Icon } from '../../components/Icon'
@@ -219,6 +220,7 @@ export function LibraryWindow() {
   const [tagDraft, setTagDraft] = useState('')
   const [poseFormOpen, setPoseFormOpen] = useState(false)
   const [editingPose, setEditingPose] = useState<PoseGroup | null>(null)
+  const [poseCategory, setPoseCategory] = useState<'全部' | PoseCategory>('全部')
 
   const isStyleFolder = folder === STYLE_FOLDER
   const isPoseFolder = folder === POSES_FOLDER
@@ -228,8 +230,11 @@ export function LibraryWindow() {
     [styles, query]
   )
   const filteredPoses = useMemo(
-    () => filterPoses(poses, query),
-    [poses, query]
+    () =>
+      filterPoses(poses, query).filter(
+        (pose) => poseCategory === '全部' || pose.category === poseCategory
+      ),
+    [poses, query, poseCategory]
   )
   const displayTree = useMemo(() => {
     const nodes = withSpecialCounts(
@@ -778,15 +783,36 @@ export function LibraryWindow() {
             ) : null}
 
             {!loading && isPoseFolder ? (
-              <PoseFolderGrid
-                poses={poses}
-                query={query}
-                onEdit={(group) => {
-                  setEditingPose(group)
-                  setPoseFormOpen(true)
-                }}
-                onDelete={handleDeletePose}
-              />
+              <>
+                <div className="mb-3 flex flex-wrap gap-1.5">
+                  <Button
+                    size="xs"
+                    variant={poseCategory === '全部' ? 'primary' : 'ghost'}
+                    onClick={() => setPoseCategory('全部')}
+                  >
+                    {t('common.all')}
+                  </Button>
+                  {POSE_CATEGORIES.map((item) => (
+                    <Button
+                      key={item}
+                      size="xs"
+                      variant={poseCategory === item ? 'primary' : 'ghost'}
+                      onClick={() => setPoseCategory(item)}
+                    >
+                      {item}
+                    </Button>
+                  ))}
+                </div>
+                <PoseFolderGrid
+                  poses={filteredPoses}
+                  query={query}
+                  onEdit={(group) => {
+                    setEditingPose(group)
+                    setPoseFormOpen(true)
+                  }}
+                  onDelete={handleDeletePose}
+                />
+              </>
             ) : null}
 
             {!loading && !isTemplateFolder && !isStyleFolder && !isWorkflowFolder && !isPoseFolder ? (

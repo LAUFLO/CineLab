@@ -69,16 +69,19 @@ export function PoseFolderGrid({
   }
 
   return (
-    <div className="grid grid-cols-4 gap-2 sm:grid-cols-6 lg:grid-cols-8">
+    <div className="grid grid-cols-4 gap-2.5 sm:grid-cols-6 lg:grid-cols-8">
       {filtered.map((group) => {
         const view = activeView(group)
         return (
-          <div key={group.id} className="group relative">
-            <div className="relative">
+          <div
+            key={group.id}
+            className="group relative flex flex-col rounded-card border border-border bg-surface p-1.5 transition-colors hover:border-border-strong"
+          >
+            <div className="relative overflow-hidden rounded-md bg-white">
               <img
                 src={poseCoverUrl(group, view)}
                 alt={group.name}
-                className="aspect-[3/4] w-full rounded-md bg-white object-contain"
+                className="aspect-[3/4] w-full object-contain"
                 loading="lazy"
               />
               <span className="absolute left-1 top-1 rounded-full bg-surface/85 px-1.5 py-0.5 text-[9px] text-fg-muted">
@@ -87,7 +90,7 @@ export function PoseFolderGrid({
                   : t('common.custom')}
               </span>
             </div>
-            <div className="flex flex-col items-center px-1 py-1">
+            <div className="flex flex-col items-center px-0.5 py-1">
               <span className="w-full truncate text-center text-[11px] text-fg">
                 {group.name}
               </span>
@@ -95,7 +98,7 @@ export function PoseFolderGrid({
                 {group.category} · {view.angle}
               </span>
             </div>
-            <div className="flex justify-center gap-0.5">
+            <div className="mt-auto flex justify-center gap-1 px-1 pb-0.5">
               {group.views.map((item) => (
                 <Button
                   key={item.id}
@@ -117,7 +120,7 @@ export function PoseFolderGrid({
                 <IconButton
                   label={t('pose.edit')}
                   unstyled
-                  className="flex h-5 w-5 items-center justify-center rounded bg-surface/90 text-fg-muted hover:bg-surface-hover hover:text-fg"
+                  className="flex h-5 w-5 items-center justify-center rounded-md border border-border bg-surface/95 text-fg-muted hover:bg-surface-hover hover:text-fg"
                   onClick={(event) => {
                     event.stopPropagation()
                     onEdit(group)
@@ -128,7 +131,7 @@ export function PoseFolderGrid({
                 <IconButton
                   label={t('pose.deleteLabel')}
                   unstyled
-                  className="flex h-5 w-5 items-center justify-center rounded bg-surface/90 text-fg-muted hover:bg-surface-hover hover:text-fg"
+                  className="flex h-5 w-5 items-center justify-center rounded-md border border-border bg-surface/95 text-fg-muted hover:bg-surface-hover hover:text-fg"
                   onClick={(event) => {
                     event.stopPropagation()
                     onDelete(group)

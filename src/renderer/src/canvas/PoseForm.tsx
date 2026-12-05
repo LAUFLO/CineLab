@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   POSE_ANGLES,
@@ -55,7 +55,6 @@ export function PoseForm({ initial, onCancel, onSaved }: PoseFormProps) {
   const [drafts, setDrafts] = useState<ViewDraft[]>(() =>
     initial ? draftsOf(initial) : emptyDrafts()
   )
-  const [coverAngle, setCoverAngle] = useState<PoseAngle>('正面')
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
@@ -64,19 +63,10 @@ export function PoseForm({ initial, onCancel, onSaved }: PoseFormProps) {
     setNameEn(initial.nameEn)
     setCategory(initial.category as PoseCategory)
     setDrafts(draftsOf(initial))
-    setCoverAngle(
-      initial.views.find((view) => view.cover === initial.cover)?.angle ??
-        initial.views[0]?.angle ??
-        '正面'
-    )
   }, [initial])
 
-  const availableAngles = useMemo(
-    () =>
-      drafts
-        .filter((draft) => draft.dataUrl || draft.imageSourcePath || draft.existingPath)
-        .map((draft) => draft.angle),
-    [drafts]
+  const hasAnyView = drafts.some(
+    (draft) => draft.dataUrl || draft.imageSourcePath || draft.existingPath
   )
 
   const chooseImage = async (angle: PoseAngle): Promise<void> => {
@@ -124,10 +114,7 @@ export function PoseForm({ initial, onCancel, onSaved }: PoseFormProps) {
       name,
       nameEn,
       category,
-      views,
-      coverAngle: availableAngles.includes(coverAngle)
-        ? coverAngle
-        : views[0]?.angle
+      views
     })
     setSaving(false)
     if (saved) onSaved(saved)
@@ -177,63 +164,49 @@ export function PoseForm({ initial, onCancel, onSaved }: PoseFormProps) {
               menuWidth="trigger"
             />
           </label>
-          <label className="block">
-            <div className="mb-1.5 text-xs text-fg-muted">{t('pose.coverAngle')}</div>
-            <Select
-              value={coverAngle}
-              options={(availableAngles.length > 0 ? availableAngles : POSE_ANGLES).map(
-                (angle) => ({ value: angle, label: angle })
-              )}
-              onChange={(value) => setCoverAngle(value as PoseAngle)}
-              menuWidth="trigger"
-            />
-          </label>
         </div>
 
         <div className="mt-4 text-xs text-fg-muted">{t('pose.views')}</div>
-        <div className="mt-2 space-y-2">
-          {drafts.map((draft) => (
-            <div
-              key={draft.angle}
-              className="flex items-center gap-3 rounded-card border border-border bg-surface px-3 py-2"
-            >
-              <div className="w-12 shrink-0 text-xs text-fg">{draft.angle}</div>
-              <div className="flex h-14 w-11 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border bg-surface-raised">
-                {draft.dataUrl || draft.existingImage ? (
-                  <img
-                    src={draft.dataUrl ?? draft.existingImage}
-                    alt={draft.angle}
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <Icon name="image" size={16} />
-                )}
-              </div>
-              <div className="flex-1 text-[11px] text-fg-muted">
-                {draft.dataUrl || draft.existingImage
-                  ? t('pose.viewReady')
-                  : t('pose.viewEmpty')}
-              </div>
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => void chooseImage(draft.angle)}
+        <div className="mt-2 grid grid-cols-5 gap-2">
+          {drafts.map((draft) => {
+            const hasImage = Boolean(draft.dataUrl || draft.existingImage)
+            return (
+              <div
+                key={draft.angle}
+                className="flex min-w-0 flex-col items-center gap-1.5 rounded-card border border-border bg-surface p-2"
               >
-                {draft.dataUrl || draft.existingImage
-                  ? t('pose.replaceImage')
-                  : t('pose.chooseImage')}
-              </Button>
-              {draft.dataUrl || draft.existingImage ? (
-                <IconButton
-                  label={t('pose.clearView')}
-                  size="sm"
-                  onClick={() => clearImage(draft.angle)}
+                <div className="text-xs text-fg">{draft.angle}</div>
+                <div className="relative flex aspect-[3/4] w-full items-center justify-center overflow-hidden rounded-md border border-border bg-surface-raised">
+                  {hasImage ? (
+                    <img
+                      src={draft.dataUrl ?? draft.existingImage}
+                      alt={draft.angle}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <Icon name="image" size={16} />
+                  )}
+                </div>
+                <Button
+                  size="xs"
+                  variant="secondary"
+                  className="w-full whitespace-nowrap"
+                  onClick={() => void chooseImage(draft.angle)}
                 >
-                  <Icon name="trash" size={12} />
-                </IconButton>
-              ) : null}
-            </div>
-          ))}
+                  {hasImage ? t('pose.replaceImage') : t('pose.chooseImage')}
+                </Button>
+                {hasImage ? (
+                  <IconButton
+                    label={t('pose.clearView')}
+                    size="xs"
+                    onClick={() => clearImage(draft.angle)}
+                  >
+                    <Icon name="trash" size={12} />
+                  </IconButton>
+                ) : null}
+              </div>
+            )
+          })}
         </div>
 
         {error ? (
@@ -241,20 +214,20 @@ export function PoseForm({ initial, onCancel, onSaved }: PoseFormProps) {
             {error}
           </div>
         ) : null}
+      </div>
 
-        <div className="mt-4 flex justify-end gap-2">
-          <Button size="sm" onClick={onCancel}>
-            {t('pose.cancel')}
-          </Button>
-          <Button
-            size="sm"
-            variant="primary"
-            disabled={saving || !name.trim() || availableAngles.length === 0}
-            onClick={() => void submit()}
-          >
-            {saving ? t('pose.saving') : t('pose.save')}
-          </Button>
-        </div>
+      <div className="flex shrink-0 justify-end gap-2 border-t border-divider px-3 py-2">
+        <Button size="sm" onClick={onCancel}>
+          {t('pose.cancel')}
+        </Button>
+        <Button
+          size="sm"
+          variant="primary"
+          disabled={saving || !name.trim() || !hasAnyView}
+          onClick={() => void submit()}
+        >
+          {saving ? t('pose.saving') : t('pose.save')}
+        </Button>
       </div>
     </div>
   )

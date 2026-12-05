@@ -134,6 +134,7 @@ export function PoseCategoryDialog({
 
       <div className="flex items-center gap-2">
         <Input
+          className="min-w-0 flex-1"
           value={draft}
           maxLength={30}
           placeholder={
@@ -146,18 +147,11 @@ export function PoseCategoryDialog({
             if (event.key === 'Enter') void submit()
           }}
         />
-        <Button
-          variant="secondary"
-          size="sm"
-          disabled={!draft.trim()}
-          onClick={() => void submit()}
-        >
-          {editing ? t('common.save') : t('pose.categoryAdd')}
-        </Button>
         {editing ? (
           <Button
             variant="ghost"
-            size="sm"
+            size="md"
+            className="shrink-0 whitespace-nowrap"
             onClick={() => {
               setEditing(null)
               setDraft('')
@@ -166,6 +160,23 @@ export function PoseCategoryDialog({
             {t('common.cancel')}
           </Button>
         ) : null}
+        <Button
+          variant="secondary"
+          size="md"
+          className="shrink-0 whitespace-nowrap"
+          onClick={onClose}
+        >
+          {t('common.close')}
+        </Button>
+        <Button
+          variant="primary"
+          size="md"
+          className="shrink-0 whitespace-nowrap"
+          disabled={!draft.trim()}
+          onClick={() => void submit()}
+        >
+          {editing ? t('common.save') : t('pose.categoryAdd')}
+        </Button>
       </div>
 
       {error ? (
@@ -173,12 +184,6 @@ export function PoseCategoryDialog({
           {error}
         </div>
       ) : null}
-
-      <div className="mt-4 flex justify-end">
-        <Button variant="secondary" onClick={onClose}>
-          {t('common.close')}
-        </Button>
-      </div>
     </Dialog>
   )
 }

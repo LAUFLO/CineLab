@@ -24,7 +24,7 @@
 
 `preset_list`、`preset_search`、`preset_read`、`preset_create`、`preset_update`、`preset_delete`、`style_list`、`style_search`、`style_read`、`style_create`、`style_update`、`style_delete`、`pose_list`、`pose_search`、`pose_read`、`pose_create`、`pose_update`、`pose_delete`、`pose_apply`
 
-动作姿势相关说明：`pose_apply` 会把姿势图加入目标节点的 `poseRefs`，并在提示词末尾插入 `@名称・视角`；官方姿势只读，自定义姿势可写。`pose_create` / `pose_update` 的 `views[].imagePath` 只接受本机绝对路径，`category` 可传官方分类或自定义分类名称。画布中的姿势胶囊按原文宽度对齐、背景外扩，名称与视角分隔符统一为全角，避免文字超出胶囊和光标偏移。新建动作姿势表单的名称、英文名称、分类三列一行。官方分类只读，自定义分类可在浮窗和资产库中新建、改名、删除；分类只存元数据，不生成物理子目录，资产库特殊库只展示一级入口。分类弹窗层级高于姿势浮窗；资产库目录计数使用固定宽度列右对齐。
+动作姿势相关说明：`pose_apply` 会把姿势图加入目标节点的 `poseRefs`，并在提示词末尾插入 `@名称・视角`；官方姿势只读，自定义姿势可写。`pose_create` / `pose_update` 的 `views[].imagePath` 只接受本机绝对路径，`category` 可传官方分类或自定义分类名称。画布中的姿势胶囊按原文宽度对齐、背景外扩，名称与视角分隔符统一为全角，避免文字超出胶囊和光标偏移。新建动作姿势表单的名称、英文名称、分类三列一行。官方分类只读，自定义分类可在浮窗和资产库中新建、改名、删除；分类只存元数据，不生成物理子目录，资产库特殊库只展示一级入口。分类弹窗层级高于姿势浮窗，输入框与按钮统一 36px 高，关闭在左、新建/保存在右；资产库目录计数使用固定宽度列右对齐。
 
 ### 导演台（24）
 

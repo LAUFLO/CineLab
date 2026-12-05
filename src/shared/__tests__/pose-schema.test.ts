@@ -30,7 +30,7 @@ describe('pose schema', () => {
 
   it('builds mentions and view ids', () => {
     expect(poseMention('后仰坐・单膝立起', '正面')).toBe(
-      '后仰坐・单膝立起·正面'
+      '后仰坐・单膝立起・正面'
     )
     expect(poseViewId('姿势/我的坐姿', '正面')).toBe('姿势/我的坐姿/front')
   })

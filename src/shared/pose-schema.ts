@@ -129,9 +129,9 @@ export function poseFolderName(name: string): string {
     .slice(0, 40)
 }
 
-/** 插入提示词的引用文本，例如「后仰坐・单膝立起·正面」。 */
+/** 插入提示词的引用文本，例如「后仰坐・单膝立起・正面」。 */
 export function poseMention(name: string, angle: string): string {
-  return `${name.trim()}·${angle}`
+  return `${name.trim()}・${angle}`
 }
 
 /** 用户视角的稳定 id，例如 姿势/我的坐姿/front。 */

@@ -27,6 +27,12 @@ describe('pose mentions', () => {
     ).toBe('参考 和 生成')
   })
 
+  it('strips legacy narrow-dot mentions', () => {
+    expect(
+      stripPoseMentions('参考 @后仰坐・单膝立起·正面 生成', [ref])
+    ).toBe('参考 生成')
+  })
+
   it('leaves unrelated mentions alone', () => {
     expect(stripPoseMentions('@画布节点 生成', [ref])).toBe('@画布节点 生成')
   })

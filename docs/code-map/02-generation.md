@@ -227,7 +227,7 @@ Prompt Bar / 节点操作
 | `src/shared/outpaint.ts` | 414 |
 | `src/shared/param-constraints.ts` | 107 |
 | `src/shared/param-presets.ts` | 352 |
-| `src/shared/pose-mention.ts` | 49 |
+| `src/shared/pose-mention.ts` | 63 |
 | `src/shared/pose-schema.ts` | 149 |
 | `src/shared/prompt-preset.ts` | 74 |
 | `src/shared/protocol-templates.ts` | 1444 |

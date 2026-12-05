@@ -375,7 +375,37 @@ export function PromptBar() {
 
   useEffect(() => {
     if (!node) return
-    setSelectedPoses(node.data.poseRefs ?? [])
+    const stored = node.data.poseRefs ?? []
+    let prompt = node.data.prompt ?? ''
+    let changed = false
+    const refs = stored.map((ref) => {
+      const mention = poseMention(ref.name, ref.angle)
+      const mentionEn = ref.nameEn
+        ? poseMention(ref.nameEn, ref.angle)
+        : undefined
+      if (mention === ref.mention && mentionEn === ref.mentionEn) return ref
+      changed = true
+      if (ref.mention && ref.mention !== mention) {
+        prompt = prompt
+          .split(`@${ref.mention}`)
+          .join(`@${mention}`)
+      }
+      if (ref.mentionEn && mentionEn !== ref.mentionEn) {
+        prompt = prompt
+          .split(`@${ref.mentionEn}`)
+          .join(mentionEn ? `@${mentionEn}` : '')
+      }
+      return { ...ref, mention, mentionEn }
+    })
+    setSelectedPoses(refs)
+    if (changed) {
+      useCanvasStore.getState().patchNodeData(node.id, {
+        poseRefs: refs,
+        prompt
+      })
+      promptRef.current = prompt
+      setPromptText(prompt)
+    }
     poseHydratedRef.current = node.id
   }, [node?.id, node?.data.poseRefs])
 

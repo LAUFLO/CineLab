@@ -516,12 +516,26 @@ export function ModelConfigDialog({
 
   const toggleOperation = (operation: VideoOperationId): void => {
     setOperationNotice(null)
-    const next = operations.includes(operation)
-      ? operations.filter((item) => item !== operation)
-      : [...operations, operation]
+    const adding = !operations.includes(operation)
+    const next = adding
+      ? [...operations, operation]
+      : operations.filter((item) => item !== operation)
     setOperations(next)
     if (next.length > 0 && !inputs.includes('video')) {
       setInputs([...inputs, 'video'])
+    }
+
+    if (adding) {
+      const modeId: ModelModeId =
+        operation === 'extend' ? 'video-extend' : 'video-edit'
+      if (!modes.some((mode) => mode.id === modeId)) {
+        setModes([...modes, { id: modeId }])
+        setOperationNotice(
+          t('modelConfig.operationModeAdded', {
+            mode: modelModeLabel(modeId)
+          })
+        )
+      }
     }
   }
 
@@ -1205,7 +1219,6 @@ export function ModelConfigDialog({
                       'border-link !bg-[color-mix(in_srgb,var(--link)_10%,transparent)] !text-fg hover:!bg-[color-mix(in_srgb,var(--link)_10%,transparent)]'
                   )}
                   onClick={() => toggleOperation(operation.id)}
-                  disabled={!operationAdapterReady && !checked}
                   title={operation.description}
                 >
                   <span

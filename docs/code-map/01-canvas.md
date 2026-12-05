@@ -3,7 +3,7 @@
 日期：2026-11-30
 状态：现行
 适用版本：v0.6.0
-最后核对：2026-12-04
+最后核对：2026-12-05
 
 ## 这个模块负责什么
 
@@ -44,6 +44,8 @@
 - 分组整理：分组「排列 → 整理」，有连线时分层，无连线时回退网格，完成后 `syncGroupBounds`
 
 节点超过 1500 个时退化为分层 + 原 y 堆叠并提示；分组只有一层，不作为嵌套块处理。
+
+视频操作节点（片段重拍 / 续写 / 元素操作）按模型显式 `operations` 放行：未声明 `video-edit` / `video-extend` 模式但勾选了操作的模型标记为「未声明模式」，仍可尝试生成；缺模式导致无法构造请求时提示在模型配置中补齐。
 
 `OutputRef` 是一次生成结果：`id`、`path`、`scope`、`kind`、`model`、`width/height/duration/fps`、`parentOutputId`、`layer`、`textRecognition`。
 
@@ -233,7 +235,7 @@ CineBot
 | `src/renderer/src/canvas/nodes/LayerSplitOverlay.tsx` | 845 |
 | `src/renderer/src/canvas/nodes/LayerStackPreview.tsx` | 66 |
 | `src/renderer/src/canvas/nodes/MaskEditorDialog.tsx` | 426 |
-| `src/renderer/src/canvas/nodes/ModelConfigDialog.tsx` | 1871 |
+| `src/renderer/src/canvas/nodes/ModelConfigDialog.tsx` | 1884 |
 | `src/renderer/src/canvas/nodes/NodeEditOverlayShell.tsx` | 256 |
 | `src/renderer/src/canvas/nodes/NodeErrorPanel.tsx` | 226 |
 | `src/renderer/src/canvas/nodes/NodeInlineEditorHost.tsx` | 504 |
@@ -250,7 +252,7 @@ CineBot
 | `src/renderer/src/canvas/nodes/ToolbarSettings.tsx` | 158 |
 | `src/renderer/src/canvas/nodes/TrimDialog.tsx` | 121 |
 | `src/renderer/src/canvas/nodes/VideoCropDialog.tsx` | 122 |
-| `src/renderer/src/canvas/nodes/VideoOpNodeView.tsx` | 659 |
+| `src/renderer/src/canvas/nodes/VideoOpNodeView.tsx` | 673 |
 | `src/renderer/src/canvas/nodes/VideoPlayer.tsx` | 357 |
 | `src/renderer/src/canvas/nodes/VideoPreview.tsx` | 230 |
 | `src/renderer/src/canvas/nodes/WysiwygMarkdownEditor.tsx` | 179 |

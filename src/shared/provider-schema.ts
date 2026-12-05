@@ -562,6 +562,9 @@ export function inferModelOperations(
 }
 
 export function modelOperations(model: ModelDef): VideoOperationId[] {
+  // 用户显式保存过操作声明时以用户为准，允许配置未在模式里声明的能力
+  if (model.operations !== undefined) return model.operations
+
   if (model.modes && model.modes.length > 0) {
     return (
       Object.entries(modelOperationSupport(model)) as Array<
@@ -572,9 +575,7 @@ export function modelOperations(model: ModelDef): VideoOperationId[] {
       .map(([operation]) => operation)
   }
 
-  return model.operations !== undefined
-    ? model.operations
-    : inferModelOperations(model)
+  return inferModelOperations(model)
 }
 
 export function modelSupportsOperation(
@@ -584,20 +585,6 @@ export function modelSupportsOperation(
   return modelOperations(model).includes(operation)
 }
 
-/**
- * 返回声明支持指定视频操作的模型。
- * 用于主体消除等能力驱动入口，不依赖具体模型名。
- */
-export function modelsSupportingOperation(
-  models: ModelDef[],
-  operation: VideoOperationId
-): ModelDef[] {
-  return models.filter(
-    (model) =>
-      model.capability === 'video.t2v' &&
-      modelOperations(model).includes(operation)
-  )
-}
 
 export interface ProviderConfig {
   id: string

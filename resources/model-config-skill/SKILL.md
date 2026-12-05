@@ -2,7 +2,7 @@
 name: cinelab-model-config
 description: 帮用户在 CineLab 中配置模型供应商和模型能力。当用户说「配置 CineLab 模型」「接入 Seedream / Seedance / 可灵 / Vidu / MiniMax / Veo / 万相」「models.json 怎么写」「这个模型支持什么」「补充模型能力」时使用。根据官方文档或模型名称，生成 CineLab 的 models.pending.json，标注来源与置信度；CineLab 会自动校验并应用。
 version: 2.3.0
-model-config-fingerprint: sha256:a053717c7874ad0ff07641ec782de534625377940219e6c55bab6893d9e17e01
+model-config-fingerprint: sha256:68e327545df124cd9cf26eb67ad10ff6e7f36cbf009b4dca2ff342d73813626c
 ---
 
 # CineLab 模型配置
@@ -291,6 +291,8 @@ model-config-fingerprint: sha256:a053717c7874ad0ff07641ec782de534625377940219e6c
 ```
 
 不要因为模型「能输入视频」就声明 `video-edit`。参考视频、源视频、待延长视频是三种不同语义。
+
+配置界面现在允许直接勾选视频操作：勾选时会自动补 `video-edit` / `video-extend` 模式。显式保存的 `operations` 优先于模式推导，未声明模式的模型也可以在操作节点中尝试生成；上游不支持时返回原始错误，不会在配置阶段拦截。官方文档没写明是否支持时，可以按用户确认勾选，实际效果以上游返回为准。
 
 ## 参数约束
 

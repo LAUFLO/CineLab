@@ -68,6 +68,7 @@
     "noParamsHint": "从上方常用参数添加，或点底部「自定义参数」",
     "operationHint": "操作需要",
     "operationLabel": "视频操作",
+    "operationModeAdded": "已自动补充 {{mode}} 模式，可手动移除",
     "option": "选项 {{index}}",
     "optionCount": "{{count}} 个选项",
     "optionMissingLabel": "{{position}}有选项缺少显示名",
@@ -127,6 +128,6 @@
     "videoOperationDisabled": "取消视频输入会同时关闭视频操作",
     "videoOperations": "视频操作",
     "videoOperationsHint": "只有使用自定义协议的视频接口需要勾选。勾选后该模型会出现在片段重拍、智能续写的模型列表里。",
-    "videoOperationsNoMode": "当前模型没有声明视频编辑或延长模式，勾选后操作节点仍会置灰。"
+    "videoOperationsNoMode": "当前模型未声明视频编辑或延长模式。仍可勾选，生成时会按操作尝试；上游不支持会返回错误。"
   }
 }

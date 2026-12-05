@@ -3,7 +3,7 @@
 日期：2026-11-30
 状态：现行
 适用版本：v0.6.0
-最后核对：2026-12-04
+最后核对：2026-12-05
 
 ## 这个模块负责什么
 
@@ -65,6 +65,8 @@
 `engine/generation-error.ts` 把错误转成可读文案，优先识别配额问题（402/403 `insufficient_user_quota`），避免误报成 Key 无效。
 
 `ipc/generate.ts` 广播错误时同时保留上游原始响应（`detail`，上限 2000 字符），日志记录 `code` 与 `rawMessage`；画布节点用 `NodeErrorPanel` 展示摘要与原文，支持复制。
+
+`modelOperations` 采用显式优先：模型配置里保存的 `operations` 覆盖模式推导；勾选视频操作时自动补充 `video-edit` / `video-extend` 模式。未声明模式的模型仍可勾选操作并尝试生成，上游不支持时返回原始错误。
 
 ## 媒体与素材
 
@@ -226,7 +228,7 @@ Prompt Bar / 节点操作
 | `src/shared/prompt-preset.ts` | 74 |
 | `src/shared/protocol-templates.ts` | 1444 |
 | `src/shared/provider-presets.ts` | 317 |
-| `src/shared/provider-schema.ts` | 1517 |
+| `src/shared/provider-schema.ts` | 1504 |
 | `src/shared/reference-inputs.ts` | 164 |
 | `src/shared/style-prompt.ts` | 20 |
 | `src/shared/style-schema.ts` | 74 |
@@ -305,7 +307,7 @@ Prompt Bar / 节点操作
 | `src/shared/prompt-preset.ts` | `PresetToken`、`findPresetTokens`、`expandPresetTokens` |
 | `src/shared/protocol-templates.ts` | `ProtocolTemplate`、`ModelRule`、`PROTOCOL_TEMPLATES`、`MODEL_RULES`、`findProtocolTemplate`、`matchModelRule`、`mergeModeConfigs`、`mergeParamDefs`、`applyProtocolTemplate` |
 | `src/shared/provider-presets.ts` | `ProviderPreset`、`HOT_PROVIDER_IDS`、`PROVIDER_PRESETS`、`findProviderPresetById`、`findProviderPresetByBaseUrl`、`recommendedModelsForPreset` |
-| `src/shared/provider-schema.ts` | `Capability`、`MediaInput`、`MEDIA_INPUTS`、`MEDIA_INPUT_LABEL`、`MEDIA_INPUT_LABEL_KEY`、`mediaInputText`、`ProviderType`、`ParamOption`、`ParamCondition`、`ParamForce`、`ParamDeny`、`ParamDef`、`paramLabelText`、`paramGroupText`、`paramDescriptionText`、`optionLabelText`、`ModelFeature`、`ConfigSource`、`ModelDef`、`ModelInferenceInput`、`inferModelInputs`、`inferModelModes`、`modelModeConfigs`、`modelModeIds` …（共 46 个） |
+| `src/shared/provider-schema.ts` | `Capability`、`MediaInput`、`MEDIA_INPUTS`、`MEDIA_INPUT_LABEL`、`MEDIA_INPUT_LABEL_KEY`、`mediaInputText`、`ProviderType`、`ParamOption`、`ParamCondition`、`ParamForce`、`ParamDeny`、`ParamDef`、`paramLabelText`、`paramGroupText`、`paramDescriptionText`、`optionLabelText`、`ModelFeature`、`ConfigSource`、`ModelDef`、`ModelInferenceInput`、`inferModelInputs`、`inferModelModes`、`modelModeConfigs`、`modelModeIds` …（共 45 个） |
 | `src/shared/reference-inputs.ts` | `ReferenceInputContext`、`referenceInputErrors`、`referenceInputError` |
 | `src/shared/style-prompt.ts` | `buildStyledPrompt` |
 | `src/shared/style-schema.ts` | `STYLE_CATEGORIES`、`StyleCategory`、`StyleSource`、`StyleCard`、`StyleSaveInput`、`styleNameKey`、`validateStyleName`、`validateStylePrompt`、`styleFolderName` |

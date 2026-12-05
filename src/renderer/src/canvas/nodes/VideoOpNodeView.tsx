@@ -84,7 +84,7 @@ export function VideoOpNodeView({
   data,
   selected
 }: NodeProps<VideoOpNode>) {
-  const { t } = useTranslation('canvas')
+  const { t } = useTranslation('canvas-video-op')
   const nodes = useCanvasStore((state) => state.nodes)
   const patchVideoOpNode = useCanvasStore((state) => state.patchVideoOpNode)
   const addNode = useCanvasStore((state) => state.addNode)
@@ -185,7 +185,7 @@ export function VideoOpNodeView({
     () =>
       providers.flatMap((provider) =>
         provider.models
-          .filter((model) => model.capability === 'video.t2v')
+          .filter((model) => model.capability.startsWith('video'))
           .map((model) => ({
             key: `${provider.id}/${model.id}`,
             providerName: provider.name,
@@ -195,15 +195,20 @@ export function VideoOpNodeView({
     [providers]
   )
 
+  const operationModeId =
+    data.operation === 'extend' ? 'video-extend' : 'video-edit'
+
   const availability = (model: ModelDef): string | null => {
-    const modeId = data.operation === 'extend' ? 'video-extend' : 'video-edit'
-    if (!modelModeIds(model).includes(modeId)) {
+    const declaredMode = modelModeIds(model).includes(operationModeId)
+    const declaredOperation = modelSupportsOperation(model, data.operation)
+    if (!declaredMode && !declaredOperation) {
       return data.operation === 'extend'
         ? t('videoOp.noExtendMode')
         : t('videoOp.noEditMode')
     }
     if (!modelInputs(model).includes('video')) return t('videoOp.noVideoInput')
-    if (!modelSupportsOperation(model, data.operation)) {
+    if (!declaredMode) return null
+    if (!declaredOperation) {
       return t('videoOp.unsupported', {
         label: operationDef(data.operation)?.label ?? data.operation
       })
@@ -244,6 +249,11 @@ export function VideoOpNodeView({
       value: item.key,
       label: `${item.model.name}${
         typeof resolution === 'string' ? ` · ${resolution}` : ''
+      }${
+        availability(item.model) === null &&
+        !modelModeIds(item.model).includes(operationModeId)
+          ? ` · ${t('videoOp.undeclaredMode')}`
+          : ''
       }`,
       disabled: Boolean(reason),
       hint: reason ?? item.providerName
@@ -258,6 +268,10 @@ export function VideoOpNodeView({
     }
     if (!active || activeMissing) {
       showToast(t('videoOp.noVideoModel'), 'error')
+      return
+    }
+    if (!modelModeIds(active).includes(operationModeId)) {
+      showToast(t('videoOp.modeMissing'), 'error')
       return
     }
     if (!prompt.trim()) {

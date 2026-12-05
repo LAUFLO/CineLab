@@ -7,15 +7,15 @@
 
 | 编号 | 模块 | 文件 | 行数 |
 |---|---|---|---|
-| 01 | [画布](./01-canvas.md) | 127 | 41855 |
-| 02 | [生成与模型](./02-generation.md) | 75 | 17785 |
+| 01 | [画布](./01-canvas.md) | 127 | 41882 |
+| 02 | [生成与模型](./02-generation.md) | 75 | 17772 |
 | 03 | [剪辑室](./03-clip-studio.md) | 43 | 9248 |
 | 04 | [导演台与白模预演](./04-director-stage.md) | 49 | 15407 |
 | 05 | [逐帧拉片](./05-film-study.md) | 12 | 5613 |
 | 06 | [CineBot 与 Agent](./06-agent.md) | 75 | 24177 |
 | 07 | [存储、IPC 与安全](./07-storage-ipc.md) | 84 | 15513 |
 | 10 | [UI 组件与面板](./10-ui.md) | 58 | 13270 |
-| 12 | [i18n](./12-i18n.md) | 7 | 504 |
+| 12 | [i18n](./12-i18n.md) | 7 | 509 |
 
 > 只统计互斥归属的目录/文件；renderer 的节点组件统一归 01，其他模块在正文中引用。
 
@@ -328,6 +328,7 @@
 - `src/shared/__tests__/project-schema.test.ts`
 - `src/shared/__tests__/prompt-preset.test.ts`
 - `src/shared/__tests__/protocol-templates.test.ts`
+- `src/shared/__tests__/provider-schema.test.ts`
 - `src/shared/__tests__/reference-inputs.test.ts`
 - `src/shared/__tests__/scene-draft.test.ts`
 - `src/shared/__tests__/shortcuts.test.ts`

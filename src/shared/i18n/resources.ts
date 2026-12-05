@@ -6,6 +6,7 @@ import canvasModelConfigEn from './locales/en-US/canvas-model-config.json'
 import canvasMenuEn from './locales/en-US/canvas-menu.json'
 import canvasNodeRunnerEn from './locales/en-US/canvas-node-runner.json'
 import canvasOverlaysEn from './locales/en-US/canvas-overlays.json'
+import canvasVideoOpEn from './locales/en-US/canvas-video-op.json'
 import commonEn from './locales/en-US/common.json'
 import contentEn from './locales/en-US/content.json'
 import dialogEn from './locales/en-US/dialog.json'
@@ -28,6 +29,7 @@ import canvasModelConfigZh from './locales/zh-CN/canvas-model-config.json'
 import canvasMenuZh from './locales/zh-CN/canvas-menu.json'
 import canvasNodeRunnerZh from './locales/zh-CN/canvas-node-runner.json'
 import canvasOverlaysZh from './locales/zh-CN/canvas-overlays.json'
+import canvasVideoOpZh from './locales/zh-CN/canvas-video-op.json'
 import commonZh from './locales/zh-CN/common.json'
 import contentZh from './locales/zh-CN/content.json'
 import dialogZh from './locales/zh-CN/dialog.json'
@@ -52,6 +54,7 @@ export const NAMESPACES = [
   'canvas-menu',
   'canvas-node-runner',
   'canvas-overlays',
+  'canvas-video-op',
   'generation',
   'library',
   'studio',
@@ -78,6 +81,7 @@ export const resources = {
     'canvas-menu': canvasMenuZh,
     'canvas-node-runner': canvasNodeRunnerZh,
     'canvas-overlays': canvasOverlaysZh,
+    'canvas-video-op': canvasVideoOpZh,
     generation: generationZh,
     library: libraryZh,
     studio: studioZh,
@@ -102,6 +106,7 @@ export const resources = {
     'canvas-menu': canvasMenuEn,
     'canvas-node-runner': canvasNodeRunnerEn,
     'canvas-overlays': canvasOverlaysEn,
+    'canvas-video-op': canvasVideoOpEn,
     generation: generationEn,
     library: libraryEn,
     studio: studioEn,

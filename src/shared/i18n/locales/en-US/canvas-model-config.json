@@ -68,6 +68,7 @@
     "noParamsHint": "Add from common parameters above, or click \"Custom parameter\" below",
     "operationHint": "Required by operations",
     "operationLabel": "Video operations",
+    "operationModeAdded": "{{mode}} mode added automatically; you can remove it",
     "option": "Option {{index}}",
     "optionCount": "{{count}} options",
     "optionMissingLabel": "{{position}} has an option without a display name",
@@ -127,6 +128,6 @@
     "videoOperationDisabled": "Removing video input also disables video operations",
     "videoOperations": "Video operations",
     "videoOperationsHint": "Only video endpoints using a custom protocol need this. When checked, the model appears in re-shot and smart-extend model lists.",
-    "videoOperationsNoMode": "This model declares no video edit or extend mode; operation nodes stay disabled even when checked."
+    "videoOperationsNoMode": "This model declares no video edit or extend mode. You can still select operations; generation will try them and surface upstream errors."
   }
 }

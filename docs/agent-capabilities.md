@@ -24,6 +24,8 @@
 
 `preset_list`、`preset_search`、`preset_read`、`preset_create`、`preset_update`、`preset_delete`、`style_list`、`style_search`、`style_read`、`style_create`、`style_update`、`style_delete`、`pose_list`、`pose_search`、`pose_read`、`pose_create`、`pose_update`、`pose_delete`、`pose_apply`
 
+动作姿势相关说明：`pose_apply` 会把姿势图加入目标节点的 `poseRefs`，并在提示词末尾插入 `@名称·视角`；官方姿势只读，自定义姿势可写。`pose_create` / `pose_update` 的 `views[].imagePath` 只接受本机绝对路径。
+
 ### 导演台（24）
 
 `stage_get`、`stage_capabilities`、`stage_add_object`、`stage_add_objects`、`stage_transform_object`、`stage_add_camera`、`stage_transform_camera`、`stage_add_shot`、`stage_update_shot`、`stage_remove_shot`、`stage_set_camera_track`、`stage_set_background`、`stage_update_object`、`stage_export_preview`、`stage_set_active_camera`、`stage_remove_object`、`stage_set_shot_intent`、`stage_clear_shot_intent`、`stage_auto_coverage`、`stage_dialogue_coverage`、`stage_from_scene_image`、`stage_capture`、`stage_set_action_track`、`stage_previs_plan`

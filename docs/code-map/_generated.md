@@ -7,13 +7,13 @@
 
 | 编号 | 模块 | 文件 | 行数 |
 |---|---|---|---|
-| 01 | [画布](./01-canvas.md) | 127 | 41882 |
-| 02 | [生成与模型](./02-generation.md) | 75 | 17772 |
+| 01 | [画布](./01-canvas.md) | 127 | 41939 |
+| 02 | [生成与模型](./02-generation.md) | 75 | 17893 |
 | 03 | [剪辑室](./03-clip-studio.md) | 43 | 9248 |
 | 04 | [导演台与白模预演](./04-director-stage.md) | 49 | 15407 |
 | 05 | [逐帧拉片](./05-film-study.md) | 12 | 5613 |
 | 06 | [CineBot 与 Agent](./06-agent.md) | 75 | 24177 |
-| 07 | [存储、IPC 与安全](./07-storage-ipc.md) | 84 | 15513 |
+| 07 | [存储、IPC 与安全](./07-storage-ipc.md) | 84 | 15552 |
 | 10 | [UI 组件与面板](./10-ui.md) | 58 | 13270 |
 | 12 | [i18n](./12-i18n.md) | 7 | 509 |
 
@@ -23,7 +23,7 @@
 
 | 接口 | 方法 |
 |---|---|
-| `ProjectApi` | `bootstrap`、`create`、`open`、`saveCanvas`、`recent`、`readCover`、`setCoverFromLocal`、`setCoverFromAsset`、`removeCover`、`pickCreate`、`pickOpen`、`reveal`、`rename`、`createCanvas`、`switchCanvas`、`renameCanvas`、`deleteCanvas`、`delete`、`close` |
+| `ProjectApi` | `bootstrap`、`create`、`open`、`saveCanvas`、`importAssets`、`recent`、`readCover`、`setCoverFromLocal`、`setCoverFromAsset`、`removeCover`、`pickCreate`、`pickOpen`、`reveal`、`rename`、`createCanvas`、`switchCanvas`、`renameCanvas`、`deleteCanvas`、`delete`、`close` |
 | `WorkflowApi` | `list`、`read`、`save`、`rename`、`delete`、`export`、`import`、`apply` |
 | `SettingsApi` | `listProviders`、`saveProvider`、`deleteProvider`、`testConnection`、`fetchModels`、`modelsConfig`、`pendingModels`、`applyPendingModels`、`discardPendingModels`、`onModelsPending`、`openModelsFile`、`downloadModelSkill`、`copyText`、`getOperationBindings`、`saveOperationBindings`、`getPreferences`、`resolvedLanguage`、`savePreferences`、`resetPreferences`、`exportPreferences`、`importPreferences`、`chooseProjectDir`、`openDataDir`、`onModelsChanged`、`onLanguageChanged` |
 | `StorageApi` | `getCloud`、`saveCloud`、`clearCloud`、`testCloud`、`upload`、`getUploads`、`clearUploads` |
@@ -292,6 +292,7 @@
 - `src/renderer/src/agent/__tests__/timelineBridge.test.ts`
 - `src/renderer/src/canvas/__tests__/delete-actions.test.ts`
 - `src/renderer/src/canvas/__tests__/media-size.test.ts`
+- `src/renderer/src/canvas/__tests__/promptbar-mention.test.ts`
 - `src/renderer/src/canvas/__tests__/promptbar-model.test.ts`
 - `src/renderer/src/canvas/emotion/emotion-presets.test.ts`
 - `src/renderer/src/canvas/node-search.test.ts`

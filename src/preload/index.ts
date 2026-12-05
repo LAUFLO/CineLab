@@ -133,6 +133,7 @@ const api: CineApi = {
     open: (path: string) => invoke('project:open', path),
     saveCanvas: (path: string, canvas: CanvasData) =>
       invoke('project:save-canvas', path, canvas),
+    importAssets: () => invoke('project:import-assets'),
     recent: () => invoke('project:recent'),
     readCover: (path: string) => invoke('project:cover-read', path),
     setCoverFromLocal: (path: string) =>

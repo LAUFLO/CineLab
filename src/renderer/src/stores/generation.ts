@@ -135,6 +135,7 @@ export const useGenerationStore = create<GenerationState>((set, get) => ({
             model: asset.model,
             width: asset.width,
             height: asset.height,
+            ...(asset.thumbPath ? { thumbPath: asset.thumbPath } : {}),
             op: asset.op,
             ...(asset.layer
               ? {

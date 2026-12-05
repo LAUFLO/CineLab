@@ -146,13 +146,15 @@ CineBot
 | Agent 操作节点 | 已实现 | `canvas.ts` 工具、`nodeOperationAgentSpec` |
 | 分镜组/宫格 | 已实现 | `StoryboardToolbar.tsx`、`GroupNodeData` |
 | 大画布渲染优化 | 已实现 | `CineNodeView.tsx`、`Canvas.tsx`、`infrastructure.css`；节点只订阅当前/父节点、viewport 不写 store、低缩放 LOD、拖动降级 |
-| 图片缩略图 | 已实现（新资产） | `assets/ingest.ts` 写入 `thumbPath`、`OutputRef` 持久化、`CineNodeView` 优先加载 512px 缩略图 |
+| 图片缩略图 | 已实现 | `assets/ingest.ts` 写入 `thumbPath`（最大 512px）、`OutputRef` 持久化；`CineNodeView` 在画布缩放 <60% 时加载缩略图，≥60% 加载原图；预览与图层编辑始终用原图 |
+| 上传素材与引用去重 | 已实现 | 画布上传只写入项目 `assets/img`、`assets/vid`、`assets/aud`（`scope: project`），不自动进资产库；需要复用时通过节点工具栏/右键「保存到资产库」显式保存；@ 菜单按 `scope:path` 去重；见 `src/main/ipc/project.ts`、`src/main/assets/ingest.ts`、`context-actions.ts`、`promptbar-model.tsx` |
 | 分组整组删除 | 已实现 | `delete-actions.ts` `collectDeleteTarget`；框选全部子节点时组框一起删除 |
 
 ## 已知限制
 
 - 画布节点上限 5000、连线上限 10000；大项目要注意。
-- 旧资产没有 `thumbPath` 时图片节点仍加载原图。
+- 旧资产缺少 `thumbPath` 时按 `assets/img/<hash>` 推导缩略图路径，缩略图文件不存在再回退原图。
+- 旧项目里已经引用全局资产库的上传节点不会自动迁移到项目，仍依赖资产库文件。
 - 节点搜索只覆盖当前画布；跨画布搜索未实现。
 - 撤销上限 60 步。
 - 部分节点操作（蒙版类、需要对话框的）不能无人值守执行，只能走 UI 或生成提案。
@@ -186,7 +188,7 @@ CineBot
 | `src/renderer/src/canvas/MultiSelectBar.tsx` | 375 |
 | `src/renderer/src/canvas/NodeContextMenu.tsx` | 571 |
 | `src/renderer/src/canvas/PresetPromptDialog.tsx` | 287 |
-| `src/renderer/src/canvas/PromptBar.tsx` | 2732 |
+| `src/renderer/src/canvas/PromptBar.tsx` | 2749 |
 | `src/renderer/src/canvas/StatusBar.tsx` | 103 |
 | `src/renderer/src/canvas/StoryboardToolbar.tsx` | 362 |
 | `src/renderer/src/canvas/StyleLibraryDialog.tsx` | 430 |
@@ -194,7 +196,7 @@ CineBot
 | `src/renderer/src/canvas/UpstreamWatcher.tsx` | 33 |
 | `src/renderer/src/canvas/WorkflowSaveDialog.tsx` | 226 |
 | `src/renderer/src/canvas/alignment.ts` | 114 |
-| `src/renderer/src/canvas/context-actions.ts` | 306 |
+| `src/renderer/src/canvas/context-actions.ts` | 321 |
 | `src/renderer/src/canvas/delete-actions.ts` | 145 |
 | `src/renderer/src/canvas/edges/FlowEdge.tsx` | 84 |
 | `src/renderer/src/canvas/emotion/EmotionHeadPreview.tsx` | 240 |
@@ -213,7 +215,7 @@ CineBot
 | `src/renderer/src/canvas/nodes/AudioActionBar.tsx` | 227 |
 | `src/renderer/src/canvas/nodes/AudioPlayer.tsx` | 381 |
 | `src/renderer/src/canvas/nodes/BoxHandles.tsx` | 48 |
-| `src/renderer/src/canvas/nodes/CineNodeView.tsx` | 1505 |
+| `src/renderer/src/canvas/nodes/CineNodeView.tsx` | 1507 |
 | `src/renderer/src/canvas/nodes/CropDialog.tsx` | 159 |
 | `src/renderer/src/canvas/nodes/DepthCaptureDialog.tsx` | 147 |
 | `src/renderer/src/canvas/nodes/FilmNodeView.tsx` | 60 |
@@ -273,7 +275,7 @@ CineBot
 | `src/renderer/src/canvas/portrait/PortraitPanel.tsx` | 128 |
 | `src/renderer/src/canvas/portrait/portrait-texture.test.ts` | 59 |
 | `src/renderer/src/canvas/portrait/portrait-texture.ts` | 189 |
-| `src/renderer/src/canvas/promptbar-model.tsx` | 296 |
+| `src/renderer/src/canvas/promptbar-model.tsx` | 319 |
 | `src/renderer/src/canvas/promptbar/MentionMenu.tsx` | 179 |
 | `src/renderer/src/canvas/promptbar/ModelMenu.tsx` | 106 |
 | `src/renderer/src/canvas/promptbar/ParamPanel.tsx` | 241 |
@@ -402,7 +404,7 @@ CineBot
 | `src/renderer/src/canvas/portrait/PortraitOverlay.tsx` | `PortraitOverlay` |
 | `src/renderer/src/canvas/portrait/PortraitPanel.tsx` | `PortraitPanel` |
 | `src/renderer/src/canvas/portrait/portrait-texture.ts` | `PortraitTextureSettings`、`PortraitTextureSettingKey`、`PortraitTextureOption`、`PortraitTextureGroup`、`DEFAULT_PORTRAIT_TEXTURE_SETTINGS`、`PORTRAIT_TEXTURE_GROUPS`、`normalizePortraitTextureSettings`、`buildPortraitTexturePrompt` |
-| `src/renderer/src/canvas/promptbar-model.tsx` | `WIDTH`、`placeholderFor`、`ModelOption`、`defaultParams`、`paramGroupName`、`paramLabel`、`ratioOf`、`MentionGroupName`、`RefKind`、`MentionKind`、`PickedRef`、`MentionItem`、`VIDEO_PATH`、`MAX_TEXT_CONTEXT`、`TextContext`、`Span`、`TitleSpan`、`matchTitleSpans`、`buildPromptWithContext`、`isVideoPath`、`MENTION_GROUPS`、`escapeRegExp`、`renderMentionText`、`renderPromptText` |
+| `src/renderer/src/canvas/promptbar-model.tsx` | `WIDTH`、`placeholderFor`、`ModelOption`、`defaultParams`、`paramGroupName`、`paramLabel`、`ratioOf`、`MentionGroupName`、`RefKind`、`MentionKind`、`PickedRef`、`MentionItem`、`VIDEO_PATH`、`MAX_TEXT_CONTEXT`、`TextContext`、`Span`、`TitleSpan`、`matchTitleSpans`、`buildPromptWithContext`、`isVideoPath`、`MENTION_GROUPS`、`dedupeMentionItems`、`escapeRegExp`、`renderMentionText` …（共 25 个） |
 | `src/renderer/src/canvas/promptbar/MentionMenu.tsx` | `MentionMenu` |
 | `src/renderer/src/canvas/promptbar/ModelMenu.tsx` | `ModelMenu` |
 | `src/renderer/src/canvas/promptbar/ParamPanel.tsx` | `ParamPanel` |

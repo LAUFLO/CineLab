@@ -1,8 +1,9 @@
-import { nativeImage } from 'electron'
+import { nativeImage, type NativeImage } from 'electron'
 import { probeMedia } from '../media/ffmpeg'
 import { createHash, randomUUID } from 'node:crypto'
-import { promises as fs } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { createReadStream, promises as fs } from 'node:fs'
+import { dirname, extname, join } from 'node:path'
+import { AppError } from '@shared/errors'
 import type {
   AssetLayer,
   GeneratedAsset,
@@ -25,12 +26,46 @@ const EXT_BY_MIME: Record<string, string> = {
   'model/gltf+json': 'gltf'
 }
 
+const KIND_BY_EXT: Record<string, 'image' | 'video' | 'audio'> = {
+  '.png': 'image',
+  '.jpg': 'image',
+  '.jpeg': 'image',
+  '.webp': 'image',
+  '.gif': 'image',
+  '.bmp': 'image',
+  '.mp4': 'video',
+  '.webm': 'video',
+  '.mov': 'video',
+  '.mkv': 'video',
+  '.mp3': 'audio',
+  '.wav': 'audio',
+  '.m4a': 'audio',
+  '.ogg': 'audio',
+  '.flac': 'audio'
+}
+
+const FOLDER_BY_KIND: Record<'image' | 'video' | 'audio', string> = {
+  image: 'img',
+  video: 'vid',
+  audio: 'aud'
+}
+
 function extFromMime(mime: string, fallback: string): string {
   return EXT_BY_MIME[mime.toLowerCase()] ?? fallback
 }
 
 function hashBuffer(data: Buffer): string {
   return createHash('sha256').update(data).digest('hex').slice(0, 32)
+}
+
+function hashFile(path: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const hash = createHash('sha256')
+    const stream = createReadStream(path)
+    stream.on('data', (chunk) => hash.update(chunk))
+    stream.on('end', () => resolve(hash.digest('hex').slice(0, 32)))
+    stream.on('error', reject)
+  })
 }
 
 async function fileExists(path: string): Promise<boolean> {
@@ -139,17 +174,102 @@ export async function ingestAsset(input: IngestInput): Promise<GeneratedAsset> {
   }
 }
 
+export interface IngestFileInput {
+  projectPath: string
+  sourcePath: string
+  model: string
+}
+
+/** 按文件路径入库，避免视频等大文件先读成 Buffer。 */
+export async function ingestAssetFile(
+  input: IngestFileInput
+): Promise<GeneratedAsset> {
+  const ext = extname(input.sourcePath).toLowerCase()
+  const kind = KIND_BY_EXT[ext]
+  const folder = kind ? FOLDER_BY_KIND[kind] : undefined
+  if (!kind || !folder) throw new AppError('library.unsupportedAssetKind')
+
+  const hash = await hashFile(input.sourcePath)
+  const relativePath = `assets/${folder}/${hash}${ext}`
+  const absolutePath = join(input.projectPath, relativePath)
+
+  if (!(await fileExists(absolutePath))) {
+    await fs.mkdir(dirname(absolutePath), { recursive: true })
+    await fs.copyFile(input.sourcePath, absolutePath)
+  }
+
+  let width: number | undefined
+  let height: number | undefined
+  let duration: number | undefined
+  let fps: number | undefined
+  let hasAudio: boolean | undefined
+  let thumbPath: string | undefined
+
+  if (kind === 'image') {
+    try {
+      const image = nativeImage.createFromPath(absolutePath)
+      const size = image.getSize()
+      if (size.width > 0 && size.height > 0) {
+        width = size.width
+        height = size.height
+      }
+      thumbPath = await writeThumbnailImage(input.projectPath, hash, image)
+    } catch (error) {
+      console.warn('[assets] image probe failed', error)
+    }
+  } else {
+    try {
+      const probe = await probeMedia(absolutePath)
+      if (kind === 'video') {
+        width = probe.width
+        height = probe.height
+      }
+      duration = probe.duration
+      fps = probe.fps
+      hasAudio = probe.hasAudio
+    } catch (error) {
+      console.warn('[assets] media probe failed', error)
+    }
+  }
+
+  return {
+    id: randomUUID(),
+    path: relativePath,
+    kind,
+    createdAt: new Date().toISOString(),
+    model: input.model,
+    width,
+    height,
+    duration,
+    fps,
+    hasAudio,
+    ...(thumbPath ? { thumbPath } : {})
+  }
+}
+
 async function writeThumbnail(
   projectPath: string,
   hash: string,
   data: Buffer
 ): Promise<string | undefined> {
+  return writeThumbnailImage(
+    projectPath,
+    hash,
+    nativeImage.createFromBuffer(data)
+  )
+}
+
+async function writeThumbnailImage(
+  projectPath: string,
+  hash: string,
+  image: NativeImage
+): Promise<string | undefined> {
   try {
-    const image = nativeImage.createFromBuffer(data)
     if (image.isEmpty()) return undefined
 
     const size = image.getSize()
     const width = Math.min(512, size.width)
+    if (!(width > 0)) return undefined
     const thumb = image.resize({ width, quality: 'good' })
     const relativePath = `assets/thumb/${hash}.png`
     const thumbPath = join(projectPath, relativePath)

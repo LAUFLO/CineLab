@@ -82,6 +82,7 @@ import {
   paramGroupName,
   placeholderFor,
   MENTION_GROUPS,
+  dedupeMentionItems,
   matchTitleSpans,
   renderPromptText
 } from './promptbar-model'
@@ -898,15 +899,22 @@ export function PromptBar() {
   const handleLocalUpload = async (): Promise<void> => {
     setUploadMenuOpen(false)
     try {
-      const assets = await window.api.library.importAssets(SCENE_FOLDER)
-      if (assets.length === 0) return
+      const imported = await window.api.project.importAssets()
+      if (imported.length === 0) return
 
       const store = useCanvasStore.getState()
       const base = absolutePosition(node, nodes)
       const createdIds: string[] = []
       let offsetY = 0
 
-      for (const asset of assets) {
+      for (const { asset, name } of imported) {
+        if (
+          asset.kind !== 'image' &&
+          asset.kind !== 'video' &&
+          asset.kind !== 'audio'
+        ) {
+          continue
+        }
         const kind: NodeKind =
           asset.kind === 'video'
             ? 'video'
@@ -914,7 +922,10 @@ export function PromptBar() {
               ? 'audio'
               : 'image'
         const meta = NODE_META[kind]
-        const size = await probeMediaSize(asset.path)
+        const size =
+          asset.width && asset.height
+            ? { width: asset.width, height: asset.height }
+            : await probeMediaSize(asset.path)
         const id = store.addNode(kind, {
           x: base.x - meta.width - 80,
           y: base.y + offsetY
@@ -922,22 +933,26 @@ export function PromptBar() {
         createdIds.push(id)
 
         store.patchNodeData(id, {
-          title: asset.name,
+          title: name,
           status: 'done',
           assetOnly: true,
           outputs: [
             {
-              id: asset.path,
+              id: asset.id,
               path: asset.path,
-              scope: 'global',
-              kind: asset.kind === 'template' ? 'image' : asset.kind,
-              createdAt: asset.modifiedAt ?? new Date().toISOString(),
-              model: '本地上传',
+              scope: 'project',
+              kind: asset.kind,
+              createdAt: asset.createdAt,
+              model: asset.model,
               width: size?.width,
-              height: size?.height
+              height: size?.height,
+              duration: asset.duration,
+              fps: asset.fps,
+              hasAudio: asset.hasAudio,
+              ...(asset.thumbPath ? { thumbPath: asset.thumbPath } : {})
             }
           ],
-          selectedOutputId: asset.path
+          selectedOutputId: asset.id
         })
 
         store.onConnect({ source: id, target: node.id })
@@ -963,7 +978,9 @@ export function PromptBar() {
         }))
       })
 
-      showToast(t('promptBar.uploadedConnected', { count: assets.length }))
+      showToast(
+        t('promptBar.uploadedConnected', { count: createdIds.length })
+      )
     } catch (error) {
       showToast(error instanceof Error ? error.message : String(error), 'error')
     }
@@ -1720,7 +1737,7 @@ export function PromptBar() {
       })
     }
 
-    return items
+    return dedupeMentionItems(items)
   })()
 
   const mentionFiltered = mentionItems.filter((item) =>

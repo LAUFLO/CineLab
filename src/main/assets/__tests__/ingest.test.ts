@@ -1,4 +1,4 @@
-import { mkdtemp, readFile } from 'node:fs/promises'
+import { mkdtemp, readFile, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
@@ -10,12 +10,17 @@ vi.mock('electron', () => ({
       getSize: () => ({ width: 0, height: 0 }),
       resize: () => ({ toPNG: () => Buffer.alloc(0) }),
       toPNG: () => Buffer.alloc(0)
+    }),
+    createFromPath: () => ({
+      isEmpty: () => false,
+      getSize: () => ({ width: 640, height: 480 }),
+      resize: () => ({ toPNG: () => Buffer.from('thumb') })
     })
   }
 }))
 vi.mock('../../media/ffmpeg', () => ({ probeMedia: async () => ({}) }))
 
-import { ingestAsset } from '../ingest'
+import { ingestAsset, ingestAssetFile } from '../ingest'
 
 describe('ingestAsset model kind', () => {
   it('把 GLB 写入 assets/model 并返回项目内 .glb 路径', async () => {
@@ -44,5 +49,65 @@ describe('ingestAsset model kind', () => {
       model: '导入'
     })
     expect(asset.path).toMatch(/\.gltf$/)
+  })
+})
+
+describe('ingestAssetFile', () => {
+  it('把本地图片复制到项目 assets/img 并生成缩略图', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'cinelab-file-'))
+    const projectRoot = join(root, 'project')
+    const source = join(root, 'photo.png')
+    const data = Buffer.from('image-bytes')
+    await writeFile(source, data)
+
+    const asset = await ingestAssetFile({
+      projectPath: projectRoot,
+      sourcePath: source,
+      model: '本地上传'
+    })
+
+    expect(asset.kind).toBe('image')
+    expect(asset.path).toMatch(/^assets\/img\/[a-f0-9]{32}\.png$/)
+    expect(asset.thumbPath).toMatch(/^assets\/thumb\/[a-f0-9]{32}\.png$/)
+    expect(asset.width).toBe(640)
+    expect(asset.height).toBe(480)
+    expect(await readFile(join(projectRoot, asset.path))).toEqual(data)
+    expect(
+      await readFile(join(projectRoot, asset.thumbPath as string))
+    ).toEqual(Buffer.from('thumb'))
+  })
+
+  it('同一内容重复入项目时复用同一路径', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'cinelab-file-'))
+    const projectRoot = join(root, 'project')
+    const source = join(root, 'photo.png')
+    await writeFile(source, Buffer.from('same-image'))
+
+    const first = await ingestAssetFile({
+      projectPath: projectRoot,
+      sourcePath: source,
+      model: '本地上传'
+    })
+    const second = await ingestAssetFile({
+      projectPath: projectRoot,
+      sourcePath: source,
+      model: '本地上传'
+    })
+
+    expect(second.path).toBe(first.path)
+  })
+
+  it('拒绝不支持的文件类型', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'cinelab-file-'))
+    const source = join(root, 'note.txt')
+    await writeFile(source, 'not media')
+
+    await expect(
+      ingestAssetFile({
+        projectPath: join(root, 'project'),
+        sourcePath: source,
+        model: '本地上传'
+      })
+    ).rejects.toThrow()
   })
 })

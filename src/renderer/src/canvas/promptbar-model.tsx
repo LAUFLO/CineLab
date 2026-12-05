@@ -207,6 +207,29 @@ export function isVideoPath(path: string): boolean {
 
 export const MENTION_GROUPS: MentionGroupName[] = ['已引用', '画布', '资产库', '角色']
 
+/**
+ * @ 菜单去重：同一媒体文件（scope:path）只保留第一条。
+ * 画布节点在素材之前生成，因此同文件优先保留画布节点；角色是逻辑实体，不参与。
+ */
+export function dedupeMentionItems(items: MentionItem[]): MentionItem[] {
+  const seenKeys = new Set<string>()
+  const seenRefs = new Set<string>()
+  const result: MentionItem[] = []
+
+  for (const item of items) {
+    if (seenKeys.has(item.key)) continue
+    if (item.group !== '角色' && item.path) {
+      const refKey = `${item.scope ?? 'project'}:${item.path}`
+      if (seenRefs.has(refKey)) continue
+      seenRefs.add(refKey)
+    }
+    seenKeys.add(item.key)
+    result.push(item)
+  }
+
+  return result
+}
+
 export function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }

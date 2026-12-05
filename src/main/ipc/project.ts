@@ -11,9 +11,11 @@ import {
   type SaveDialogOptions
 } from 'electron'
 import { promises as fs } from 'node:fs'
-import { basename, dirname, join } from 'node:path'
+import { basename, dirname, extname, join } from 'node:path'
 import type { CanvasData } from '@shared/project-schema'
 import type { ProjectTemplateId } from '@shared/project-templates'
+import { ingestAssetFile } from '../assets/ingest'
+import { ASSET_FILTERS } from './library'
 import {
   bootstrapOnce,
   createCanvas,
@@ -47,6 +49,36 @@ export function registerProjectIpc(): void {
   handle('project:save-canvas', (_event, path: string, canvas: CanvasData) =>
     saveCanvas(path, canvas)
   )
+
+  handle('project:import-assets', async (event) => {
+    const projectRoot = getCurrentProjectRoot()
+    if (!projectRoot) throw new AppError('project.notOpen')
+
+    const options: OpenDialogOptions = {
+      title: dialogText('importAssets'),
+      properties: ['openFile', 'multiSelections'],
+      filters: ASSET_FILTERS
+    }
+    const win = BrowserWindow.fromWebContents(event.sender)
+    const result = win
+      ? await dialog.showOpenDialog(win, options)
+      : await dialog.showOpenDialog(options)
+    if (result.canceled || result.filePaths.length === 0) return []
+
+    const imported = []
+    for (const sourcePath of result.filePaths) {
+      const asset = await ingestAssetFile({
+        projectPath: projectRoot,
+        sourcePath,
+        model: '本地上传'
+      })
+      imported.push({
+        asset,
+        name: basename(sourcePath, extname(sourcePath))
+      })
+    }
+    return imported
+  })
 
   handle('project:recent', () => readRecent())
 

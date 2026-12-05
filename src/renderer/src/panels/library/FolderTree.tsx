@@ -98,15 +98,10 @@ function TreeRow({
         >
           <Icon name="folder" size={14} />
           <span className="min-w-0 flex-1 truncate">{folderLabel(node.name, t)}</span>
-          {node.assetCount > 0 ? (
-            <span className="h-4 min-w-[18px] shrink-0 rounded-md border border-border bg-surface px-[5px] text-center text-[10px] leading-[14px] text-fg-subtle">
-              {node.assetCount}
-            </span>
-          ) : null}
         </Button>
 
         {readOnly || special ? null : (
-          <div className="flex gap-px opacity-0 transition-opacity duration-[120ms] group-hover:opacity-100">
+          <div className="flex shrink-0 gap-px opacity-0 transition-opacity duration-[120ms] group-hover:opacity-100">
             <IconButton
               label={t('folders.createChild')}
               size="xs"
@@ -137,6 +132,16 @@ function TreeRow({
             )}
           </div>
         )}
+
+        <span
+          className={`flex h-4 w-7 shrink-0 items-center justify-center rounded-md text-[10px] leading-[14px] ${
+            node.assetCount > 0
+              ? 'border border-border bg-surface text-fg-subtle'
+              : 'text-transparent'
+          }`}
+        >
+          {node.assetCount > 0 ? node.assetCount : ''}
+        </span>
       </div>
 
       {open

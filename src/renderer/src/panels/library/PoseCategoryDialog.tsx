@@ -72,7 +72,7 @@ export function PoseCategoryDialog({
       onClose={onClose}
       bare
       ariaLabel={t('pose.categoryTitle')}
-      overlayClassName="fixed inset-0 z-[260] flex items-center justify-center bg-overlay"
+      overlayClassName="fixed inset-0 z-[1100] flex items-center justify-center bg-overlay"
       panelClassName={`w-[520px] ${DIALOG_PANEL}`}
     >
       <div className="mb-1 text-sm text-fg">{t('pose.categoryTitle')}</div>

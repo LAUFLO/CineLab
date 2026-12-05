@@ -28,6 +28,8 @@
     "map:code": "node scripts/gen-code-map.mjs",
     "map:skill": "node scripts/check-model-skill.mjs --update",
     "check:ui": "node scripts/check-ui.mjs",
+    "verify:ci": "node scripts/verify-ci.mjs",
+    "hooks:install": "node scripts/install-git-hooks.mjs",
     "check:agent-coverage": "node scripts/check-agent-coverage.mjs",
     "check:dead-code": "node scripts/check-dead-code.mjs",
     "check:interaction": "node scripts/check-interaction.mjs",

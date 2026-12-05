@@ -303,8 +303,8 @@ export function validateGenerationToolArgs(
 
     if (call.args.libraryRefs !== undefined) {
       const refs = call.args.libraryRefs
-      if (!Array.isArray(refs) || refs.length > 32) {
-        throw new AgentToolError('invalid_params', 'libraryRefs 最多 32 个')
+      if (!Array.isArray(refs)) {
+        throw new AgentToolError('invalid_params', 'libraryRefs 必须是数组')
       }
       const seen = new Set<string>()
       for (const ref of refs) {

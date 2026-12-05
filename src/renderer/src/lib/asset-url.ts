@@ -1,4 +1,4 @@
-import type { AssetScope } from '@shared/asset-schema'
+import type { ReferenceScope } from '@shared/asset-schema'
 
 /**
  * 生成 cinelab-asset:// 地址。
@@ -8,13 +8,20 @@ import type { AssetScope } from '@shared/asset-schema'
  * - local：当前项目根目录
  * - global：全局素材库根目录
  * - style：官方风格库根目录
+ * - pose：官方动作姿势库根目录
  */
 export function assetUrl(
   path: string,
-  scope: AssetScope | 'style' = 'project'
+  scope: ReferenceScope | 'style' = 'project'
 ): string {
   const host =
-    scope === 'global' ? 'global' : scope === 'style' ? 'style' : 'local'
+    scope === 'global'
+      ? 'global'
+      : scope === 'style'
+        ? 'style'
+        : scope === 'official'
+          ? 'pose'
+          : 'local'
   const encoded = path
     .split('/')
     .filter(Boolean)

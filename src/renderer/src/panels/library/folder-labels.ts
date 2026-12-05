@@ -8,6 +8,7 @@ const FOLDER_LABEL_KEYS: Record<string, string> = {
   scenes: 'folders.scenes',
   props: 'folders.props',
   styles: 'folders.styles',
+  poses: 'folders.poses',
   audio: 'folders.audio',
   prompts: 'folders.prompts',
   workflows: 'folders.workflows'

@@ -68,6 +68,12 @@ import type {
 } from './library-schema'
 import type { StyleCard, StyleSaveInput } from './style-schema'
 import type {
+  PoseCategoryEntry,
+  PoseGroup,
+  PoseRef,
+  PoseSaveInput
+} from './pose-schema'
+import type {
   LibraryMigrateProgress,
   LibraryMigrateResult
 } from './library-migration'
@@ -295,6 +301,18 @@ export interface LibraryApi {
   saveStyle(input: StyleSaveInput): Promise<StyleCard>
   deleteStyle(id: string): Promise<void>
   pickStyleCover(): Promise<{ path: string; dataUrl: string } | null>
+  listPoses(): Promise<PoseGroup[]>
+  savePose(input: PoseSaveInput): Promise<PoseGroup>
+  deletePose(id: string): Promise<void>
+  checkPoseRefs(refs: PoseRef[]): Promise<string[]>
+  listPoseCategories(): Promise<PoseCategoryEntry[]>
+  savePoseCategory(name: string): Promise<PoseCategoryEntry[]>
+  renamePoseCategory(
+    oldName: string,
+    newName: string
+  ): Promise<PoseCategoryEntry[]>
+  deletePoseCategory(name: string): Promise<PoseCategoryEntry[]>
+  pickPoseImage(): Promise<{ path: string; dataUrl: string } | null>
   pickImageDataUrl(): Promise<{ path: string; dataUrl: string } | null>
   saveAssets(inputs: SaveAssetInput[], folder?: string): Promise<LibraryAsset[]>
 
@@ -324,7 +342,10 @@ export interface ClipboardApi {
 }
 
 export interface ExportApi {
-  project(projectName: string): Promise<ExportResult>
+  project(
+    projectName: string,
+    options?: { includePoseImages?: boolean }
+  ): Promise<ExportResult>
   canvasPng(projectName: string, canvasName: string): Promise<ExportResult>
   asset(
     relPath: string,

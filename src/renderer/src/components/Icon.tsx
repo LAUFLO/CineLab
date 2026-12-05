@@ -26,6 +26,7 @@ export type IconName =
   | 'maximize'
   | 'expand'
   | 'close'
+  | 'check'
   | 'eye'
   | 'lock'
   | 'unlock'
@@ -66,6 +67,7 @@ export type IconName =
   | 'fullscreen'
   | 'paperclip'
   | 'face'
+  | 'pose'
 const paths: Record<IconName, ReactNode> = {
   logo: (
     <>
@@ -75,6 +77,13 @@ const paths: Record<IconName, ReactNode> = {
     </>
   ),
   plus: <path d="M12 5v14M5 12h14" />,
+  check: <path d="m5 12 4 4L19 6" />,
+  pose: (
+    <>
+      <circle cx="12" cy="5" r="2" />
+      <path d="M12 7v6M12 9l-4 2M12 9l4 2M12 13l-3 6M12 13l3 6" />
+    </>
+  ),
   face: (
     <>
       <circle cx="12" cy="12" r="8.5" />

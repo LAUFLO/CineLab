@@ -8,8 +8,8 @@ import type {
   TemplateInput
 } from '@shared/library-schema'
 import type { StyleCard, StyleSaveInput } from '@shared/style-schema'
+import type { PoseGroup, PoseSaveInput, PoseCategoryEntry } from '@shared/pose-schema'
 import type { WorkflowSummary } from '@shared/workflow-schema'
-import { PROMPT_FOLDER } from '@shared/library-schema'
 
 export interface PendingAdd {
   sourcePath: string
@@ -28,6 +28,8 @@ interface LibraryState {
   allAssets: LibraryAsset[]
   characters: CharacterCard[]
   styles: StyleCard[]
+  poses: PoseGroup[]
+  poseCategories: PoseCategoryEntry[]
   templates: PromptTemplate[]
   workflows: WorkflowSummary[]
   loading: boolean
@@ -48,6 +50,14 @@ interface LibraryState {
   saveStyle: (input: StyleSaveInput) => Promise<boolean>
   deleteStyle: (id: string) => Promise<void>
   pickStyleCover: () => Promise<{ path: string; dataUrl: string } | null>
+  loadPoses: () => Promise<void>
+  savePose: (input: PoseSaveInput) => Promise<PoseGroup | null>
+  deletePose: (id: string) => Promise<void>
+  pickPoseImage: () => Promise<{ path: string; dataUrl: string } | null>
+  loadPoseCategories: () => Promise<void>
+  savePoseCategory: (name: string) => Promise<boolean>
+  renamePoseCategory: (oldName: string, newName: string) => Promise<boolean>
+  deletePoseCategory: (name: string) => Promise<boolean>
   loadTemplates: () => Promise<void>
   createFolder: (parent: string, name: string) => Promise<LibraryFolderNode | null>
   renameFolder: (path: string, name: string) => Promise<void>
@@ -96,6 +106,16 @@ export const useLibraryStore = create<LibraryState>((set, get) => {
     set({ styles })
   }
 
+  const loadPoses = async (): Promise<void> => {
+    const poses = await window.api.library.listPoses()
+    set({ poses })
+  }
+
+  const loadPoseCategories = async (): Promise<void> => {
+    const poseCategories = await window.api.library.listPoseCategories()
+    set({ poseCategories })
+  }
+
   const loadTemplates = async (): Promise<void> => {
     const templates = await window.api.library.listTemplates()
     set({ templates })
@@ -112,6 +132,8 @@ export const useLibraryStore = create<LibraryState>((set, get) => {
     allAssets: [],
     characters: [],
     styles: [],
+    poses: [],
+    poseCategories: [],
     templates: [],
     workflows: [],
     loading: false,
@@ -160,6 +182,8 @@ export const useLibraryStore = create<LibraryState>((set, get) => {
           allAssets,
           characters,
           styles,
+          poses,
+          poseCategories,
           templates,
           workflows
         ] = await Promise.all([
@@ -169,6 +193,8 @@ export const useLibraryStore = create<LibraryState>((set, get) => {
           window.api.library.listAllAssets(),
           window.api.library.listCharacters(),
           window.api.library.listStyles(),
+          window.api.library.listPoses(),
+          window.api.library.listPoseCategories(),
           window.api.library.listTemplates(),
           window.api.workflow.list()
         ])
@@ -181,6 +207,8 @@ export const useLibraryStore = create<LibraryState>((set, get) => {
           allAssets,
           characters,
           styles,
+          poses,
+          poseCategories,
           templates,
           workflows,
           loading: false,
@@ -193,6 +221,8 @@ export const useLibraryStore = create<LibraryState>((set, get) => {
 
     loadCharacters,
     loadStyles,
+    loadPoses,
+    loadPoseCategories,
     loadWorkflows: async () => {
       set({ workflows: await window.api.workflow.list() })
     },
@@ -239,6 +269,74 @@ export const useLibraryStore = create<LibraryState>((set, get) => {
       } catch (error) {
         set({ error: messageOf(error) })
         return null
+      }
+    },
+
+    savePose: async (input) => {
+      try {
+        const pose = await window.api.library.savePose(input)
+        await get().loadPoses()
+        set({ error: null })
+        return pose
+      } catch (error) {
+        set({ error: messageOf(error) })
+        return null
+      }
+    },
+
+    deletePose: async (id) => {
+      try {
+        await window.api.library.deletePose(id)
+        await get().loadPoses()
+        set({ error: null })
+      } catch (error) {
+        set({ error: messageOf(error) })
+      }
+    },
+
+    pickPoseImage: async () => {
+      try {
+        return await window.api.library.pickPoseImage()
+      } catch (error) {
+        set({ error: messageOf(error) })
+        return null
+      }
+    },
+
+    savePoseCategory: async (name) => {
+      try {
+        const poseCategories = await window.api.library.savePoseCategory(name)
+        set({ poseCategories, error: null })
+        return true
+      } catch (error) {
+        set({ error: messageOf(error) })
+        return false
+      }
+    },
+
+    renamePoseCategory: async (oldName, newName) => {
+      try {
+        const poseCategories = await window.api.library.renamePoseCategory(
+          oldName,
+          newName
+        )
+        set({ poseCategories, error: null })
+        await get().loadPoses()
+        return true
+      } catch (error) {
+        set({ error: messageOf(error) })
+        return false
+      }
+    },
+
+    deletePoseCategory: async (name) => {
+      try {
+        const poseCategories = await window.api.library.deletePoseCategory(name)
+        set({ poseCategories, error: null })
+        return true
+      } catch (error) {
+        set({ error: messageOf(error) })
+        return false
       }
     },
 

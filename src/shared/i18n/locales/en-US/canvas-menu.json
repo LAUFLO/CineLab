@@ -97,6 +97,7 @@
     "empty": "No matching assets",
     "groupCanvas": "Canvas",
     "groupCharacter": "Character",
+    "groupPose": "Action poses",
     "groupLibrary": "Library",
     "groupReferenced": "Referenced",
     "searchLabel": "Search mentionable assets",
@@ -179,5 +180,6 @@
   "uploadMenu": {
     "library": "Library upload",
     "local": "Local upload"
-  }
+  },
+  "poseRefsMissing": "{{count}} action pose reference images are missing. Choose them again."
 }

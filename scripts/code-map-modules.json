@@ -66,6 +66,8 @@
       "src/shared/local-adapter.ts",
       "src/shared/style-schema.ts",
       "src/shared/style-prompt.ts",
+      "src/shared/pose-schema.ts",
+      "src/shared/pose-mention.ts",
       "src/shared/prompt-preset.ts",
       "src/shared/outpaint.ts",
       "src/shared/operation-model-presets.ts",

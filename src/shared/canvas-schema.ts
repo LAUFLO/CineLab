@@ -3,6 +3,7 @@ import type { AssetLayer, OutputKind, TextRecognition } from './generation'
 import type { ModelModeId } from './model-modes'
 import type { VideoOperationId } from './operation-schema'
 import type { StyleCard } from './style-schema'
+import type { PoseRef } from './pose-schema'
 
 export type NodeKind = 'text' | 'image' | 'video' | 'audio' | 'study'
 
@@ -121,6 +122,8 @@ export interface CineNodeData extends Record<string, unknown> {
   inputMode?: ModelModeId
   /** Prompt Bar 中用户选择的风格，按节点保留；只影响生成提示词 */
   style?: StyleCard
+  /** Prompt Bar 中引用的动作姿势图，按节点保留；生成时作为参考图 */
+  poseRefs?: PoseRef[]
   /** Prompt Bar 中最近一次选择的模型，格式 providerId/modelId */
   modelKey?: string
   /** Prompt Bar 中最近一次使用的生成参数 */

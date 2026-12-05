@@ -1,0 +1,149 @@
+import { useMemo, useState, type MouseEvent } from 'react'
+import { useTranslation } from 'react-i18next'
+import type { PoseAngle, PoseGroup, PoseView } from '@shared/pose-schema'
+import { poseCoverUrl } from '../../lib/pose-url'
+import { Button, IconButton } from '../../components/ui'
+import { Icon } from '../../components/Icon'
+
+export function filterPoses(groups: PoseGroup[], query: string): PoseGroup[] {
+  const keyword = query.trim().toLowerCase()
+  if (!keyword) return groups
+  return groups.filter(
+    (group) =>
+      group.name.toLowerCase().includes(keyword) ||
+      group.nameEn.toLowerCase().includes(keyword) ||
+      group.category.toLowerCase().includes(keyword) ||
+      group.series.toLowerCase().includes(keyword)
+  )
+}
+
+interface PoseFolderGridProps {
+  poses: PoseGroup[]
+  query: string
+  onEdit: (group: PoseGroup) => void
+  onDelete: (group: PoseGroup) => void
+}
+
+export function PoseFolderGrid({
+  poses,
+  query,
+  onEdit,
+  onDelete
+}: PoseFolderGridProps) {
+  const { t } = useTranslation('library')
+  const filtered = useMemo(() => filterPoses(poses, query), [poses, query])
+  const [angles, setAngles] = useState<Record<string, PoseAngle>>({})
+
+  if (poses.length === 0) {
+    return (
+      <div className="flex h-48 items-center justify-center text-sm text-fg-muted">
+        {t('pose.loading')}
+      </div>
+    )
+  }
+
+  if (filtered.length === 0) {
+    return (
+      <div className="flex h-48 items-center justify-center text-sm text-fg-muted">
+        {t('pose.empty')}
+      </div>
+    )
+  }
+
+  const activeView = (group: PoseGroup): PoseView => {
+    const angle = angles[group.id]
+    return (
+      group.views.find((view) => view.angle === angle) ??
+      group.views.find((view) => view.angle === '正面') ??
+      group.views[0]
+    )
+  }
+
+  const selectAngle = (
+    event: MouseEvent<HTMLButtonElement>,
+    group: PoseGroup,
+    view: PoseView
+  ): void => {
+    event.stopPropagation()
+    setAngles((current) => ({ ...current, [group.id]: view.angle }))
+  }
+
+  return (
+    <div className="grid grid-cols-4 gap-2.5 sm:grid-cols-6 lg:grid-cols-8">
+      {filtered.map((group) => {
+        const view = activeView(group)
+        return (
+          <div
+            key={group.id}
+            className="group relative flex flex-col rounded-card border border-border bg-surface p-1.5 transition-colors hover:border-border-strong"
+          >
+            <div className="relative overflow-hidden rounded-md bg-white">
+              <img
+                src={poseCoverUrl(group, view)}
+                alt={group.name}
+                className="aspect-[3/4] w-full object-contain"
+                loading="lazy"
+              />
+              <span className="absolute left-1 top-1 rounded-full bg-surface/85 px-1.5 py-0.5 text-[9px] text-fg-muted">
+                {group.source === 'official'
+                  ? t('common.official')
+                  : t('common.custom')}
+              </span>
+            </div>
+            <div className="flex flex-col items-center px-0.5 py-1">
+              <span className="w-full truncate text-center text-[11px] text-fg">
+                {group.name}
+              </span>
+              <span className="w-full truncate text-center text-[10px] text-fg-subtle">
+                {group.category} · {view.angle}
+              </span>
+            </div>
+            <div className="mt-auto flex justify-center gap-1.5 px-1.5 pb-0.5 pt-1.5">
+              {group.views.map((item) => (
+                <Button
+                  key={item.id}
+                  type="button"
+                  variant="ghost"
+                  size="none"
+                  className={`h-2 w-2 rounded-full p-0 ${
+                    item.angle === view.angle
+                      ? 'bg-pose'
+                      : 'bg-border hover:bg-fg-subtle'
+                  }`}
+                  title={item.angle}
+                  onClick={(event) => selectAngle(event, group, item)}
+                />
+              ))}
+            </div>
+            {group.source === 'user' ? (
+              <div className="absolute right-1 top-1 flex gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
+                <IconButton
+                  label={t('pose.edit')}
+                  unstyled
+                  className="flex h-5 w-5 items-center justify-center rounded-md border border-border bg-surface/95 text-fg-muted hover:bg-surface-hover hover:text-fg"
+                  onClick={(event) => {
+                    event.stopPropagation()
+                    onEdit(group)
+                  }}
+                >
+                  <Icon name="edit" size={11} />
+                </IconButton>
+                <IconButton
+                  label={t('pose.deleteLabel')}
+                  unstyled
+                  className="flex h-5 w-5 items-center justify-center rounded-md border border-border bg-surface/95 text-fg-muted hover:bg-surface-hover hover:text-fg"
+                  onClick={(event) => {
+                    event.stopPropagation()
+                    onDelete(group)
+                  }}
+                >
+                  <Icon name="trash" size={11} />
+                </IconButton>
+              </div>
+            ) : null}
+          </div>
+        )
+      })}
+    </div>
+  )
+}

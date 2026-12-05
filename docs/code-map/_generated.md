@@ -7,14 +7,14 @@
 
 | 编号 | 模块 | 文件 | 行数 |
 |---|---|---|---|
-| 01 | [画布](./01-canvas.md) | 127 | 41939 |
-| 02 | [生成与模型](./02-generation.md) | 75 | 17893 |
+| 01 | [画布](./01-canvas.md) | 129 | 42810 |
+| 02 | [生成与模型](./02-generation.md) | 77 | 18125 |
 | 03 | [剪辑室](./03-clip-studio.md) | 43 | 9248 |
 | 04 | [导演台与白模预演](./04-director-stage.md) | 49 | 15407 |
 | 05 | [逐帧拉片](./05-film-study.md) | 12 | 5613 |
-| 06 | [CineBot 与 Agent](./06-agent.md) | 75 | 24177 |
-| 07 | [存储、IPC 与安全](./07-storage-ipc.md) | 84 | 15552 |
-| 10 | [UI 组件与面板](./10-ui.md) | 58 | 13270 |
+| 06 | [CineBot 与 Agent](./06-agent.md) | 75 | 24594 |
+| 07 | [存储、IPC 与安全](./07-storage-ipc.md) | 85 | 16275 |
+| 10 | [UI 组件与面板](./10-ui.md) | 61 | 13863 |
 | 12 | [i18n](./12-i18n.md) | 7 | 509 |
 
 > 只统计互斥归属的目录/文件；renderer 的节点组件统一归 01，其他模块在正文中引用。
@@ -28,7 +28,7 @@
 | `SettingsApi` | `listProviders`、`saveProvider`、`deleteProvider`、`testConnection`、`fetchModels`、`modelsConfig`、`pendingModels`、`applyPendingModels`、`discardPendingModels`、`onModelsPending`、`openModelsFile`、`downloadModelSkill`、`copyText`、`getOperationBindings`、`saveOperationBindings`、`getPreferences`、`resolvedLanguage`、`savePreferences`、`resetPreferences`、`exportPreferences`、`importPreferences`、`chooseProjectDir`、`openDataDir`、`onModelsChanged`、`onLanguageChanged` |
 | `StorageApi` | `getCloud`、`saveCloud`、`clearCloud`、`testCloud`、`upload`、`getUploads`、`clearUploads` |
 | `GenerateApi` | `run`、`cancel`、`cancelAll`、`onEvent` |
-| `LibraryApi` | `root`、`chooseRoot`、`pickRoot`、`setRoot`、`migrateRoot`、`migrateDefault`、`cancelMigrate`、`onMigrateProgress`、`resetRoot`、`revealRoot`、`tree`、`listAssets`、`listAllAssets`、`createFolder`、`renameFolder`、`deleteFolder`、`importAssets`、`addAsset`、`renameAsset`、`moveAsset`、`deleteAsset`、`setAssetTags`、`reveal`、`listCharacters`、`listStyles`、`saveStyle`、`deleteStyle`、`pickStyleCover`、`pickImageDataUrl`、`saveAssets`、`listTemplates`、`saveTemplate`、`deleteTemplate`、`thumbCacheInfo`、`clearThumbCache` |
+| `LibraryApi` | `root`、`chooseRoot`、`pickRoot`、`setRoot`、`migrateRoot`、`migrateDefault`、`cancelMigrate`、`onMigrateProgress`、`resetRoot`、`revealRoot`、`tree`、`listAssets`、`listAllAssets`、`createFolder`、`renameFolder`、`deleteFolder`、`importAssets`、`addAsset`、`renameAsset`、`moveAsset`、`deleteAsset`、`setAssetTags`、`reveal`、`listCharacters`、`listStyles`、`saveStyle`、`deleteStyle`、`pickStyleCover`、`listPoses`、`savePose`、`deletePose`、`checkPoseRefs`、`listPoseCategories`、`savePoseCategory`、`renamePoseCategory`、`deletePoseCategory`、`pickPoseImage`、`pickImageDataUrl`、`saveAssets`、`listTemplates`、`saveTemplate`、`deleteTemplate`、`thumbCacheInfo`、`clearThumbCache` |
 | `ClipboardApi` | `read`、`write` |
 | `ExportApi` | `project`、`canvasPng`、`asset`、`deleteFile`、`assets`、`concatVideos`、`pickFile` |
 | `MediaApi` | `splitGrid`、`stitch`、`extractFrame`、`splitAv`、`startStemTask`、`cancelStemTask`、`onStemTaskEvent`、`cropVideo`、`probe`、`exists`、`existsMany`、`thumbnail`、`readImageDataUrl`、`proxy`、`audioPeaks`、`listSounds`、`importSound`、`cropImage`、`cropImageRect`、`trimVideo`、`trimAudio`、`audioSpeed`、`removeSubtitles`、`detectSubtitleRect`、`captureDepth`、`startDepthCapture`、`cancelDepthCapture`、`onDepthCaptureEvent`、`subjectCandidates`、`subjectCrop`、`startVisionTask`、`cancelVisionTask`、`onVisionTaskEvent`、`saveComposite` |
@@ -88,6 +88,13 @@
 | `style_create` | `library.styleCreate` | 是 |  |
 | `style_update` | `library.styleUpdate` | 是 |  |
 | `style_delete` | `library.styleDelete` | 是 |  |
+| `pose_list` | `library.poseList` |  | 是 |
+| `pose_search` | `library.poseSearch` |  | 是 |
+| `pose_read` | `library.poseRead` |  | 是 |
+| `pose_create` | `library.poseCreate` | 是 |  |
+| `pose_update` | `library.poseUpdate` | 是 |  |
+| `pose_delete` | `library.poseDelete` | 是 |  |
+| `pose_apply` | `library.poseApply` | 是 |  |
 | `asset_ingest` | `media.assetIngest` | 是 |  |
 | `stem_separate` | `media.stemSeparate` | 是 |  |
 | `pipeline_get` | `pipeline.get` |  | 是 |
@@ -221,6 +228,7 @@
 ## 测试清单
 
 - `src/main/__tests__/capability-audit.test.ts`
+- `src/main/__tests__/official-poses.test.ts`
 - `src/main/__tests__/official-styles.test.ts`
 - `src/main/__tests__/protocol.test.ts`
 - `src/main/agent/__tests__/capabilities.test.ts`
@@ -257,6 +265,7 @@
 - `src/main/ipc/__tests__/components.test.ts`
 - `src/main/ipc/__tests__/index.test.ts`
 - `src/main/library/__tests__/migrate-root.test.ts`
+- `src/main/library/__tests__/poses.test.ts`
 - `src/main/library/__tests__/store.test.ts`
 - `src/main/library/__tests__/tag-utils.test.ts`
 - `src/main/library/__tests__/workflows.test.ts`
@@ -325,6 +334,8 @@
 - `src/shared/__tests__/model-modes.test.ts`
 - `src/shared/__tests__/node-operation-specs.test.ts`
 - `src/shared/__tests__/outpaint.test.ts`
+- `src/shared/__tests__/pose-mention.test.ts`
+- `src/shared/__tests__/pose-schema.test.ts`
 - `src/shared/__tests__/preferences.test.ts`
 - `src/shared/__tests__/project-schema.test.ts`
 - `src/shared/__tests__/prompt-preset.test.ts`

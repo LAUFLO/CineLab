@@ -153,6 +153,8 @@ export function Popover({
       const target = event.target as Node
       if (panelRef.current?.contains(target)) return
       if (anchorRef.current?.contains(target)) return
+      // 弹窗可能由浮层内的按钮打开，点击弹窗不应连带关闭浮层。
+      if (target instanceof Element && target.closest('[role="dialog"]')) return
       onClose()
     }
     const onKeyDown = (event: KeyboardEvent): void => {

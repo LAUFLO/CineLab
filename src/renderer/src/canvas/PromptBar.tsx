@@ -62,8 +62,20 @@ import { ParamPanel } from './promptbar/ParamPanel'
 import { UploadMenu } from './promptbar/UploadMenu'
 import { MaskEditorDialog } from './nodes/MaskEditorDialog'
 import { StyleLibraryDialog } from './StyleLibraryDialog'
+import { PoseLibraryDialog } from './PoseLibraryDialog'
 import { PresetPromptDialog } from './PresetPromptDialog'
 import { buildStyledPrompt } from '@shared/style-prompt'
+import {
+  poseMention,
+  type PoseGroup,
+  type PoseRef,
+  type PoseView
+} from '@shared/pose-schema'
+import {
+  hasPoseMention,
+  removePoseMention,
+  stripPoseMentions
+} from '@shared/pose-mention'
 import { expandPresetTokens, findPresetTokens } from '@shared/prompt-preset'
 import type { PresetToken } from '@shared/prompt-preset'
 import type { PromptTemplate } from '@shared/library-schema'
@@ -207,8 +219,10 @@ export function PromptBar() {
   const [expanded, setExpanded] = useState(false)
   const [uploadMenuOpen, setUploadMenuOpen] = useState(false)
   const [styleOpen, setStyleOpen] = useState(false)
+  const [poseOpen, setPoseOpen] = useState(false)
   const [presetOpen, setPresetOpen] = useState(false)
   const [selectedStyle, setSelectedStyle] = useState<StyleCard | null>(null)
+  const [selectedPoses, setSelectedPoses] = useState<PoseRef[]>([])
   const [styleChipWidth, setStyleChipWidth] = useState(0)
   const [mentionOpen, setMentionOpen] = useState(false)
   const [mentionQuery, setMentionQuery] = useState('')
@@ -235,6 +249,7 @@ export function PromptBar() {
   const mirrorRef = useRef<HTMLDivElement>(null)
   const styleChipRef = useRef<HTMLSpanElement>(null)
   const presetCursorRef = useRef<number | null>(null)
+  const poseHydratedRef = useRef<string | null>(null)
   const showToast = useUIStore((state) => state.showToast)
 
   useLayoutEffect(() => {
@@ -356,6 +371,64 @@ export function PromptBar() {
     useCanvasStore.getState().patchNodeData(node.id, {
       style: style ?? undefined
     })
+  }
+
+  useEffect(() => {
+    if (!node) return
+    const stored = node.data.poseRefs ?? []
+    let prompt = node.data.prompt ?? ''
+    let changed = false
+    const refs = stored.map((ref) => {
+      const mention = poseMention(ref.name, ref.angle)
+      const mentionEn = ref.nameEn
+        ? poseMention(ref.nameEn, ref.angle)
+        : undefined
+      if (mention === ref.mention && mentionEn === ref.mentionEn) return ref
+      changed = true
+      if (ref.mention && ref.mention !== mention) {
+        prompt = prompt
+          .split(`@${ref.mention}`)
+          .join(`@${mention}`)
+      }
+      if (ref.mentionEn && mentionEn !== ref.mentionEn) {
+        prompt = prompt
+          .split(`@${ref.mentionEn}`)
+          .join(mentionEn ? `@${mentionEn}` : '')
+      }
+      return { ...ref, mention, mentionEn }
+    })
+    setSelectedPoses(refs)
+    if (changed) {
+      useCanvasStore.getState().patchNodeData(node.id, {
+        poseRefs: refs,
+        prompt
+      })
+      promptRef.current = prompt
+      setPromptText(prompt)
+    }
+    poseHydratedRef.current = node.id
+  }, [node?.id, node?.data.poseRefs])
+
+  useEffect(() => {
+    if (!node || poseHydratedRef.current !== node.id) return
+    if (promptRef.current !== promptText) return
+    const kept = selectedPoses.filter((ref) => hasPoseMention(promptText, ref))
+    if (kept.length === selectedPoses.length) return
+    setSelectedPoses(kept)
+    useCanvasStore.getState().patchNodeData(node.id, {
+      poseRefs: kept.length > 0 ? kept : undefined
+    })
+  }, [promptText, node?.id, selectedPoses])
+
+  const addPoseRef = (ref: PoseRef): void => {
+    const next = [
+      ...selectedPoses.filter((item) => item.poseId !== ref.poseId),
+      ref
+    ]
+    setSelectedPoses(next)
+    if (node) {
+      useCanvasStore.getState().patchNodeData(node.id, { poseRefs: next })
+    }
   }
 
   useEffect(() => {
@@ -802,6 +875,49 @@ export function PromptBar() {
     insertIntoPrompt(`#${template.name}`)
   }
 
+  const applyPose = (group: PoseGroup, view: PoseView): void => {
+    if (selectedPoses.some((item) => item.poseId === view.id)) return
+    const ref: PoseRef = {
+      poseId: view.id,
+      groupId: group.id,
+      mention: poseMention(group.name, view.angle),
+      mentionEn: group.nameEn
+        ? poseMention(group.nameEn, view.angle)
+        : undefined,
+      name: group.name,
+      nameEn: group.nameEn || undefined,
+      angle: view.angle,
+      path: view.image,
+      scope: group.source === 'official' ? 'official' : 'global',
+      cover: view.cover,
+      source: group.source,
+      series: group.series,
+      category: group.category
+    }
+    addPoseRef(ref)
+    const mentionText = `@${ref.mention}`
+    const existingIndex = promptRef.current.indexOf(mentionText)
+    const cursor =
+      existingIndex >= 0
+        ? existingIndex + mentionText.length
+        : insertIntoPrompt(mentionText)
+    presetCursorRef.current = cursor
+    requestAnimationFrame(() => {
+      inputRef.current?.setSelectionRange(cursor, cursor)
+    })
+  }
+
+  const removePose = (ref: PoseRef): void => {
+    const next = selectedPoses.filter((item) => item.poseId !== ref.poseId)
+    setSelectedPoses(next)
+    if (node) {
+      useCanvasStore.getState().patchNodeData(node.id, {
+        poseRefs: next.length > 0 ? next : undefined
+      })
+    }
+    updatePromptText(removePoseMention(promptRef.current, ref))
+  }
+
   const removePresetToken = (token: PresetToken): void => {
     const start =
       promptText[token.start - 1] === ' ' ? token.start - 1 : token.start
@@ -1171,13 +1287,21 @@ export function PromptBar() {
     )
   })()
 
+  const posePickedRefs: PickedRef[] = selectedPoses.map((ref) => ({
+    path: ref.path,
+    role: 'reference',
+    scope: ref.scope,
+    kind: 'image',
+    pose: ref
+  }))
+
   const rawRefsResult = (() => {
     const seen = new Set<string>()
     const result: PickedRef[] = []
     let videoCount = 0
     let droppedVideo = 0
 
-    for (const ref of [...pickedRefs, ...autoRefs, ...refs]) {
+    for (const ref of [...pickedRefs, ...autoRefs, ...refs, ...posePickedRefs]) {
       const key = `${ref.scope ?? 'project'}:${ref.path}`
       if (seen.has(key)) continue
 
@@ -1212,6 +1336,27 @@ export function PromptBar() {
   const slotMode: ModelModeId | undefined =
     effectiveInputMode ??
     (active ? inferActiveMode(active.model, inferModeContext) : undefined)
+
+  const poseAvailable =
+    kind === 'image' || (kind === 'video' && slotMode === 'reference')
+
+  const togglePoseDialog = (): void => {
+    if (poseOpen) {
+      setPoseOpen(false)
+      return
+    }
+    if (!poseAvailable) {
+      showToast(t('promptBar.poseFirstLastDisabled'), 'error')
+      return
+    }
+    setStyleOpen(false)
+    setPresetOpen(false)
+    const textarea = inputRef.current
+    presetCursorRef.current =
+      textarea?.selectionStart ?? promptRef.current.length
+    ensureDialogSpace()
+    setPoseOpen(true)
+  }
 
   const orderedRefs = (() => {
     const order = node?.data.refOrder ?? []
@@ -1277,6 +1422,11 @@ export function PromptBar() {
 
   const removeSlotRef = (ref: PickedRef): void => {
     if (!node) return
+    if (ref.pose) {
+      removePose(ref.pose)
+      setRefPreview(null)
+      return
+    }
     const key = `${ref.scope ?? 'project'}:${ref.path}`
     setPickedRefs((prev) =>
       prev.filter((item) => `${item.scope ?? 'project'}:${item.path}` !== key)
@@ -1469,7 +1619,7 @@ export function PromptBar() {
 
   const maskSource =
     mergedRefs.find(
-      (ref) => ref.kind === 'image' && ref.role === 'reference'
+      (ref) => ref.kind === 'image' && ref.role === 'reference' && !ref.pose
     ) ?? null
   const maskSourceKey = maskSource
     ? `${maskSource.scope ?? 'project'}:${maskSource.path}`
@@ -1587,7 +1737,11 @@ export function PromptBar() {
         if (refs.length === 0) return []
         return refs.map((ref, index) => ({
           id: `${slot.id}-${index}`,
-          label: refs.length > 1 ? String(index + 1) : slotLabelText(slot),
+          label: ref.pose
+            ? `${ref.pose.name}·${ref.pose.angle}`
+            : refs.length > 1
+              ? String(index + 1)
+              : slotLabelText(slot),
           ref,
           role: 'reference' as ReferenceRole
         }))
@@ -1623,8 +1777,9 @@ export function PromptBar() {
       used.add(keyOf(ref))
       list.push({
         id: `extra-${keyOf(ref)}`,
-        label:
-          ref.kind === 'video'
+        label: ref.pose
+          ? `${ref.pose.name}·${ref.pose.angle}`
+          : ref.kind === 'video'
             ? t('promptBar.unassignedVideo')
             : ref.kind === 'audio'
               ? t('promptBar.unassignedAudio')
@@ -1737,6 +1892,19 @@ export function PromptBar() {
       })
     }
 
+    for (const pose of selectedPoses) {
+      push({
+        key: `pose:${pose.poseId}`,
+        name: `${pose.name}·${pose.angle}`,
+        group: '已引用',
+        path: pose.path,
+        scope: pose.scope,
+        thumb: pose.cover,
+        kind: 'image',
+        pose
+      })
+    }
+
     return dedupeMentionItems(items)
   })()
 
@@ -1766,6 +1934,10 @@ export function PromptBar() {
     ])
   ].sort((a, b) => b.length - a.length)
 
+  const poseMentionNames = selectedPoses
+    .flatMap((ref) => [ref.mention, ref.mentionEn])
+    .filter((name): name is string => Boolean(name))
+
   const addRefs = (nextRefs: PickedRef[]): void => {
     setPickedRefs((prev) => {
       const seen = new Set(prev.map(refKey))
@@ -1780,6 +1952,13 @@ export function PromptBar() {
   }
 
   const applyMention = (item: MentionItem): void => {
+    if (
+      item.pose &&
+      selectedPoses.some((pose) => pose.poseId === item.pose?.poseId)
+    ) {
+      setMentionOpen(false)
+      return
+    }
     const textarea = inputRef.current
     const cursor = textarea?.selectionStart ?? promptText.length
     const start = mentionStart ?? cursor
@@ -1795,7 +1974,9 @@ export function PromptBar() {
     setMentionStart(null)
     setMentionIndex(0)
 
-    if (item.kind !== 'text') {
+    if (item.pose) {
+      addPoseRef(item.pose)
+    } else if (item.kind !== 'text') {
       const mediaKind: RefKind = item.kind ?? 'image'
       const refsToAdd: PickedRef[] = item.refs
         ? item.refs.map((ref) => ({ ...ref, kind: mediaKind }))
@@ -1897,12 +2078,15 @@ export function PromptBar() {
     void runGeneration({
       nodeId: node.id,
       modelKey: active.key,
-      prompt: buildStyledPrompt(
-        expandPresetTokens(
-          buildPromptWithContext(promptText.trim(), textContexts),
-          templates
+      prompt: stripPoseMentions(
+        buildStyledPrompt(
+          expandPresetTokens(
+            buildPromptWithContext(promptText.trim(), textContexts),
+            templates
+          ),
+          selectedStyle
         ),
-        selectedStyle
+        selectedPoses
       ),
       params: { ...values, watermark },
       ...(mediaRefs.length > 0 ? { refs: mediaRefs } : {}),
@@ -2047,6 +2231,22 @@ export function PromptBar() {
           >
             <Icon name="sparkles" size={13} />
             {t('promptBar.styleLibrary')}
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="none"
+            className={`${TOOL_CLASS} ${
+              selectedPoses.length > 0 ? TOOL_ACTIVE_CLASS : ''
+            }`}
+            disabled={!poseAvailable}
+            title={
+              poseAvailable ? undefined : t('promptBar.poseFirstLastDisabled')
+            }
+            onClick={togglePoseDialog}
+          >
+            <Icon name="pose" size={13} />
+            {t('promptBar.actionPoseLibrary')}
           </Button>
           <Button
             type="button"
@@ -2328,7 +2528,8 @@ export function PromptBar() {
               promptText,
               mentionNames,
               templates,
-              removePresetToken
+              removePresetToken,
+              poseMentionNames
             )}
             {'\u200b'}
           </div>
@@ -2718,6 +2919,15 @@ export function PromptBar() {
         avoidRef={mentionRef}
         onClose={() => setStyleOpen(false)}
         onSelect={applyStyle}
+      />
+
+      <PoseLibraryDialog
+        open={poseOpen}
+        anchorRef={barRef}
+        avoidRef={mentionRef}
+        selectedIds={selectedPoses.map((pose) => pose.poseId)}
+        onClose={() => setPoseOpen(false)}
+        onSelect={applyPose}
       />
 
       <PresetPromptDialog

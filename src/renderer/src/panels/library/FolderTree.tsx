@@ -1,7 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { LibraryFolderNode } from '@shared/library-schema'
-import { DEFAULT_LIBRARY_FOLDERS } from '@shared/library-schema'
+import {
+  DEFAULT_LIBRARY_FOLDERS,
+  POSES_FOLDER,
+  PROMPT_FOLDER,
+  STYLE_FOLDER
+} from '@shared/library-schema'
+import { WORKFLOW_FOLDER } from '@shared/workflow-schema'
 import { Icon } from '../../components/Icon'
 import { IconButton, Button } from '../../components/ui'
 import { folderLabel } from './folder-labels'
@@ -10,17 +16,28 @@ interface FolderTreeProps {
   tree: LibraryFolderNode[]
   current: string
   onSelect: (path: string) => void
-  onCreate: (parent: string) => void
-  onRename: (node: LibraryFolderNode) => void
-  onDelete: (node: LibraryFolderNode) => void
+  onCreate?: (parent: string) => void
+  onRename?: (node: LibraryFolderNode) => void
+  onDelete?: (node: LibraryFolderNode) => void
   readOnly?: boolean
 }
+
+const SPECIAL_FOLDERS = new Set<string>([
+  STYLE_FOLDER,
+  POSES_FOLDER,
+  PROMPT_FOLDER,
+  WORKFLOW_FOLDER
+])
 
 function isDefaultFolder(node: LibraryFolderNode): boolean {
   return (
     !node.path.includes('/') &&
     (DEFAULT_LIBRARY_FOLDERS as readonly string[]).includes(node.path)
   )
+}
+
+function isSpecialFolder(node: LibraryFolderNode): boolean {
+  return SPECIAL_FOLDERS.has(node.path)
 }
 
 interface TreeRowProps extends FolderTreeProps {
@@ -46,6 +63,7 @@ function TreeRow({
   const open = expanded.has(node.path)
   const hasChildren = node.children.length > 0
   const fixed = isDefaultFolder(node)
+  const special = isSpecialFolder(node)
 
   return (
     <div>
@@ -80,45 +98,56 @@ function TreeRow({
         >
           <Icon name="folder" size={14} />
           <span className="min-w-0 flex-1 truncate">{folderLabel(node.name, t)}</span>
-          {node.assetCount > 0 ? (
-            <span className="h-4 min-w-[18px] shrink-0 rounded-md border border-border bg-surface px-[5px] text-center text-[10px] leading-[14px] text-fg-subtle">
-              {node.assetCount}
-            </span>
-          ) : null}
         </Button>
 
-        {readOnly ? null : (
-          <div className="flex gap-px opacity-0 transition-opacity duration-[120ms] group-hover:opacity-100">
-            <IconButton
-              label={t('folders.createChild')}
-              size="xs"
-              className="!h-[21px] !w-[21px] !rounded-md cursor-pointer !text-fg-subtle hover:!bg-surface hover:!text-fg"
-              onClick={() => onCreate(node.path)}
-            >
-              <Icon name="folder-plus" size={13} />
-            </IconButton>
+        {readOnly || special ? null : (
+          <div className="flex shrink-0 gap-px opacity-0 transition-opacity duration-[120ms] group-hover:opacity-100">
+            {onCreate ? (
+              <IconButton
+                label={t('folders.createChild')}
+                size="xs"
+                className="!h-[21px] !w-[21px] !rounded-md cursor-pointer !text-fg-subtle hover:!bg-surface hover:!text-fg"
+                onClick={() => onCreate(node.path)}
+              >
+                <Icon name="folder-plus" size={13} />
+              </IconButton>
+            ) : null}
             {fixed ? null : (
               <>
-                <IconButton
-                  label={t('common.rename')}
-                  size="xs"
-                  className="!h-[21px] !w-[21px] !rounded-md cursor-pointer !text-fg-subtle hover:!bg-surface hover:!text-fg"
-                  onClick={() => onRename(node)}
-                >
-                  <Icon name="edit" size={13} />
-                </IconButton>
-                <IconButton
-                  label={t('folders.deleteEmpty')}
-                  size="xs"
-                  className="!h-[21px] !w-[21px] !rounded-md cursor-pointer !text-fg-subtle hover:!bg-surface hover:!text-danger"
-                  onClick={() => onDelete(node)}
-                >
-                  <Icon name="trash" size={13} />
-                </IconButton>
+                {onRename ? (
+                  <IconButton
+                    label={t('common.rename')}
+                    size="xs"
+                    className="!h-[21px] !w-[21px] !rounded-md cursor-pointer !text-fg-subtle hover:!bg-surface hover:!text-fg"
+                    onClick={() => onRename(node)}
+                  >
+                    <Icon name="edit" size={13} />
+                  </IconButton>
+                ) : null}
+                {onDelete ? (
+                  <IconButton
+                    label={t('folders.deleteEmpty')}
+                    size="xs"
+                    className="!h-[21px] !w-[21px] !rounded-md cursor-pointer !text-fg-subtle hover:!bg-surface hover:!text-danger"
+                    onClick={() => onDelete(node)}
+                  >
+                    <Icon name="trash" size={13} />
+                  </IconButton>
+                ) : null}
               </>
             )}
           </div>
         )}
+
+        <span
+          className={`flex h-4 w-7 shrink-0 items-center justify-center rounded-md text-[10px] leading-[14px] ${
+            node.assetCount > 0
+              ? 'border border-border bg-surface text-fg-subtle'
+              : 'text-transparent'
+          }`}
+        >
+          {node.assetCount > 0 ? node.assetCount : ''}
+        </span>
       </div>
 
       {open
@@ -190,13 +219,13 @@ export function FolderTree(props: FolderTreeProps) {
           <Icon name="grid" size={13} />
           <span className="min-w-0 flex-1 truncate">{t('folders.root')}</span>
         </Button>
-        {props.readOnly ? null : (
+        {props.readOnly || !props.onCreate ? null : (
           <div className="flex gap-px opacity-0 transition-opacity duration-[120ms] group-hover:opacity-100">
             <IconButton
               label={t('folders.createRoot')}
               size="xs"
               className="!h-[21px] !w-[21px] !rounded-md cursor-pointer !text-fg-subtle hover:!bg-surface hover:!text-fg"
-              onClick={() => onCreate('')}
+              onClick={() => props.onCreate?.('')}
             >
               <Icon name="folder-plus" size={13} />
             </IconButton>

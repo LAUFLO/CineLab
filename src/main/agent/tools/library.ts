@@ -1,4 +1,5 @@
 import type { AgentToolDefinition } from '@shared/agent-tools'
+import { POSE_ANGLES } from '@shared/pose-schema'
 
 const limitParameter = {
   type: 'integer',
@@ -362,5 +363,233 @@ export const LIBRARY_TOOLS: AgentToolDefinition[] = [
       category: '风格',
       destructive: true
     }
+  },
+  {
+    id: 'library.poseList',
+    name: 'pose_list',
+    description:
+      '列出动作姿势库中的官方与自定义姿势，可按系列或分类过滤。返回姿势组与视角 id；需要具体图片路径时用 pose_read。',
+    profiles: ['canvas'],
+    readOnly: true,
+    scope: 'library',
+    modes: ['read-only', 'current', 'full-access'],
+    parameters: {
+      type: 'object',
+      properties: {
+        category: {
+          type: 'string',
+          maxLength: 30,
+          description: '动作姿势分类，支持官方分类或自定义分类名称'
+        },
+        series: {
+          type: 'string',
+          enum: ['std', 'upper', 'sexy', 'custom'],
+          description: '姿势系列'
+        },
+        limit: limitParameter
+      },
+      additionalProperties: false
+    },
+    replay: 'safe',
+    executor: 'main',
+    mcp: { title: '列出动作姿势', category: '动作姿势' }
+  },
+  {
+    id: 'library.poseSearch',
+    name: 'pose_search',
+    description:
+      '按关键词搜索动作姿势，匹配名称、英文名、分类和系列。返回姿势组与视角 id。',
+    profiles: ['canvas'],
+    readOnly: true,
+    scope: 'library',
+    modes: ['read-only', 'current', 'full-access'],
+    parameters: {
+      type: 'object',
+      properties: {
+        query: {
+          type: 'string',
+          description: '搜索关键词'
+        },
+        category: {
+          type: 'string',
+          maxLength: 30,
+          description: '动作姿势分类，支持官方分类或自定义分类名称'
+        },
+        series: {
+          type: 'string',
+          enum: ['std', 'upper', 'sexy', 'custom'],
+          description: '姿势系列'
+        },
+        limit: limitParameter
+      },
+      required: ['query'],
+      additionalProperties: false
+    },
+    replay: 'safe',
+    executor: 'main',
+    mcp: { title: '搜索动作姿势', category: '动作姿势' }
+  },
+  {
+    id: 'library.poseRead',
+    name: 'pose_read',
+    description:
+      '读取一个动作姿势组的完整信息，包括每个视角的 id、角度和图片路径。id 来自 pose_list 或 pose_search。',
+    profiles: ['canvas'],
+    readOnly: true,
+    scope: 'library',
+    modes: ['read-only', 'current', 'full-access'],
+    parameters: {
+      type: 'object',
+      properties: {
+        id: {
+          type: 'string',
+          description: '姿势组 id，例如 std_P001 或 姿势/<目录>'
+        }
+      },
+      required: ['id'],
+      additionalProperties: false
+    },
+    replay: 'safe',
+    executor: 'main',
+    mcp: { title: '读取动作姿势', category: '动作姿势' }
+  },
+  {
+    id: 'library.poseCreate',
+    name: 'pose_create',
+    description:
+      '创建一个自定义动作姿势组。views 至少包含一个视角，ImagePath 必须是本机绝对路径。',
+    profiles: ['canvas'],
+    readOnly: false,
+    scope: 'library',
+    modes: ['current', 'full-access'],
+    parameters: {
+      type: 'object',
+      properties: {
+        name: { type: 'string', minLength: 1, maxLength: 30 },
+        nameEn: { type: 'string', maxLength: 80 },
+        category: {
+          type: 'string',
+          minLength: 1,
+          maxLength: 30,
+          description: '官方分类或自定义分类名称'
+        },
+        views: {
+          type: 'array',
+          minItems: 1,
+          items: {
+            type: 'object',
+            properties: {
+              angle: { type: 'string', enum: [...POSE_ANGLES] },
+              imagePath: {
+                type: 'string',
+                description: '本机图片绝对路径，支持 png/jpg/jpeg/webp'
+              }
+            },
+            required: ['angle', 'imagePath'],
+            additionalProperties: false
+          }
+        }
+      },
+      required: ['name', 'category', 'views'],
+      additionalProperties: false
+    },
+    replay: 'unsafe',
+    requiresConfirm: true,
+    executor: 'main',
+    mcp: { title: '创建动作姿势', category: '动作姿势' }
+  },
+  {
+    id: 'library.poseUpdate',
+    name: 'pose_update',
+    description:
+      '修改一个自定义动作姿势组。只传需要修改的字段；views 传入时会替换视角列表。官方姿势不能修改。',
+    profiles: ['canvas'],
+    readOnly: false,
+    scope: 'library',
+    modes: ['current', 'full-access'],
+    parameters: {
+      type: 'object',
+      properties: {
+        id: { type: 'string', description: '姿势组 id' },
+        name: { type: 'string', minLength: 1, maxLength: 30 },
+        nameEn: { type: 'string', maxLength: 80 },
+        category: {
+          type: 'string',
+          minLength: 1,
+          maxLength: 30,
+          description: '官方分类或自定义分类名称'
+        },
+        views: {
+          type: 'array',
+          minItems: 1,
+          items: {
+            type: 'object',
+            properties: {
+              angle: { type: 'string', enum: [...POSE_ANGLES] },
+              imagePath: { type: 'string' }
+            },
+            required: ['angle'],
+            additionalProperties: false
+          }
+        }
+      },
+      required: ['id'],
+      additionalProperties: false
+    },
+    replay: 'unsafe',
+    requiresConfirm: true,
+    executor: 'main',
+    mcp: { title: '修改动作姿势', category: '动作姿势' }
+  },
+  {
+    id: 'library.poseDelete',
+    name: 'pose_delete',
+    description: '删除一个自定义动作姿势组。官方姿势不能删除，执行前需要用户确认。',
+    profiles: ['canvas'],
+    readOnly: false,
+    scope: 'library',
+    modes: ['current', 'full-access'],
+    parameters: {
+      type: 'object',
+      properties: {
+        id: { type: 'string', description: '姿势组 id' }
+      },
+      required: ['id'],
+      additionalProperties: false
+    },
+    replay: 'unsafe',
+    requiresConfirm: true,
+    executor: 'main',
+    mcp: {
+      title: '删除动作姿势',
+      category: '动作姿势',
+      destructive: true
+    }
+  },
+  {
+    id: 'library.poseApply',
+    name: 'pose_apply',
+    description:
+      '把动作姿势组的一个视角应用到画布节点：在提示词末尾插入 @名称・视角，并把参考图加入节点 poseRefs。',
+    profiles: ['canvas'],
+    readOnly: false,
+    scope: 'canvas',
+    modes: ['current', 'full-access'],
+    parameters: {
+      type: 'object',
+      properties: {
+        nodeId: { type: 'string', description: '目标节点 id' },
+        poseId: {
+          type: 'string',
+          description: '视角 id，例如 std_P001_front 或 姿势/<目录>/front'
+        }
+      },
+      required: ['nodeId', 'poseId'],
+      additionalProperties: false
+    },
+    replay: 'unsafe',
+    requiresConfirm: true,
+    executor: 'renderer',
+    mcp: { title: '应用动作姿势', category: '动作姿势' }
   }
 ]

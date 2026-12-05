@@ -5,6 +5,13 @@
  */
 export type AssetScope = 'project' | 'global'
 
+/**
+ * 生成参考作用域：
+ * - project / global：现有项目与全局资产库
+ * - official：应用内置只读资源（例如动作姿势库），不复制进项目
+ */
+export type ReferenceScope = AssetScope | 'official'
+
 export interface AssetRef {
   path: string
   scope?: AssetScope

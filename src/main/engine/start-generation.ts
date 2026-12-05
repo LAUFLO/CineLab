@@ -33,13 +33,12 @@ import { generateVideoArk } from '../providers/volcengine'
 import { toLoadedRef, type LoadedRef } from '../providers/media'
 import { generateWithLocalAdapter } from '../local-adapters/runtime'
 import { resolveProvider } from '../settings/store'
+import { officialPosesRoot } from '../library/poses'
 import {
   releaseCloudUpload,
   retainCloudUpload,
   uploadToCloudStorage
 } from '../storage/s3'
-
-const MAX_REFERENCE_IMAGES = 32
 
 /** 把用户选择的数量归一化为 1–4；非法值按 1 张处理。 */
 export function imageBatchCount(value: unknown): number {
@@ -153,15 +152,12 @@ async function loadRefs(
   const libraryBase = refs.some((ref) => ref.scope === 'global')
     ? resolve(await getLibraryRoot())
     : null
+  const officialBase = refs.some((ref) => ref.scope === 'official')
+    ? resolve(officialPosesRoot())
+    : null
   const loaded: LoadedRef[] = []
 
-  // 安全上限，防止 base64 参考素材撑爆主进程内存；数量本身由供应商 API 校验
-  if (refs.length > MAX_REFERENCE_IMAGES) {
-    throw new AppError('generation.referencesTooMany', {
-      max: MAX_REFERENCE_IMAGES
-    })
-  }
-
+  // 参考图数量不设上限，超出模型能力时由供应商 API 报错并透传原始响应
   for (const ref of refs) {
     // 前端原位编辑（如擦除合成图）直接以 Data URI 传入，不走文件路径解析
     if (ref.path.startsWith('data:image/')) {
@@ -171,7 +167,11 @@ async function loadRefs(
       continue
     }
     const root =
-      ref.scope === 'global' && libraryBase ? libraryBase : projectBase
+      ref.scope === 'official' && officialBase
+        ? officialBase
+        : ref.scope === 'global' && libraryBase
+          ? libraryBase
+          : projectBase
     const absolute = resolve(root, ref.path)
 
     if (!absolute.startsWith(`${root}\\`) && !absolute.startsWith(`${root}/`)) {
@@ -292,7 +292,13 @@ export async function startGeneration(
   if (!isImage && !isVideo && !isAudio && !isText) {
     throw new AppError('generation.capabilityUnsupported')
   }
-  if (!request.prompt.trim()) throw new AppError('generation.promptEmpty')
+  if (
+    !request.prompt.trim() &&
+    (request.refs?.length ?? 0) === 0 &&
+    !request.video
+  ) {
+    throw new AppError('generation.promptEmpty')
+  }
 
   const runId = randomUUID()
   const kind = isAudio ? 'audio' : isVideo ? 'video' : isText ? 'text' : 'image'

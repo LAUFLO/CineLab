@@ -97,6 +97,7 @@
     "empty": "没有匹配的素材",
     "groupCanvas": "画布",
     "groupCharacter": "角色",
+    "groupPose": "动作姿势",
     "groupLibrary": "资产库",
     "groupReferenced": "已引用",
     "searchLabel": "搜索提及素材",
@@ -179,5 +180,6 @@
   "uploadMenu": {
     "library": "资产库上传",
     "local": "本地上传"
-  }
+  },
+  "poseRefsMissing": "有 {{count}} 个动作姿势参考图缺失，请重新选择"
 }

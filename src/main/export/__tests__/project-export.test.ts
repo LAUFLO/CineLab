@@ -193,4 +193,80 @@ describe('stageProjectExport', () => {
       fs.access(join(staging, '.cinelab', 'skills', 'demo', 'SKILL.md'))
     ).resolves.toBeUndefined()
   })
+
+  it('copies global pose images when requested', async () => {
+    const projectRoot = await makeTemp('cinelab-project-')
+    const libraryRoot = await makeTemp('cinelab-library-')
+    const staging = await makeTemp('cinelab-staging-')
+
+    await fs.mkdir(join(libraryRoot, 'poses', 'test'), { recursive: true })
+    await fs.writeFile(
+      join(libraryRoot, 'poses', 'test', 'front.webp'),
+      Buffer.from('pose-image')
+    )
+    await fs.writeFile(
+      join(projectRoot, 'project.json'),
+      JSON.stringify(meta())
+    )
+    await fs.writeFile(
+      join(projectRoot, 'canvas-canvas.json'),
+      JSON.stringify({
+        schemaVersion: 1,
+        id: 'canvas',
+        name: 'Canvas',
+        viewport: { x: 0, y: 0, zoom: 1 },
+        nodes: [
+          {
+            id: 'node-pose',
+            type: 'cine',
+            position: { x: 0, y: 0 },
+            data: {
+              kind: 'image',
+              title: 'Pose',
+              status: 'idle',
+              templates: [],
+              poseRefs: [
+                {
+                  poseId: '姿势/test/front',
+                  groupId: '姿势/test',
+                  mention: '测试·正面',
+                  name: '测试',
+                  angle: '正面',
+                  path: 'poses/test/front.webp',
+                  scope: 'global',
+                  cover: 'poses/test/front.webp',
+                  source: 'user'
+                }
+              ]
+            }
+          }
+        ],
+        edges: []
+      })
+    )
+
+    const copied = await stageProjectExport(projectRoot, staging, libraryRoot, {
+      includePoseImages: true
+    })
+    expect(copied).toBe(1)
+
+    const rewritten = JSON.parse(
+      await fs.readFile(join(staging, 'canvas-canvas.json'), 'utf8')
+    ) as {
+      nodes: Array<{
+        data: {
+          poseRefs: Array<{ path: string; scope: string; cover: string }>
+        }
+      }>
+    }
+    const ref = rewritten.nodes[0]?.data.poseRefs[0]
+    expect(ref).toMatchObject({
+      scope: 'project',
+      path: expect.stringMatching(/^assets\/poses\/[a-f0-9]{16}\.webp$/),
+      cover: expect.stringMatching(/^assets\/poses\/[a-f0-9]{16}\.webp$/)
+    })
+    expect((await fs.readFile(join(staging, ref!.path))).toString()).toBe(
+      'pose-image'
+    )
+  })
 })

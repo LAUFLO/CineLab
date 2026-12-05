@@ -52,3 +52,5 @@ extraResources:
     to: styles
   - from: docs/prompt-library
     to: prompts
+  - from: docs/pose-library
+    to: poses

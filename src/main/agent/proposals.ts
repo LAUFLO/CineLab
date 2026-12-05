@@ -17,12 +17,12 @@ import { nodeOperationOutputTarget } from '@shared/node-operation-specs'
 import { modelInputs, type Capability } from '@shared/provider-schema'
 import { startGeneration } from '../engine/start-generation'
 import { getLibraryRoot } from '../library/config'
+import { officialPosesRoot } from '../library/poses'
 import { resolveInside } from '../media/paths'
 import { resolveProvider } from '../settings/store'
 
 const PROPOSAL_ID_PATTERN = /^[a-zA-Z0-9_-]{8,80}$/
 const MAX_PROMPT_LENGTH = 8000
-const MAX_REFS = 32
 
 type ProposalChangeListener = (proposal: AgentProposal) => void
 type ReferenceKind = 'referenceImage' | 'referenceVideo'
@@ -184,9 +184,6 @@ function assertDraft(draft: AgentProposalDraft): void {
   if (request.refs !== undefined && !Array.isArray(request.refs)) {
     throw new AppError('agent.referenceAssetsInvalid')
   }
-  if ((request.refs?.length ?? 0) > MAX_REFS) {
-    throw new AppError('agent.referenceImagesTooMany', { max: MAX_REFS })
-  }
   for (const ref of request.refs ?? []) {
     assertRelativePath(ref.path, 'referenceImage')
     if (!['firstFrame', 'lastFrame', 'reference'].includes(ref.role)) {
@@ -206,10 +203,15 @@ function assertDraft(draft: AgentProposalDraft): void {
 
 async function assertReferenceExists(
   root: string,
-  ref: { path: string; scope?: 'project' | 'global' },
+  ref: { path: string; scope?: 'project' | 'global' | 'official' },
   kind: ReferenceKind
 ): Promise<void> {
-  const base = ref.scope === 'global' ? await getLibraryRoot() : root
+  const base =
+    ref.scope === 'official'
+      ? officialPosesRoot()
+      : ref.scope === 'global'
+        ? await getLibraryRoot()
+        : root
   let absolute: string
   try {
     absolute = resolveInside(base, ref.path)

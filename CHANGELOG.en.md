@@ -8,6 +8,35 @@ and versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-05
+
+### Added
+
+- Action Pose Library: 231 groups / 1,011 views of Shisei CC0 line art, with browsing by group, view switching, search and categories. Multi-select inserts `@name・view` into the prompt and adds the line art to reference slots; official poses are read-only, while custom multi-view groups can be created, edited and deleted.
+- Action pose category management: official categories are read-only, and custom categories can be created, renamed and deleted. Categories are metadata only and do not create physical subfolders; deleting a category in use is blocked.
+- Canvas auto layout: arrange the whole canvas by layers and center of gravity, or only the selected nodes or groups; on failure, positions stay unchanged with a toast.
+- Video operation configuration is open: model configuration can explicitly enable video edit, video extend and other operations; operation nodes can still try modes that are not declared and surface upstream errors.
+- 32 more official AI art styles, bringing the official style library to 75.
+- Canvas uploads now write to the current project's `assets`; saving to the asset library is explicit. `@` references are deduplicated by `scope:path`, with canvas nodes taking priority.
+- Failed generation nodes show error details and the original response, and the media frame fits the actual content ratio.
+
+### Changed
+
+- Canvas zoom of 60% or higher loads original images; lower zoom uses 512px thumbnails to reduce memory use on large canvases.
+- Special libraries (styles, action poses, prompts and workflows) show only their top-level entry; physical subfolders no longer appear in the sidebar.
+- The action pose popover and asset library now share a card grid and secondary categories; the create form shows five views per row with a fixed footer. Custom categories wrap horizontally in the category dialog, controls are 28px high, and Close is rightmost.
+- The reference image count limit is removed, and generation with references and an empty prompt is allowed.
+
+### Fixed
+
+- Action pose `@` capsule width, the name/view separator, insertion caret and view dot alignment; old mentions migrate to the full-width `・`.
+- The action pose category dialog being covered by the pose popover, and asset library folder counts misaligning with action buttons.
+- Canvas auto layout failures losing node positions.
+
+### Engineering
+
+- Added the `verify:ci` preflight, a `pre-push` hook and `check:release` validation.
+
 ## [0.6.0] - 2026-12-03
 
 ### Added

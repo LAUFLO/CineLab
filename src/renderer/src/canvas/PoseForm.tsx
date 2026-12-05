@@ -133,7 +133,7 @@ export function PoseForm({ initial, onCancel, onSaved }: PoseFormProps) {
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-3">
           <label className="block">
             <div className="mb-1.5 text-xs text-fg-muted">{t('pose.name')}</div>
             <Input
@@ -216,7 +216,7 @@ export function PoseForm({ initial, onCancel, onSaved }: PoseFormProps) {
         ) : null}
       </div>
 
-      <div className="flex shrink-0 justify-end gap-2 border-t border-divider px-3 py-2">
+      <div className="flex shrink-0 justify-end gap-2 px-3 py-2">
         <Button size="sm" onClick={onCancel}>
           {t('pose.cancel')}
         </Button>

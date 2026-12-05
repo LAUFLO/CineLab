@@ -29,8 +29,8 @@ const ADDED_IDS = [
 ]
 
 describe('官方风格库', () => {
-  it('至少包含 42 个官方风格', () => {
-    expect(styles.length).toBeGreaterThanOrEqual(42)
+  it('至少包含 75 个官方风格', () => {
+    expect(styles.length).toBeGreaterThanOrEqual(75)
   })
 
   it('id 唯一', () => {
@@ -67,6 +67,47 @@ describe('官方风格库', () => {
   it('包含本次新增的 7 个风格', () => {
     const ids = new Set(styles.map((style) => style.id))
     for (const id of ADDED_IDS) {
+      expect(ids.has(id)).toBe(true)
+    }
+  })
+
+  it('包含 40 种画风补齐新增的 32 个风格', () => {
+    const ids = new Set(styles.map((style) => style.id))
+    const expected = [
+      'cinematic-still',
+      'silent-film',
+      'vintage-oriental',
+      'stop-motion',
+      'surrealism',
+      'art-nouveau',
+      'riso-print',
+      'glitch-art',
+      'ccd-camera',
+      'american-retro-ad',
+      'street-photo',
+      'portrait-photo',
+      'chibi',
+      'colored-pencil',
+      'pencil-sketch',
+      'charcoal-drawing',
+      'oil-realism',
+      'flat-vector',
+      'isometric-illustration',
+      'low-poly',
+      'paper-cut-layered',
+      'stained-glass',
+      'fauvism',
+      'dada-collage',
+      'abstract-expressionism',
+      'art-deco',
+      'psychedelic-art',
+      'naive-art',
+      'graffiti-art',
+      'woodcut-print',
+      'lacquer-art',
+      'blue-white-porcelain'
+    ]
+    for (const id of expected) {
       expect(ids.has(id)).toBe(true)
     }
   })

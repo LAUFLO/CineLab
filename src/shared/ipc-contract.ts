@@ -153,6 +153,11 @@ export interface AppInfo {
   dataDir: string
 }
 
+export interface ImportedProjectAsset {
+  asset: GeneratedAsset
+  name: string
+}
+
 export interface ProjectApi {
   bootstrap(): Promise<ProjectSnapshot | null>
   create(
@@ -162,6 +167,7 @@ export interface ProjectApi {
   ): Promise<ProjectSnapshot>
   open(path: string): Promise<ProjectSnapshot>
   saveCanvas(path: string, canvas: CanvasData): Promise<void>
+  importAssets(): Promise<ImportedProjectAsset[]>
   recent(): Promise<RecentProject[]>
   readCover(path: string): Promise<string | null>
   setCoverFromLocal(path: string): Promise<{ ok: boolean; canceled?: boolean }>

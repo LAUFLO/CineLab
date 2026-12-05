@@ -105,6 +105,7 @@ Prompt Bar / 节点操作
 | 参数预设/条件 | 已实现 | `param-presets.ts`、`param-constraints.ts` |
 | 生成队列/取消/并发 | 已实现 | `engine/queue.ts` |
 | 参考输入 | 已实现 | `reference-inputs.ts`、`model-inputs.test.ts` |
+| 项目素材导入 | 已实现 | 画布上传写入项目 `assets/img`、`assets/vid`、`assets/aud`，`scope: project`；需要复用时通过节点工具栏/右键「保存到资产库」显式保存；`main/assets/ingest.ts`、`main/ipc/project.ts`、`renderer/src/canvas/context-actions.ts` |
 | 首尾帧载荷与校验 | 已实现；Agnes 首帧已真实复测 | `main/providers/media.ts`、`reference-inputs.ts`、`minimax.test.ts` |
 | 协议族契约与 golden 请求体 | 已实现 | `shared/model-contracts.ts`、`golden-bodies.test.ts`、`capability-audit.test.ts` |
 | http-template 完整 DSL（S3a/S3b） | 已实现 | `providers/http-template.ts`、`http-template-dsl.test.ts` |
@@ -119,7 +120,7 @@ Prompt Bar / 节点操作
 | 人声/背景音分离 | 已实现；真实素材听感待验收 | `main/media/stems.ts`、`stem-tasks.ts`、`resources/stem-worker/worker.py` |
 | 错误文案与原文 | 已实现 | `generation-error.test.ts`、`src/renderer/src/canvas/nodes/NodeErrorPanel.tsx` |
 | 图片数量批量 | 已实现：供应商忽略 `n` 时由客户端顺序补发单张请求凑足 1–4 张，共用取消信号并按张数映射进度 | `src/main/engine/start-generation.ts`、`src/main/engine/__tests__/start-generation.test.ts` |
-| 官方/自定义风格库（官方 43 个） | 已实现 | `src/main/library/styles.ts`、`src/shared/style-schema.ts`、`src/shared/style-prompt.ts`、`src/renderer/src/canvas/StyleLibraryDialog.tsx`、`PromptBar.tsx` |
+| 官方/自定义风格库（官方 75 个） | 已实现 | `src/main/library/styles.ts`、`src/shared/style-schema.ts`、`src/shared/style-prompt.ts`、`src/renderer/src/canvas/StyleLibraryDialog.tsx`、`PromptBar.tsx` |
 | 预设提示词 | 已实现 | `src/shared/prompt-preset.ts`、`src/renderer/src/canvas/PresetPromptDialog.tsx`、`PromptBar.tsx`、`LibraryWindow.tsx`；名称胶囊原位展开，风格置顶 |
 
 ## 已知限制
@@ -158,7 +159,7 @@ Prompt Bar / 节点操作
 <!-- AUTO:files:start -->
 | 文件 | 行数 |
 |---|---|
-| `src/main/assets/ingest.ts` | 168 |
+| `src/main/assets/ingest.ts` | 288 |
 | `src/main/engine/generation-error.ts` | 63 |
 | `src/main/engine/queue.ts` | 90 |
 | `src/main/engine/start-generation.ts` | 615 |
@@ -209,7 +210,7 @@ Prompt Bar / 节点操作
 | `src/main/storage/s3.ts` | 482 |
 | `src/main/storage/store.ts` | 252 |
 | `src/renderer/src/stores/generation-history.ts` | 151 |
-| `src/renderer/src/stores/generation.ts` | 356 |
+| `src/renderer/src/stores/generation.ts` | 357 |
 | `src/renderer/src/stores/stem-tasks.ts` | 307 |
 | `src/renderer/src/stores/vision-tasks.ts` | 116 |
 | `src/shared/cloud-storage.ts` | 78 |
@@ -238,7 +239,7 @@ Prompt Bar / 节点操作
 <!-- AUTO:exports:start -->
 | 文件 | 导出 |
 |---|---|
-| `src/main/assets/ingest.ts` | `IngestInput`、`ingestAsset` |
+| `src/main/assets/ingest.ts` | `IngestInput`、`ingestAsset`、`IngestFileInput`、`ingestAssetFile` |
 | `src/main/engine/generation-error.ts` | `toGenerationAppError` |
 | `src/main/engine/queue.ts` | `QueueJob`、`generationQueue` |
 | `src/main/engine/start-generation.ts` | `imageBatchCount`、`generateImageBatch`、`startGeneration` |

@@ -1,4 +1,3 @@
-import { SCENE_FOLDER } from '@shared/library-schema'
 import type { XYPosition } from '@xyflow/react'
 import {
   NODE_META,
@@ -6,7 +5,8 @@ import {
   type NodeKind,
   type OutputRef
 } from '@shared/canvas-schema'
-import type { LibraryAsset, SaveAssetInput } from '@shared/library-schema'
+import type { GeneratedAsset } from '@shared/generation'
+import type { SaveAssetInput } from '@shared/library-schema'
 import {
   useCanvasStore,
   isGroupNode,
@@ -15,7 +15,6 @@ import {
 } from '../stores/canvas'
 import { fitNodeToMedia, probeMediaSize } from './media-size'
 import { activeStageNodeId } from '../stage/stage-active'
-import { useLibraryStore } from '../stores/library'
 import { useUIStore } from '../stores/ui'
 import i18n from '../i18n'
 
@@ -36,43 +35,58 @@ function viewportCenter(): XYPosition {
   }
 }
 
-function materialOutput(material: LibraryAsset): OutputRef {
+function projectOutput(asset: GeneratedAsset): OutputRef {
   return {
-    id: material.path,
-    path: material.path,
-    scope: 'global',
-    kind: material.kind === 'template' ? 'image' : material.kind,
-    createdAt: material.modifiedAt,
-    model: '资产库'
+    id: asset.id,
+    path: asset.path,
+    scope: 'project',
+    kind: asset.kind,
+    createdAt: asset.createdAt,
+    model: asset.model,
+    width: asset.width,
+    height: asset.height,
+    duration: asset.duration,
+    fps: asset.fps,
+    hasAudio: asset.hasAudio,
+    ...(asset.thumbPath ? { thumbPath: asset.thumbPath } : {})
   }
 }
 
 export async function uploadMaterialsAt(flow: XYPosition): Promise<number> {
-  const materials = await window.api.library.importAssets(SCENE_FOLDER)
-  if (materials.length === 0) return 0
-
-  void useLibraryStore.getState().refresh()
+  const imported = await window.api.project.importAssets()
+  if (imported.length === 0) return 0
 
   const store = useCanvasStore.getState()
   let offsetY = 0
+  let count = 0
 
-  for (const material of materials) {
+  for (const { asset, name } of imported) {
+    if (
+      asset.kind !== 'image' &&
+      asset.kind !== 'video' &&
+      asset.kind !== 'audio'
+    ) {
+      continue
+    }
     const kind: NodeKind =
-      material.kind === 'video'
+      asset.kind === 'video'
         ? 'video'
-        : material.kind === 'audio'
+        : asset.kind === 'audio'
           ? 'audio'
           : 'image'
     const meta = NODE_META[kind]
-    const output = materialOutput(material)
-    const size = await probeMediaSize(output.path)
+    const output = projectOutput(asset)
+    const size =
+      asset.width && asset.height
+        ? { width: asset.width, height: asset.height }
+        : await probeMediaSize(asset.path)
     const id = store.addNode(kind, {
       x: flow.x,
       y: flow.y + offsetY
     })
 
     store.patchNodeData(id, {
-      title: material.name,
+      title: name,
       status: 'done',
       assetOnly: true,
       outputs: [{ ...output, width: size?.width, height: size?.height }],
@@ -81,10 +95,11 @@ export async function uploadMaterialsAt(flow: XYPosition): Promise<number> {
 
     const applied = fitNodeToMedia(id, size)
     offsetY += (applied ?? meta.height + TITLE_HEIGHT) + 24
+    count += 1
   }
 
-  toast(cm('contextActions.uploaded', { count: materials.length }))
-  return materials.length
+  toast(cm('contextActions.uploaded', { count }))
+  return count
 }
 
 export function copySelection(): number {
@@ -268,7 +283,7 @@ export async function saveSelectionToLibrary(): Promise<void> {
       }
       groups[output.kind].push({
         path: output.path,
-        scope: 'project',
+        scope: output.scope ?? 'project',
         name: node.data.title || cm('contextActions.defaultAssetName')
       })
     }

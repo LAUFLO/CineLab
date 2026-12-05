@@ -3,7 +3,7 @@
 日期：2026-11-30
 状态：现行
 适用版本：v0.6.0
-最后核对：2026-12-04
+最后核对：2026-12-05
 
 ## 这个模块负责什么
 
@@ -43,6 +43,8 @@
 `shared/ipc-contract.ts` 定义 `CineApi`；`preload/index.ts` 用 `contextBridge` 暴露，渲染进程不直接访问 Node/Electron。
 
 IPC 模块（`main/ipc/`）：`app`、`project`、`workflow`、`settings`、`storage`、`generate`、`library`、`media`、`timeline`、`film-study`、`stage`、`agent`、`skills`、`components`、`export`、`scene`、`update`、`clipboard`、`local-adapters`、`mcp`（完整列表见 `_generated.md`）。
+
+`project` 提供 `importAssets`：本地上传由主进程写入当前项目 `assets`（`scope: project`），不自动写入全局资产库；资产库保存仍走 `library.saveAssets`。
 
 `clipboard` 提供 `read`（把剪贴板素材读入项目）与 `write`（复制错误详情等文本）。生成失败的上游原始响应保存在 `cineNodeSchema` 的 `errorDetail`（上限 2000 字符），旧项目缺省为 `undefined`。
 
@@ -155,7 +157,7 @@ Renderer
 | `src/main/ipc/mcp.ts` | 42 |
 | `src/main/ipc/media.ts` | 300 |
 | `src/main/ipc/pipeline.ts` | 28 |
-| `src/main/ipc/project.ts` | 167 |
+| `src/main/ipc/project.ts` | 199 |
 | `src/main/ipc/scene.ts` | 142 |
 | `src/main/ipc/settings.ts` | 159 |
 | `src/main/ipc/skills.ts` | 261 |
@@ -198,7 +200,7 @@ Renderer
 | `src/main/workflows/instantiate.ts` | 200 |
 | `src/main/workflows/thumbnail.ts` | 137 |
 | `src/preload/index.d.ts` | 10 |
-| `src/preload/index.ts` | 726 |
+| `src/preload/index.ts` | 727 |
 | `src/renderer/src/stores/components.ts` | 31 |
 | `src/renderer/src/stores/depth-tasks.ts` | 76 |
 | `src/renderer/src/stores/library.ts` | 440 |
@@ -207,7 +209,7 @@ Renderer
 | `src/renderer/src/stores/settings.ts` | 65 |
 | `src/renderer/src/stores/update.ts` | 41 |
 | `src/shared/asset-schema.ts` | 12 |
-| `src/shared/ipc-contract.ts` | 840 |
+| `src/shared/ipc-contract.ts` | 846 |
 | `src/shared/library-migration.ts` | 17 |
 | `src/shared/library-schema.ts` | 104 |
 | `src/shared/models-file.ts` | 66 |
@@ -238,7 +240,7 @@ Renderer
 | `src/main/ipc/generate.ts` | `registerGenerateIpc` |
 | `src/main/ipc/handle.ts` | `handle` |
 | `src/main/ipc/index.ts` | `registerIpc` |
-| `src/main/ipc/library.ts` | `registerLibraryIpc` |
+| `src/main/ipc/library.ts` | `ASSET_FILTERS`、`registerLibraryIpc` |
 | `src/main/ipc/local-adapters.ts` | `registerLocalAdapterIpc` |
 | `src/main/ipc/mcp.ts` | `registerMcpIpc` |
 | `src/main/ipc/media.ts` | `registerMediaIpc` |
@@ -291,7 +293,7 @@ Renderer
 | `src/renderer/src/stores/settings.ts` | `useSettingsStore` |
 | `src/renderer/src/stores/update.ts` | `useUpdateStore` |
 | `src/shared/asset-schema.ts` | `AssetScope`、`AssetRef` |
-| `src/shared/ipc-contract.ts` | `ThemeMode`、`AppInfo`、`ProjectApi`、`WorkflowApi`、`SettingsApi`、`StorageApi`、`GenerateApi`、`LibraryApi`、`ExportResult`、`ClipboardContent`、`ClipboardApi`、`ExportApi`、`MediaApi`、`ComponentsApi`、`TimelineExportProgress`、`TimelineExportResult`、`TimelineVideoCodec`、`TimelineExportSettings`、`TimelineTranscribeRequest`、`TimelineTranscribeSegment`、`TimelineTranscribeResult`、`TimelineTranscribeProgress`、`TimelineAnalysisKind`、`TimelineAnalysisRequest` …（共 49 个） |
+| `src/shared/ipc-contract.ts` | `ThemeMode`、`AppInfo`、`ImportedProjectAsset`、`ProjectApi`、`WorkflowApi`、`SettingsApi`、`StorageApi`、`GenerateApi`、`LibraryApi`、`ExportResult`、`ClipboardContent`、`ClipboardApi`、`ExportApi`、`MediaApi`、`ComponentsApi`、`TimelineExportProgress`、`TimelineExportResult`、`TimelineVideoCodec`、`TimelineExportSettings`、`TimelineTranscribeRequest`、`TimelineTranscribeSegment`、`TimelineTranscribeResult`、`TimelineTranscribeProgress`、`TimelineAnalysisKind` …（共 50 个） |
 | `src/shared/library-migration.ts` | `LibraryMigrateProgress`、`LibraryMigrateResult` |
 | `src/shared/library-schema.ts` | `LibraryAssetKind`、`LibraryAsset`、`LibraryFolderNode`、`LibraryRootInfo`、`ThumbCacheInfo`、`SaveAssetInput`、`AddToLibraryInput`、`CharacterCard`、`PromptTemplate`、`TemplateInput`、`DEFAULT_LIBRARY_FOLDERS`、`CHARACTER_FOLDER`、`SCENE_FOLDER`、`AUDIO_FOLDER`、`PROMPT_FOLDER`、`STYLE_FOLDER`、`TEMPLATE_EXT` |
 | `src/shared/models-file.ts` | `ModelsFileModel`、`ModelsFileProvider`、`ModelsFile`、`ModelsConfigStatus` |

@@ -140,8 +140,9 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
     })
   )
   const multiSelected = useUIStore((state) => state.selectedCount > 1)
-  // 低于 30% 缩放时只渲染占位，卸载图片/视频/文本内容，供大画布 LOD 使用。
-  const lowDetail = useViewportStore((state) => state.transform[2] < 0.3)
+  // 低于 30% 缩放时简化节点内容与合成效果；图片/视频仍保留缩略图或首帧预览。
+  const zoom = useViewportStore((state) => state.transform[2])
+  const lowDetail = zoom < 0.3
   const storyboardIndex = useCanvasStore((state) => {
     if (
       !parentNode ||
@@ -372,8 +373,9 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
     ? assetUrl(current.path, current.scope)
     : data.outputUrl
   const [imageThumbFailed, setImageThumbFailed] = useState(false)
-  // 画布节点优先加载 512px 缩略图；旧资产没有 thumbPath 时按 assets/img/<hash> 推导，
-  // 缩略图缺失则在 onError 回退原图。原图留给预览/图层编辑。
+  // 画布缩放 <60% 时加载 512px 缩略图；≥60% 加载原图，保证放大后清晰。
+  // 旧资产没有 thumbPath 时按 assets/img/<hash> 推导，缩略图缺失则在 onError 回退原图。
+  // 预览/图层编辑始终使用原图。
   const derivedThumbPath =
     current?.kind === 'image'
       ? (current.thumbPath ??
@@ -383,7 +385,7 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
         ))
       : undefined
   const imageSrc =
-    derivedThumbPath && !imageThumbFailed
+    derivedThumbPath && !imageThumbFailed && zoom < 0.6
       ? assetUrl(derivedThumbPath, current?.scope ?? 'project')
       : assetSrc
   useEffect(() => {

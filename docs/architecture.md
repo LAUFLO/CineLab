@@ -3,7 +3,7 @@
 日期：2026-11-30
 状态：现行
 适用版本：v0.6.0
-最后核对：2026-12-03
+最后核对：2026-12-05
 
 > 本文定义 Electron 桌面应用的整体结构、数据格式、模型接入层与执行引擎。
 > 与 `ui-spec.md` 配套：前者定实现，后者定界面。
@@ -270,7 +270,7 @@ Prompt Bar / Agent proposal
 ```
 
 - 队列持久化到 `tasks.jsonl`，支持并发限制、进度事件、取消、失败重试。
-- 生成结果进入 `assets/img|vid|aud`，缩略图进入 `assets/thumb`。
+- 生成结果与画布上传进入 `assets/img`、`assets/vid`、`assets/aud`，缩略图进入 `assets/thumb`；上传不再自动写入资产库。
 - Agent 生成走两段式：`generation_propose` 只登记，用户确认后 `submit`，带幂等键。
 
 ## 9. 时间线与导出

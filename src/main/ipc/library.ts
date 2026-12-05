@@ -45,7 +45,7 @@ import { setAssetTags } from '../library/tags'
 import { clearThumbCache, getThumbCacheInfo } from '../library/thumbs'
 import { deleteStyle, listStyles, saveStyle } from '../library/styles'
 
-const ASSET_FILTERS = [
+export const ASSET_FILTERS = [
   {
     name: dialogText('filters.asset'),
     extensions: [

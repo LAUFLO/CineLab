@@ -26,6 +26,8 @@
   ·
   <a href="https://applink.feishu.cn/client/chat/chatter/add_by_link?link_token=ee4gcf5b-e0c4-4ede-b6e8-524abb223c01">Feishu group</a>
   ·
+  <a href="https://discord.gg/nM8tMaXeR">Discord</a>
+  ·
   <a href="https://qun.qq.com/universal-share/share?ac=1&authKey=Q9ARD0p6c%2BkqnN5F4k%2BMysAX18yETDp%2F9OGNOL%2F%2FVL8eXMcotGtyMs26DyaLTKXH&busi_data=eyJncm91cENvZGUiOiIxMTM2NDMzODU4IiwidG9rZW4iOiJ2Q2ViQmtJSHBQSzh6UlFXVWI2QmtxMUlIZDFzaC95VlFoY05IRXc3Z00rcWFRMjhjZndFMnduTWNPVzBxc1JOIiwidWluIjoiMTE3NTA4MjQyNCJ9&data=-6tZHhq9ZGRpIjIU2f63RJcsU31U4SfF5aNtH5G0T6Cc2rjp_X9mzFu4KQuIToGQb2ODE5RhHgQRjsTnXVDycA&svctype=4&tempid=h5_group_info">QQ group: 1136433858</a>
 </p>
 
@@ -67,7 +69,7 @@ CineLab is a local-first AI creation workspace. Generate images, video, audio an
 - Generation proposals are submitted after confirmation; permission modes, turn undo, project-scoped sessions and a three-level skill directory are included.
 - Import skills from folders or ZIP files and enable them globally or per project.
 
-**MCP** exposes the same capabilities to external agents with 133 tools:
+**MCP** exposes the same capabilities to external agents with 138 tools:
 
 - Built-in MCP server with HTTP and stdio transports, local-only listening and Bearer token authentication.
 - Tool names match CineBot and cover projects, canvas, Clip Studio, Director Stage, the script-to-cut pipeline, Film Study, assets, prompts, styles, skills, media ingest and stem separation.
@@ -121,13 +123,13 @@ CineLab is a local-first AI creation workspace. Generate images, video, audio an
 
 ## Download and installation
 
-Current version: **v0.6.1**. See [CHANGELOG.md](CHANGELOG.md) for the full change log (Chinese).
+Current version: **v0.6.2**. See [CHANGELOG.md](CHANGELOG.md) for the full change log (Chinese).
 
 | Platform | Recommended file | Requirements |
 |---|---|---|
-| Windows | `CineLab-0.6.1-x64.exe` | Windows 10 / 11 x64 |
-| macOS (Apple Silicon) | `CineLab-0.6.1-arm64.dmg` | macOS 13+, Apple Silicon |
-| macOS (Intel) | `CineLab-0.6.1-x64.dmg` | macOS 13+, Intel |
+| Windows | `CineLab-0.6.2-x64.exe` | Windows 10 / 11 x64 |
+| macOS (Apple Silicon) | `CineLab-0.6.2-arm64.dmg` | macOS 13+, Apple Silicon |
+| macOS (Intel) | `CineLab-0.6.2-x64.dmg` | macOS 13+, Intel |
 
 ### Windows
 
@@ -161,7 +163,7 @@ Verify the installer against `SHA256SUMS.txt` on the release page. If update che
 - [Model configuration](docs/models.md): `models.json` format and provider setup
 - [UI specification](docs/ui-spec.md): layout, nodes, Prompt Bar and toolbars
 - [CineBot capabilities](docs/agent-capabilities.md): current tools, validation, confirmation rules and turn undo
-- [MCP](docs/mcp.md): HTTP / stdio, 133 tools, read-only mode and troubleshooting
+- [MCP](docs/mcp.md): HTTP / stdio, 138 tools, read-only mode and troubleshooting
 
 ## Development and contributing
 

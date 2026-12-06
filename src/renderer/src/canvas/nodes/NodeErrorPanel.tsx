@@ -8,6 +8,9 @@ export interface NodeErrorPanelProps {
   error: string
   detail?: string
   model?: string
+  /** 可执行的上游能力纠错建议；canApply 为 true 时显示「应用建议」 */
+  suggestion?: { text: string; canApply: boolean }
+  onApplySuggestion?: () => void
   /** 本地任务（抠图、人声分离等）显示「检查组件」而不是「检查模型配置」 */
   local: boolean
   /** 小尺寸节点（音频）使用紧凑布局：只保留摘要、复制和操作按钮 */
@@ -27,6 +30,8 @@ export function NodeErrorPanel({
   error,
   detail,
   model,
+  suggestion,
+  onApplySuggestion,
   local,
   compact = false,
   overlay = false,
@@ -168,6 +173,28 @@ export function NodeErrorPanel({
       {model ? (
         <div className="mt-0.5 shrink-0 truncate text-[10px] text-fg-subtle">
           {t('node.errorModel')}：{model}
+        </div>
+      ) : null}
+
+      {suggestion ? (
+        <div className="mt-1 flex shrink-0 items-start gap-1.5 rounded-md bg-surface-hover px-2 py-1">
+          <span className="min-w-0 flex-1 text-[10px] leading-[1.5] text-fg-muted">
+            {suggestion.text}
+          </span>
+          {suggestion.canApply && onApplySuggestion ? (
+            <Button
+              type="button"
+              variant="secondary"
+              size="none"
+              className={`${SMALL_BUTTON} !h-[20px] !px-1.5 !text-[10px]`}
+              onClick={(event) => {
+                event.stopPropagation()
+                onApplySuggestion()
+              }}
+            >
+              {t('node.applySuggestion')}
+            </Button>
+          ) : null}
         </div>
       ) : null}
 

@@ -412,3 +412,13 @@ body[data-node-menu-open] .react-flow {
   opacity: 0;
   pointer-events: none;
 }
+
+/* TopBar 只让实际控件区域接收拖拽；中间空白不再占用整行窗口拖拽区，
+   否则会吞掉靠近顶部的节点工具栏点击。 */
+[data-slot='topbar'] button,
+[data-slot='topbar'] input,
+[data-slot='topbar'] textarea,
+[data-slot='topbar'] select,
+[data-slot='topbar'] [role='button'] {
+  -webkit-app-region: no-drag;
+}

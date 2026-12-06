@@ -24,6 +24,7 @@ import { mergeHeaders } from '../providers/headers'
 import { httpFetch } from '../providers/http'
 import { log } from '../logger'
 import {
+  declarativeProviderRuntime,
   localAdapterProviders,
   localModelIds,
   localProviderRuntime,
@@ -32,12 +33,14 @@ import {
 import {
   enqueueModelsWrite,
   loadModelsConfig,
+  modelsFilePath,
   removeModelsProvider,
   resolveModels,
   saveModelsConfig,
   toModelsProvider,
   upsertModelsProvider
 } from './models-config'
+import { migrateModelsToProfileOverrides } from './model-migration'
 
 interface ProviderKeyEntry {
   encryptedKey?: string
@@ -217,16 +220,18 @@ export function ensureMigrated(): Promise<void> {
 
 async function migrateLegacySettings(): Promise<void> {
   const raw = await readRawSettings()
-  if (raw.legacyProviders.length === 0) return
-
   const config = await loadModelsConfig()
   if (config.errors.length > 0) {
-    throw new AppError('common.modelsConfigMigrationBlocked', {
-      message: config.errors[0]
-    })
+    if (raw.legacyProviders.length > 0) {
+      throw new AppError('common.modelsConfigMigrationBlocked', {
+        message: config.errors[0]
+      })
+    }
+    return
   }
 
-  const providers = [...config.providers]
+  const migration = migrateModelsToProfileOverrides(config.providers)
+  const providers = [...migration.providers]
   const providerKeys: ProviderKeys = { ...raw.providerKeys }
 
   for (const legacy of raw.legacyProviders) {
@@ -241,12 +246,23 @@ async function migrateLegacySettings(): Promise<void> {
     }
   }
 
-  await enqueueModelsWrite(() => saveModelsConfig(providers))
-  await writeSettings({
-    version: 2,
-    providerKeys,
-    operationBindings: raw.operationBindings
-  })
+  if (migration.changed || raw.legacyProviders.length > 0) {
+    const target = modelsFilePath()
+    try {
+      await fs.copyFile(target, `${target}.bak`)
+    } catch {
+      // 没有旧文件时不备份
+    }
+    await enqueueModelsWrite(() => saveModelsConfig(providers))
+  }
+
+  if (raw.legacyProviders.length > 0) {
+    await writeSettings({
+      version: 2,
+      providerKeys,
+      operationBindings: raw.operationBindings
+    })
+  }
 }
 
 export async function listProviders(): Promise<ProviderConfig[]> {
@@ -307,6 +323,20 @@ export async function resolveProvider(
       apiKey: sidecar.apiKey,
       secretKey: '',
       models: sidecar.models,
+      authRequired: false
+    }
+  }
+
+  if (id.startsWith('declarative:')) {
+    const runtime = declarativeProviderRuntime(id)
+    if (!runtime) return null
+    return {
+      type: 'openai-compat',
+      baseUrl: runtime.baseUrl,
+      ...(runtime.headers ? { headers: runtime.headers } : {}),
+      apiKey: runtime.apiKey,
+      secretKey: '',
+      models: runtime.models,
       authRequired: false
     }
   }

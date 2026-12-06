@@ -2,12 +2,14 @@
 name: cinelab-model-config
 description: 帮用户在 CineLab 中配置模型供应商和模型能力。当用户说「配置 CineLab 模型」「接入 Seedream / Seedance / 可灵 / Vidu / MiniMax / Veo / 万相」「models.json 怎么写」「这个模型支持什么」「补充模型能力」时使用。根据官方文档或模型名称，生成 CineLab 的 models.pending.json，标注来源与置信度；CineLab 会自动校验并应用。
 version: 2.3.0
-model-config-fingerprint: sha256:62722290156735baab23c3dd260cfdea5765c21216683ec3a64444ee7c7d6f60
+model-config-fingerprint: sha256:0f9d73397daa5007101ed217289c064d062a1107eadcb6e1ef4ef2660114bb5f
 ---
 
 # CineLab 模型配置
 
 你的任务是把一个模型接入 CineLab。CineLab 是一个本地 AI 创作工具，正式配置保存在用户数据目录的 `models.json`。**不要直接改 `models.json`**；你生成一份完整的 `models.pending.json`，CineLab 会自动校验并应用。
+
+配套手册：`references/authoring.md`（字段、契约、插件写法）与 `references/repair.md`（repair-request、崩溃禁用与修复流程）。
 
 ## 何时使用
 
@@ -88,9 +90,9 @@ model-config-fingerprint: sha256:62722290156735baab23c3dd260cfdea5765c21216683ec
 
 **features（8）**：`sequential`、`layer`、`ocr`、`rgba`、`audio`、`last-frame`、`multi-shot`、`mask`
 
-**capability（6）**：`image.t2i`、`image.i2i`、`text.chat`、`video.t2v`、`audio.tts`、`audio.music`
+**capability（7）**：`image.t2i`、`image.i2i`、`text.chat`、`video.t2v`、`audio.tts`、`audio.music`、`audio.scene`
 
-**协议模板（21）**：`openai-image`、`ark-image`、`ark-video`、`kling-video`、`minimax-video`、`vidu-video`、`agnes-video`、`veo-video`、`gemini-image`、`wan-video`、`dashscope-image`、`runway-video`、`luma-video`、`bfl-image`、`ideogram-image`、`recraft-image`、`zhipu-video`、`zhipu-image`、`hunyuan-video`、`hunyuan-image`、`baidu-video`
+**协议模板（34）**：`openai-image`、`ark-image`、`ark-video`、`kling-video`、`minimax-video`、`vidu-video`、`agnes-video`、`veo-video`、`gemini-image`、`wan-video`、`wan25-video`、`dashscope-image`、`runway-video`、`pika-video`、`luma-video`、`luma-legacy-video`、`bfl-image`、`ideogram-image`、`ideogram-image-4-5`、`ideogram-image-4-0`、`firefly-image`、`leonardo-image`、`recraft-image`、`zhipu-video`、`zhipu-image`、`zhipu-image-async`、`hunyuan-video`、`hunyuan-image`、`baidu-video`、`kling-image`、`minimax-image`、`baidu-image`、`stability-image`、`moss-image`
 
 ### 官方契约
 
@@ -102,9 +104,44 @@ model-config-fingerprint: sha256:62722290156735baab23c3dd260cfdea5765c21216683ec
 | `minimax-video` | `t2v`、`first-frame`、`first-last`、`reference` |
 | `minimax-legacy` | `t2v`、`first-frame`、`first-last` |
 | `kling-video` | `t2v`、`first-frame`、`first-last`、`video-edit` |
+| `kling-image` | `t2i`、`i2i` |
+| `firefly-image` | `t2i` |
 | `volcengine-video` | `t2v`、`first-frame`、`first-last`、`reference`、`video-edit`、`video-extend` |
+| `ark-audio` |  |
+| `volcengine-tts` |  |
+| `volcengine-music` |  |
+| `gemini-image` | `t2i`、`i2i` |
+| `veo-video` | `t2v`、`first-frame`、`first-last`、`reference` |
+| `grok-image` | `t2i` |
+| `grok-video` | `t2v`、`first-frame`、`first-last`、`reference` |
+| `recraft-image` | `t2i` |
+| `flux-image` | `t2i`、`i2i` |
+| `flux-video` | `t2v`、`first-frame`、`first-last` |
+| `gemini-omni` | `t2v`、`first-frame`、`reference` |
+| `gemini-tts` |  |
+| `fish-audio` |  |
+| `stability-audio` |  |
+| `suno-experimental` |  |
 | `http-template` | `t2i`、`i2i`、`layer`、`t2v`、`first-frame`、`first-last`、`reference`、`video-edit`、`video-extend` |
 <!-- AUTO:model-skill:end -->
+
+音频适配器不使用视频模式：`ark-audio` 对应 Seed Audio 1.5（`audio.scene`，`content[].role` 区分参考/分轨/翻配，无 `duration`），`volcengine-tts` 对应 Seed TTS 3.0（`audio.tts`，独立域名 + `X-Api-Key`，JSONL 音频流），`volcengine-music` 对应 GenSong/GenBGM v5（`audio.music`，AK/SK 签名 + `QuerySong` 轮询）。音频模型不要把 `mode` 配成 `t2v` 或 `first-frame`。
+
+Google 适配器：`gemini-image` 走 `generateContent`，参考图放 `inlineData`，输出用 `imageConfig`；`veo-video` 的 Veo 3.1 Preview 已从 Gemini API 关停，GA 走 Vertex，Base URL 必须含 `/projects/{PROJECT_ID}/locations/us-central1`，`apiKey` 填 OAuth access token。
+
+xAI 适配器：`grok-image` 走 `/images/generations`，用 `b64_json`；`grok-video` 走 `/videos/generations` + `request_id` 轮询，图生视频忽略 `aspect_ratio`，首尾帧用 `image` / `last_frame`。
+
+图像适配器：`recraft-image` 用 `size`（比例或精确 WxH）和 `response_format=b64_json`，V4.1 不支持 curated `style`；`flux-image` 用 `aspect_ratio` + `resolution`（或 `width`+`height`），异步 `polling_url`，`images` 最多 10 张。`flux-video` 用 `/v1/flux-3-video`，`t2v` 只发 prompt；`i2v` 用 `keyframes`，两张时为 `[[0, first], [duration, last]]`。
+
+Gemini Omni 用 Interactions API：Gemini API `/v1beta/interactions`，Vertex `/v1beta1/projects/{PROJECT_ID}/locations/global/interactions`；`duration` 是 `"10s"` 字符串，视频从 `steps[].content[]` 取 `data` 或 `uri`。
+
+ElevenLabs 用 `kind` 区分四条线：`tts`（`/text-to-speech/{voice_id}`）、`music`（`/music`，`music_length_ms`）、`sfx`（`/sound-generation`）、`dubbing`（`/dubbing/project` → language → `lossless_audio`）。鉴权统一 `xi-api-key`。
+
+Google 音频：`gemini-tts` 用 `generateContent` + `responseModalities:["AUDIO"]` + `speechConfig`，返回 WAV；`lyria` 用 Interactions API，clip 30s、pro 最长 184s，输出 MP3。
+
+Cartesia 用 `/tts/bytes` + `Cartesia-Version`；Fish 用 `/v1/tts`，模型 ID 放 `model` 头；Stable Audio 3 用 multipart 提交、`results/{id}` 轮询。
+
+Suno 只有第三方实验：TTAPI `/suno/v1/music` + `/suno/v2/fetch`，模型 `chirp-v6` / `chirp-v6-wild` / `chirp-v6-mini`；官方仅 partner beta，无公开 schema，不要当官方 API。
 
 ## 配置结构
 
@@ -188,8 +225,42 @@ model-config-fingerprint: sha256:62722290156735baab23c3dd260cfdea5765c21216683ec
 | `features` | 可选 | 合法值见「自动枚举 → features」 |
 | `family` | 可选 | 同系列变体分组，仅用于 UI |
 | `protocol` | 可选 | 协议模板 ID |
-| `params` | 无 preset 时必填 | 生成参数定义 |
+| `params` | 无 preset 时必填 | 生成参数定义；几何参数建议写 `role`，见下方「输出能力」 |
 | `extraBody` | 可选 | 追加到默认请求体的字段，支持 `{{params.*}}` / `{{refs.*}}` |
+
+### 输出能力（role）
+
+`params[].role` 把参数语义交给统一解析器，避免上游字段名和 CineLab 的 canonical key 不一致：
+
+| role | 用途 |
+|---|---|
+| `ratio` | 宽高比，例如 `16:9`、`adaptive` |
+| `resolution` | 档位，例如 `1080p`、`2K` |
+| `size` | 像素尺寸或档位，例如 `1424x800`、`1K` |
+| `width` / `height` | 分离的像素宽高 |
+| `duration` / `fps` / `count` / `seed` | 视频和批量参数 |
+| `quality` / `format` / `voice` / `speed` / `pitch` | 画质与音频参数 |
+
+未写 `role` 时按 `key` 名称（`ratio`、`size`、`resolution`、`duration` 等）回退。Seedream 这类「档位 + 比例」协议必须同时提供 `size`（1K/1.5K/2K）和 `ratio`（16:9 等），生成前会解析成像素尺寸，例如 `1K + 16:9 → 1424x800`。
+
+### 预设覆盖
+
+使用 `preset` 时优先写 `profileOverrides`，不要复制整份预设：
+
+```json
+{
+  "id": "seedream-custom",
+  "preset": "doubao-seedream-5-5",
+  "profileOverrides": {
+    "params": {
+      "set": { "size": { "defaultValue": "1K" } },
+      "disable": ["watermark"]
+    }
+  }
+}
+```
+
+应用顺序是「预设 → 覆盖」，预设升级后用户改过的字段仍保留。`params.add` 加参数，`params.remove` 删除，`params.disable` 保留定义但不显示/不发送；`output` 与推断契约浅合并。
 | `omitBody` | 可选 | 从默认请求体删除的顶层字段 |
 | `adapter` | 可选 | 执行器；缺省按 `remoteModel` 或 provider 推断 |
 | `localAdapter` | 可选 | 本地适配器 ID；`adapter` 为 `local:<id>` 时使用 |
@@ -303,7 +374,6 @@ model-config-fingerprint: sha256:62722290156735baab23c3dd260cfdea5765c21216683ec
   "key": "ratio",
   "label": "比例",
   "type": "select",
-  "group": "比例",
   "options": [
     { "value": "adaptive", "label": "自适应" },
     { "value": "16:9", "label": "16:9" }
@@ -318,7 +388,7 @@ model-config-fingerprint: sha256:62722290156735baab23c3dd260cfdea5765c21216683ec
 | 字段 | 作用 |
 |---|---|
 | `type` | `select` / `number` / `text` / `boolean` |
-| `group` | 参数面板分组，例如「比例」「清晰度」「生成数量」 |
+| `group` | 可选；配置页不提供编辑，默认取参数名称；只在 JSON/Agent 配置中需要合并多个参数时填写 |
 | `appliesTo` | 只在这些模式显示 |
 | `when` | 满足条件才显示 |
 | `force` | 满足条件时锁定值；可以写数组 |
@@ -466,7 +536,20 @@ model-config-fingerprint: sha256:62722290156735baab23c3dd260cfdea5765c21216683ec
 }
 ```
 
-`item` 支持 `dataUrl` / `base64` / `mime` / `role` / `media`。
+`item` 支持 `dataUrl` / `base64` / `mime` / `role` / `snakeRole` / `media` / `mediaType`。
+
+`$map` 也可以传数组，把多个来源合并成一个 media 数组：
+
+```json
+{
+  "media": {
+    "$map": ["refs.images", "refs.audios"],
+    "$as": { "type": "{{item.mediaType}}", "url": "{{item.dataUrl}}" }
+  }
+}
+```
+
+`item.mediaType` 把图片映射为 `reference_image`、音频映射为 `reference_audio`；`item.snakeRole` 把 `firstFrame` 转成 `first_frame`。
 
 ### HMAC 签名
 
@@ -596,9 +679,18 @@ model-config-fingerprint: sha256:62722290156735baab23c3dd260cfdea5765c21216683ec
 ```
 
 - `models.json` 的模型字段与官方模型一致；`capability`、`remoteModel`、`params` 必填。
-- 系统会把 `adapter` 强制设为 `local:<id>`，`localAdapter` 设为 `<id>`。
+- `manifest.type` 支持 `code`、`sidecar`、`config`、`template`：`code` 系统会设 `adapter = local:<id>`；`config` 走 `openai-compat`；`template` 读取 `template.json` 走 `http-template`。
 - 同名模型覆盖在设置页「本地适配器」中管理；不要擅自覆盖官方模型。
 - Agent 默认只生成 `models.json`/`models.pending.json` 配置，不生成 `adapter.ts`；需要代码适配时告诉用户走本地适配器或让开发者处理。
+
+### 修复已有适配器
+
+1. 先读 `<id>/repair-request.json`，里面有错误、最近日志、manifest 与模型列表；日志已脱敏，不要试图还原或索取 API Key。
+2. 再读目录里的 `manifest.json`、`models.json`，代码适配器加 `adapter.ts`，模板适配器加 `template.json`。
+3. 直接修改适配器目录内的文件；保持 `manifest.id` 与目录名一致，不要改内置预设，不要删除用户目录。
+4. 保存后 App 会在 500ms 内热加载；若适配器已被崩溃看门狗标记 `disabled`，文件 hash 变化会自动解除禁用并重新加载。
+5. 声明式 `config`/`template` 失败优先检查 `provider.baseUrl` 是否为空、`models` 是否为空、`template.json` 是否合法。
+6. 修完汇报改了哪些文件、原因，以及下次加载的预期结果；没有日志或错误依据时不要假装修复。
 
 ## 文档提取要点
 

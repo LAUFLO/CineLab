@@ -45,7 +45,7 @@ export function buildAgnesBody(
     prompt,
     mode,
     seconds: String(params.duration ?? params.seconds ?? '5'),
-    size: '720P',
+    size: String(params.size ?? params.resolution ?? '720P'),
     // keyframe 模式的输出宽高比跟随输入图片，传 aspect_ratio 会被服务端拒绝
     ...(mode === 'keyframe' ? {} : { aspect_ratio: params.ratio ?? '16:9' })
   }

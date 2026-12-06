@@ -42,7 +42,10 @@ import type {
   CloudUploadResult,
   CloudUploadStats
 } from './cloud-storage'
-import type { LocalAdapterStatus } from './local-adapter'
+import type {
+  LocalAdapterRepairPrompt,
+  LocalAdapterStatus
+} from './local-adapter'
 import type { McpWriteCommand, McpWriteResult } from './mcp-command'
 import type {
   FilmStudy,
@@ -262,6 +265,11 @@ export interface StorageApi {
 
 export interface GenerateApi {
   run(request: GenerateRequest): Promise<GenerateHandle>
+  testModel(input: {
+    modelKey: string
+    params: Record<string, unknown>
+    prompt: string
+  }): Promise<import('./generation').ModelTestResult>
   cancel(runId: string): Promise<void>
   cancelAll(): Promise<void>
   onEvent(callback: (event: GenerationEvent) => void): () => void
@@ -736,6 +744,7 @@ export interface SceneApi {
 export interface LocalAdapterApi {
   list(): Promise<LocalAdapterStatus[]>
   reload(id: string): Promise<void>
+  repairPrompt(id: string): Promise<LocalAdapterRepairPrompt>
   openDir(): Promise<void>
   onChanged(callback: (statuses: LocalAdapterStatus[]) => void): () => void
 }

@@ -63,7 +63,7 @@
 | 动作姿势库 | Shisei CC0 线稿（231 组 / 1,011 视角）、卡片式网格与二级分类、胶囊背景外扩、视角点加大、名称与视角分隔符统一为全角、新建表单三列、官方分类只读 + 自定义分类 CRUD、分类元数据不映射目录、分类弹窗控件统一 28px 高、自定义分类横向排列且关闭在最右、资产库特殊库只展示一级入口、目录计数固定列对齐、动作姿势库浮窗、多选 @ 引用、参考图槽位、生成前移除 @、用户多视角组、official/global 引用、视频全能参考、Agent pose_*、导出可选打包 | `docs/pose-library/poses.json`、`src/shared/pose-schema.ts`、`pose-mention.ts`、`src/main/library/poses.ts`、`PoseLibraryDialog.tsx`、`PoseForm.tsx`、`PoseFolderGrid.tsx`、`PoseCategoryDialog.tsx`、`PromptBar.tsx` | 已实现 |
 | 预设提示词 | 资产库“提示词”同源、按输入框居中浮窗、CRUD、三列卡片（标题行操作 + 全文预览）、名称胶囊任意位置插入、胶囊不重叠（绿色无图标）、发送原位展开、风格置顶；官方「画面去脏」只读 | `docs/prompt-library/presets.json`、`src/main/library/templates.ts`、`src/shared/prompt-preset.ts`、`PresetPromptDialog.tsx`、`PromptBar.tsx`、`promptbar-model.tsx`、`LibraryWindow.tsx` | 已实现 |
 | 资产库提示词卡片 | 按钮行统一尺寸、卡片等高、新建提示词在面包屑右侧；官方项隐藏编辑/删除并显示「官方」徽标 | `TemplateGrid.tsx`、`LibraryWindow.tsx` | 已实现 |
-| 官方社群 | 关于与更新页展示 QQ 群号（复制）与飞书邀请链接（打开/复制） | `SettingsPanel.tsx`、`src/shared/community.ts`、`src/main/ipc/index.ts` | 已实现 |
+| 官方社群 | 关于与更新页展示 QQ 群号（复制）、飞书与 Discord 邀请链接（打开/复制） | `SettingsPanel.tsx`、`src/shared/community.ts`、`src/main/ipc/index.ts` | 已实现 |
 | 模型配置 Skill 引导 | 无模型时优先引导下载 SKILL.md，交给 WorkBuddy / ChatGPT / 豆包等外部 Agent 生成 models.json；手动配置保留 | `SettingsPanel.tsx`、`resources/model-config-skill/SKILL.md` | 已实现 |
 
 ## 剪辑室

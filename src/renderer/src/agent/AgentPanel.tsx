@@ -61,6 +61,7 @@ export function AgentPanel() {
   const proposalBusy = useAgentStore((state) => state.proposalBusy)
   const pendingConfirm = useAgentStore((state) => state.pendingConfirm)
   const confirming = useAgentStore((state) => state.confirming)
+  const pendingDraft = useAgentStore((state) => state.pendingDraft)
 
   const toggle = useAgentStore((state) => state.toggle)
   const close = useAgentStore((state) => state.close)
@@ -87,6 +88,7 @@ export function AgentPanel() {
   const undoLastTurn = useAgentStore((state) => state.undoLastTurn)
   const clearError = useAgentStore((state) => state.clearError)
   const retryLastTurn = useAgentStore((state) => state.retryLastTurn)
+  const consumePendingDraft = useAgentStore((state) => state.consumePendingDraft)
 
   const clipMode = useStudioStore((state) => state.open)
   const stageMode = useStageStore((state) => state.open)
@@ -122,6 +124,13 @@ export function AgentPanel() {
     void loadModels()
     void loadModelInfo()
   }, [visible, loadSessions, loadModels, loadModelInfo])
+
+  useEffect(() => {
+    if (!visible || !pendingDraft) return
+    setDraft(pendingDraft)
+    consumePendingDraft()
+    requestAnimationFrame(() => textareaRef.current?.focus())
+  }, [visible, pendingDraft, consumePendingDraft])
 
   useEffect(() => {
     if (!visible) return

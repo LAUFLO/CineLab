@@ -26,6 +26,8 @@
   ·
   <a href="https://applink.feishu.cn/client/chat/chatter/add_by_link?link_token=ee4gcf5b-e0c4-4ede-b6e8-524abb223c01">飞书交流群</a>
   ·
+  <a href="https://discord.gg/nM8tMaXeR">Discord 社区</a>
+  ·
   <a href="https://qun.qq.com/universal-share/share?ac=1&authKey=Q9ARD0p6c%2BkqnN5F4k%2BMysAX18yETDp%2F9OGNOL%2F%2FVL8eXMcotGtyMs26DyaLTKXH&busi_data=eyJncm91cENvZGUiOiIxMTM2NDMzODU4IiwidG9rZW4iOiJ2Q2ViQmtJSHBQSzh6UlFXVWI2QmtxMUlIZDFzaC95VlFoY05IRXc3Z00rcWFRMjhjZndFMnduTWNPVzBxc1JOIiwidWluIjoiMTE3NTA4MjQyNCJ9&data=-6tZHhq9ZGRpIjIU2f63RJcsU31U4SfF5aNtH5G0T6Cc2rjp_X9mzFu4KQuIToGQb2ODE5RhHgQRjsTnXVDycA&svctype=4&tempid=h5_group_info">QQ群：1136433858</a>
 </p>
 
@@ -67,7 +69,7 @@ CineLab 是一个本地优先的 AI 创作工作台。图片、视频、音频�
 - 生成提案确认后才提交；支持权限模式、回合撤销、项目内会话和三级技能目录。
 - 支持从文件夹或 ZIP 导入技能，按全局 / 项目范围启用。
 
-**MCP** 让外部 Agent 接入同一套能力，当前开放 133 个工具：
+**MCP** 让外部 Agent 接入同一套能力，当前开放 138 个工具：
 
 - 内置 MCP server，支持 HTTP 与 stdio，仅监听本机，使用 Bearer token 鉴权。
 - 工具名与 CineBot 一致，覆盖项目、画布、剪辑室、导演台、流水线、拉片、资产、提示词、风格、技能、素材入库和人声分离。
@@ -121,13 +123,13 @@ CineLab 是一个本地优先的 AI 创作工作台。图片、视频、音频�
 
 ## 下载与安装
 
-当前版本 **v0.6.1**，完整变更见 [CHANGELOG.md](CHANGELOG.md)。
+当前版本 **v0.6.2**，完整变更见 [CHANGELOG.md](CHANGELOG.md)。
 
 | 平台 | 推荐文件 | 系统要求 |
 |---|---|---|
-| Windows | `CineLab-0.6.1-x64.exe` | Windows 10 / 11 x64 |
-| macOS (Apple Silicon) | `CineLab-0.6.1-arm64.dmg` | macOS 13+，Apple Silicon |
-| macOS (Intel) | `CineLab-0.6.1-x64.dmg` | macOS 13+，Intel |
+| Windows | `CineLab-0.6.2-x64.exe` | Windows 10 / 11 x64 |
+| macOS (Apple Silicon) | `CineLab-0.6.2-arm64.dmg` | macOS 13+，Apple Silicon |
+| macOS (Intel) | `CineLab-0.6.2-x64.dmg` | macOS 13+，Intel |
 
 ### Windows
 
@@ -161,7 +163,7 @@ CineLab 是一个本地优先的 AI 创作工作台。图片、视频、音频�
 - [模型配置](docs/models.md)：`models.json` 格式与 Provider 配置
 - [界面规格](docs/ui-spec.md)：布局尺寸、节点结构、Prompt Bar 和工具栏清单
 - [CineBot 能力清单](docs/agent-capabilities.md)：当前工具、参数校验、确认规则和回合撤销
-- [MCP](docs/mcp.md)：HTTP / stdio 配置、133 个工具、只读模式和排查
+- [MCP](docs/mcp.md)：HTTP / stdio 配置、138 个工具、只读模式和排查
 
 ## 开发与贡献
 

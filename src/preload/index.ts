@@ -239,6 +239,7 @@ const api: CineApi = {
   localAdapters: {
     list: () => invoke('local-adapters:list'),
     reload: (id: string) => invoke('local-adapters:reload', id),
+    repairPrompt: (id: string) => invoke('local-adapters:repair-prompt', id),
     openDir: () => invoke('local-adapters:open-dir'),
     onChanged: (callback: (statuses: LocalAdapterStatus[]) => void) => {
       const listener = (
@@ -272,6 +273,11 @@ const api: CineApi = {
   generate: {
     run: (request: GenerateRequest) =>
       invoke('generate:run', request),
+    testModel: (input: {
+      modelKey: string
+      params: Record<string, unknown>
+      prompt: string
+    }) => invoke('generate:test-model', input),
     cancel: (runId: string) => invoke('generate:cancel', runId),
     cancelAll: () => invoke('generate:cancel-all'),
     onEvent: (callback: (event: GenerationEvent) => void) => {

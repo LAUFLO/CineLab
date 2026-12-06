@@ -7,14 +7,14 @@
 
 | 编号 | 模块 | 文件 | 行数 |
 |---|---|---|---|
-| 01 | [画布](./01-canvas.md) | 129 | 42810 |
-| 02 | [生成与模型](./02-generation.md) | 77 | 18125 |
+| 01 | [画布](./01-canvas.md) | 140 | 43993 |
+| 02 | [生成与模型](./02-generation.md) | 110 | 32176 |
 | 03 | [剪辑室](./03-clip-studio.md) | 43 | 9248 |
 | 04 | [导演台与白模预演](./04-director-stage.md) | 49 | 15407 |
 | 05 | [逐帧拉片](./05-film-study.md) | 12 | 5613 |
-| 06 | [CineBot 与 Agent](./06-agent.md) | 75 | 24594 |
-| 07 | [存储、IPC 与安全](./07-storage-ipc.md) | 85 | 16275 |
-| 10 | [UI 组件与面板](./10-ui.md) | 61 | 13863 |
+| 06 | [CineBot 与 Agent](./06-agent.md) | 77 | 25444 |
+| 07 | [存储、IPC 与安全](./07-storage-ipc.md) | 86 | 16755 |
+| 10 | [UI 组件与面板](./10-ui.md) | 61 | 13955 |
 | 12 | [i18n](./12-i18n.md) | 7 | 509 |
 
 > 只统计互斥归属的目录/文件；renderer 的节点组件统一归 01，其他模块在正文中引用。
@@ -27,7 +27,7 @@
 | `WorkflowApi` | `list`、`read`、`save`、`rename`、`delete`、`export`、`import`、`apply` |
 | `SettingsApi` | `listProviders`、`saveProvider`、`deleteProvider`、`testConnection`、`fetchModels`、`modelsConfig`、`pendingModels`、`applyPendingModels`、`discardPendingModels`、`onModelsPending`、`openModelsFile`、`downloadModelSkill`、`copyText`、`getOperationBindings`、`saveOperationBindings`、`getPreferences`、`resolvedLanguage`、`savePreferences`、`resetPreferences`、`exportPreferences`、`importPreferences`、`chooseProjectDir`、`openDataDir`、`onModelsChanged`、`onLanguageChanged` |
 | `StorageApi` | `getCloud`、`saveCloud`、`clearCloud`、`testCloud`、`upload`、`getUploads`、`clearUploads` |
-| `GenerateApi` | `run`、`cancel`、`cancelAll`、`onEvent` |
+| `GenerateApi` | `run`、`testModel`、`cancel`、`cancelAll`、`onEvent` |
 | `LibraryApi` | `root`、`chooseRoot`、`pickRoot`、`setRoot`、`migrateRoot`、`migrateDefault`、`cancelMigrate`、`onMigrateProgress`、`resetRoot`、`revealRoot`、`tree`、`listAssets`、`listAllAssets`、`createFolder`、`renameFolder`、`deleteFolder`、`importAssets`、`addAsset`、`renameAsset`、`moveAsset`、`deleteAsset`、`setAssetTags`、`reveal`、`listCharacters`、`listStyles`、`saveStyle`、`deleteStyle`、`pickStyleCover`、`listPoses`、`savePose`、`deletePose`、`checkPoseRefs`、`listPoseCategories`、`savePoseCategory`、`renamePoseCategory`、`deletePoseCategory`、`pickPoseImage`、`pickImageDataUrl`、`saveAssets`、`listTemplates`、`saveTemplate`、`deleteTemplate`、`thumbCacheInfo`、`clearThumbCache` |
 | `ClipboardApi` | `read`、`write` |
 | `ExportApi` | `project`、`canvasPng`、`asset`、`deleteFile`、`assets`、`concatVideos`、`pickFile` |
@@ -39,7 +39,7 @@
 | `SkillsApi` | `list`、`files`、`readFile`、`create`、`save`、`remove`、`uploadFiles`、`removeFile`、`clone`、`setOverride`、`pickImport`、`installImport`、`discardImport`、`openDirectory`、`openFile` |
 | `StageApi` | `create`、`load`、`save`、`delete`、`duplicate`、`capture`、`exportPreview`、`cancelExport`、`onExportProgress` |
 | `SceneApi` | `analyze`、`uploadImage`、`uploadAsset`、`pickImage`、`pickModel` |
-| `LocalAdapterApi` | `list`、`reload`、`openDir`、`onChanged` |
+| `LocalAdapterApi` | `list`、`reload`、`repairPrompt`、`openDir`、`onChanged` |
 | `McpApi` | `onCommand`、`sendResult`、`status`、`config`、`resetToken`、`revealConfig`、`copy` |
 
 ## Agent 工具
@@ -122,6 +122,11 @@
 | `project_create` | `project.create` | 是 |  |
 | `project_open` | `project.open` | 是 |  |
 | `project_export` | `project.export` | 是 |  |
+| `provider_inspect` | `provider.inspect` |  | 是 |
+| `provider_request_preview` | `provider.requestPreview` |  | 是 |
+| `provider_logs` | `provider.logs` |  | 是 |
+| `provider_repair_request` | `provider.repairRequest` |  | 是 |
+| `provider_plugin_reload` | `provider.pluginReload` | 是 |  |
 | `skill_toggle` | `skill.toggle` | 是 |  |
 | `skill_create` | `skill.create` | 是 |  |
 | `skill_import` | `skill.import` | 是 |  |
@@ -235,6 +240,7 @@
 - `src/main/agent/__tests__/model.test.ts`
 - `src/main/agent/__tests__/pipeline-roles.test.ts`
 - `src/main/agent/__tests__/proposals.test.ts`
+- `src/main/agent/__tests__/provider-tools.test.ts`
 - `src/main/agent/__tests__/skills-admin.test.ts`
 - `src/main/agent/__tests__/skills-import.test.ts`
 - `src/main/agent/__tests__/stage-previs-tools.test.ts`
@@ -262,6 +268,7 @@
 - `src/main/film-study/__tests__/shot-detect.test.ts`
 - `src/main/film-study/__tests__/shots.test.ts`
 - `src/main/film-study/__tests__/style.test.ts`
+- `src/main/generation/__tests__/plan.test.ts`
 - `src/main/ipc/__tests__/components.test.ts`
 - `src/main/ipc/__tests__/index.test.ts`
 - `src/main/library/__tests__/migrate-root.test.ts`
@@ -270,7 +277,14 @@
 - `src/main/library/__tests__/tag-utils.test.ts`
 - `src/main/library/__tests__/workflows.test.ts`
 - `src/main/local-adapters/__tests__/build.test.ts`
+- `src/main/local-adapters/__tests__/declarative.test.ts`
 - `src/main/local-adapters/__tests__/manifest.test.ts`
+- `src/main/local-adapters/__tests__/node-http-capture.test.ts`
+- `src/main/local-adapters/__tests__/proxy-fetch.test.ts`
+- `src/main/local-adapters/__tests__/repair-request.test.ts`
+- `src/main/local-adapters/__tests__/socket-capture.test.ts`
+- `src/main/local-adapters/__tests__/source-audit.test.ts`
+- `src/main/local-adapters/__tests__/watchdog.test.ts`
 - `src/main/mcp/__tests__/catalog.test.ts`
 - `src/main/media/__tests__/concat.test.ts`
 - `src/main/media/__tests__/paths.test.ts`
@@ -278,7 +292,12 @@
 - `src/main/pipeline/__tests__/storage.test.ts`
 - `src/main/project/__tests__/manager.test.ts`
 - `src/main/providers/__tests__/agnes.test.ts`
+- `src/main/providers/__tests__/audio-voice-ui.test.ts`
+- `src/main/providers/__tests__/cartesia-fish-stability.test.ts`
+- `src/main/providers/__tests__/elevenlabs.test.ts`
+- `src/main/providers/__tests__/firefly.test.ts`
 - `src/main/providers/__tests__/golden-bodies.test.ts`
+- `src/main/providers/__tests__/google.test.ts`
 - `src/main/providers/__tests__/headers.test.ts`
 - `src/main/providers/__tests__/http-template-dsl.test.ts`
 - `src/main/providers/__tests__/http-template.test.ts`
@@ -286,10 +305,16 @@
 - `src/main/providers/__tests__/media.test.ts`
 - `src/main/providers/__tests__/minimax.test.ts`
 - `src/main/providers/__tests__/model-body.test.ts`
+- `src/main/providers/__tests__/recraft-flux.test.ts`
+- `src/main/providers/__tests__/request-capture.test.ts`
 - `src/main/providers/__tests__/sora.test.ts`
+- `src/main/providers/__tests__/suno.test.ts`
+- `src/main/providers/__tests__/volcengine-audio.test.ts`
 - `src/main/providers/__tests__/volcengine.test.ts`
+- `src/main/providers/__tests__/xai.test.ts`
 - `src/main/security/__tests__/external-url.test.ts`
 - `src/main/security/__tests__/navigation.test.ts`
+- `src/main/settings/__tests__/model-migration.test.ts`
 - `src/main/settings/__tests__/models-config.test.ts`
 - `src/main/stage/__tests__/storage.test.ts`
 - `src/main/storage/__tests__/s3.test.ts`
@@ -314,6 +339,10 @@
 - `src/renderer/src/canvas/nodes/__tests__/text-markdown.test.ts`
 - `src/renderer/src/canvas/nodes/__tests__/wysiwyg-input-rules.test.ts`
 - `src/renderer/src/canvas/nodes/__tests__/wysiwyg-markdown-editor.test.ts`
+- `src/renderer/src/canvas/nodes/model-config-save.test.ts`
+- `src/renderer/src/canvas/nodes/model-profile-form.test.ts`
+- `src/renderer/src/canvas/nodes/model-test.test.ts`
+- `src/renderer/src/canvas/nodes/preset-diff.test.ts`
 - `src/renderer/src/canvas/portrait/portrait-texture.test.ts`
 - `src/renderer/src/components/ui/native-controls.test.ts`
 - `src/renderer/src/stores/__tests__/arrange-error.test.ts`
@@ -334,14 +363,21 @@
 - `src/shared/__tests__/model-modes.test.ts`
 - `src/shared/__tests__/node-operation-specs.test.ts`
 - `src/shared/__tests__/outpaint.test.ts`
+- `src/shared/__tests__/output-profile-error.test.ts`
+- `src/shared/__tests__/output-resolver.test.ts`
+- `src/shared/__tests__/output-validation.test.ts`
 - `src/shared/__tests__/pose-mention.test.ts`
 - `src/shared/__tests__/pose-schema.test.ts`
 - `src/shared/__tests__/preferences.test.ts`
+- `src/shared/__tests__/preset-status.test.ts`
+- `src/shared/__tests__/preset-variants.test.ts`
+- `src/shared/__tests__/profile-overrides.test.ts`
 - `src/shared/__tests__/project-schema.test.ts`
 - `src/shared/__tests__/prompt-preset.test.ts`
 - `src/shared/__tests__/protocol-templates.test.ts`
 - `src/shared/__tests__/provider-schema.test.ts`
 - `src/shared/__tests__/reference-inputs.test.ts`
+- `src/shared/__tests__/request-preview.test.ts`
 - `src/shared/__tests__/scene-draft.test.ts`
 - `src/shared/__tests__/shortcuts.test.ts`
 - `src/shared/__tests__/skills.test.ts`

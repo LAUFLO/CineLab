@@ -14,6 +14,7 @@ import { referenceInputError } from '@shared/reference-inputs'
 import { resolveMediaPath } from '../media/paths'
 import { probeMedia } from '../media/ffmpeg'
 import { applyVideoSegmentResult } from '../media/video-ops'
+import { buildGenerationPlan } from '../generation/plan'
 import {
   generateImage,
   generateMusic,
@@ -24,14 +25,28 @@ import {
   type ProviderRuntime
 } from '../providers/openai-compat'
 import { generateVideoAgnes } from '../providers/agnes'
+import { generateImageGemini, generateMusicLyria, generateSpeechGemini, generateVideoGeminiOmni, generateVideoVeo } from '../providers/google'
 import { generateVideoHttpTemplate } from '../providers/http-template'
-import { generateVideoKling } from '../providers/kling'
+import { generateVideoKling, generateImageKling } from '../providers/kling'
 import { generateVideoMinimax } from '../providers/minimax'
 import { withRetry } from '../providers/retry'
 import { generateVideoSora } from '../providers/sora'
 import { generateVideoArk } from '../providers/volcengine'
+import { generateImageGrok, generateVideoGrok } from '../providers/xai'
+import { generateImageRecraft } from '../providers/recraft'
+import { generateImageFlux, generateVideoFlux } from '../providers/flux'
+import { generateImageFirefly } from '../providers/firefly'
+import { generateAudioArk } from '../providers/volcengine-audio'
+import { generateMusicVolcengine } from '../providers/volcengine-music'
+import { generateSpeechSeedTts } from '../providers/volcengine-tts'
+import { generateAudioElevenLabs } from '../providers/elevenlabs'
+import { generateSpeechCartesia } from '../providers/cartesia'
+import { generateSpeechFish } from '../providers/fish-audio'
+import { generateMusicStability } from '../providers/stability-audio'
+import { generateMusicSuno } from '../providers/suno'
 import { toLoadedRef, type LoadedRef } from '../providers/media'
 import { generateWithLocalAdapter } from '../local-adapters/runtime'
+import type { RequestCaptureSink } from '../providers/request-capture'
 import { resolveProvider } from '../settings/store'
 import { officialPosesRoot } from '../library/poses'
 import {
@@ -39,6 +54,8 @@ import {
   retainCloudUpload,
   uploadToCloudStorage
 } from '../storage/s3'
+
+export { resolveRequestMode } from '../generation/plan'
 
 /** 把用户选择的数量归一化为 1–4；非法值按 1 张处理。 */
 export function imageBatchCount(value: unknown): number {
@@ -257,7 +274,8 @@ async function validateSubjectVideo(path: string): Promise<void> {
  */
 export async function startGeneration(
   projectRoot: string,
-  request: GenerateRequest
+  request: GenerateRequest,
+  options?: { capture?: RequestCaptureSink }
 ): Promise<{ runId: string }> {
   const slash = request.modelKey.indexOf('/')
   if (slash <= 0) throw new AppError('generation.modelKeyInvalid')
@@ -274,7 +292,9 @@ export async function startGeneration(
     model.capability === 'image.t2i' || model.capability === 'image.i2i'
   const isVideo = model.capability === 'video.t2v'
   const isAudio =
-    model.capability === 'audio.tts' || model.capability === 'audio.music'
+    model.capability === 'audio.tts' ||
+    model.capability === 'audio.music' ||
+    model.capability === 'audio.scene'
   const isMusic = model.capability === 'audio.music'
   const isText = model.capability === 'text.chat'
   const adapter =
@@ -306,6 +326,7 @@ export async function startGeneration(
   const job: QueueJob = {
     id: runId,
     nodeId: request.nodeId,
+    ...(options?.capture ? { capture: options.capture } : {}),
     run: async (signal, onProgress) => {
       let refs = await loadRefs(projectRoot, request.refs)
       if (request.refs && request.refs.length > 0 && refs.length === 0) {
@@ -349,6 +370,25 @@ export async function startGeneration(
       ]
         .filter(Boolean)
         .join('\n')
+
+      const built = buildGenerationPlan({
+        model,
+        prompt: effectivePrompt,
+        params: request.params,
+        refs: {
+          imageCount: imageRefs.length,
+          hasFirstFrame: firstFrameCount > 0,
+          hasLastFrame: lastFrameCount > 0,
+          hasSourceVideo: Boolean(video),
+          videoOperation: request.videoOptions?.operation
+        }
+      })
+      for (const warning of built.warnings) {
+        console.warn(`[generation/output] ${warning.code}: ${warning.message}`)
+      }
+      const plan = built.plan
+      const resolvedPrompt = built.prompt
+      const resolvedParams = built.params
 
       const runtime = {
         baseUrl: provider.baseUrl,
@@ -408,12 +448,35 @@ export async function startGeneration(
           }
           video = { ...video, url: uploaded.url }
         }
+        // Seed Audio 1.5 的视频参考/翻配只接受公网 URL
+        if (
+          adapter === 'ark-audio' &&
+          video &&
+          video.absolutePath &&
+          !video.url
+        ) {
+          context.onProgress(2, '上传源视频到云端存储')
+          const uploaded = await uploadToCloudStorage(
+            video.absolutePath,
+            video.mime,
+            (percent) =>
+              context.onProgress(
+                2 + percent * 8,
+                `上传源视频 ${Math.round(percent * 100)}%`
+              )
+          )
+          if (!retainedKey) {
+            retainedKey = uploaded.key
+            retainCloudUpload(uploaded.key)
+          }
+          video = { ...video, url: uploaded.url }
+        }
         if (adapter.startsWith('local:')) {
           return generateWithLocalAdapter(
             model,
             runtime,
-            effectivePrompt,
-            request.params,
+            resolvedPrompt,
+            resolvedParams,
             refs,
             context,
             video,
@@ -435,8 +498,8 @@ export async function startGeneration(
             return generateVideoAgnes(
               model,
               runtime,
-              effectivePrompt,
-              request.params,
+              resolvedPrompt,
+              resolvedParams,
               refs,
               context,
               video
@@ -446,8 +509,48 @@ export async function startGeneration(
             return generateVideoSora(
               model,
               runtime,
-              effectivePrompt,
-              request.params,
+              resolvedPrompt,
+              resolvedParams,
+              refs,
+              context
+            )
+          }
+          if (adapter === 'veo-video') {
+            return generateVideoVeo(
+              model,
+              runtime,
+              resolvedPrompt,
+              resolvedParams,
+              refs,
+              context
+            )
+          }
+          if (adapter === 'gemini-omni') {
+            return generateVideoGeminiOmni(
+              model,
+              runtime,
+              resolvedPrompt,
+              resolvedParams,
+              refs,
+              context
+            )
+          }
+          if (adapter === 'grok-video') {
+            return generateVideoGrok(
+              model,
+              runtime,
+              resolvedPrompt,
+              resolvedParams,
+              refs,
+              context
+            )
+          }
+          if (adapter === 'flux-video') {
+            return generateVideoFlux(
+              model,
+              runtime,
+              resolvedPrompt,
+              resolvedParams,
               refs,
               context
             )
@@ -456,8 +559,8 @@ export async function startGeneration(
             return generateVideoHttpTemplate(
               model,
               runtime,
-              effectivePrompt,
-              request.params,
+              resolvedPrompt,
+              resolvedParams,
               refs,
               video,
               request.videoOptions,
@@ -469,8 +572,8 @@ export async function startGeneration(
             return generateVideoMinimax(
               model,
               runtime,
-              effectivePrompt,
-              request.params,
+              resolvedPrompt,
+              resolvedParams,
               refs,
               context,
               adapter === 'minimax-legacy'
@@ -480,8 +583,8 @@ export async function startGeneration(
             return generateVideoKling(
               model,
               runtime,
-              effectivePrompt,
-              request.params,
+              resolvedPrompt,
+              resolvedParams,
               refs,
               context,
               video,
@@ -491,8 +594,8 @@ export async function startGeneration(
           return generateVideoArk(
             model,
             runtime,
-            effectivePrompt,
-            request.params,
+            resolvedPrompt,
+            resolvedParams,
             refs,
             context,
             video,
@@ -501,19 +604,112 @@ export async function startGeneration(
         }
 
         if (isAudio) {
+          if (adapter === 'ark-audio') {
+            return generateAudioArk(
+              model,
+              runtime,
+              resolvedPrompt,
+              resolvedParams,
+              refs,
+              context,
+              video
+            )
+          }
+          if (adapter === 'volcengine-tts') {
+            return generateSpeechSeedTts(
+              model,
+              runtime,
+              resolvedPrompt,
+              resolvedParams,
+              context
+            )
+          }
+          if (adapter === 'volcengine-music') {
+            return generateMusicVolcengine(
+              model,
+              runtime,
+              resolvedPrompt,
+              resolvedParams,
+              context
+            )
+          }
+          if (adapter === 'elevenlabs') {
+            return generateAudioElevenLabs(
+              model,
+              runtime,
+              resolvedPrompt,
+              resolvedParams,
+              refs,
+              context,
+              video
+            )
+          }
+          if (adapter === 'gemini-tts') {
+            return generateSpeechGemini(
+              model,
+              runtime,
+              resolvedPrompt,
+              resolvedParams,
+              context
+            )
+          }
+          if (adapter === 'lyria') {
+            return generateMusicLyria(
+              model,
+              runtime,
+              resolvedPrompt,
+              resolvedParams,
+              context
+            )
+          }
+          if (adapter === 'cartesia') {
+            return generateSpeechCartesia(
+              model,
+              runtime,
+              resolvedPrompt,
+              resolvedParams,
+              context
+            )
+          }
+          if (adapter === 'fish-audio') {
+            return generateSpeechFish(
+              model,
+              runtime,
+              resolvedPrompt,
+              resolvedParams,
+              context
+            )
+          }
+          if (adapter === 'stability-audio') {
+            return generateMusicStability(
+              runtime,
+              resolvedPrompt,
+              resolvedParams,
+              context
+            )
+          }
+          if (adapter === 'suno-experimental') {
+            return generateMusicSuno(
+              model,
+              runtime,
+              resolvedPrompt,
+              resolvedParams,
+              context
+            )
+          }
           return isMusic
             ? generateMusic(
                 model,
                 runtime,
-                effectivePrompt,
-                request.params,
+                resolvedPrompt,
+                resolvedParams,
                 context
               )
             : generateSpeech(
                 model,
                 runtime,
-                effectivePrompt,
-                request.params,
+                resolvedPrompt,
+                resolvedParams,
                 context
               )
         }
@@ -522,8 +718,8 @@ export async function startGeneration(
           return generateText(
             model,
             runtime,
-            effectivePrompt,
-            request.params,
+            resolvedPrompt,
+            resolvedParams,
             refs,
             context
           )
@@ -533,8 +729,8 @@ export async function startGeneration(
           return generateVideoHttpTemplate(
             model,
             runtime,
-            effectivePrompt,
-            request.params,
+            resolvedPrompt,
+            resolvedParams,
             refs,
             undefined,
             undefined,
@@ -543,11 +739,75 @@ export async function startGeneration(
           )
         }
 
+        if (adapter === 'kling-image') {
+          return generateImageKling(
+            model,
+            runtime,
+            resolvedPrompt,
+            resolvedParams,
+            refs,
+            context
+          )
+        }
+
+        if (adapter === 'gemini-image') {
+          return generateImageGemini(
+            model,
+            runtime,
+            resolvedPrompt,
+            resolvedParams,
+            refs,
+            context
+          )
+        }
+
+        if (adapter === 'grok-image') {
+          return generateImageGrok(
+            model,
+            runtime,
+            resolvedPrompt,
+            resolvedParams,
+            refs,
+            context
+          )
+        }
+
+        if (adapter === 'recraft-image') {
+          return generateImageRecraft(
+            model,
+            runtime,
+            resolvedPrompt,
+            resolvedParams,
+            context
+          )
+        }
+
+        if (adapter === 'flux-image') {
+          return generateImageFlux(
+            model,
+            runtime,
+            resolvedPrompt,
+            resolvedParams,
+            refs,
+            context
+          )
+        }
+
+        if (adapter === 'firefly-image') {
+          return generateImageFirefly(
+            model,
+            runtime,
+            resolvedPrompt,
+            resolvedParams,
+            context
+          )
+        }
+
         return generateImageBatch(
           model,
           runtime,
-          effectivePrompt,
-          request.params,
+          resolvedPrompt,
+          resolvedParams,
           refs,
           context,
           request.mask
@@ -570,7 +830,7 @@ export async function startGeneration(
 
         const assets: GeneratedAsset[] = []
         const videoSize = isVideo
-          ? VIDEO_SIZE[String(request.params.ratio ?? '16:9')]
+          ? VIDEO_SIZE[String(plan.effective.ratio ?? '16:9')]
           : undefined
 
         for (const output of outputs) {

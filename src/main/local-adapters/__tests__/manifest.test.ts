@@ -199,4 +199,82 @@ describe('local adapter manifest', () => {
       submit: { path: '/submit' }
     })
   })
+
+  it('uses openai-compat for declarative config adapters', () => {
+    const parsed = parseModelsFile(
+      {
+        models: [
+          {
+            id: 'config-image',
+            name: 'Config Image',
+            capability: 'image.t2i',
+            remoteModel: 'config-image',
+            params: []
+          }
+        ]
+      },
+      'config',
+      'config'
+    )
+
+    expect(parsed.models[0]).toMatchObject({ adapter: 'openai-compat' })
+    expect(parsed.models[0].localAdapter).toBeUndefined()
+  })
+
+  it('uses http-template for declarative template adapters', () => {
+    const parsed = parseModelsFile(
+      {
+        models: [
+          {
+            id: 'template-video',
+            name: 'Template Video',
+            capability: 'video.t2v',
+            remoteModel: 'template-video',
+            params: []
+          }
+        ]
+      },
+      'template',
+      'template'
+    )
+
+    expect(parsed.models[0]).toMatchObject({ adapter: 'http-template' })
+    expect(parsed.models[0].localAdapter).toBeUndefined()
+  })
+
+  it('loads template.json for declarative template adapters', async () => {
+    dir = await mkdtemp(join(tmpdir(), 'cinelab-template-'))
+    await writeFile(
+      join(dir, 'manifest.json'),
+      JSON.stringify({ id: 'template', version: '0.1.0', type: 'template' })
+    )
+    await writeFile(
+      join(dir, 'models.json'),
+      JSON.stringify({
+        provider: { baseUrl: 'https://example.com/v1' },
+        models: [
+          {
+            id: 'template-video',
+            name: 'Template Video',
+            capability: 'video.t2v',
+            remoteModel: 'template-video',
+            params: []
+          }
+        ]
+      })
+    )
+    await writeFile(
+      join(dir, 'template.json'),
+      JSON.stringify({
+        submit: { path: '/submit' },
+        poll: { path: '/poll', taskIdPath: 'id', resultPath: 'url' }
+      })
+    )
+
+    const data = await readLocalAdapter(dir)
+    expect(data.models[0].adapter).toBe('http-template')
+    expect(data.models[0].template).toMatchObject({
+      submit: { path: '/submit' }
+    })
+  })
 })

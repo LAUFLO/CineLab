@@ -58,6 +58,11 @@ describe('golden request bodies', () => {
     expect(body.images).toEqual(['data:image/png;base64,EEEE'])
   })
 
+  it('uses the declared Agnes size instead of hardcoding 720P', () => {
+    const body = buildAgnesBody(agnesModel, 'prompt', { size: '2K' }, [])
+    expect(body.size).toBe('2K')
+  })
+
   it('sends Kling keyframes as pure base64 in contract fields', () => {
     const body = buildKlingBody(
       klingModel,
@@ -68,5 +73,29 @@ describe('golden request bodies', () => {
 
     expect(body[KLING_VIDEO_CONTRACT.fields.firstFrame!]).toBe('CCCC')
     expect(body[KLING_VIDEO_CONTRACT.fields.lastFrame!]).toBe('DDDD')
+  })
+
+  it('uses Kling 4.0 settings and keeps ratio out of the top level', () => {
+    const model: ModelDef = {
+      ...klingModel,
+      id: 'kling-4-0',
+      remoteModel: 'kling-4.0'
+    }
+    const body = buildKlingBody(
+      model,
+      'prompt',
+      { resolution: '1080p', ratio: '9:16', duration: 12, generate_audio: true },
+      [ref('CCCC', 'firstFrame')]
+    )
+
+    expect(body.settings).toEqual({
+      resolution: '1080p',
+      aspect_ratio: '9:16',
+      duration: 12,
+      audio: true
+    })
+    expect(body.aspect_ratio).toBeUndefined()
+    expect(body.duration).toBeUndefined()
+    expect(body.image).toBe('CCCC')
   })
 })

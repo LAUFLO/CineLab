@@ -15,6 +15,7 @@ import { validatePipelineToolArgs } from './pipeline'
 import { validateTimelineToolArgs } from './timeline'
 import { validateFilmToolArgs } from './film'
 import { validateSkillToolArgs } from './skills'
+import { validateProviderToolArgs } from './provider'
 import { CANVAS_TOOLS } from './canvas'
 import { GENERATION_TOOLS } from './generation'
 import { STAGE_TOOLS } from './stage'
@@ -28,6 +29,7 @@ import { MEDIA_TOOLS } from './media'
 import { SKILL_ADMIN_TOOLS } from './skill-admin'
 import { PROJECT_TOOLS } from './project'
 import { WORKFLOW_TOOLS } from './workflow'
+import { PROVIDER_TOOLS } from './provider'
 
 export { AgentToolError } from './errors'
 export { CANVAS_TOOLS } from './canvas'
@@ -43,6 +45,7 @@ export { MEDIA_TOOLS } from './media'
 export { SKILL_ADMIN_TOOLS } from './skill-admin'
 export { PROJECT_TOOLS } from './project'
 export { WORKFLOW_TOOLS } from './workflow'
+export { PROVIDER_TOOLS } from './provider'
 
 export const AGENT_TOOLS = [
   ...CANVAS_TOOLS,
@@ -57,7 +60,8 @@ export const AGENT_TOOLS = [
   ...MEDIA_TOOLS,
   ...SKILL_ADMIN_TOOLS,
   ...PROJECT_TOOLS,
-  ...WORKFLOW_TOOLS
+  ...WORKFLOW_TOOLS,
+  ...PROVIDER_TOOLS
 ]
 
 export function getTool(name: string): AgentToolDefinition | undefined {
@@ -127,6 +131,9 @@ export function toolConfirmationReason(
   if (call.name === 'pipeline_run') {
     return '将按计划批量创建场组、导演台和视频占位节点。'
   }
+  if (call.name === 'provider_plugin_reload') {
+    return '将重载本地适配器进程，正在运行的请求会中断。'
+  }
   if (call.name === 'shotplan_to_stage') {
     return '将创建新的导演台节点并写入预演场景。'
   }
@@ -181,4 +188,5 @@ export function assertToolAllowed(
   validateTimelineToolArgs(call, scope)
   validateFilmToolArgs(call, scope)
   validateSkillToolArgs(call)
+  validateProviderToolArgs(call)
 }

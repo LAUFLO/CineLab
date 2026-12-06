@@ -230,6 +230,30 @@ describe('parseModelsFile', () => {
     expect(model.features).toContain('ocr')
   })
 
+  it('applies profileOverrides on top of a preset and filters disabled params', () => {
+    const models = resolveModels({
+      ...validProvider,
+      models: [
+        {
+          id: 'seedream-custom',
+          preset: 'doubao-seedream-5-5',
+          profileOverrides: {
+            params: {
+              set: { size: { defaultValue: '1K' } },
+              disable: ['watermark']
+            }
+          }
+        }
+      ]
+    })
+
+    const model = models[0]
+    expect(model.params.find((param) => param.key === 'size')?.defaultValue).toBe(
+      '1K'
+    )
+    expect(model.params.some((param) => param.key === 'watermark')).toBe(false)
+  })
+
   it('applies protocol template defaults to a model without preset', () => {
     const models = resolveModels({
       ...validProvider,
@@ -283,7 +307,9 @@ describe('parseModelsFile', () => {
 
   it('keeps preset modes through recommendedModelsForPreset', () => {
     const models = recommendedModelsForPreset('volcengine')
-    const seedance = models.find((model) => model.id === 'doubao-seedance')
+    const seedance = models.find(
+      (model) => model.id === 'doubao-seedance-2-5'
+    )
 
     expect(seedance?.modes).toBeDefined()
 
@@ -295,7 +321,56 @@ describe('parseModelsFile', () => {
     })
 
     expect(
-      resolved.find((model) => model.id === 'doubao-seedance')?.inputs
+      resolved.find((model) => model.id === 'doubao-seedance-2-5')?.inputs
     ).toEqual(['text', 'image', 'video'])
+  })
+
+  it('does not attach provider image protocol to text models', () => {
+    const resolved = resolveModels({
+      id: 'openai',
+      name: 'OpenAI',
+      baseUrl: 'https://api.openai.com/v1',
+      protocol: 'openai-image',
+      models: [
+        {
+          id: 'chat',
+          name: 'Chat',
+          capability: 'text.chat',
+          remoteModel: 'gpt-4o-mini',
+          params: []
+        }
+      ]
+    })
+
+    expect(resolved[0]?.protocol).toBeUndefined()
+    expect(resolved[0]?.adapter).toBe('openai-compat')
+  })
+
+  it('lets MODEL_RULES switch the template for custom models', () => {
+    const resolved = resolveModels({
+      id: 'zhipu',
+      name: '智谱',
+      baseUrl: 'https://open.bigmodel.cn',
+      protocol: 'zhipu-video',
+      models: [
+        {
+          id: 'glm',
+          name: 'GLM Image',
+          capability: 'image.t2i',
+          remoteModel: 'glm-image',
+          params: []
+        },
+        {
+          id: 'h3-image',
+          name: 'H3 Image',
+          capability: 'image.t2i',
+          remoteModel: 'MiniMax-H3-Image',
+          params: []
+        }
+      ]
+    })
+
+    expect(resolved[0]?.protocol).toBe('zhipu-image-async')
+    expect(resolved[1]?.protocol).toBe('minimax-image')
   })
 })

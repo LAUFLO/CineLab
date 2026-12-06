@@ -1,4 +1,6 @@
 import type { HttpTemplate } from './http-template'
+import type { OutputContract, ParamRole } from './output/types'
+import type { ModelProfileOverride } from './output/profile'
 import type { VideoOperationId } from './operation-schema'
 import type {
   ModelModeConfig,
@@ -21,6 +23,7 @@ export type Capability =
   | 'video.t2v'
   | 'audio.tts'
   | 'audio.music'
+  | 'audio.scene'
 
 /** 模型实际可接收的输入媒体类型 */
 export type MediaInput = 'text' | 'image' | 'video' | 'audio'
@@ -106,12 +109,49 @@ export interface ParamDef {
   forbid?: string[]
   /** v2：满足条件时禁用这些值，可以写多条 */
   deny?: ParamDeny | ParamDeny[]
+  /**
+   * 参数的语义角色。key 只是 wire 字段名；role 决定输出解析器如何使用它。
+   * 未声明时按 key 名称推断，保持旧配置可用。
+   */
+  role?: ParamRole
+  /** 被 profileOverrides 停用；保留定义但不显示、不发送 */
+  disabled?: boolean
 }
 
 /** 参数显示名；界面优先用翻译，未注册 i18n 时回退中文 label */
 export function paramLabelText(param: ParamDef): string {
   if (!param.labelKey) return param.label
   return sharedT('content', param.labelKey, undefined, param.label)
+}
+
+const KEY_ROLE: Record<string, ParamRole> = {
+  ratio: 'ratio',
+  aspect_ratio: 'ratio',
+  size: 'size',
+  resolution: 'resolution',
+  width: 'width',
+  height: 'height',
+  duration: 'duration',
+  seconds: 'duration',
+  fps: 'fps',
+  n: 'count',
+  seed: 'seed',
+  quality: 'quality',
+  format: 'format',
+  output_format: 'format',
+  voice: 'voice',
+  voice_id: 'voice',
+  speed: 'speed',
+  pitch: 'pitch'
+}
+
+/** 旧配置没有写 role 时，按 key 名称补齐；显式 role 优先 */
+export function applyParamRoles(params: ParamDef[]): ParamDef[] {
+  return params.map((param) => {
+    if (param.role) return param
+    const role = KEY_ROLE[param.key]
+    return role ? { ...param, role } : param
+  })
 }
 
 /** 参数分组名；没有分组时返回空串，由调用方决定回退 */
@@ -151,6 +191,8 @@ export interface ConfigSource {
   kind: 'preset' | 'template' | 'manual' | 'agent'
   url?: string
   retrievedAt?: string
+  /** 最近一次人工/脚本验证能力的日期 */
+  verifiedAt?: string
   confidence?: 'high' | 'medium' | 'low'
   notes?: string
 }
@@ -194,6 +236,13 @@ export interface ModelDef {
   extraBody?: Record<string, unknown>
   /** 从默认请求体中删除的顶层字段，例如 Seedream 不支持 n */
   omitBody?: string[]
+  /**
+   * 输出参数契约。缺省时按 capability + params 推断，再退化为原样透传。
+   * 显式声明用于官方预设和已知协议，避免从 key 名称猜测导致画幅丢失。
+   */
+  output?: OutputContract
+  /** 用户对预设的局部覆盖；应用顺序为预设 → 覆盖 → 生成计划 */
+  profileOverrides?: ModelProfileOverride
 }
 
 export interface ModelInferenceInput {
@@ -637,7 +686,8 @@ export const CAPABILITY_LABEL: Record<Capability, string> = {
   'text.chat': '文本对话',
   'video.t2v': '文生视频',
   'audio.tts': '语音合成',
-  'audio.music': '音乐生成'
+  'audio.music': '音乐生成',
+  'audio.scene': '场景音频'
 }
 
 /** 能力显示名的 content key */
@@ -647,7 +697,8 @@ export const CAPABILITY_LABEL_KEY: Record<Capability, string> = {
   'text.chat': 'capability.textChat',
   'video.t2v': 'capability.videoT2v',
   'audio.tts': 'capability.audioTts',
-  'audio.music': 'capability.audioMusic'
+  'audio.music': 'capability.audioMusic',
+  'audio.scene': 'capability.audioScene'
 }
 
 /** 能力显示名；界面优先用翻译，未注册 i18n 时回退中文 */
@@ -662,27 +713,112 @@ export function capabilityText(capability: Capability): string {
 
 const RAW_MODEL_PRESETS: ModelDef[] = [
   {
-    id: 'gpt-image-1',
-    name: 'GPT Image 2.5',
+    id: 'gpt-image-2-6',
+    name: 'GPT Image 2.6',
     capability: 'image.t2i',
-    remoteModel: 'gpt-image-2.5',
+    remoteModel: 'gpt-image-2.6-sunburst',
     inputs: ['text', 'image'],
     params: [
       {
         key: 'size',
         label: '尺寸',
         type: 'select',
+        role: 'size',
         options: [
           { value: '1024x1024', label: '1:1' },
           { value: '1536x1024', label: '3:2' },
-          { value: '1024x1536', label: '2:3' }
+          { value: '1024x1536', label: '2:3' },
+          { value: '2048x1152', label: '16:9' },
+          { value: '1152x2048', label: '9:16' }
         ],
-        defaultValue: '1024x1024'
+        defaultValue: '1024x1024',
+        allowCustom: true
+      },
+      {
+        key: 'ratio',
+        label: '比例',
+        type: 'select',
+        role: 'ratio',
+        options: [
+          { value: '1:1', label: '1:1' },
+          { value: '16:9', label: '16:9' },
+          { value: '9:16', label: '9:16' },
+          { value: '3:2', label: '3:2' },
+          { value: '2:3', label: '2:3' },
+          { value: '4:3', label: '4:3' },
+          { value: '3:4', label: '3:4' }
+        ],
+        defaultValue: '1:1'
       },
       {
         key: 'quality',
         label: '画质',
         type: 'select',
+        role: 'quality',
+        options: [
+          { value: 'auto', label: '自动' },
+          { value: 'low', label: '低' },
+          { value: 'medium', label: '中' },
+          { value: 'high', label: '高' },
+          { value: 'xhigh', label: '极高' },
+          { value: 'max', label: '最高' }
+        ],
+        defaultValue: 'auto'
+      },
+      {
+        key: 'n',
+        label: '数量',
+        type: 'number',
+        role: 'count',
+        defaultValue: 1,
+        min: 1,
+        max: 10
+      }
+    ]
+  },
+  {
+    id: 'gpt-image-2-5-sunburst',
+    name: 'GPT Image 2.5 Sunburst',
+    capability: 'image.t2i',
+    remoteModel: 'gpt-image-2.5-sunburst',
+    inputs: ['text', 'image'],
+    params: [
+      {
+        key: 'size',
+        label: '尺寸',
+        type: 'select',
+        role: 'size',
+        options: [
+          { value: '1024x1024', label: '1:1' },
+          { value: '1536x1024', label: '3:2' },
+          { value: '1024x1536', label: '2:3' },
+          { value: '2048x1152', label: '16:9' },
+          { value: '1152x2048', label: '9:16' }
+        ],
+        defaultValue: '1024x1024',
+        allowCustom: true
+      },
+      {
+        key: 'ratio',
+        label: '比例',
+        type: 'select',
+        role: 'ratio',
+        options: [
+          { value: '1:1', label: '1:1' },
+          { value: '16:9', label: '16:9' },
+          { value: '9:16', label: '9:16' },
+          { value: '3:2', label: '3:2' },
+          { value: '2:3', label: '2:3' },
+          { value: '4:3', label: '4:3' },
+          { value: '3:4', label: '3:4' }
+        ],
+        defaultValue: '1:1'
+      },
+      {
+        key: 'quality',
+        label: '质量',
+        type: 'select',
+        role: 'quality',
         options: [
           { value: 'auto', label: '自动' },
           { value: 'low', label: '低' },
@@ -695,9 +831,72 @@ const RAW_MODEL_PRESETS: ModelDef[] = [
         key: 'n',
         label: '数量',
         type: 'number',
+        role: 'count',
         defaultValue: 1,
         min: 1,
-        max: 4
+        max: 10
+      }
+    ]
+  },
+  {
+    id: 'gpt-image-2-5-flare',
+    name: 'GPT Image 2.5 Flare',
+    capability: 'image.t2i',
+    remoteModel: 'gpt-image-2.5-flare',
+    inputs: ['text', 'image'],
+    params: [
+      {
+        key: 'size',
+        label: '尺寸',
+        type: 'select',
+        role: 'size',
+        options: [
+          { value: '1024x1024', label: '1:1' },
+          { value: '1536x1024', label: '3:2' },
+          { value: '1024x1536', label: '2:3' },
+          { value: '2048x1152', label: '16:9' },
+          { value: '1152x2048', label: '9:16' }
+        ],
+        defaultValue: '1024x1024',
+        allowCustom: true
+      },
+      {
+        key: 'ratio',
+        label: '比例',
+        type: 'select',
+        role: 'ratio',
+        options: [
+          { value: '1:1', label: '1:1' },
+          { value: '16:9', label: '16:9' },
+          { value: '9:16', label: '9:16' },
+          { value: '3:2', label: '3:2' },
+          { value: '2:3', label: '2:3' },
+          { value: '4:3', label: '4:3' },
+          { value: '3:4', label: '3:4' }
+        ],
+        defaultValue: '1:1'
+      },
+      {
+        key: 'quality',
+        label: '质量',
+        type: 'select',
+        role: 'quality',
+        options: [
+          { value: 'auto', label: '自动' },
+          { value: 'low', label: '低' },
+          { value: 'medium', label: '中' },
+          { value: 'high', label: '高' }
+        ],
+        defaultValue: 'auto'
+      },
+      {
+        key: 'n',
+        label: '数量',
+        type: 'number',
+        role: 'count',
+        defaultValue: 1,
+        min: 1,
+        max: 10
       }
     ]
   },
@@ -732,6 +931,311 @@ const RAW_MODEL_PRESETS: ModelDef[] = [
     ]
   },
   {
+    id: 'qwen-image-3-0',
+    name: '通义千问图像 3.0',
+    capability: 'image.t2i',
+    remoteModel: 'qwen-image-3.0',
+    adapter: 'http-template',
+    inputs: ['text'],
+    params: [
+      {
+        key: 'size',
+        label: '尺寸',
+        role: 'size',
+        type: 'text',
+        defaultValue: '1328*1328',
+        description: '宽*高，宽高 512–2048，比例 1:8–8:1。',
+        descriptionKey: 'param.description.qwenImageSize'
+      },
+      {
+        key: 'n',
+        label: '数量',
+        role: 'count',
+        type: 'number',
+        defaultValue: 1,
+        min: 1,
+        max: 4
+      },
+      {
+        key: 'prompt_extend',
+        label: '提示词扩写',
+        type: 'boolean',
+        defaultValue: true
+      },
+      {
+        key: 'watermark',
+        label: '水印',
+        type: 'boolean',
+        defaultValue: false
+      }
+    ],
+    output: {
+      strategy: 'native-size',
+      wire: { size: 'size' },
+      sizes: ['1328*1328', '1664*928', '928*1664', '1472*1140', '1140*1472'],
+      allowCustomSize: true,
+      pixel: {
+        minEdge: 512,
+        maxEdge: 2048,
+        minAspect: 0.125,
+        maxAspect: 8
+      },
+      fallback: 'nearest'
+    }
+  },
+  {
+    id: 'qwen-image-3-0-pro',
+    name: '通义千问图像 3.0 Pro',
+    capability: 'image.t2i',
+    remoteModel: 'qwen-image-3.0-pro',
+    adapter: 'http-template',
+    inputs: ['text'],
+    params: [
+      {
+        key: 'size',
+        label: '尺寸',
+        type: 'text',
+        role: 'size',
+        defaultValue: '1328*1328',
+        description: '宽*高，宽高 512–2048，比例 1:8–8:1。',
+        descriptionKey: 'param.description.qwenImageSize'
+      },
+      {
+        key: 'n',
+        label: '数量',
+        role: 'count',
+        type: 'number',
+        defaultValue: 1,
+        min: 1,
+        max: 4
+      },
+      {
+        key: 'prompt_extend',
+        label: '提示词扩写',
+        type: 'boolean',
+        defaultValue: true
+      },
+      {
+        key: 'watermark',
+        label: '水印',
+        type: 'boolean',
+        defaultValue: false
+      }
+    ],
+    output: {
+      strategy: 'native-size',
+      wire: { size: 'size' },
+      sizes: ['1328*1328', '1664*928', '928*1664', '1472*1140', '1140*1472'],
+      allowCustomSize: true,
+      pixel: {
+        minEdge: 512,
+        maxEdge: 2048,
+        minAspect: 0.125,
+        maxAspect: 8
+      },
+      fallback: 'nearest'
+    }
+  },
+  {
+    id: 'qwen-image-2-5',
+    name: '通义千问图像 2.5',
+    capability: 'image.t2i',
+    remoteModel: 'qwen-image-2.5',
+    adapter: 'http-template',
+    inputs: ['text'],
+    params: [
+      {
+        key: 'size',
+        label: '尺寸',
+        type: 'text',
+        role: 'size',
+        defaultValue: '1328*1328',
+        description: '宽*高，宽高 512–1440，比例 1:4–4:1。',
+        descriptionKey: 'param.description.qwenImageSize'
+      },
+      {
+        key: 'n',
+        label: '数量',
+        role: 'count',
+        type: 'number',
+        defaultValue: 1,
+        min: 1,
+        max: 4
+      },
+      {
+        key: 'prompt_extend',
+        label: '提示词扩写',
+        type: 'boolean',
+        defaultValue: true
+      },
+      {
+        key: 'watermark',
+        label: '水印',
+        type: 'boolean',
+        defaultValue: false
+      }
+    ],
+    output: {
+      strategy: 'native-size',
+      wire: { size: 'size' },
+      sizes: ['1328*1328', '1664*928', '928*1664'],
+      allowCustomSize: true,
+      pixel: {
+        minEdge: 512,
+        maxEdge: 1440,
+        minAspect: 0.25,
+        maxAspect: 4
+      },
+      fallback: 'nearest'
+    }
+  },
+  {
+    id: 'glm-image',
+    name: 'GLM-Image',
+    capability: 'image.t2i',
+    remoteModel: 'glm-image',
+    adapter: 'http-template',
+    protocol: 'zhipu-image-async',
+    inputs: ['text'],
+    params: [
+      {
+        key: 'size',
+        label: '尺寸',
+        type: 'select',
+        role: 'size',
+        options: [
+          { value: '1280x1280', label: '1:1' },
+          { value: '1728x960', label: '16:9' },
+          { value: '960x1728', label: '9:16' }
+        ],
+        defaultValue: '1280x1280'
+      },
+      {
+        key: 'quality',
+        label: '画质',
+        type: 'select',
+        role: 'quality',
+        options: [{ value: 'hd', label: '高清' }],
+        defaultValue: 'hd'
+      },
+      {
+        key: 'watermark_enabled',
+        label: '水印',
+        type: 'boolean',
+        defaultValue: false
+      }
+    ]
+  },
+  {
+    id: 'cogview-4',
+    name: 'CogView-4',
+    capability: 'image.t2i',
+    remoteModel: 'cogview-4',
+    adapter: 'http-template',
+    protocol: 'zhipu-image',
+    inputs: ['text'],
+    params: [
+      {
+        key: 'size',
+        label: '尺寸',
+        type: 'select',
+        role: 'size',
+        options: [
+          { value: '1024x1024', label: '1:1' },
+          { value: '1344x768', label: '16:9' },
+          { value: '768x1344', label: '9:16' }
+        ],
+        defaultValue: '1024x1024'
+      },
+      {
+        key: 'quality',
+        label: '质量',
+        type: 'select',
+        role: 'quality',
+        options: [
+          { value: 'standard', label: '标准' },
+          { value: 'hd', label: '高清' }
+        ],
+        defaultValue: 'standard'
+      }
+    ]
+  },
+  {
+    id: 'cogview-3-flash',
+    name: 'CogView-3-Flash',
+    capability: 'image.t2i',
+    remoteModel: 'cogview-3-flash',
+    adapter: 'http-template',
+    protocol: 'zhipu-image',
+    inputs: ['text'],
+    params: [
+      {
+        key: 'size',
+        label: '尺寸',
+        type: 'select',
+        role: 'size',
+        options: [
+          { value: '1024x1024', label: '1:1' },
+          { value: '1344x768', label: '16:9' },
+          { value: '768x1344', label: '9:16' }
+        ],
+        defaultValue: '1024x1024'
+      }
+    ]
+  },
+  {
+    id: 'cogvideox-3',
+    name: 'CogVideoX-3',
+    capability: 'video.t2v',
+    remoteModel: 'cogvideox-3',
+    adapter: 'http-template',
+    protocol: 'zhipu-video',
+    inputs: ['text', 'image'],
+    params: [
+      {
+        key: 'duration',
+        label: '时长',
+        type: 'number',
+        role: 'duration',
+        defaultValue: 5,
+        min: 5,
+        max: 10
+      },
+      {
+        key: 'size',
+        label: '尺寸',
+        type: 'select',
+        role: 'size',
+        options: [
+          { value: '1920x1080', label: '16:9' },
+          { value: '1080x1920', label: '9:16' },
+          { value: '1024x1024', label: '1:1' },
+          { value: '1344x768', label: '7:4' },
+          { value: '768x1344', label: '4:7' },
+          { value: '1440x720', label: '2:1' },
+          { value: '720x1440', label: '1:2' }
+        ],
+        defaultValue: '1920x1080'
+      },
+      {
+        key: 'fps',
+        label: '帧率',
+        type: 'select',
+        options: [
+          { value: '30', label: '30 fps' },
+          { value: '60', label: '60 fps' }
+        ],
+        defaultValue: '30'
+      },
+      {
+        key: 'with_audio',
+        label: '生成音频',
+        type: 'boolean',
+        defaultValue: false
+      }
+    ]
+  },
+  {
     id: 'gpt-4o-mini',
     name: 'GPT-4o mini',
     capability: 'text.chat',
@@ -757,7 +1261,7 @@ const RAW_MODEL_PRESETS: ModelDef[] = [
     ]
   },
   {
-    id: 'doubao-seedance',
+    id: 'doubao-seedance-2-5',
     name: 'Seedance 2.5 视频',
     capability: 'video.t2v',
     remoteModel: 'doubao-seedance-2-5-260628',
@@ -767,6 +1271,67 @@ const RAW_MODEL_PRESETS: ModelDef[] = [
         key: 'resolution',
         label: '分辨率',
         type: 'select',
+        role: 'resolution',
+        options: [
+          { value: '480p', label: '480P' },
+          { value: '720p', label: '720P' },
+          { value: '1080p', label: '1080P' },
+          { value: '4k', label: '4K' }
+        ],
+        defaultValue: '720p'
+      },
+      {
+        key: 'ratio',
+        label: '比例',
+        type: 'select',
+        role: 'ratio',
+        options: [
+          { value: 'adaptive', label: '自适应' },
+          { value: '16:9', label: '16:9' },
+          { value: '9:16', label: '9:16' },
+          { value: '1:1', label: '1:1' },
+          { value: '4:3', label: '4:3' },
+          { value: '3:4', label: '3:4' },
+          { value: '21:9', label: '21:9' }
+        ],
+        defaultValue: '16:9'
+      },
+      {
+        key: 'duration',
+        label: '时长',
+        type: 'number',
+        role: 'duration',
+        defaultValue: 5,
+        min: 4,
+        max: 30
+      },
+      {
+        key: 'generate_audio',
+        label: '生成音频',
+        type: 'boolean',
+        defaultValue: true
+      },
+      {
+        key: 'watermark',
+        label: '水印',
+        type: 'boolean',
+        defaultValue: false
+      }
+    ]
+  },
+  {
+    id: 'doubao-seedance-2-5-flash',
+    name: 'Seedance 2.5 Flash',
+    capability: 'video.t2v',
+    remoteModel: 'doubao-seedance-2-5-flash-260628',
+    inputs: ['text', 'image'],
+    maxImages: 4,
+    params: [
+      {
+        key: 'resolution',
+        label: '分辨率',
+        type: 'select',
+        role: 'resolution',
         options: [
           { value: '480p', label: '480P' },
           { value: '720p', label: '720P' },
@@ -778,10 +1343,15 @@ const RAW_MODEL_PRESETS: ModelDef[] = [
         key: 'ratio',
         label: '比例',
         type: 'select',
+        role: 'ratio',
         options: [
+          { value: 'adaptive', label: '自适应' },
           { value: '16:9', label: '16:9' },
           { value: '9:16', label: '9:16' },
-          { value: '1:1', label: '1:1' }
+          { value: '1:1', label: '1:1' },
+          { value: '4:3', label: '4:3' },
+          { value: '3:4', label: '3:4' },
+          { value: '21:9', label: '21:9' }
         ],
         defaultValue: '16:9'
       },
@@ -789,9 +1359,82 @@ const RAW_MODEL_PRESETS: ModelDef[] = [
         key: 'duration',
         label: '时长',
         type: 'number',
+        role: 'duration',
         defaultValue: 5,
-        min: 5,
-        max: 10
+        min: 4,
+        max: 12
+      },
+      {
+        key: 'generate_audio',
+        label: '生成音频',
+        type: 'boolean',
+        defaultValue: true
+      },
+      {
+        key: 'watermark',
+        label: '水印',
+        type: 'boolean',
+        defaultValue: false
+      }
+    ]
+  },
+  {
+    id: 'doubao-seedance-2-0',
+    name: 'Seedance 2.0',
+    capability: 'video.t2v',
+    remoteModel: 'doubao-seedance-2-0-260128',
+    inputs: ['text', 'image', 'video'],
+    maxImages: 9,
+    params: [
+      {
+        key: 'resolution',
+        label: '分辨率',
+        type: 'select',
+        role: 'resolution',
+        options: [
+          { value: '480p', label: '480P' },
+          { value: '720p', label: '720P' },
+          { value: '1080p', label: '1080P' },
+          { value: '4k', label: '4K' }
+        ],
+        defaultValue: '720p'
+      },
+      {
+        key: 'ratio',
+        label: '比例',
+        type: 'select',
+        role: 'ratio',
+        options: [
+          { value: 'adaptive', label: '自适应' },
+          { value: '16:9', label: '16:9' },
+          { value: '9:16', label: '9:16' },
+          { value: '1:1', label: '1:1' },
+          { value: '4:3', label: '4:3' },
+          { value: '3:4', label: '3:4' },
+          { value: '21:9', label: '21:9' }
+        ],
+        defaultValue: '16:9'
+      },
+      {
+        key: 'duration',
+        label: '时长',
+        type: 'number',
+        role: 'duration',
+        defaultValue: 5,
+        min: 4,
+        max: 15
+      },
+      {
+        key: 'generate_audio',
+        label: '生成音频',
+        type: 'boolean',
+        defaultValue: true
+      },
+      {
+        key: 'watermark',
+        label: '水印',
+        type: 'boolean',
+        defaultValue: false
       }
     ]
   },
@@ -856,9 +1499,9 @@ const RAW_MODEL_PRESETS: ModelDef[] = [
   },
   {
     id: 'doubao-seedream-5',
-    name: 'Seedream 5.0',
+    name: 'Seedream 5.0 Pro',
     capability: 'image.t2i',
-    remoteModel: 'doubao-seedream-5-0-260128',
+    remoteModel: 'doubao-seedream-5-0-pro-260628',
     inputs: ['text', 'image'],
     // 5.0 pro / flash 不支持组图，不能发送 n
     omitBody: ['n'],
@@ -873,12 +1516,30 @@ const RAW_MODEL_PRESETS: ModelDef[] = [
         key: 'size',
         label: '尺寸',
         type: 'select',
+        role: 'size',
         options: [
           { value: '1K', label: '1K' },
           { value: '1.5K', label: '1.5K' },
           { value: '2K', label: '2K' }
         ],
         defaultValue: '2K'
+      },
+      {
+        key: 'ratio',
+        label: '比例',
+        type: 'select',
+        role: 'ratio',
+        options: [
+          { value: '1:1', label: '1:1' },
+          { value: '4:3', label: '4:3' },
+          { value: '3:4', label: '3:4' },
+          { value: '16:9', label: '16:9' },
+          { value: '9:16', label: '9:16' },
+          { value: '3:2', label: '3:2' },
+          { value: '2:3', label: '2:3' },
+          { value: '21:9', label: '21:9' }
+        ],
+        defaultValue: '1:1'
       },
       {
         key: 'background',
@@ -939,12 +1600,30 @@ const RAW_MODEL_PRESETS: ModelDef[] = [
         key: 'size',
         label: '尺寸',
         type: 'select',
+        role: 'size',
         options: [
           { value: '1K', label: '1K' },
           { value: '1.5K', label: '1.5K' },
           { value: '2K', label: '2K' }
         ],
         defaultValue: '2K'
+      },
+      {
+        key: 'ratio',
+        label: '比例',
+        type: 'select',
+        role: 'ratio',
+        options: [
+          { value: '1:1', label: '1:1' },
+          { value: '4:3', label: '4:3' },
+          { value: '3:4', label: '3:4' },
+          { value: '16:9', label: '16:9' },
+          { value: '9:16', label: '9:16' },
+          { value: '3:2', label: '3:2' },
+          { value: '2:3', label: '2:3' },
+          { value: '21:9', label: '21:9' }
+        ],
+        defaultValue: '1:1'
       },
       {
         key: 'background',
@@ -1082,22 +1761,25 @@ const RAW_MODEL_PRESETS: ModelDef[] = [
     id: 'vidu-q2',
     name: 'Vidu Q2',
     capability: 'video.t2v',
-    remoteModel: 'viduq2',
+    remoteModel: 'viduq2-pro',
     adapter: 'http-template',
+    protocol: 'vidu-video',
     inputs: ['text', 'image'],
     params: [
       {
         key: 'duration',
         label: '时长',
         type: 'number',
+        role: 'duration',
         defaultValue: 5,
         min: 4,
-        max: 10
+        max: 16
       },
       {
         key: 'resolution',
         label: '分辨率',
         type: 'select',
+        role: 'resolution',
         options: [
           { value: '360p', label: '360P' },
           { value: '720p', label: '720P' },
@@ -1109,6 +1791,7 @@ const RAW_MODEL_PRESETS: ModelDef[] = [
         key: 'ratio',
         label: '比例',
         type: 'select',
+        role: 'ratio',
         options: [
           { value: '16:9', label: '16:9' },
           { value: '9:16', label: '9:16' },
@@ -1118,64 +1801,55 @@ const RAW_MODEL_PRESETS: ModelDef[] = [
         ],
         defaultValue: '16:9'
       }
-    ],
-    template: {
-      auth: { header: 'Authorization', prefix: 'Token ' },
-      submit: {
-        path: {
-          text: '/ent/v2/text2video',
-          image: '/ent/v2/img2video',
-          keyframe: '/ent/v2/img2video',
-          reference: '/ent/v2/character2video'
-        },
-        bodyByMode: {
-          text: {
-            model: '{{model}}',
-            prompt: '{{prompt}}',
-            duration: '{{params.duration}}',
-            resolution: '{{params.resolution}}',
-            aspect_ratio: '{{params.ratio}}',
-            watermark: false
-          },
-          image: {
-            model: '{{model}}',
-            prompt: '{{prompt}}',
-            images: ['{{refs.firstFrame}}'],
-            duration: '{{params.duration}}',
-            resolution: '{{params.resolution}}',
-            aspect_ratio: '{{params.ratio}}',
-            watermark: false
-          },
-          keyframe: {
-            model: '{{model}}',
-            prompt: '{{prompt}}',
-            images: ['{{refs.firstFrame}}', '{{refs.lastFrame}}'],
-            duration: '{{params.duration}}',
-            resolution: '{{params.resolution}}',
-            aspect_ratio: '{{params.ratio}}',
-            watermark: false
-          },
-          reference: {
-            model: '{{model}}',
-            prompt: '{{prompt}}',
-            images: '{{refs.images}}',
-            duration: '{{params.duration}}',
-            resolution: '{{params.resolution}}',
-            aspect_ratio: '{{params.ratio}}',
-            watermark: false
-          }
-        },
-        omitEmpty: true
+    ]
+  },
+  {
+    id: 'vidu-q4',
+    name: 'Vidu Q4',
+    capability: 'video.t2v',
+    remoteModel: 'viduq4-preview',
+    adapter: 'http-template',
+    protocol: 'vidu-video',
+    inputs: ['text', 'image'],
+    params: [
+      {
+        key: 'duration',
+        label: '时长',
+        type: 'number',
+        role: 'duration',
+        defaultValue: 5,
+        min: 4,
+        max: 16
       },
-      poll: {
-        path: '/ent/v2/tasks/{{taskId}}/creations',
-        taskIdPath: 'task_id',
-        statusPath: 'state',
-        successValues: ['success'],
-        failValues: ['failed'],
-        resultPath: 'creations[0].url'
+      {
+        key: 'resolution',
+        label: '分辨率',
+        type: 'select',
+        role: 'resolution',
+        options: [
+          { value: '540p', label: '540P' },
+          { value: '720p', label: '720P' },
+          { value: '1080p', label: '1080P' },
+          { value: '2K', label: '2K' },
+          { value: '4K', label: '4K' }
+        ],
+        defaultValue: '1080p'
+      },
+      {
+        key: 'ratio',
+        label: '比例',
+        type: 'select',
+        role: 'ratio',
+        options: [
+          { value: '16:9', label: '16:9' },
+          { value: '9:16', label: '9:16' },
+          { value: '1:1', label: '1:1' },
+          { value: '4:3', label: '4:3' },
+          { value: '3:4', label: '3:4' }
+        ],
+        defaultValue: '16:9'
       }
-    }
+    ]
   },
   {
     id: 'minimax-h3',
@@ -1245,6 +1919,123 @@ const RAW_MODEL_PRESETS: ModelDef[] = [
     ]
   },
   {
+    id: 'minimax-h3-highspeed',
+    name: 'MiniMax H3 Highspeed',
+    capability: 'video.t2v',
+    remoteModel: 'MiniMax-H3-Highspeed',
+    adapter: 'minimax-video',
+    inputs: ['text', 'image'],
+    params: [
+      {
+        key: 'duration',
+        label: '时长',
+        type: 'number',
+        role: 'duration',
+        defaultValue: 6,
+        min: 4,
+        max: 10
+      },
+      {
+        key: 'resolution',
+        label: '分辨率',
+        type: 'select',
+        role: 'resolution',
+        options: [
+          { value: '768P', label: '768P' },
+          { value: '2K', label: '2K' }
+        ],
+        defaultValue: '768P'
+      },
+      {
+        key: 'ratio',
+        label: '比例',
+        type: 'select',
+        role: 'ratio',
+        options: [
+          { value: '16:9', label: '16:9' },
+          { value: '9:16', label: '9:16' },
+          { value: '1:1', label: '1:1' }
+        ],
+        defaultValue: '16:9'
+      }
+    ]
+  },
+  {
+    id: 'minimax-h3-lite',
+    name: 'MiniMax H3 Lite',
+    capability: 'video.t2v',
+    remoteModel: 'MiniMax-H3-Lite',
+    adapter: 'minimax-video',
+    inputs: ['text', 'image'],
+    params: [
+      {
+        key: 'duration',
+        label: '时长',
+        type: 'number',
+        role: 'duration',
+        defaultValue: 6,
+        min: 4,
+        max: 10
+      },
+      {
+        key: 'resolution',
+        label: '分辨率',
+        type: 'select',
+        role: 'resolution',
+        options: [{ value: '768P', label: '768P' }],
+        defaultValue: '768P'
+      },
+      {
+        key: 'ratio',
+        label: '比例',
+        type: 'select',
+        role: 'ratio',
+        options: [
+          { value: '16:9', label: '16:9' },
+          { value: '9:16', label: '9:16' },
+          { value: '1:1', label: '1:1' }
+        ],
+        defaultValue: '16:9'
+      }
+    ]
+  },
+  {
+    id: 'minimax-h3-image',
+    name: 'MiniMax H3-Image',
+    capability: 'image.t2i',
+    remoteModel: 'MiniMax-H3-Image',
+    adapter: 'http-template',
+    protocol: 'minimax-image',
+    inputs: ['text'],
+    params: [
+      {
+        key: 'size',
+        label: '尺寸',
+        type: 'select',
+        role: 'size',
+        options: [
+          { value: '2048x2048', label: '2K 1:1' },
+          { value: '2720x1536', label: '2K 16:9' },
+          { value: '1536x2720', label: '2K 9:16' },
+          { value: '4096x4096', label: '4K 1:1' },
+          { value: '5472x3072', label: '4K 16:9' },
+          { value: '3072x5472', label: '4K 9:16' }
+        ],
+        defaultValue: '2048x2048',
+        allowCustom: true
+      },
+      {
+        key: 'n',
+        label: '数量',
+        role: 'count',
+        type: 'number',
+        defaultValue: 1,
+        min: 1,
+        max: 10
+      }
+    ]
+  },
+  {
     id: 'kling-v2-5-turbo',
     name: '可灵 2.5 Turbo',
     capability: 'video.t2v',
@@ -1295,6 +2086,66 @@ const RAW_MODEL_PRESETS: ModelDef[] = [
         label: '负向提示词',
         type: 'text',
         defaultValue: ''
+      }
+    ]
+  },
+  {
+    id: 'kling-v2-6',
+    name: '可灵 2.6',
+    capability: 'video.t2v',
+    remoteModel: 'kling-v2-6',
+    adapter: 'kling-video',
+    providerType: 'kling',
+    inputs: ['text', 'image'],
+    params: [
+      {
+        key: 'mode',
+        label: '模式',
+        type: 'select',
+        options: [
+          { value: 'std', label: '标准' },
+          { value: 'pro', label: '高品质' }
+        ],
+        defaultValue: 'std'
+      },
+      {
+        key: 'duration',
+        label: '时长',
+        type: 'number',
+        defaultValue: 5,
+        min: 3,
+        max: 15
+      },
+      {
+        key: 'ratio',
+        label: '比例',
+        type: 'select',
+        options: [
+          { value: '16:9', label: '16:9' },
+          { value: '9:16', label: '9:16' },
+          { value: '1:1', label: '1:1' }
+        ],
+        defaultValue: '16:9'
+      },
+      {
+        key: 'cfg_scale',
+        label: '提示词强度',
+        type: 'number',
+        defaultValue: 0.5,
+        min: 0,
+        max: 1
+      },
+      {
+        key: 'negative_prompt',
+        label: '负面提示词',
+        type: 'text',
+        defaultValue: ''
+      },
+      {
+        key: 'generate_audio',
+        label: '生成音频',
+        type: 'boolean',
+        defaultValue: false
       }
     ]
   },
@@ -1376,6 +2227,45 @@ const RAW_MODEL_PRESETS: ModelDef[] = [
     ]
   },
   {
+    id: 'agnes-image-2.5',
+    name: 'Agnes 2.5 图像',
+    capability: 'image.t2i',
+    remoteModel: 'agnes-image-2.5',
+    inputs: ['text', 'image'],
+    params: [
+      {
+        key: 'size',
+        label: '尺寸',
+        type: 'select',
+        role: 'size',
+        options: [
+          { value: '1K', label: '1K' },
+          { value: '2K', label: '2K' },
+          { value: '3K', label: '3K' },
+          { value: '4K', label: '4K' }
+        ],
+        defaultValue: '2K'
+      },
+      {
+        key: 'ratio',
+        label: '比例',
+        type: 'select',
+        role: 'ratio',
+        options: [
+          { value: '1:1', label: '1:1' },
+          { value: '16:9', label: '16:9' },
+          { value: '9:16', label: '9:16' },
+          { value: '4:3', label: '4:3' },
+          { value: '3:4', label: '3:4' },
+          { value: '2:3', label: '2:3' },
+          { value: '3:2', label: '3:2' },
+          { value: '21:9', label: '21:9' }
+        ],
+        defaultValue: '1:1'
+      }
+    ]
+  },
+  {
     id: 'agnes-video-2.5-flash',
     name: 'Agnes 2.5 Flash 视频',
     capability: 'video.t2v',
@@ -1405,6 +2295,3307 @@ const RAW_MODEL_PRESETS: ModelDef[] = [
         defaultValue: '16:9'
       }
     ]
+  },
+  {
+    id: 'doubao-seedream-5-flash',
+    name: 'Seedream 5.0 Flash',
+    capability: 'image.t2i',
+    remoteModel: 'doubao-seedream-5-0-flash-260915',
+    inputs: ['text', 'image'],
+    omitBody: ['n'],
+    extraBody: {
+      background: '{{params.background}}',
+      output_format: '{{params.output_format}}',
+      watermark: '{{params.watermark}}'
+    },
+    params: [
+      {
+        key: 'size',
+        label: '尺寸',
+        type: 'select',
+        role: 'size',
+        options: [
+          { value: '1K', label: '1K' },
+          { value: '1.5K', label: '1.5K' },
+          { value: '2K', label: '2K' }
+        ],
+        defaultValue: '1.5K'
+      },
+      {
+        key: 'ratio',
+        label: '比例',
+        type: 'select',
+        role: 'ratio',
+        options: [
+          { value: '1:1', label: '1:1' },
+          { value: '4:3', label: '4:3' },
+          { value: '3:4', label: '3:4' },
+          { value: '16:9', label: '16:9' },
+          { value: '9:16', label: '9:16' },
+          { value: '3:2', label: '3:2' },
+          { value: '2:3', label: '2:3' },
+          { value: '21:9', label: '21:9' }
+        ],
+        defaultValue: '1:1'
+      },
+      {
+        key: 'background',
+        label: '背景',
+        type: 'select',
+        options: [
+          { value: 'opaque', label: '不透明' },
+          { value: 'transparent', label: '透明' }
+        ],
+        defaultValue: 'opaque'
+      },
+      {
+        key: 'output_format',
+        label: '输出格式',
+        type: 'select',
+        options: [
+          { value: 'jpeg', label: 'JPEG' },
+          { value: 'png', label: 'PNG' }
+        ],
+        defaultValue: 'jpeg'
+      },
+      {
+        key: 'watermark',
+        label: '水印',
+        type: 'boolean',
+        defaultValue: false
+      }
+    ]
+  },
+  {
+    id: 'doubao-seedream-5-lite',
+    name: 'Seedream 5.0 Lite',
+    capability: 'image.t2i',
+    remoteModel: 'doubao-seedream-5-0-lite-260915',
+    inputs: ['text', 'image'],
+    omitBody: ['n'],
+    extraBody: {
+      background: '{{params.background}}',
+      output_format: '{{params.output_format}}',
+      watermark: '{{params.watermark}}'
+    },
+    params: [
+      {
+        key: 'size',
+        label: '尺寸',
+        type: 'select',
+        role: 'size',
+        options: [
+          { value: '1K', label: '1K' },
+          { value: '1.5K', label: '1.5K' }
+        ],
+        defaultValue: '1K'
+      },
+      {
+        key: 'ratio',
+        label: '比例',
+        type: 'select',
+        role: 'ratio',
+        options: [
+          { value: '1:1', label: '1:1' },
+          { value: '4:3', label: '4:3' },
+          { value: '3:4', label: '3:4' },
+          { value: '16:9', label: '16:9' },
+          { value: '9:16', label: '9:16' },
+          { value: '3:2', label: '3:2' },
+          { value: '2:3', label: '2:3' },
+          { value: '21:9', label: '21:9' }
+        ],
+        defaultValue: '1:1'
+      },
+      {
+        key: 'background',
+        label: '背景',
+        type: 'select',
+        options: [
+          { value: 'opaque', label: '不透明' },
+          { value: 'transparent', label: '透明' }
+        ],
+        defaultValue: 'opaque'
+      },
+      {
+        key: 'output_format',
+        label: '输出格式',
+        type: 'select',
+        options: [
+          { value: 'jpeg', label: 'JPEG' },
+          { value: 'png', label: 'PNG' }
+        ],
+        defaultValue: 'jpeg'
+      },
+      {
+        key: 'watermark',
+        label: '水印',
+        type: 'boolean',
+        defaultValue: false
+      }
+    ]
+  },
+  {
+    id: 'kling-4-0',
+    name: '可灵 4.0',
+    capability: 'video.t2v',
+    remoteModel: 'kling-4.0',
+    adapter: 'kling-video',
+    protocol: 'kling-video',
+    providerType: 'kling',
+    inputs: ['text', 'image'],
+    params: [
+      {
+        key: 'resolution',
+        label: '分辨率',
+        type: 'select',
+        role: 'resolution',
+        options: [
+          { value: '720p', label: '720P' },
+          { value: '1080p', label: '1080P' }
+        ],
+        defaultValue: '1080p'
+      },
+      {
+        key: 'ratio',
+        label: '比例',
+        type: 'select',
+        role: 'ratio',
+        options: [
+          { value: '16:9', label: '16:9' },
+          { value: '9:16', label: '9:16' },
+          { value: '1:1', label: '1:1' }
+        ],
+        defaultValue: '16:9'
+      },
+      {
+        key: 'duration',
+        label: '时长',
+        type: 'number',
+        role: 'duration',
+        defaultValue: 5,
+        min: 3,
+        max: 30
+      },
+      {
+        key: 'generate_audio',
+        label: '生成音频',
+        type: 'boolean',
+        defaultValue: true
+      }
+    ]
+  },
+  {
+    id: 'kling-4-0-flash',
+    name: '可灵 4.0 Flash',
+    capability: 'video.t2v',
+    remoteModel: 'kling-4.0-flash',
+    adapter: 'kling-video',
+    protocol: 'kling-video',
+    providerType: 'kling',
+    inputs: ['text', 'image'],
+    params: [
+      {
+        key: 'resolution',
+        label: '分辨率',
+        type: 'select',
+        role: 'resolution',
+        options: [
+          { value: '720p', label: '720P' },
+          { value: '1080p', label: '1080P' }
+        ],
+        defaultValue: '720p'
+      },
+      {
+        key: 'ratio',
+        label: '比例',
+        type: 'select',
+        role: 'ratio',
+        options: [
+          { value: '16:9', label: '16:9' },
+          { value: '9:16', label: '9:16' },
+          { value: '1:1', label: '1:1' }
+        ],
+        defaultValue: '16:9'
+      },
+      {
+        key: 'duration',
+        label: '时长',
+        type: 'number',
+        role: 'duration',
+        defaultValue: 5,
+        min: 3,
+        max: 15
+      },
+      {
+        key: 'generate_audio',
+        label: '生成音频',
+        type: 'boolean',
+        defaultValue: true
+      }
+    ]
+  },
+  {
+    id: 'kling-image-4-0',
+    name: '可灵图像 4.0',
+    capability: 'image.t2i',
+    remoteModel: 'kling-image-4.0',
+    adapter: 'kling-image',
+    protocol: 'kling-image',
+    providerType: 'kling',
+    inputs: ['text', 'image'],
+    maxImages: 10,
+    params: [
+      {
+        key: 'resolution',
+        label: '分辨率',
+        type: 'select',
+        role: 'resolution',
+        options: [
+          { value: '2k', label: '2K' },
+          { value: '4k', label: '4K' },
+          { value: '8k', label: '8K' }
+        ],
+        defaultValue: '2k'
+      },
+      {
+        key: 'aspect_ratio',
+        label: '比例',
+        type: 'select',
+        role: 'ratio',
+        options: [
+          { value: 'auto', label: '自适应' },
+          { value: '1:1', label: '1:1' },
+          { value: '16:9', label: '16:9' },
+          { value: '9:16', label: '9:16' },
+          { value: '4:3', label: '4:3' },
+          { value: '3:4', label: '3:4' },
+          { value: '3:2', label: '3:2' },
+          { value: '2:3', label: '2:3' },
+          { value: '21:9', label: '21:9' }
+        ],
+        defaultValue: '1:1'
+      },
+      {
+        key: 'n',
+        label: '数量',
+        role: 'count',
+        type: 'number',
+        defaultValue: 1,
+        min: 1,
+        max: 9
+      }
+    ]
+  },
+  {
+    id: 'wan-2-5-t2v',
+    name: 'Wan 2.5 文生视频',
+    capability: 'video.t2v',
+    remoteModel: 'wan2.5-t2v-preview',
+    adapter: 'http-template',
+    protocol: 'wan25-video',
+    inputs: ['text'],
+    params: [
+      {
+        key: 'size',
+        label: '尺寸',
+        type: 'select',
+        role: 'size',
+        options: [
+          { value: '832*480', label: '480P 16:9' },
+          { value: '480*832', label: '480P 9:16' },
+          { value: '624*624', label: '480P 1:1' },
+          { value: '1280*720', label: '720P 16:9' },
+          { value: '720*1280', label: '720P 9:16' },
+          { value: '960*960', label: '720P 1:1' },
+          { value: '1088*832', label: '720P 4:3' },
+          { value: '832*1088', label: '720P 3:4' },
+          { value: '1920*1080', label: '1080P 16:9' },
+          { value: '1080*1920', label: '1080P 9:16' },
+          { value: '1440*1440', label: '1080P 1:1' },
+          { value: '1632*1248', label: '1080P 4:3' },
+          { value: '1248*1632', label: '1080P 3:4' }
+        ],
+        defaultValue: '1280*720'
+      },
+      {
+        key: 'duration',
+        label: '时长',
+        type: 'select',
+        role: 'duration',
+        options: [
+          { value: '5', label: '5s' },
+          { value: '10', label: '10s' }
+        ],
+        defaultValue: '5'
+      },
+      {
+        key: 'prompt_extend',
+        label: '提示词扩写',
+        type: 'boolean',
+        defaultValue: true
+      },
+      {
+        key: 'generate_audio',
+        label: '生成音频',
+        type: 'boolean',
+        defaultValue: true
+      }
+    ]
+  },
+  {
+    id: 'wan-2-5-i2v',
+    name: 'Wan 2.5 图生视频',
+    capability: 'video.t2v',
+    remoteModel: 'wan2.5-i2v-preview',
+    adapter: 'http-template',
+    protocol: 'wan25-video',
+    inputs: ['text', 'image'],
+    params: [
+      {
+        key: 'resolution',
+        label: '分辨率',
+        type: 'select',
+        role: 'resolution',
+        options: [
+          { value: '480P', label: '480P' },
+          { value: '720P', label: '720P' },
+          { value: '1080P', label: '1080P' }
+        ],
+        defaultValue: '1080P'
+      },
+      {
+        key: 'duration',
+        label: '时长',
+        type: 'select',
+        role: 'duration',
+        options: [
+          { value: '5', label: '5s' },
+          { value: '10', label: '10s' }
+        ],
+        defaultValue: '5'
+      },
+      {
+        key: 'prompt_extend',
+        label: '提示词扩写',
+        type: 'boolean',
+        defaultValue: true
+      },
+      {
+        key: 'generate_audio',
+        label: '生成音频',
+        type: 'boolean',
+        defaultValue: true
+      }
+    ]
+  },
+  {
+    id: 'wan-3',
+    name: 'Wan 3.0',
+    capability: 'video.t2v',
+    remoteModel: 'wan3.0-video',
+    adapter: 'http-template',
+    protocol: 'wan-video',
+    inputs: ['text', 'image', 'audio'],
+    params: [
+      {
+        key: 'resolution',
+        label: '分辨率',
+        type: 'select',
+        role: 'resolution',
+        options: [
+          { value: '480P', label: '480P' },
+          { value: '720P', label: '720P' },
+          { value: '1080P', label: '1080P' }
+        ],
+        defaultValue: '1080P'
+      },
+      {
+        key: 'ratio',
+        label: '比例',
+        type: 'select',
+        role: 'ratio',
+        options: [
+          { value: 'adaptive', label: '自适应' },
+          { value: '16:9', label: '16:9' },
+          { value: '9:16', label: '9:16' },
+          { value: '1:1', label: '1:1' },
+          { value: '4:3', label: '4:3' },
+          { value: '3:4', label: '3:4' },
+          { value: '21:9', label: '21:9' }
+        ],
+        defaultValue: '16:9'
+      },
+      {
+        key: 'duration',
+        label: '时长',
+        type: 'number',
+        role: 'duration',
+        defaultValue: 5,
+        min: 2,
+        max: 30
+      },
+      {
+        key: 'generate_audio',
+        label: '生成音频',
+        type: 'boolean',
+        defaultValue: true
+      }
+    ]
+  },
+  {
+    id: 'luma-ray2',
+    name: 'Luma Ray 2',
+    capability: 'video.t2v',
+    remoteModel: 'ray-2',
+    adapter: 'http-template',
+    protocol: 'luma-legacy-video',
+    inputs: ['text', 'image'],
+    params: [
+      {
+        key: 'ratio',
+        label: '比例',
+        type: 'select',
+        role: 'ratio',
+        options: [
+          { value: '16:9', label: '16:9' },
+          { value: '9:16', label: '9:16' },
+          { value: '1:1', label: '1:1' },
+          { value: '4:3', label: '4:3' },
+          { value: '3:4', label: '3:4' },
+          { value: '21:9', label: '21:9' },
+          { value: '9:21', label: '9:21' }
+        ],
+        defaultValue: '16:9'
+      },
+      {
+        key: 'duration',
+        label: '时长',
+        type: 'select',
+        role: 'duration',
+        options: [
+          { value: '5', label: '5s' },
+          { value: '9', label: '9s' }
+        ],
+        defaultValue: '5'
+      },
+      {
+        key: 'resolution',
+        label: '分辨率',
+        type: 'select',
+        role: 'resolution',
+        options: [
+          { value: '540p', label: '540P' },
+          { value: '720p', label: '720P' },
+          { value: '1080p', label: '1080P' },
+          { value: '4k', label: '4K' }
+        ],
+        defaultValue: '720p'
+      }
+    ]
+  },
+  {
+    id: 'pika-2-5',
+    name: 'Pika 2.5',
+    capability: 'video.t2v',
+    remoteModel: 'pika-2.5',
+    adapter: 'http-template',
+    protocol: 'pika-video',
+    inputs: ['text'],
+    params: [
+      {
+        key: 'resolution',
+        label: '分辨率',
+        type: 'select',
+        role: 'resolution',
+        options: [
+          { value: '480p', label: '480P' },
+          { value: '720p', label: '720P' },
+          { value: '1080p', label: '1080P' }
+        ],
+        defaultValue: '720p'
+      },
+      {
+        key: 'duration',
+        label: '时长',
+        type: 'select',
+        role: 'duration',
+        options: [
+          { value: '5', label: '5s' },
+          { value: '10', label: '10s' }
+        ],
+        defaultValue: '5'
+      },
+      {
+        key: 'ratio',
+        label: '比例',
+        type: 'select',
+        role: 'ratio',
+        options: [
+          { value: '5:2', label: '5:2' },
+          { value: '16:9', label: '16:9' },
+          { value: '4:3', label: '4:3' },
+          { value: '1:1', label: '1:1' },
+          { value: '4:5', label: '4:5' },
+          { value: '9:16', label: '9:16' }
+        ],
+        defaultValue: '16:9'
+      }
+    ]
+  },
+  {
+    id: 'runway-gen4-5',
+    name: 'Runway Gen-4.5',
+    capability: 'video.t2v',
+    remoteModel: 'gen4.5',
+    adapter: 'http-template',
+    protocol: 'runway-video',
+    inputs: ['text', 'image'],
+    params: [
+      {
+        key: 'ratio',
+        label: '比例',
+        type: 'select',
+        role: 'ratio',
+        options: [
+          { value: '1280:720', label: '16:9' },
+          { value: '720:1280', label: '9:16' },
+          { value: '960:960', label: '1:1' },
+          { value: '1104:832', label: '4:3' },
+          { value: '832:1104', label: '3:4' },
+          { value: '1584:672', label: '21:9' }
+        ],
+        defaultValue: '1280:720'
+      },
+      {
+        key: 'duration',
+        label: '时长',
+        type: 'number',
+        role: 'duration',
+        defaultValue: 5,
+        min: 2,
+        max: 10
+      }
+    ]
+  },
+  {
+    id: 'runway-gen4-turbo',
+    name: 'Runway Gen-4 Turbo',
+    capability: 'video.t2v',
+    remoteModel: 'gen4_turbo',
+    adapter: 'http-template',
+    protocol: 'runway-video',
+    inputs: ['image'],
+    params: [
+      {
+        key: 'ratio',
+        label: '比例',
+        type: 'select',
+        role: 'ratio',
+        options: [
+          { value: '1280:720', label: '16:9' },
+          { value: '720:1280', label: '9:16' },
+          { value: '960:960', label: '1:1' },
+          { value: '1104:832', label: '4:3' },
+          { value: '832:1104', label: '3:4' },
+          { value: '1584:672', label: '21:9' }
+        ],
+        defaultValue: '1280:720'
+      },
+      {
+        key: 'duration',
+        label: '时长',
+        type: 'number',
+        role: 'duration',
+        defaultValue: 5,
+        min: 2,
+        max: 10
+      }
+    ]
+  },
+  {
+    id: 'luma-ray3-2',
+    name: 'Luma Ray 3.2',
+    capability: 'video.t2v',
+    remoteModel: 'ray-3.2',
+    adapter: 'http-template',
+    protocol: 'luma-video',
+    inputs: ['text', 'image'],
+    params: [
+      {
+        key: 'ratio',
+        label: '比例',
+        type: 'select',
+        role: 'ratio',
+        options: [
+          { value: '16:9', label: '16:9' },
+          { value: '9:16', label: '9:16' },
+          { value: '1:1', label: '1:1' },
+          { value: '4:3', label: '4:3' },
+          { value: '3:4', label: '3:4' },
+          { value: '21:9', label: '21:9' }
+        ],
+        defaultValue: '16:9'
+      },
+      {
+        key: 'resolution',
+        label: '分辨率',
+        type: 'select',
+        role: 'resolution',
+        options: [
+          { value: '540p', label: '540P' },
+          { value: '720p', label: '720P' },
+          { value: '1080p', label: '1080P' },
+          { value: '4k', label: '4K' }
+        ],
+        defaultValue: '1080p'
+      },
+      {
+        key: 'duration',
+        label: '时长',
+        type: 'number',
+        role: 'duration',
+        defaultValue: 5,
+        min: 5,
+        max: 10
+      }
+    ]
+  },
+  {
+    id: 'ideogram-4-6',
+    name: 'Ideogram 4.6',
+    capability: 'image.t2i',
+    remoteModel: 'ideogram-4-6',
+    adapter: 'http-template',
+    protocol: 'ideogram-image',
+    inputs: ['text'],
+    params: [
+      {
+        key: 'size',
+        label: '尺寸',
+        type: 'select',
+        role: 'size',
+        options: [
+          { value: 'auto_2k', label: '自动 2K' },
+          { value: 'auto_4k', label: '自动 4K' },
+          { value: '1024x1024', label: '1:1' },
+          { value: '1536x1024', label: '3:2' },
+          { value: '1024x1536', label: '2:3' },
+          { value: '2048x1152', label: '16:9' },
+          { value: '1152x2048', label: '9:16' }
+        ],
+        defaultValue: 'auto_2k',
+        allowCustom: true
+      },
+      {
+        key: 'quality',
+        label: '画质',
+        type: 'select',
+        role: 'quality',
+        options: [
+          { value: 'very_low', label: '极速' },
+          { value: 'low', label: '低' },
+          { value: 'medium', label: '中' },
+          { value: 'high', label: '高' }
+        ],
+        defaultValue: 'medium'
+      },
+      {
+        key: 'background',
+        label: '背景',
+        type: 'select',
+        options: [
+          { value: 'auto', label: '自动' },
+          { value: 'opaque', label: '不透明' },
+          { value: 'transparent', label: '透明' }
+        ],
+        defaultValue: 'auto'
+      },
+      {
+        key: 'num_images',
+        label: '数量',
+        type: 'number',
+        role: 'count',
+        defaultValue: 1,
+        min: 1,
+        max: 8
+      }
+    ]
+  },
+  {
+    id: 'ideogram-4-5',
+    name: 'Ideogram 4.5',
+    capability: 'image.t2i',
+    remoteModel: 'ideogram-4-5',
+    adapter: 'http-template',
+    protocol: 'ideogram-image-4-5',
+    inputs: ['text'],
+    params: [
+      {
+        key: 'size',
+        label: '尺寸',
+        type: 'select',
+        role: 'size',
+        options: [
+          { value: 'auto', label: '自动' },
+          { value: '1024x1024', label: '1:1 1K' },
+          { value: '2048x2048', label: '1:1 2K' },
+          { value: '1440x2880', label: '1:2 2K' },
+          { value: '2880x1440', label: '2:1 2K' },
+          { value: '1248x832', label: '3:2 1K' },
+          { value: '832x1248', label: '2:3 1K' },
+          { value: '1664x1248', label: '4:3 2K' },
+          { value: '1248x1664', label: '3:4 2K' }
+        ],
+        defaultValue: 'auto',
+        allowCustom: true
+      },
+      {
+        key: 'quality',
+        label: '画质',
+        type: 'select',
+        role: 'quality',
+        options: [
+          { value: 'low', label: '低' },
+          { value: 'medium', label: '中' },
+          { value: 'high', label: '高' }
+        ],
+        defaultValue: 'medium'
+      },
+      {
+        key: 'background',
+        label: '背景',
+        type: 'select',
+        options: [
+          { value: 'auto', label: '自动' },
+          { value: 'opaque', label: '不透明' },
+          { value: 'transparent', label: '透明' }
+        ],
+        defaultValue: 'auto'
+      },
+      {
+        key: 'num_images',
+        label: '数量',
+        type: 'number',
+        role: 'count',
+        defaultValue: 1,
+        min: 1,
+        max: 8
+      }
+    ]
+  },
+  {
+    id: 'ideogram-4-0',
+    name: 'Ideogram 4.0',
+    capability: 'image.t2i',
+    remoteModel: 'ideogram-4',
+    adapter: 'http-template',
+    protocol: 'ideogram-image-4-0',
+    inputs: ['text'],
+    params: [
+      {
+        key: 'size',
+        label: '分辨率',
+        type: 'select',
+        role: 'size',
+        options: [
+          { value: '1024x1024', label: '1:1' },
+          { value: '1440x2880', label: '1:2' },
+          { value: '2880x1440', label: '2:1' },
+          { value: '1664x2496', label: '2:3' },
+          { value: '2496x1664', label: '3:2' },
+          { value: '1440x2560', label: '9:16' },
+          { value: '2560x1440', label: '16:9' },
+          { value: '1280x720', label: '720p 16:9' },
+          { value: '720x1280', label: '720p 9:16' }
+        ],
+        defaultValue: '1024x1024'
+      },
+      {
+        key: 'rendering_speed',
+        label: '渲染速度',
+        type: 'select',
+        role: 'quality',
+        options: [
+          { value: 'turbo', label: '极速' },
+          { value: 'default', label: '标准' },
+          { value: 'quality', label: '高质量' }
+        ],
+        defaultValue: 'default'
+      },
+      {
+        key: 'num_images',
+        label: '数量',
+        type: 'number',
+        role: 'count',
+        defaultValue: 1,
+        min: 1,
+        max: 8
+      }
+    ]
+  },
+  {
+    id: 'moss-image',
+    name: 'MOSS Image',
+    capability: 'image.t2i',
+    remoteModel: 'moss-image-base-1.0',
+    adapter: 'http-template',
+    protocol: 'moss-image',
+    inputs: ['text'],
+    params: [
+      {
+        key: 'size',
+        label: '尺寸',
+        type: 'select',
+        role: 'size',
+        options: [
+          { value: '1024x1024', label: '1:1' },
+          { value: '1536x1024', label: '3:2' },
+          { value: '1024x1536', label: '2:3' },
+          { value: '2048x1152', label: '16:9' },
+          { value: '1152x2048', label: '9:16' }
+        ],
+        defaultValue: '1024x1024',
+        allowCustom: true
+      }
+    ]
+  },
+  {
+    id: 'moss-image-sft',
+    name: 'MOSS Image SFT',
+    capability: 'image.t2i',
+    remoteModel: 'moss-image-sft-1.0',
+    adapter: 'http-template',
+    protocol: 'moss-image',
+    inputs: ['text'],
+    params: [
+      {
+        key: 'size',
+        label: '尺寸',
+        type: 'select',
+        role: 'size',
+        options: [
+          { value: '1024x1024', label: '1:1' },
+          { value: '1536x1024', label: '3:2' },
+          { value: '1024x1536', label: '2:3' },
+          { value: '2048x1152', label: '16:9' },
+          { value: '1152x2048', label: '9:16' }
+        ],
+        defaultValue: '1024x1024',
+        allowCustom: true
+      }
+    ]
+  },
+  {
+    id: 'baidu-air-image',
+    name: '百度 Air-Image',
+    capability: 'image.t2i',
+    remoteModel: 'musesteamer-air-image',
+    adapter: 'http-template',
+    protocol: 'baidu-image',
+    inputs: ['text'],
+    params: [
+      {
+        key: 'size',
+        label: '尺寸',
+        type: 'select',
+        role: 'size',
+        options: [
+          { value: '1024x1024', label: '1:1' },
+          { value: '1280x720', label: '16:9' },
+          { value: '720x1280', label: '9:16' },
+          { value: '1152x864', label: '4:3' },
+          { value: '864x1152', label: '3:4' },
+          { value: '1328x1328', label: '1:1 大' },
+          { value: '1664x928', label: '16:9 大' },
+          { value: '928x1664', label: '9:16 大' },
+          { value: '1472x1104', label: '4:3 大' },
+          { value: '1104x1472', label: '3:4 大' }
+        ],
+        defaultValue: '1024x1024'
+      },
+      {
+        key: 'prompt_extend',
+        label: '提示词扩写',
+        type: 'boolean',
+        defaultValue: true
+      }
+    ],
+    output: {
+      strategy: 'fixed',
+      wire: { size: 'size' },
+      sizes: [
+        '1024x1024',
+        '1280x720',
+        '720x1280',
+        '1152x864',
+        '864x1152',
+        '1328x1328',
+        '1664x928',
+        '928x1664',
+        '1472x1104',
+        '1104x1472'
+      ]
+    }
+  },
+  {
+    id: 'hy-video-v1-5',
+    name: '混元视频 1.5',
+    capability: 'video.t2v',
+    remoteModel: 'hy-video-v1.5',
+    adapter: 'http-template',
+    protocol: 'hunyuan-video',
+    inputs: ['text', 'image'],
+    params: [
+      {
+        key: 'ratio',
+        label: '比例',
+        type: 'select',
+        role: 'ratio',
+        options: [
+          { value: '16:9', label: '16:9' },
+          { value: '9:16', label: '9:16' },
+          { value: '1:1', label: '1:1' },
+          { value: '4:3', label: '4:3' },
+          { value: '3:4', label: '3:4' }
+        ],
+        defaultValue: '16:9'
+      },
+      {
+        key: 'duration',
+        label: '时长',
+        type: 'select',
+        role: 'duration',
+        options: [{ value: '5', label: '5s' }],
+        defaultValue: '5'
+      },
+      {
+        key: 'resolution',
+        label: '分辨率',
+        type: 'select',
+        role: 'resolution',
+        options: [{ value: '720p', label: '720P' }],
+        defaultValue: '720p'
+      },
+      {
+        key: 'revise',
+        label: '提示词改写',
+        type: 'boolean',
+        defaultValue: true
+      }
+    ]
+  },
+  {
+    id: 'hy-image-3-5-preview',
+    name: '混元图像 3.5 Preview',
+    capability: 'image.t2i',
+    remoteModel: 'hy-image-v3.5-preview',
+    adapter: 'http-template',
+    protocol: 'hunyuan-image',
+    inputs: ['text', 'image'],
+    params: [
+      {
+        key: 'size',
+        label: '尺寸',
+        type: 'select',
+        role: 'size',
+        options: [
+          { value: '1024x1024', label: '1K 1:1' },
+          { value: '1536x1024', label: '1K 3:2' },
+          { value: '1024x1536', label: '1K 2:3' },
+          { value: '1820x1024', label: '1K 16:9' },
+          { value: '1024x1820', label: '1K 9:16' },
+          { value: '2048x2048', label: '2K 1:1' },
+          { value: '4096x4096', label: '4K 1:1' }
+        ],
+        defaultValue: '1024x1024',
+        allowCustom: true
+      }
+    ],
+    output: {
+      strategy: 'native-size',
+      wire: { size: 'size' },
+      sizes: [
+        '1024x1024',
+        '1536x1024',
+        '1024x1536',
+        '1820x1024',
+        '1024x1820',
+        '2048x2048',
+        '4096x4096'
+      ],
+      allowCustomSize: true,
+      pixel: {
+        minEdge: 256,
+        maxEdge: 8192,
+        minAspect: 1 / 3,
+        maxAspect: 3
+      },
+      fallback: 'nearest'
+    }
+  },
+  {
+    id: 'stable-image-3-5',
+    name: 'Stable Diffusion 3.5 Large',
+    capability: 'image.t2i',
+    remoteModel: 'sd3.5-large',
+    adapter: 'http-template',
+    protocol: 'stability-image',
+    inputs: ['text', 'image'],
+    params: [
+      {
+        key: 'aspect_ratio',
+        label: '比例',
+        type: 'select',
+        role: 'ratio',
+        options: [
+          { value: '1:1', label: '1:1' },
+          { value: '16:9', label: '16:9' },
+          { value: '9:16', label: '9:16' },
+          { value: '3:2', label: '3:2' },
+          { value: '2:3', label: '2:3' },
+          { value: '5:4', label: '5:4' },
+          { value: '4:5', label: '4:5' },
+          { value: '21:9', label: '21:9' },
+          { value: '9:21', label: '9:21' }
+        ],
+        defaultValue: '1:1'
+      },
+      {
+        key: 'output_format',
+        label: '输出格式',
+        type: 'select',
+        role: 'format',
+        options: [
+          { value: 'jpeg', label: 'JPEG' },
+          { value: 'png', label: 'PNG' },
+          { value: 'webp', label: 'WebP' }
+        ],
+        defaultValue: 'jpeg'
+      },
+      {
+        key: 'strength',
+        label: '参考强度',
+        type: 'number',
+        defaultValue: 0.65,
+        min: 0,
+        max: 1,
+        appliesTo: ['i2i']
+      }
+    ]
+  },
+  {
+    id: 'stable-image-3-5-medium',
+    name: 'Stable Diffusion 3.5 Medium',
+    capability: 'image.t2i',
+    remoteModel: 'sd3.5-medium',
+    adapter: 'http-template',
+    protocol: 'stability-image',
+    inputs: ['text'],
+    params: [
+      {
+        key: 'aspect_ratio',
+        label: '比例',
+        type: 'select',
+        role: 'ratio',
+        options: [
+          { value: '1:1', label: '1:1' },
+          { value: '16:9', label: '16:9' },
+          { value: '9:16', label: '9:16' },
+          { value: '3:2', label: '3:2' },
+          { value: '2:3', label: '2:3' },
+          { value: '5:4', label: '5:4' },
+          { value: '4:5', label: '4:5' },
+          { value: '21:9', label: '21:9' },
+          { value: '9:21', label: '9:21' }
+        ],
+        defaultValue: '1:1'
+      },
+      {
+        key: 'output_format',
+        label: '输出格式',
+        type: 'select',
+        role: 'format',
+        options: [
+          { value: 'jpeg', label: 'JPEG' },
+          { value: 'png', label: 'PNG' },
+          { value: 'webp', label: 'WebP' }
+        ],
+        defaultValue: 'jpeg'
+      }
+    ]
+  },
+  {
+    id: 'seed-audio-1-5-scene',
+    name: 'Seed Audio 1.5 场景音频',
+    capability: 'audio.scene',
+    remoteModel: 'doubao-seed-audio-1-5-261128',
+    adapter: 'ark-audio',
+    inputs: ['text', 'image', 'audio', 'video'],
+    params: [
+      {
+        key: 'task',
+        label: '任务',
+        type: 'select',
+        options: [{ value: 'scene', label: '场景音频' }],
+        defaultValue: 'scene'
+      },
+      {
+        key: 'format',
+        label: '格式',
+        type: 'select',
+        role: 'format',
+        options: [
+          { value: 'wav', label: 'WAV' },
+          { value: 'mp3', label: 'MP3' },
+          { value: 'ogg_opus', label: 'OGG Opus' }
+        ],
+        defaultValue: 'wav'
+      },
+      {
+        key: 'sample_rate',
+        label: '采样率',
+        type: 'select',
+        options: [
+          { value: '16000', label: '16 kHz' },
+          { value: '24000', label: '24 kHz' },
+          { value: '44100', label: '44.1 kHz' },
+          { value: '48000', label: '48 kHz' }
+        ],
+        defaultValue: '44100'
+      },
+      {
+        key: 'speech_rate',
+        label: '语速',
+        type: 'number',
+        defaultValue: 0,
+        min: -50,
+        max: 100
+      },
+      {
+        key: 'loudness_rate',
+        label: '音量',
+        type: 'number',
+        defaultValue: 0,
+        min: -50,
+        max: 100
+      },
+      {
+        key: 'pitch_rate',
+        label: '音调',
+        type: 'number',
+        defaultValue: 0,
+        min: -12,
+        max: 12
+      },
+      {
+        key: 'watermark',
+        label: '水印',
+        type: 'boolean',
+        defaultValue: false
+      }
+    ]
+  },
+  {
+    id: 'seed-audio-1-5-dubbing',
+    name: 'Seed Audio 1.5 视频翻配',
+    capability: 'audio.scene',
+    remoteModel: 'doubao-seed-audio-1-5-261128',
+    adapter: 'ark-audio',
+    inputs: ['video'],
+    params: [
+      {
+        key: 'task',
+        label: '任务',
+        type: 'select',
+        options: [{ value: 'dubbing', label: '视频翻配' }],
+        defaultValue: 'dubbing'
+      },
+      {
+        key: 'target_language',
+        label: '目标语言',
+        type: 'select',
+        options: [
+          { value: 'zh', label: '中文' },
+          { value: 'en', label: '英语' },
+          { value: 'ja', label: '日语' },
+          { value: 'ko', label: '韩语' },
+          { value: 'es', label: '西班牙语' },
+          { value: 'fr', label: '法语' },
+          { value: 'de', label: '德语' },
+          { value: 'pt', label: '葡萄牙语' },
+          { value: 'ru', label: '俄语' },
+          { value: 'ar', label: '阿拉伯语' },
+          { value: 'hi', label: '印地语' },
+          { value: 'th', label: '泰语' },
+          { value: 'vi', label: '越南语' },
+          { value: 'id', label: '印尼语' }
+        ],
+        defaultValue: 'en'
+      },
+      {
+        key: 'format',
+        label: '格式',
+        type: 'select',
+        role: 'format',
+        options: [
+          { value: 'wav', label: 'WAV' },
+          { value: 'mp3', label: 'MP3' }
+        ],
+        defaultValue: 'wav'
+      },
+      {
+        key: 'sample_rate',
+        label: '采样率',
+        type: 'select',
+        options: [
+          { value: '24000', label: '24 kHz' },
+          { value: '44100', label: '44.1 kHz' },
+          { value: '48000', label: '48 kHz' }
+        ],
+        defaultValue: '44100'
+      },
+      {
+        key: 'watermark',
+        label: '水印',
+        type: 'boolean',
+        defaultValue: false
+      }
+    ]
+  },
+  {
+    id: 'seed-audio-1-5-stem',
+    name: 'Seed Audio 1.5 音频分轨',
+    capability: 'audio.scene',
+    remoteModel: 'doubao-seed-audio-1-5-261128',
+    adapter: 'ark-audio',
+    inputs: ['text', 'audio'],
+    params: [
+      {
+        key: 'task',
+        label: '任务',
+        type: 'select',
+        options: [{ value: 'separate', label: '音频分轨' }],
+        defaultValue: 'separate'
+      },
+      {
+        key: 'format',
+        label: '格式',
+        type: 'select',
+        role: 'format',
+        options: [
+          { value: 'wav', label: 'WAV' },
+          { value: 'mp3', label: 'MP3' },
+          { value: 'ogg_opus', label: 'OGG Opus' }
+        ],
+        defaultValue: 'wav'
+      },
+      {
+        key: 'sample_rate',
+        label: '采样率',
+        type: 'select',
+        options: [
+          { value: '24000', label: '24 kHz' },
+          { value: '44100', label: '44.1 kHz' },
+          { value: '48000', label: '48 kHz' }
+        ],
+        defaultValue: '44100'
+      },
+      {
+        key: 'watermark',
+        label: '水印',
+        type: 'boolean',
+        defaultValue: false
+      }
+    ]
+  },
+  {
+    id: 'seed-tts-3-0',
+    name: 'Seed TTS 3.0',
+    capability: 'audio.tts',
+    remoteModel: 'doubao-seed-tts-3.0',
+    adapter: 'volcengine-tts',
+    inputs: ['text'],
+    params: [
+      {
+        key: 'voice',
+        label: '音色 ID',
+        type: 'select',
+        role: 'voice',
+        options: [
+          {
+            value: 'multi_female_tuanzi_v3_uranus_bigtts',
+            label: 'Tuanzi 3.0'
+          }
+        ],
+        defaultValue: 'multi_female_tuanzi_v3_uranus_bigtts',
+        allowCustom: true
+      },
+      {
+        key: 'format',
+        label: '格式',
+        type: 'select',
+        role: 'format',
+        options: [
+          { value: 'mp3', label: 'MP3' },
+          { value: 'ogg_opus', label: 'OGG Opus' },
+          { value: 'pcm', label: 'PCM' }
+        ],
+        defaultValue: 'mp3'
+      },
+      {
+        key: 'sample_rate',
+        label: '采样率',
+        type: 'select',
+        options: [
+          { value: '16000', label: '16 kHz' },
+          { value: '24000', label: '24 kHz' },
+          { value: '44100', label: '44.1 kHz' },
+          { value: '48000', label: '48 kHz' }
+        ],
+        defaultValue: '24000'
+      },
+      {
+        key: 'speed',
+        label: '语速',
+        type: 'number',
+        role: 'speed',
+        defaultValue: 1,
+        min: 0.5,
+        max: 2
+      },
+      {
+        key: 'pitch',
+        label: '音调',
+        type: 'number',
+        role: 'pitch',
+        defaultValue: 0,
+        min: -12,
+        max: 12
+      },
+      {
+        key: 'volume',
+        label: '音量',
+        type: 'number',
+        defaultValue: 1,
+        min: 0.5,
+        max: 2
+      },
+      {
+        key: 'language',
+        label: '语种',
+        type: 'select',
+        options: [
+          { value: 'zh', label: '中文' },
+          { value: 'en', label: '英语' },
+          { value: 'ja', label: '日语' },
+          { value: 'ko', label: '韩语' }
+        ],
+        defaultValue: 'zh',
+        allowCustom: true
+      },
+      {
+        key: 'watermark',
+        label: '水印',
+        type: 'boolean',
+        defaultValue: false
+      }
+    ]
+  },
+  {
+    id: 'gen-song-v5',
+    name: '豆包音乐 v5（歌曲）',
+    capability: 'audio.music',
+    remoteModel: 'gen-song-v5',
+    adapter: 'volcengine-music',
+    inputs: ['text'],
+    params: [
+      {
+        key: 'mode',
+        label: '类型',
+        type: 'select',
+        options: [{ value: 'song', label: '人声歌曲' }],
+        defaultValue: 'song'
+      },
+      {
+        key: 'duration',
+        label: '时长',
+        type: 'number',
+        role: 'duration',
+        defaultValue: 120,
+        min: 30,
+        max: 240
+      },
+      {
+        key: 'format',
+        label: '格式',
+        type: 'select',
+        role: 'format',
+        options: [
+          { value: 'wav', label: 'WAV' },
+          { value: 'mp3', label: 'MP3' }
+        ],
+        defaultValue: 'wav'
+      },
+      {
+        key: 'lyrics',
+        label: '歌词',
+        type: 'text',
+        allowCustom: true
+      },
+      {
+        key: 'language',
+        label: '语言',
+        type: 'select',
+        options: [
+          { value: 'Chinese', label: '中文' },
+          { value: 'English', label: '英语' },
+          { value: 'Japanese', label: '日语' },
+          { value: 'Korean', label: '韩语' }
+        ],
+        defaultValue: 'Chinese'
+      },
+      {
+        key: 'watermark',
+        label: '水印',
+        type: 'boolean',
+        defaultValue: false
+      }
+    ]
+  },
+  {
+    id: 'gen-bgm-v5',
+    name: '豆包音乐 v5（纯音乐）',
+    capability: 'audio.music',
+    remoteModel: 'gen-bgm-v5',
+    adapter: 'volcengine-music',
+    inputs: ['text'],
+    params: [
+      {
+        key: 'mode',
+        label: '类型',
+        type: 'select',
+        options: [{ value: 'bgm', label: '纯音乐' }],
+        defaultValue: 'bgm'
+      },
+      {
+        key: 'duration',
+        label: '时长',
+        type: 'number',
+        role: 'duration',
+        defaultValue: 60,
+        min: 30,
+        max: 120
+      },
+      {
+        key: 'format',
+        label: '格式',
+        type: 'select',
+        role: 'format',
+        options: [
+          { value: 'wav', label: 'WAV' },
+          { value: 'mp3', label: 'MP3' }
+        ],
+        defaultValue: 'wav'
+      },
+      {
+        key: 'prompt_extend',
+        label: '提示词改写',
+        type: 'boolean',
+        defaultValue: false
+      },
+      {
+        key: 'watermark',
+        label: '水印',
+        type: 'boolean',
+        defaultValue: false
+      }
+    ]
+  },
+  {
+    id: 'gemini-nano-banana-2-1',
+    name: 'Nano Banana 2.1',
+    capability: 'image.t2i',
+    remoteModel: 'gemini-nano-banana-2.1',
+    adapter: 'gemini-image',
+    protocol: 'gemini-image',
+    inputs: ['text', 'image'],
+    params: [
+      {
+        key: 'aspect_ratio',
+        label: '比例',
+        type: 'select',
+        role: 'ratio',
+        options: [
+          { value: '1:1', label: '1:1' },
+          { value: '1:4', label: '1:4' },
+          { value: '1:8', label: '1:8' },
+          { value: '2:3', label: '2:3' },
+          { value: '3:2', label: '3:2' },
+          { value: '3:4', label: '3:4' },
+          { value: '4:1', label: '4:1' },
+          { value: '4:3', label: '4:3' },
+          { value: '4:5', label: '4:5' },
+          { value: '5:4', label: '5:4' },
+          { value: '8:1', label: '8:1' },
+          { value: '9:16', label: '9:16' },
+          { value: '16:9', label: '16:9' },
+          { value: '21:9', label: '21:9' }
+        ],
+        defaultValue: '16:9'
+      },
+      {
+        key: 'image_size',
+        label: '分辨率',
+        type: 'select',
+        role: 'resolution',
+        options: [
+          { value: '1K', label: '1K' },
+          { value: '2K', label: '2K' },
+          { value: '4K', label: '4K' }
+        ],
+        defaultValue: '2K'
+      }
+    ]
+  },
+  {
+    id: 'gemini-3-pro-image',
+    name: 'Gemini 3 Pro Image',
+    capability: 'image.t2i',
+    remoteModel: 'gemini-3-pro-image',
+    adapter: 'gemini-image',
+    protocol: 'gemini-image',
+    inputs: ['text', 'image'],
+    params: [
+      {
+        key: 'aspect_ratio',
+        label: '比例',
+        type: 'select',
+        role: 'ratio',
+        options: [
+          { value: '1:1', label: '1:1' },
+          { value: '2:3', label: '2:3' },
+          { value: '3:2', label: '3:2' },
+          { value: '3:4', label: '3:4' },
+          { value: '4:3', label: '4:3' },
+          { value: '4:5', label: '4:5' },
+          { value: '5:4', label: '5:4' },
+          { value: '9:16', label: '9:16' },
+          { value: '16:9', label: '16:9' },
+          { value: '21:9', label: '21:9' }
+        ],
+        defaultValue: '1:1'
+      },
+      {
+        key: 'image_size',
+        label: '分辨率',
+        type: 'select',
+        role: 'resolution',
+        options: [
+          { value: '1K', label: '1K' },
+          { value: '2K', label: '2K' },
+          { value: '4K', label: '4K' }
+        ],
+        defaultValue: '1K'
+      }
+    ]
+  },
+  {
+    id: 'gemini-3-1-flash-image',
+    name: 'Gemini 3.1 Flash Image',
+    capability: 'image.t2i',
+    remoteModel: 'gemini-3.1-flash-image',
+    adapter: 'gemini-image',
+    protocol: 'gemini-image',
+    inputs: ['text', 'image'],
+    params: [
+      {
+        key: 'aspect_ratio',
+        label: '比例',
+        type: 'select',
+        role: 'ratio',
+        options: [
+          { value: '1:1', label: '1:1' },
+          { value: '1:4', label: '1:4' },
+          { value: '1:8', label: '1:8' },
+          { value: '2:3', label: '2:3' },
+          { value: '3:2', label: '3:2' },
+          { value: '3:4', label: '3:4' },
+          { value: '4:1', label: '4:1' },
+          { value: '4:3', label: '4:3' },
+          { value: '4:5', label: '4:5' },
+          { value: '5:4', label: '5:4' },
+          { value: '8:1', label: '8:1' },
+          { value: '9:16', label: '9:16' },
+          { value: '16:9', label: '16:9' },
+          { value: '21:9', label: '21:9' }
+        ],
+        defaultValue: '1:1'
+      },
+      {
+        key: 'image_size',
+        label: '分辨率',
+        type: 'select',
+        role: 'resolution',
+        options: [
+          { value: '512', label: '512' },
+          { value: '1K', label: '1K' },
+          { value: '2K', label: '2K' },
+          { value: '4K', label: '4K' }
+        ],
+        defaultValue: '1K'
+      }
+    ]
+  },
+  {
+    id: 'gemini-3-1-flash-lite-image',
+    name: 'Gemini 3.1 Flash Lite Image',
+    capability: 'image.t2i',
+    remoteModel: 'gemini-3.1-flash-lite-image',
+    adapter: 'gemini-image',
+    protocol: 'gemini-image',
+    inputs: ['text', 'image'],
+    params: [
+      {
+        key: 'aspect_ratio',
+        label: '比例',
+        type: 'select',
+        role: 'ratio',
+        options: [
+          { value: '1:1', label: '1:1' },
+          { value: '1:4', label: '1:4' },
+          { value: '1:8', label: '1:8' },
+          { value: '2:3', label: '2:3' },
+          { value: '3:2', label: '3:2' },
+          { value: '3:4', label: '3:4' },
+          { value: '4:1', label: '4:1' },
+          { value: '4:3', label: '4:3' },
+          { value: '4:5', label: '4:5' },
+          { value: '5:4', label: '5:4' },
+          { value: '8:1', label: '8:1' },
+          { value: '9:16', label: '9:16' },
+          { value: '16:9', label: '16:9' },
+          { value: '21:9', label: '21:9' }
+        ],
+        defaultValue: '1:1'
+      },
+      {
+        key: 'image_size',
+        label: '分辨率',
+        type: 'select',
+        role: 'resolution',
+        options: [{ value: '1K', label: '1K' }],
+        defaultValue: '1K'
+      }
+    ]
+  },
+  {
+    id: 'veo-3-1',
+    name: 'Veo 3.1',
+    capability: 'video.t2v',
+    remoteModel: 'veo-3.1-generate-001',
+    adapter: 'veo-video',
+    protocol: 'veo-video',
+    inputs: ['text', 'image'],
+    params: [
+      {
+        key: 'duration',
+        label: '时长',
+        type: 'select',
+        role: 'duration',
+        options: [
+          { value: '4', label: '4s' },
+          { value: '6', label: '6s' },
+          { value: '8', label: '8s' }
+        ],
+        defaultValue: '8'
+      },
+      {
+        key: 'ratio',
+        label: '比例',
+        type: 'select',
+        role: 'ratio',
+        options: [
+          { value: '16:9', label: '16:9' },
+          { value: '9:16', label: '9:16' }
+        ],
+        defaultValue: '16:9'
+      },
+      {
+        key: 'resolution',
+        label: '分辨率',
+        type: 'select',
+        role: 'resolution',
+        options: [
+          { value: '720p', label: '720P' },
+          { value: '1080p', label: '1080P' },
+          { value: '4k', label: '4K' }
+        ],
+        defaultValue: '1080p'
+      },
+      {
+        key: 'generate_audio',
+        label: '生成音频',
+        type: 'boolean',
+        defaultValue: true
+      },
+      {
+        key: 'negative_prompt',
+        label: '负面提示词',
+        type: 'text'
+      }
+    ]
+  },
+  {
+    id: 'veo-3-1-fast',
+    name: 'Veo 3.1 Fast',
+    capability: 'video.t2v',
+    remoteModel: 'veo-3.1-fast-generate-001',
+    adapter: 'veo-video',
+    protocol: 'veo-video',
+    inputs: ['text', 'image'],
+    params: [
+      {
+        key: 'duration',
+        label: '时长',
+        type: 'select',
+        role: 'duration',
+        options: [
+          { value: '4', label: '4s' },
+          { value: '6', label: '6s' },
+          { value: '8', label: '8s' }
+        ],
+        defaultValue: '8'
+      },
+      {
+        key: 'ratio',
+        label: '比例',
+        type: 'select',
+        role: 'ratio',
+        options: [
+          { value: '16:9', label: '16:9' },
+          { value: '9:16', label: '9:16' }
+        ],
+        defaultValue: '16:9'
+      },
+      {
+        key: 'resolution',
+        label: '分辨率',
+        type: 'select',
+        role: 'resolution',
+        options: [
+          { value: '720p', label: '720P' },
+          { value: '1080p', label: '1080P' }
+        ],
+        defaultValue: '1080p'
+      },
+      {
+        key: 'generate_audio',
+        label: '生成音频',
+        type: 'boolean',
+        defaultValue: true
+      }
+    ]
+  },
+  {
+    id: 'grok-imagine-image-2-0',
+    name: 'Grok Imagine Image 2.0',
+    capability: 'image.t2i',
+    remoteModel: 'grok-imagine-image-2.0',
+    adapter: 'grok-image',
+    inputs: ['text'],
+    params: [
+      {
+        key: 'aspect_ratio',
+        label: '比例',
+        type: 'select',
+        role: 'ratio',
+        options: [
+          { value: 'auto', label: '自动' },
+          { value: '1:1', label: '1:1' },
+          { value: '16:9', label: '16:9' },
+          { value: '9:16', label: '9:16' },
+          { value: '4:3', label: '4:3' },
+          { value: '3:4', label: '3:4' },
+          { value: '3:2', label: '3:2' },
+          { value: '2:3', label: '2:3' },
+          { value: '2:1', label: '2:1' },
+          { value: '1:2', label: '1:2' },
+          { value: '19.5:9', label: '19.5:9' },
+          { value: '9:19.5', label: '9:19.5' },
+          { value: '20:9', label: '20:9' },
+          { value: '9:20', label: '9:20' },
+          { value: '21:9', label: '21:9' },
+          { value: '5:2', label: '5:2' }
+        ],
+        defaultValue: '1:1'
+      },
+      {
+        key: 'resolution',
+        label: '分辨率',
+        type: 'select',
+        role: 'resolution',
+        options: [
+          { value: '1k', label: '1K' },
+          { value: '1.5k', label: '1.5K' },
+          { value: '2k', label: '2K' }
+        ],
+        defaultValue: '1k'
+      },
+      {
+        key: 'quality',
+        label: '画质',
+        type: 'select',
+        role: 'quality',
+        options: [
+          { value: 'auto', label: '自动' },
+          { value: 'low', label: '低' },
+          { value: 'medium', label: '中' }
+        ],
+        defaultValue: 'auto'
+      },
+      {
+        key: 'n',
+        label: '数量',
+        type: 'number',
+        role: 'count',
+        defaultValue: 1,
+        min: 1,
+        max: 10
+      }
+    ]
+  },
+  {
+    id: 'grok-imagine-video-1-5',
+    name: 'Grok Imagine Video 1.5',
+    capability: 'video.t2v',
+    remoteModel: 'grok-imagine-video-1.5',
+    adapter: 'grok-video',
+    inputs: ['text', 'image'],
+    params: [
+      {
+        key: 'duration',
+        label: '时长',
+        type: 'number',
+        role: 'duration',
+        defaultValue: 8,
+        min: 1,
+        max: 15
+      },
+      {
+        key: 'ratio',
+        label: '比例',
+        type: 'select',
+        role: 'ratio',
+        options: [
+          { value: '16:9', label: '16:9' },
+          { value: '9:16', label: '9:16' },
+          { value: '1:1', label: '1:1' },
+          { value: '4:3', label: '4:3' },
+          { value: '3:4', label: '3:4' },
+          { value: '3:2', label: '3:2' },
+          { value: '2:3', label: '2:3' },
+          { value: '21:9', label: '21:9' },
+          { value: '5:2', label: '5:2' }
+        ],
+        defaultValue: '16:9'
+      },
+      {
+        key: 'resolution',
+        label: '分辨率',
+        type: 'select',
+        role: 'resolution',
+        options: [
+          { value: '480p', label: '480P' },
+          { value: '720p', label: '720P' },
+          { value: '1080p', label: '1080P' }
+        ],
+        defaultValue: '1080p'
+      },
+      {
+        key: 'generate_audio',
+        label: '生成音频',
+        type: 'boolean',
+        defaultValue: true
+      }
+    ]
+  },
+  {
+    id: 'grok-imagine-video-1-5-lite',
+    name: 'Grok Imagine Video 1.5 Lite',
+    capability: 'video.t2v',
+    remoteModel: 'grok-imagine-video-1.5-lite',
+    adapter: 'grok-video',
+    inputs: ['text', 'image'],
+    params: [
+      {
+        key: 'duration',
+        label: '时长',
+        type: 'number',
+        role: 'duration',
+        defaultValue: 8,
+        min: 1,
+        max: 15
+      },
+      {
+        key: 'ratio',
+        label: '比例',
+        type: 'select',
+        role: 'ratio',
+        options: [
+          { value: '16:9', label: '16:9' },
+          { value: '9:16', label: '9:16' },
+          { value: '1:1', label: '1:1' },
+          { value: '4:3', label: '4:3' },
+          { value: '3:4', label: '3:4' },
+          { value: '3:2', label: '3:2' },
+          { value: '2:3', label: '2:3' },
+          { value: '21:9', label: '21:9' },
+          { value: '5:2', label: '5:2' }
+        ],
+        defaultValue: '16:9'
+      },
+      {
+        key: 'resolution',
+        label: '分辨率',
+        type: 'select',
+        role: 'resolution',
+        options: [
+          { value: '480p', label: '480P' },
+          { value: '720p', label: '720P' },
+          { value: '1080p', label: '1080P' }
+        ],
+        defaultValue: '1080p'
+      },
+      {
+        key: 'generate_audio',
+        label: '生成音频',
+        type: 'boolean',
+        defaultValue: true
+      }
+    ]
+  },
+  {
+    id: 'recraft-v4-1',
+    name: 'Recraft V4.1',
+    capability: 'image.t2i',
+    remoteModel: 'recraftv4_1',
+    adapter: 'recraft-image',
+    inputs: ['text'],
+    params: [
+      {
+        key: 'ratio',
+        label: '比例',
+        type: 'select',
+        role: 'ratio',
+        options: [
+          { value: '1:1', label: '1:1' },
+          { value: '2:1', label: '2:1' },
+          { value: '1:2', label: '1:2' },
+          { value: '3:2', label: '3:2' },
+          { value: '2:3', label: '2:3' },
+          { value: '4:3', label: '4:3' },
+          { value: '3:4', label: '3:4' },
+          { value: '5:4', label: '5:4' },
+          { value: '4:5', label: '4:5' },
+          { value: '6:10', label: '6:10' },
+          { value: '14:10', label: '14:10' },
+          { value: '10:14', label: '10:14' },
+          { value: '16:9', label: '16:9' },
+          { value: '9:16', label: '9:16' }
+        ],
+        defaultValue: '1:1'
+      },
+      {
+        key: 'n',
+        label: '数量',
+        type: 'number',
+        role: 'count',
+        defaultValue: 1,
+        min: 1,
+        max: 6
+      },
+      {
+        key: 'image_format',
+        label: '格式',
+        type: 'select',
+        role: 'format',
+        options: [
+          { value: 'png', label: 'PNG' },
+          { value: 'webp', label: 'WebP' }
+        ],
+        defaultValue: 'png'
+      }
+    ]
+  },
+  {
+    id: 'recraft-v4-1-pro',
+    name: 'Recraft V4.1 Pro',
+    capability: 'image.t2i',
+    remoteModel: 'recraftv4_1_pro',
+    adapter: 'recraft-image',
+    inputs: ['text'],
+    params: [
+      {
+        key: 'ratio',
+        label: '比例',
+        type: 'select',
+        role: 'ratio',
+        options: [
+          { value: '1:1', label: '1:1' },
+          { value: '2:1', label: '2:1' },
+          { value: '1:2', label: '1:2' },
+          { value: '3:2', label: '3:2' },
+          { value: '2:3', label: '2:3' },
+          { value: '4:3', label: '4:3' },
+          { value: '3:4', label: '3:4' },
+          { value: '5:4', label: '5:4' },
+          { value: '4:5', label: '4:5' },
+          { value: '6:10', label: '6:10' },
+          { value: '14:10', label: '14:10' },
+          { value: '10:14', label: '10:14' },
+          { value: '16:9', label: '16:9' },
+          { value: '9:16', label: '9:16' }
+        ],
+        defaultValue: '1:1'
+      },
+      {
+        key: 'n',
+        label: '数量',
+        type: 'number',
+        role: 'count',
+        defaultValue: 1,
+        min: 1,
+        max: 6
+      },
+      {
+        key: 'image_format',
+        label: '格式',
+        type: 'select',
+        role: 'format',
+        options: [
+          { value: 'png', label: 'PNG' },
+          { value: 'webp', label: 'WebP' }
+        ],
+        defaultValue: 'png'
+      }
+    ]
+  },
+  {
+    id: 'recraft-v4-1-vector',
+    name: 'Recraft V4.1 Vector',
+    capability: 'image.t2i',
+    remoteModel: 'recraftv4_1_vector',
+    adapter: 'recraft-image',
+    inputs: ['text'],
+    params: [
+      {
+        key: 'ratio',
+        label: '比例',
+        type: 'select',
+        role: 'ratio',
+        options: [
+          { value: '1:1', label: '1:1' },
+          { value: '2:1', label: '2:1' },
+          { value: '1:2', label: '1:2' },
+          { value: '3:2', label: '3:2' },
+          { value: '2:3', label: '2:3' },
+          { value: '4:3', label: '4:3' },
+          { value: '3:4', label: '3:4' },
+          { value: '5:4', label: '5:4' },
+          { value: '4:5', label: '4:5' },
+          { value: '16:9', label: '16:9' },
+          { value: '9:16', label: '9:16' }
+        ],
+        defaultValue: '1:1'
+      },
+      {
+        key: 'n',
+        label: '数量',
+        type: 'number',
+        role: 'count',
+        defaultValue: 1,
+        min: 1,
+        max: 6
+      }
+    ]
+  },
+  {
+    id: 'recraft-v4-1-pro-vector',
+    name: 'Recraft V4.1 Pro Vector',
+    capability: 'image.t2i',
+    remoteModel: 'recraftv4_1_pro_vector',
+    adapter: 'recraft-image',
+    inputs: ['text'],
+    params: [
+      {
+        key: 'ratio',
+        label: '比例',
+        type: 'select',
+        role: 'ratio',
+        options: [
+          { value: '1:1', label: '1:1' },
+          { value: '2:1', label: '2:1' },
+          { value: '1:2', label: '1:2' },
+          { value: '3:2', label: '3:2' },
+          { value: '2:3', label: '2:3' },
+          { value: '4:3', label: '4:3' },
+          { value: '3:4', label: '3:4' },
+          { value: '5:4', label: '5:4' },
+          { value: '4:5', label: '4:5' },
+          { value: '16:9', label: '16:9' },
+          { value: '9:16', label: '9:16' }
+        ],
+        defaultValue: '1:1'
+      },
+      {
+        key: 'n',
+        label: '数量',
+        type: 'number',
+        role: 'count',
+        defaultValue: 1,
+        min: 1,
+        max: 6
+      }
+    ]
+  },
+  {
+    id: 'firefly-image-5',
+    name: 'Firefly Image 5',
+    capability: 'image.t2i',
+    remoteModel: 'firefly_image',
+    adapter: 'firefly-image',
+    protocol: 'firefly-image',
+    inputs: ['text'],
+    params: [
+      {
+        key: 'width',
+        label: '宽度',
+        type: 'number',
+        role: 'width',
+        defaultValue: 1024,
+        min: 512,
+        max: 2688
+      },
+      {
+        key: 'height',
+        label: '高度',
+        type: 'number',
+        role: 'height',
+        defaultValue: 1024,
+        min: 512,
+        max: 2688
+      },
+      {
+        key: 'n',
+        label: '数量',
+        type: 'number',
+        role: 'count',
+        defaultValue: 1,
+        min: 1,
+        max: 4
+      }
+    ]
+  },
+  {
+    id: 'leonardo-phoenix',
+    name: 'Leonardo Phoenix 1.0',
+    capability: 'image.t2i',
+    remoteModel: 'phoenix-v1.0',
+    adapter: 'http-template',
+    protocol: 'leonardo-image',
+    inputs: ['text'],
+    params: [
+      {
+        key: 'width',
+        label: '宽度',
+        type: 'number',
+        role: 'width',
+        defaultValue: 1024,
+        min: 32,
+        max: 2048
+      },
+      {
+        key: 'height',
+        label: '高度',
+        type: 'number',
+        role: 'height',
+        defaultValue: 1024,
+        min: 32,
+        max: 2048
+      },
+      {
+        key: 'quantity',
+        label: '数量',
+        type: 'number',
+        role: 'count',
+        defaultValue: 1,
+        min: 1,
+        max: 4
+      },
+      {
+        key: 'mode',
+        label: '模式',
+        type: 'select',
+        options: [
+          { value: 'FAST', label: '快速' },
+          { value: 'QUALITY', label: '高质量' },
+          { value: 'ULTRA', label: '超高质量' }
+        ],
+        defaultValue: 'FAST'
+      },
+      {
+        key: 'contrast',
+        label: '对比度',
+        type: 'select',
+        options: [
+          { value: 'LOW', label: '低' },
+          { value: 'MEDIUM', label: '中' },
+          { value: 'HIGH', label: '高' }
+        ],
+        defaultValue: 'MEDIUM'
+      }
+    ]
+  },
+  {
+    id: 'recraft-v4',
+    name: 'Recraft V4',
+    capability: 'image.t2i',
+    remoteModel: 'recraftv4',
+    adapter: 'recraft-image',
+    inputs: ['text'],
+    params: [
+      {
+        key: 'ratio',
+        label: '比例',
+        type: 'select',
+        role: 'ratio',
+        options: [
+          { value: '1:1', label: '1:1' },
+          { value: '2:1', label: '2:1' },
+          { value: '1:2', label: '1:2' },
+          { value: '3:2', label: '3:2' },
+          { value: '2:3', label: '2:3' },
+          { value: '4:3', label: '4:3' },
+          { value: '3:4', label: '3:4' },
+          { value: '5:4', label: '5:4' },
+          { value: '4:5', label: '4:5' },
+          { value: '6:10', label: '6:10' },
+          { value: '14:10', label: '14:10' },
+          { value: '10:14', label: '10:14' },
+          { value: '16:9', label: '16:9' },
+          { value: '9:16', label: '9:16' }
+        ],
+        defaultValue: '1:1'
+      },
+      {
+        key: 'n',
+        label: '数量',
+        type: 'number',
+        role: 'count',
+        defaultValue: 1,
+        min: 1,
+        max: 6
+      },
+      {
+        key: 'image_format',
+        label: '格式',
+        type: 'select',
+        role: 'format',
+        options: [
+          { value: 'png', label: 'PNG' },
+          { value: 'webp', label: 'WebP' }
+        ],
+        defaultValue: 'png'
+      }
+    ]
+  },
+  {
+    id: 'flux-2-pro',
+    name: 'FLUX.2 Pro',
+    capability: 'image.t2i',
+    remoteModel: 'flux-2-pro',
+    adapter: 'flux-image',
+    inputs: ['text', 'image'],
+    maxImages: 8,
+    params: [
+      {
+        key: 'width',
+        label: '宽度',
+        type: 'number',
+        role: 'width',
+        defaultValue: 1024,
+        min: 64,
+        max: 2048
+      },
+      {
+        key: 'height',
+        label: '高度',
+        type: 'number',
+        role: 'height',
+        defaultValue: 1024,
+        min: 64,
+        max: 2048
+      },
+      {
+        key: 'seed',
+        label: '随机种子',
+        type: 'number',
+        role: 'seed',
+        min: 0,
+        max: 2147483647
+      },
+      {
+        key: 'output_format',
+        label: '输出格式',
+        type: 'select',
+        role: 'format',
+        options: [
+          { value: 'jpeg', label: 'JPEG' },
+          { value: 'png', label: 'PNG' },
+          { value: 'webp', label: 'WebP' }
+        ],
+        defaultValue: 'jpeg'
+      }
+    ],
+    output: {
+      strategy: 'width-height',
+      wire: { width: 'width', height: 'height' },
+      pixel: {
+        minEdge: 64,
+        maxEdge: 2048,
+        step: 16,
+        maxArea: 4000000
+      },
+      fallback: 'nearest'
+    }
+  },
+  {
+    id: 'flux-3-image',
+    name: 'FLUX 3 Image',
+    capability: 'image.t2i',
+    remoteModel: 'flux-3-image',
+    adapter: 'flux-image',
+    inputs: ['text', 'image'],
+    maxImages: 10,
+    params: [
+      {
+        key: 'aspect_ratio',
+        label: '比例',
+        type: 'select',
+        role: 'ratio',
+        options: [
+          { value: 'auto', label: '自适应' },
+          { value: '21:9', label: '21:9' },
+          { value: '2:1', label: '2:1' },
+          { value: '16:9', label: '16:9' },
+          { value: '3:2', label: '3:2' },
+          { value: '7:5', label: '7:5' },
+          { value: '4:3', label: '4:3' },
+          { value: '5:4', label: '5:4' },
+          { value: '1:1', label: '1:1' },
+          { value: '4:5', label: '4:5' },
+          { value: '3:4', label: '3:4' },
+          { value: '5:7', label: '5:7' },
+          { value: '2:3', label: '2:3' },
+          { value: '9:16', label: '9:16' },
+          { value: '1:2', label: '1:2' },
+          { value: '9:21', label: '9:21' }
+        ],
+        defaultValue: '1:1'
+      },
+      {
+        key: 'resolution',
+        label: '分辨率',
+        type: 'select',
+        role: 'resolution',
+        options: [
+          { value: '768sq', label: '768' },
+          { value: '1k', label: '1K' },
+          { value: '1.5k', label: '1.5K' },
+          { value: '2k', label: '2K' },
+          { value: '4k', label: '4K' }
+        ],
+        defaultValue: '1k'
+      },
+      {
+        key: 'grounding',
+        label: '联网增强',
+        type: 'boolean',
+        defaultValue: true
+      }
+    ]
+  },
+  {
+    id: 'flux-3-1-image',
+    name: 'FLUX 3.1 Image',
+    capability: 'image.t2i',
+    remoteModel: 'flux-3.1-image',
+    adapter: 'flux-image',
+    inputs: ['text', 'image'],
+    params: [
+      {
+        key: 'ratio',
+        label: '比例',
+        type: 'select',
+        role: 'ratio',
+        options: [
+          { value: 'auto', label: '自动' },
+          { value: '21:9', label: '21:9' },
+          { value: '2:1', label: '2:1' },
+          { value: '16:9', label: '16:9' },
+          { value: '3:2', label: '3:2' },
+          { value: '7:5', label: '7:5' },
+          { value: '4:3', label: '4:3' },
+          { value: '5:4', label: '5:4' },
+          { value: '1:1', label: '1:1' },
+          { value: '4:5', label: '4:5' },
+          { value: '3:4', label: '3:4' },
+          { value: '5:7', label: '5:7' },
+          { value: '2:3', label: '2:3' },
+          { value: '9:16', label: '9:16' },
+          { value: '1:2', label: '1:2' },
+          { value: '9:21', label: '9:21' }
+        ],
+        defaultValue: '1:1'
+      },
+      {
+        key: 'resolution',
+        label: '分辨率',
+        type: 'select',
+        role: 'resolution',
+        options: [
+          { value: '1k', label: '1K' },
+          { value: '2k', label: '2K' },
+          { value: '4k', label: '4K' },
+          { value: '1MP', label: '1 MP' },
+          { value: '2MP', label: '2 MP' },
+          { value: '4MP', label: '4 MP' },
+          { value: '8MP', label: '8 MP' }
+        ],
+        defaultValue: '2k'
+      },
+      {
+        key: 'mode',
+        label: '模式',
+        type: 'select',
+        options: [
+          { value: 'quality', label: '高质量' },
+          { value: 'fast', label: '快速' }
+        ],
+        defaultValue: 'quality'
+      },
+      {
+        key: 'output_format',
+        label: '输出格式',
+        type: 'select',
+        role: 'format',
+        options: [
+          { value: 'jpeg', label: 'JPEG' },
+          { value: 'png', label: 'PNG' }
+        ],
+        defaultValue: 'jpeg'
+      },
+      {
+        key: 'safety_tolerance',
+        label: '安全阈值',
+        type: 'number',
+        defaultValue: 2,
+        min: 0,
+        max: 7
+      }
+    ]
+  },
+  {
+    id: 'flux-3-video',
+    name: 'FLUX 3 Video',
+    capability: 'video.t2v',
+    remoteModel: 'flux-3-video',
+    adapter: 'flux-video',
+    inputs: ['text', 'image'],
+    params: [
+      {
+        key: 'duration',
+        label: '时长',
+        type: 'number',
+        role: 'duration',
+        defaultValue: 10,
+        min: 5,
+        max: 20
+      },
+      {
+        key: 'ratio',
+        label: '比例',
+        type: 'select',
+        role: 'ratio',
+        options: [
+          { value: 'auto', label: '自动' },
+          { value: '21:9', label: '21:9' },
+          { value: '2:1', label: '2:1' },
+          { value: '16:9', label: '16:9' },
+          { value: '4:3', label: '4:3' },
+          { value: '1:1', label: '1:1' },
+          { value: '3:4', label: '3:4' },
+          { value: '9:16', label: '9:16' },
+          { value: '9:21', label: '9:21' }
+        ],
+        defaultValue: '16:9'
+      },
+      {
+        key: 'resolution',
+        label: '分辨率',
+        type: 'select',
+        role: 'resolution',
+        options: [
+          { value: 'hd', label: 'HD' },
+          { value: 'fhd', label: 'FHD' },
+          { value: 'qhd', label: 'QHD' },
+          { value: 'uhd', label: 'UHD' }
+        ],
+        defaultValue: 'hd'
+      },
+      {
+        key: 'generate_audio',
+        label: '生成音频',
+        type: 'boolean',
+        defaultValue: true
+      },
+      {
+        key: 'safety_tolerance',
+        label: '安全阈值',
+        type: 'number',
+        defaultValue: 2,
+        min: 0,
+        max: 7
+      }
+    ]
+  },
+  {
+    id: 'gemini-omni-1-2-flash',
+    name: 'Gemini Omni 1.2 Flash',
+    capability: 'video.t2v',
+    remoteModel: 'gemini-omni-1.2-flash',
+    adapter: 'gemini-omni',
+    inputs: ['text', 'image'],
+    params: [
+      {
+        key: 'duration',
+        label: '时长',
+        type: 'number',
+        role: 'duration',
+        defaultValue: 10,
+        min: 3,
+        max: 15
+      },
+      {
+        key: 'ratio',
+        label: '比例',
+        type: 'select',
+        role: 'ratio',
+        options: [
+          { value: '16:9', label: '16:9' },
+          { value: '9:16', label: '9:16' }
+        ],
+        defaultValue: '16:9'
+      },
+      {
+        key: 'resolution',
+        label: '分辨率',
+        type: 'select',
+        role: 'resolution',
+        options: [
+          { value: '360p', label: '360P' },
+          { value: '720p', label: '720P' },
+          { value: '1080p', label: '1080P' },
+          { value: '4k', label: '4K' }
+        ],
+        defaultValue: '720p'
+      }
+    ]
+  },
+  {
+    id: 'elevenlabs-tts',
+    name: 'ElevenLabs TTS',
+    capability: 'audio.tts',
+    remoteModel: 'eleven_v4',
+    adapter: 'elevenlabs',
+    inputs: ['text'],
+    params: [
+      {
+        key: 'kind',
+        label: '类型',
+        type: 'select',
+        options: [{ value: 'tts', label: '语音合成' }],
+        defaultValue: 'tts'
+      },
+      {
+        key: 'voice_id',
+        label: '音色 ID',
+        type: 'select',
+        role: 'voice',
+        options: [
+          { value: 'JBFqnCBsd6RMkjVDRZzb', label: 'George' },
+          { value: 'EXAVITQu4vr4xnSDxMaL', label: 'Sarah' },
+          { value: 'onwK4e9ZLuTAKqWW03F9', label: 'Daniel' }
+        ],
+        defaultValue: 'JBFqnCBsd6RMkjVDRZzb',
+        allowCustom: true
+      },
+      {
+        key: 'model_id',
+        label: '模型',
+        type: 'select',
+        options: [
+          { value: 'eleven_v4', label: 'Eleven v4' },
+          { value: 'eleven_v4_turbo', label: 'Eleven v4 Turbo' },
+          { value: 'eleven_v3', label: 'Eleven v3' },
+          { value: 'eleven_multilingual_v2', label: 'Multilingual v2' },
+          { value: 'eleven_flash_v2_5', label: 'Flash v2.5' }
+        ],
+        defaultValue: 'eleven_v4'
+      },
+      {
+        key: 'output_format',
+        label: '格式',
+        type: 'select',
+        role: 'format',
+        options: [
+          { value: 'mp3_44100_128', label: 'MP3 128k' },
+          { value: 'mp3_44100_192', label: 'MP3 192k' },
+          { value: 'wav_44100', label: 'WAV 44.1k' },
+          { value: 'opus_48000_128', label: 'Opus 128k' }
+        ],
+        defaultValue: 'mp3_44100_128'
+      },
+      {
+        key: 'stability',
+        label: '稳定度',
+        type: 'number',
+        defaultValue: 0.5,
+        min: 0,
+        max: 1
+      },
+      {
+        key: 'similarity_boost',
+        label: '相似度',
+        type: 'number',
+        defaultValue: 0.75,
+        min: 0,
+        max: 1
+      },
+      {
+        key: 'speed',
+        label: '语速',
+        type: 'number',
+        role: 'speed',
+        defaultValue: 1,
+        min: 0.7,
+        max: 1.2
+      },
+      {
+        key: 'language',
+        label: '语言',
+        type: 'text'
+      }
+    ]
+  },
+  {
+    id: 'elevenlabs-music',
+    name: 'ElevenLabs Music',
+    capability: 'audio.music',
+    remoteModel: 'music_v2_5',
+    adapter: 'elevenlabs',
+    inputs: ['text'],
+    params: [
+      {
+        key: 'kind',
+        label: '类型',
+        type: 'select',
+        options: [{ value: 'music', label: '音乐' }],
+        defaultValue: 'music'
+      },
+      {
+        key: 'duration',
+        label: '时长',
+        type: 'number',
+        role: 'duration',
+        defaultValue: 60,
+        min: 3,
+        max: 600
+      },
+      {
+        key: 'instrumental',
+        label: '纯音乐',
+        type: 'boolean',
+        defaultValue: false
+      },
+      {
+        key: 'output_format',
+        label: '格式',
+        type: 'select',
+        role: 'format',
+        options: [
+          { value: 'mp3_44100_128', label: 'MP3 128k' },
+          { value: 'mp3_48000_192', label: 'MP3 192k' },
+          { value: 'wav_44100', label: 'WAV 44.1k' }
+        ],
+        defaultValue: 'mp3_44100_128'
+      }
+    ]
+  },
+  {
+    id: 'elevenlabs-sfx',
+    name: 'ElevenLabs SFX',
+    capability: 'audio.scene',
+    remoteModel: 'eleven_text_to_sound_v3',
+    adapter: 'elevenlabs',
+    inputs: ['text'],
+    params: [
+      {
+        key: 'kind',
+        label: '类型',
+        type: 'select',
+        options: [{ value: 'sfx', label: '音效' }],
+        defaultValue: 'sfx'
+      },
+      {
+        key: 'duration',
+        label: '时长',
+        type: 'number',
+        role: 'duration',
+        defaultValue: 5,
+        min: 0.5,
+        max: 30
+      },
+      {
+        key: 'prompt_influence',
+        label: '提示词强度',
+        type: 'number',
+        defaultValue: 0.3,
+        min: 0,
+        max: 1
+      },
+      {
+        key: 'output_format',
+        label: '格式',
+        type: 'select',
+        role: 'format',
+        options: [
+          { value: 'mp3_44100_128', label: 'MP3 128k' },
+          { value: 'mp3_22050_32', label: 'MP3 32k' },
+          { value: 'wav_44100', label: 'WAV 44.1k' }
+        ],
+        defaultValue: 'mp3_44100_128'
+      }
+    ]
+  },
+  {
+    id: 'elevenlabs-dubbing',
+    name: 'ElevenLabs Dubbing',
+    capability: 'audio.scene',
+    remoteModel: 'dubbing_v2',
+    adapter: 'elevenlabs',
+    inputs: ['video'],
+    params: [
+      {
+        key: 'kind',
+        label: '类型',
+        type: 'select',
+        options: [{ value: 'dubbing', label: '视频翻配' }],
+        defaultValue: 'dubbing'
+      },
+      {
+        key: 'target_language',
+        label: '目标语言',
+        type: 'select',
+        options: [
+          { value: 'en', label: '英语' },
+          { value: 'zh', label: '中文' },
+          { value: 'es', label: '西班牙语' },
+          { value: 'fr', label: '法语' },
+          { value: 'de', label: '德语' },
+          { value: 'it', label: '意大利语' },
+          { value: 'pt', label: '葡萄牙语' },
+          { value: 'ja', label: '日语' },
+          { value: 'ko', label: '韩语' },
+          { value: 'hi', label: '印地语' },
+          { value: 'ar', label: '阿拉伯语' }
+        ],
+        defaultValue: 'en'
+      },
+      {
+        key: 'source_language',
+        label: '源语言',
+        type: 'text'
+      }
+    ]
+  },
+  {
+    id: 'gemini-3-8-flash-tts',
+    name: 'Gemini 3.8 Flash TTS',
+    capability: 'audio.tts',
+    remoteModel: 'gemini-3.8-flash-tts',
+    adapter: 'gemini-tts',
+    inputs: ['text'],
+    params: [
+      {
+        key: 'voice',
+        label: '音色',
+        type: 'select',
+        role: 'voice',
+        options: [
+          { value: 'Kore', label: 'Kore（坚定）' },
+          { value: 'Puck', label: 'Puck（活力）' },
+          { value: 'Charon', label: 'Charon（信息型）' },
+          { value: 'Fenrir', label: 'Fenrir（兴奋）' },
+          { value: 'Aoede', label: 'Aoede（轻快）' },
+          { value: 'Leda', label: 'Leda（年轻）' },
+          { value: 'Orus', label: 'Orus（坚定）' },
+          { value: 'Zephyr', label: 'Zephyr（明亮）' },
+          { value: 'Sulafat', label: 'Sulafat（温暖）' },
+          { value: 'Achernar', label: 'Achernar（柔和）' }
+        ],
+        defaultValue: 'Kore'
+      },
+      {
+        key: 'style',
+        label: '风格',
+        type: 'text'
+      },
+      {
+        key: 'language',
+        label: '语言',
+        type: 'text'
+      }
+    ]
+  },
+  {
+    id: 'gemini-3-8-flash-lite-tts',
+    name: 'Gemini 3.8 Flash-Lite TTS',
+    capability: 'audio.tts',
+    remoteModel: 'gemini-3.8-flash-lite-tts',
+    adapter: 'gemini-tts',
+    inputs: ['text'],
+    params: [
+      {
+        key: 'voice',
+        label: '音色',
+        type: 'select',
+        role: 'voice',
+        options: [
+          { value: 'Kore', label: 'Kore（坚定）' },
+          { value: 'Puck', label: 'Puck（活力）' },
+          { value: 'Charon', label: 'Charon（信息型）' },
+          { value: 'Fenrir', label: 'Fenrir（兴奋）' },
+          { value: 'Aoede', label: 'Aoede（轻快）' },
+          { value: 'Leda', label: 'Leda（年轻）' },
+          { value: 'Orus', label: 'Orus（坚定）' },
+          { value: 'Zephyr', label: 'Zephyr（明亮）' },
+          { value: 'Sulafat', label: 'Sulafat（温暖）' },
+          { value: 'Achernar', label: 'Achernar（柔和）' }
+        ],
+        defaultValue: 'Kore'
+      },
+      {
+        key: 'style',
+        label: '风格',
+        type: 'text'
+      },
+      {
+        key: 'language',
+        label: '语言',
+        type: 'text'
+      }
+    ]
+  },
+  {
+    id: 'lyria-3-clip',
+    name: 'Lyria 3 Clip',
+    capability: 'audio.music',
+    remoteModel: 'lyria-3-clip-preview',
+    adapter: 'lyria',
+    inputs: ['text'],
+    params: [
+      {
+        key: 'lyrics',
+        label: '歌词',
+        type: 'text'
+      }
+    ]
+  },
+  {
+    id: 'lyria-3-pro',
+    name: 'Lyria 3 Pro',
+    capability: 'audio.music',
+    remoteModel: 'lyria-3-pro-preview',
+    adapter: 'lyria',
+    inputs: ['text'],
+    params: [
+      {
+        key: 'lyrics',
+        label: '歌词',
+        type: 'text'
+      }
+    ]
+  },
+  {
+    id: 'cartesia-sonic-3-6',
+    name: 'Cartesia Sonic 3.6',
+    capability: 'audio.tts',
+    remoteModel: 'sonic-3.6',
+    adapter: 'cartesia',
+    inputs: ['text'],
+    params: [
+      {
+        key: 'model_id',
+        label: '模型',
+        type: 'select',
+        options: [
+          { value: 'sonic-3.6', label: 'Sonic 3.6' },
+          { value: 'sonic-3.5', label: 'Sonic 3.5' },
+          { value: 'sonic-3', label: 'Sonic 3' }
+        ],
+        defaultValue: 'sonic-3.6'
+      },
+      {
+        key: 'voice_id',
+        label: '音色 ID',
+        type: 'select',
+        role: 'voice',
+        options: [
+          {
+            value: 'db6b0ed5-d5d3-463d-ae85-518a07d3c2b4',
+            label: 'Skylar'
+          },
+          {
+            value: '47c38ca4-5f35-497b-b1a3-415245fb35e1',
+            label: 'Daniel'
+          },
+          {
+            value: '9626c31c-bec5-4cca-baa8-f8ba9e84c8bc',
+            label: 'Jacqueline'
+          },
+          {
+            value: '62ae83ad-4f6a-430b-af41-a9bede9286ca',
+            label: 'Gemma'
+          },
+          {
+            value: 'ef191366-f52f-447a-a398-ed8c0f2943a1',
+            label: 'Archie'
+          }
+        ],
+        defaultValue: 'db6b0ed5-d5d3-463d-ae85-518a07d3c2b4',
+        allowCustom: true
+      },
+      {
+        key: 'container',
+        label: '格式',
+        type: 'select',
+        role: 'format',
+        options: [
+          { value: 'mp3', label: 'MP3' },
+          { value: 'wav', label: 'WAV' }
+        ],
+        defaultValue: 'mp3'
+      },
+      {
+        key: 'sample_rate',
+        label: '采样率',
+        type: 'select',
+        options: [
+          { value: '24000', label: '24 kHz' },
+          { value: '44100', label: '44.1 kHz' },
+          { value: '48000', label: '48 kHz' }
+        ],
+        defaultValue: '44100'
+      },
+      {
+        key: 'speed',
+        label: '语速',
+        type: 'number',
+        role: 'speed',
+        defaultValue: 1,
+        min: 0.6,
+        max: 1.5
+      },
+      {
+        key: 'volume',
+        label: '音量',
+        type: 'number',
+        defaultValue: 1,
+        min: 0.5,
+        max: 2
+      },
+      {
+        key: 'language',
+        label: '语言',
+        type: 'text'
+      }
+    ]
+  },
+  {
+    id: 'fish-s3-pro',
+    name: 'Fish Audio S3 Pro',
+    capability: 'audio.tts',
+    remoteModel: 's3-pro',
+    adapter: 'fish-audio',
+    inputs: ['text'],
+    params: [
+      {
+        key: 'model_id',
+        label: '模型',
+        type: 'select',
+        options: [
+          { value: 's3-pro', label: 'S3 Pro' },
+          { value: 'drama-3', label: 'Drama 3' },
+          { value: 's2.1-pro', label: 'S2.1 Pro' }
+        ],
+        defaultValue: 's3-pro'
+      },
+      {
+        key: 'reference_id',
+        label: '音色 ID',
+        type: 'select',
+        role: 'voice',
+        options: [
+          {
+            value: 'ca3007f96ae7499ab87d27ea3599956a',
+            label: 'E-Girl'
+          },
+          {
+            value: '9a9cf47702da476aa4629e2506d4a857',
+            label: 'Energetic Male'
+          }
+        ],
+        allowCustom: true
+      },
+      {
+        key: 'format',
+        label: '格式',
+        type: 'select',
+        role: 'format',
+        options: [
+          { value: 'mp3', label: 'MP3' },
+          { value: 'wav', label: 'WAV' }
+        ],
+        defaultValue: 'mp3'
+      },
+      {
+        key: 'sample_rate',
+        label: '采样率',
+        type: 'select',
+        options: [
+          { value: '24000', label: '24 kHz' },
+          { value: '44100', label: '44.1 kHz' }
+        ],
+        defaultValue: '44100'
+      },
+      {
+        key: 'speed',
+        label: '语速',
+        type: 'number',
+        role: 'speed',
+        defaultValue: 1,
+        min: 0.5,
+        max: 2
+      },
+      {
+        key: 'volume',
+        label: '音量',
+        type: 'number',
+        defaultValue: 0,
+        min: -20,
+        max: 20
+      }
+    ]
+  },
+  {
+    id: 'stable-audio-3',
+    name: 'Stable Audio 3',
+    capability: 'audio.music',
+    remoteModel: 'stable-audio-3',
+    adapter: 'stability-audio',
+    inputs: ['text'],
+    params: [
+      {
+        key: 'duration',
+        label: '时长',
+        type: 'number',
+        role: 'duration',
+        defaultValue: 60,
+        min: 1,
+        max: 380
+      },
+      {
+        key: 'steps',
+        label: '步数',
+        type: 'number',
+        defaultValue: 8,
+        min: 4,
+        max: 8
+      },
+      {
+        key: 'cfg_scale',
+        label: '提示词强度',
+        type: 'number',
+        defaultValue: 1,
+        min: 1,
+        max: 25
+      },
+      {
+        key: 'output_format',
+        label: '格式',
+        type: 'select',
+        role: 'format',
+        options: [
+          { value: 'mp3', label: 'MP3' },
+          { value: 'wav', label: 'WAV' }
+        ],
+        defaultValue: 'mp3'
+      },
+      {
+        key: 'seed',
+        label: '随机种子',
+        type: 'number',
+        role: 'seed',
+        defaultValue: 0,
+        min: 0,
+        max: 4294967294
+      }
+    ]
+  },
+  {
+    id: 'stable-audio-3-sfx',
+    name: 'Stable Audio 3（音效）',
+    capability: 'audio.scene',
+    remoteModel: 'stable-audio-3',
+    adapter: 'stability-audio',
+    inputs: ['text'],
+    params: [
+      {
+        key: 'duration',
+        label: '时长',
+        type: 'number',
+        role: 'duration',
+        defaultValue: 15,
+        min: 1,
+        max: 30
+      },
+      {
+        key: 'steps',
+        label: '步数',
+        type: 'number',
+        defaultValue: 8,
+        min: 4,
+        max: 8
+      },
+      {
+        key: 'cfg_scale',
+        label: '提示词强度',
+        type: 'number',
+        defaultValue: 1,
+        min: 1,
+        max: 25
+      },
+      {
+        key: 'output_format',
+        label: '格式',
+        type: 'select',
+        role: 'format',
+        options: [
+          { value: 'mp3', label: 'MP3' },
+          { value: 'wav', label: 'WAV' }
+        ],
+        defaultValue: 'mp3'
+      }
+    ]
+  },
+  {
+    id: 'suno-experimental',
+    name: 'Suno（第三方实验）',
+    capability: 'audio.music',
+    remoteModel: 'chirp-v6',
+    adapter: 'suno-experimental',
+    inputs: ['text'],
+    source: {
+      kind: 'preset',
+      url: 'https://docs.ttapi.io/api/en/suno/suno_music',
+      retrievedAt: '2026-12-06',
+      confidence: 'low',
+      notes: 'TTAPI 第三方契约；Suno 官方只有 partner beta，无公开 API 文档'
+    },
+    params: [
+      {
+        key: 'mv',
+        label: '模型',
+        type: 'select',
+        options: [
+          { value: 'chirp-v6', label: 'chirp-v6' },
+          { value: 'chirp-v6-wild', label: 'chirp-v6-wild' },
+          { value: 'chirp-v6-mini', label: 'chirp-v6-mini' }
+        ],
+        defaultValue: 'chirp-v6'
+      },
+      {
+        key: 'title',
+        label: '标题',
+        type: 'text',
+        defaultValue: 'CineLab Track'
+      },
+      {
+        key: 'style',
+        label: '风格',
+        type: 'text',
+        defaultValue: 'cinematic'
+      },
+      {
+        key: 'instrumental',
+        label: '纯音乐',
+        type: 'boolean',
+        defaultValue: false
+      },
+      {
+        key: 'duration',
+        label: '时长',
+        type: 'number',
+        role: 'duration',
+        defaultValue: 120,
+        min: 10,
+        max: 360
+      },
+      {
+        key: 'audio_format',
+        label: '格式',
+        type: 'select',
+        role: 'format',
+        options: [
+          { value: 'mp3', label: 'MP3' },
+          { value: 'm4a', label: 'M4A' },
+          { value: 'wav', label: 'WAV' }
+        ],
+        defaultValue: 'mp3'
+      },
+      {
+        key: 'negative_tags',
+        label: '负面风格',
+        type: 'text'
+      },
+      {
+        key: 'vocal_gender',
+        label: '人声性别',
+        type: 'select',
+        options: [
+          { value: 'm', label: '男声' },
+          { value: 'f', label: '女声' }
+        ]
+      },
+      {
+        key: 'auto_lyrics',
+        label: '自动歌词',
+        type: 'boolean',
+        defaultValue: false
+      }
+    ]
   }
 ]
 
@@ -1416,18 +5607,84 @@ const PRESET_MODE_OVERRIDES: Record<
   string,
   Partial<Pick<ModelDef, 'modes' | 'features' | 'family' | 'protocol'>>
 > = {
-  'gpt-image-1': {
+  'gpt-image-2-6': {
     modes: ['t2i', 'i2i'],
     features: ['mask'],
     family: 'gpt-image',
     protocol: 'openai-image'
+  },
+  'gpt-image-2-5-sunburst': {
+    modes: ['t2i', 'i2i'],
+    features: ['mask'],
+    family: 'gpt-image',
+    protocol: 'openai-image'
+  },
+  'gpt-image-2-5-flare': {
+    modes: ['t2i', 'i2i'],
+    features: ['mask'],
+    family: 'gpt-image',
+    protocol: 'openai-image'
+  },
+  'qwen-image-3-0': {
+    modes: ['t2i'],
+    family: 'qwen-image',
+    protocol: 'dashscope-image'
+  },
+  'qwen-image-3-0-pro': {
+    modes: ['t2i'],
+    family: 'qwen-image',
+    protocol: 'dashscope-image'
+  },
+  'qwen-image-2-5': {
+    modes: ['t2i'],
+    family: 'qwen-image',
+    protocol: 'dashscope-image'
+  },
+  'glm-image': {
+    modes: ['t2i'],
+    family: 'zhipu',
+    protocol: 'zhipu-image-async'
+  },
+  'cogview-4': {
+    modes: ['t2i'],
+    family: 'zhipu',
+    protocol: 'zhipu-image'
+  },
+  'cogview-3-flash': {
+    modes: ['t2i'],
+    family: 'zhipu',
+    protocol: 'zhipu-image'
+  },
+  'cogvideox-3': {
+    modes: ['t2v', 'first-frame', 'first-last'],
+    family: 'zhipu',
+    protocol: 'zhipu-video'
   },
   'dall-e-3': {
     modes: ['t2i'],
     family: 'dall-e',
     protocol: 'openai-image'
   },
-  'doubao-seedance': {
+  'doubao-seedance-2-5': {
+    modes: [
+      't2v',
+      'first-frame',
+      'first-last',
+      'reference',
+      'video-edit',
+      'video-extend'
+    ],
+    features: ['audio', 'last-frame'],
+    family: 'seedance',
+    protocol: 'ark-video'
+  },
+  'doubao-seedance-2-5-flash': {
+    modes: ['t2v', 'first-frame', 'first-last', 'reference'],
+    features: ['audio', 'last-frame'],
+    family: 'seedance',
+    protocol: 'ark-video'
+  },
+  'doubao-seedance-2-0': {
     modes: [
       't2v',
       'first-frame',
@@ -1452,6 +5709,12 @@ const PRESET_MODE_OVERRIDES: Record<
     family: 'seedream',
     protocol: 'ark-image'
   },
+  'doubao-seedream-5-lite': {
+    modes: ['t2i', 'i2i'],
+    features: ['rgba'],
+    family: 'seedream',
+    protocol: 'ark-image'
+  },
   'vidu-q2': {
     modes: ['t2v', 'first-frame', 'first-last', 'reference'],
     family: 'vidu',
@@ -1463,6 +5726,21 @@ const PRESET_MODE_OVERRIDES: Record<
     family: 'minimax-h3',
     protocol: 'minimax-video'
   },
+  'minimax-h3-highspeed': {
+    modes: ['t2v', 'first-frame', 'first-last', 'reference'],
+    family: 'minimax-h3',
+    protocol: 'minimax-video'
+  },
+  'minimax-h3-lite': {
+    modes: ['t2v', 'first-frame'],
+    family: 'minimax-h3',
+    protocol: 'minimax-video'
+  },
+  'minimax-h3-image': {
+    modes: ['t2i'],
+    family: 'minimax-image',
+    protocol: 'minimax-image'
+  },
   'minimax-hailuo-23': {
     modes: ['t2v', 'first-frame', 'first-last'],
     family: 'hailuo',
@@ -1473,12 +5751,23 @@ const PRESET_MODE_OVERRIDES: Record<
     family: 'kling',
     protocol: 'kling-video'
   },
+  'kling-v2-6': {
+    modes: ['t2v', 'first-frame', 'first-last'],
+    features: ['audio'],
+    family: 'kling',
+    protocol: 'kling-video'
+  },
   'kling-v1-6': {
     modes: ['t2v', 'first-frame', 'first-last'],
     family: 'kling',
     protocol: 'kling-video'
   },
   'agnes-image-2.5-flash': {
+    modes: ['t2i', 'i2i'],
+    family: 'agnes-image',
+    protocol: 'openai-image'
+  },
+  'agnes-image-2.5': {
     modes: ['t2i', 'i2i'],
     family: 'agnes-image',
     protocol: 'openai-image'
@@ -1494,10 +5783,282 @@ const PRESET_MODE_OVERRIDES: Record<
     features: ['audio'],
     family: 'agnes-video',
     protocol: 'agnes-video'
+  },
+  'doubao-seedream-5-flash': {
+    modes: ['t2i', 'i2i'],
+    features: ['rgba'],
+    family: 'seedream',
+    protocol: 'ark-image'
+  },
+  'kling-4-0': {
+    modes: ['t2v', 'first-frame', 'first-last'],
+    features: ['audio'],
+    family: 'kling',
+    protocol: 'kling-video'
+  },
+  'kling-4-0-flash': {
+    modes: ['t2v', 'first-frame', 'first-last'],
+    family: 'kling',
+    protocol: 'kling-video'
+  },
+  'kling-image-4-0': {
+    modes: ['t2i', 'i2i'],
+    family: 'kling-image',
+    protocol: 'kling-image'
+  },
+  'wan-3': {
+    modes: ['t2v', 'first-frame', 'first-last', 'reference'],
+    features: ['audio'],
+    family: 'wan',
+    protocol: 'wan-video'
+  },
+  'wan-2-5-t2v': {
+    modes: ['t2v'],
+    features: ['audio'],
+    family: 'wan',
+    protocol: 'wan25-video'
+  },
+  'wan-2-5-i2v': {
+    modes: ['first-frame'],
+    features: ['audio'],
+    family: 'wan',
+    protocol: 'wan25-video'
+  },
+  'pika-2-5': {
+    modes: ['t2v'],
+    family: 'pika',
+    protocol: 'pika-video'
+  },
+  'runway-gen4-5': {
+    modes: ['t2v', 'first-frame'],
+    family: 'runway',
+    protocol: 'runway-video'
+  },
+  'runway-gen4-turbo': {
+    modes: ['first-frame'],
+    family: 'runway',
+    protocol: 'runway-video'
+  },
+  'luma-ray3-2': {
+    modes: ['t2v', 'first-frame'],
+    features: ['audio'],
+    family: 'luma',
+    protocol: 'luma-video'
+  },
+  'luma-ray2': {
+    modes: ['t2v', 'first-frame'],
+    family: 'luma',
+    protocol: 'luma-legacy-video'
+  },
+  'ideogram-4-6': {
+    modes: ['t2i'],
+    family: 'ideogram',
+    protocol: 'ideogram-image'
+  },
+  'ideogram-4-5': {
+    modes: ['t2i'],
+    family: 'ideogram',
+    protocol: 'ideogram-image-4-5'
+  },
+  'ideogram-4-0': {
+    modes: ['t2i'],
+    family: 'ideogram',
+    protocol: 'ideogram-image-4-0'
+  },
+  'moss-image': {
+    modes: ['t2i'],
+    family: 'moss-image',
+    protocol: 'moss-image'
+  },
+  'moss-image-sft': {
+    modes: ['t2i'],
+    family: 'moss-image',
+    protocol: 'moss-image'
+  },
+  'baidu-air-image': {
+    modes: ['t2i'],
+    family: 'baidu-image',
+    protocol: 'baidu-image'
+  },
+  'hy-image-3-5-preview': {
+    modes: ['t2i', 'i2i'],
+    family: 'hunyuan-image',
+    protocol: 'hunyuan-image'
+  },
+  'hy-video-v1-5': {
+    modes: ['t2v', 'first-frame'],
+    family: 'hunyuan-video',
+    protocol: 'hunyuan-video'
+  },
+  'stable-image-3-5': {
+    modes: ['t2i', 'i2i'],
+    family: 'stability-image',
+    protocol: 'stability-image'
+  },
+  'stable-image-3-5-medium': {
+    modes: ['t2i'],
+    family: 'stability-image',
+    protocol: 'stability-image'
+  },
+  'gemini-nano-banana-2-1': {
+    modes: ['t2i', 'i2i'],
+    family: 'gemini-image',
+    protocol: 'gemini-image'
+  },
+  'gemini-3-pro-image': {
+    modes: ['t2i', 'i2i'],
+    family: 'gemini-image',
+    protocol: 'gemini-image'
+  },
+  'gemini-3-1-flash-image': {
+    modes: ['t2i', 'i2i'],
+    family: 'gemini-image',
+    protocol: 'gemini-image'
+  },
+  'gemini-3-1-flash-lite-image': {
+    modes: ['t2i', 'i2i'],
+    family: 'gemini-image',
+    protocol: 'gemini-image'
+  },
+  'veo-3-1': {
+    modes: ['t2v', 'first-frame', 'first-last', 'reference'],
+    features: ['audio'],
+    family: 'veo',
+    protocol: 'veo-video'
+  },
+  'veo-3-1-fast': {
+    modes: ['t2v', 'first-frame', 'first-last', 'reference'],
+    features: ['audio'],
+    family: 'veo',
+    protocol: 'veo-video'
+  },
+  'grok-imagine-image-2-0': {
+    modes: ['t2i'],
+    family: 'grok-image'
+  },
+  'grok-imagine-video-1-5': {
+    modes: ['t2v', 'first-frame', 'first-last', 'reference'],
+    features: ['audio'],
+    family: 'grok-video'
+  },
+  'grok-imagine-video-1-5-lite': {
+    modes: ['t2v', 'first-frame'],
+    features: ['audio'],
+    family: 'grok-video'
+  },
+  'recraft-v4-1': {
+    modes: ['t2i'],
+    family: 'recraft'
+  },
+  'firefly-image-5': {
+    modes: ['t2i'],
+    family: 'firefly',
+    protocol: 'firefly-image'
+  },
+  'leonardo-phoenix': {
+    modes: ['t2i'],
+    family: 'leonardo',
+    protocol: 'leonardo-image'
+  },
+  'recraft-v4': {
+    modes: ['t2i'],
+    family: 'recraft'
+  },
+  'recraft-v4-1-pro': {
+    modes: ['t2i'],
+    family: 'recraft'
+  },
+  'recraft-v4-1-vector': {
+    modes: ['t2i'],
+    family: 'recraft'
+  },
+  'recraft-v4-1-pro-vector': {
+    modes: ['t2i'],
+    family: 'recraft'
+  },
+  'flux-3-1-image': {
+    modes: ['t2i', 'i2i'],
+    family: 'flux'
+  },
+  'flux-3-image': {
+    modes: ['t2i', 'i2i'],
+    family: 'flux'
+  },
+  'flux-2-pro': {
+    modes: ['t2i', 'i2i'],
+    family: 'flux'
+  },
+  'flux-3-video': {
+    modes: ['t2v', 'first-frame', 'first-last'],
+    features: ['audio'],
+    family: 'flux'
+  },
+  'gemini-omni-1-2-flash': {
+    modes: ['t2v', 'first-frame', 'reference'],
+    features: ['audio'],
+    family: 'gemini-omni'
+  },
+  'elevenlabs-tts': {
+    family: 'elevenlabs'
+  },
+  'elevenlabs-music': {
+    family: 'elevenlabs'
+  },
+  'elevenlabs-sfx': {
+    family: 'elevenlabs'
+  },
+  'elevenlabs-dubbing': {
+    family: 'elevenlabs'
+  },
+  'gemini-3-8-flash-tts': {
+    family: 'gemini-tts'
+  },
+  'gemini-3-8-flash-lite-tts': {
+    family: 'gemini-tts'
+  },
+  'lyria-3-clip': {
+    family: 'lyria'
+  },
+  'lyria-3-pro': {
+    family: 'lyria'
+  },
+  'cartesia-sonic-3-6': {
+    family: 'cartesia'
+  },
+  'fish-s3-pro': {
+    family: 'fish-audio'
+  },
+  'stable-audio-3': {
+    family: 'stability'
+  },
+  'stable-audio-3-sfx': {
+    family: 'stability'
+  },
+  'suno-experimental': {
+    family: 'suno-experimental'
   }
+}
+
+const DEFAULT_PRESET_SOURCE: ConfigSource = {
+  kind: 'preset',
+  retrievedAt: '2026-12-06'
 }
 
 export const MODEL_PRESETS: ModelDef[] = RAW_MODEL_PRESETS.map((model) => ({
   ...model,
+  params: applyParamRoles(model.params),
+  source: model.source ?? { ...DEFAULT_PRESET_SOURCE },
   ...(PRESET_MODE_OVERRIDES[model.id] ?? {})
 }))
+
+/** 旧 preset ID → 新 ID；保存过的配置不需要改 preset 字段即可继续解析 */
+export const PRESET_ALIASES: Record<string, string> = {
+  'gpt-image-1': 'gpt-image-2-6',
+  'doubao-seedance': 'doubao-seedance-2-5'
+}
+
+export function findModelPreset(id: string | undefined): ModelDef | undefined {
+  if (!id) return undefined
+  const canonical = PRESET_ALIASES[id] ?? id
+  return MODEL_PRESETS.find((model) => model.id === canonical)
+}

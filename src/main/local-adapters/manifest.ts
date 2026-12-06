@@ -258,7 +258,11 @@ function parseModel(
     type === 'sidecar'
       ? asString(item.adapter) ??
         (protocol === 'http-template' ? 'http-template' : 'openai-compat')
-      : `local:${adapterId}`
+      : type === 'template'
+        ? 'http-template'
+        : type === 'config'
+          ? 'openai-compat'
+          : `local:${adapterId}`
 
   return {
     ...(item as unknown as ModelDef),
@@ -270,7 +274,9 @@ function parseModel(
     ...(modes ? { modes: modes as ModelDef['modes'] } : {}),
     ...(inputs ? { inputs: inputs as ModelDef['inputs'] } : {}),
     adapter,
-    localAdapter: adapterId,
+    ...(type === 'code' || type === 'sidecar'
+      ? { localAdapter: adapterId }
+      : {}),
     source: {
       kind: 'manual',
       notes:
@@ -328,8 +334,8 @@ export async function readLocalAdapter(dir: string): Promise<LocalAdapterData> {
   )
 
   if (
-    manifest.type === 'sidecar' &&
-    manifest.protocol === 'http-template' &&
+    (manifest.type === 'template' ||
+      (manifest.type === 'sidecar' && manifest.protocol === 'http-template')) &&
     parsed.models.some((model) => !model.template)
   ) {
     const templateFile = join(dir, manifest.template ?? 'template.json')

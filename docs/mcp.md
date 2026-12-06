@@ -2,7 +2,7 @@
 
 日期：2026-12-03
 状态：现行
-适用版本：v0.6.1
+适用版本：v0.6.2
 最后核对：2026-12-05
 
 > 外部 Agent 通过 MCP（Model Context Protocol）连接 CineLab。
@@ -104,15 +104,20 @@ macOS:   ~/Library/Application Support/cinelab/mcp.json
 
 ## 6. 工具
 
-共 133 个工具，按类别如下。写工具直接执行，只读模式下全部拒绝。
+共 138 个工具，按类别如下。写工具直接执行，只读模式下全部拒绝。
 
-### 6.1 适配器（3）
+### 6.1 适配器（8）
 
 | 工具 | 作用 | 只读 | 危险 |
 |---|---|---|---|
 | `local_adapter_list` | 列出本地适配器 | 是 |  |
 | `local_adapter_reload` | 重载本地适配器 | 否 |  |
 | `local_adapter_logs` | 读取适配器日志 | 是 |  |
+| `provider_inspect` | 读取供应商/模型配置 | 是 |  |
+| `provider_request_preview` | 预览模型请求 | 是 |  |
+| `provider_logs` | 读取脱敏供应商日志 | 是 |  |
+| `provider_repair_request` | 读取适配器修复请求与提示词 | 是 |  |
+| `provider_plugin_reload` | 重载本地适配器（需确认） | 否 |  |
 
 ### 6.2 项目（8）
 

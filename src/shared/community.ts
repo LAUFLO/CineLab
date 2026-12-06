@@ -9,5 +9,10 @@ export const COMMUNITY = {
     name: '飞书交流群',
     number: '',
     url: 'https://applink.feishu.cn/client/chat/chatter/add_by_link?link_token=ee4gcf5b-e0c4-4ede-b6e8-524abb223c01'
+  },
+  discordGroup: {
+    name: 'Discord 社区',
+    number: '',
+    url: 'https://discord.gg/nM8tMaXeR'
   }
 } as const

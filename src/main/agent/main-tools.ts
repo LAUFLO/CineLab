@@ -37,8 +37,21 @@ import type {
   PoseViewInput
 } from '@shared/pose-schema'
 import { promises as fs } from 'node:fs'
-import { extname } from 'node:path'
+import { extname, join } from 'node:path'
 import { ingestAsset } from '../assets/ingest'
+import { logDirectory } from '../logger'
+import {
+  listLocalAdapterStatuses,
+  localAdapterLogs,
+  localAdapterRepairPrompt,
+  reloadLocalAdapter
+} from '../local-adapters/registry'
+import { readRepairRequest } from '../local-adapters/repair-request'
+import {
+  filterProviderLogLines,
+  inspectProviderCatalog,
+  providerRequestPreview
+} from './provider-tools'
 import { separateStems } from '../media/stems'
 import { resolveMediaPath } from '../media/paths'
 import {
@@ -258,6 +271,112 @@ export async function executeMainTool(
         : undefined,
       scope.generationModels
     )
+  }
+
+  if (call.name === 'provider_inspect') {
+    const providers = await listProviders()
+    return inspectProviderCatalog(providers, {
+      ...(typeof call.args.providerId === 'string'
+        ? { providerId: call.args.providerId }
+        : {}),
+      ...(typeof call.args.modelKey === 'string'
+        ? { modelKey: call.args.modelKey }
+        : {}),
+      ...(typeof call.args.includeModels === 'boolean'
+        ? { includeModels: call.args.includeModels }
+        : {})
+    })
+  }
+
+  if (call.name === 'provider_request_preview') {
+    const providers = await listProviders()
+    const params =
+      call.args.params &&
+      typeof call.args.params === 'object' &&
+      !Array.isArray(call.args.params)
+        ? (call.args.params as Record<string, unknown>)
+        : undefined
+    return providerRequestPreview(providers, {
+      modelKey: String(call.args.modelKey ?? ''),
+      ...(params ? { params } : {}),
+      ...(typeof call.args.prompt === 'string'
+        ? { prompt: call.args.prompt }
+        : {})
+    })
+  }
+
+  if (call.name === 'provider_logs') {
+    const providerId =
+      typeof call.args.providerId === 'string'
+        ? call.args.providerId.trim()
+        : undefined
+    const adapterId =
+      typeof call.args.adapterId === 'string'
+        ? call.args.adapterId.trim()
+        : undefined
+    const limit =
+      typeof call.args.limit === 'number' ? call.args.limit : 100
+    const adapterFilter =
+      adapterId ??
+      (providerId && /^(local|sidecar|declarative):/.test(providerId)
+        ? providerId.replace(/^(local|sidecar|declarative):/, '')
+        : undefined)
+
+    let mainLines: string[] = []
+    try {
+      const text = await fs.readFile(join(logDirectory(), 'main.log'), 'utf8')
+      mainLines = text.split(/\r?\n/).filter(Boolean)
+    } catch {
+      // 日志文件可能尚未创建
+    }
+
+    return {
+      ok: true,
+      result: {
+        adapters: adapterFilter ? localAdapterLogs(adapterFilter, limit) : [],
+        mainLog: filterProviderLogLines(
+          mainLines,
+          providerId ?? adapterId,
+          limit
+        )
+      }
+    }
+  }
+
+  if (call.name === 'provider_repair_request') {
+    const adapterId = String(call.args.adapterId ?? '').trim()
+    const repair = localAdapterRepairPrompt(adapterId)
+    if (!repair) return { ok: false, error: '找不到本地适配器' }
+    const request = await readRepairRequest(repair.file)
+    return {
+      ok: true,
+      result: {
+        adapterId,
+        file: repair.file,
+        found: Boolean(request),
+        request,
+        prompt: repair.prompt
+      }
+    }
+  }
+
+  if (call.name === 'provider_plugin_reload') {
+    const adapterId = String(call.args.adapterId ?? '').trim()
+    try {
+      await reloadLocalAdapter(adapterId)
+      const status = listLocalAdapterStatuses().find(
+        (item) => item.id === adapterId
+      )
+      return {
+        ok: true,
+        result: { adapterId, status: status ?? null }
+      }
+    } catch (error) {
+      return {
+        ok: false,
+        error: error instanceof Error ? error.message : String(error)
+      }
+    }
   }
 
   if (call.name === 'library_search') {

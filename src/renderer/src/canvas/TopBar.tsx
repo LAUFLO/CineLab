@@ -144,9 +144,9 @@ export function TopBar() {
 
   return (
     <>
-      <header data-slot="topbar" className="pointer-events-none absolute inset-x-0 top-0 z-20 flex h-14 items-start justify-between px-3 [-webkit-app-region:drag]">
+      <header data-slot="topbar" className="pointer-events-none absolute inset-x-0 top-0 z-20 flex h-14 items-start justify-between px-3">
         <div
-          className="pointer-events-auto ml-1 flex items-center gap-1 pt-4 [-webkit-app-region:no-drag] [[data-platform='darwin']_&]:pl-[68px]"
+          className="pointer-events-auto ml-1 flex items-center gap-1 pt-4 [-webkit-app-region:drag] [[data-platform='darwin']_&]:pl-[68px]"
         >
           <div
             ref={toolbarCardRef}
@@ -184,7 +184,7 @@ export function TopBar() {
               />
             ) : (
               <span
-                className="max-w-[180px] overflow-hidden text-ellipsis whitespace-nowrap text-[13px] text-fg"
+                className="max-w-[180px] overflow-hidden text-ellipsis whitespace-nowrap text-[13px] text-fg [-webkit-app-region:no-drag]"
                 title={t('topBar.doubleClickRename')}
                 onDoubleClick={() => {
                   setProjectDraft(name)
@@ -391,7 +391,7 @@ export function TopBar() {
           </div>
         </div>
 
-        <div className="pointer-events-auto flex items-center gap-1 pr-48 pt-1.5 [-webkit-app-region:no-drag] [[data-platform='darwin']_&]:pr-3">
+        <div className="pointer-events-auto flex items-center gap-1 pr-48 pt-1.5 [-webkit-app-region:drag] [[data-platform='darwin']_&]:pr-3">
           <span className="whitespace-nowrap px-1 text-[11px] text-fg-subtle">{saveLabel}</span>
           {updateStatus?.state === 'available' ||
           updateStatus?.state === 'downloaded' ? (

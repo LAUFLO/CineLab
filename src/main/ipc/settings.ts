@@ -72,7 +72,7 @@ export function registerSettingsIpc(): void {
     const win = BrowserWindow.fromWebContents(event.sender)
     const options = {
       title: dialogText('saveModelSkill'),
-      defaultPath: join(app.getPath('documents'), 'cinelab-model-config.md'),
+      defaultPath: join(app.getPath('documents'), 'SKILL.md'),
       filters: [{ name: 'Markdown', extensions: ['md'] }]
     }
     const result = win

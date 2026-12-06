@@ -28,6 +28,17 @@ interface KlingTask {
   }
 }
 
+interface KlingImageTask {
+  code?: number
+  message?: string
+  data?: {
+    id?: string
+    status?: string
+    message?: string
+    outputs?: Array<{ type?: string; url?: string }>
+  }
+}
+
 export interface KlingVideoInput {
   dataUrl: string
   mime: string
@@ -87,14 +98,33 @@ export function buildKlingBody(
   const contract = contractFor(model)
   const firstFrameField = contract?.fields.firstFrame ?? 'image'
   const lastFrameField = contract?.fields.lastFrame ?? 'image_tail'
-  const body: Record<string, unknown> = {
-    model_name: model.remoteModel,
-    prompt,
-    mode: String(params.mode ?? 'std'),
-    duration: String(params.duration ?? '5'),
-    aspect_ratio: String(params.ratio ?? '16:9'),
-    cfg_scale: Number(params.cfg_scale ?? 0.5)
-  }
+  const isV4 = /^kling-4/i.test(model.remoteModel)
+  const isV26 = /^kling-v2-6/i.test(model.remoteModel)
+
+  const body: Record<string, unknown> = isV4
+    ? {
+        model_name: model.remoteModel,
+        prompt,
+        settings: {
+          resolution: String(params.resolution ?? '1080p'),
+          aspect_ratio: String(params.ratio ?? '16:9'),
+          duration: Number(params.duration ?? 5),
+          ...(params.generate_audio !== undefined
+            ? { audio: params.generate_audio !== false }
+            : {})
+        }
+      }
+    : {
+        model_name: model.remoteModel,
+        prompt,
+        mode: String(params.mode ?? 'std'),
+        duration: String(params.duration ?? '5'),
+        aspect_ratio: String(params.ratio ?? '16:9'),
+        cfg_scale: Number(params.cfg_scale ?? 0.5),
+        ...(isV26 && params.generate_audio !== undefined
+          ? { sound: params.generate_audio ? 'on' : 'off' }
+          : {})
+      }
 
   const negativePrompt = params.negative_prompt
   if (typeof negativePrompt === 'string' && negativePrompt.trim()) {
@@ -361,4 +391,177 @@ export async function generateVideoKling(
   }
 
   throw new AppError('provider.videoTaskTimeout', undefined, '视频任务超时')
+}
+
+async function downloadImage(
+  url: string,
+  ctx: AdapterContext
+): Promise<ProviderOutput[]> {
+  ctx.onProgress(92, '下载图像')
+
+  let response: Response | null = null
+  for (let retry = 0; retry < 3; retry += 1) {
+    try {
+      const current = await httpFetch(url, { signal: ctx.signal })
+      if (current.ok) {
+        response = current
+        break
+      }
+    } catch {
+      // 网络抖动时重试下载
+    }
+    await sleep(1500, ctx.signal)
+  }
+
+  if (!response)
+    throw new AppError('provider.downloadFailed', undefined, '下载图像失败')
+
+  const mime = response.headers.get('content-type')?.split(';')[0] ?? 'image/png'
+  return [{ data: Buffer.from(await response.arrayBuffer()), mime }]
+}
+
+export function buildKlingImageBody(
+  prompt: string,
+  params: Record<string, unknown>,
+  refs: LoadedRef[]
+): Record<string, unknown> {
+  const contents: Record<string, unknown>[] = [
+    { type: 'prompt', text: prompt }
+  ]
+  refs
+    .filter((ref) => ref.media === 'image' && ref.role !== 'mask')
+    .slice(0, 10)
+    .forEach((ref, index) => {
+      contents.push({
+        type: 'refer_image',
+        url: ref.base64 ?? ref.dataUrl,
+        id: `image_${index + 1}`
+      })
+    })
+
+  return {
+    contents,
+    settings: {
+      result_type: 'single',
+      n: Number(params.n ?? 1),
+      resolution: String(params.resolution ?? '2k').toLowerCase(),
+      aspect_ratio: String(params.aspect_ratio ?? params.ratio ?? '1:1')
+    }
+  }
+}
+
+interface KlingTaskQuery {
+  code?: number
+  message?: string
+  data?: Array<{
+    id?: string
+    status?: string
+    message?: string
+    outputs?: Array<{ type?: string; url?: string }>
+  }>
+}
+
+/** 可灵图像 4.0：提交 image-generation/kling-4.0，轮询 /tasks。 */
+export async function generateImageKling(
+  model: ModelDef,
+  provider: ProviderRuntime,
+  prompt: string,
+  params: Record<string, unknown>,
+  refs: LoadedRef[],
+  ctx: AdapterContext
+): Promise<ProviderOutput[]> {
+  const baseUrl = normalizeBaseUrl(provider.baseUrl)
+  const headers = mergeHeaders(
+    {
+      Authorization: klingAuthorization(provider.apiKey, provider.secretKey),
+      'Content-Type': 'application/json'
+    },
+    provider.headers
+  )
+  const body = buildKlingImageBody(prompt, params, refs)
+
+  ctx.onProgress(5, '提交图像任务')
+  const submit = await httpFetch(`${baseUrl}/image-generation/kling-4.0`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(body),
+    signal: ctx.signal
+  })
+
+  if (!submit.ok) {
+    const text = await submit.text().catch(() => '')
+    throw new AppError(
+      'provider.httpError',
+      { status: submit.status, message: text.slice(0, 400) },
+      `HTTP ${submit.status}: ${text.slice(0, 400)}`
+    )
+  }
+
+  const created = (await submit.json()) as KlingImageTask
+  if (created.code !== undefined && created.code !== 0) {
+    throw new AppError(
+      created.message ? 'provider.upstreamError' : 'provider.submitFailedCode',
+      created.message ? { message: created.message } : { code: created.code },
+      created.message ?? `提交任务失败：${created.code}`
+    )
+  }
+
+  const taskId = created.data?.id
+  if (!taskId)
+    throw new AppError('provider.missingTaskId', undefined, '接口没有返回任务 ID')
+
+  ctx.onProgress(10, '任务已创建，等待生成')
+
+  for (let attempt = 0; attempt < 120; attempt += 1) {
+    await sleep(3000, ctx.signal)
+
+    const response = await httpFetch(
+      `${baseUrl}/tasks?task_ids=${encodeURIComponent(taskId)}`,
+      { headers, signal: ctx.signal }
+    )
+
+    if (!response.ok) {
+      const text = await response.text().catch(() => '')
+      throw new AppError(
+        'provider.queryHttpError',
+        { status: response.status, message: text.slice(0, 1000) },
+        `查询任务失败 HTTP ${response.status}: ${text.slice(0, 1000)}`
+      )
+    }
+
+    const task = (await response.json()) as KlingTaskQuery
+    if (task.code !== undefined && task.code !== 0) {
+      throw new AppError(
+        task.message ? 'provider.upstreamError' : 'provider.queryFailedCode',
+        task.message ? { message: task.message } : { code: task.code },
+        task.message ?? `查询任务失败：${task.code}`
+      )
+    }
+
+    const status = task.data?.[0]?.status ?? ''
+    if (status === 'failed') {
+      const message = task.data?.[0]?.message ?? '图像任务失败'
+      throw new AppError('provider.upstreamError', { message }, message)
+    }
+
+    if (status === 'succeeded' || status === 'succeed') {
+      const urls = (task.data?.[0]?.outputs ?? [])
+        .filter((output) => output.type === 'image' && output.url)
+        .map((output) => output.url as string)
+      if (urls.length === 0)
+        throw new AppError(
+          'provider.imageMissing',
+          undefined,
+          '任务成功但没有返回图片地址'
+        )
+      const outputs: ProviderOutput[] = []
+      for (const url of urls) outputs.push(...(await downloadImage(url, ctx)))
+      return outputs
+    }
+
+    const percent = Math.min(10 + Math.round((attempt / 60) * 70), 80)
+    ctx.onProgress(percent, `生成中（${status || 'processing'}）`)
+  }
+
+  throw new AppError('provider.videoTaskTimeout', undefined, '图像任务超时')
 }

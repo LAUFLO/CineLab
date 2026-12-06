@@ -13,13 +13,12 @@ const ct = i18n.getFixedT(null, 'content') as unknown as (
 import type { TFunction } from 'i18next'
 import {
   MEDIA_INPUTS,
-  MODEL_PRESETS,
+  findModelPreset,
   capabilityText,
   inferModelInputs,
   mediaInputText,
   modelInputs,
   modelModeConfigs,
-  modelModeIds,
   modelOperations,
   optionLabelText,
   paramDescriptionText,
@@ -49,7 +48,19 @@ import {
   LEGACY_KEYFRAME_VARIABLE_WARNING,
   type HttpTemplate
 } from '@shared/http-template'
+import { diffPresetUpgrade } from './preset-diff'
+import {
+  fromExtraBodyRows,
+  toExtraBodyRows,
+  type ExtraBodyRow
+} from './model-advanced-form'
+import {
+  deriveProfileOverride
+} from './model-profile-form'
+import { ModelAdvancedOverrides } from '../ModelAdvancedOverrides'
 import { Icon } from '../../components/Icon'
+import type { ModelConfigValue } from './model-config-save'
+export type { ModelConfigValue } from './model-config-save'
 import {
   Button,
   DIALOG_PANEL,
@@ -60,106 +71,13 @@ import {
   cn
 } from '../../components/ui'
 
-export interface ModelConfigValue {
-  params: ParamDef[]
-  inputs: MediaInput[]
-  operations: VideoOperationId[]
-  modes: ModelModeConfig[]
-  features: ModelFeature[]
-  extraBody?: Record<string, unknown>
-  omitBody?: string[]
-  template?: HttpTemplate
-}
-
 interface ModelConfigDialogProps {
   model: ModelDef | null
   onCancel: () => void
   onSave: (value: ModelConfigValue) => void
 }
 
-type VideoPurpose = 'generate' | 'edit' | 'subject'
-
-const VIDEO_PURPOSES = [
-  {
-    id: 'generate',
-    labelKey: 'modelConfig.presetGenerate',
-    hintKey: 'modelConfig.presetGenerateHint'
-  },
-  {
-    id: 'edit',
-    labelKey: 'modelConfig.presetEdit',
-    hintKey: 'modelConfig.presetEditHint'
-  },
-  {
-    id: 'subject',
-    labelKey: 'modelConfig.presetSubject',
-    hintKey: 'modelConfig.presetSubjectHint'
-  }
-] as const satisfies Array<{
-  id: VideoPurpose
-  labelKey: string
-  hintKey: string
-}>
-
 type ParamRow = ParamDef
-
-type ExtraBodyValueType = 'text' | 'number' | 'boolean' | 'json'
-
-interface ExtraBodyRow {
-  key: string
-  value: string
-  type: ExtraBodyValueType
-}
-
-const EXTRA_BODY_TYPE_LABEL: Record<ExtraBodyValueType, string> = {
-  text: 'modelConfig.typeText',
-  number: 'modelConfig.typeNumber',
-  boolean: 'modelConfig.typeBoolean',
-  json: 'JSON'
-}
-
-function toExtraBodyRows(
-  value: Record<string, unknown> | undefined
-): ExtraBodyRow[] {
-  if (!value) return []
-
-  return Object.entries(value).map(([key, item]) => {
-    if (typeof item === 'boolean') {
-      return { key, value: item ? 'true' : 'false', type: 'boolean' }
-    }
-    if (typeof item === 'number') {
-      return { key, value: String(item), type: 'number' }
-    }
-    if (typeof item === 'string') {
-      return { key, value: item, type: 'text' }
-    }
-    return { key, value: JSON.stringify(item, null, 2), type: 'json' }
-  })
-}
-
-function fromExtraBodyRows(
-  rows: ExtraBodyRow[]
-): Record<string, unknown> | undefined {
-  const result: Record<string, unknown> = {}
-
-  for (const row of rows) {
-    const key = row.key.trim()
-    if (!key) continue
-
-    if (row.type === 'boolean') {
-      result[key] = row.value === 'true'
-    } else if (row.type === 'number') {
-      const number = Number(row.value)
-      result[key] = Number.isFinite(number) ? number : row.value
-    } else if (row.type === 'json') {
-      result[key] = JSON.parse(row.value) as unknown
-    } else {
-      result[key] = row.value
-    }
-  }
-
-  return Object.keys(result).length > 0 ? result : undefined
-}
 
 function typeLabel(type: ParamDef['type'], t: TFunction<'canvas-model-config'>): string {
   return t(
@@ -201,6 +119,13 @@ function cloneDef(def: ParamDef): ParamRow {
   delete row.labelKey
   delete row.groupKey
   delete row.descriptionKey
+  return row
+}
+
+/** 从常用参数添加时，与名称相同的分组直接省略，由参数面板回退到名称。 */
+function templateRow(def: ParamDef): ParamRow {
+  const row = cloneDef(def)
+  if (row.group?.trim() === row.label.trim()) delete row.group
   return row
 }
 
@@ -283,14 +208,6 @@ export function ModelConfigDialog({
   const [operations, setOperations] = useState<VideoOperationId[]>([])
   const [modes, setModes] = useState<ModelModeConfig[]>([])
   const [features, setFeatures] = useState<ModelFeature[]>([])
-  const purpose: VideoPurpose = operations.some((operation) =>
-    operation.startsWith('subject-')
-  )
-    ? 'subject'
-    : modes.some((mode) => mode.id === 'video-edit') ||
-        operations.includes('shot-retake')
-      ? 'edit'
-      : 'generate'
   const [operationNotice, setOperationNotice] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [templatesOpen, setTemplatesOpen] = useState(true)
@@ -302,6 +219,9 @@ export function ModelConfigDialog({
   const [omitBodyTags, setOmitBodyTags] = useState<string[]>([])
   const [omitBodyInput, setOmitBodyInput] = useState('')
   const [templateText, setTemplateText] = useState('')
+  const [capabilitiesOpen, setCapabilitiesOpen] = useState(true)
+  const [detachPreset, setDetachPreset] = useState(false)
+  const [presetDiffOpen, setPresetDiffOpen] = useState(false)
 
   useEffect(() => {
     if (!model) {
@@ -339,6 +259,9 @@ export function ModelConfigDialog({
     setTemplateText(
       model.template ? JSON.stringify(model.template, null, 2) : ''
     )
+    setCapabilitiesOpen(!model.preset)
+    setDetachPreset(false)
+    setPresetDiffOpen(false)
   }, [model])
 
   const templates = model ? paramTemplatesFor(model.capability) : []
@@ -352,9 +275,6 @@ export function ModelConfigDialog({
 
   if (!model) return null
 
-  const isVideo = modes.some(
-    (mode) => getModelModeDefinition(mode.id)?.output === 'video'
-  )
   const modeSectionVisible =
     model.capability.startsWith('image') || model.capability.startsWith('video')
   const modeOutput = model.capability.startsWith('video')
@@ -367,12 +287,22 @@ export function ModelConfigDialog({
       definition.output === modeOutput &&
       !modes.some((mode) => mode.id === definition.id)
   )
-  const operationAdapterReady = modes.some(
-    (mode) => mode.id === 'video-edit' || mode.id === 'video-extend'
-  )
-  const preset = model.preset
-    ? MODEL_PRESETS.find((item) => item.id === model.preset)
-    : undefined
+  const preset = findModelPreset(model.preset)
+  const showRequestSettings =
+    detachPreset ||
+    !preset ||
+    model.adapter === 'http-template' ||
+    Boolean(model.template) ||
+    Object.keys(model.extraBody ?? {}).length > 0 ||
+    (model.omitBody ?? []).length > 0
+  const currentModel: ModelDef = {
+    ...model,
+    params: rows,
+    inputs,
+    operations,
+    modes,
+    features
+  }
 
   const restorePreset = (): void => {
     if (!preset) return
@@ -396,7 +326,12 @@ export function ModelConfigDialog({
     setTemplateText(
       preset.template ? JSON.stringify(preset.template, null, 2) : ''
     )
+    setDetachPreset(false)
   }
+
+  const presetDiff = preset
+    ? diffPresetUpgrade(currentModel, preset, undefined)
+    : null
 
   const switchExtraBodyMode = (next: 'rows' | 'json'): void => {
     if (next === extraBodyMode) return
@@ -514,31 +449,6 @@ export function ModelConfigDialog({
     )
   }
 
-  const toggleOperation = (operation: VideoOperationId): void => {
-    setOperationNotice(null)
-    const adding = !operations.includes(operation)
-    const next = adding
-      ? [...operations, operation]
-      : operations.filter((item) => item !== operation)
-    setOperations(next)
-    if (next.length > 0 && !inputs.includes('video')) {
-      setInputs([...inputs, 'video'])
-    }
-
-    if (adding) {
-      const modeId: ModelModeId =
-        operation === 'extend' ? 'video-extend' : 'video-edit'
-      if (!modes.some((mode) => mode.id === modeId)) {
-        setModes([...modes, { id: modeId }])
-        setOperationNotice(
-          t('modelConfig.operationModeAdded', {
-            mode: modelModeLabel(modeId)
-          })
-        )
-      }
-    }
-  }
-
   const toggleMode = (modeId: ModelModeId): void => {
     setError(null)
     const exists = modes.some((mode) => mode.id === modeId)
@@ -576,24 +486,6 @@ export function ModelConfigDialog({
     )
   }
 
-  const applyPurpose = (next: VideoPurpose): void => {
-    setError(null)
-    setOperationNotice(t('modelConfig.switchNotice'))
-    if (next === 'generate') {
-      setModes([{ id: 't2v' }])
-      setOperations([])
-      setInputs(['text', 'image'])
-      return
-    }
-    setModes([{ id: 'video-edit' }])
-    setOperations(
-      next === 'edit'
-        ? ['shot-retake']
-        : ['subject-remove', 'subject-modify', 'subject-replace']
-    )
-    setInputs(['text', 'image', 'video'])
-  }
-
   const updateRow = (index: number, patch: Partial<ParamRow>): void => {
     setError(null)
     setRows((current) =>
@@ -607,7 +499,7 @@ export function ModelConfigDialog({
     if (existingKeys.has(template.def.key)) return
     setError(null)
     setOpenRow(rows.length)
-    setRows((current) => [...current, cloneDef(template.def)])
+    setRows((current) => [...current, templateRow(template.def)])
   }
 
   const addAllTemplates = (): void => {
@@ -619,7 +511,7 @@ export function ModelConfigDialog({
     setOpenRow(rows.length)
     setRows((current) => [
       ...current,
-      ...missing.map((template) => cloneDef(template.def))
+      ...missing.map((template) => templateRow(template.def))
     ])
   }
 
@@ -633,8 +525,7 @@ export function ModelConfigDialog({
         key: `param_${index}`,
         label: t('modelConfig.customParam'),
         type: 'text',
-        defaultValue: '',
-        group: t('modelConfig.customParamGroup')
+        defaultValue: ''
       }
     ])
   }
@@ -820,11 +711,14 @@ export function ModelConfigDialog({
         defaultValue = String(defaultValue ?? '')
       }
 
+      const { group: rawGroup, ...rowBase } = row
+      const group = rawGroup?.trim()
       params.push({
+        ...rowBase,
         key,
         label,
         type: row.type,
-        ...(row.group?.trim() ? { group: row.group.trim() } : {}),
+        ...(group && group !== label ? { group } : {}),
         ...(options && options.length > 0 ? { options } : {}),
         ...(defaultValue !== undefined ? { defaultValue } : {}),
         ...(row.min !== undefined ? { min: Number(row.min) } : {}),
@@ -915,6 +809,14 @@ export function ModelConfigDialog({
       (feature) =>
         feature !== 'mask' || modes.some((mode) => mode.id === 'i2i')
     )
+    const profileOverrides =
+      preset && !detachPreset
+        ? deriveProfileOverride(
+            preset,
+            { ...currentModel, params, features: nextFeatures },
+            model.profileOverrides
+          )
+        : undefined
     onSave({
       params,
       inputs,
@@ -923,7 +825,9 @@ export function ModelConfigDialog({
       features: nextFeatures,
       extraBody,
       omitBody,
-      template
+      template,
+      profileOverrides,
+      ...(detachPreset ? { detachPreset: true } : {})
     })
   }
 
@@ -934,21 +838,16 @@ export function ModelConfigDialog({
       bare
       ariaLabel={t('modelConfig.modelConfig')}
       overlayClassName="fixed inset-0 z-[90] flex items-center justify-center bg-overlay backdrop-blur-[2px] [-webkit-app-region:no-drag]"
-      panelClassName={`flex max-h-[82vh] w-[720px] max-w-[calc(100vw_-_48px)] flex-col gap-3 overflow-y-auto [&>*]:flex-none ${DIALOG_PANEL}`}
+      panelClassName={`flex max-h-[82vh] w-[720px] max-w-[calc(100vw_-_48px)] flex-col gap-3 overflow-hidden ${DIALOG_PANEL}`}
     >
-      <header className="flex items-start justify-between gap-3">
+      <header className="flex shrink-0 items-start justify-between gap-3">
         <div>
           <div className="text-[15px] font-semibold">{t('modelConfig.modelConfig')}</div>
           <div className="mt-1 text-xs text-fg-subtle">
             {model.name} ·{' '}
-            {model.capability === 'video.t2v'
-              ? t(
-                  VIDEO_PURPOSES.find((item) => item.id === purpose)?.labelKey ??
-                    'modelConfig.presetGenerate'
-                )
-              : modelModeIds(model)
-                  .map((id) => modelModeLabel(id))
-                  .join(' · ') || capabilityText(model.capability)}
+            {modes.length > 0
+              ? modes.map((mode) => modelModeLabel(mode.id)).join(' · ')
+              : capabilityText(model.capability)}
           </div>
           <div className="mt-1.5 flex flex-wrap gap-1">
             {modes.map((mode) => (
@@ -982,43 +881,215 @@ export function ModelConfigDialog({
         </Button>
       </header>
 
-      {model.capability === 'video.t2v' ? (
+      <div className="-mr-1 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pr-1">
+      {preset && presetDiff ? (
         <div className="flex flex-col gap-2 rounded-card border border-border bg-surface p-3">
-          <div className="text-[13px] font-medium text-fg">{t('modelConfig.purpose')}</div>
-          <div className="text-xs leading-[1.7] text-fg-subtle">
-            {t('modelConfig.usePreset')}
-          </div>
-          <div className="grid grid-cols-3 gap-2">
-            {VIDEO_PURPOSES.map((item) => (
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <div className="text-[13px] font-medium text-fg">
+                {t('modelConfig.presetDiffTitle')}
+              </div>
+              <div
+                className={`mt-0.5 text-[11px] leading-[1.6] ${
+                  presetDiff.hasChanges ? 'text-warning' : 'text-fg-subtle'
+                }`}
+              >
+                {presetDiff.hasChanges
+                  ? t('modelConfig.presetDiffChanged')
+                  : t('modelConfig.presetDiffSame')}
+              </div>
+            </div>
+            <div className="flex shrink-0 flex-wrap justify-end gap-1.5">
+              {presetDiff.hasChanges ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="xs"
+                  onClick={() => setPresetDiffOpen((current) => !current)}
+                >
+                  {presetDiffOpen
+                    ? t('modelConfig.presetDiffHide')
+                    : t('modelConfig.presetDiffShow')}
+                </Button>
+              ) : null}
               <Button
-                key={item.id}
+                type="button"
+                variant="secondary"
+                size="xs"
+                onClick={restorePreset}
+              >
+                {t('modelConfig.resetPreset')}
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="xs"
+                onClick={() => setDetachPreset((current) => !current)}
+              >
+                {detachPreset
+                  ? t('modelConfig.detachCancel')
+                  : t('modelConfig.detachPreset')}
+              </Button>
+            </div>
+          </div>
+
+          {presetDiffOpen && presetDiff.hasChanges ? (
+            <>
+              <div className="text-[10px] leading-[1.5] text-fg-subtle">
+                {t('modelConfig.presetDiffHint')}
+              </div>
+              <div className="flex flex-col gap-0.5 text-[11px] leading-[1.6]">
+                {presetDiff.params.added.length > 0 ? (
+                  <div className="text-success">
+                    + {t('modelConfig.presetDiffParams')}：
+                    {presetDiff.params.added.join(', ')}
+                  </div>
+                ) : null}
+                {presetDiff.params.removed.length > 0 ? (
+                  <div className="text-danger">
+                    − {t('modelConfig.presetDiffParams')}：
+                    {presetDiff.params.removed.join(', ')}
+                  </div>
+                ) : null}
+                {presetDiff.params.changed.length > 0 ? (
+                  <div className="text-warning">
+                    ~ {t('modelConfig.presetDiffParams')}：
+                    {presetDiff.params.changed.join(', ')}
+                  </div>
+                ) : null}
+                {presetDiff.inputs.added.length > 0 ? (
+                  <div className="text-success">
+                    + {t('modelConfig.presetDiffInputs')}：
+                    {presetDiff.inputs.added.join(', ')}
+                  </div>
+                ) : null}
+                {presetDiff.inputs.removed.length > 0 ? (
+                  <div className="text-danger">
+                    − {t('modelConfig.presetDiffInputs')}：
+                    {presetDiff.inputs.removed.join(', ')}
+                  </div>
+                ) : null}
+                {presetDiff.modes.added.length > 0 ? (
+                  <div className="text-success">
+                    + {t('modelConfig.presetDiffModes')}：
+                    {presetDiff.modes.added.join(', ')}
+                  </div>
+                ) : null}
+                {presetDiff.modes.removed.length > 0 ? (
+                  <div className="text-danger">
+                    − {t('modelConfig.presetDiffModes')}：
+                    {presetDiff.modes.removed.join(', ')}
+                  </div>
+                ) : null}
+                {presetDiff.features.added.length > 0 ? (
+                  <div className="text-success">
+                    + {t('modelConfig.presetDiffFeatures')}：
+                    {presetDiff.features.added.join(', ')}
+                  </div>
+                ) : null}
+                {presetDiff.features.removed.length > 0 ? (
+                  <div className="text-danger">
+                    − {t('modelConfig.presetDiffFeatures')}：
+                    {presetDiff.features.removed.join(', ')}
+                  </div>
+                ) : null}
+                {presetDiff.operations.added.length > 0 ? (
+                  <div className="text-success">
+                    + {t('modelConfig.presetDiffOperations')}：
+                    {presetDiff.operations.added.join(', ')}
+                  </div>
+                ) : null}
+                {presetDiff.operations.removed.length > 0 ? (
+                  <div className="text-danger">
+                    − {t('modelConfig.presetDiffOperations')}：
+                    {presetDiff.operations.removed.join(', ')}
+                  </div>
+                ) : null}
+              </div>
+            </>
+          ) : null}
+        </div>
+      ) : null}
+
+      {preset ? (
+        <div className="flex items-center justify-between gap-2 rounded-card border border-border bg-surface p-3">
+          <div className="min-w-0">
+            <div className="text-[13px] font-medium text-fg">
+              {t('modelConfig.advancedCapabilities')}
+            </div>
+            <div className="mt-0.5 text-[11px] leading-[1.6] text-fg-subtle">
+              {t('modelConfig.advancedCapabilitiesHint')}
+            </div>
+          </div>
+          <Button
+            type="button"
+            variant="secondary"
+            size="xs"
+            className="shrink-0"
+            onClick={() => setCapabilitiesOpen((current) => !current)}
+          >
+            {capabilitiesOpen
+              ? t('modelConfig.profileEditorClose')
+              : t('modelConfig.advancedCapabilitiesOpen')}
+          </Button>
+        </div>
+      ) : null}
+
+      {!preset || capabilitiesOpen ? (
+        <>
+      <div className="text-xs leading-[1.7] text-fg-subtle">
+        {t('modelConfig.inputHint')}
+      </div>
+
+      <div className="flex flex-col gap-2 rounded-card border border-border bg-surface p-3">
+        <div className="text-[13px] font-medium text-fg">{t('modelConfig.inputCapabilities')}</div>
+        <div className="grid grid-cols-4 gap-2">
+          {MEDIA_INPUTS.map((input) => {
+            const checked = inputs.includes(input)
+            const locked = input === 'text'
+            const requiredByOperation =
+              input === 'video' && operations.length > 0
+
+            return (
+              <Button
+                key={input}
                 type="button"
                 variant="ghost"
                 size="none"
                 className={cn(
-                  '!block w-full rounded-card border px-2.5 py-2 text-left !font-normal',
-                  purpose === item.id
-                    ? 'border-link bg-[color-mix(in_srgb,var(--link)_10%,transparent)] hover:!bg-[color-mix(in_srgb,var(--link)_10%,transparent)]'
-                    : 'border-border bg-surface-hover hover:!bg-surface-hover'
+                  '!h-11 w-full !justify-start gap-2 rounded-card border border-border bg-surface-hover px-3 !text-[13px] !font-normal text-fg-muted hover:!bg-surface-hover disabled:!pointer-events-auto disabled:!opacity-100',
+                  checked &&
+                    'border-link !bg-[color-mix(in_srgb,var(--link)_10%,transparent)] !text-fg hover:!bg-[color-mix(in_srgb,var(--link)_10%,transparent)]',
+                  locked && 'cursor-default'
                 )}
-                onClick={() => applyPurpose(item.id)}
+                onClick={() => toggleInput(input)}
+                disabled={locked}
+                title={
+                  requiredByOperation
+                    ? t('modelConfig.videoOperationDisabled')
+                    : undefined
+                }
               >
-                <span className="block text-xs font-semibold text-fg">
-                  {t(item.labelKey)}
+                <span
+                  className={cn(
+                    'inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-md border text-[11px] text-fg-inverse',
+                    checked ? 'border-link bg-link' : 'border-border'
+                  )}
+                >
+                  {checked ? '✓' : ''}
                 </span>
-                <span className="mt-0.5 block text-[10px] text-fg-subtle">
-                  {t(item.hintKey)}
-                </span>
+                <span className="flex-1">{mediaInputText(input)}</span>
+                {locked ? (
+                  <span className="text-[10px] text-fg-subtle">{t('modelConfig.requiredBadge')}</span>
+                ) : null}
+                {requiredByOperation ? (
+                  <span className="text-[10px] text-fg-subtle">{t('modelConfig.operationHint')}</span>
+                ) : null}
               </Button>
-            ))}
-          </div>
-          {purpose === 'subject' ? (
-            <div className="text-[11px] leading-[1.7] text-warning">
-              {t('modelConfig.presetSubjectHint')}
-            </div>
-          ) : null}
+            )
+          })}
         </div>
-      ) : null}
+      </div>
 
       {modeSectionVisible ? (
         <div className="flex flex-col gap-2 rounded-card border border-border bg-surface p-3">
@@ -1134,109 +1205,6 @@ export function ModelConfigDialog({
                   + {modelModeLabel(definition.id)}
                 </Button>
               ))}
-            </div>
-          ) : null}
-        </div>
-      ) : null}
-
-      <div className="text-xs leading-[1.7] text-fg-subtle">
-        {t('modelConfig.inputHint')}
-      </div>
-
-      <div className="flex flex-col gap-2 rounded-card border border-border bg-surface p-3">
-        <div className="text-[13px] font-medium text-fg">{t('modelConfig.inputCapabilities')}</div>
-        <div className="grid grid-cols-2 gap-2">
-          {MEDIA_INPUTS.map((input) => {
-            const checked = inputs.includes(input)
-            const locked = input === 'text'
-            const requiredByOperation =
-              input === 'video' && operations.length > 0
-
-            return (
-              <Button
-                key={input}
-                type="button"
-                variant="ghost"
-                size="none"
-                className={cn(
-                  '!h-11 w-full !justify-start gap-2 rounded-card border border-border bg-surface-hover px-3 !text-[13px] !font-normal text-fg-muted hover:!bg-surface-hover disabled:!pointer-events-auto disabled:!opacity-100',
-                  checked &&
-                    'border-link !bg-[color-mix(in_srgb,var(--link)_10%,transparent)] !text-fg hover:!bg-[color-mix(in_srgb,var(--link)_10%,transparent)]',
-                  locked && 'cursor-default'
-                )}
-                onClick={() => toggleInput(input)}
-                disabled={locked}
-                title={
-                  requiredByOperation
-                    ? t('modelConfig.videoOperationDisabled')
-                    : undefined
-                }
-              >
-                <span
-                  className={cn(
-                    'inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-md border text-[11px] text-fg-inverse',
-                    checked ? 'border-link bg-link' : 'border-border'
-                  )}
-                >
-                  {checked ? '✓' : ''}
-                </span>
-                <span className="flex-1">{mediaInputText(input)}</span>
-                {locked ? (
-                  <span className="text-[10px] text-fg-subtle">{t('modelConfig.requiredBadge')}</span>
-                ) : null}
-                {requiredByOperation ? (
-                  <span className="text-[10px] text-fg-subtle">{t('modelConfig.operationHint')}</span>
-                ) : null}
-              </Button>
-            )
-          })}
-        </div>
-      </div>
-
-      {isVideo ? (
-        <div className="flex flex-col gap-2 rounded-card border border-border bg-surface p-3">
-          <div className="text-[13px] font-medium text-fg">{t('modelConfig.videoOperations')}</div>
-          <div className="text-[11px] leading-[1.7] text-fg-subtle">
-            {t('modelConfig.videoOperationsHint')}
-          </div>
-          {!operationAdapterReady ? (
-            <div className="text-[11px] leading-[1.7] text-warning">
-              {t('modelConfig.videoOperationsNoMode')}
-            </div>
-          ) : null}
-          <div className="grid grid-cols-2 gap-2">
-            {VIDEO_OPERATIONS.map((operation) => {
-              const checked = operations.includes(operation.id)
-              return (
-                <Button
-                  key={operation.id}
-                  type="button"
-                  variant="ghost"
-                  size="none"
-                  className={cn(
-                    '!h-11 w-full !justify-start gap-2 rounded-card border border-border bg-surface-hover px-3 !text-[13px] !font-normal text-fg-muted hover:!bg-surface-hover disabled:!pointer-events-auto disabled:!opacity-100',
-                    checked &&
-                      'border-link !bg-[color-mix(in_srgb,var(--link)_10%,transparent)] !text-fg hover:!bg-[color-mix(in_srgb,var(--link)_10%,transparent)]'
-                  )}
-                  onClick={() => toggleOperation(operation.id)}
-                  title={operation.description}
-                >
-                  <span
-                    className={cn(
-                      'inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-md border text-[11px] text-fg-inverse',
-                      checked ? 'border-link bg-link' : 'border-border'
-                    )}
-                  >
-                    {checked ? '✓' : ''}
-                  </span>
-                  <span className="flex-1">{operation.label}</span>
-                </Button>
-              )
-            })}
-          </div>
-          {operationNotice ? (
-            <div className="text-[11px] leading-[1.7] text-fg-subtle">
-              {operationNotice}
             </div>
           ) : null}
         </div>
@@ -1397,20 +1365,6 @@ export function ModelConfigDialog({
                     </div>
                     <div className="text-[11px] text-fg-subtle">
                       {typeHint(row.type, t)}
-                    </div>
-
-                    <div className="grid grid-cols-1 gap-2">
-                      <label className="flex flex-col gap-1 text-[10.5px] text-fg-subtle">
-                        <span>{t('modelConfig.paramGroup')}</span>
-                        <Input
-                          className="!h-[30px] !rounded-md border-border-strong bg-surface !px-2 !text-xs focus:!border-border-selected"
-                          value={row.group ?? ''}
-                          placeholder={t('modelConfig.paramGroupPlaceholder')}
-                          onChange={(event) =>
-                            updateRow(index, { group: event.target.value })
-                          }
-                        />
-                      </label>
                     </div>
 
                     <details className="mt-0.5 text-[10.5px] text-fg-subtle">
@@ -1605,6 +1559,7 @@ export function ModelConfigDialog({
                       <div className="flex items-center gap-2 text-[11px] text-fg-subtle">
                         <span>{t('modelConfig.defaultValue')}</span>
                         <Select
+                          className="!h-[30px] !min-w-[120px] !px-2 !text-xs"
                           value={row.defaultValue === true ? 'true' : 'false'}
                           options={[
                             { value: 'false', label: t('modelConfig.booleanOff') },
@@ -1626,233 +1581,7 @@ export function ModelConfigDialog({
         )}
       </div>
 
-      <div className="flex flex-col gap-2 rounded-card border border-border bg-surface p-3">
-        <Button
-          type="button"
-          variant="ghost"
-          size="none"
-          className="!justify-start gap-1.5 p-0 !text-fg-subtle hover:!bg-transparent"
-          onClick={() => setAdvancedOpen((current) => !current)}
-        >
-          <Icon
-            name={advancedOpen ? 'chevron-down' : 'chevron-right'}
-            size={12}
-          />
-          <span className="text-[13px] font-medium text-fg">{t('modelConfig.advanced')}</span>
-        </Button>
-        <div className="text-[11px] leading-[1.7] text-fg-subtle">
-          {t('modelConfig.advancedHint')}
-        </div>
-
-        {advancedOpen ? (
-          <>
-            <div className="flex flex-col gap-1.5 text-[11px] text-fg-subtle">
-              <div className="flex items-center justify-between gap-2">
-                <span>{t('modelConfig.requestExt')}</span>
-                <div className="inline-flex gap-0.5 rounded-md bg-surface-hover p-0.5">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="none"
-                    className={cn(
-                      '!h-[22px] !rounded-md px-2 !text-[11px]',
-                      extraBodyMode === 'rows'
-                        ? 'bg-surface !text-fg hover:!bg-surface'
-                        : '!text-fg-subtle hover:!bg-transparent'
-                    )}
-                    onClick={() => switchExtraBodyMode('rows')}
-                  >
-                    {t('modelConfig.keyValue')}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="none"
-                    className={cn(
-                      '!h-[22px] !rounded-md px-2 !text-[11px]',
-                      extraBodyMode === 'json'
-                        ? 'bg-surface !text-fg hover:!bg-surface'
-                        : '!text-fg-subtle hover:!bg-transparent'
-                    )}
-                    onClick={() => switchExtraBodyMode('json')}
-                  >
-                    JSON
-                  </Button>
-                </div>
-              </div>
-
-              {extraBodyMode === 'rows' ? (
-                <div className="flex flex-col gap-1.5">
-                  <div className="grid grid-cols-[minmax(100px,1fr)_minmax(140px,1.4fr)_72px_28px] items-center gap-1.5 text-[10px] text-fg-subtle">
-                    <span>{t('modelConfig.fieldName')}</span>
-                    <span>{t('modelConfig.fieldValue')}</span>
-                    <span>{t('modelConfig.fieldType')}</span>
-                    <span />
-                  </div>
-                  {extraBodyRows.map((row, index) => (
-                    <div
-                      className="grid grid-cols-[minmax(100px,1fr)_minmax(140px,1.4fr)_72px_28px] items-center gap-1.5"
-                      key={index}
-                    >
-                      <Input
-                        value={row.key}
-                        placeholder={t('modelConfig.providerKeyPlaceholder')}
-                        onChange={(event) =>
-                          updateExtraBodyRow(index, {
-                            key: event.target.value
-                          })
-                        }
-                      />
-                      {row.type === 'boolean' ? (
-                        <Select
-                          value={row.value}
-                          options={[
-                            { value: 'true', label: t('modelConfig.booleanOn') },
-                            { value: 'false', label: t('modelConfig.booleanOff') }
-                          ]}
-                          onChange={(next) =>
-                            updateExtraBodyRow(index, { value: next })
-                          }
-                        />
-                      ) : row.type === 'json' ? (
-                        <Textarea
-                          className="!h-[34px] !min-h-[34px] !rounded-md border-border bg-surface-hover !px-2 !py-1.5 !text-[11px] font-mono leading-[1.6] text-fg focus:border-link"
-                          value={row.value}
-                          spellCheck={false}
-                          onChange={(event) =>
-                            updateExtraBodyRow(index, {
-                              value: event.target.value
-                            })
-                          }
-                        />
-                      ) : (
-                        <Input
-                          value={row.value}
-                          placeholder="{{params.camera_fixed}}"
-                          onChange={(event) =>
-                            updateExtraBodyRow(index, {
-                              value: event.target.value
-                            })
-                          }
-                        />
-                      )}
-                      <Select
-                        value={row.type}
-                        options={(
-                          Object.entries(EXTRA_BODY_TYPE_LABEL) as Array<
-                            [ExtraBodyValueType, string]
-                          >
-                        ).map(([value, label]) => ({ value, label }))}
-                        onChange={(next) =>
-                          updateExtraBodyRow(index, {
-                            type: next as ExtraBodyValueType
-                          })
-                        }
-                      />
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="none"
-                        className="h-7 w-7"
-                        title={t('modelConfig.deleteField')}
-                        onClick={() => removeExtraBodyRow(index)}
-                      >
-                        <Icon name="close" size={12} />
-                      </Button>
-                    </div>
-                  ))}
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="xs"
-                    onClick={addExtraBodyRow}
-                  >
-                    {t('modelConfig.addField')}
-                  </Button>
-                </div>
-              ) : (
-                <Textarea
-                  className="!min-h-[84px] !rounded-card border-border bg-surface-hover !px-2.5 !py-2 !text-[11px] font-mono leading-[1.6] text-fg focus:border-link"
-                  value={extraBodyText}
-                  spellCheck={false}
-                  placeholder={'{\n  "resolution": "{{params.resolution}}"\n}'}
-                  onChange={(event) => {
-                    setError(null)
-                    setExtraBodyText(event.target.value)
-                  }}
-                />
-              )}
-            </div>
-
-            <div className="flex flex-col gap-1.5 text-[11px] text-fg-subtle">
-              <span>{t('modelConfig.deleteFieldTitle')}</span>
-              <div className="flex flex-wrap items-center gap-1.5 rounded-card border border-border bg-surface-hover px-2 py-1.5">
-                {omitBodyTags.map((tag) => (
-                  <span
-                    className="inline-flex h-[22px] items-center gap-1 rounded-full bg-surface px-1.5 text-[11px] text-fg"
-                    key={tag}
-                  >
-                    {tag}
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="none"
-                      className="h-3.5 w-3.5 rounded-full !text-fg-subtle hover:!bg-transparent hover:!text-danger"
-                      title={t('modelConfig.removeTag', { tag })}
-                      onClick={() => removeOmitTag(tag)}
-                    >
-                      <Icon name="close" size={10} />
-                    </Button>
-                  </span>
-                ))}
-                <Input
-                  className="!h-6 min-w-[140px] flex-1 !border-0 bg-transparent !px-0 !text-[11px] focus:!border-0"
-                  value={omitBodyInput}
-                  placeholder={t('modelConfig.removeFieldPlaceholder')}
-                  onChange={(event) => setOmitBodyInput(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter') {
-                      event.preventDefault()
-                      addOmitTag()
-                    }
-                  }}
-                />
-              </div>
-            </div>
-
-            {model.adapter === 'http-template' ? (
-              <div className="flex flex-col gap-1.5 text-[11px] text-fg-subtle">
-                <div className="flex items-center justify-between gap-2">
-                  <span>{t('modelConfig.customProtocol')}</span>
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="xs"
-                    onClick={formatTemplate}
-                  >
-                    {t('modelConfig.format')}
-                  </Button>
-                </div>
-                <Textarea
-                  className="!min-h-[180px] !rounded-card border-border bg-surface-hover !px-2.5 !py-2 !text-[11px] font-mono leading-[1.6] text-fg focus:border-link"
-                  value={templateText}
-                  spellCheck={false}
-                  onChange={(event) => {
-                    setError(null)
-                    setTemplateText(event.target.value)
-                  }}
-                />
-              </div>
-            ) : null}
-          </>
-        ) : null}
-      </div>
-
-      {hasLegacyKeyframeVariables(templateText) ||
-      hasLegacyKeyframeVariables(extraBodyText) ? (
-        <div className="mb-3 rounded-card border border-[color-mix(in_srgb,var(--warning)_40%,transparent)] bg-[color-mix(in_srgb,var(--warning)_8%,transparent)] px-2.5 py-2 text-[11px] leading-[1.55] text-warning">
-          {LEGACY_KEYFRAME_VARIABLE_WARNING}
-        </div>
+        </>
       ) : null}
 
       {error ? (
@@ -1861,13 +1590,43 @@ export function ModelConfigDialog({
         </div>
       ) : null}
 
-      <footer className="flex items-center gap-2">
-        <Button type="button" variant="secondary" onClick={addCustom}>
-          {t('modelConfig.customParam')}
-        </Button>
+      {detachPreset && preset ? (
+        <div className="mb-3 rounded-card border border-[color-mix(in_srgb,var(--warning)_40%,transparent)] bg-[color-mix(in_srgb,var(--warning)_8%,transparent)] px-2.5 py-2 text-[11px] leading-[1.55] text-warning">
+          {t('modelConfig.detachedHint')}
+        </div>
+      ) : null}
+      </div>
+
+      <footer className="flex shrink-0 items-center gap-2 border-t border-divider pt-3">
+        {!preset || capabilitiesOpen ? (
+          <Button type="button" variant="secondary" onClick={addCustom}>
+            {t('modelConfig.customParam')}
+          </Button>
+        ) : null}
+        {showRequestSettings ? (
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => setAdvancedOpen(true)}
+          >
+            {t('modelConfig.requestSettings')}
+          </Button>
+        ) : null}
         {preset ? (
           <Button type="button" variant="secondary" onClick={restorePreset}>
             {t('modelConfig.resetPreset')}
+          </Button>
+        ) : null}
+        {preset ? (
+          <Button
+            type="button"
+            variant={detachPreset ? 'primary' : 'secondary'}
+            title={t('modelConfig.detachPresetHint')}
+            onClick={() => setDetachPreset((current) => !current)}
+          >
+            {detachPreset
+              ? t('modelConfig.detachCancel')
+              : t('modelConfig.detachPreset')}
           </Button>
         ) : null}
         <div className="flex-1" />
@@ -1878,6 +1637,58 @@ export function ModelConfigDialog({
           {t('modelConfig.saveWrite')}
         </Button>
       </footer>
+
+      <Dialog
+        open={advancedOpen}
+        onClose={() => setAdvancedOpen(false)}
+        title={t('modelConfig.requestSettings')}
+        description={t('modelConfig.advancedHint')}
+        className="max-w-[720px]"
+        footer={
+          <Button
+            type="button"
+            variant="primary"
+            onClick={() => setAdvancedOpen(false)}
+          >
+            {t('modelConfig.close')}
+          </Button>
+        }
+      >
+        <div className="flex max-h-[60vh] flex-col gap-4 overflow-y-auto pr-1">
+          <ModelAdvancedOverrides
+            extraBodyMode={extraBodyMode}
+            onExtraBodyModeChange={switchExtraBodyMode}
+            extraBodyRows={extraBodyRows}
+            onUpdateExtraBodyRow={updateExtraBodyRow}
+            onAddExtraBodyRow={addExtraBodyRow}
+            onRemoveExtraBodyRow={removeExtraBodyRow}
+            extraBodyText={extraBodyText}
+            onExtraBodyTextChange={(value) => {
+              setError(null)
+              setExtraBodyText(value)
+            }}
+            omitBodyTags={omitBodyTags}
+            omitBodyInput={omitBodyInput}
+            onOmitBodyInputChange={setOmitBodyInput}
+            onAddOmitTag={addOmitTag}
+            onRemoveOmitTag={removeOmitTag}
+            templateText={templateText}
+            onTemplateTextChange={(value) => {
+              setError(null)
+              setTemplateText(value)
+            }}
+            onFormatTemplate={formatTemplate}
+            showTemplate={model.adapter === 'http-template'}
+          />
+
+          {hasLegacyKeyframeVariables(templateText) ||
+          hasLegacyKeyframeVariables(extraBodyText) ? (
+            <div className="rounded-card border border-[color-mix(in_srgb,var(--warning)_40%,transparent)] bg-[color-mix(in_srgb,var(--warning)_8%,transparent)] px-2.5 py-2 text-[11px] leading-[1.55] text-warning">
+              {LEGACY_KEYFRAME_VARIABLE_WARNING}
+            </div>
+          ) : null}
+        </div>
+      </Dialog>
     </Dialog>
   )
 }

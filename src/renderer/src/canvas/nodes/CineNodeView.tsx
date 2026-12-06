@@ -26,6 +26,7 @@ import {
   type OutputRef
 } from '@shared/canvas-schema'
 import { Icon, type IconName } from '../../components/Icon'
+import { findModelPreset } from '@shared/provider-schema'
 import {
   absolutePosition,
   nodeSize,
@@ -43,6 +44,10 @@ import { useUIStore } from '../../stores/ui'
 import { useLibraryStore } from '../../stores/library'
 import { useStudioStore } from '../../stores/studio'
 import { useSettingsStore } from '../../stores/settings'
+import {
+  classifyCapabilityError,
+  mergeProfileOverride
+} from '@shared/output'
 import { TextEditorDialog } from './TextEditorDialog'
 import { ShotplanLocatorDialog } from './ShotplanLocatorDialog'
 import { parseShotPlanMarkdown } from '@shared/shotplan-schema'
@@ -119,6 +124,7 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
   const { screenToFlowPosition, fitView } = useReactFlow()
   const openMenu = useUIStore((state) => state.openMenu)
   const showToast = useUIStore((state) => state.showToast)
+  const providers = useSettingsStore((state) => state.providers)
   const attachTargetNodeId = useUIStore((state) => state.attachTargetNodeId)
   const activeNodeEditor = useUIStore((state) => state.activeNodeEditor)
   const nodeEditorActive = activeNodeEditor !== null
@@ -431,6 +437,96 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
     data.stemMode === 'vocal' || data.stemMode === 'background'
       ? data.stemMode
       : null
+
+  const activeProviderModel = useMemo(() => {
+    const key = data.modelKey
+    if (!key) return null
+    const slash = key.indexOf('/')
+    if (slash <= 0) return null
+    const provider = providers.find((item) => item.id === key.slice(0, slash))
+    const model = provider?.models.find((item) => item.id === key.slice(slash + 1))
+    return provider && model ? { provider, model } : null
+  }, [providers, data.modelKey])
+
+  const capabilitySuggestion = useMemo(() => {
+    if (localTask || stemMode || !activeProviderModel) return null
+    const message = `${data.error ?? ''}\n${data.errorDetail ?? ''}`.trim()
+    if (!message) return null
+    return classifyCapabilityError({
+      message,
+      model: activeProviderModel.model
+    })
+  }, [activeProviderModel, data.error, data.errorDetail, localTask, stemMode])
+
+  const suggestionText = capabilitySuggestion
+    ? (() => {
+        const options = {
+          param: capabilitySuggestion.paramKey ?? '',
+          mode: capabilitySuggestion.modeId ?? ''
+        }
+        switch (capabilitySuggestion.kind) {
+          case 'parameter':
+            return capabilitySuggestion.paramKey
+              ? t('node.suggestionParameter', options)
+              : t('node.suggestionParameterUnknown')
+          case 'size':
+            return t('node.suggestionSize')
+          case 'ratio':
+            return t('node.suggestionRatio')
+          case 'mode':
+            return t('node.suggestionMode', options)
+          case 'auth':
+            return t('node.suggestionAuth')
+          case 'quota':
+            return t('node.suggestionQuota')
+        }
+      })()
+    : ''
+
+  const canApplySuggestion =
+    Boolean(capabilitySuggestion?.override) &&
+    !stemMode &&
+    !localTask &&
+    !/^(local|sidecar|declarative):/.test(activeProviderModel?.provider.id ?? '')
+
+  const applyCapabilitySuggestion = async (): Promise<void> => {
+    const target = activeProviderModel
+    const override = capabilitySuggestion?.override
+    if (!target || !override) return
+    if (/^(local|sidecar|declarative):/.test(target.provider.id)) {
+      showToast(t('node.suggestionLocal'), 'error')
+      return
+    }
+    try {
+      await useSettingsStore.getState().save({
+        id: target.provider.id,
+        type: target.provider.type,
+        name: target.provider.name,
+        baseUrl: target.provider.baseUrl,
+        ...(target.provider.headers
+          ? { headers: target.provider.headers }
+          : {}),
+        models: target.provider.models.map((model) =>
+          model.id === target.model.id
+            ? {
+                ...model,
+                profileOverrides: mergeProfileOverride(
+                  model.profileOverrides ??
+                    (model.preset
+                      ? findModelPreset(model.preset)?.profileOverrides
+                      : undefined),
+                  override
+                )
+              }
+            : model
+        )
+      })
+      showToast(t('node.suggestionApplied'))
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : String(error), 'error')
+    }
+  }
+
   const localTaskBusy = Boolean(localTask || stemMode)
   const statusBusy = data.status === 'queued' || data.status === 'running'
   // 运行中的节点一律显示「生成中」；只有真正的 error 才显示「失败」。
@@ -711,7 +807,7 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
         {selected && !multiSelected && !current && !isBusy ? (
           <div
             data-node-chrome
-            className="nodrag nopan absolute bottom-[calc(100%+var(--node-toolbar-offset,10px))] left-1/2 z-10 flex h-9 items-center gap-px rounded-card border border-border bg-surface px-1.5 text-fg whitespace-nowrap shadow-float [translate:-50%_0] [transform:scale(var(--canvas-zoom-inverse,1))] [transform-origin:bottom_center]"
+            className="nodrag nopan [-webkit-app-region:no-drag] absolute bottom-[calc(100%+var(--node-toolbar-offset,10px))] left-1/2 z-10 flex h-9 items-center gap-px rounded-card border border-border bg-surface px-1.5 text-fg whitespace-nowrap shadow-float [translate:-50%_0] [transform:scale(var(--canvas-zoom-inverse,1))] [transform-origin:bottom_center]"
           >
             {data.kind === 'text' ? (
               <Button
@@ -960,6 +1056,15 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
                 error={data.error ?? t('node.generateFailed')}
                 detail={data.errorDetail}
                 model={data.modelKey}
+                suggestion={
+                  capabilitySuggestion
+                    ? {
+                        text: suggestionText,
+                        canApply: canApplySuggestion
+                      }
+                    : undefined
+                }
+                onApplySuggestion={() => void applyCapabilitySuggestion()}
                 local={Boolean(stemMode || localTask)}
                 compact={data.kind === 'audio'}
                 onCheck={openErrorCheck}
@@ -1147,6 +1252,15 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
                     error={data.error ?? t('node.generateFailed')}
                     detail={data.errorDetail}
                     model={data.modelKey}
+                    suggestion={
+                      capabilitySuggestion
+                        ? {
+                            text: suggestionText,
+                            canApply: canApplySuggestion
+                          }
+                        : undefined
+                    }
+                    onApplySuggestion={() => void applyCapabilitySuggestion()}
                     local={Boolean(stemMode || localTask)}
                     onClose={() => setErrorDetailOpen(false)}
                     onCheck={openErrorCheck}

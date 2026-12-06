@@ -8,6 +8,44 @@ and versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-12-06
+
+### Added
+
+- Expanded model adapters: 34 protocol templates and 25 output contracts, covering more image, video and audio models and providers, including Ideogram, Recraft, Leonardo, Pika, Firefly, FLUX, Kling, Luma, Runway and Hunyuan.
+- Model configuration now has a dedicated "Protocol & request" dialog for request extensions, omitted fields and custom HTTP protocols.
+- Preset models now derive `profileOverrides` automatically, storing only differences from the preset; untouched fields keep following preset upgrades.
+- Local adapters now support request/response capture, connection-level logs, hot reload, automatic disable on failure and repair suggestions.
+- Discord community entry and English release notifications.
+- MCP tools expanded to 138.
+
+### Changed
+
+- Simplified model configuration: removed "Purpose", override JSON editing, request preview, free test and paid test; inputs are now one row and the footer is fixed.
+- Removed the capability/output summary in model configuration and the "Effective output" card in Prompt Bar.
+- Parameter groups now default to the parameter name; custom groups are no longer editable in the UI, and multi-parameter grouping is controlled by presets or `models.json`.
+- Removed the mask slot from Prompt Bar; local editing now goes through Element Edit.
+- Config Skill download filename is now `SKILL.md`.
+- Editing preset parameters now stores only differences; untouched fields keep following the preset.
+
+### Fixed
+
+- Prompt Bar input caret misaligning with the mirrored text.
+- Long tooltips not wrapping and overlapping text.
+- Node toolbars not responding when placed near the top of the window.
+- The bottom parameters in the parameter popover being unselectable.
+- Boolean default-value dropdown height not matching the input field.
+- `resolution` on preset models being incorrectly reported as an unused parameter.
+- The pose library popover not closing after selecting a pose.
+- Models without the mask feature still showing a mask slot in Prompt Bar.
+
+### Engineering
+
+- Added `check:output-contracts` to validate model parameters, geometry roles and adapter reads.
+- Local adapters gained request capture, socket connection logs, hot reload, watchdog and repair suggestions.
+- Added the Discord release notification script and Release workflow step.
+- Updated the model configuration skill, code maps and docs.
+
 ## [0.6.1] - 2026-12-05
 
 ### Added

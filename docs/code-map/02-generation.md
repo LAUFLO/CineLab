@@ -173,7 +173,7 @@ Prompt Bar / 节点操作
 | `src/main/local-adapters/declarative.ts` | 24 |
 | `src/main/local-adapters/host-process.ts` | 334 |
 | `src/main/local-adapters/host.ts` | 400 |
-| `src/main/local-adapters/log.ts` | 34 |
+| `src/main/local-adapters/log.ts` | 17 |
 | `src/main/local-adapters/manifest.ts` | 358 |
 | `src/main/local-adapters/node-http-capture.ts` | 206 |
 | `src/main/local-adapters/proxy-fetch.ts` | 147 |
@@ -223,7 +223,7 @@ Prompt Bar / 节点操作
 | `src/main/providers/media.ts` | 49 |
 | `src/main/providers/minimax.ts` | 342 |
 | `src/main/providers/model-body.ts` | 252 |
-| `src/main/providers/openai-compat.ts` | 849 |
+| `src/main/providers/openai-compat.ts` | 844 |
 | `src/main/providers/recraft.ts` | 98 |
 | `src/main/providers/request-capture.ts` | 119 |
 | `src/main/providers/retry.ts` | 57 |
@@ -252,15 +252,14 @@ Prompt Bar / 节点操作
 | `src/shared/operation-model-guard.ts` | 57 |
 | `src/shared/operation-model-presets.ts` | 25 |
 | `src/shared/outpaint.ts` | 414 |
-| `src/shared/output/index.ts` | 10 |
+| `src/shared/output/index.ts` | 9 |
 | `src/shared/output/inference.ts` | 260 |
-| `src/shared/output/preset-status.ts` | 61 |
 | `src/shared/output/presets.ts` | 146 |
 | `src/shared/output/profile-error.ts` | 180 |
 | `src/shared/output/profile.ts` | 157 |
 | `src/shared/output/request-preview.ts` | 211 |
-| `src/shared/output/resolver.ts` | 678 |
-| `src/shared/output/types.ts` | 159 |
+| `src/shared/output/resolver.ts` | 676 |
+| `src/shared/output/types.ts` | 145 |
 | `src/shared/output/validation.ts` | 412 |
 | `src/shared/param-constraints.ts` | 107 |
 | `src/shared/param-presets.ts` | 353 |
@@ -269,7 +268,7 @@ Prompt Bar / 节点操作
 | `src/shared/prompt-preset.ts` | 74 |
 | `src/shared/protocol-templates.ts` | 2812 |
 | `src/shared/provider-presets.ts` | 534 |
-| `src/shared/provider-schema.ts` | 6065 |
+| `src/shared/provider-schema.ts` | 6056 |
 | `src/shared/reference-inputs.ts` | 166 |
 | `src/shared/style-prompt.ts` | 20 |
 | `src/shared/style-schema.ts` | 74 |
@@ -287,7 +286,7 @@ Prompt Bar / 节点操作
 | `src/main/local-adapters/build.ts` | `LocalAdapterBuildResult`、`resolveLocalAdapterEntry`、`buildLocalAdapter` |
 | `src/main/local-adapters/declarative.ts` | `DeclarativeAdapterInput`、`DeclarativeAdapterDecision`、`declarativeAdapterDecision` |
 | `src/main/local-adapters/host.ts` | `LocalAdapterOutput`、`LocalAdapterGenerateOptions`、`LocalAdapterHost` |
-| `src/main/local-adapters/log.ts` | `redactSecrets`、`AdapterLog` |
+| `src/main/local-adapters/log.ts` | `redactSecrets` |
 | `src/main/local-adapters/manifest.ts` | `LocalAdapterType`、`SidecarHealthConfig`、`LocalAdapterManifest`、`LocalAdapterProviderConfig`、`LocalAdapterData`、`parseManifest`、`parseModelsFile`、`readLocalAdapter` |
 | `src/main/local-adapters/node-http-capture.ts` | `normalizeHttpRequest`、`installNodeHttpCapture` |
 | `src/main/local-adapters/proxy-fetch.ts` | `ProxyFetchBody`、`ProxyFetchRequest`、`ProxyFetchResponse`、`serializeFetchRequest`、`proxyFetchInit`、`serializeFetchResponse`、`proxyFetchResponse` |
@@ -337,7 +336,7 @@ Prompt Bar / 节点操作
 | `src/main/providers/media.ts` | `LoadedRef`、`LoadedRefInput`、`normalizeMime`、`dataUrlToBase64`、`toLoadedRef` |
 | `src/main/providers/minimax.ts` | `generateVideoMinimax` |
 | `src/main/providers/model-body.ts` | `ModelBodyRef`、`ModelBodyContext`、`applyModelRequestBody`、`applyModelRequestForm` |
-| `src/main/providers/openai-compat.ts` | `ProviderRuntime`、`AdapterContext`、`ProviderOutput`、`ImageOutput`、`ReferenceImage`、`generateImage`、`generateSpeech`、`ChatMessage`、`generateText`、`generateMusic` |
+| `src/main/providers/openai-compat.ts` | `ProviderRuntime`、`AdapterContext`、`ProviderOutput`、`ImageOutput`、`ReferenceImage`、`generateImage`、`generateSpeech`、`generateText`、`generateMusic` |
 | `src/main/providers/recraft.ts` | `buildRecraftBody`、`generateImageRecraft` |
 | `src/main/providers/request-capture.ts` | `RequestCaptureSink`、`withRequestCapture`、`currentRequestCapture`、`redactHeaders`、`serializeRequestBody`、`describeFetchRequest`、`recordRequestLog`、`captureResponse` |
 | `src/main/providers/retry.ts` | `isRetryable`、`sleep`、`withRetry` |
@@ -367,13 +366,12 @@ Prompt Bar / 节点操作
 | `src/shared/operation-model-presets.ts` | `OperationModelPreset`、`OPERATION_MODEL_PRESETS` |
 | `src/shared/outpaint.ts` | `OUTPAINT_RATIOS`、`OutpaintRatio`、`OutpaintParamTarget`、`OutpaintSupport`、`OutpaintPlan`、`isOutpaintRatio`、`outpaintRatioOf`、`outpaintSupport`、`outpaintPrompt`、`planOutpaint` |
 | `src/shared/output/inference.ts` | `inferOutputContract` |
-| `src/shared/output/preset-status.ts` | `PRESET_MAX_AGE_DAYS`、`PresetFreshness`、`PresetStatus`、`presetStatus` |
 | `src/shared/output/presets.ts` | `seedreamPresets`、`SEEDREAM_PIXEL_RULES`、`seedreamOutputContract`、`GPT_IMAGE_PIXEL_RULES`、`gptImageOutputContract`、`GEMINI_IMAGE_RATIOS`、`geminiImageOutputContract`、`FLUX_PIXEL_RULES`、`fluxOutputContract` |
 | `src/shared/output/profile-error.ts` | `CapabilityErrorKind`、`CapabilitySuggestion`、`CapabilityErrorInput`、`classifyCapabilityError` |
 | `src/shared/output/profile.ts` | `ModelProfileOverride`、`applyProfileOverrides`、`simulatePresetUpgrade`、`mergeProfileOverride` |
 | `src/shared/output/request-preview.ts` | `RequestPreviewInput`、`RequestPreview`、`buildRequestPreview` |
 | `src/shared/output/resolver.ts` | `ResolveGenerationInput`、`resolveGenerationPlan` |
-| `src/shared/output/types.ts` | `ParamRole`、`OutputFallback`、`PixelRules`、`RatioSizePreset`、`OutputWire`、`ImageOutputStrategy`、`ImageOutputContract`、`VideoOutputStrategy`、`DurationResolutionRow`、`VideoOutputContract`、`AudioOutputStrategy`、`AudioOutputContract`、`OutputContract`、`OutputIntent`、`GenerationEffective`、`GenerationWarning`、`GenerationPlan` |
+| `src/shared/output/types.ts` | `ParamRole`、`OutputFallback`、`PixelRules`、`RatioSizePreset`、`OutputWire`、`ImageOutputStrategy`、`ImageOutputContract`、`VideoOutputStrategy`、`DurationResolutionRow`、`VideoOutputContract`、`AudioOutputStrategy`、`AudioOutputContract`、`OutputContract`、`GenerationEffective`、`GenerationWarning`、`GenerationPlan` |
 | `src/shared/output/validation.ts` | `OutputContractIssue`、`OutputContractValidation`、`validateOutputContract` |
 | `src/shared/param-constraints.ts` | `ParamEvalContext`、`EvaluatedParam`、`evaluateParam`、`applyParamConstraints` |
 | `src/shared/param-presets.ts` | `ParamTemplate`、`PARAM_TEMPLATES`、`paramTemplatesFor` |
@@ -382,7 +380,7 @@ Prompt Bar / 节点操作
 | `src/shared/prompt-preset.ts` | `PresetToken`、`findPresetTokens`、`expandPresetTokens` |
 | `src/shared/protocol-templates.ts` | `ProtocolTemplate`、`ModelRule`、`PROTOCOL_TEMPLATES`、`MODEL_RULES`、`findProtocolTemplate`、`matchModelRule`、`mergeModeConfigs`、`mergeParamDefs`、`applyProtocolTemplate` |
 | `src/shared/provider-presets.ts` | `ProviderPreset`、`HOT_PROVIDER_IDS`、`PROVIDER_PRESETS`、`findProviderPresetById`、`findProviderPresetByBaseUrl`、`recommendedModelsForPreset` |
-| `src/shared/provider-schema.ts` | `Capability`、`MediaInput`、`MEDIA_INPUTS`、`MEDIA_INPUT_LABEL`、`MEDIA_INPUT_LABEL_KEY`、`mediaInputText`、`ProviderType`、`ParamOption`、`ParamCondition`、`ParamForce`、`ParamDeny`、`ParamDef`、`paramLabelText`、`applyParamRoles`、`paramGroupText`、`paramDescriptionText`、`optionLabelText`、`ModelFeature`、`ConfigSource`、`ModelDef`、`ModelInferenceInput`、`inferModelInputs`、`inferModelModes`、`modelModeConfigs` …（共 48 个） |
+| `src/shared/provider-schema.ts` | `Capability`、`MediaInput`、`MEDIA_INPUTS`、`MEDIA_INPUT_LABEL`、`MEDIA_INPUT_LABEL_KEY`、`mediaInputText`、`ProviderType`、`ParamOption`、`ParamCondition`、`ParamForce`、`ParamDeny`、`ParamDef`、`paramLabelText`、`applyParamRoles`、`paramGroupText`、`paramDescriptionText`、`optionLabelText`、`ModelFeature`、`ConfigSource`、`ModelDef`、`ModelInferenceInput`、`inferModelInputs`、`inferModelModes`、`modelModeConfigs` …（共 47 个） |
 | `src/shared/reference-inputs.ts` | `ReferenceInputContext`、`referenceInputErrors`、`referenceInputError` |
 | `src/shared/style-prompt.ts` | `buildStyledPrompt` |
 | `src/shared/style-schema.ts` | `STYLE_CATEGORIES`、`StyleCategory`、`StyleSource`、`StyleCard`、`StyleSaveInput`、`styleNameKey`、`validateStyleName`、`validateStylePrompt`、`styleFolderName` |

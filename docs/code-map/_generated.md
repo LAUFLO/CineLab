@@ -7,8 +7,8 @@
 
 | 编号 | 模块 | 文件 | 行数 |
 |---|---|---|---|
-| 01 | [画布](./01-canvas.md) | 140 | 43993 |
-| 02 | [生成与模型](./02-generation.md) | 110 | 32176 |
+| 01 | [画布](./01-canvas.md) | 138 | 43651 |
+| 02 | [生成与模型](./02-generation.md) | 109 | 32067 |
 | 03 | [剪辑室](./03-clip-studio.md) | 43 | 9248 |
 | 04 | [导演台与白模预演](./04-director-stage.md) | 49 | 15407 |
 | 05 | [逐帧拉片](./05-film-study.md) | 12 | 5613 |
@@ -341,7 +341,6 @@
 - `src/renderer/src/canvas/nodes/__tests__/wysiwyg-markdown-editor.test.ts`
 - `src/renderer/src/canvas/nodes/model-config-save.test.ts`
 - `src/renderer/src/canvas/nodes/model-profile-form.test.ts`
-- `src/renderer/src/canvas/nodes/model-test.test.ts`
 - `src/renderer/src/canvas/nodes/preset-diff.test.ts`
 - `src/renderer/src/canvas/portrait/portrait-texture.test.ts`
 - `src/renderer/src/components/ui/native-controls.test.ts`
@@ -369,7 +368,6 @@
 - `src/shared/__tests__/pose-mention.test.ts`
 - `src/shared/__tests__/pose-schema.test.ts`
 - `src/shared/__tests__/preferences.test.ts`
-- `src/shared/__tests__/preset-status.test.ts`
 - `src/shared/__tests__/preset-variants.test.ts`
 - `src/shared/__tests__/profile-overrides.test.ts`
 - `src/shared/__tests__/project-schema.test.ts`

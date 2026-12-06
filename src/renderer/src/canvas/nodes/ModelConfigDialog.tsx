@@ -67,7 +67,6 @@ import {
   Dialog,
   Input,
   Select,
-  Textarea,
   cn
 } from '../../components/ui'
 

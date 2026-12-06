@@ -14,20 +14,3 @@ export function redactSecrets(line: string): string {
     line
   )
 }
-
-export class AdapterLog {
-  private readonly lines: string[] = []
-
-  constructor(private readonly limit = 200) {}
-
-  push(message: string): void {
-    this.lines.push(`${new Date().toISOString()} ${redactSecrets(message)}`)
-    if (this.lines.length > this.limit) {
-      this.lines.splice(0, this.lines.length - this.limit)
-    }
-  }
-
-  tail(count = 50): string[] {
-    return this.lines.slice(-count)
-  }
-}

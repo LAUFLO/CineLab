@@ -568,11 +568,6 @@ export async function generateSpeech(
   return [{ data: Buffer.from(await response.arrayBuffer()), mime }]
 }
 
-export interface ChatMessage {
-  role: 'system' | 'user' | 'assistant'
-  content: string
-}
-
 export async function generateText(
   model: ModelDef,
   provider: ProviderRuntime,

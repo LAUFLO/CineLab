@@ -1,54 +1,13 @@
-import { effectiveCapabilities } from '@shared/capabilities'
-import { inferOutputContract } from '@shared/output'
 import type { ModelProfileOverride } from '@shared/output/profile'
 import {
-  capabilityText,
-  mediaInputText,
   modelInputs,
   modelModeIds,
   modelOperations,
-  type MediaInput,
   type ModelDef,
   type ModelFeature,
   type ParamDef
 } from '@shared/provider-schema'
 import type { VideoOperationId } from '@shared/operation-schema'
-import { modelModeLabel } from '@shared/model-modes'
-
-export interface ProfileSummary {
-  capability: string
-  inputs: string[]
-  modes: string[]
-  features: string[]
-  strategy: string
-  ratios: string[]
-  resolutions: string[]
-  durations: number[]
-  confidence?: 'high' | 'medium' | 'low'
-}
-
-export function profileSummary(model: ModelDef): ProfileSummary {
-  const capabilities = effectiveCapabilities(model)
-  const contract = inferOutputContract(model)
-  const ratios = 'ratios' in contract ? (contract.ratios ?? []) : []
-  const resolutions = 'resolutions' in contract ? (contract.resolutions ?? []) : []
-  const durations =
-    'duration' in contract && contract.duration?.values
-      ? contract.duration.values
-      : []
-
-  return {
-    capability: capabilityText(model.capability),
-    inputs: capabilities.media.map(mediaInputText),
-    modes: modelModeIds(model).map(modelModeLabel),
-    features: model.features ?? [],
-    strategy: contract.strategy,
-    ratios,
-    resolutions,
-    durations,
-    confidence: model.source?.confidence
-  }
-}
 
 function same(a: unknown, b: unknown): boolean {
   return JSON.stringify(a) === JSON.stringify(b)
@@ -171,96 +130,4 @@ export function deriveProfileOverride(
   if (existing?.output) override.output = existing.output
 
   return Object.keys(override).length > 0 ? override : undefined
-}
-
-const ALLOWED_KEYS = new Set([
-  'capability',
-  'inputs',
-  'modes',
-  'operations',
-  'features',
-  'params',
-  'output'
-])
-
-/**
- * 解析配置页里的 profileOverrides JSON。
- * 只做结构校验，不做能力合法性判断；能力错误在生成前由 output/resolver 兜底。
- */
-export function parseProfileOverrides(text: string): ModelProfileOverride | undefined {
-  const trimmed = text.trim()
-  if (!trimmed) return undefined
-
-  let parsed: unknown
-  try {
-    parsed = JSON.parse(trimmed)
-  } catch (error) {
-    throw new Error(
-      `profileOverrides 不是合法 JSON：${error instanceof Error ? error.message : String(error)}`
-    )
-  }
-
-  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-    throw new Error('profileOverrides 必须是对象')
-  }
-
-  const record = parsed as Record<string, unknown>
-  for (const key of Object.keys(record)) {
-    if (!ALLOWED_KEYS.has(key)) {
-      throw new Error(`profileOverrides 不支持字段：${key}`)
-    }
-  }
-
-  if (record.params !== undefined) {
-    if (
-      !record.params ||
-      typeof record.params !== 'object' ||
-      Array.isArray(record.params)
-    ) {
-      throw new Error('profileOverrides.params 必须是对象')
-    }
-    const params = record.params as Record<string, unknown>
-    for (const key of ['add', 'remove', 'set', 'disable']) {
-      const value = params[key]
-      if (value === undefined) continue
-      if (key === 'set') {
-        if (!value || typeof value !== 'object' || Array.isArray(value)) {
-          throw new Error('profileOverrides.params.set 必须是对象')
-        }
-      } else if (!Array.isArray(value)) {
-        throw new Error(`profileOverrides.params.${key} 必须是数组`)
-      }
-    }
-  }
-
-  if (record.output !== undefined) {
-    if (
-      !record.output ||
-      typeof record.output !== 'object' ||
-      Array.isArray(record.output)
-    ) {
-      throw new Error('profileOverrides.output 必须是对象')
-    }
-  }
-
-  return record as ModelProfileOverride
-}
-
-/**
- * 能力纠错：切换一项输入能力并写回 profileOverrides.inputs。
- * 首次切换会把当前生效输入显式展开，之后只改这一项。
- */
-export function toggleProfileInput(
-  text: string,
-  model: ModelDef,
-  input: MediaInput
-): string {
-  const parsed = parseProfileOverrides(text) ?? {}
-  const next = new Set(parsed.inputs ?? modelInputs(model))
-  if (next.has(input)) {
-    next.delete(input)
-  } else {
-    next.add(input)
-  }
-  return JSON.stringify({ ...parsed, inputs: [...next] }, null, 2)
 }

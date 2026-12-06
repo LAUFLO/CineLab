@@ -385,15 +385,6 @@ export function modelSupportsMode(model: ModelDef, mode: ModelModeId): boolean {
   return modelModeIds(model).includes(mode)
 }
 
-/** 从模式推导媒体类型；只在没有显式 inputs 时使用 */
-export function modelModeMediaKinds(model: ModelDef): MediaInput[] {
-  const kinds = new Set<MediaInput>()
-  for (const mode of modelModeConfigs(model)) {
-    for (const kind of modeMediaKinds(mode)) kinds.add(kind as MediaInput)
-  }
-  return [...kinds]
-}
-
 /** 汇总每个操作在模型所有模式里的最高支持级别 */
 export function modelOperationSupport(
   model: ModelDef

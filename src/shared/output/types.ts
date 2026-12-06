@@ -119,20 +119,6 @@ export interface AudioOutputContract {
 
 export type OutputContract = ImageOutputContract | VideoOutputContract | AudioOutputContract
 
-export interface OutputIntent {
-  ratio?: string
-  resolution?: string
-  size?: string
-  width?: number
-  height?: number
-  duration?: number
-  voice?: string
-  format?: string
-  speed?: number
-  pitch?: number
-  count?: number
-}
-
 export interface GenerationEffective {
   ratio?: string
   width?: number

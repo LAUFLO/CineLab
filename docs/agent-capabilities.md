@@ -5,6 +5,7 @@
 适用版本：v0.6.2
 最后核对：2026-12-06
 关联：`docs/code-map/06-agent.md`
+> v0.6.2 同步：模型配置协议与请求、预设差异自动推导、Discord 社群入口。
 
 当前注册 131 个工具，覆盖画布、剪辑室、导演台、拉片、生成提案、资产库、提示词模板、风格、动作姿势、素材处理、项目管理、技能和技能管理。动作姿势库新增 7 个 `pose_*` 工具；风格库官方数量已扩展到 75 个，画布上传写入项目资产；均复用既有风格/素材工具，不新增风格工具。供应商排查新增 `provider_inspect`、`provider_request_preview`、`provider_logs`、`provider_repair_request`、`provider_plugin_reload`。模型配置新增「协议与请求」编辑和预设差异自动推导；官方社群新增 Discord 入口。
 本文件记录已开放给 CineBot 的能力、参数校验、确认规则和回合撤销方式。

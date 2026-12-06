@@ -3,7 +3,7 @@
 日期：2026-12-05
 状态：现行
 适用版本：v0.6.2
-最后核对：2026-12-05
+最后核对：2026-12-06
 关联：`docs/code-map/06-agent.md`
 
 当前注册 131 个工具，覆盖画布、剪辑室、导演台、拉片、生成提案、资产库、提示词模板、风格、动作姿势、素材处理、项目管理、技能和技能管理。动作姿势库新增 7 个 `pose_*` 工具；风格库官方数量已扩展到 75 个，画布上传写入项目资产；均复用既有风格/素材工具，不新增风格工具。供应商排查新增 `provider_inspect`、`provider_request_preview`、`provider_logs`、`provider_repair_request`、`provider_plugin_reload`。

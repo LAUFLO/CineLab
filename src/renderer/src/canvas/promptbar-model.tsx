@@ -46,6 +46,7 @@ export interface ModelOption {
 export function defaultParams(model: ModelDef): Record<string, unknown> {
   const values: Record<string, unknown> = {}
   for (const param of model.params) {
+    if (param.disabled) continue
     if (param.defaultValue !== undefined) values[param.key] = param.defaultValue
   }
   return values
@@ -66,12 +67,6 @@ function isUnitlessNumber(value: unknown): boolean {
 export function paramGroupName(param: ParamDef): string {
   if (param.key === 'ratio' || param.key === 'aspect_ratio') {
     return cm('promptModel.groupRatio')
-  }
-  if (param.key === 'size') {
-    return paramGroupText(param).trim() || cm('promptModel.groupSize')
-  }
-  if (param.key === 'resolution') {
-    return paramGroupText(param).trim() || cm('promptModel.groupResolution')
   }
   return (
     paramGroupText(param).trim() ||

@@ -9,6 +9,8 @@ import {
 import { basename, join } from 'node:path'
 import type { ModelDef, ProviderConfig } from '@shared/provider-schema'
 import type {
+  LocalAdapterCaptureAudit,
+  LocalAdapterRepairPrompt,
   LocalAdapterStatus,
   LocalAdapterStatusKind
 } from '@shared/local-adapter'
@@ -19,6 +21,11 @@ import {
   readLocalAdapter,
   type LocalAdapterData,
 } from './manifest'
+import { AdapterWatchdog, hashAdapterDir } from './watchdog'
+import { redactSecrets } from './log'
+import { writeRepairRequest, buildRepairPrompt } from './repair-request'
+import { declarativeAdapterDecision } from './declarative'
+import { auditLocalAdapterDir } from './source-audit'
 
 export interface LocalProviderRuntime {
   baseUrl: string
@@ -45,21 +52,32 @@ interface LocalAdapterRecord extends LocalAdapterData {
   host: LocalAdapterHost | null
   sidecar: SidecarRuntime | null
   updatedAt: string
+  hash?: string
+  capture?: LocalAdapterCaptureAudit
 }
 
 const records = new Map<string, LocalAdapterRecord>()
 const logBuffers = new Map<string, string[]>()
+const watchdogs = new Map<string, AdapterWatchdog>()
 const MAX_LOG_LINES = 200
 let watcher: FSWatcher | null = null
-let timer: NodeJS.Timeout | null = null
+const reloadTimers = new Map<string, NodeJS.Timeout>()
 let started = false
+
+function watchdogFor(id: string): AdapterWatchdog {
+  const existing = watchdogs.get(id)
+  if (existing) return existing
+  const next = new AdapterWatchdog()
+  watchdogs.set(id, next)
+  return next
+}
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
 function recordLog(id: string, message: string): void {
-  const line = `${new Date().toISOString()} ${message}`
+  const line = `${new Date().toISOString()} ${redactSecrets(message)}`
   const list = logBuffers.get(id) ?? []
   list.push(line)
   if (list.length > MAX_LOG_LINES) {
@@ -125,19 +143,22 @@ export function listLocalAdapterStatuses(): LocalAdapterStatus[] {
         id: model.id,
         name: model.name
       })),
-      updatedAt: record.updatedAt
+      updatedAt: record.updatedAt,
+      ...(record.capture ? { capture: record.capture } : {})
     }))
     .sort((a, b) => a.id.localeCompare(b.id))
 }
 
 export function localAdapterProviders(): ProviderConfig[] {
   return [...records.values()]
-    .filter((record) => record.models.length > 0)
+    .filter((record) => record.status !== 'disabled' && record.models.length > 0)
     .map((record) => ({
       id:
         record.manifest.type === 'sidecar'
           ? `sidecar:${record.manifest.id}`
-          : `local:${record.manifest.id}`,
+          : record.manifest.type === 'code'
+            ? `local:${record.manifest.id}`
+            : `declarative:${record.manifest.id}`,
       name: record.provider.name,
       type: 'openai-compat',
       baseUrl: record.provider.baseUrl,
@@ -153,7 +174,7 @@ export function localAdapterProviders(): ProviderConfig[] {
 export function localProviderRuntime(id: string): LocalProviderRuntime | null {
   const adapterId = id.replace(/^local:/, '')
   const record = records.get(adapterId)
-  if (!record || record.manifest.type === 'sidecar') return null
+  if (!record || record.status === 'disabled' || record.manifest.type === 'sidecar') return null
 
   return {
     baseUrl: record.provider.baseUrl,
@@ -180,10 +201,35 @@ export function sidecarProviderRuntime(id: string): LocalProviderRuntime | null 
   }
 }
 
+/** 声明式 config/template：不跑本地进程，直接按 provider 配置转发 */
+export function declarativeProviderRuntime(
+  id: string
+): LocalProviderRuntime | null {
+  const adapterId = id.replace(/^declarative:/, '')
+  const record = records.get(adapterId)
+  if (
+    !record ||
+    record.status === 'disabled' ||
+    (record.manifest.type !== 'config' && record.manifest.type !== 'template')
+  ) {
+    return null
+  }
+
+  return {
+    baseUrl: record.provider.baseUrl,
+    ...(record.provider.headers ? { headers: record.provider.headers } : {}),
+    apiKey: record.provider.apiKeyEnv
+      ? process.env[record.provider.apiKeyEnv] ?? ''
+      : '',
+    models: record.models
+  }
+}
+
 /** 本地适配器声明的模型 ID，用于覆盖同名官方模型 */
 export function localModelIds(): Set<string> {
   const ids = new Set<string>()
   for (const record of records.values()) {
+    if (record.status === 'disabled') continue
     for (const model of record.models) ids.add(model.id)
   }
   return ids
@@ -193,6 +239,29 @@ export function localAdapterRecord(
   adapterId: string
 ): LocalAdapterRecord | undefined {
   return records.get(adapterId)
+}
+
+/** 生成给 Agent 的修复提示词；调用方负责复制/填入对话，不会自动发送 */
+export function localAdapterRepairPrompt(
+  adapterId: string
+): LocalAdapterRepairPrompt | null {
+  const record = records.get(adapterId)
+  if (!record) return null
+
+  const repairFile = join(record.dir, 'repair-request.json')
+  return {
+    prompt: buildRepairPrompt({
+      adapterId,
+      dir: record.dir,
+      type: record.manifest.type,
+      version: record.sidecar?.version ?? record.manifest.version,
+      ...(record.error ? { error: record.error } : {}),
+      logs: localAdapterLogs(adapterId, 50).flatMap((item) => item.lines),
+      modelIds: record.models.map((model) => model.id),
+      repairFile
+    }),
+    file: repairFile
+  }
 }
 
 function isLocalHost(hostname: string): boolean {
@@ -311,6 +380,21 @@ function startSidecarTimer(record: LocalAdapterRecord): void {
 
 async function loadAdapter(dir: string): Promise<void> {
   const id = basename(dir)
+  const hash = await hashAdapterDir(dir).catch(() => undefined)
+  const watchdog = watchdogFor(id)
+  if (!watchdog.allowLoad(hash)) {
+    const existing = records.get(id)
+    if (existing) {
+      existing.status = 'disabled'
+      existing.error =
+        '连续崩溃，已自动禁用；修改适配器文件（hash 变化）后会自动恢复'
+      existing.updatedAt = new Date().toISOString()
+      recordLog(id, '连续崩溃，已自动禁用')
+      notify()
+      return
+    }
+  }
+
   const previous = records.get(id)
   previous?.host?.dispose()
   stopSidecarTimer(previous)
@@ -324,7 +408,8 @@ async function loadAdapter(dir: string): Promise<void> {
     status: 'loading',
     host: null,
     sidecar: null,
-    updatedAt: new Date().toISOString()
+    updatedAt: new Date().toISOString(),
+    ...(hash ? { hash } : {})
   }
   records.set(id, record)
 
@@ -340,6 +425,9 @@ async function loadAdapter(dir: string): Promise<void> {
 
     record.manifest = data.manifest
     record.models = data.models
+    if (data.manifest.type === 'code') {
+      record.capture = auditLocalAdapterDir(dir)
+    }
 
     if (data.manifest.type === 'sidecar') {
       const baseUrl = data.manifest.baseUrl ?? data.provider.baseUrl
@@ -373,32 +461,86 @@ async function loadAdapter(dir: string): Promise<void> {
     } else {
       record.provider = data.provider
 
-      if (data.manifest.type !== 'code') {
-        throw new AppError(
-          'provider.adapterTypeUnsupported',
-          undefined,
-          '当前版本只支持 L3 code 适配器'
+      if (data.manifest.type === 'code') {
+        const built = await buildLocalAdapter(dir, data.manifest)
+        if (!built.ok)
+          throw new AppError(
+            'provider.adapterBuildFailed',
+            { message: built.error },
+            built.error
+          )
+
+        record.host = new LocalAdapterHost(
+          id,
+          built.outfile,
+          dir,
+          (message) => recordLog(id, message),
+          (code) => {
+            const decision = watchdog.recordCrash(Date.now(), record.hash)
+            recordLog(id, `崩溃计数 ${decision.count}（exit=${code}）`)
+            if (decision.disabled) {
+              record.status = 'disabled'
+              record.error =
+                '连续崩溃，已自动禁用；修改适配器文件（hash 变化）后会自动恢复'
+              recordLog(id, '连续崩溃，已自动禁用')
+              void writeRepairRequest({
+                adapterId: id,
+                dir,
+                error: `进程连续崩溃（最后 exit=${code}）`,
+                logs: localAdapterLogs(id).flatMap((item) => item.lines),
+                manifest: record.manifest,
+                models: record.models
+              }).catch((error) => {
+                recordLog(id, `写入 repair-request 失败：${errorMessage(error)}`)
+              })
+            } else {
+              record.status = 'error'
+              record.error = `进程退出（${code}）`
+            }
+            record.updatedAt = new Date().toISOString()
+            notify()
+          },
+          record.capture?.directClients ?? []
+        )
+        record.status = 'ready'
+        recordLog(id, '已加载')
+      } else {
+        const decision = declarativeAdapterDecision({
+          type: data.manifest.type,
+          baseUrl: data.provider.baseUrl,
+          modelCount: data.models.length
+        })
+        if (!decision.ok) {
+          const message = decision.error ?? '声明式适配器配置无效'
+          throw new AppError(
+            'provider.declarativeAdapterInvalid',
+            { message },
+            message
+          )
+        }
+        record.status = 'ready'
+        recordLog(
+          id,
+          data.manifest.type === 'template'
+            ? '声明式模板适配器已注册'
+            : '声明式配置适配器已注册'
         )
       }
-
-      const built = await buildLocalAdapter(dir, data.manifest)
-      if (!built.ok)
-        throw new AppError(
-          'provider.adapterBuildFailed',
-          { message: built.error },
-          built.error
-        )
-
-      record.host = new LocalAdapterHost(id, built.outfile, dir, (message) =>
-        recordLog(id, message)
-      )
-      record.status = 'ready'
-      recordLog(id, '已加载')
     }
   } catch (error) {
     record.status = 'error'
     record.error = errorMessage(error)
     recordLog(id, `加载失败：${record.error}`)
+    void writeRepairRequest({
+      adapterId: id,
+      dir,
+      error: record.error,
+      logs: localAdapterLogs(id).flatMap((item) => item.lines),
+      manifest: record.manifest,
+      models: record.models
+    }).catch((repairError) => {
+      recordLog(id, `写入 repair-request 失败：${errorMessage(repairError)}`)
+    })
   }
 
   record.updatedAt = new Date().toISOString()
@@ -428,9 +570,10 @@ async function scanAll(): Promise<void> {
 
 function scheduleReload(id: string): void {
   if (!id || id.startsWith('.') || id === 'node_modules') return
-  if (timer) clearTimeout(timer)
-  timer = setTimeout(() => {
-    timer = null
+  const existing = reloadTimers.get(id)
+  if (existing) clearTimeout(existing)
+  const timer = setTimeout(() => {
+    reloadTimers.delete(id)
     const dir = join(localAdaptersDir(), id)
     void fs
       .access(dir)
@@ -440,9 +583,12 @@ function scheduleReload(id: string): void {
         record?.host?.dispose()
         stopSidecarTimer(record)
         records.delete(id)
+        watchdogs.delete(id)
         notify()
       })
-  }, 300)
+  }, 500)
+  timer.unref?.()
+  reloadTimers.set(id, timer)
 }
 
 export async function startLocalAdapterRegistry(): Promise<void> {
@@ -467,10 +613,8 @@ export async function startLocalAdapterRegistry(): Promise<void> {
 
 export function stopLocalAdapterRegistry(): void {
   started = false
-  if (timer) {
-    clearTimeout(timer)
-    timer = null
-  }
+  for (const timer of reloadTimers.values()) clearTimeout(timer)
+  reloadTimers.clear()
   watcher?.close()
   watcher = null
   for (const record of records.values()) {
@@ -478,6 +622,7 @@ export function stopLocalAdapterRegistry(): void {
     stopSidecarTimer(record)
   }
   records.clear()
+  watchdogs.clear()
 }
 
 export async function reloadLocalAdapter(id: string): Promise<void> {

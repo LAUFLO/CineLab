@@ -60,7 +60,6 @@ import { MentionMenu } from './promptbar/MentionMenu'
 import { ModelMenu } from './promptbar/ModelMenu'
 import { ParamPanel } from './promptbar/ParamPanel'
 import { UploadMenu } from './promptbar/UploadMenu'
-import { MaskEditorDialog } from './nodes/MaskEditorDialog'
 import { StyleLibraryDialog } from './StyleLibraryDialog'
 import { PoseLibraryDialog } from './PoseLibraryDialog'
 import { PresetPromptDialog } from './PresetPromptDialog'
@@ -104,7 +103,6 @@ interface ModeSlotView {
   label: string
   ref: PickedRef | null
   role: ReferenceRole
-  mask?: string | null
 }
 
 const TOOL_CLASS =
@@ -121,19 +119,17 @@ const CHIP_WARN_CLASS =
 const SLOT_FRAME_CLASS =
   '!flex h-10 w-10 overflow-hidden !rounded-md border border-border p-0'
 const SLOT_THUMB_CLASS = `${SLOT_FRAME_CLASS} bg-surface-hover`
-const SLOT_THUMB_MASK_CLASS = `${SLOT_FRAME_CLASS} bg-[color-mix(in_srgb,var(--danger)_26%,transparent)] hover:!bg-[color-mix(in_srgb,var(--danger)_26%,transparent)]`
 const SLOT_MEDIA_CLASS = 'block h-full w-full object-cover'
 const SLOT_EMPTY_CLASS =
   'flex h-10 w-10 items-center justify-center overflow-hidden rounded-md border border-border bg-surface-hover text-[10px] text-fg-subtle'
-const SLOT_EMPTY_ACTION_CLASS =
-  '!flex h-10 w-10 overflow-hidden !rounded-md border border-dashed border-border bg-surface-hover p-0 text-[10px] !font-normal !text-fg-subtle enabled:hover:border-link enabled:hover:!text-link disabled:cursor-not-allowed disabled:!pointer-events-auto disabled:hover:!text-fg-subtle disabled:!opacity-60'
 const SLOT_REMOVE_CLASS =
   'absolute right-0.5 top-0.5 z-[3] !flex h-3 w-3 items-center justify-center !rounded-full border border-border bg-surface p-0 !font-normal text-fg-muted hover:!border-danger hover:!bg-danger hover:!text-media-text'
 
+// textarea 透明文字与 mirror 叠层对齐：滚动条槽位与长词换行必须一致
 const MIRROR_CLASS =
-  'pointer-events-none absolute inset-0 h-full w-full overflow-hidden whitespace-pre-wrap break-words bg-transparent px-1.5 py-2 text-sm leading-5 text-fg [word-break:break-word]'
+  'pointer-events-none absolute inset-0 h-full w-full overflow-hidden whitespace-pre-wrap break-words bg-transparent px-1.5 py-2 text-sm leading-5 text-fg [word-break:break-word] [scrollbar-gutter:stable]'
 const INPUT_CLASS =
-  'absolute inset-0 h-full w-full !min-h-0 !resize-none !rounded-none !border-0 !bg-transparent !px-1.5 py-2 !text-transparent caret-fg text-sm leading-5 outline-none overflow-y-auto placeholder:text-fg-subtle [text-indent:var(--style-indent,0px)]'
+  'absolute inset-0 h-full w-full !min-h-0 !resize-none !rounded-none !border-0 !bg-transparent !px-1.5 py-2 !text-transparent caret-fg text-sm leading-5 outline-none overflow-y-auto break-words placeholder:text-fg-subtle [text-indent:var(--style-indent,0px)] [word-break:break-word] [scrollbar-gutter:stable]'
 
 const SEND_CLASS = '!rounded-full'
 const SEND_IDLE_CLASS = 'bg-surface-hover !text-fg-subtle'
@@ -193,16 +189,6 @@ export function PromptBar() {
   const [paramValues, setParamValues] = useState<Record<string, unknown>>({})
   const [inputMode, setInputMode] = useState<ModelModeId | null>(null)
   const [draggedSlot, setDraggedSlot] = useState<string | null>(null)
-  const [maskDraft, setMaskDraft] = useState<{
-    dataUrl: string
-    sourceKey: string
-  } | null>(null)
-  const [maskEditor, setMaskEditor] = useState<{
-    src: string
-    width: number
-    height: number
-    sourceKey: string
-  } | null>(null)
   const [customParamKeys, setCustomParamKeys] = useState<Set<string>>(new Set())
   const [promptText, setPromptText] = useState('')
   const [paramMenuKey, setParamMenuKey] = useState<string | null>(null)
@@ -327,8 +313,6 @@ export function PromptBar() {
     setMentionQuery('')
     setMentionStart(null)
     setMentionIndex(0)
-    setMaskDraft(null)
-    setMaskEditor(null)
     setRefPreview(null)
     setInputMode(node?.data.inputMode ?? null)
     setModelKey(node?.data.modelKey ?? null)
@@ -634,7 +618,11 @@ export function PromptBar() {
         return capability === 'image.t2i' || capability === 'image.i2i'
       if (kind === 'text') return capability === 'text.chat'
       if (kind === 'audio')
-        return capability === 'audio.tts' || capability === 'audio.music'
+        return (
+          capability === 'audio.tts' ||
+          capability === 'audio.music' ||
+          capability === 'audio.scene'
+        )
       return true
     }
 
@@ -1617,36 +1605,6 @@ export function PromptBar() {
     )
   }
 
-  const maskSource =
-    mergedRefs.find(
-      (ref) => ref.kind === 'image' && ref.role === 'reference' && !ref.pose
-    ) ?? null
-  const maskSourceKey = maskSource
-    ? `${maskSource.scope ?? 'project'}:${maskSource.path}`
-    : null
-  const activeMask =
-    maskDraft && maskDraft.sourceKey === maskSourceKey
-      ? maskDraft.dataUrl
-      : null
-
-  const openMaskEditor = (ref: PickedRef): void => {
-    const src = assetUrl(ref.path, ref.scope)
-    const sourceKey = `${ref.scope ?? 'project'}:${ref.path}`
-    const image = new Image()
-    image.onload = () => {
-      setMaskEditor({
-        src,
-        width: image.naturalWidth || 1024,
-        height: image.naturalHeight || 1024,
-        sourceKey
-      })
-    }
-    image.onerror = () => {
-      showToast(t('promptBar.maskReadFailed'), 'error')
-    }
-    image.src = src
-  }
-
   const modeSlots: ModeSlotView[] = (() => {
     if (!slotMode) {
       // {t('promptBar.noModel')}时没有固定槽位，仍把已连接的素材按通用参考槽展示
@@ -1721,17 +1679,7 @@ export function PromptBar() {
           role: 'reference' as ReferenceRole
         }))
       }
-      if (slot.role === 'mask') {
-        return [
-          {
-            id: slot.id,
-            label: slotLabelText(slot),
-            ref: null,
-            role: 'mask' as ReferenceRole,
-            mask: activeMask
-          }
-        ]
-      }
+      if (slot.role === 'mask') return []
       if (slot.role === 'reference') {
         const refs = images.filter((ref) => ref.role === 'reference')
         if (refs.length === 0) return []
@@ -2049,7 +1997,7 @@ export function PromptBar() {
       audioCount: mergedRefs.filter((ref) => ref.kind === 'audio').length,
       hasSourceVideo: Boolean(videoRef),
       hasVideoOperation: false,
-      hasMask: Boolean(activeMask),
+      hasMask: false,
       hasKeyframe: slotMode === 'first-frame' || slotMode === 'first-last',
       firstFrameCount: mergedRefs.filter(
         (ref) => ref.kind === 'image' && ref.role === 'firstFrame'
@@ -2090,7 +2038,6 @@ export function PromptBar() {
       ),
       params: { ...values, watermark },
       ...(mediaRefs.length > 0 ? { refs: mediaRefs } : {}),
-      ...(activeMask ? { mask: activeMask } : {}),
       ...(videoRef
         ? {
             video: {
@@ -2335,69 +2282,18 @@ export function PromptBar() {
               <div
                 className="relative h-10 w-10 shrink-0"
                 key={slot.id}
-                data-slot-kind={
-                  slot.ref?.kind ?? (slot.role === 'mask' ? 'mask' : 'empty')
-                }
+                data-slot-kind={slot.ref?.kind ?? 'empty'}
               >
                 <span
                   className={`pointer-events-none absolute left-0.5 top-0.5 z-[1] truncate rounded-[2px] bg-[color-mix(in_srgb,var(--surface)_82%,transparent)] px-[3px] text-[8px] leading-3 text-fg ${
-                    slot.ref || slot.role === 'mask'
+                    slot.ref
                       ? 'max-w-[calc(100%-16px)]'
                       : 'max-w-[calc(100%-4px)]'
                   }`}
                 >
                   {slot.label}
                 </span>
-                {slot.role === 'mask' ? (
-                  <div className="relative h-full w-full">
-                    {slot.mask ? (
-                      <>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="none"
-                          className={SLOT_THUMB_MASK_CLASS}
-                          title={t('promptBar.repaint')}
-                          onClick={() => {
-                            if (maskSource) openMaskEditor(maskSource)
-                          }}
-                        >
-                          <img
-                            className={SLOT_MEDIA_CLASS}
-                            src={slot.mask}
-                            alt=""
-                          />
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="none"
-                          className={SLOT_REMOVE_CLASS}
-                          title={t('promptBar.clearMask')}
-                          onClick={() => setMaskDraft(null)}
-                        >
-                          <Icon name="close" size={8} />
-                        </Button>
-                      </>
-                    ) : (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="none"
-                        className={SLOT_EMPTY_ACTION_CLASS}
-                        title={
-                          maskSource ? t('promptBar.paintArea') : t('promptBar.addReferenceFirst')
-                        }
-                        disabled={!maskSource}
-                        onClick={() => {
-                          if (maskSource) openMaskEditor(maskSource)
-                        }}
-                      >
-                        {maskSource ? t('promptBar.paint') : t('promptBar.missingReference')}
-                      </Button>
-                    )}
-                  </div>
-                ) : slot.ref ? (
+                {slot.ref ? (
                   <>
                     <Button
                       type="button"
@@ -2544,6 +2440,7 @@ export function PromptBar() {
             onScroll={(event) => {
               if (mirrorRef.current) {
                 mirrorRef.current.scrollTop = event.currentTarget.scrollTop
+                mirrorRef.current.scrollLeft = event.currentTarget.scrollLeft
               }
             }}
             onSelect={(event) => {
@@ -2937,21 +2834,6 @@ export function PromptBar() {
         avoidRef={mentionRef}
         onClose={closePresetDialog}
         onInsert={insertPresetToken}
-      />
-
-      <MaskEditorDialog
-        open={Boolean(maskEditor)}
-        title={t('promptBar.maskEditor')}
-        subtitle={t('promptBar.maskEditorHint')}
-        src={maskEditor?.src ?? ''}
-        imageWidth={maskEditor?.width ?? 1024}
-        imageHeight={maskEditor?.height ?? 1024}
-        onClose={() => setMaskEditor(null)}
-        onConfirm={(mask) => {
-          if (!maskEditor) return
-          setMaskDraft({ dataUrl: mask, sourceKey: maskEditor.sourceKey })
-          setMaskEditor(null)
-        }}
       />
     </>
   )

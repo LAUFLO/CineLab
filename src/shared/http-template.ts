@@ -95,6 +95,8 @@ export interface HttpTemplate {
   syncResultPath?: string
   /** 接口返回完整视频（full）还是新增片段（segment），默认 full */
   videoResult?: 'full' | 'segment'
+  /** 同步接口返回 base64 时使用的 MIME 类型，默认按图片/视频推断 */
+  outputMime?: string
 }
 
 const LEGACY_KEYFRAME_VARIABLE =

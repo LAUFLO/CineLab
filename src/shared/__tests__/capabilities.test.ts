@@ -206,13 +206,13 @@ describe('effectiveCapabilities', () => {
         remoteModel: 'agnes-video-2.5-flash',
         inputs: ['text'],
         params: [
-          { key: 'size', label: '尺寸', type: 'number', defaultValue: 1 }
+          { key: 'steps', label: '步数', type: 'number', defaultValue: 1 }
         ]
       })
     )
 
     expect(result.gaps).toContainEqual(
-      expect.objectContaining({ kind: 'param', value: 'size' })
+      expect.objectContaining({ kind: 'param', value: 'steps' })
     )
   })
 
@@ -222,7 +222,8 @@ describe('effectiveCapabilities', () => {
         remoteModel: 'agnes-video-2.5-flash',
         inputs: ['text'],
         params: [
-          { key: 'duration', label: '时长', type: 'number', defaultValue: 5 }
+          { key: 'duration', label: '时长', type: 'number', defaultValue: 5 },
+          { key: 'resolution', label: '分辨率', type: 'text' }
         ]
       })
     )

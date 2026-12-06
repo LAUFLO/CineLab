@@ -10,7 +10,12 @@ const mocks = vi.hoisted(() => ({
 vi.mock('../http', () => ({ httpFetch: mocks.httpFetch }))
 vi.mock('../retry', () => ({ sleep: mocks.sleep }))
 
-import { generateVideoKlingOmni } from '../kling'
+import {
+  buildKlingBody,
+  buildKlingImageBody,
+  generateImageKling,
+  generateVideoKlingOmni
+} from '../kling'
 
 const model: ModelDef = {
   id: 'kling-omni',
@@ -157,5 +162,119 @@ describe('generateVideoKlingOmni', () => {
       )
     ).rejects.toThrow('公网视频 URL')
     expect(mocks.httpFetch).not.toHaveBeenCalled()
+  })
+})
+
+describe('Kling Image 4.0', () => {
+  const imageModel: ModelDef = {
+    id: 'kling-image-4-0',
+    name: 'Kling Image 4.0',
+    capability: 'image.t2i',
+    remoteModel: 'kling-image-4.0',
+    adapter: 'kling-image',
+    params: []
+  }
+
+  it('builds contents and settings for reference images', () => {
+    const body = buildKlingImageBody(
+      'draw @image_1',
+      { n: 3, resolution: '4K', aspect_ratio: '16:9' },
+      [subjectRef]
+    )
+    expect(body).toEqual({
+      contents: [
+        { type: 'prompt', text: 'draw @image_1' },
+        { type: 'refer_image', url: 'AAAA', id: 'image_1' }
+      ],
+      settings: {
+        result_type: 'single',
+        n: 3,
+        resolution: '4k',
+        aspect_ratio: '16:9'
+      }
+    })
+  })
+
+  it('submits, polls /tasks and downloads images', async () => {
+    mocks.httpFetch
+      .mockResolvedValueOnce(
+        jsonResponse({ code: 0, data: { id: 'image-task-1' } })
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({
+          code: 0,
+          data: [
+            {
+              id: 'image-task-1',
+              status: 'succeeded',
+              outputs: [
+                { type: 'image', url: 'https://cdn.example.com/1.png' },
+                { type: 'image', url: 'https://cdn.example.com/2.png' }
+              ]
+            }
+          ]
+        })
+      )
+      .mockResolvedValueOnce(
+        new Response(new Uint8Array([1, 2]), {
+          status: 200,
+          headers: { 'content-type': 'image/png' }
+        })
+      )
+      .mockResolvedValueOnce(
+        new Response(new Uint8Array([3, 4]), {
+          status: 200,
+          headers: { 'content-type': 'image/png' }
+        })
+      )
+
+    const outputs = await generateImageKling(
+      imageModel,
+      provider,
+      'draw',
+      { n: 1, resolution: '2k', aspect_ratio: '1:1' },
+      [],
+      context
+    )
+
+    expect(outputs).toHaveLength(2)
+    expect(outputs[0]?.mime).toBe('image/png')
+    expect(mocks.httpFetch.mock.calls[0]?.[0]).toBe(
+      'https://kling.example.com/image-generation/kling-4.0'
+    )
+    expect(mocks.httpFetch.mock.calls[1]?.[0]).toBe(
+      'https://kling.example.com/tasks?task_ids=image-task-1'
+    )
+  })
+})
+
+describe('Kling 2.6', () => {
+  it('adds legacy sound switch on top of the 2.x body', () => {
+    const body = buildKlingBody(
+      {
+        id: 'kling-v2-6',
+        name: 'Kling 2.6',
+        capability: 'video.t2v',
+        remoteModel: 'kling-v2-6',
+        params: []
+      },
+      'prompt',
+      {
+        mode: 'pro',
+        duration: 5,
+        ratio: '16:9',
+        cfg_scale: 0.5,
+        generate_audio: true
+      },
+      []
+    )
+
+    expect(body).toMatchObject({
+      model_name: 'kling-v2-6',
+      mode: 'pro',
+      duration: '5',
+      aspect_ratio: '16:9',
+      sound: 'on'
+    })
   })
 })

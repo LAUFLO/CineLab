@@ -55,6 +55,7 @@ export function referenceInputErrors(
   const errors: string[] = []
   const firstFrameCount = ctx.firstFrameCount
   const lastFrameCount = ctx.lastFrameCount
+  const isAudioModel = model.capability === 'audio.scene'
 
   // 首尾帧结构校验：UI、主进程和 Agent 提案共用同一套规则。
   // 新字段未传入时保持旧行为，避免影响只关心媒体类型的调用方。
@@ -89,7 +90,7 @@ export function referenceInputErrors(
   }
 
   if (audioCount > 0) {
-    if (!isVideo) {
+    if (!isVideo && !isAudioModel) {
       errors.push(sharedT('errors', 'validation.reference.audioUnsupportedType', undefined, '当前类型的模型不支持参考音频'))
     } else if (!supportsReferenceAudio(model)) {
       errors.push(
@@ -109,6 +110,7 @@ export function referenceInputErrors(
     } else if (hasSourceVideo && hasVideoOperation) {
       errors.push(sharedT('errors', 'validation.reference.audioUnsupportedEdit', undefined, '视频编辑模式不支持参考音频'))
     } else if (
+      !isAudioModel &&
       capabilities.adapter !== 'agnes-video' &&
       !capabilities.adapter.startsWith('local:')
     ) {

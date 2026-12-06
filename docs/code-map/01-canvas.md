@@ -2,8 +2,8 @@
 
 日期：2026-11-30
 状态：现行
-适用版本：v0.6.1
-最后核对：2026-12-05
+适用版本：v0.6.2
+最后核对：2026-12-06
 
 ## 这个模块负责什么
 
@@ -185,12 +185,13 @@ CineBot
 | `src/renderer/src/canvas/CanvasContextMenu.tsx` | 201 |
 | `src/renderer/src/canvas/EdgeContextMenu.tsx` | 43 |
 | `src/renderer/src/canvas/GroupToolbar.tsx` | 268 |
+| `src/renderer/src/canvas/ModelAdvancedOverrides.tsx` | 247 |
 | `src/renderer/src/canvas/MultiSelectBar.tsx` | 375 |
 | `src/renderer/src/canvas/NodeContextMenu.tsx` | 571 |
 | `src/renderer/src/canvas/PoseForm.tsx` | 240 |
-| `src/renderer/src/canvas/PoseLibraryDialog.tsx` | 348 |
+| `src/renderer/src/canvas/PoseLibraryDialog.tsx` | 349 |
 | `src/renderer/src/canvas/PresetPromptDialog.tsx` | 287 |
-| `src/renderer/src/canvas/PromptBar.tsx` | 2959 |
+| `src/renderer/src/canvas/PromptBar.tsx` | 2841 |
 | `src/renderer/src/canvas/StatusBar.tsx` | 103 |
 | `src/renderer/src/canvas/StoryboardToolbar.tsx` | 362 |
 | `src/renderer/src/canvas/StyleLibraryDialog.tsx` | 430 |
@@ -217,7 +218,7 @@ CineBot
 | `src/renderer/src/canvas/nodes/AudioActionBar.tsx` | 227 |
 | `src/renderer/src/canvas/nodes/AudioPlayer.tsx` | 381 |
 | `src/renderer/src/canvas/nodes/BoxHandles.tsx` | 48 |
-| `src/renderer/src/canvas/nodes/CineNodeView.tsx` | 1507 |
+| `src/renderer/src/canvas/nodes/CineNodeView.tsx` | 1621 |
 | `src/renderer/src/canvas/nodes/CropDialog.tsx` | 159 |
 | `src/renderer/src/canvas/nodes/DepthCaptureDialog.tsx` | 147 |
 | `src/renderer/src/canvas/nodes/FilmNodeView.tsx` | 60 |
@@ -239,9 +240,9 @@ CineBot
 | `src/renderer/src/canvas/nodes/LayerSplitOverlay.tsx` | 845 |
 | `src/renderer/src/canvas/nodes/LayerStackPreview.tsx` | 66 |
 | `src/renderer/src/canvas/nodes/MaskEditorDialog.tsx` | 426 |
-| `src/renderer/src/canvas/nodes/ModelConfigDialog.tsx` | 1884 |
+| `src/renderer/src/canvas/nodes/ModelConfigDialog.tsx` | 1694 |
 | `src/renderer/src/canvas/nodes/NodeEditOverlayShell.tsx` | 256 |
-| `src/renderer/src/canvas/nodes/NodeErrorPanel.tsx` | 226 |
+| `src/renderer/src/canvas/nodes/NodeErrorPanel.tsx` | 253 |
 | `src/renderer/src/canvas/nodes/NodeInlineEditorHost.tsx` | 504 |
 | `src/renderer/src/canvas/nodes/NodeToolbar.tsx` | 1766 |
 | `src/renderer/src/canvas/nodes/PanoramaViewer.tsx` | 216 |
@@ -265,9 +266,16 @@ CineBot
 | `src/renderer/src/canvas/nodes/inline-generation.ts` | 135 |
 | `src/renderer/src/canvas/nodes/layer-compose.ts` | 209 |
 | `src/renderer/src/canvas/nodes/layer-split-prompt.ts` | 142 |
+| `src/renderer/src/canvas/nodes/model-advanced-form.ts` | 58 |
+| `src/renderer/src/canvas/nodes/model-config-save.test.ts` | 100 |
+| `src/renderer/src/canvas/nodes/model-config-save.ts` | 64 |
+| `src/renderer/src/canvas/nodes/model-profile-form.test.ts` | 84 |
+| `src/renderer/src/canvas/nodes/model-profile-form.ts` | 134 |
 | `src/renderer/src/canvas/nodes/node-operation-runner.ts` | 1606 |
 | `src/renderer/src/canvas/nodes/node-operations.ts` | 860 |
 | `src/renderer/src/canvas/nodes/playbackBudget.ts` | 95 |
+| `src/renderer/src/canvas/nodes/preset-diff.test.ts` | 102 |
+| `src/renderer/src/canvas/nodes/preset-diff.ts` | 121 |
 | `src/renderer/src/canvas/nodes/reference-params.ts` | 45 |
 | `src/renderer/src/canvas/nodes/study-sheet.ts` | 285 |
 | `src/renderer/src/canvas/nodes/subject-edit-run.ts` | 120 |
@@ -277,11 +285,12 @@ CineBot
 | `src/renderer/src/canvas/portrait/PortraitPanel.tsx` | 128 |
 | `src/renderer/src/canvas/portrait/portrait-texture.test.ts` | 59 |
 | `src/renderer/src/canvas/portrait/portrait-texture.ts` | 189 |
-| `src/renderer/src/canvas/promptbar-model.tsx` | 346 |
+| `src/renderer/src/canvas/promptbar-model.tsx` | 341 |
 | `src/renderer/src/canvas/promptbar/MentionMenu.tsx` | 180 |
 | `src/renderer/src/canvas/promptbar/ModelMenu.tsx` | 106 |
-| `src/renderer/src/canvas/promptbar/ParamPanel.tsx` | 241 |
+| `src/renderer/src/canvas/promptbar/ParamPanel.tsx` | 262 |
 | `src/renderer/src/canvas/promptbar/UploadMenu.tsx` | 48 |
+| `src/renderer/src/canvas/promptbar/VoiceList.tsx` | 81 |
 | `src/renderer/src/canvas/tail-frame.ts` | 136 |
 | `src/renderer/src/stores/canvas-model.ts` | 335 |
 | `src/renderer/src/stores/canvas.ts` | 213 |
@@ -319,6 +328,7 @@ CineBot
 | `src/renderer/src/canvas/CanvasContextMenu.tsx` | `CanvasContextMenu` |
 | `src/renderer/src/canvas/EdgeContextMenu.tsx` | `EdgeContextMenu` |
 | `src/renderer/src/canvas/GroupToolbar.tsx` | `GroupToolbar` |
+| `src/renderer/src/canvas/ModelAdvancedOverrides.tsx` | `ModelAdvancedOverrides` |
 | `src/renderer/src/canvas/MultiSelectBar.tsx` | `MultiSelectBar` |
 | `src/renderer/src/canvas/NodeContextMenu.tsx` | `NodeContextMenu` |
 | `src/renderer/src/canvas/PoseForm.tsx` | `PoseForm` |
@@ -371,7 +381,7 @@ CineBot
 | `src/renderer/src/canvas/nodes/LayerSplitOverlay.tsx` | `LayerSplitOverlay` |
 | `src/renderer/src/canvas/nodes/LayerStackPreview.tsx` | `LayerStackPreview` |
 | `src/renderer/src/canvas/nodes/MaskEditorDialog.tsx` | `MaskEditorDialog` |
-| `src/renderer/src/canvas/nodes/ModelConfigDialog.tsx` | `ModelConfigValue`、`ModelConfigDialog` |
+| `src/renderer/src/canvas/nodes/ModelConfigDialog.tsx` | `ModelConfigDialog` |
 | `src/renderer/src/canvas/nodes/NodeEditOverlayShell.tsx` | `NodeEditOverlayRect`、`NodeEditorMode`、`NodeEditOverlayShell` |
 | `src/renderer/src/canvas/nodes/NodeErrorPanel.tsx` | `NodeErrorPanelProps`、`NodeErrorPanel` |
 | `src/renderer/src/canvas/nodes/NodeInlineEditorHost.tsx` | `NodeInlineEditorHost` |
@@ -397,9 +407,13 @@ CineBot
 | `src/renderer/src/canvas/nodes/inline-generation.ts` | `ImageModelOption`、`listImageModels`、`defaultParams`、`createOperationNode`、`RunImageOperationInput`、`runImageOperation` |
 | `src/renderer/src/canvas/nodes/layer-compose.ts` | `LayerGroup`、`attachTransform`、`trimLayerOutputs`、`resolveLayerGroup`、`DrawLayerGroupOptions`、`drawLayerGroup`、`composeLayerGroup` |
 | `src/renderer/src/canvas/nodes/layer-split-prompt.ts` | `LayerSplitMode`、`LayerSplitSource`、`layerSplitModeOf`、`clampAutoMax`、`layerMaxImages`、`normalizeLayerRect`、`buildLayerSplitPrompt`、`validateLayerSource` |
+| `src/renderer/src/canvas/nodes/model-advanced-form.ts` | `ExtraBodyValueType`、`ExtraBodyRow`、`EXTRA_BODY_TYPE_LABEL`、`toExtraBodyRows`、`fromExtraBodyRows` |
+| `src/renderer/src/canvas/nodes/model-config-save.ts` | `ModelConfigValue`、`applyModelConfigValue` |
+| `src/renderer/src/canvas/nodes/model-profile-form.ts` | `deriveProfileOverride` |
 | `src/renderer/src/canvas/nodes/node-operation-runner.ts` | `NodeOperationUiEffect`、`NodeOperationUiHost`、`NodeOperationRequest`、`NodeOperationResult`、`NodeOperationSummary`、`NodeOperationsSummary`、`listNodeOperations`、`startVideoMatting`、`executeNodeOperation` |
 | `src/renderer/src/canvas/nodes/node-operations.ts` | `OperationContext`、`OperationMenuItem`、`OperationRequirementType`、`OperationRequires`、`OperationSection`、`NodeOutputTarget`、`NodeOperation`、`OPERATION_SECTION_KEYS`、`NODE_OPERATIONS`、`buildOperationPrompt`、`operationsForKind`、`defaultPrimaryForKind` |
 | `src/renderer/src/canvas/nodes/playbackBudget.ts` | `acquireVideoPlayback`、`releaseVideoPlayback`、`acquireAudioPlayback`、`releaseAudioPlayback`、`pauseAllPlayback` |
+| `src/renderer/src/canvas/nodes/preset-diff.ts` | `PresetDiff`、`diffPresetUpgrade` |
 | `src/renderer/src/canvas/nodes/reference-params.ts` | `paramsForReference` |
 | `src/renderer/src/canvas/nodes/study-sheet.ts` | `studyClock`、`segmentDuration`、`STUDY_TABLE_HEADERS`、`StudyTableRow`、`buildStudyTableRows`、`buildStudyTableMarkdown`、`buildShotMarkdown`、`buildStyleMarkdown`、`ShotGroup`、`groupShotsByScene` |
 | `src/renderer/src/canvas/nodes/subject-edit-run.ts` | `SubjectEditMark`、`SubjectModelOption`、`RunSubjectEditInput`、`runSubjectEdit` |
@@ -413,6 +427,7 @@ CineBot
 | `src/renderer/src/canvas/promptbar/ModelMenu.tsx` | `ModelMenu` |
 | `src/renderer/src/canvas/promptbar/ParamPanel.tsx` | `ParamPanel` |
 | `src/renderer/src/canvas/promptbar/UploadMenu.tsx` | `UploadMenu` |
+| `src/renderer/src/canvas/promptbar/VoiceList.tsx` | `VoiceList` |
 | `src/renderer/src/canvas/tail-frame.ts` | `createTailFrameForTargets` |
 | `src/renderer/src/stores/canvas-model.ts` | `CineNode`、`StudioNode`、`StageNode`、`FilmNode`、`VideoOpNode`、`GroupNode`、`CanvasNode`、`CineEdge`、`commandTurns`、`isGroupNode`、`isStudioNode`、`isStageNode`、`isFilmNode`、`isVideoOpNode`、`nodeSize`、`nodeOutputs`、`selectedNodeOutput`、`Snapshot`、`NodeClipboard`、`HISTORY_LIMIT`、`cloneSnapshot`、`GroupArrangeMode`、`externalWrite`、`AddAssetLayout` …（共 36 个） |
 | `src/renderer/src/stores/canvas.ts` | `CanvasStore`、`useCanvasStore` |

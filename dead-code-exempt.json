@@ -73,6 +73,10 @@
     "unused-import|src/shared/timeline-commands.ts|2|DEFAULT_IMAGE_DURATION_MS",
     "unused-import|src/shared/timeline-commands.ts|3|DEFAULT_TEXT_DURATION_MS",
     "unused-import|src/shared/timeline-commands.ts|5|clipEnd",
-    "unused-import|src/shared/timeline-layout.ts|1|TimelineClip"
+    "unused-import|src/shared/timeline-layout.ts|1|TimelineClip",
+    "unused-export|src/shared/output/validation.ts|383|validateOutputContract",
+    "unused-export|src/shared/provider-presets.ts|489|findProviderPresetById",
+    "unused-export|src/shared/provider-presets.ts|497|findProviderPresetByBaseUrl",
+    "unused-export|src/shared/provider-presets.ts|511|recommendedModelsForPreset"
   ]
 }

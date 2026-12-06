@@ -39,10 +39,12 @@
     "dirs": [
       "src/main/providers",
       "src/main/engine",
+      "src/main/generation",
       "src/main/media",
       "src/main/assets",
       "src/main/local-adapters",
-      "src/main/storage"
+      "src/main/storage",
+      "src/shared/output"
     ],
     "files": [
       "src/renderer/src/stores/generation.ts",

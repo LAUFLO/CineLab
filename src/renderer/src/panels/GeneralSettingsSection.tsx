@@ -34,7 +34,12 @@ function groupForCapability(
   if (capability === 'image.t2i' || capability === 'image.i2i') return 'image'
   if (capability === 'video.t2v') return 'video'
   if (capability === 'text.chat') return 'text'
-  if (capability === 'audio.tts' || capability === 'audio.music') return 'audio'
+  if (
+    capability === 'audio.tts' ||
+    capability === 'audio.music' ||
+    capability === 'audio.scene'
+  )
+    return 'audio'
   return null
 }
 

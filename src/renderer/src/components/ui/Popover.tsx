@@ -42,6 +42,7 @@ interface PopoverPosition {
   top: number
   width: number
   height: number | null
+  maxHeight: number
 }
 
 const GAP = 6
@@ -76,7 +77,8 @@ export function Popover({
     if (!anchor) return
 
     const rect = anchor.getBoundingClientRect()
-    const panelHeight = panelRef.current?.offsetHeight ?? 0
+    const rawPanelHeight = panelRef.current?.offsetHeight ?? 0
+    const panelHeight = Math.min(rawPanelHeight || maxHeight, maxHeight)
     const nextWidth = Math.min(width, window.innerWidth - MARGIN * 2)
     const rawLeft =
       align === 'end'
@@ -100,9 +102,10 @@ export function Popover({
               MARGIN
           )
         : Math.max(120, window.innerHeight - rect.bottom - gap - MARGIN)
+    const limit = Math.max(120, Math.min(maxHeight, available))
     const nextHeight =
-      height === undefined ? null : Math.min(height, maxHeight, available)
-    const effectiveHeight = nextHeight ?? panelHeight
+      height === undefined ? null : Math.min(height, limit)
+    const effectiveHeight = nextHeight ?? Math.min(panelHeight, limit)
     const top =
       placement === 'bottom'
         ? rect.bottom + gap
@@ -116,13 +119,15 @@ export function Popover({
         ),
         top: Math.max(MARGIN, Math.min(top, window.innerHeight - MARGIN)),
         width: nextWidth,
-        height: nextHeight
+        height: nextHeight,
+        maxHeight: limit
       }
       return current &&
         Math.abs(current.left - next.left) < 0.5 &&
         Math.abs(current.top - next.top) < 0.5 &&
         current.width === next.width &&
-        current.height === next.height
+        current.height === next.height &&
+        current.maxHeight === next.maxHeight
         ? current
         : next
     })
@@ -195,7 +200,9 @@ export function Popover({
         top: position?.top ?? MARGIN,
         width: position?.width ?? width,
         height: position?.height ?? undefined,
-        maxHeight: `min(${maxHeight}px, calc(100vh - 16px))`,
+        maxHeight:
+          position?.maxHeight ??
+          Math.min(maxHeight, window.innerHeight - MARGIN * 2),
         visibility: position ? 'visible' : 'hidden'
       }}
     >

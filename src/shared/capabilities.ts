@@ -87,7 +87,7 @@ export const ADAPTER_CAPABILITIES: Record<string, AdapterCapability> = {
     modes: ['t2v', 'first-frame', 'first-last', 'reference'],
     inputFeatures: ['reference-audio'],
     outputFeatures: [],
-    params: ['duration', 'seconds', 'ratio']
+    params: ['duration', 'seconds', 'ratio', 'size', 'resolution']
   },
   'sora-video': {
     media: ['text', 'image'],
@@ -119,10 +119,26 @@ export const ADAPTER_CAPABILITIES: Record<string, AdapterCapability> = {
       'mode',
       'duration',
       'ratio',
+      'resolution',
+      'generate_audio',
       'cfg_scale',
       'negative_prompt',
       'keep_original_sound'
     ]
+  },
+  'kling-image': {
+    media: ['text', 'image'],
+    modes: ['t2i', 'i2i'],
+    inputFeatures: [],
+    outputFeatures: [],
+    params: ['resolution', 'aspect_ratio', 'n']
+  },
+  'firefly-image': {
+    media: ['text'],
+    modes: ['t2i'],
+    inputFeatures: [],
+    outputFeatures: [],
+    params: ['width', 'height', 'n']
   },
   'volcengine-video': {
     media: ['text', 'image', 'video'],
@@ -145,7 +161,7 @@ export const ADAPTER_CAPABILITIES: Record<string, AdapterCapability> = {
     ]
   },
   'http-template': {
-    media: ['text', 'image', 'video'],
+    media: ['text', 'image', 'video', 'audio'],
     modes: [
       't2i',
       'i2i',
@@ -159,6 +175,225 @@ export const ADAPTER_CAPABILITIES: Record<string, AdapterCapability> = {
     ],
     inputFeatures: ['last-frame'],
     outputFeatures: ['audio']
+  },
+  'ark-audio': {
+    media: ['text', 'image', 'audio', 'video'],
+    modes: [],
+    inputFeatures: [],
+    outputFeatures: [],
+    params: [
+      'task',
+      'format',
+      'sample_rate',
+      'speech_rate',
+      'loudness_rate',
+      'pitch_rate',
+      'watermark',
+      'target_language'
+    ]
+  },
+  'volcengine-tts': {
+    media: ['text'],
+    modes: [],
+    inputFeatures: [],
+    outputFeatures: [],
+    params: [
+      'voice',
+      'format',
+      'sample_rate',
+      'speed',
+      'pitch',
+      'volume',
+      'language',
+      'watermark'
+    ]
+  },
+  'volcengine-music': {
+    media: ['text'],
+    modes: [],
+    inputFeatures: [],
+    outputFeatures: [],
+    params: [
+      'mode',
+      'duration',
+      'format',
+      'lyrics',
+      'language',
+      'prompt_extend',
+      'watermark'
+    ]
+  },
+  'gemini-image': {
+    media: ['text', 'image'],
+    modes: ['t2i', 'i2i'],
+    inputFeatures: [],
+    outputFeatures: [],
+    params: ['aspect_ratio', 'image_size', 'image_config']
+  },
+  'veo-video': {
+    media: ['text', 'image'],
+    modes: ['t2v', 'first-frame', 'first-last', 'reference'],
+    inputFeatures: [],
+    outputFeatures: ['audio'],
+    params: [
+      'duration',
+      'ratio',
+      'resolution',
+      'generate_audio',
+      'negative_prompt'
+    ]
+  },
+  'grok-image': {
+    media: ['text'],
+    modes: ['t2i'],
+    inputFeatures: [],
+    outputFeatures: [],
+    params: ['aspect_ratio', 'ratio', 'resolution', 'quality', 'n']
+  },
+  'grok-video': {
+    media: ['text', 'image'],
+    modes: ['t2v', 'first-frame', 'first-last', 'reference'],
+    inputFeatures: [],
+    outputFeatures: ['audio'],
+    params: ['duration', 'ratio', 'resolution', 'generate_audio']
+  },
+  'recraft-image': {
+    media: ['text'],
+    modes: ['t2i'],
+    inputFeatures: [],
+    outputFeatures: [],
+    params: ['ratio', 'size', 'n', 'image_format']
+  },
+  'flux-image': {
+    media: ['text', 'image'],
+    modes: ['t2i', 'i2i'],
+    inputFeatures: [],
+    outputFeatures: [],
+    params: [
+      'ratio',
+      'aspect_ratio',
+      'resolution',
+      'width',
+      'height',
+      'mode',
+      'output_format',
+      'safety_tolerance',
+      'grounding',
+      'seed'
+    ]
+  },
+  'flux-video': {
+    media: ['text', 'image'],
+    modes: ['t2v', 'first-frame', 'first-last'],
+    inputFeatures: [],
+    outputFeatures: ['audio'],
+    params: [
+      'duration',
+      'ratio',
+      'aspect_ratio',
+      'resolution',
+      'generate_audio',
+      'safety_tolerance'
+    ]
+  },
+  'gemini-omni': {
+    media: ['text', 'image'],
+    modes: ['t2v', 'first-frame', 'reference'],
+    inputFeatures: [],
+    outputFeatures: ['audio'],
+    params: ['duration', 'ratio', 'resolution']
+  },
+  elevenlabs: {
+    media: ['text', 'audio', 'video'],
+    modes: [],
+    inputFeatures: [],
+    outputFeatures: [],
+    params: [
+      'kind',
+      'model_id',
+      'voice_id',
+      'output_format',
+      'stability',
+      'similarity_boost',
+      'speed',
+      'language',
+      'duration',
+      'instrumental',
+      'prompt_influence',
+      'target_language',
+      'source_language'
+    ]
+  },
+  'gemini-tts': {
+    media: ['text'],
+    modes: [],
+    inputFeatures: [],
+    outputFeatures: [],
+    params: ['voice', 'style', 'language']
+  },
+  lyria: {
+    media: ['text', 'image'],
+    modes: [],
+    inputFeatures: [],
+    outputFeatures: [],
+    params: ['lyrics']
+  },
+  cartesia: {
+    media: ['text'],
+    modes: [],
+    inputFeatures: [],
+    outputFeatures: [],
+    params: [
+      'model_id',
+      'voice_id',
+      'container',
+      'sample_rate',
+      'bit_rate',
+      'language',
+      'volume',
+      'speed'
+    ]
+  },
+  'fish-audio': {
+    media: ['text'],
+    modes: [],
+    inputFeatures: [],
+    outputFeatures: [],
+    params: [
+      'model_id',
+      'reference_id',
+      'format',
+      'sample_rate',
+      'mp3_bitrate',
+      'latency',
+      'speed',
+      'volume'
+    ]
+  },
+  'stability-audio': {
+    media: ['text'],
+    modes: [],
+    inputFeatures: [],
+    outputFeatures: [],
+    params: ['duration', 'steps', 'cfg_scale', 'output_format', 'seed']
+  },
+  'suno-experimental': {
+    media: ['text'],
+    modes: [],
+    inputFeatures: [],
+    outputFeatures: [],
+    params: [
+      'mv',
+      'title',
+      'style',
+      'tags',
+      'instrumental',
+      'duration',
+      'audio_format',
+      'negative_tags',
+      'vocal_gender',
+      'auto_lyrics'
+    ]
   }
 }
 
@@ -169,6 +404,33 @@ export function resolveAdapter(model: ModelDef): string {
     : undefined
   if (template?.adapter) return template.adapter
   if (/^agnes-video/i.test(model.remoteModel)) return 'agnes-video'
+  if (/^doubao-seed-audio/i.test(model.remoteModel)) return 'ark-audio'
+  if (/^doubao-seed-tts/i.test(model.remoteModel)) return 'volcengine-tts'
+  if (/gen-song|gen-bgm|music-/i.test(model.remoteModel)) {
+    return 'volcengine-music'
+  }
+  if (/^gemini-.*image|nano-banana/i.test(model.remoteModel)) {
+    return 'gemini-image'
+  }
+  if (/^veo-3/i.test(model.remoteModel)) return 'veo-video'
+  if (/^grok-imagine-image/i.test(model.remoteModel)) return 'grok-image'
+  if (/^grok-imagine-video/i.test(model.remoteModel)) return 'grok-video'
+  if (/^recraftv4/i.test(model.remoteModel)) return 'recraft-image'
+  if (/^flux-3(?:\.1)?-image/i.test(model.remoteModel)) return 'flux-image'
+  if (/^flux-3-video/i.test(model.remoteModel)) return 'flux-video'
+  if (/^gemini-omni/i.test(model.remoteModel)) return 'gemini-omni'
+  if (/^eleven_|^music_v|^eleven_text_to_sound|^dubbing_v/i.test(model.remoteModel)) {
+    return 'elevenlabs'
+  }
+  if (/^gemini-.*tts/i.test(model.remoteModel)) return 'gemini-tts'
+  if (/^lyria-/i.test(model.remoteModel)) return 'lyria'
+  if (/^sonic-/i.test(model.remoteModel)) return 'cartesia'
+  if (/^(s3-pro|drama-3|s2\.1-pro|s2-pro)/i.test(model.remoteModel)) {
+    return 'fish-audio'
+  }
+  if (/^firefly_image/i.test(model.remoteModel)) return 'firefly-image'
+  if (/^stable-audio/i.test(model.remoteModel)) return 'stability-audio'
+  if (/^chirp-v6/i.test(model.remoteModel)) return 'suno-experimental'
   if (model.capability === 'video.t2v') return 'volcengine-video'
   return 'openai-compat'
 }

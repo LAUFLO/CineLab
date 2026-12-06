@@ -1,12 +1,18 @@
 import { EventEmitter } from 'node:events'
 import type { GeneratedAsset } from '@shared/generation'
 import { GENERATION_CONCURRENCY } from '@shared/preferences'
+import {
+  withRequestCapture,
+  type RequestCaptureSink
+} from '../providers/request-capture'
 
 const MAX_CONCURRENCY = Math.max(...GENERATION_CONCURRENCY)
 
 export interface QueueJob {
   id: string
   nodeId: string
+  /** 仅配置页付费测试使用：捕获脱敏后的 HTTP 请求/响应 */
+  capture?: RequestCaptureSink
   run: (
     signal: AbortSignal,
     onProgress: (percent: number, message?: string) => void
@@ -68,9 +74,13 @@ class GenerationQueue extends EventEmitter {
 
     try {
       this.emit('start', job)
-      const assets = await job.run(controller.signal, (percent, message) => {
-        this.emit('progress', job, percent, message)
-      })
+      const run = (): Promise<GeneratedAsset[]> =>
+        job.run(controller.signal, (percent, message) => {
+          this.emit('progress', job, percent, message)
+        })
+      const assets = job.capture
+        ? await withRequestCapture(job.capture, run)
+        : await run()
       this.emit('done', job, assets)
     } catch (error) {
       if (controller.signal.aborted) {

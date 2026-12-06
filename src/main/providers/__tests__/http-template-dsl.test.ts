@@ -12,6 +12,7 @@ vi.mock('../http', () => ({ httpFetch: mocks.httpFetch }))
 vi.mock('../retry', () => ({ sleep: mocks.sleep }))
 
 import { generateVideoHttpTemplate } from '../http-template'
+import { findProtocolTemplate } from '@shared/protocol-templates'
 import type { LoadedRef } from '../media'
 
 function ref(base64: string, role: string): LoadedRef {
@@ -60,6 +61,70 @@ beforeEach(() => {
 })
 
 describe('http-template DSL', () => {
+  it('runs the DashScope image template', async () => {
+    const template = findProtocolTemplate('dashscope-image')?.template
+    expect(template).toBeDefined()
+    mocks.httpFetch
+      .mockResolvedValueOnce(
+        jsonResponse({ output: { task_id: 'task-1', task_status: 'PENDING' } })
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({
+          output: {
+            task_status: 'SUCCEEDED',
+            results: [{ url: 'data:image/png;base64,AAAA' }]
+          }
+        })
+      )
+
+    const outputs = await generateVideoHttpTemplate(
+      {
+        id: 'qwen-image-3-0',
+        name: 'Qwen Image 3.0',
+        capability: 'image.t2i',
+        remoteModel: 'qwen-image-3.0',
+        adapter: 'http-template',
+        params: [],
+        template
+      },
+      provider,
+      '一只猫',
+      {
+        size: '1328*1328',
+        n: 1,
+        prompt_extend: false,
+        watermark: true
+      },
+      [],
+      undefined,
+      undefined,
+      context
+    )
+
+    expect(outputs[0]?.mime).toBe('image/png')
+    const [url, init] = mocks.httpFetch.mock.calls[0]
+    expect(String(url)).toBe(
+      'https://api.example.com/api/v1/services/aigc/text2image/image-synthesis'
+    )
+    expect(init?.headers).toMatchObject({
+      Authorization: 'Bearer key',
+      'X-DashScope-Async': 'enable'
+    })
+    expect(JSON.parse(String(init?.body))).toEqual({
+      model: 'qwen-image-3.0',
+      input: { prompt: '一只猫' },
+      parameters: {
+        size: '1328*1328',
+        n: 1,
+        prompt_extend: false,
+        watermark: true
+      }
+    })
+    expect(String(mocks.httpFetch.mock.calls[1][0])).toBe(
+      'https://api.example.com/api/v1/tasks/task-1'
+    )
+  })
+
   it('applies conditional fields and maps refs to object arrays', async () => {
     mocks.httpFetch.mockResolvedValueOnce(
       jsonResponse({ url: 'data:image/png;base64,RESULT' })
@@ -314,5 +379,412 @@ describe('http-template DSL', () => {
     )
 
     expect(outputs[0].data.toString('base64')).toBe('UkVTVUxU')
+  })
+
+  it('decodes Stability JSON base64 images with the template MIME hint', async () => {
+    const template = findProtocolTemplate('stability-image')?.template
+    expect(template).toBeDefined()
+    mocks.httpFetch.mockResolvedValueOnce(
+      jsonResponse({ image: 'QUJDRA==', finish_reason: 'SUCCESS' })
+    )
+
+    const outputs = await generateVideoHttpTemplate(
+      {
+        id: 'stable-image-3-5',
+        name: 'Stable Image',
+        capability: 'image.t2i',
+        remoteModel: 'sd3.5-large',
+        adapter: 'http-template',
+        params: [],
+        template
+      },
+      provider,
+      'prompt',
+      { aspect_ratio: '16:9', output_format: 'jpeg' },
+      [],
+      undefined,
+      undefined,
+      context
+    )
+
+    expect(outputs[0]?.data.toString()).toBe('ABCD')
+    expect(outputs[0]?.mime).toBe('image/jpeg')
+    expect(mocks.httpFetch.mock.calls[0]?.[0]).toBe(
+      'https://api.example.com/v2beta/stable-image/generate/sd3'
+    )
+  })
+
+  it('submits MiniMax and Baidu image templates to their official paths', async () => {
+    const minimax = findProtocolTemplate('minimax-image')?.template
+    const baidu = findProtocolTemplate('baidu-image')?.template
+    expect(minimax).toBeDefined()
+    expect(baidu).toBeDefined()
+
+    mocks.httpFetch.mockImplementation(() =>
+      Promise.resolve(
+        jsonResponse({ data: [{ url: 'data:image/png;base64,QUJD' }] })
+      )
+    )
+    const minimaxModel: ModelDef = {
+      id: 'minimax-h3-image',
+      name: 'MiniMax',
+      capability: 'image.t2i',
+      remoteModel: 'MiniMax-H3-Image',
+      adapter: 'http-template',
+      params: [],
+      template: minimax
+    }
+    await generateVideoHttpTemplate(
+      minimaxModel,
+      provider,
+      'prompt',
+      { size: '2048x2048', n: 1 },
+      [],
+      undefined,
+      undefined,
+      context
+    )
+    expect(mocks.httpFetch.mock.calls[0]?.[0]).toBe(
+      'https://api.example.com/v1/images/generations'
+    )
+
+    mocks.httpFetch.mockClear()
+    const baiduModel: ModelDef = {
+      id: 'baidu-air-image',
+      name: 'Baidu',
+      capability: 'image.t2i',
+      remoteModel: 'musesteamer-air-image',
+      adapter: 'http-template',
+      params: [],
+      template: baidu
+    }
+    await generateVideoHttpTemplate(
+      baiduModel,
+      provider,
+      'prompt',
+      { size: '1024x1024', prompt_extend: true },
+      [],
+      undefined,
+      undefined,
+      context
+    )
+    expect(mocks.httpFetch.mock.calls[0]?.[0]).toBe(
+      'https://api.example.com/v2/musesteamer/images/generations'
+    )
+  })
+
+  it('builds Wan 2.5 T2V size and I2V img_url bodies', async () => {
+    const template = findProtocolTemplate('wan25-video')?.template
+    expect(template).toBeDefined()
+    const wanModel: ModelDef = {
+      id: 'wan-2-5-t2v',
+      name: 'Wan 2.5',
+      capability: 'video.t2v',
+      remoteModel: 'wan2.5-t2v-preview',
+      adapter: 'http-template',
+      params: [],
+      template
+    }
+
+    mocks.httpFetch
+      .mockResolvedValueOnce(
+        jsonResponse({ output: { task_id: 'wan-1', task_status: 'PENDING' } })
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({
+          output: {
+            task_status: 'SUCCEEDED',
+            video_url: 'data:video/mp4;base64,QUJD'
+          }
+        })
+      )
+
+    await generateVideoHttpTemplate(
+      wanModel,
+      provider,
+      'prompt',
+      {
+        size: '1920*1080',
+        duration: '5',
+        prompt_extend: true,
+        generate_audio: true
+      },
+      [],
+      undefined,
+      undefined,
+      context
+    )
+
+    const textBody = JSON.parse(mocks.httpFetch.mock.calls[0][1].body)
+    expect(textBody.parameters).toEqual({
+      size: '1920*1080',
+      duration: '5',
+      prompt_extend: true,
+      audio: true
+    })
+
+    mocks.httpFetch.mockReset()
+    mocks.httpFetch
+      .mockResolvedValueOnce(
+        jsonResponse({ output: { task_id: 'wan-2', task_status: 'PENDING' } })
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({
+          output: {
+            task_status: 'SUCCEEDED',
+            video_url: 'data:video/mp4;base64,QUJD'
+          }
+        })
+      )
+    await generateVideoHttpTemplate(
+      { ...wanModel, id: 'wan-2-5-i2v', remoteModel: 'wan2.5-i2v-preview' },
+      provider,
+      'prompt',
+      {
+        resolution: '720P',
+        duration: '10',
+        prompt_extend: true,
+        generate_audio: false
+      },
+      [ref('AAAA', 'firstFrame')],
+      undefined,
+      undefined,
+      context
+    )
+    const imageBody = JSON.parse(mocks.httpFetch.mock.calls[0][1].body)
+    expect(imageBody.input.img_url).toBe('data:image/png;base64,AAAA')
+    expect(imageBody.parameters).toEqual({
+      resolution: '720P',
+      duration: '10',
+      prompt_extend: true,
+      audio: false
+    })
+  })
+
+  it('submits Hunyuan video and reads videos[0].url', async () => {
+    const template = findProtocolTemplate('hunyuan-video')?.template
+    expect(template).toBeDefined()
+    const model: ModelDef = {
+      id: 'hy-video-v1-5',
+      name: 'Hunyuan Video',
+      capability: 'video.t2v',
+      remoteModel: 'hy-video-v1.5',
+      adapter: 'http-template',
+      params: [],
+      template
+    }
+
+    mocks.httpFetch
+      .mockResolvedValueOnce(jsonResponse({ task_id: 'hy-1' }))
+      .mockResolvedValueOnce(
+        jsonResponse({
+          task_id: 'hy-1',
+          status: 'succeeded',
+          videos: [{ url: 'data:video/mp4;base64,QUJD' }]
+        })
+      )
+
+    const outputs = await generateVideoHttpTemplate(
+      model,
+      provider,
+      'prompt',
+      { ratio: '16:9', duration: '5', resolution: '720p', revise: true },
+      [],
+      undefined,
+      undefined,
+      context
+    )
+
+    expect(outputs[0]?.data.toString()).toBe('ABC')
+    expect(mocks.httpFetch.mock.calls[0]?.[0]).toBe(
+      'https://api.example.com/v1/wand/hunyuan-video/generation'
+    )
+    expect(JSON.parse(mocks.httpFetch.mock.calls[0][1].body)).toMatchObject({
+      model: 'hy-video-v1.5',
+      aspect_ratio: '16:9',
+      duration: '5',
+      resolution: '720p'
+    })
+    expect(mocks.httpFetch.mock.calls[1]?.[0]).toBe(
+      'https://api.example.com/v1/wand/hunyuan-video/tasks/hy-1'
+    )
+  })
+
+  it('submits Luma Ray 2 legacy keyframes and reads assets.video', async () => {
+    const template = findProtocolTemplate('luma-legacy-video')?.template
+    expect(template).toBeDefined()
+    const model: ModelDef = {
+      id: 'luma-ray2',
+      name: 'Luma Ray 2',
+      capability: 'video.t2v',
+      remoteModel: 'ray-2',
+      adapter: 'http-template',
+      params: [],
+      template
+    }
+
+    mocks.httpFetch
+      .mockResolvedValueOnce(jsonResponse({ id: 'luma-1' }))
+      .mockResolvedValueOnce(
+        jsonResponse({
+          id: 'luma-1',
+          state: 'completed',
+          assets: { video: 'data:video/mp4;base64,QUJD' }
+        })
+      )
+
+    const outputs = await generateVideoHttpTemplate(
+      model,
+      provider,
+      'prompt',
+      { ratio: '16:9', duration: '5', resolution: '720p' },
+      [ref('AAAA', 'firstFrame')],
+      undefined,
+      undefined,
+      context
+    )
+
+    expect(outputs[0]?.data.toString()).toBe('ABC')
+    expect(JSON.parse(mocks.httpFetch.mock.calls[0][1].body)).toMatchObject({
+      model: 'ray-2',
+      aspect_ratio: '16:9',
+      duration: '5s',
+      keyframes: {
+        frame0: { type: 'image', url: 'data:image/png;base64,AAAA' }
+      }
+    })
+    expect(mocks.httpFetch.mock.calls[1]?.[0]).toBe(
+      'https://api.example.com/dream-machine/v1/generations/luma-1'
+    )
+  })
+
+  it('submits Leonardo Phoenix and reads multiple generated_images', async () => {
+    const template = findProtocolTemplate('leonardo-image')?.template
+    expect(template).toBeDefined()
+    mocks.httpFetch
+      .mockResolvedValueOnce(
+        jsonResponse({ generate: { generationId: 'leo-1' } })
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({
+          generations_by_pk: {
+            status: 'COMPLETE',
+            generated_images: [
+              { url: 'data:image/png;base64,QUJD' },
+              { url: 'data:image/png;base64,REVG' }
+            ]
+          }
+        })
+      )
+
+    const outputs = await generateVideoHttpTemplate(
+      {
+        id: 'leonardo-phoenix',
+        name: 'Leonardo',
+        capability: 'image.t2i',
+        remoteModel: 'phoenix-v1.0',
+        adapter: 'http-template',
+        params: [],
+        template
+      },
+      provider,
+      'prompt',
+      { width: 1024, height: 1024, quantity: 2, mode: 'FAST', contrast: 'MEDIUM' },
+      [],
+      undefined,
+      undefined,
+      context
+    )
+
+    expect(outputs).toHaveLength(2)
+    expect(JSON.parse(mocks.httpFetch.mock.calls[0][1].body)).toMatchObject({
+      model: 'phoenix-v1.0',
+      parameters: { prompt: 'prompt', width: 1024, height: 1024 }
+    })
+    expect(mocks.httpFetch.mock.calls[1]?.[0]).toBe(
+      'https://api.example.com/api/rest/v1/generations/leo-1'
+    )
+  })
+
+  it('submits Pika 2.5 and reads output.video.url', async () => {
+    const template = findProtocolTemplate('pika-video')?.template
+    expect(template).toBeDefined()
+    mocks.httpFetch
+      .mockResolvedValueOnce(jsonResponse({ id: 'pika-1', status: 'queued' }))
+      .mockResolvedValueOnce(
+        jsonResponse({
+          id: 'pika-1',
+          status: 'completed',
+          output: { video: { url: 'data:video/mp4;base64,QUJD' } }
+        })
+      )
+
+    const outputs = await generateVideoHttpTemplate(
+      {
+        id: 'pika-2-5',
+        name: 'Pika',
+        capability: 'video.t2v',
+        remoteModel: 'pika-2.5',
+        adapter: 'http-template',
+        params: [],
+        template
+      },
+      provider,
+      'prompt',
+      { resolution: '720p', duration: '5', ratio: '16:9' },
+      [],
+      undefined,
+      undefined,
+      context
+    )
+
+    expect(outputs[0]?.data.toString()).toBe('ABC')
+    expect(mocks.httpFetch.mock.calls[0]?.[0]).toBe(
+      'https://api.example.com/v1/media/pika/pika-2.5/text-to-video'
+    )
+    expect(mocks.httpFetch.mock.calls[1]?.[0]).toBe(
+      'https://api.example.com/v1/media/jobs/pika-1'
+    )
+  })
+
+  it('routes Ideogram 4.5 and 4.0 to their model endpoints', async () => {
+    for (const [protocol, path] of [
+      ['ideogram-image-4-5', '/v2/image/generate/ideogram-4-5'],
+      ['ideogram-image-4-0', '/v2/image/generate/ideogram-4']
+    ] as const) {
+      const template = findProtocolTemplate(protocol)?.template
+      expect(template).toBeDefined()
+      mocks.httpFetch.mockReset()
+      mocks.httpFetch.mockResolvedValueOnce(
+        jsonResponse({ data: [{ url: 'data:image/png;base64,QUJD' }] })
+      )
+      await generateVideoHttpTemplate(
+        {
+          id: protocol,
+          name: protocol,
+          capability: 'image.t2i',
+          remoteModel: protocol,
+          adapter: 'http-template',
+          params: [],
+          template
+        },
+        provider,
+        'prompt',
+        {
+          size: '1024x1024',
+          quality: 'medium',
+          background: 'auto',
+          num_images: 1,
+          rendering_speed: 'default'
+        },
+        [],
+        undefined,
+        undefined,
+        context
+      )
+      expect(mocks.httpFetch.mock.calls[0]?.[0]).toBe(
+        `https://api.example.com${path}`
+      )
+    }
   })
 })

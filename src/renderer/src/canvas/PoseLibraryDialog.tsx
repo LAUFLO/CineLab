@@ -122,6 +122,7 @@ export function PoseLibraryDialog({
   const choose = (group: PoseGroup, view: PoseView): void => {
     onSelect(group, view)
     setSelected((current) => new Set(current).add(view.id))
+    onClose()
   }
 
   const selectAngle = (

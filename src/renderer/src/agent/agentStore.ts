@@ -122,9 +122,12 @@ interface AgentState {
     reason: string
   } | null
   confirming: boolean
+  pendingDraft: string | null
   toggle: () => void
   open: () => void
   close: () => void
+  setPendingDraft: (draft: string) => void
+  consumePendingDraft: () => string | null
   setPermissionMode: (mode: AgentPermissionMode) => void
   attachLocalAssets: () => Promise<void>
   removeAttachment: (nodeId: string) => void
@@ -404,10 +407,17 @@ export const useAgentStore = create<AgentState>((set, get) => ({
   proposalBusy: false,
   pendingConfirm: null,
   confirming: false,
+  pendingDraft: null,
 
   toggle: () => set((state) => ({ visible: !state.visible })),
   open: () => set({ visible: true }),
   close: () => set({ visible: false }),
+  setPendingDraft: (draft) => set({ pendingDraft: draft }),
+  consumePendingDraft: () => {
+    const draft = get().pendingDraft
+    if (draft !== null) set({ pendingDraft: null })
+    return draft
+  },
   setPermissionMode: (mode) => set({ permissionMode: mode }),
 
   attachLocalAssets: async () => {

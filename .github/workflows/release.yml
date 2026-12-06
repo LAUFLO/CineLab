@@ -200,6 +200,13 @@ jobs:
           CINELAB_FEISHU_WEBHOOK: ${{ secrets.FEISHU_WEBHOOK }}
         run: node scripts/notify-feishu.mjs
 
+      - name: Notify Discord
+        if: success()
+        continue-on-error: true
+        env:
+          CINELAB_DISCORD_WEBHOOK: ${{ secrets.CINELAB_DISCORD_WEBHOOK }}
+        run: node scripts/notify-discord.mjs
+
       - name: Generate QQ group copy
         if: success()
         run: node scripts/notify-qq-text.mjs --summary

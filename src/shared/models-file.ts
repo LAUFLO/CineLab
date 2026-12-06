@@ -9,6 +9,8 @@ import type {
 import type { ModelModeConfig, ModelModeId } from './model-modes'
 import type { HttpTemplate } from './http-template'
 import type { VideoOperationId } from './operation-schema'
+import type { ModelProfileOverride } from './output/profile'
+import type { OutputContract } from './output/types'
 
 export interface ModelsFileModel {
   id: string
@@ -32,6 +34,10 @@ export interface ModelsFileModel {
   extraBody?: Record<string, unknown>
   omitBody?: string[]
   params?: ParamDef[]
+  /** 覆盖预设的输出契约；只写差异 */
+  output?: OutputContract
+  /** 覆盖预设的能力/参数；预设升级时保留用户改动 */
+  profileOverrides?: ModelProfileOverride
 }
 
 export interface ModelsFileProvider {

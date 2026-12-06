@@ -2,11 +2,12 @@
 
 日期：2026-12-05
 状态：现行
-适用版本：v0.6.1
-最后核对：2026-12-05
+适用版本：v0.6.2
+最后核对：2026-12-06
 关联：`docs/code-map/06-agent.md`
+> v0.6.2 同步：模型配置协议与请求、预设差异自动推导、Discord 社群入口。
 
-当前注册 126 个工具，覆盖画布、剪辑室、导演台、拉片、生成提案、资产库、提示词模板、风格、动作姿势、素材处理、项目管理、技能和技能管理。动作姿势库新增 7 个 `pose_*` 工具；风格库官方数量已扩展到 75 个，画布上传写入项目资产；均复用既有风格/素材工具，不新增风格工具。
+当前注册 131 个工具，覆盖画布、剪辑室、导演台、拉片、生成提案、资产库、提示词模板、风格、动作姿势、素材处理、项目管理、技能和技能管理。动作姿势库新增 7 个 `pose_*` 工具；风格库官方数量已扩展到 75 个，画布上传写入项目资产；均复用既有风格/素材工具，不新增风格工具。供应商排查新增 `provider_inspect`、`provider_request_preview`、`provider_logs`、`provider_repair_request`、`provider_plugin_reload`。模型配置新增「协议与请求」编辑和预设差异自动推导；官方社群新增 Discord 入口。
 本文件记录已开放给 CineBot 的能力、参数校验、确认规则和回合撤销方式。
 所有写操作都走命令层；UI 和 Agent 共用执行器。
 
@@ -47,6 +48,10 @@
 ### 能力与技能（7）
 
 `capability_catalog`、`capability_search`、`skill_list`、`skill_read`、`skill_toggle`、`skill_create`、`skill_import`
+
+### 供应商排查（5）
+
+`provider_inspect`、`provider_request_preview`、`provider_logs`、`provider_repair_request`、`provider_plugin_reload`
 
 ### 项目（3）
 
@@ -201,6 +206,18 @@
 | `capability_search` | `capability.search` | 是 | 按关键词搜索已注册工具，返回名称、说明、作用域、只读性和确认级别 |
 
 `canvas_get` 的 `selectedNodes` 现在额外返回 `availableOperations`、`status` 和 `progress`；长任务可以用它查看节点进度。
+
+## 8.1 供应商排查
+
+| 工具 | 能力 ID | 只读 | 说明 |
+|---|---|---|---|
+| `provider_inspect` | `provider.inspect` | 是 | 读取供应商/模型配置、参数、输入、模式、输出契约和 `profileOverrides`；不返回 Key |
+| `provider_request_preview` | `provider.requestPreview` | 是 | 用模型默认参数或覆盖参数构建 method/URL/headers/body 预览；不发送请求，认证头脱敏 |
+| `provider_logs` | `provider.logs` | 是 | 读取脱敏后的本地适配器日志与主进程日志尾部；支持 providerId/adapterId 过滤 |
+| `provider_repair_request` | `provider.repairRequest` | 是 | 读取 `repair-request.json` 与脱敏日志，返回修复提示词；不修改文件 |
+| `provider_plugin_reload` | `provider.pluginReload` | 否 | 重载本地适配器进程；需用户确认，会中断运行中的请求 |
+
+三个只读查询工具与两个适配器修复工具均为 `executor: main`；MCP 分类为「适配器」。
 
 ## 9. 已知限制
 

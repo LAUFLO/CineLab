@@ -7,6 +7,7 @@ import {
 } from '@shared/provider-schema'
 import { Button, Input, Popover, Switch } from '../../components/ui'
 import { paramLabel, ratioOf } from '../promptbar-model'
+import { VoiceList } from './VoiceList'
 
 interface ParamPanelProps {
   groups: Array<{ name: string; params: ParamDef[] }>
@@ -77,6 +78,26 @@ export function ParamPanel({
           <div className={SECTION_TITLE}>{group.name}</div>
 
           {group.params.map((param) => {
+            if (param.role === 'voice') {
+              return (
+                <div key={param.key} className="mb-2">
+                  <div className="mb-1.5 text-[11px] text-fg-muted">
+                    {paramLabelText(param)}
+                  </div>
+                  <VoiceList
+                    param={param}
+                    value={values[param.key]}
+                    options={param.options ?? []}
+                    isCustom={isCustom(param)}
+                    allowsCustom={allowsCustom(param)}
+                    onSelectPreset={onSelectPreset}
+                    onEnableCustom={onEnableCustom}
+                    onChangeValue={onChangeValue}
+                  />
+                </div>
+              )
+            }
+
             if (param.type === 'select' && param.options) {
               const ratioGrid = param.options.every((option) =>
                 ratioOf(option.label)

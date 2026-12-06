@@ -77,13 +77,14 @@ Releases are built from `v*` tags by the `Release` workflow. The tag must match 
 5. 运行 `corepack pnpm check:release` 校验版本、CHANGELOG 和 README。
 6. 运行 `corepack pnpm release:notes` 生成 `.tmp/release-notes.md`；打包时 electron-builder 会把它写入 `latest.yml` / `latest-mac.yml`，Release workflow 也会用它作为 GitHub Release 正文。
 
-发布后必须通知飞书群：
+发布后必须通知飞书群与 Discord：
 
-- 自动：`Release` workflow 的 `publish` job 末尾执行 `scripts/notify-feishu.mjs`，读取仓库 Secret `FEISHU_WEBHOOK`。通知失败不会阻塞发布（`continue-on-error`）。
-- 手动补发：`CINELAB_FEISHU_WEBHOOK=<webhook> pnpm notify:release`。
-- 预演：`pnpm notify:release --dry-run` 只打印卡片 JSON，不发送。
+- 自动：`Release` workflow 的 `publish` job 末尾执行 `scripts/notify-feishu.mjs` 和 `scripts/notify-discord.mjs`，分别读取仓库 Secret `FEISHU_WEBHOOK` 与 `CINELAB_DISCORD_WEBHOOK`。通知失败不会阻塞发布（`continue-on-error`）。
+- 手动补发：`CINELAB_FEISHU_WEBHOOK=<webhook> pnpm notify:release`；`CINELAB_DISCORD_WEBHOOK=<webhook> pnpm notify:discord`。
+- 预演：`pnpm notify:release --dry-run` 或 `pnpm notify:discord --dry-run` 只打印消息 JSON，不发送。
+- Discord 面向海外用户，读取 `CHANGELOG.en.md`，按 `Added` / `Changed` / `Fixed` / `Engineering` 分组发送英文内容。
 
-Webhook 不写入仓库、文档、日志或提交信息。卡片模板见 `scripts/notify-feishu.mjs`（版本、下载产物、CHANGELOG 摘要、Release 按钮）。
+Webhook 不写入仓库、文档、日志或提交信息。飞书卡片模板见 `scripts/notify-feishu.mjs`；Discord Embed 模板见 `scripts/notify-discord.mjs`（版本、CHANGELOG 摘要、完整日志与下载链接）。
 
 发版时必须同步更新 README：
 

@@ -132,8 +132,6 @@
     "booleanOn": "On",
     "groupOther": "Other",
     "groupRatio": "Aspect ratio",
-    "groupResolution": "Resolution",
-    "groupSize": "Size",
     "placeholderAudio": "Enter the text to read aloud, or describe the music you want",
     "placeholderImage": "Generate from text directly, or upload an image and describe the edit, e.g. change the background to a snowy night",
     "placeholderStudy": "Film study node",
@@ -180,6 +178,10 @@
   "uploadMenu": {
     "library": "Library upload",
     "local": "Local upload"
+  },
+  "voiceList": {
+    "custom": "Custom voice ID",
+    "customPlaceholder": "Enter a voice ID"
   },
   "poseRefsMissing": "{{count}} action pose reference images are missing. Choose them again."
 }

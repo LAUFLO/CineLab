@@ -111,7 +111,12 @@ describe('pi tool adapter', () => {
         'skill_import',
         'workflow_list',
         'workflow_save',
-        'workflow_apply'
+        'workflow_apply',
+        'provider_inspect',
+        'provider_request_preview',
+        'provider_logs',
+        'provider_repair_request',
+        'provider_plugin_reload'
       ])
     )
   })

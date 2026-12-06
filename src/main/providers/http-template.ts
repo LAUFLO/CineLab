@@ -151,6 +151,21 @@ function refValue(key: string, refs: ImageRef[]): unknown {
         : refs.filter((ref) => ref.media !== 'audio' && ref.role !== 'mask')
     ).map((ref) => ref.dataUrl)
   }
+  if (key === 'refs.image') {
+    const references = refs.filter(
+      (ref) =>
+        ref.media !== 'audio' &&
+        (ref.role === 'reference' ||
+          ref.role === 'subject' ||
+          ref.role === 'style' ||
+          ref.role === 'source')
+    )
+    const candidates =
+      references.length > 0
+        ? references
+        : refs.filter((ref) => ref.media !== 'audio' && ref.role !== 'mask')
+    return candidates[0]?.dataUrl
+  }
   if (key === 'refs.audio') {
     return refs.find((ref) => ref.media === 'audio')?.dataUrl
   }
@@ -174,8 +189,14 @@ function tokenValue(token: string, context: TemplateContext): unknown {
   if (token === 'provider.apiKey') return context.provider.apiKey
   if (token === 'provider.secretKey') return context.provider.secretKey
   if (token.startsWith('item.')) {
-    const key = token.slice('item.'.length) as keyof ImageRef
-    return context.item ? context.item[key] : undefined
+    const key = token.slice('item.'.length)
+    if (key === 'snakeRole' && context.item?.role) {
+      return snakeCase(context.item.role)
+    }
+    if (key === 'mediaType' && context.item) {
+      return mediaTypeOf(context.item)
+    }
+    return context.item ? context.item[key as keyof ImageRef] : undefined
   }
   if (token === 'video.dataUrl') return context.video?.dataUrl
   if (token === 'video.url') return context.video?.url
@@ -199,14 +220,19 @@ function tokenValue(token: string, context: TemplateContext): unknown {
 }
 
 interface MapValue {
-  $map: string
+  $map: string | string[]
   $as: unknown
 }
 
 function isMapValue(value: unknown): value is MapValue {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false
   const record = value as Record<string, unknown>
-  return typeof record.$map === 'string' && record.$as !== undefined
+  const map = record.$map
+  return (
+    (typeof map === 'string' ||
+      (Array.isArray(map) && map.every((item) => typeof item === 'string'))) &&
+    record.$as !== undefined
+  )
 }
 
 function refObjectsFor(path: string, refs: ImageRef[]): ImageRef[] {
@@ -241,9 +267,24 @@ function refObjectsFor(path: string, refs: ImageRef[]): ImageRef[] {
 }
 
 function resolveMapValue(value: MapValue, context: TemplateContext): unknown {
-  return refObjectsFor(value.$map, context.refs).map((item) =>
+  const paths = Array.isArray(value.$map) ? value.$map : [value.$map]
+  const items = paths.flatMap((path) => refObjectsFor(path, context.refs))
+  return items.map((item) =>
     resolveTemplateValue(value.$as, { ...context, item })
   )
+}
+
+function snakeCase(value: string): string {
+  return value
+    .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+    .replace(/[-\s]+/g, '_')
+    .toLowerCase()
+}
+
+/** 参考素材在通用 media 数组中的类型名；供应商模板可覆盖 */
+function mediaTypeOf(item: ImageRef): string {
+  if (item.media === 'audio') return 'reference_audio'
+  return 'reference_image'
 }
 
 function resolveTemplateValue(
@@ -382,16 +423,22 @@ function getPath(source: unknown, path: string): unknown {
 
 async function downloadOutput(
   value: unknown,
-  ctx: AdapterContext
+  ctx: AdapterContext,
+  mimeHint = 'video/mp4'
 ): Promise<ProviderOutput[]> {
   if (typeof value !== 'string' || !value) {
     throw new AppError('provider.missingVideoUrl', undefined, '接口没有返回视频地址')
   }
 
   if (value.startsWith('data:')) {
-    const mime = /^data:([^;]+)/.exec(value)?.[1] ?? 'video/mp4'
+    const mime = /^data:([^;]+)/.exec(value)?.[1] ?? mimeHint
     const base64 = value.split(',')[1] ?? ''
     return [{ data: Buffer.from(base64, 'base64'), mime }]
+  }
+
+  if (!/^https?:\/\//i.test(value) && /^[A-Za-z0-9+/=\s]+$/.test(value)) {
+    const data = Buffer.from(value, 'base64')
+    if (data.length > 0) return [{ data, mime: mimeHint }]
   }
 
   ctx.onProgress(92, '下载视频')
@@ -430,12 +477,13 @@ function textOutputs(value: unknown): ProviderOutput[] {
 
 async function downloadOutputs(
   value: unknown,
-  ctx: AdapterContext
+  ctx: AdapterContext,
+  mimeHint?: string
 ): Promise<ProviderOutput[]> {
   if (Array.isArray(value)) {
     const outputs: ProviderOutput[] = []
     for (const item of value) {
-      outputs.push(...(await downloadOutputs(item, ctx)))
+      outputs.push(...(await downloadOutputs(item, ctx, mimeHint)))
     }
     return outputs
   }
@@ -445,16 +493,18 @@ async function downloadOutputs(
     const candidate =
       record.url ?? record.video_url ?? record.b64_json ?? record.base64
     if (typeof candidate === 'string') {
-      return downloadOutputs(candidate, ctx)
+      return downloadOutputs(candidate, ctx, mimeHint)
     }
   }
 
-  return downloadOutput(value, ctx)
+  return downloadOutput(value, ctx, mimeHint)
 }
 
 function resultValues(polled: unknown, poll: HttpTemplatePoll): unknown[] {
   if (poll.resultPaths && poll.resultPaths.length > 0) {
-    return poll.resultPaths.map((path) => getPath(polled, path))
+    return poll.resultPaths
+      .map((path) => getPath(polled, path))
+      .filter((value) => value !== undefined && value !== null)
   }
   return [getPath(polled, poll.resultPath)]
 }
@@ -756,7 +806,7 @@ export async function generateVideoHttpTemplate(
       throw new AppError('provider.missingResultUrl', undefined, '接口没有返回结果地址')
     }
     if (template.poll.download === false) return textOutputs(values)
-    return downloadOutputs(values, ctx)
+    return downloadOutputs(values, ctx, template.outputMime)
   }
 
   const taskId = getPath(submitted, template.poll.taskIdPath)
@@ -865,7 +915,7 @@ export async function generateVideoHttpTemplate(
 
     if (done && values.length > 0) {
       if (template.poll.download === false) return textOutputs(values)
-      return downloadOutputs(values, ctx)
+      return downloadOutputs(values, ctx, template.outputMime)
     }
 
     const percent = Math.min(10 + Math.round((attempt / 60) * 70), 80)

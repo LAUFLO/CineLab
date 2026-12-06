@@ -76,6 +76,9 @@ describe('paramGroupName', () => {
   it('falls back to the parameter label instead of 其它', () => {
     expect(paramGroupName(param({ key: 'duration', label: '时长' }))).toBe('时长')
     expect(paramGroupName(param({ key: 'n', label: '数量' }))).toBe('数量')
+    expect(paramGroupName(param({ key: 'size', label: '尺寸 / 分辨率' }))).toBe(
+      '尺寸 / 分辨率'
+    )
   })
 
   it('keeps explicit groups', () => {

@@ -3,7 +3,7 @@ import { promises as fs } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { dirname, join } from 'node:path'
 import {
-  MODEL_PRESETS,
+  findModelPreset,
   inferModelInputs,
   inferModelOperations,
   type Capability,
@@ -31,13 +31,32 @@ import type {
   ModelsFileModel,
   ModelsFileProvider
 } from '@shared/models-file'
+import type { ParamRole } from '@shared/output/types'
+import type { OutputContract } from '@shared/output/types'
+import type { ModelProfileOverride } from '@shared/output/profile'
+import { applyProfileOverrides } from '@shared/output/profile'
 import type { HttpTemplate } from '@shared/http-template'
 import {
   applyProtocolTemplate,
   findProtocolTemplate,
   matchModelRule,
-  mergeModeConfigs
+  mergeModeConfigs,
+  type ProtocolTemplate
 } from '@shared/protocol-templates'
+
+/**
+ * 供应商协议只在该能力确实由协议承载时生效。
+ * 避免 openai 供应商的 openai-image 协议污染文本/TTS 模型。
+ */
+function protocolSupportsCapability(
+  template: ProtocolTemplate,
+  capability: Capability
+): boolean {
+  if (capability === 'text.chat') return false
+  if (!capability.startsWith('audio.')) return true
+  const text = `${template.id} ${template.adapter ?? ''}`.toLowerCase()
+  return /audio|tts|music|speech|elevenlabs|lyria|stability|suno/.test(text)
+}
 
 const CAPABILITIES: Capability[] = [
   'image.t2i',
@@ -45,7 +64,8 @@ const CAPABILITIES: Capability[] = [
   'text.chat',
   'video.t2v',
   'audio.tts',
-  'audio.music'
+  'audio.music',
+  'audio.scene'
 ]
 
 const MEDIA_INPUTS: MediaInput[] = ['text', 'image', 'video', 'audio']
@@ -56,6 +76,24 @@ const ADAPTERS = [
   'openai-compat',
   'agnes-video',
   'volcengine-video',
+  'ark-audio',
+  'volcengine-tts',
+  'volcengine-music',
+  'gemini-image',
+  'veo-video',
+  'grok-image',
+  'grok-video',
+  'recraft-image',
+  'flux-image',
+  'flux-video',
+  'gemini-omni',
+  'elevenlabs',
+  'gemini-tts',
+  'lyria',
+  'cartesia',
+  'fish-audio',
+  'stability-audio',
+  'suno-experimental',
   'http-template',
   'minimax-video',
   'minimax-legacy',
@@ -64,6 +102,23 @@ const ADAPTERS = [
 ]
 
 const PARAM_TYPES = ['select', 'number', 'text', 'boolean']
+
+const PARAM_ROLES: ParamRole[] = [
+  'ratio',
+  'resolution',
+  'size',
+  'width',
+  'height',
+  'duration',
+  'fps',
+  'count',
+  'seed',
+  'quality',
+  'format',
+  'voice',
+  'speed',
+  'pitch'
+]
 
 interface ParsedModels {
   providers: ModelsFileProvider[]
@@ -318,6 +373,14 @@ function validateParams(
     if (item.defaultValue !== undefined) {
       param.defaultValue = item.defaultValue as ParamDef['defaultValue']
     }
+    if (readString(item.role)) {
+      const role = readString(item.role)
+      if (role && PARAM_ROLES.includes(role as ParamRole)) {
+        param.role = role as ParamRole
+      } else {
+        errors.push(`${itemPath}.role 不支持：${role}`)
+      }
+    }
     if (readString(item.group)) param.group = readString(item.group)
     if (item.min !== undefined) param.min = Number(item.min)
     if (item.max !== undefined) param.max = Number(item.max)
@@ -398,7 +461,7 @@ function validateModel(
   }
 
   const preset = readString(item.preset)
-  if (preset && !MODEL_PRESETS.some((model) => model.id === preset)) {
+  if (preset && !findModelPreset(preset)) {
     errors.push(`${path}.preset 不存在：${preset}`)
     return null
   }
@@ -455,6 +518,14 @@ function validateModel(
   const source = validateSource(item.source, path, errors)
   const extraBody = validateExtraBody(item.extraBody, path, errors)
   const omitBody = validateOmitBody(item.omitBody, path, errors)
+  const output = item.output
+  if (output !== undefined && !isRecord(output)) {
+    errors.push(`${path}.output 必须是对象`)
+  }
+  const profileOverrides = item.profileOverrides
+  if (profileOverrides !== undefined && !isRecord(profileOverrides)) {
+    errors.push(`${path}.profileOverrides 必须是对象`)
+  }
 
   return {
     id,
@@ -482,6 +553,10 @@ function validateModel(
       : {}),
     ...(extraBody ? { extraBody } : {}),
     ...(omitBody ? { omitBody } : {}),
+    ...(isRecord(output) ? { output: output as unknown as OutputContract } : {}),
+    ...(isRecord(profileOverrides)
+      ? { profileOverrides: profileOverrides as unknown as ModelProfileOverride }
+      : {}),
     ...(params ? { params } : {})
   }
 }
@@ -837,6 +912,28 @@ function inferAdapter(remoteModel: string): string {
   if (/^kling-/i.test(remoteModel)) return 'kling-video'
   if (/^minimax-h3/i.test(remoteModel)) return 'minimax-video'
   if (/^minimax-hailuo/i.test(remoteModel)) return 'minimax-legacy'
+  if (/^doubao-seed-audio/i.test(remoteModel)) return 'ark-audio'
+  if (/^doubao-seed-tts/i.test(remoteModel)) return 'volcengine-tts'
+  if (/music-|gen-song|gen-bgm/i.test(remoteModel)) return 'volcengine-music'
+  if (/^gemini-.*image|nano-banana/i.test(remoteModel)) return 'gemini-image'
+  if (/^veo-3/i.test(remoteModel)) return 'veo-video'
+  if (/^grok-imagine-image/i.test(remoteModel)) return 'grok-image'
+  if (/^grok-imagine-video/i.test(remoteModel)) return 'grok-video'
+  if (/^recraftv4/i.test(remoteModel)) return 'recraft-image'
+  if (/^flux-3\.1/i.test(remoteModel)) return 'flux-image'
+  if (/^flux-3-video/i.test(remoteModel)) return 'flux-video'
+  if (/^gemini-omni/i.test(remoteModel)) return 'gemini-omni'
+  if (/^eleven_|^music_v|^eleven_text_to_sound|^dubbing_v/i.test(remoteModel)) {
+    return 'elevenlabs'
+  }
+  if (/^gemini-.*tts/i.test(remoteModel)) return 'gemini-tts'
+  if (/^lyria-/i.test(remoteModel)) return 'lyria'
+  if (/^sonic-/i.test(remoteModel)) return 'cartesia'
+  if (/^(s3-pro|drama-3|s2\.1-pro|s2-pro)/i.test(remoteModel)) {
+    return 'fish-audio'
+  }
+  if (/^stable-audio/i.test(remoteModel)) return 'stability-audio'
+  if (/^chirp-v6/i.test(remoteModel)) return 'suno-experimental'
   if (/seedance/i.test(remoteModel)) return 'volcengine-video'
   return 'openai-compat'
 }
@@ -860,15 +957,21 @@ function mergeParams(
 
 export function resolveModels(provider: ModelsFileProvider): ModelDef[] {
   return provider.models.map((item) => {
-    const preset = item.preset
-      ? MODEL_PRESETS.find((model) => model.id === item.preset)
-      : undefined
+    const preset = findModelPreset(item.preset)
 
     const remoteModel = item.remoteModel ?? preset?.remoteModel ?? item.id
     const capability = item.capability ?? preset?.capability ?? 'image.t2i'
-    const protocol = item.protocol ?? provider.protocol ?? preset?.protocol
-    const protocolTemplate = findProtocolTemplate(protocol)
     const protocolRule = matchModelRule(remoteModel)
+    const providerProtocol = provider.protocol
+    const providerTemplate = findProtocolTemplate(providerProtocol)
+    const providerProtocolApplies =
+      !providerTemplate || protocolSupportsCapability(providerTemplate, capability)
+    const protocol =
+      item.protocol ??
+      preset?.protocol ??
+      protocolRule?.template ??
+      (providerProtocolApplies ? providerProtocol : undefined)
+    const protocolTemplate = findProtocolTemplate(protocol)
     const protocolDefaults = protocolTemplate
       ? applyProtocolTemplate(protocolTemplate, protocolRule)
       : undefined
@@ -924,7 +1027,7 @@ export function resolveModels(provider: ModelsFileProvider): ModelDef[] {
     const omitBody =
       item.omitBody ?? preset?.omitBody ?? protocolDefaults?.omitBody
 
-    return {
+    const resolved: ModelDef = {
       id: item.id,
       ...(item.preset ? { preset: item.preset } : {}),
       name: item.name ?? preset?.name ?? item.id,
@@ -944,7 +1047,19 @@ export function resolveModels(provider: ModelsFileProvider): ModelDef[] {
         : {}),
       ...(template ? { template } : {}),
       ...(extraBody ? { extraBody } : {}),
-      ...(omitBody ? { omitBody } : {})
+      ...(omitBody ? { omitBody } : {}),
+      ...(item.output ?? preset?.output
+        ? { output: item.output ?? preset?.output }
+        : {})
+    }
+
+    const resolvedWithOverrides = applyProfileOverrides(
+      resolved,
+      item.profileOverrides ?? preset?.profileOverrides
+    )
+    return {
+      ...resolvedWithOverrides,
+      params: resolvedWithOverrides.params.filter((param) => !param.disabled)
     }
   })
 }

@@ -329,6 +329,7 @@ export const PARAM_TEMPLATES: Record<Capability, ParamTemplate[]> = {
   'video.t2v': VIDEO_TEMPLATES,
   'audio.tts': AUDIO_TEMPLATES,
   'audio.music': AUDIO_TEMPLATES,
+  'audio.scene': AUDIO_TEMPLATES,
   'text.chat': [
     {
       id: 'temperature',

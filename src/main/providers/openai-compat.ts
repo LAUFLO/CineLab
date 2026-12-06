@@ -247,25 +247,10 @@ function declaredImageParam(
 }
 
 /**
- * 模型显式声明了比例/宽高参数时，OpenAI 兼容的 edits / generations
- * 默认只发送 size。这里把这些字段补进表单或 JSON，避免本地已判定支持
- * 目标比例、请求却被适配器静默丢弃。
- * extraBody 已配置同名字段时交给 extraBody，避免重复。
+ * 生成前已由 `src/shared/output` 把比例解析成上游字段。
+ * 这里只保留显式 `extraBody` 的逃生通道，不再盲目转发 ratio/width/height，
+ * 避免 OpenAI 图像这类只接受 `size` 的接口被塞入非法字段。
  */
-function appendDeclaredImageDimensions(
-  form: FormData,
-  model: ModelDef,
-  params: Record<string, unknown>
-): void {
-  for (const key of DECLARED_IMAGE_DIMENSION_KEYS) {
-    if (!declaredImageParam(model, key, 'i2i')) continue
-    const value = params[key]
-    if (value === undefined || value === null || value === '') continue
-    if (extraBodyHas(model, key)) continue
-    form.append(key, String(value))
-  }
-}
-
 function declaredImageDimensions(
   model: ModelDef,
   params: Record<string, unknown>,
@@ -276,7 +261,7 @@ function declaredImageDimensions(
     if (!declaredImageParam(model, key, mode)) continue
     const value = params[key]
     if (value === undefined || value === null || value === '') continue
-    if (extraBodyHas(model, key)) continue
+    if (!extraBodyHas(model, key)) continue
     values[key] = value
   }
   return values
@@ -297,7 +282,6 @@ function buildEditForm(
   form.append('n', String(Number(params.n ?? 1)))
   if (params.size) form.append('size', String(params.size))
   if (params.quality) form.append('quality', String(params.quality))
-  appendDeclaredImageDimensions(form, model, params)
   if (isMoss && params.watermark !== undefined) {
     form.append(
       'output_watermark',
@@ -582,11 +566,6 @@ export async function generateSpeech(
   ctx.onProgress(80, '写入音频')
 
   return [{ data: Buffer.from(await response.arrayBuffer()), mime }]
-}
-
-export interface ChatMessage {
-  role: 'system' | 'user' | 'assistant'
-  content: string
 }
 
 export async function generateText(

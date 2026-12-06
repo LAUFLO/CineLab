@@ -30,6 +30,7 @@ import { BrandIcon, BrandWordmark } from '../components/Brand'
 import { Icon, type IconName } from '../components/Icon'
 
 import { useSettingsStore } from '../stores/settings'
+import { useAgentStore } from '../agent/agentStore'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { useComponentsStore } from '../stores/components'
@@ -47,6 +48,7 @@ import { ShortcutsSettingsSection } from './ShortcutsSettingsSection'
 
 import { ModelConfigDialog } from '../canvas/nodes/ModelConfigDialog'
 import type { ModelConfigValue } from '../canvas/nodes/ModelConfigDialog'
+import { applyModelConfigValue } from '../canvas/nodes/model-config-save'
 import {
   MARKDOWN_CONTENT_CLASS,
   renderMarkdown
@@ -143,7 +145,8 @@ function toDraft(provider: ProviderConfig): ProviderInput {
 
 function inferCapability(remoteModel: string): ModelDef['capability'] {
   const value = remoteModel.toLowerCase()
-  if (/(tts|audio|music|speech|voice)/.test(value)) return 'audio.tts'
+  if (/(music|song|bgm)/.test(value)) return 'audio.music'
+  if (/(tts|audio|speech|voice)/.test(value)) return 'audio.tts'
   if (
     /(video|veo|kling|seedance|sora|hailuo|vidu|cogvideo|wan2|runway)/.test(
       value
@@ -498,6 +501,18 @@ function ModelsSection() {
     }
   }
 
+  const repairWithAgent = async (id: string): Promise<void> => {
+    try {
+      const result = await window.api.localAdapters.repairPrompt(id)
+      useAgentStore.getState().setPendingDraft(result.prompt)
+      useAgentStore.getState().open()
+      useSettingsStore.getState().closePanel()
+      showToast(t('models.repairPromptReady'))
+    } catch (error) {
+      setMessage({ ok: false, text: String(error) })
+    }
+  }
+
   const handleApplyPending = async (): Promise<void> => {
     try {
       const result = await window.api.settings.applyPendingModels()
@@ -607,7 +622,7 @@ function ModelsSection() {
           ) : null}
         </label>
 
-        {draft.type === 'kling' ? (
+        {draft.type === 'kling' || draft.id === 'doubao-music' ? (
           <label className="mb-3.5 flex flex-col gap-1.5">
             <span className="text-xs text-fg-muted">
               {t('models.secretKeyLabel')}
@@ -617,7 +632,11 @@ function ModelsSection() {
               type="password"
               value={draft.secretKey ?? ''}
               onChange={(event) => updateField('secretKey', event.target.value)}
-              placeholder={t('models.klingSecretPlaceholder')}
+              placeholder={
+                draft.type === 'kling'
+                  ? t('models.klingSecretPlaceholder')
+                  : 'SK...'
+              }
               className="!h-[34px] !rounded-md border-border bg-surface-hover !px-2.5 !text-[13px] focus:border-border-strong"
             />
           </label>
@@ -868,7 +887,9 @@ function ModelsSection() {
             const nextDraft: ProviderInput = {
               ...draft,
               models: draft.models.map((item) =>
-                item.id === configModel.id ? { ...item, ...value } : item
+                item.id === configModel.id
+                  ? applyModelConfigValue(item, value)
+                  : item
               )
             }
             setDraft(nextDraft)
@@ -1142,14 +1163,18 @@ function ModelsSection() {
                               ? 'bg-[color-mix(in_srgb,var(--success)_12%,transparent)] text-success'
                               : adapter.status === 'error'
                                 ? 'bg-[color-mix(in_srgb,var(--danger)_10%,transparent)] text-danger'
-                                : 'bg-[color-mix(in_srgb,var(--warning)_12%,transparent)] text-warning'
+                                : adapter.status === 'disabled'
+                                  ? 'bg-[color-mix(in_srgb,var(--danger)_10%,transparent)] text-danger'
+                                  : 'bg-[color-mix(in_srgb,var(--warning)_12%,transparent)] text-warning'
                           }`}
                         >
                           {adapter.status === 'ready'
                             ? t('models.adapterLoaded')
                             : adapter.status === 'error'
                               ? t('models.adapterError')
-                              : t('models.adapterLoading')}
+                              : adapter.status === 'disabled'
+                                ? t('models.adapterDisabled')
+                                : t('models.adapterLoading')}
                         </span>
                         <span className="rounded-full bg-surface px-1.5 py-px text-[10px] leading-4 text-fg-subtle">
                           {t('models.localAdapters')}
@@ -1167,6 +1192,13 @@ function ModelsSection() {
                           {adapter.error}
                         </div>
                       ) : null}
+                      {adapter.capture && !adapter.capture.ready ? (
+                        <div className="mt-1 break-all text-[10px] leading-[1.5] text-warning">
+                          {t('models.adapterCaptureWarning', {
+                            clients: adapter.capture.directClients.join(', ')
+                          })}
+                        </div>
+                      ) : null}
                       {adapter.models.length > 0 ? (
                         <div className="mt-1.5 flex flex-wrap gap-1">
                           {adapter.models.map((model) => (
@@ -1181,17 +1213,30 @@ function ModelsSection() {
                         </div>
                       ) : null}
                     </div>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="xs"
-                      className="shrink-0"
-                      onClick={() =>
-                        void window.api.localAdapters.reload(adapter.id)
-                      }
-                    >
-                      {t('models.reloadAdapter')}
-                    </Button>
+                    <div className="flex shrink-0 flex-col items-end gap-1">
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="xs"
+                        onClick={() =>
+                          void window.api.localAdapters.reload(adapter.id)
+                        }
+                      >
+                        {t('models.reloadAdapter')}
+                      </Button>
+                      {adapter.status === 'error' ||
+                      adapter.status === 'disabled' ? (
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="xs"
+                          title={t('models.repairHint')}
+                          onClick={() => void repairWithAgent(adapter.id)}
+                        >
+                          {t('models.repairWithAgent')}
+                        </Button>
+                      ) : null}
+                    </div>
                   </div>
                 </div>
               ))}
@@ -1754,7 +1799,7 @@ function AboutSection() {
         <div className="mt-1 text-[11px] leading-[1.6] text-fg-subtle">
           {t('about.communityHint')}
         </div>
-        <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
           <div className="flex flex-col gap-2 rounded-card border border-border bg-surface px-3 py-2.5">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs text-fg">{t('about.qq')}</span>
@@ -1811,6 +1856,36 @@ function AboutSection() {
                   void window.api.settings
                     .copyText(COMMUNITY.feishuGroup.url)
                     .then(() => showToast(t('about.feishuCopied')))
+                }}
+              >
+                {t('about.copyLink')}
+              </Button>
+            </div>
+          </div>
+          <div className="flex flex-col gap-2 rounded-card border border-border bg-surface px-3 py-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs text-fg">{t('about.discord')}</span>
+              <span className="text-[10px] text-fg-subtle">{t('about.discordInvite')}</span>
+            </div>
+            <div className="flex gap-1.5">
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  void window.api.app.openExternal(COMMUNITY.discordGroup.url)
+                }}
+              >
+                {t('about.openDiscord')}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  void window.api.settings
+                    .copyText(COMMUNITY.discordGroup.url)
+                    .then(() => showToast(t('about.discordCopied')))
                 }}
               >
                 {t('about.copyLink')}

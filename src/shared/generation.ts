@@ -182,3 +182,28 @@ export type GenerationEvent =
 export interface GenerateHandle {
   runId: string
 }
+
+/** 免费/付费测试捕获的 HTTP 请求日志；正文已脱敏并截断 */
+export interface GenerationRequestLog {
+  /** 本地适配器捕获时用于关联开始/完成消息 */
+  requestId?: string
+  method: string
+  url: string
+  headers: Record<string, string>
+  body?: unknown
+  status?: number
+  responseHeaders?: Record<string, string>
+  responseBody?: string
+  durationMs: number
+  error?: string
+}
+
+/** 配置页付费测试：真实生成一个最小样本，不写入画布 */
+export interface ModelTestResult {
+  ok: boolean
+  assets?: GeneratedAsset[]
+  error?: string
+  detail?: string
+  elapsedMs: number
+  requests?: GenerationRequestLog[]
+}

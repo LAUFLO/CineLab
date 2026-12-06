@@ -77,3 +77,84 @@ describe('protocol templates', () => {
     expect(bfl?.template?.poll.resultPath).toBe('result.sample')
   })
 })
+
+describe('P0 protocol fixes', () => {
+  it('Vidu uses dedicated endpoints for image/keyframe/reference', () => {
+    const submit = findProtocolTemplate('vidu-video')!.template!.submit
+    expect(submit.path).toEqual({
+      text: '/ent/v2/text2video',
+      image: '/ent/v2/img2video',
+      keyframe: '/ent/v2/start-end2video',
+      reference: '/ent/v2/reference2video'
+    })
+    expect(submit.bodyByMode?.keyframe).toMatchObject({
+      images: { $map: 'refs.frames' }
+    })
+    expect(submit.bodyByMode?.image).not.toHaveProperty('aspect_ratio')
+  })
+
+  it('Wan sends media[] and audio, not input.img_url', () => {
+    const submit = findProtocolTemplate('wan-video')!.template!.submit
+    const text = submit.bodyByMode?.text as Record<string, unknown>
+    const keyframe = submit.bodyByMode?.keyframe as Record<string, unknown>
+    expect(text).not.toHaveProperty('img_url')
+    expect(text.parameters).toMatchObject({ audio: '{{params.generate_audio}}' })
+    expect(keyframe.input).toMatchObject({
+      media: { $map: 'refs.frames' }
+    })
+  })
+
+  it('Runway sends pixel ratio and duration, without resolution', () => {
+    const submit = findProtocolTemplate('runway-video')!.template!.submit
+    const body = submit.body as Record<string, unknown>
+    expect(body.ratio).toBe('{{params.ratio}}')
+    expect(body.duration).toBe('{{params.duration}}')
+    expect(body).not.toHaveProperty('resolution')
+    expect(matchModelRule('gen4.5')?.template).toBe('runway-video')
+  })
+
+  it('Luma uses the agents v1 endpoint and nested video fields', () => {
+    const http = findProtocolTemplate('luma-video')!.template!
+    expect(http.submit.path).toBe('/v1/generations')
+    expect(http.poll.path).toBe('/v1/generations/{{taskId}}')
+    expect(http.submit.body).toMatchObject({
+      type: 'video',
+      video: {
+        aspect_ratio: '{{params.ratio}}',
+        resolution: '{{params.resolution}}'
+      }
+    })
+  })
+
+  it('Ideogram 4.6 uses the v2 multipart endpoint', () => {
+    const http = findProtocolTemplate('ideogram-image')!.template!
+    expect(http.submit.path).toBe('/v2/image/generate/ideogram-4-6')
+    expect(http.submit.contentType).toBe('multipart')
+    expect(http.submit.body).toMatchObject({
+      size: '{{params.size}}',
+      quality: '{{params.quality}}'
+    })
+  })
+
+  it('Zhipu GLM-Image uses the async image endpoint', () => {
+    const http = findProtocolTemplate('zhipu-image-async')!.template!
+    expect(http.submit.path).toBe('/api/paas/v4/async/images/generations')
+    expect(http.poll.path).toBe('/api/paas/v4/async-result/{{taskId}}')
+    expect(http.poll.resultPath).toBe('image_result[0].url')
+    expect(matchModelRule('glm-image')?.template).toBe('zhipu-image-async')
+  })
+
+  it('Baidu steam engine uses content[] and task_id polling', () => {
+    const http = findProtocolTemplate('baidu-video')!.template!
+    expect(http.submit.path).toBe('/video/generations')
+    expect(http.poll.path).toBe('/video/generations?task_id={{taskId}}')
+    expect(http.poll.resultPath).toBe('content.video_url')
+    expect(matchModelRule('musesteamer-air')?.template).toBe('baidu-video')
+  })
+
+  it('MOSS image uses a text-only OpenAI-style image call', () => {
+    const http = findProtocolTemplate('moss-image')!.template!
+    expect(http.submit.path).toBe('/images/generations')
+    expect(http.submit.body).toMatchObject({ n: 1 })
+  })
+})

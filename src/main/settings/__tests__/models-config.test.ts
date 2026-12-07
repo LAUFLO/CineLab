@@ -170,6 +170,83 @@ describe('parseModelsFile', () => {
     expect(parsed.providers[0].models[0].omitBody).toEqual(['n'])
   })
 
+  it('preserves wirePath and transport on params', () => {
+    const parsed = parseModelsFile(
+      {
+        version: 1,
+        providers: [
+          {
+            ...validProvider,
+            models: [
+              {
+                ...validModel,
+                params: [
+                  {
+                    key: 'duration',
+                    label: '时长',
+                    type: 'number',
+                    wirePath: 'seconds'
+                  },
+                  {
+                    key: 'voice_id',
+                    label: '音色',
+                    type: 'text',
+                    transport: 'url'
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      'models.json'
+    )
+
+    expect(parsed.errors).toEqual([])
+    expect(parsed.providers[0].models[0].params?.[0].wirePath).toBe('seconds')
+    expect(parsed.providers[0].models[0].params?.[1].transport).toBe('url')
+  })
+
+  it('rejects invalid wirePath and transport', () => {
+    const parsed = parseModelsFile(
+      {
+        version: 1,
+        providers: [
+          {
+            ...validProvider,
+            models: [
+              {
+                ...validModel,
+                params: [
+                  {
+                    key: 'duration',
+                    label: '时长',
+                    type: 'number',
+                    wirePath: '__proto__.x'
+                  },
+                  {
+                    key: 'voice',
+                    label: '音色',
+                    type: 'text',
+                    transport: 'socket'
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      'models.json'
+    )
+
+    expect(parsed.errors.some((error) => error.includes('wirePath'))).toBe(
+      true
+    )
+    expect(parsed.errors.some((error) => error.includes('transport'))).toBe(
+      true
+    )
+  })
+
   it('rejects invalid extraBody and omitBody', () => {
     const parsed = parseModelsFile(
       {

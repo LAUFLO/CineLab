@@ -87,13 +87,27 @@ export function buildGenerationPlan(
     prompt: input.prompt
   })
 
+  // 输出契约只清理内置几何控制字段；用户显式配置的 body 参数要保留。
+  const userBodyParams = Object.fromEntries(
+    input.model.params
+      .filter(
+        (param) =>
+          param.origin === 'user' &&
+          (param.transport === undefined || param.transport === 'body')
+      )
+      .map((param) => [param.key, input.params[param.key]])
+      .filter(([, value]) => value !== undefined && value !== null)
+  )
+  const params = { ...plan.params, ...userBodyParams }
+  const resolvedPlan = { ...plan, params }
+
   return {
     ...(mode ? { mode } : {}),
-    plan,
+    plan: resolvedPlan,
     prompt: plan.promptSuffix
       ? `${input.prompt}\n${plan.promptSuffix}`
       : input.prompt,
-    params: plan.params,
+    params,
     warnings: plan.warnings
   }
 }

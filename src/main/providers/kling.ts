@@ -1,5 +1,6 @@
 import { AppError } from '@shared/errors'
 import { httpFetch } from './http'
+import { applyModelRequestBody } from './model-body'
 import type { ModelDef } from '@shared/provider-schema'
 import { klingAuthorization } from './kling-auth'
 import { mergeHeaders } from './headers'
@@ -183,6 +184,7 @@ export async function generateVideoKlingOmni(
     watermark_info: { enabled: false }
   }
   if (imageList.length) body.image_list = imageList
+  applyModelRequestBody(body, model, { prompt, params, refs })
 
   ctx.onProgress(5, '提交视频编辑任务')
 
@@ -307,6 +309,7 @@ export async function generateVideoKling(
   )
 
   const body = buildKlingBody(model, prompt, params, refs)
+  applyModelRequestBody(body, model, { prompt, params, refs })
 
   ctx.onProgress(5, '提交视频任务')
 
@@ -479,6 +482,7 @@ export async function generateImageKling(
     provider.headers
   )
   const body = buildKlingImageBody(prompt, params, refs)
+  applyModelRequestBody(body, model, { prompt, params, refs })
 
   ctx.onProgress(5, '提交图像任务')
   const submit = await httpFetch(`${baseUrl}/image-generation/kling-4.0`, {

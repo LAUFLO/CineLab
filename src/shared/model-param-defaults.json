@@ -1,0 +1,253 @@
+[
+  {
+    "match": "^agnes-video",
+    "fields": {
+      "duration": { "wirePath": "seconds" },
+      "ratio": { "wirePath": "aspect_ratio" },
+      "resolution": { "wirePath": "size" },
+      "size": { "wirePath": "size" }
+    }
+  },
+  {
+    "protocol": "ark-image",
+    "fields": {
+      "n": { "transport": "control" },
+      "layer_max_images": { "wirePath": "layer_decomposition_options.max_images" },
+      "text_recognition": { "wirePath": "layer_decomposition_options.text_recognition" }
+    }
+  },
+  {
+    "match": "^doubao-seedream-5",
+    "fields": {
+      "ratio": { "transport": "control" },
+      "size": { "transport": "control" },
+      "n": { "transport": "control" },
+      "layer_max_images": { "wirePath": "layer_decomposition_options.max_images" },
+      "text_recognition": { "wirePath": "layer_decomposition_options.text_recognition" }
+    }
+  },
+  {
+    "match": "^kling-4",
+    "fields": {
+      "resolution": { "wirePath": "settings.resolution" },
+      "ratio": { "wirePath": "settings.aspect_ratio" },
+      "duration": { "wirePath": "settings.duration" },
+      "generate_audio": { "wirePath": "settings.audio" }
+    }
+  },
+  {
+    "match": "^(gpt-image|dall-e-3)",
+    "protocol": "openai-image",
+    "fields": {
+      "ratio": { "transport": "control" }
+    }
+  },
+  {
+    "protocol": "zhipu-image",
+    "fields": {
+      "quality": { "transport": "control" }
+    }
+  },
+  {
+    "match": "^kling-v(2-5|1-6)",
+    "fields": {
+      "ratio": { "wirePath": "aspect_ratio" },
+      "resolution": { "transport": "control" }
+    }
+  },
+  {
+    "match": "^kling-v2-6",
+    "fields": {
+      "ratio": { "wirePath": "aspect_ratio" },
+      "generate_audio": { "wirePath": "sound" }
+    }
+  },
+  {
+    "match": "^kling-image",
+    "fields": {
+      "n": { "wirePath": "settings.n" },
+      "resolution": { "wirePath": "settings.resolution" },
+      "aspect_ratio": { "wirePath": "settings.aspect_ratio" }
+    }
+  },
+  {
+    "match": "^kling-omni",
+    "fields": {
+      "keep_original_sound": { "wirePath": "video_list[0].keep_original_sound" }
+    }
+  },
+  {
+    "match": "^gemini-omni",
+    "fields": {
+      "duration": { "wirePath": "response_format[0].duration" },
+      "ratio": { "wirePath": "response_format[0].aspect_ratio" },
+      "resolution": { "wirePath": "response_format[0].resolution" }
+    }
+  },
+  {
+    "match": "^veo-3",
+    "fields": {
+      "duration": { "wirePath": "parameters.durationSeconds" },
+      "ratio": { "wirePath": "parameters.aspectRatio" },
+      "resolution": { "wirePath": "parameters.resolution" },
+      "generate_audio": { "wirePath": "parameters.generateAudio" },
+      "negative_prompt": { "wirePath": "parameters.negativePrompt" }
+    }
+  },
+  {
+    "match": "^gemini-.*image|nano-banana",
+    "fields": {
+      "aspect_ratio": { "wirePath": "generationConfig.imageConfig.aspectRatio" },
+      "image_size": { "wirePath": "generationConfig.imageConfig.imageSize" }
+    }
+  },
+  {
+    "match": "^gemini-.*tts",
+    "fields": {
+      "voice": { "wirePath": "generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName" },
+      "style": { "wirePath": "contents[0].parts[0].speechMetadata.style" },
+      "language": { "wirePath": "generationConfig.speechConfig.languageCode" }
+    }
+  },
+  {
+    "match": "^music_v",
+    "fields": {
+      "kind": { "transport": "control" },
+      "output_format": { "transport": "query" },
+      "duration": { "wirePath": "music_length_ms" },
+      "instrumental": { "wirePath": "force_instrumental" }
+    }
+  },
+  {
+    "match": "^eleven_text_to_sound",
+    "fields": {
+      "kind": { "transport": "control" },
+      "output_format": { "transport": "query" },
+      "duration": { "wirePath": "duration_seconds" }
+    }
+  },
+  {
+    "match": "^eleven_|^dubbing_v",
+    "fields": {
+      "kind": { "transport": "control" },
+      "voice_id": { "transport": "url" },
+      "output_format": { "transport": "query" },
+      "speed": { "wirePath": "voice_settings.speed" },
+      "stability": { "wirePath": "voice_settings.stability" },
+      "similarity_boost": { "wirePath": "voice_settings.similarity_boost" },
+      "language": { "wirePath": "language_code" }
+    }
+  },
+  {
+    "match": "^fish-",
+    "fields": {
+      "model_id": { "transport": "header" },
+      "speed": { "wirePath": "prosody.speed" },
+      "volume": { "wirePath": "prosody.volume" }
+    }
+  },
+  {
+    "match": "^doubao-seed-tts",
+    "fields": {
+      "voice": { "transport": "url" },
+      "format": { "wirePath": "output_format.format" },
+      "sample_rate": { "wirePath": "output_format.sample_rate" },
+      "speed": { "wirePath": "voice_settings.speed" },
+      "pitch": { "wirePath": "voice_settings.pitch" },
+      "volume": { "wirePath": "voice_settings.volume" },
+      "language": { "wirePath": "language_code" },
+      "watermark": { "wirePath": "aigc_watermark" }
+    }
+  },
+  {
+    "match": "^doubao-seed-audio",
+    "fields": {
+      "task": { "transport": "control" },
+      "format": { "wirePath": "output_format" },
+      "sample_rate": { "wirePath": "audio_config.sample_rate" },
+      "speech_rate": { "wirePath": "audio_config.speech_rate" },
+      "loudness_rate": { "wirePath": "audio_config.loudness_rate" },
+      "pitch_rate": { "wirePath": "audio_config.pitch_rate" },
+      "target_language": { "wirePath": "dubbing_config.target_language" }
+    }
+  },
+  {
+    "match": "gen-song|gen-bgm|music-",
+    "fields": {
+      "mode": { "transport": "control" },
+      "duration": { "wirePath": "Duration" },
+      "format": { "wirePath": "VodFormat" },
+      "lyrics": { "wirePath": "Lyrics" },
+      "language": { "wirePath": "Lang" },
+      "watermark": { "wirePath": "AigcWatermark" },
+      "prompt_extend": { "wirePath": "EnableInputRewrite" }
+    }
+  },
+  {
+    "match": "^chirp-v6",
+    "fields": {
+      "style": { "wirePath": "tags" }
+    }
+  },
+  {
+    "match": "^sonic-",
+    "fields": {
+      "voice_id": { "wirePath": "voice" },
+      "container": { "wirePath": "output_format.container" },
+      "sample_rate": { "wirePath": "output_format.sample_rate" },
+      "bit_rate": { "wirePath": "output_format.bit_rate" },
+      "speed": { "wirePath": "generation_config.speed" },
+      "volume": { "wirePath": "generation_config.volume" }
+    }
+  },
+  {
+    "match": "^firefly_image",
+    "fields": {
+      "width": { "wirePath": "size.width" },
+      "height": { "wirePath": "size.height" },
+      "n": { "wirePath": "numVariations" }
+    }
+  },
+  {
+    "match": "^recraftv4",
+    "fields": {
+      "ratio": { "wirePath": "size" }
+    }
+  },
+  {
+    "match": "^flux-3-video",
+    "fields": {
+      "ratio": { "wirePath": "aspect_ratio" }
+    }
+  },
+  {
+    "match": "^flux-3-1-image",
+    "fields": {
+      "ratio": { "wirePath": "aspect_ratio" }
+    }
+  },
+  {
+    "match": "^grok-imagine-video",
+    "fields": {
+      "ratio": { "wirePath": "aspect_ratio" }
+    }
+  },
+  {
+    "match": "^grok-imagine-image",
+    "fields": {
+      "ratio": { "wirePath": "aspect_ratio" }
+    }
+  },
+  {
+    "match": "^sora",
+    "fields": {
+      "duration": { "wirePath": "seconds" }
+    }
+  },
+  {
+    "match": "^minimax-hailuo-23",
+    "fields": {
+      "ratio": { "transport": "control" }
+    }
+  }
+]

@@ -22,6 +22,7 @@ import {
   type ParamDef
 } from '@shared/provider-schema'
 import { effectiveCapabilities } from '@shared/capabilities'
+import { normalizeParamKeys } from '@shared/param-path'
 import { isResultOutput } from '@shared/node-operation-specs'
 import { referenceInputErrors } from '@shared/reference-inputs'
 import { applyParamConstraints } from '@shared/param-constraints'
@@ -643,6 +644,11 @@ export function PromptBar() {
     models.find((item) => item.key === preferredModels[capabilityGroup]) ??
     models[0] ??
     null
+  useEffect(() => {
+    if (!active?.model) return
+    setParamValues((current) => normalizeParamKeys(active.model, current))
+  }, [active?.key, node?.id])
+
   const quickModeContext: ModeContext = (() => {
     const incoming = node ? edges.filter((edge) => edge.target === node.id) : []
     let imageCount = 0

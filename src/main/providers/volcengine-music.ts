@@ -2,6 +2,7 @@ import { createHash, createHmac } from 'node:crypto'
 import { AppError } from '@shared/errors'
 import type { ModelDef } from '@shared/provider-schema'
 import { httpFetch } from './http'
+import { applyModelRequestBody } from './model-body'
 import { mergeHeaders } from './headers'
 import type {
   AdapterContext,
@@ -203,6 +204,7 @@ export async function generateMusicVolcengine(
   const format = String(params.format ?? 'wav') === 'mp3' ? 'mp3' : 'wav'
   const action = mode === 'bgm' ? 'GenBGM' : 'GenSongV4'
   const body = buildVolcMusicBody(mode, prompt, params)
+  applyModelRequestBody(body, model, { prompt, params })
 
   ctx.onProgress(10, '提交音乐生成任务')
   const submitted = await call(provider, action, body, ctx)

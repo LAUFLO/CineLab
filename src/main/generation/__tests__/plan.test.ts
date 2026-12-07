@@ -92,6 +92,37 @@ describe('buildGenerationPlan', () => {
     expect(params).toEqual({ ratio: '16:9', size: '1K' })
   })
 
+  it('keeps user-defined geometry params after resolver cleanup', () => {
+    const preset = MODEL_PRESETS.find(
+      (item) => item.id === 'doubao-seedream-5-5'
+    )
+    expect(preset).toBeDefined()
+
+    const model: ModelDef = {
+      ...preset!,
+      params: preset!.params.map((param) =>
+        param.key === 'ratio'
+          ? { ...param, origin: 'user' as const, transport: 'body' as const }
+          : param
+      )
+    }
+
+    const built = buildGenerationPlan({
+      model,
+      params: { ratio: '16:9', size: '1K' },
+      prompt: 'a cat',
+      refs: {
+        imageCount: 0,
+        hasFirstFrame: false,
+        hasLastFrame: false,
+        hasSourceVideo: false
+      }
+    })
+
+    expect(built.params.ratio).toBe('16:9')
+    expect(built.params.size).toBe('1424x800')
+  })
+
   it('appends promptSuffix and exposes prompt-controlled warnings', () => {
     const tierPromptModel: ModelDef = {
       id: 'tier-prompt',

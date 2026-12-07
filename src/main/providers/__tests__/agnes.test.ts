@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ModelDef } from '@shared/provider-schema'
 import { buildAgnesBody } from '../agnes'
+import { applyParamWirePaths } from '@shared/param-wire-paths'
 
 const model: ModelDef = {
   id: 'agnes-video-2.5',
@@ -33,6 +34,77 @@ const video = {
 }
 
 describe('buildAgnesBody', () => {
+  it('sends Agnes wire fields and user-configured audio', () => {
+    const configured = applyParamWirePaths({
+      ...model,
+      params: [
+        {
+          key: 'aspect_ratio',
+          label: '比例',
+          type: 'select' as const,
+          role: 'ratio' as const,
+          legacyKey: 'ratio'
+        },
+        {
+          key: 'seconds',
+          label: '时长',
+          type: 'number' as const,
+          role: 'duration' as const,
+          legacyKey: 'duration'
+        },
+        {
+          key: 'size',
+          label: '分辨率',
+          type: 'select' as const,
+          role: 'resolution' as const,
+          legacyKey: 'resolution'
+        },
+        {
+          key: 'generate_audio',
+          label: '生成音频',
+          type: 'boolean' as const
+        }
+      ]
+    })
+
+    const body = buildAgnesBody(
+      configured,
+      'prompt',
+      {
+        ratio: '16:9',
+        duration: 5,
+        resolution: '720p',
+        generate_audio: true
+      },
+      []
+    )
+
+    expect(body).toMatchObject({
+      seconds: '5',
+      size: '720p',
+      aspect_ratio: '16:9'
+    })
+    expect(body.generate_audio).toBe(true)
+  })
+
+  it('sends declared custom parameters to the API', () => {
+    const body = buildAgnesBody(
+      {
+        ...model,
+        params: [
+          { key: 'seed', label: '种子', type: 'number' },
+          { key: 'custom_field', label: '自定义字段', type: 'text' }
+        ]
+      },
+      'prompt',
+      { seed: 7, custom_field: 'value' },
+      []
+    )
+
+    expect(body.seed).toBe(7)
+    expect(body.custom_field).toBe('value')
+  })
+
   it('uses reference mode for audio only', () => {
     const body = buildAgnesBody(model, 'prompt', {}, [audio])
 

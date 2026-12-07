@@ -15,6 +15,7 @@ import { resolveMediaPath } from '../media/paths'
 import { probeMedia } from '../media/ffmpeg'
 import { applyVideoSegmentResult } from '../media/video-ops'
 import { buildGenerationPlan } from '../generation/plan'
+import { normalizeParamKeys } from '@shared/param-path'
 import {
   generateImage,
   generateMusic,
@@ -374,7 +375,7 @@ export async function startGeneration(
       const built = buildGenerationPlan({
         model,
         prompt: effectivePrompt,
-        params: request.params,
+        params: normalizeParamKeys(model, request.params),
         refs: {
           imageCount: imageRefs.length,
           hasFirstFrame: firstFrameCount > 0,
@@ -682,6 +683,7 @@ export async function startGeneration(
           }
           if (adapter === 'stability-audio') {
             return generateMusicStability(
+              model,
               runtime,
               resolvedPrompt,
               resolvedParams,

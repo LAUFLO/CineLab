@@ -31,8 +31,6 @@ export interface AdapterCapability {
   inputFeatures: ModelInputFeature[]
   /** 适配器真正处理的输出特性 */
   outputFeatures: ModelOutputFeature[]
-  /** 适配器会读取的参数键；省略表示由模板或 extraBody 决定，不做限制 */
-  params?: string[]
 }
 
 export type CapabilityGapKind =
@@ -55,8 +53,6 @@ export interface EffectiveCapabilities {
   modes: ModelModeId[]
   inputFeatures: ModelInputFeature[]
   outputFeatures: ModelOutputFeature[]
-  /** 适配器读取的参数白名单；undefined 表示不限制 */
-  params?: string[]
   /** 协议族契约；用户自定义适配器为 null */
   contract: ModelContract | null
   gaps: CapabilityGap[]
@@ -87,58 +83,42 @@ export const ADAPTER_CAPABILITIES: Record<string, AdapterCapability> = {
     modes: ['t2v', 'first-frame', 'first-last', 'reference'],
     inputFeatures: ['reference-audio'],
     outputFeatures: [],
-    params: ['duration', 'seconds', 'ratio', 'size', 'resolution']
   },
   'sora-video': {
     media: ['text', 'image'],
     modes: ['t2v', 'first-frame'],
     inputFeatures: [],
     outputFeatures: ['audio'],
-    params: ['duration']
   },
   'minimax-video': {
     media: ['text', 'image'],
     modes: ['t2v', 'first-frame', 'first-last', 'reference'],
     inputFeatures: [],
     outputFeatures: ['audio'],
-    params: ['duration', 'resolution', 'ratio']
   },
   'minimax-legacy': {
     media: ['text', 'image'],
     modes: ['t2v', 'first-frame', 'first-last'],
     inputFeatures: [],
     outputFeatures: ['audio'],
-    params: ['duration', 'resolution']
   },
   'kling-video': {
     media: ['text', 'image', 'video'],
     modes: ['t2v', 'first-frame', 'first-last', 'video-edit'],
     inputFeatures: [],
     outputFeatures: ['audio'],
-    params: [
-      'mode',
-      'duration',
-      'ratio',
-      'resolution',
-      'generate_audio',
-      'cfg_scale',
-      'negative_prompt',
-      'keep_original_sound'
-    ]
   },
   'kling-image': {
     media: ['text', 'image'],
     modes: ['t2i', 'i2i'],
     inputFeatures: [],
     outputFeatures: [],
-    params: ['resolution', 'aspect_ratio', 'n']
   },
   'firefly-image': {
     media: ['text'],
     modes: ['t2i'],
     inputFeatures: [],
     outputFeatures: [],
-    params: ['width', 'height', 'n']
   },
   'volcengine-video': {
     media: ['text', 'image', 'video'],
@@ -152,13 +132,6 @@ export const ADAPTER_CAPABILITIES: Record<string, AdapterCapability> = {
     ],
     inputFeatures: ['last-frame'],
     outputFeatures: ['audio'],
-    params: [
-      'resolution',
-      'ratio',
-      'duration',
-      'watermark',
-      'generate_audio'
-    ]
   },
   'http-template': {
     media: ['text', 'image', 'video', 'audio'],
@@ -181,219 +154,108 @@ export const ADAPTER_CAPABILITIES: Record<string, AdapterCapability> = {
     modes: [],
     inputFeatures: [],
     outputFeatures: [],
-    params: [
-      'task',
-      'format',
-      'sample_rate',
-      'speech_rate',
-      'loudness_rate',
-      'pitch_rate',
-      'watermark',
-      'target_language'
-    ]
   },
   'volcengine-tts': {
     media: ['text'],
     modes: [],
     inputFeatures: [],
     outputFeatures: [],
-    params: [
-      'voice',
-      'format',
-      'sample_rate',
-      'speed',
-      'pitch',
-      'volume',
-      'language',
-      'watermark'
-    ]
   },
   'volcengine-music': {
     media: ['text'],
     modes: [],
     inputFeatures: [],
     outputFeatures: [],
-    params: [
-      'mode',
-      'duration',
-      'format',
-      'lyrics',
-      'language',
-      'prompt_extend',
-      'watermark'
-    ]
   },
   'gemini-image': {
     media: ['text', 'image'],
     modes: ['t2i', 'i2i'],
     inputFeatures: [],
     outputFeatures: [],
-    params: ['aspect_ratio', 'image_size', 'image_config']
   },
   'veo-video': {
     media: ['text', 'image'],
     modes: ['t2v', 'first-frame', 'first-last', 'reference'],
     inputFeatures: [],
     outputFeatures: ['audio'],
-    params: [
-      'duration',
-      'ratio',
-      'resolution',
-      'generate_audio',
-      'negative_prompt'
-    ]
   },
   'grok-image': {
     media: ['text'],
     modes: ['t2i'],
     inputFeatures: [],
     outputFeatures: [],
-    params: ['aspect_ratio', 'ratio', 'resolution', 'quality', 'n']
   },
   'grok-video': {
     media: ['text', 'image'],
     modes: ['t2v', 'first-frame', 'first-last', 'reference'],
     inputFeatures: [],
     outputFeatures: ['audio'],
-    params: ['duration', 'ratio', 'resolution', 'generate_audio']
   },
   'recraft-image': {
     media: ['text'],
     modes: ['t2i'],
     inputFeatures: [],
     outputFeatures: [],
-    params: ['ratio', 'size', 'n', 'image_format']
   },
   'flux-image': {
     media: ['text', 'image'],
     modes: ['t2i', 'i2i'],
     inputFeatures: [],
     outputFeatures: [],
-    params: [
-      'ratio',
-      'aspect_ratio',
-      'resolution',
-      'width',
-      'height',
-      'mode',
-      'output_format',
-      'safety_tolerance',
-      'grounding',
-      'seed'
-    ]
   },
   'flux-video': {
     media: ['text', 'image'],
     modes: ['t2v', 'first-frame', 'first-last'],
     inputFeatures: [],
     outputFeatures: ['audio'],
-    params: [
-      'duration',
-      'ratio',
-      'aspect_ratio',
-      'resolution',
-      'generate_audio',
-      'safety_tolerance'
-    ]
   },
   'gemini-omni': {
     media: ['text', 'image'],
     modes: ['t2v', 'first-frame', 'reference'],
     inputFeatures: [],
     outputFeatures: ['audio'],
-    params: ['duration', 'ratio', 'resolution']
   },
   elevenlabs: {
     media: ['text', 'audio', 'video'],
     modes: [],
     inputFeatures: [],
     outputFeatures: [],
-    params: [
-      'kind',
-      'model_id',
-      'voice_id',
-      'output_format',
-      'stability',
-      'similarity_boost',
-      'speed',
-      'language',
-      'duration',
-      'instrumental',
-      'prompt_influence',
-      'target_language',
-      'source_language'
-    ]
   },
   'gemini-tts': {
     media: ['text'],
     modes: [],
     inputFeatures: [],
     outputFeatures: [],
-    params: ['voice', 'style', 'language']
   },
   lyria: {
     media: ['text', 'image'],
     modes: [],
     inputFeatures: [],
     outputFeatures: [],
-    params: ['lyrics']
   },
   cartesia: {
     media: ['text'],
     modes: [],
     inputFeatures: [],
     outputFeatures: [],
-    params: [
-      'model_id',
-      'voice_id',
-      'container',
-      'sample_rate',
-      'bit_rate',
-      'language',
-      'volume',
-      'speed'
-    ]
   },
   'fish-audio': {
     media: ['text'],
     modes: [],
     inputFeatures: [],
     outputFeatures: [],
-    params: [
-      'model_id',
-      'reference_id',
-      'format',
-      'sample_rate',
-      'mp3_bitrate',
-      'latency',
-      'speed',
-      'volume'
-    ]
   },
   'stability-audio': {
     media: ['text'],
     modes: [],
     inputFeatures: [],
     outputFeatures: [],
-    params: ['duration', 'steps', 'cfg_scale', 'output_format', 'seed']
   },
   'suno-experimental': {
     media: ['text'],
     modes: [],
     inputFeatures: [],
     outputFeatures: [],
-    params: [
-      'mv',
-      'title',
-      'style',
-      'tags',
-      'instrumental',
-      'duration',
-      'audio_format',
-      'negative_tags',
-      'vocal_gender',
-      'auto_lyrics'
-    ]
   }
 }
 
@@ -585,30 +447,12 @@ export function effectiveCapabilities(model: ModelDef): EffectiveCapabilities {
     return false
   })
 
-  if (base.params) {
-    const allowed = base.params
-    for (const param of model.params) {
-      if (allowed.includes(param.key)) continue
-      gaps.push({
-        kind: 'param',
-        value: param.key,
-        message: sharedT(
-      'errors',
-      'validation.capability.paramNotRead',
-      { key: param.key, adapter },
-      `模型声明了参数 ${param.key}，但 ${adapter} 适配器未读取`
-    )
-      })
-    }
-  }
-
   return {
     adapter,
     media,
     modes,
     inputFeatures,
     outputFeatures,
-    ...(base.params ? { params: base.params } : {}),
     contract,
     gaps
   }

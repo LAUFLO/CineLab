@@ -1,6 +1,7 @@
 import { AppError } from '@shared/errors'
 import type { ModelDef } from '@shared/provider-schema'
 import { httpFetch } from './http'
+import { applyModelRequestBody } from './model-body'
 import { mergeHeaders } from './headers'
 import type {
   AdapterContext,
@@ -192,6 +193,7 @@ export async function generateAudioArk(
 ): Promise<ProviderOutput[]> {
   const baseUrl = normalizeBaseUrl(provider.baseUrl)
   const body = buildArkAudioBody(model, prompt, params, refs, video)
+  applyModelRequestBody(body, model, { prompt, params, refs })
 
   ctx.onProgress(10, '提交音频生成任务')
   const response = await httpFetch(`${baseUrl}/contents/generations`, {

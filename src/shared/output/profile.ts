@@ -53,11 +53,24 @@ function mergeParams(
 
   for (const [key, patch] of Object.entries(override.set ?? {})) {
     const existing = byKey.get(key)
-    byKey.set(key, existing ? { ...existing, ...patch } : ({ key, label: key, type: 'text', ...patch } as ParamDef))
+    const explicitWireConfig =
+      patch.origin === 'user' ||
+      Object.prototype.hasOwnProperty.call(patch, 'wirePath') ||
+      Object.prototype.hasOwnProperty.call(patch, 'transport')
+    byKey.set(
+      key,
+      existing
+        ? {
+            ...existing,
+            ...patch,
+            ...(explicitWireConfig ? { origin: 'user' } : {})
+          }
+        : ({ key, label: key, type: 'text', ...patch, origin: 'user' } as ParamDef)
+    )
   }
 
   for (const param of override.add ?? []) {
-    byKey.set(param.key, param)
+    byKey.set(param.key, { ...param, origin: 'user' })
   }
 
   return [...byKey.values()]

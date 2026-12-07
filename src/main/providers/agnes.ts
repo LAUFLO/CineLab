@@ -10,6 +10,12 @@ import { mergeHeaders } from './headers'
 import { sleep } from './retry'
 import type { LoadedRef } from './media'
 import { contractFor } from '@shared/capabilities'
+import {
+  applyDeclaredParams,
+  findParamByRole,
+  resolveParamWirePath,
+  setParamPath
+} from '@shared/param-path'
 
 interface AgnesVideoRef {
   dataUrl: string
@@ -40,14 +46,35 @@ export function buildAgnesBody(
         ? 'reference'
         : 'text'
 
+  const duration = findParamByRole(model, params, 'duration')
+  const size =
+    findParamByRole(model, params, 'size') ??
+    findParamByRole(model, params, 'resolution')
+  const ratio = findParamByRole(model, params, 'ratio')
+
   const body: Record<string, unknown> = {
     model: model.remoteModel,
     prompt,
-    mode,
-    seconds: String(params.duration ?? params.seconds ?? '5'),
-    size: String(params.size ?? params.resolution ?? '720P'),
-    // keyframe 模式的输出宽高比跟随输入图片，传 aspect_ratio 会被服务端拒绝
-    ...(mode === 'keyframe' ? {} : { aspect_ratio: params.ratio ?? '16:9' })
+    mode
+  }
+
+  setParamPath(
+    body,
+    duration ? resolveParamWirePath(duration.def) : 'seconds',
+    String(duration?.value ?? params.duration ?? params.seconds ?? '5')
+  )
+  setParamPath(
+    body,
+    size ? resolveParamWirePath(size.def) : 'size',
+    String(size?.value ?? params.size ?? params.resolution ?? '720P')
+  )
+  // keyframe 模式的输出宽高比跟随输入图片，传 aspect_ratio 会被服务端拒绝
+  if (mode !== 'keyframe') {
+    setParamPath(
+      body,
+      ratio ? resolveParamWirePath(ratio.def) : 'aspect_ratio',
+      ratio?.value ?? params.ratio ?? '16:9'
+    )
   }
 
   if (mode === 'keyframe') {
@@ -66,6 +93,22 @@ export function buildAgnesBody(
       ]
     }
   }
+
+  const consumed = [
+    'duration',
+    'seconds',
+    'ratio',
+    'size',
+    'resolution',
+    duration?.key,
+    size?.key,
+    ratio?.key
+  ].filter((key): key is string => Boolean(key))
+
+  applyDeclaredParams(body, model, params, {
+    consumed,
+    protect: ['model', 'prompt', 'mode']
+  })
 
   return body
 }

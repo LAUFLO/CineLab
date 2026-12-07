@@ -1,5 +1,6 @@
 import { AppError } from '@shared/errors'
 import { httpFetch } from './http'
+import { applyModelRequestBody } from './model-body'
 import type { ModelDef } from '@shared/provider-schema'
 import type {
   AdapterContext,
@@ -119,13 +120,14 @@ async function generateH3(
   const baseUrl = normalizeBaseUrl(provider.baseUrl)
   const headers = baseHeaders(provider)
 
-  const body = {
+  const body: Record<string, unknown> = {
     model: model.remoteModel,
     content: contentFromRefs(prompt, refs, contractFor(model)),
     duration: Number(params.duration ?? 6),
     resolution: String(params.resolution ?? '768P'),
     ratio: String(params.ratio ?? '16:9')
   }
+  applyModelRequestBody(body, model, { prompt, params, refs })
 
   ctx.onProgress(5, '提交视频任务')
 
@@ -224,6 +226,7 @@ async function generateLegacy(
   }
   if (first) body[firstFrameField] = first.dataUrl
   if (last) body[lastFrameField] = last.dataUrl
+  applyModelRequestBody(body, model, { prompt, params, refs })
 
   ctx.onProgress(5, '提交视频任务')
 

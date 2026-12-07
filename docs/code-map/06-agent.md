@@ -3,7 +3,7 @@
 日期：2026-11-30
 状态：现行
 适用版本：v0.6.2
-最后核对：2026-12-06
+最后核对：2026-12-07
 
 ## 这个模块负责什么
 
@@ -235,7 +235,7 @@ AgentPanel
 | `src/shared/agent-proposal.ts` | 140 |
 | `src/shared/agent-tools.ts` | 75 |
 | `src/shared/agent.ts` | 268 |
-| `src/shared/capabilities.ts` | 616 |
+| `src/shared/capabilities.ts` | 460 |
 | `src/shared/mcp-command.ts` | 14 |
 | `src/shared/pipeline-retry.test.ts` | 161 |
 | `src/shared/pipeline-retry.ts` | 69 |

@@ -199,7 +199,7 @@ describe('audio presets', () => {
   it('forces v5 song generation and 30–240s duration', () => {
     const preset = MODEL_PRESETS.find((item) => item.id === 'gen-song-v5')!
     expect(
-      preset.params.find((param) => param.key === 'duration')
+      preset.params.find((param) => param.key === 'duration' || param.legacyKey === 'duration')
     ).toMatchObject({ min: 30, max: 240 })
     expect(
       preset.params.find((param) => param.key === 'mode')?.defaultValue

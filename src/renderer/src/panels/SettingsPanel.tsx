@@ -1615,8 +1615,6 @@ function ModelGapBadge({ model }: { model: ModelDef }) {
 
   if (gaps.length === 0) return null
 
-  const onlyParams = gaps.every((gap) => gap.kind === 'param')
-
   return (
     <>
       <Button
@@ -1627,9 +1625,7 @@ function ModelGapBadge({ model }: { model: ModelDef }) {
         className="rounded-full border border-[color-mix(in_srgb,var(--danger)_40%,var(--border))] px-1.5 py-px !text-[10px] !font-normal leading-4 text-danger hover:!bg-[color-mix(in_srgb,var(--danger)_8%,transparent)]"
         onClick={() => setOpen((value) => !value)}
       >
-        {onlyParams
-          ? t('modelGap.paramsIgnored', { count: gaps.length })
-          : t('modelGap.capabilitiesMissing', { count: gaps.length })}
+        {t('modelGap.capabilitiesMissing', { count: gaps.length })}
       </Button>
       <Popover
         open={open}
@@ -1640,7 +1636,7 @@ function ModelGapBadge({ model }: { model: ModelDef }) {
       >
         <div className="flex flex-col gap-2">
           <div className="text-xs font-medium text-fg">
-            {t(onlyParams ? 'modelGap.paramsUnavailable' : 'modelGap.capabilityUnavailable')}
+            {t('modelGap.capabilityUnavailable')}
           </div>
           {gaps.map((gap) => (
             <div
@@ -1651,9 +1647,7 @@ function ModelGapBadge({ model }: { model: ModelDef }) {
                 {gap.message}
               </div>
               <div className="mt-1 text-[10.5px] leading-[1.5] text-fg-subtle">
-                {gap.kind === 'param'
-                  ? t('modelGap.paramsHint')
-                  : t('modelGap.hint')}
+                {t('modelGap.hint')}
               </div>
             </div>
           ))}

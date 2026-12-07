@@ -49,7 +49,7 @@
 - `forbid`：这些字段存在时不发送当前字段；
 - `deny`：满足条件时禁用某些值。
 
-`param-presets.ts` 提供常用预设，`param-constraints.ts` 做约束校验。
+`param-presets.ts` 提供跨模型的语义参数模板，`param-constraints.ts` 做约束校验。配置页添加模板时由 `param-wire-paths.ts` 的 `resolveParamWireField` 按 `model-param-defaults.json` 映射成当前模型的最终字段名；`transport: control` 的参数由模型自动计算，不出现在可添加列表里。
 
 参数 `key` 是最终发送路径（支持 `a.b` / `a[0].b`），`legacyKey` 保存迁移前 key，`wirePath` 可选覆盖，`transport` 声明 `body` / `url` / `query` / `header` / `control`。`control` 只参与界面计算或 endpoint 选择，不发送。适配器按 `role` 取值并做值转换；`applyDeclaredParams` 对 preset 参数补缺失，对 user 参数允许覆盖。旧 `extraBody` 在启动时由 `src/main/migrations/model-params.ts` 迁移并备份；`omitBody` 保留为模型级默认字段删除数据。
 
@@ -168,7 +168,7 @@ Prompt Bar / 节点操作
 | 文件 | 行数 |
 |---|---|
 | `src/main/assets/ingest.ts` | 288 |
-| `src/main/engine/generation-error.ts` | 63 |
+| `src/main/engine/generation-error.ts` | 66 |
 | `src/main/engine/queue.ts` | 100 |
 | `src/main/engine/start-generation.ts` | 883 |
 | `src/main/generation/plan.ts` | 114 |
@@ -268,13 +268,13 @@ Prompt Bar / 节点操作
 | `src/shared/param-constraints.ts` | 107 |
 | `src/shared/param-path.ts` | 300 |
 | `src/shared/param-presets.ts` | 353 |
-| `src/shared/param-wire-paths.ts` | 105 |
+| `src/shared/param-wire-paths.ts` | 124 |
 | `src/shared/pose-mention.ts` | 63 |
 | `src/shared/pose-schema.ts` | 160 |
 | `src/shared/prompt-preset.ts` | 74 |
 | `src/shared/protocol-templates.ts` | 2812 |
 | `src/shared/provider-presets.ts` | 534 |
-| `src/shared/provider-schema.ts` | 6054 |
+| `src/shared/provider-schema.ts` | 6094 |
 | `src/shared/reference-inputs.ts` | 166 |
 | `src/shared/style-prompt.ts` | 20 |
 | `src/shared/style-schema.ts` | 74 |
@@ -382,13 +382,13 @@ Prompt Bar / 节点操作
 | `src/shared/param-constraints.ts` | `ParamEvalContext`、`EvaluatedParam`、`evaluateParam`、`applyParamConstraints` |
 | `src/shared/param-path.ts` | `ParamPathToken`、`parseParamPath`、`isForbiddenParamPath`、`setParamPath`、`paramPathExists`、`resolveParamWirePath`、`isBodyParam`、`normalizeParamKeys`、`ResolvedParam`、`findParamByRole`、`ApplyDeclaredParamsOptions`、`applyDeclaredParams`、`applyDeclaredParamsForm` |
 | `src/shared/param-presets.ts` | `ParamTemplate`、`PARAM_TEMPLATES`、`paramTemplatesFor` |
-| `src/shared/param-wire-paths.ts` | `migrateParamKeys`、`applyParamWirePaths` |
+| `src/shared/param-wire-paths.ts` | `resolveParamWireField`、`migrateParamKeys`、`applyParamWirePaths` |
 | `src/shared/pose-mention.ts` | `stripPoseMentions`、`hasPoseMention`、`removePoseMention` |
 | `src/shared/pose-schema.ts` | `POSE_CATEGORIES`、`POSE_ANGLES`、`PoseAngle`、`POSE_ANGLE_KEYS`、`POSE_SERIES`、`PoseSeries`、`PoseSource`、`PoseCategorySource`、`PoseCategoryEntry`、`PoseView`、`PoseGroup`、`PoseRef`、`PoseViewInput`、`PoseSaveInput`、`poseNameKey`、`validatePoseName`、`validatePoseNameEn`、`validatePoseCategoryName`、`poseFolderName`、`poseMention`、`poseViewId`、`isPoseAngle` |
 | `src/shared/prompt-preset.ts` | `PresetToken`、`findPresetTokens`、`expandPresetTokens` |
 | `src/shared/protocol-templates.ts` | `ProtocolTemplate`、`ModelRule`、`PROTOCOL_TEMPLATES`、`MODEL_RULES`、`findProtocolTemplate`、`matchModelRule`、`mergeModeConfigs`、`mergeParamDefs`、`applyProtocolTemplate` |
 | `src/shared/provider-presets.ts` | `ProviderPreset`、`HOT_PROVIDER_IDS`、`PROVIDER_PRESETS`、`findProviderPresetById`、`findProviderPresetByBaseUrl`、`recommendedModelsForPreset` |
-| `src/shared/provider-schema.ts` | `Capability`、`MediaInput`、`MEDIA_INPUTS`、`MEDIA_INPUT_LABEL`、`MEDIA_INPUT_LABEL_KEY`、`mediaInputText`、`ProviderType`、`ParamOption`、`ParamCondition`、`ParamForce`、`ParamDeny`、`ParamTransport`、`ParamDef`、`paramLabelText`、`applyParamRoles`、`paramGroupText`、`paramDescriptionText`、`optionLabelText`、`ModelFeature`、`ConfigSource`、`ModelDef`、`ModelInferenceInput`、`inferModelInputs`、`inferModelModes` …（共 48 个） |
+| `src/shared/provider-schema.ts` | `Capability`、`MediaInput`、`MEDIA_INPUTS`、`MEDIA_INPUT_LABEL`、`MEDIA_INPUT_LABEL_KEY`、`mediaInputText`、`ProviderType`、`ParamOption`、`ParamCondition`、`ParamForce`、`ParamDeny`、`ParamTransport`、`ParamDef`、`paramLabelText`、`applyParamRoles`、`paramGroupText`、`paramDescriptionText`、`optionLabelText`、`ModelFeature`、`ConfigSource`、`ModelDef`、`ModelInferenceInput`、`inferModelInputs`、`inferModelModes` …（共 49 个） |
 | `src/shared/reference-inputs.ts` | `ReferenceInputContext`、`referenceInputErrors`、`referenceInputError` |
 | `src/shared/style-prompt.ts` | `buildStyledPrompt` |
 | `src/shared/style-schema.ts` | `STYLE_CATEGORIES`、`StyleCategory`、`StyleSource`、`StyleCard`、`StyleSaveInput`、`styleNameKey`、`validateStyleName`、`validateStylePrompt`、`styleFolderName` |

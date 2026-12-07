@@ -2,6 +2,17 @@ import { describe, expect, it } from 'vitest'
 import { toGenerationAppError } from '../generation-error'
 
 describe('toGenerationAppError', () => {
+  it('maps 400 and 422 to an invalid request code', () => {
+    expect(
+      toGenerationAppError(
+        new Error('HTTP 400: {"message":"duration 不是允许的请求字段"}')
+      ).code
+    ).toBe('generation.invalidRequest')
+    expect(toGenerationAppError(new Error('HTTP 422: invalid')).code).toBe(
+      'generation.invalidRequest'
+    )
+  })
+
   it('maps 401 to an invalid key code', () => {
     expect(toGenerationAppError(new Error('HTTP 401: unauthorized')).code).toBe(
       'generation.invalidApiKey'

@@ -61,6 +61,7 @@ import { MentionMenu } from './promptbar/MentionMenu'
 import { ModelMenu } from './promptbar/ModelMenu'
 import { ParamPanel } from './promptbar/ParamPanel'
 import { UploadMenu } from './promptbar/UploadMenu'
+import { readableAssetName } from './promptbar/asset-name'
 import { StyleLibraryDialog } from './StyleLibraryDialog'
 import { PoseLibraryDialog } from './PoseLibraryDialog'
 import { PresetPromptDialog } from './PresetPromptDialog'
@@ -89,6 +90,7 @@ import {
   RefKind,
   PickedRef,
   MentionItem,
+  MentionKind,
   TextContext,
   buildPromptWithContext,
   paramGroupName,
@@ -705,6 +707,7 @@ export function PromptBar() {
       ['ratio', 'aspect_ratio', 'size', 'resolution'].includes(param.key))
 
   const isParamCustom = (param: ParamDef): boolean => {
+    if (!paramAllowsCustom(param)) return false
     if (customParamKeys.has(param.key)) return true
     const value = values[param.key]
     return (
@@ -1765,6 +1768,25 @@ export function PromptBar() {
       items.push(item)
     }
 
+    // 同一份输出可能同时出现在画布和资产库；资产文件名是哈希时优先用画布标题。
+    const canvasTitles = new Map<string, string>()
+    for (const entry of nodes) {
+      const output = selectedNodeOutput(entry)
+      const title = entry.data.title?.trim()
+      if (!output || !title) continue
+      canvasTitles.set(refKey(output), title)
+    }
+
+    const fallbackCounts = new Map<MentionKind, number>()
+    const fallbackName = (itemKind: MentionKind): string => {
+      const index = (fallbackCounts.get(itemKind) ?? 0) + 1
+      fallbackCounts.set(itemKind, index)
+      if (itemKind === 'video') return t('promptBar.videoN', { index })
+      if (itemKind === 'audio') return t('promptBar.audioN', { index })
+      if (itemKind === 'text') return t('promptBar.textN', { index })
+      return t('promptBar.imageN', { index })
+    }
+
     for (const entry of nodes) {
       if (entry.id === node.id || isGroupNode(entry)) continue
       if (entry.data.kind !== 'text') continue
@@ -1777,7 +1799,7 @@ export function PromptBar() {
       if (!entry.data.text?.trim()) continue
       push({
         key: `text:${entry.id}`,
-        name: entry.data.title,
+        name: readableAssetName(entry.data.title, fallbackName('text')),
         group: textContexts.some((context) => context.nodeId === entry.id)
           ? '已引用'
           : '画布',
@@ -1795,7 +1817,10 @@ export function PromptBar() {
 
       push({
         key: `node:${entry.id}`,
-        name: entry.data.title,
+        name: readableAssetName(
+          entry.data.title,
+          fallbackName(output.kind)
+        ),
         group: referenced.has(refKey(output)) ? '已引用' : '画布',
         path: output.path,
         scope: output.scope,
@@ -1815,14 +1840,20 @@ export function PromptBar() {
       if (material.kind === 'video' && kind !== 'video') continue
 
       const ref = { path: material.path, scope: 'global' as const }
+      const linkedTitle = canvasTitles.get(refKey(ref))
+      const materialKind: MentionKind =
+        material.kind === 'video' ? 'video' : 'image'
       push({
         key: `asset:${material.path}`,
-        name: material.name,
+        name: readableAssetName(
+          material.name,
+          readableAssetName(linkedTitle, fallbackName(materialKind))
+        ),
         group: referenced.has(refKey(ref)) ? '已引用' : '资产库',
         path: material.path,
         scope: 'global',
         thumb: material.thumbnail ?? material.path,
-        kind: material.kind === 'video' ? 'video' : 'image'
+        kind: materialKind
       })
     }
 

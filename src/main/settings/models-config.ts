@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path'
 import {
   applyParamRoles,
   findModelPreset,
+  findModelPresetByRemoteModel,
   inferModelInputs,
   inferModelOperations,
   type Capability,
@@ -411,7 +412,9 @@ function validateParams(
     if (readString(item.group)) param.group = readString(item.group)
     if (item.min !== undefined) param.min = Number(item.min)
     if (item.max !== undefined) param.max = Number(item.max)
-    if (item.allowCustom === true) param.allowCustom = true
+    if (item.allowCustom !== undefined) {
+      param.allowCustom = item.allowCustom === true
+    }
     if (readString(item.description)) {
       param.description = readString(item.description)
     }
@@ -873,13 +876,14 @@ export async function loadModelsConfig(): Promise<LoadedModelsConfig> {
     }
   }
 
+  const migration = await migrateModelsFileOnDisk(file, json as ModelsFile)
   const parsed = parseModelsFile(json, file)
   return {
     file,
     exists: true,
     providers: parsed.providers,
     errors: parsed.errors,
-    warnings: parsed.warnings
+    warnings: [...migration.warnings, ...parsed.warnings]
   }
 }
 
@@ -985,7 +989,9 @@ function mergeParams(
 
 export function resolveModels(provider: ModelsFileProvider): ModelDef[] {
   return provider.models.map((item) => {
-    const preset = findModelPreset(item.preset)
+    const preset =
+      findModelPreset(item.preset) ??
+      findModelPresetByRemoteModel(item.remoteModel)
 
     const remoteModel = item.remoteModel ?? preset?.remoteModel ?? item.id
     const capability = item.capability ?? preset?.capability ?? 'image.t2i'

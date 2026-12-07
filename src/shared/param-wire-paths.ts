@@ -41,6 +41,25 @@ function fieldsFor(model: ModelDef): Record<
   ) as Record<string, { wirePath?: string; transport?: ParamTransport }>
 }
 
+/**
+ * 按模型 wire 规则解析一个语义参数名的最终字段。
+ *
+ * 常用参数模板只带语义 key（duration / ratio / size），由这里统一映射成
+ * 当前模型真正发送的字段名。这样自定义模型即使没有内置预设，也不会把
+ * 旧字段名直接写进配置。
+ */
+export function resolveParamWireField(
+  model: Pick<ModelDef, 'remoteModel'> & Partial<Pick<ModelDef, 'protocol'>>,
+  key: string
+): { key: string; transport?: ParamTransport } {
+  const patch = fieldsFor(model as ModelDef)[key]
+  const wirePath = patch?.wirePath?.trim()
+  return {
+    key: wirePath && wirePath !== key ? wirePath : key,
+    ...(patch?.transport ? { transport: patch.transport } : {})
+  }
+}
+
 /** 只迁移旧 key，不套用 control/transport 等内置默认值 */
 export function migrateParamKeys(
   model: ModelDef,

@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { ModelDef } from '../provider-schema'
-import { applyParamWirePaths } from '../param-wire-paths'
+import {
+  applyParamWirePaths,
+  resolveParamWireField
+} from '../param-wire-paths'
 import { MODEL_PRESETS } from '../provider-schema'
 
 function model(patch: Partial<ModelDef> = {}): ModelDef {
@@ -127,6 +130,24 @@ describe('applyParamWirePaths', () => {
 
     expect(result.params[0]).toMatchObject({ key: 'n', origin: 'user' })
     expect(result.params[0].transport).toBeUndefined()
+  })
+
+  it('resolves semantic template keys through the model wire rule', () => {
+    expect(
+      resolveParamWireField({ remoteModel: 'agnes-video-2.5' }, 'duration')
+    ).toEqual({ key: 'seconds' })
+    expect(
+      resolveParamWireField({ remoteModel: 'agnes-video-2.5' }, 'ratio')
+    ).toEqual({ key: 'aspect_ratio' })
+    expect(
+      resolveParamWireField(
+        { remoteModel: 'doubao-seedream-5-5' },
+        'ratio'
+      )
+    ).toEqual({ key: 'ratio', transport: 'control' })
+    expect(
+      resolveParamWireField({ remoteModel: 'unknown-model' }, 'duration')
+    ).toEqual({ key: 'duration' })
   })
 
   it('leaves other models unchanged', () => {

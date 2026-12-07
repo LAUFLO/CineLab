@@ -41,15 +41,37 @@ export function NodeErrorPanel({
 }: NodeErrorPanelProps) {
   const { t } = useTranslation('canvas')
   const { t: tc } = useTranslation('common')
+  const { t: te } = useTranslation('errors')
   const showToast = useUIStore((state) => state.showToast)
+  // 旧节点可能把上游原文直接存成 error；渲染时补上翻译摘要，原文仍放详情区。
+  const legacyStatus = /HTTP\s+(\d{3})/i.exec(error)?.[1]
+  const legacyRawHttp = /^(?:接口请求失败（HTTP|HTTP)\s*\d{3}/i.test(error.trim())
+  const displayError = (() => {
+    if (!legacyRawHttp || !legacyStatus) return error
+    if (legacyStatus === '400' || legacyStatus === '422') {
+      return te('generation.invalidRequest')
+    }
+    if (legacyStatus === '401') return te('generation.invalidApiKey')
+    if (legacyStatus === '402') return te('generation.quotaExceeded')
+    if (legacyStatus === '403') return te('generation.forbidden')
+    if (legacyStatus === '404') return te('generation.modelNotFound')
+    if (legacyStatus === '429') return te('generation.rateLimited')
+    if (/^5\d\d$/.test(legacyStatus)) return te('generation.serviceUnavailable')
+    return error
+  })()
+  // 旧记录可能把上游原文同时写进摘要和详情，避免同一段文字显示两遍。
+  const upstreamDetail =
+    detail?.trim() && detail.trim() !== displayError.trim()
+      ? detail.trim()
+      : undefined
 
   const copyDetails = async (): Promise<void> => {
     const lines = [
       `CineLab ${t('node.generateFailed')}`,
       `${t('node.errorNode')}：${title}`,
       model ? `${t('node.errorModel')}：${model}` : '',
-      `${t('node.errorReason')}：${error}`,
-      detail?.trim() ? `${t('node.errorUpstream')}：\n${detail.trim()}` : ''
+      `${t('node.errorReason')}：${displayError}`,
+      upstreamDetail ? `${t('node.errorUpstream')}：\n${upstreamDetail}` : ''
     ].filter(Boolean)
 
     try {
@@ -65,7 +87,7 @@ export function NodeErrorPanel({
       <div className="nodrag nopan absolute inset-0 z-[7] flex flex-col bg-surface-raised p-1.5">
         <div className="flex shrink-0 items-center gap-1">
           <span className="line-clamp-1 min-w-0 flex-1 text-[10px] leading-[1.4] text-danger">
-            {error}
+            {displayError}
           </span>
           <IconButton
             size="xs"
@@ -91,13 +113,13 @@ export function NodeErrorPanel({
           </IconButton>
         </div>
         <pre className="nowheel mt-1 min-h-0 flex-1 overflow-auto rounded bg-canvas p-1 text-[9.5px] leading-[1.4] break-all whitespace-pre-wrap text-fg-subtle select-text">
-          {detail?.trim() || t('node.errorNoDetail')}
+          {upstreamDetail || t('node.errorNoDetail')}
         </pre>
       </div>
     ) : (
       <div className="nodrag nopan flex h-full w-full flex-col justify-between gap-0.5 p-1.5">
         <span className="line-clamp-2 min-w-0 text-[10.5px] leading-[1.35] text-danger">
-          {error}
+          {displayError}
         </span>
         <div className="flex flex-col gap-0.5">
           <Button
@@ -153,7 +175,7 @@ export function NodeErrorPanel({
     >
       <div className="flex shrink-0 items-start gap-1">
         <span className="line-clamp-3 min-w-0 flex-1 text-[11px] leading-[1.5] text-danger">
-          {error}
+          {displayError}
         </span>
         {overlay && onClose ? (
           <IconButton
@@ -218,7 +240,7 @@ export function NodeErrorPanel({
       </div>
 
       <pre className="nowheel mt-1 min-h-0 flex-1 overflow-auto rounded-md bg-canvas p-2 text-[10px] leading-[1.5] break-all whitespace-pre-wrap text-fg-subtle select-text">
-        {detail?.trim() || t('node.errorNoDetail')}
+        {upstreamDetail || t('node.errorNoDetail')}
       </pre>
 
       <div className="mt-2 flex shrink-0 justify-end gap-1.5">

@@ -7,14 +7,14 @@
 
 | 编号 | 模块 | 文件 | 行数 |
 |---|---|---|---|
-| 01 | [画布](./01-canvas.md) | 138 | 43651 |
-| 02 | [生成与模型](./02-generation.md) | 109 | 32067 |
+| 01 | [画布](./01-canvas.md) | 138 | 43676 |
+| 02 | [生成与模型](./02-generation.md) | 112 | 32672 |
 | 03 | [剪辑室](./03-clip-studio.md) | 43 | 9248 |
 | 04 | [导演台与白模预演](./04-director-stage.md) | 49 | 15407 |
 | 05 | [逐帧拉片](./05-film-study.md) | 12 | 5613 |
-| 06 | [CineBot 与 Agent](./06-agent.md) | 77 | 25444 |
-| 07 | [存储、IPC 与安全](./07-storage-ipc.md) | 86 | 16755 |
-| 10 | [UI 组件与面板](./10-ui.md) | 61 | 13955 |
+| 06 | [CineBot 与 Agent](./06-agent.md) | 77 | 25288 |
+| 07 | [存储、IPC 与安全](./07-storage-ipc.md) | 87 | 16972 |
+| 10 | [UI 组件与面板](./10-ui.md) | 61 | 13949 |
 | 12 | [i18n](./12-i18n.md) | 7 | 509 |
 
 > 只统计互斥归属的目录/文件；renderer 的节点组件统一归 01，其他模块在正文中引用。
@@ -289,6 +289,7 @@
 - `src/main/media/__tests__/concat.test.ts`
 - `src/main/media/__tests__/paths.test.ts`
 - `src/main/media/__tests__/range.test.ts`
+- `src/main/migrations/__tests__/model-params.test.ts`
 - `src/main/pipeline/__tests__/storage.test.ts`
 - `src/main/project/__tests__/manager.test.ts`
 - `src/main/providers/__tests__/agnes.test.ts`
@@ -365,6 +366,8 @@
 - `src/shared/__tests__/output-profile-error.test.ts`
 - `src/shared/__tests__/output-resolver.test.ts`
 - `src/shared/__tests__/output-validation.test.ts`
+- `src/shared/__tests__/param-path.test.ts`
+- `src/shared/__tests__/param-wire-paths.test.ts`
 - `src/shared/__tests__/pose-mention.test.ts`
 - `src/shared/__tests__/pose-schema.test.ts`
 - `src/shared/__tests__/preferences.test.ts`

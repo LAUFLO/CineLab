@@ -1,6 +1,7 @@
 import { AppError } from '@shared/errors'
 import type { ModelDef } from '@shared/provider-schema'
 import { httpFetch } from './http'
+import { applyModelRequestBody } from './model-body'
 import { mergeHeaders } from './headers'
 import type {
   AdapterContext,
@@ -63,6 +64,7 @@ export async function generateSpeechSeedTts(
   const format = String(params.format ?? 'mp3')
   const mime = TTS_MIME[format] ?? 'audio/mpeg'
   const body = buildSeedTtsBody(model, text, params)
+  applyModelRequestBody(body, model, { prompt: text, params })
 
   ctx.onProgress(10, '提交语音合成任务')
   const response = await httpFetch(

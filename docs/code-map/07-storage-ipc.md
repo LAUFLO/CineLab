@@ -3,7 +3,7 @@
 日期：2026-11-30
 状态：现行
 适用版本：v0.6.2
-最后核对：2026-12-06
+最后核对：2026-12-07
 
 ## 这个模块负责什么
 
@@ -179,6 +179,7 @@ Renderer
 | `src/main/library/workflows.ts` | 318 |
 | `src/main/logger.ts` | 34 |
 | `src/main/menu.ts` | 63 |
+| `src/main/migrations/model-params.ts` | 167 |
 | `src/main/pipeline/__tests__/storage.test.ts` | 58 |
 | `src/main/pipeline/storage.ts` | 45 |
 | `src/main/project/manager.ts` | 572 |
@@ -189,7 +190,7 @@ Renderer
 | `src/main/settings/capability-report.ts` | 31 |
 | `src/main/settings/model-migration.ts` | 185 |
 | `src/main/settings/model-skill.ts` | 20 |
-| `src/main/settings/models-config.ts` | 1119 |
+| `src/main/settings/models-config.ts` | 1169 |
 | `src/main/settings/models-watch.ts` | 94 |
 | `src/main/settings/preferences.ts` | 74 |
 | `src/main/settings/store.ts` | 707 |
@@ -269,6 +270,7 @@ Renderer
 | `src/main/library/workflows.ts` | `assertWorkflowSlug`、`workflowSlug`、`listWorkflows`、`readWorkflow`、`saveWorkflow`、`renameWorkflow`、`deleteWorkflow`、`exportWorkflowZip`、`importWorkflowZip` |
 | `src/main/logger.ts` | `setupLogging`、`logDirectory` |
 | `src/main/menu.ts` | `installApplicationMenu` |
+| `src/main/migrations/model-params.ts` | `ModelsMigrationResult`、`migrateModelsFile`、`migrateModelsFileOnDisk` |
 | `src/main/pipeline/storage.ts` | `pipelinePlanDirectory`、`savePipelinePlan`、`loadPipelinePlan` |
 | `src/main/project/manager.ts` | `setCurrentProjectRoot`、`getCurrentProjectRoot`、`defaultProjectsDir`、`migrateLegacyCanvas`、`readRecent`、`writeProjectCover`、`writeProjectCoverFromAsset`、`readProjectCover`、`removeProjectCover`、`createProject`、`openProject`、`saveCanvas`、`bootstrap`、`bootstrapOnce`、`renameProject`、`createCanvas`、`switchCanvas`、`renameCanvas`、`deleteCanvas`、`closeProject`、`deleteProject` |
 | `src/main/protocol.ts` | `ASSET_SCHEME`、`registerAssetScheme`、`registerAssetProtocol` |

@@ -1,6 +1,7 @@
 import { AppError } from '@shared/errors'
 import type { ModelDef } from '@shared/provider-schema'
 import { httpFetch } from './http'
+import { applyModelRequestBody, applyModelRequestForm } from './model-body'
 import { mergeHeaders } from './headers'
 import type {
   AdapterContext,
@@ -107,6 +108,7 @@ export async function generateSpeechElevenLabs(
   const voiceId = String(params.voice_id ?? 'JBFqnCBsd6RMkjVDRZzb')
   const format = String(params.output_format ?? 'mp3_44100_128')
   const body = buildElevenLabsTtsBody(model, text, params)
+  applyModelRequestBody(body, model, { prompt: text, params })
 
   ctx.onProgress(10, '提交语音合成请求')
   const response = await httpFetch(
@@ -153,6 +155,7 @@ export function buildElevenLabsMusicBody(
 }
 
 export async function generateMusicElevenLabs(
+  model: ModelDef,
   provider: ProviderRuntime,
   prompt: string,
   params: Record<string, unknown>,
@@ -161,6 +164,7 @@ export async function generateMusicElevenLabs(
   const base = normalizeBaseUrl(provider.baseUrl)
   const format = String(params.output_format ?? 'mp3_44100_128')
   const body = buildElevenLabsMusicBody(prompt, params)
+  applyModelRequestBody(body, model, { prompt, params })
 
   ctx.onProgress(10, '提交音乐生成请求')
   const response = await httpFetch(
@@ -210,6 +214,7 @@ export function buildElevenLabsSfxBody(
 }
 
 export async function generateSfxElevenLabs(
+  model: ModelDef,
   provider: ProviderRuntime,
   prompt: string,
   params: Record<string, unknown>,
@@ -218,6 +223,7 @@ export async function generateSfxElevenLabs(
   const base = normalizeBaseUrl(provider.baseUrl)
   const format = String(params.output_format ?? 'mp3_44100_128')
   const body = buildElevenLabsSfxBody(prompt, params)
+  applyModelRequestBody(body, model, { prompt, params })
 
   ctx.onProgress(10, '提交音效生成请求')
   const response = await httpFetch(
@@ -252,6 +258,7 @@ export async function generateSfxElevenLabs(
 
 /** ElevenLabs Dubbing v2：项目 → 目标语言 → 下载 FLAC。 */
 export async function generateDubbingElevenLabs(
+  model: ModelDef,
   provider: ProviderRuntime,
   params: Record<string, unknown>,
   ctx: AdapterContext,
@@ -279,6 +286,7 @@ export async function generateDubbingElevenLabs(
   if (params.source_language) {
     form.append('source_language', String(params.source_language))
   }
+  applyModelRequestForm(form, model, { params })
 
   ctx.onProgress(5, '创建翻配项目')
   const create = await httpFetch(`${base}/dubbing/project`, {
@@ -425,13 +433,20 @@ export async function generateAudioElevenLabs(
 ): Promise<ProviderOutput[]> {
   const kind = String(params.kind ?? 'tts')
   if (kind === 'music') {
-    return generateMusicElevenLabs(provider, prompt, params, ctx)
+    return generateMusicElevenLabs(model, provider, prompt, params, ctx)
   }
   if (kind === 'sfx') {
-    return generateSfxElevenLabs(provider, prompt, params, ctx)
+    return generateSfxElevenLabs(model, provider, prompt, params, ctx)
   }
   if (kind === 'dubbing') {
-    return generateDubbingElevenLabs(provider, params, ctx, video, refs)
+    return generateDubbingElevenLabs(
+      model,
+      provider,
+      params,
+      ctx,
+      video,
+      refs
+    )
   }
   return generateSpeechElevenLabs(model, provider, prompt, params, ctx)
 }

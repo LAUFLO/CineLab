@@ -1,6 +1,7 @@
 import { AppError } from '@shared/errors'
 import type { ModelDef } from '@shared/provider-schema'
 import { httpFetch } from './http'
+import { applyModelRequestBody } from './model-body'
 import { mergeHeaders } from './headers'
 import type {
   AdapterContext,
@@ -42,6 +43,7 @@ export async function generateSpeechFish(
 ): Promise<ProviderOutput[]> {
   const base = normalizeBaseUrl(provider.baseUrl)
   const body = buildFishBody(text, params)
+  applyModelRequestBody(body, model, { prompt: text, params })
   const format = String(params.format ?? 'mp3') === 'wav' ? 'wav' : 'mp3'
 
   ctx.onProgress(10, '提交语音合成请求')

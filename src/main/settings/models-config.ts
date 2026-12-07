@@ -3,6 +3,7 @@ import { promises as fs } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { dirname, join } from 'node:path'
 import {
+  applyParamRoles,
   findModelPreset,
   inferModelInputs,
   inferModelOperations,
@@ -32,10 +33,16 @@ import type {
   ModelsFileProvider
 } from '@shared/models-file'
 import type { ParamRole } from '@shared/output/types'
+import { isForbiddenParamPath, parseParamPath } from '@shared/param-path'
 import type { OutputContract } from '@shared/output/types'
 import type { ModelProfileOverride } from '@shared/output/profile'
 import { applyProfileOverrides } from '@shared/output/profile'
+import {
+  applyParamWirePaths,
+  migrateParamKeys
+} from '@shared/param-wire-paths'
 import type { HttpTemplate } from '@shared/http-template'
+import { migrateModelsFileOnDisk } from '../migrations/model-params'
 import {
   applyProtocolTemplate,
   findProtocolTemplate,
@@ -368,6 +375,26 @@ function validateParams(
       key,
       label,
       type: type as ParamDef['type']
+    }
+
+    const wirePath = readString(item.wirePath)
+    if (wirePath) {
+      if (!parseParamPath(wirePath) || isForbiddenParamPath(wirePath)) {
+        errors.push(`${itemPath}.wirePath 不是合法字段路径：${wirePath}`)
+      } else {
+        param.wirePath = wirePath
+      }
+    }
+
+    const transport = readString(item.transport)
+    if (transport) {
+      if (
+        !['body', 'url', 'query', 'header', 'control'].includes(transport)
+      ) {
+        errors.push(`${itemPath}.transport 不支持：${transport}`)
+      } else {
+        param.transport = transport as ParamDef['transport']
+      }
     }
 
     if (item.defaultValue !== undefined) {
@@ -736,13 +763,14 @@ export async function loadPendingModels(): Promise<PendingModelsConfig> {
     }
   }
 
+  const migration = await migrateModelsFileOnDisk(file, json as ModelsFile)
   const parsed = parseModelsFile(json, file)
   return {
     file,
     exists: true,
     providers: parsed.providers,
     errors: parsed.errors,
-    warnings: parsed.warnings
+    warnings: [...migration.warnings, ...parsed.warnings]
   }
 }
 
@@ -1019,9 +1047,29 @@ export function resolveModels(provider: ModelsFileProvider): ModelDef[] {
           })
         : (preset?.operations ??
           inferModelOperations({ capability, remoteModel, adapter, template })))
-    const mergedParams = mergeParams(preset?.params, item.params)
+    const keyPreset = preset
+      ? applyParamWirePaths({
+          ...preset,
+          params: applyParamRoles(preset.params)
+        })
+      : undefined
+    const itemParams = (item.params ?? []).map((param) => ({
+      ...param,
+      origin: 'user' as const
+    }))
+    const migratedItemParams = keyPreset
+      ? migrateParamKeys(keyPreset, itemParams)
+      : itemParams
+    const mergedParams = applyParamRoles(
+      mergeParams(keyPreset?.params ?? preset?.params, migratedItemParams)
+    )
     const params =
-      mergedParams.length > 0 ? mergedParams : (protocolDefaults?.params ?? [])
+      mergedParams.length > 0
+        ? mergedParams
+        : applyParamRoles(protocolDefaults?.params ?? []).map((param) => ({
+            ...param,
+            origin: 'preset' as const
+          }))
     const extraBody =
       item.extraBody ?? preset?.extraBody ?? protocolDefaults?.extraBody
     const omitBody =
@@ -1053,9 +1101,11 @@ export function resolveModels(provider: ModelsFileProvider): ModelDef[] {
         : {})
     }
 
-    const resolvedWithOverrides = applyProfileOverrides(
-      resolved,
-      item.profileOverrides ?? preset?.profileOverrides
+    const resolvedWithOverrides = applyParamWirePaths(
+      applyProfileOverrides(
+        resolved,
+        item.profileOverrides ?? preset?.profileOverrides
+      )
     )
     return {
       ...resolvedWithOverrides,

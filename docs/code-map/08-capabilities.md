@@ -21,6 +21,7 @@
 | 01 | 当前画布节点搜索：全部节点与分组、标题/类型/正文/提示词/模型/来源素材/输出文件、类型筛选、关键词高亮、选中居中 | `panels/NodeSearch.tsx`、`canvas/node-search.ts` |
 | 01 | 结果/素材节点隐藏 PromptBar，保留 NodeToolbar；旧项目按输出 op/model 兜底 | `PromptBar.tsx`、`node-operation-specs.ts`、`stores/canvas/slices/assets.ts` |
 | 02 | 多供应商模型配置、生成任务、参数预设 | `src/main/providers/`、`src/main/engine/` |
+| 02 | 参数直传：key 即发送路径、legacyKey 归一化、wirePath 覆盖、transport 传输位置、路径校验、旧配置迁移 | `src/shared/param-path.ts`、`src/shared/param-wire-paths.ts`、`src/shared/model-param-defaults.json`、`src/main/migrations/model-params.ts` |
 | 02 | 生成失败详情：保留上游原始响应，节点内直接展示与复制；音频节点紧凑错误面板 | `src/renderer/src/canvas/nodes/NodeErrorPanel.tsx`、`src/main/ipc/generate.ts` |
 | 02 | 视频操作开放配置：显式 operations 优先，勾选时自动补模式；未声明模式的模型仍可尝试，失败返回上游错误 | `src/shared/provider-schema.ts`、`ModelConfigDialog.tsx`、`VideoOpNodeView.tsx` |
 | 01 | 自动布局：分层 + 重心排序 + 居中；孤立节点网格区、多连通分量按行；全画布 / 选中 / 分组三种入口；异常时保持原位并提示 | `src/shared/canvas-layout.ts`、`src/renderer/src/stores/canvas/slices/history.ts` |

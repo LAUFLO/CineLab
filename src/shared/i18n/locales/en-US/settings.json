@@ -209,9 +209,6 @@
     "capabilitiesMissing": "{{count}} capabilities missing",
     "capabilityUnavailable": "These capabilities are currently unavailable",
     "hint": "The model declaration and adapter implementation differ; saving may be blocked.",
-    "paramsHint": "Not sent to the API during generation. Remove it in the model config or wait for adapter support.",
-    "paramsIgnored": "{{count}} parameters ignored",
-    "paramsUnavailable": "These parameters will not take effect",
     "tooltip": "Model config notice"
   },
   "models": {

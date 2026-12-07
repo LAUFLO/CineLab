@@ -1,5 +1,5 @@
-import { buildSync } from 'esbuild'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { build } from 'esbuild'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -9,14 +9,35 @@ const dir = mkdtempSync(join(tmpdir(), 'cinelab-output-contracts-'))
 const outfile = join(dir, 'check.mjs')
 
 try {
-  buildSync({
-    entryPoints: [join(root, 'scripts/check-output-contracts.impl.ts')],
+  // 企业透明加密环境下 esbuild 读到的是密文；先用 Node 解密再交给 esbuild。
+  const contents = readFileSync(
+    join(root, 'scripts/check-output-contracts.impl.ts'),
+    'utf8'
+  )
+  await build({
+    stdin: {
+      contents,
+      resolveDir: join(root, 'scripts'),
+      sourcefile: 'check-output-contracts.impl.ts',
+      loader: 'ts'
+    },
     bundle: true,
     platform: 'node',
     format: 'esm',
     target: 'node20',
     outfile,
-    logLevel: 'silent'
+    logLevel: 'silent',
+    plugins: [
+      {
+        name: 'decrypt-sources',
+        setup(build) {
+          build.onLoad({ filter: /\.ts$/ }, (args) => ({
+            contents: readFileSync(args.path, 'utf8'),
+            loader: 'ts'
+          }))
+        }
+      }
+    ]
   })
 
   const { checkOutputContracts } = await import(pathToFileURL(outfile).href)

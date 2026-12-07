@@ -413,9 +413,9 @@ export async function generateImage(
       image: refs[0].dataUrl
     }
     if (params.size) body.size = params.size
-    applyModelRequestBody(body, model, { prompt, params, refs })
-    // 官方要求图层拆分场景不能传 background
+    // 官方要求图层拆分场景不能传 background；先删默认，再写用户参数
     delete body.background
+    applyModelRequestBody(body, model, { prompt, params, refs })
 
     ctx.onProgress(5, '提交图层拆分请求')
 
@@ -491,6 +491,10 @@ export async function generateImage(
   }
   Object.assign(body, declaredImageDimensions(model, params, 't2i'))
 
+  if (body.layer_decomposition !== true) {
+    delete body.layer_decomposition_options
+  }
+
   applyModelRequestBody(body, model, {
     prompt,
     params,
@@ -498,14 +502,7 @@ export async function generateImage(
     ...(mask ? { mask } : {})
   })
 
-  if (body.layer_decomposition !== true) {
-    delete body.layer_decomposition_options
-  }
-
-  // 透明背景必须输出 PNG，避免用户只改背景导致接口报错
-  if (body.background === 'transparent' && body.output_format !== 'png') {
-    body.output_format = 'png'
-  }
+  // 不强制改写用户选择的 output_format；透明背景与格式冲突时由接口报错
 
   ctx.onProgress(5, '提交请求')
 

@@ -3,7 +3,7 @@
 日期：2026-11-30
 状态：现行
 适用版本：v0.6.2
-最后核对：2026-12-06
+最后核对：2026-12-07
 
 ## 这个模块负责什么
 
@@ -191,7 +191,7 @@ CineBot
 | `src/renderer/src/canvas/PoseForm.tsx` | 240 |
 | `src/renderer/src/canvas/PoseLibraryDialog.tsx` | 349 |
 | `src/renderer/src/canvas/PresetPromptDialog.tsx` | 287 |
-| `src/renderer/src/canvas/PromptBar.tsx` | 2841 |
+| `src/renderer/src/canvas/PromptBar.tsx` | 2847 |
 | `src/renderer/src/canvas/StatusBar.tsx` | 103 |
 | `src/renderer/src/canvas/StoryboardToolbar.tsx` | 362 |
 | `src/renderer/src/canvas/StyleLibraryDialog.tsx` | 430 |
@@ -240,7 +240,7 @@ CineBot
 | `src/renderer/src/canvas/nodes/LayerSplitOverlay.tsx` | 845 |
 | `src/renderer/src/canvas/nodes/LayerStackPreview.tsx` | 66 |
 | `src/renderer/src/canvas/nodes/MaskEditorDialog.tsx` | 426 |
-| `src/renderer/src/canvas/nodes/ModelConfigDialog.tsx` | 1694 |
+| `src/renderer/src/canvas/nodes/ModelConfigDialog.tsx` | 1713 |
 | `src/renderer/src/canvas/nodes/NodeEditOverlayShell.tsx` | 256 |
 | `src/renderer/src/canvas/nodes/NodeErrorPanel.tsx` | 253 |
 | `src/renderer/src/canvas/nodes/NodeInlineEditorHost.tsx` | 504 |

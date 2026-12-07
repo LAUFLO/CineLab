@@ -132,12 +132,12 @@ describe('P1 preset variants', () => {
     ])
     expect(
       preset('gemini-3-1-flash-image').params
-        .find((param) => param.key === 'image_size')
+        .find((param) => param.key === 'image_size' || param.legacyKey === 'image_size')
         ?.options?.map((option) => option.value)
     ).toEqual(['512', '1K', '2K', '4K'])
     expect(
       preset('gemini-3-1-flash-lite-image').params
-        .find((param) => param.key === 'image_size')
+        .find((param) => param.key === 'image_size' || param.legacyKey === 'image_size')
         ?.options?.map((option) => option.value)
     ).toEqual(['1K'])
   })
@@ -152,7 +152,7 @@ describe('P1 preset variants', () => {
     expect(modelModeIds(model)).toEqual(['t2i', 'i2i'])
     expect(
       model.params
-        .find((param) => param.key === 'resolution')
+        .find((param) => param.key === 'resolution' || param.legacyKey === 'resolution')
         ?.options?.map((option) => option.value)
     ).toEqual(['2k', '4k', '8k'])
     expect(inferOutputContract(model).strategy).toBe('ratio+resolution')

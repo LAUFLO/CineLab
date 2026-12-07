@@ -16,7 +16,7 @@
       "src/renderer/src/stores/toolbar.ts",
       "src/shared/canvas-commands.doc.test.ts",
       "src/shared/canvas-commands.ts",
-    "src/shared/canvas-layout.ts",
+      "src/shared/canvas-layout.ts",
       "src/shared/canvas-schema.ts",
       "src/shared/canvas-summary.ts",
       "src/shared/components.ts",
@@ -73,7 +73,10 @@
       "src/shared/prompt-preset.ts",
       "src/shared/outpaint.ts",
       "src/shared/operation-model-presets.ts",
-      "src/shared/operation-model-guard.ts"
+      "src/shared/operation-model-guard.ts",
+      "src/shared/param-path.ts",
+      "src/shared/param-wire-paths.ts",
+      "src/shared/model-param-defaults.json"
     ]
   },
   {
@@ -230,7 +233,8 @@
       "src/shared/project-templates.ts",
       "src/shared/template-vars.ts",
       "src/shared/update.ts",
-      "src/shared/workflow-schema.ts"
+      "src/shared/workflow-schema.ts",
+      "src/main/migrations/model-params.ts"
     ]
   },
   {

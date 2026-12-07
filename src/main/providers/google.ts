@@ -1,6 +1,7 @@
 import { AppError } from '@shared/errors'
 import type { ModelDef } from '@shared/provider-schema'
 import { httpFetch } from './http'
+import { applyModelRequestBody } from './model-body'
 import { mergeHeaders } from './headers'
 import type {
   AdapterContext,
@@ -179,6 +180,7 @@ export async function generateVideoGeminiOmni(
       )
 
   const body = buildOmniBody(model, prompt, params, refs)
+  applyModelRequestBody(body, model, { prompt, params, refs })
   ctx.onProgress(5, '提交视频任务')
   const submit = await httpFetch(interactionsUrl, {
     method: 'POST',
@@ -290,6 +292,7 @@ export async function generateSpeechGemini(
 ): Promise<ProviderOutput[]> {
   const base = apiBase(normalizeBaseUrl(provider.baseUrl))
   const body = buildGeminiTtsBody(text, params)
+  applyModelRequestBody(body, model, { prompt: text, params })
 
   ctx.onProgress(10, '提交语音合成请求')
   const response = await httpFetch(
@@ -407,6 +410,7 @@ export async function generateMusicLyria(
       )
 
   const body = buildLyriaBody(model, prompt, params, isVertex)
+  applyModelRequestBody(body, model, { prompt, params })
   ctx.onProgress(10, '提交音乐生成请求')
   const submit = await httpFetch(interactionsUrl, {
     method: 'POST',
@@ -522,6 +526,7 @@ export async function generateImageGemini(
 ): Promise<ProviderOutput[]> {
   const base = apiBase(normalizeBaseUrl(provider.baseUrl))
   const body = buildGeminiImageBody(prompt, params, refs)
+  applyModelRequestBody(body, model, { prompt, params, refs })
 
   ctx.onProgress(10, '提交图像生成请求')
   const response = await httpFetch(
@@ -650,6 +655,7 @@ export async function generateVideoVeo(
     refs,
     isVertex
   )
+  applyModelRequestBody(parameters, model, { prompt, params, refs })
 
   const headers = isVertex
     ? mergeHeaders(

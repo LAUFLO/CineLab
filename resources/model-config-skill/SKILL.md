@@ -2,7 +2,7 @@
 name: cinelab-model-config
 description: 帮用户在 CineLab 中配置模型供应商和模型能力。当用户说「配置 CineLab 模型」「接入 Seedream / Seedance / 可灵 / Vidu / MiniMax / Veo / 万相」「models.json 怎么写」「这个模型支持什么」「补充模型能力」时使用。根据官方文档或模型名称，生成 CineLab 的 models.pending.json，标注来源与置信度；CineLab 会自动校验并应用。
 version: 2.3.0
-model-config-fingerprint: sha256:25f3dc966699584fe836d355371849ae42911e49663c742ebf5c808cf37cdc17
+model-config-fingerprint: sha256:697a67929ede5e4aa4be621f2e6ef7b304ceb53d73e87ecf3908a729057f3e75
 ---
 
 # CineLab 模型配置
@@ -398,9 +398,11 @@ Suno 只有第三方实验：TTAPI `/suno/v1/music` + `/suno/v2/fetch`，模型 
 | `force` | 满足条件时锁定值；可以写数组 |
 | `deny` | 满足条件时禁用某些值；可以写数组 |
 | `forbid` | 这些字段存在时不发送当前字段 |
-| `allowCustom` | 允许 Prompt Bar 直接输入自定义值 |
+| `allowCustom` | 允许 Prompt Bar 直接输入自定义值；显式 `false` 会覆盖几何参数的默认允许，未写时才按 key 回退 |
 
 `select` 必须有非空 `options`。只写文档能确认的约束；不确定时留空，不要编造。
+
+配置页的「常用参数」模板（`src/shared/param-presets.ts`）只携带语义 key，添加时会用 `resolveParamWireField` 按 `model-param-defaults.json` 映射成当前模型的最终字段名；`transport: control` 的参数由模型自动计算，不会出现在可添加列表里。自定义模型即使没有内置预设，也按 `remoteModel` / `protocol` 匹配规则，避免把 `duration`、`ratio` 这类旧语义名直接写进请求。
 
 ## 协议模板与执行器
 
@@ -714,7 +716,7 @@ Suno 只有第三方实验：TTAPI `/suno/v1/music` + `/suno/v2/fetch`，模型 
 
 - 能力由 `features` / `modes` 声明；执行器不按模型名判断「支不支持」。
 - 执行器只做协议映射：端点、字段名、编码方式；例如 Agnes 图生图走 `/images/generations` + `extra_body.image`。
-- 参数格式和必填项可以在本地校验；厂商能力限制交给接口，错误原文直接显示，不预先拦截。
+- 参数格式和必填项可以在本地校验；厂商能力限制交给接口，节点顶部显示翻译后的摘要，详情区保留接口原文，不预先拦截。
 - 不要因为官方文档没列某个字段就写死「不支持」；先原样传参，让接口返回结果或错误。
 
 ## 校验清单

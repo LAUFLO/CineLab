@@ -3,7 +3,7 @@
 日期：2026-11-30
 状态：现行
 适用版本：v0.6.2
-最后核对：2026-12-06
+最后核对：2026-12-07
 
 `models.json` 是 CineLab 唯一的模型供应商配置文件。设置页和手工编辑都直接修改这个文件，适合脚本或 Agent 批量新增模型，不用改代码。
 
@@ -116,7 +116,7 @@
 
 - 模型能力由 `features` / `modes` 声明，执行器不按模型名判断「支不支持」。
 - 执行器只做协议映射：端点、字段名、编码方式；例如 Agnes 图生图走 `/images/generations` + `extra_body.image`。
-- 参数格式和必填项可以在本地校验；厂商能力限制交给接口，错误原文直接显示，不预先拦截。
+- 参数格式和必填项可以在本地校验；厂商能力限制交给接口，节点顶部显示翻译后的摘要，详情区保留接口原文。
 - Prompt Bar 会按当前节点已连的素材判断模型是否兼容。
 - 素材数量不在本地建模：能收几张由供应商 API 决定。超量时照常发送，接口错误直接显示在节点上，用户删减素材后重新生成即可。
 
@@ -158,6 +158,14 @@
 - 文本、TTS、音乐：`text`
 
 参数编辑器按模型能力提供模板：图片（尺寸/画幅比例/数量/质量）、视频（画幅比例/时长/分辨率/生成音频）、音频（声音/语速/格式）、文本（温度/最大 token）。下拉选项在编辑器中按「值|显示名」每行一个填写。
+
+常用参数模板只携带语义 key（`duration` / `ratio` / `resolution` / `size` 等），添加时按当前模型的 wire 规则（`src/shared/model-param-defaults.json`）映射成最终字段名：Agnes 视频添加「时长」得到 `seconds`，可灵 4.0 得到 `settings.duration`；`transport: control` 的参数由模型自动计算，不会出现在可添加列表里。自定义模型没有内置预设时也按 `remoteModel` / `protocol` 匹配规则，不会再把旧 key 写进配置。
+
+预设数据分三层，职责不要混用：
+
+- `MODEL_PRESETS`（`src/shared/provider-schema.ts`）：一个内置模型一套参数、模式和输出契约，是能力真相源；经过 wire 规则后 `key` 就是最终发送字段名。
+- `PROTOCOL_TEMPLATES`：一个协议族一套请求模板，同家族新模型优先复用，减少逐模型复制。
+- `PARAM_TEMPLATES`（`src/shared/param-presets.ts`）：跨模型的语义参数模板，只用于配置页快捷添加，不直接决定发送字段名。
 
 PromptBar 会把同一模型的全部参数合并成一个「生成设置」按钮，点击后按分组展示。分组名默认取参数名称，`ratio` 固定为「比例」；参数分组只由预设或 `models.json` / Agent 配置里的 `group` 决定，配置页不再提供分组编辑。`duration` 数字参数渲染为时长滑块。
 
@@ -716,7 +724,7 @@ TTS 参数中 `role: "voice"` 的字段在 PromptBar 里使用专用音色列表
 | adapter | 适用 |
 |---|---|
 | `openai-compat` | 图片、文本、TTS、音乐，以及 OpenAI 风格视频 |
-| `agnes-video` | Agnes Video 2.5 Flash |
+| `agnes-video` | Agnes Video 2.5 / 2.5 Flash |
 | `volcengine-video` | 火山方舟 Seedance |
 | `http-template` | 单步提交 + 单步轮询的 HTTP 视频服务，例如智谱、Vidu |
 | `minimax-video` | MiniMax H3 |

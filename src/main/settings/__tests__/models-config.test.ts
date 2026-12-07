@@ -170,6 +170,39 @@ describe('parseModelsFile', () => {
     expect(parsed.providers[0].models[0].omitBody).toEqual(['n'])
   })
 
+  it('maps a user model by remoteModel to preset wire keys', () => {
+    const models = resolveModels({
+      id: 'p1',
+      name: 'Agnes',
+      baseUrl: 'https://api.agnes-ai.cn/v1',
+      models: [
+        {
+          id: 'remote_agnes-video-2.5-flash',
+          capability: 'video.t2v',
+          remoteModel: 'agnes-video-2.5-flash',
+          adapter: 'agnes-video',
+          inputs: ['text', 'image', 'audio'],
+          params: [
+            { key: 'duration', label: '时长', type: 'number' },
+            { key: 'ratio', label: '比例', type: 'text' },
+            { key: 'resolution', label: '分辨率', type: 'text' },
+            { key: 'generate_audio', label: '生成音频', type: 'boolean' }
+          ]
+        }
+      ]
+    })
+
+    expect(models[0].params.map((param) => param.key)).toEqual([
+      'seconds',
+      'aspect_ratio',
+      'size',
+      'generate_audio'
+    ])
+    expect(models[0].params.every((param) => param.origin === 'user')).toBe(
+      true
+    )
+  })
+
   it('preserves wirePath and transport on params', () => {
     const parsed = parseModelsFile(
       {
@@ -205,6 +238,37 @@ describe('parseModelsFile', () => {
     expect(parsed.errors).toEqual([])
     expect(parsed.providers[0].models[0].params?.[0].wirePath).toBe('seconds')
     expect(parsed.providers[0].models[0].params?.[1].transport).toBe('url')
+  })
+
+  it('keeps allowCustom false on parsed params', () => {
+    const parsed = parseModelsFile(
+      {
+        version: 1,
+        providers: [
+          {
+            ...validProvider,
+            models: [
+              {
+                ...validModel,
+                params: [
+                  {
+                    key: 'ratio',
+                    label: '比例',
+                    type: 'select',
+                    allowCustom: false,
+                    options: [{ value: '1:1', label: '1:1' }]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      'models.json'
+    )
+
+    expect(parsed.errors).toEqual([])
+    expect(parsed.providers[0].models[0].params?.[0].allowCustom).toBe(false)
   })
 
   it('rejects invalid wirePath and transport', () => {

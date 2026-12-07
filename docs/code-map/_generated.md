@@ -7,13 +7,13 @@
 
 | 编号 | 模块 | 文件 | 行数 |
 |---|---|---|---|
-| 01 | [画布](./01-canvas.md) | 138 | 43676 |
-| 02 | [生成与模型](./02-generation.md) | 112 | 32672 |
+| 01 | [画布](./01-canvas.md) | 139 | 43794 |
+| 02 | [生成与模型](./02-generation.md) | 112 | 32734 |
 | 03 | [剪辑室](./03-clip-studio.md) | 43 | 9248 |
 | 04 | [导演台与白模预演](./04-director-stage.md) | 49 | 15407 |
 | 05 | [逐帧拉片](./05-film-study.md) | 12 | 5613 |
-| 06 | [CineBot 与 Agent](./06-agent.md) | 77 | 25288 |
-| 07 | [存储、IPC 与安全](./07-storage-ipc.md) | 87 | 16972 |
+| 06 | [CineBot 与 Agent](./06-agent.md) | 77 | 25290 |
+| 07 | [存储、IPC 与安全](./07-storage-ipc.md) | 87 | 16975 |
 | 10 | [UI 组件与面板](./10-ui.md) | 61 | 13949 |
 | 12 | [i18n](./12-i18n.md) | 7 | 509 |
 
@@ -344,6 +344,7 @@
 - `src/renderer/src/canvas/nodes/model-profile-form.test.ts`
 - `src/renderer/src/canvas/nodes/preset-diff.test.ts`
 - `src/renderer/src/canvas/portrait/portrait-texture.test.ts`
+- `src/renderer/src/canvas/promptbar/__tests__/asset-name.test.ts`
 - `src/renderer/src/components/ui/native-controls.test.ts`
 - `src/renderer/src/stores/__tests__/arrange-error.test.ts`
 - `src/renderer/src/stores/__tests__/canvas.test.ts`

@@ -240,6 +240,7 @@
   "promptBar": {
     "advancedSettings": "高级设置",
     "audioFromVideoOnly": "只有视频节点可以引用音频输出",
+    "audioN": "音频{{index}}",
     "autoLink": "智能引用 AutoLink",
     "autoLinkDescription": "自动匹配提示词中的节点、素材和角色名称，匹配结果会显示在素材缩略图中",
     "autoLinkHint": "智能引用 AutoLink 自动匹配的素材，可在高级设置中关闭",
@@ -289,6 +290,7 @@
     "singleVideoOnly": "当前数据结构只支持 1 个参考视频",
     "slotTitle": "{{title}}（双击在画布上定位）",
     "stopGeneration": "停止生成",
+    "textN": "文本{{index}}",
     "actionPoseLibrary": "动作姿势库",
     "poseFirstLastDisabled": "首帧/尾帧模式不能使用动作姿势库，请先切换到全能参考模式",
     "styleLibrary": "风格库",
@@ -297,7 +299,8 @@
     "unassignedVideo": "未分配视频",
     "upload": "上传",
     "uploadedConnected": "已上传 {{count}} 个素材并连线",
-    "videoFromVideoOnly": "只有视频节点可以引用视频输出"
+    "videoFromVideoOnly": "只有视频节点可以引用视频输出",
+    "videoN": "视频{{index}}"
   },
   "statusBar": {
     "assets": "资产管理",

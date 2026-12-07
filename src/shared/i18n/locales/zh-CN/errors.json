@@ -129,6 +129,7 @@
     "capabilityUnsupported": "当前只支持图片、视频、文本和语音模型",
     "forbidden": "API Key 没有权限，请检查密钥和模型权限",
     "invalidApiKey": "API Key 无效，请在设置中检查密钥",
+    "invalidRequest": "接口拒绝了请求参数，请检查模型参数是否被接口支持",
     "modelKeyInvalid": "模型标识无效",
     "modelMissing": "找不到该模型",
     "modelNotFound": "模型或接口不存在，请检查模型配置",

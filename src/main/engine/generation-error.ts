@@ -25,6 +25,9 @@ export function toGenerationAppError(error: unknown): AppError {
   if (/HTTP 402/i.test(message)) {
     return new AppError('generation.quotaExceeded', undefined, message)
   }
+  if (/HTTP (400|422)/i.test(message)) {
+    return new AppError('generation.invalidRequest', undefined, message)
+  }
   if (/HTTP 401/i.test(message)) {
     return new AppError('generation.invalidApiKey', undefined, message)
   }

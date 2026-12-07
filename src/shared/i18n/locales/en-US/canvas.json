@@ -240,6 +240,7 @@
   "promptBar": {
     "advancedSettings": "Advanced settings",
     "audioFromVideoOnly": "Only video nodes can reference audio output",
+    "audioN": "Audio {{index}}",
     "autoLink": "Smart references (AutoLink)",
     "autoLinkDescription": "Matches node, asset, and character names in the prompt; matches appear in the reference thumbnails",
     "autoLinkHint": "Assets matched by AutoLink can be disabled in advanced settings",
@@ -289,6 +290,7 @@
     "singleVideoOnly": "The current data structure supports only 1 reference video",
     "slotTitle": "{{title}} (double-click to locate on the canvas)",
     "stopGeneration": "Stop generating",
+    "textN": "Text {{index}}",
     "actionPoseLibrary": "Pose Library",
     "poseFirstLastDisabled": "Pose Library is unavailable in first/last-frame mode. Switch to reference mode first.",
     "styleLibrary": "Style library",
@@ -297,7 +299,8 @@
     "unassignedVideo": "Unassigned video",
     "upload": "Upload",
     "uploadedConnected": "Uploaded {{count}} assets and connected them",
-    "videoFromVideoOnly": "Only video nodes can reference video output"
+    "videoFromVideoOnly": "Only video nodes can reference video output",
+    "videoN": "Video {{index}}"
   },
   "statusBar": {
     "assets": "Assets",

@@ -43,6 +43,10 @@ import {
   type VideoOperationId
 } from '@shared/operation-schema'
 import { paramTemplatesFor, type ParamTemplate } from '@shared/param-presets'
+import {
+  migrateParamKeys,
+  resolveParamWireField
+} from '@shared/param-wire-paths'
 import { isForbiddenParamPath, parseParamPath } from '@shared/param-path'
 import {
   hasLegacyKeyframeVariables,
@@ -161,11 +165,20 @@ function chipSummary(def: ParamDef): string {
 /** 时长统一用滑条：旧的固定秒数下拉自动转成数值范围 */
 function normalizeParam(def: ParamDef): ParamRow {
   const row = cloneDef(def)
+  // 几何参数在没有显式配置时默认允许自定义；配置页的复选框要反映这个实际行为，
+  // 否则会出现「未勾选但 Prompt Bar 仍可自定义」。
+  if (
+    row.allowCustom === undefined &&
+    ['ratio', 'aspect_ratio', 'size', 'resolution'].includes(row.key)
+  ) {
+    row.allowCustom = true
+  }
   // 旧配置里的默认标签，统一为更明确的「最大输出 token」
   if (row.key === 'max_tokens' && row.label === '最大 token') {
     row.label = '最大输出 token'
   }
-  if (row.key !== 'duration' || row.type !== 'select') return row
+  const isDuration = row.key === 'duration' || row.legacyKey === 'duration'
+  if (!isDuration || row.type !== 'select') return row
 
   const values = (row.options ?? [])
     .map((option) => Number(option.value))
@@ -240,7 +253,7 @@ export function ModelConfigDialog({
     }
     setError(null)
     setOperationNotice(null)
-    setRows(model.params.map(normalizeParam))
+    setRows(migrateParamKeys(model, model.params).map(normalizeParam))
     const initialOperations = modelOperations(model)
     setInputs(withVideoInput(modelInputs(model), initialOperations))
     setOperations(initialOperations)
@@ -264,7 +277,24 @@ export function ModelConfigDialog({
     setPresetDiffOpen(false)
   }, [model])
 
-  const templates = model ? paramTemplatesFor(model.capability) : []
+  // 常用参数模板只带语义 key，按当前模型的 wire 规则映射成最终字段名；
+  // 由模型自动计算的 control 参数不提供添加。
+  const templates = useMemo(() => {
+    if (!model) return [] as ParamTemplate[]
+    return paramTemplatesFor(model.capability)
+      .map((template) => {
+        const field = resolveParamWireField(model, template.def.key)
+        return {
+          ...template,
+          def: {
+            ...template.def,
+            key: field.key,
+            ...(field.transport ? { transport: field.transport } : {})
+          }
+        }
+      })
+      .filter((template) => template.def.transport !== 'control')
+  }, [model?.capability, model?.remoteModel, model?.protocol])
   const existingKeys = useMemo(
     () => new Set(rows.map((row) => row.key.trim()).filter(Boolean)),
     [rows]
@@ -733,7 +763,9 @@ export function ModelConfigDialog({
         ...(defaultValue !== undefined ? { defaultValue } : {}),
         ...(row.min !== undefined ? { min: Number(row.min) } : {}),
         ...(row.max !== undefined ? { max: Number(row.max) } : {}),
-        ...(row.allowCustom ? { allowCustom: true } : {})
+        ...(row.allowCustom !== undefined
+          ? { allowCustom: row.allowCustom }
+          : {})
       })
     })
 
@@ -1402,7 +1434,9 @@ export function ModelConfigDialog({
                       ) : null}
                     </label>
 
-                    {row.key === 'duration' && row.type === 'select' ? (
+                    {(row.key === 'duration' ||
+                      row.legacyKey === 'duration') &&
+                    row.type === 'select' ? (
                       <div className="flex items-center justify-between gap-2.5 rounded-md border border-dashed border-border bg-surface px-[9px] py-2 text-[10.5px] leading-[1.55] text-fg-subtle">
                         <span>
                           {t('modelConfig.durationSliderHint')}

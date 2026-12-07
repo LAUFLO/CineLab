@@ -129,6 +129,7 @@
     "capabilityUnsupported": "Only image, video, text and audio models are supported",
     "forbidden": "The API key does not have permission. Check key and model access",
     "invalidApiKey": "The API key is invalid. Check it in Settings",
+    "invalidRequest": "The endpoint rejected the request parameters. Check whether the model supports them",
     "modelKeyInvalid": "Invalid model key",
     "modelMissing": "Model not found",
     "modelNotFound": "The model or endpoint does not exist. Check the model config",

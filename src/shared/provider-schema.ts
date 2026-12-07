@@ -2286,6 +2286,38 @@ const RAW_MODEL_PRESETS: ModelDef[] = [
       }
     ]
   },
+
+  {
+    id: 'agnes-video-2.5',
+    name: 'Agnes 2.5 视频',
+    capability: 'video.t2v',
+    remoteModel: 'agnes-video-2.5',
+    inputs: ['text', 'image', 'audio'],
+    params: [
+      {
+        key: 'duration',
+        label: '时长',
+        type: 'number',
+        defaultValue: 5,
+        min: 4,
+        max: 12
+      },
+      {
+        key: 'ratio',
+        label: '比例',
+        type: 'select',
+        options: [
+          { value: '16:9', label: '16:9' },
+          { value: '9:16', label: '9:16' },
+          { value: '1:1', label: '1:1' },
+          { value: '4:3', label: '4:3' },
+          { value: '3:4', label: '3:4' },
+          { value: '21:9', label: '21:9' }
+        ],
+        defaultValue: '16:9'
+      }
+    ]
+  },
   {
     id: 'doubao-seedream-5-flash',
     name: 'Seedream 5.0 Flash',
@@ -6050,4 +6082,12 @@ export function findModelPreset(id: string | undefined): ModelDef | undefined {
   if (!id) return undefined
   const canonical = PRESET_ALIASES[id] ?? id
   return MODEL_PRESETS.find((model) => model.id === canonical)
+}
+
+/** 用户自定义模型通常只有 remoteModel，没有 preset id；按接口模型 ID 回退。 */
+export function findModelPresetByRemoteModel(
+  remoteModel: string | undefined
+): ModelDef | undefined {
+  if (!remoteModel) return undefined
+  return MODEL_PRESETS.find((model) => model.remoteModel === remoteModel)
 }

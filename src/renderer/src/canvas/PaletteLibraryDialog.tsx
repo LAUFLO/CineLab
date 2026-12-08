@@ -263,7 +263,14 @@ export function PaletteLibraryDialog({
   const addColor = (): void => {
     if (form.colors.length >= MAX_PALETTE_COLORS) return
     const next = addPaletteColors(form.colors, 'custom', 1)
-    setForm((current) => ({ ...current, colors: next }))
+    // 图片模式没有色环，添加颜色后切回自定义模式，保证新颜色可调。
+    setForm((current) => ({
+      ...current,
+      mode: 'custom',
+      imageDataUrl: null,
+      sourcePath: null,
+      colors: next
+    }))
     setSelectedColor(next.length - 1)
   }
 
@@ -367,7 +374,9 @@ export function PaletteLibraryDialog({
       name: form.name.trim(),
       colors,
       rule: 'custom',
-      ...(form.sourcePath ? { sourceImagePath: form.sourcePath } : {})
+      ...(form.mode !== 'custom' && form.sourcePath
+        ? { sourceImagePath: form.sourcePath }
+        : {})
     })
     setSaving(false)
     if (ok) {
@@ -398,7 +407,7 @@ export function PaletteLibraryDialog({
       className="overflow-hidden"
     >
       <div className="flex h-full flex-col">
-        <div className="flex shrink-0 items-center gap-2 border-b border-border px-4 py-2.5">
+        <div className="flex shrink-0 items-center gap-2 px-4 py-2.5">
           {view === 'form' ? (
             <IconButton
               label={t('style.back')}
@@ -581,6 +590,8 @@ export function PaletteLibraryDialog({
                     <PaletteRing
                       colors={form.colors}
                       rule="custom"
+                      selectedIndex={selectedColor}
+                      onSelect={setSelectedColor}
                       onChange={(colors) =>
                         setForm((current) => ({ ...current, colors }))
                       }
@@ -604,25 +615,26 @@ export function PaletteLibraryDialog({
                   </>
                 ) : form.mode === 'canvas' && canvasPickerOpen ? null : form.imageDataUrl ? (
                   <>
-                    <div className="relative size-[200px] overflow-hidden rounded-md border border-border">
+                    <div className="size-[200px] overflow-hidden rounded-md border border-border">
                       <img
                         src={form.imageDataUrl}
                         alt=""
                         className="size-full cursor-crosshair object-cover"
                         onClick={(event) => void pickFromImage(event)}
                       />
+                    </div>
+                    <div className="flex w-[200px] items-center justify-between gap-2">
                       <Button
                         size="xs"
                         variant="secondary"
-                        className="absolute bottom-2 left-2"
                         onClick={() => void uploadImage()}
                       >
                         {t('palette.replaceImage')}
                       </Button>
+                      <span className="text-[10px] text-fg-subtle">
+                        {t('palette.pickHint')}
+                      </span>
                     </div>
-                    <span className="text-[10px] text-fg-subtle">
-                      {t('palette.pickHint')}
-                    </span>
                   </>
                 ) : form.mode === 'local' ? (
                   <Button
@@ -644,7 +656,7 @@ export function PaletteLibraryDialog({
                       className="!h-7 w-[200px]"
                       aria-label={t('palette.canvasSearchPlaceholder')}
                     />
-                    <div className="max-h-[190px] w-[200px] overflow-y-auto rounded-md border border-border p-1">
+                    <div className="min-h-0 w-[200px] flex-1 overflow-y-auto rounded-md border border-border p-1">
                       {filteredCanvasImages.length === 0 ? (
                         <div className="p-2 text-[10px] text-fg-subtle">
                           {canvasImages.length === 0

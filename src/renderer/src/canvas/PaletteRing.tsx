@@ -6,6 +6,8 @@ import { Button } from '../components/ui'
 interface PaletteRingProps {
   colors: string[]
   rule: PaletteRule
+  selectedIndex?: number
+  onSelect?: (index: number) => void
   onChange: (colors: string[]) => void
 }
 
@@ -24,9 +26,15 @@ function pointOf(color: string): { x: number; y: number } {
   }
 }
 
-export function PaletteRing({ colors, rule, onChange }: PaletteRingProps) {
+export function PaletteRing({
+  colors,
+  rule,
+  selectedIndex = 0,
+  onSelect,
+  onChange
+}: PaletteRingProps) {
   const dragIndex = useRef<number | null>(null)
-  const activeIndex = useRef(0)
+  const activeIndex = useRef(selectedIndex)
 
   const pick = (clientX: number, clientY: number, element: HTMLDivElement): void => {
     const rect = element.getBoundingClientRect()
@@ -52,8 +60,10 @@ export function PaletteRing({ colors, rule, onChange }: PaletteRingProps) {
       }}
       onPointerDown={(event) => {
         if ((event.target as HTMLElement).dataset.anchor) return
-        activeIndex.current = 0
-        dragIndex.current = 0
+        const index = Math.max(0, Math.min(colors.length - 1, selectedIndex))
+        activeIndex.current = index
+        dragIndex.current = index
+        onSelect?.(index)
         pick(event.clientX, event.clientY, event.currentTarget)
         event.currentTarget.setPointerCapture(event.pointerId)
       }}
@@ -91,6 +101,7 @@ export function PaletteRing({ colors, rule, onChange }: PaletteRingProps) {
               event.stopPropagation()
               dragIndex.current = index
               activeIndex.current = index
+              onSelect?.(index)
               event.currentTarget.setPointerCapture(event.pointerId)
             }}
             onPointerMove={(event) => {

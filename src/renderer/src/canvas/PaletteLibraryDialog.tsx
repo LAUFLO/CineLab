@@ -677,16 +677,6 @@ export function PaletteLibraryDialog({
                     </div>
                   </>
                 ) : null}
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="mt-auto w-[200px] border border-dashed border-border !text-[11px] hover:border-border-strong"
-                  disabled={form.colors.length >= MAX_PALETTE_COLORS}
-                  onClick={addColor}
-                >
-                  <Icon name="plus" size={11} />
-                  {t('palette.addColor')}
-                </Button>
               </div>
 
               <div className="flex min-w-0 flex-1 flex-col gap-1.5">
@@ -698,7 +688,7 @@ export function PaletteLibraryDialog({
                     {form.colors.length}/{MAX_PALETTE_COLORS}
                   </span>
                 </div>
-                <div className="grid min-h-0 flex-1 grid-cols-2 content-start gap-2 overflow-y-auto pr-0.5">
+                <div className="grid min-h-0 flex-1 grid-cols-3 content-start gap-2 overflow-y-auto pr-0.5">
                   {form.colors.map((color, index) => (
                     <div
                       key={`${index}-${color}`}
@@ -771,13 +761,25 @@ export function PaletteLibraryDialog({
               <div className="text-[11px] text-danger">{formError}</div>
             ) : null}
 
-            <div className="mt-auto flex items-center justify-end gap-2 border-t border-border pt-2">
-              <Button size="sm" variant="secondary" onClick={() => setView('list')}>
-                {t('common.cancel')}
+            <div className="mt-auto flex items-center justify-between gap-2 pt-2">
+              <Button
+                size="sm"
+                variant="ghost"
+                className="border border-dashed border-border !text-[11px] hover:border-border-strong"
+                disabled={form.colors.length >= MAX_PALETTE_COLORS}
+                onClick={addColor}
+              >
+                <Icon name="plus" size={11} />
+                {t('palette.addColor')}
               </Button>
-              <Button size="sm" variant="primary" disabled={saving} onClick={() => void submit()}>
-                {saving ? t('palette.saving') : t('palette.save')}
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button size="sm" variant="secondary" onClick={() => setView('list')}>
+                  {t('common.cancel')}
+                </Button>
+                <Button size="sm" variant="primary" disabled={saving} onClick={() => void submit()}>
+                  {saving ? t('palette.saving') : t('palette.save')}
+                </Button>
+              </div>
             </div>
           </div>
         )}

@@ -22,7 +22,6 @@ import {
   normalizePaletteColors,
   validatePaletteName,
   type PaletteCard,
-  type PaletteRule,
   type PaletteValidationError
 } from '@shared/palette-schema'
 import {
@@ -30,7 +29,6 @@ import {
   IconButton,
   Input,
   Popover,
-  Select,
   Slider
 } from '../components/ui'
 import { Icon } from '../components/Icon'
@@ -54,12 +52,11 @@ interface PaletteLibraryDialogProps {
 }
 
 type View = 'list' | 'form'
-type CreateMode = 'custom' | 'image'
+type CreateMode = 'custom' | 'local' | 'canvas'
 
 interface FormState {
   name: string
   colors: string[]
-  rule: PaletteRule
   mode: CreateMode
   imageDataUrl: string | null
   sourcePath: string | null
@@ -88,7 +85,6 @@ function emptyForm(): FormState {
   return {
     name: '',
     colors: generatePalette('custom'),
-    rule: 'custom',
     mode: 'custom',
     imageDataUrl: null,
     sourcePath: null
@@ -215,7 +211,6 @@ export function PaletteLibraryDialog({
     setForm({
       name: palette.name,
       colors: [...palette.colors],
-      rule: palette.rule,
       mode: 'custom',
       imageDataUrl: null,
       sourcePath: null
@@ -242,25 +237,8 @@ export function PaletteLibraryDialog({
   }
 
   const changeMode = (mode: CreateMode): void => {
-    if (mode === 'custom') setCanvasPickerOpen(false)
-    setForm((current) => ({
-      ...current,
-      mode,
-      rule: mode === 'image' ? 'custom' : current.rule
-    }))
-  }
-
-  const changeRule = (rule: PaletteRule): void => {
-    setForm((current) => {
-      if (current.mode === 'image') return { ...current, rule }
-      if (rule === 'custom') return { ...current, rule }
-      const base = current.colors[0] ?? generatePalette(rule)[0]
-      return {
-        ...current,
-        rule,
-        colors: generatePaletteFromBase(rule, base)
-      }
-    })
+    setCanvasPickerOpen(mode === 'canvas')
+    setForm((current) => ({ ...current, mode }))
   }
 
   const updateColor = (index: number, color: string): void => {
@@ -276,7 +254,7 @@ export function PaletteLibraryDialog({
 
   const addColor = (): void => {
     if (form.colors.length >= MAX_PALETTE_COLORS) return
-    const next = addPaletteColors(form.colors, form.rule, 1)
+    const next = addPaletteColors(form.colors, 'custom', 1)
     setForm((current) => ({ ...current, colors: next }))
     setSelectedColor(next.length - 1)
   }
@@ -314,11 +292,10 @@ export function PaletteLibraryDialog({
       }
       setForm((current) => ({
         ...current,
-        mode: 'image',
+        mode: 'local',
         imageDataUrl: picked.dataUrl,
         sourcePath: picked.path,
-        colors,
-        rule: 'custom'
+        colors
       }))
       setSelectedColor(0)
       setFormError(null)
@@ -350,11 +327,10 @@ export function PaletteLibraryDialog({
       if (colors.length === 0) throw new Error('empty')
       setForm((current) => ({
         ...current,
-        mode: 'image',
+        mode: 'canvas',
         imageDataUrl: dataUrl,
         sourcePath: null,
-        colors,
-        rule: 'custom'
+        colors
       }))
       setSelectedColor(0)
       setCanvasPickerOpen(false)
@@ -382,7 +358,7 @@ export function PaletteLibraryDialog({
       id: editing?.id,
       name: form.name.trim(),
       colors,
-      rule: form.rule,
+      rule: 'custom',
       ...(form.sourcePath ? { sourceImagePath: form.sourcePath } : {})
     })
     setSaving(false)
@@ -554,40 +530,30 @@ export function PaletteLibraryDialog({
               <span className="w-14 shrink-0 text-xs text-fg-muted">
                 {t('palette.creationMode')}
               </span>
-              <Select
-                value={form.mode}
-                onChange={(value) => changeMode(value as CreateMode)}
-                options={[
-                  { value: 'custom', label: t('palette.custom') },
-                  { value: 'image', label: t('palette.fromImage') }
-                ]}
+              <Button
                 size="xs"
-                className="w-[180px]"
-                ariaLabel={t('palette.creationMode')}
-              />
-              {form.mode === 'custom' ? (
-                <>
-                  <span className="ml-2 shrink-0 text-xs text-fg-muted">
-                    {t('palette.rule')}
-                  </span>
-                  <Select
-                    value={form.rule}
-                    onChange={(value) => changeRule(value as PaletteRule)}
-                    options={[
-                      { value: 'custom', label: t('palette.ruleCustom') },
-                      { value: 'adjacent', label: t('palette.ruleAdjacent') },
-                      {
-                        value: 'complementary',
-                        label: t('palette.ruleComplementary')
-                      },
-                      { value: 'triadic', label: t('palette.ruleTriadic') }
-                    ]}
-                    size="xs"
-                    className="w-[120px]"
-                    ariaLabel={t('palette.rule')}
-                  />
-                </>
-              ) : null}
+                variant={form.mode === 'custom' ? 'primary' : 'secondary'}
+                onClick={() => changeMode('custom')}
+              >
+                {t('palette.custom')}
+              </Button>
+              <Button
+                size="xs"
+                variant={form.mode === 'local' ? 'primary' : 'secondary'}
+                onClick={() => {
+                  changeMode('local')
+                  void uploadImage()
+                }}
+              >
+                {t('palette.localImage')}
+              </Button>
+              <Button
+                size="xs"
+                variant={form.mode === 'canvas' ? 'primary' : 'secondary'}
+                onClick={() => changeMode('canvas')}
+              >
+                {t('palette.canvasImage')}
+              </Button>
             </div>
 
             <div className="flex min-h-0 gap-3">
@@ -595,7 +561,7 @@ export function PaletteLibraryDialog({
                 {form.mode === 'custom' ? (
                   <PaletteRing
                     colors={form.colors}
-                    rule={form.rule}
+                    rule="custom"
                     onChange={(colors) =>
                       setForm((current) => ({ ...current, colors }))
                     }
@@ -622,23 +588,19 @@ export function PaletteLibraryDialog({
                     size="sm"
                     variant="secondary"
                     className="size-[200px] flex-col gap-2"
-                    onClick={() => void uploadImage()}
+                    onClick={() =>
+                      form.mode === 'canvas'
+                        ? setCanvasPickerOpen(true)
+                        : void uploadImage()
+                    }
                   >
                     <Icon name="image" size={22} />
-                    {t('palette.upload')}
+                    {form.mode === 'canvas'
+                      ? t('palette.canvasImage')
+                      : t('palette.localImage')}
                   </Button>
                 )}
-                {form.mode === 'image' ? (
-                  <Button
-                    size="xs"
-                    variant="secondary"
-                    onClick={() => setCanvasPickerOpen((open) => !open)}
-                  >
-                    <Icon name="image" size={11} />
-                    {t('palette.canvasImage')}
-                  </Button>
-                ) : null}
-                {form.mode === 'image' && canvasPickerOpen ? (
+                {form.mode === 'canvas' && canvasPickerOpen ? (
                   <div className="max-h-[124px] w-[200px] overflow-y-auto rounded-md border border-border p-1">
                     {canvasImages.length === 0 ? (
                       <div className="p-2 text-[10px] text-fg-subtle">
@@ -669,7 +631,7 @@ export function PaletteLibraryDialog({
                     )}
                   </div>
                 ) : null}
-                {form.mode === 'image' && form.imageDataUrl ? (
+                {form.mode !== 'custom' && form.imageDataUrl ? (
                   <span className="text-[10px] text-fg-subtle">
                     {t('palette.pickHint')}
                   </span>
@@ -809,19 +771,3 @@ export function PaletteLibraryDialog({
   )
 }
 
-function generatePaletteFromBase(rule: PaletteRule, base: string): string[] {
-  const hsv = hexToHsv(base)
-  if (!hsv) return generatePalette(rule)
-  if (rule === 'adjacent') {
-    return Array.from({ length: 5 }, (_, index) =>
-      hsvToHex(hsv.h + index * 15, 0.72, 1)
-    )
-  }
-  if (rule === 'complementary') {
-    return [hsvToHex(hsv.h, 0.72, 1), hsvToHex(hsv.h + 180, 0.72, 1)]
-  }
-  if (rule === 'triadic') {
-    return [0, 1, 2].map((index) => hsvToHex(hsv.h + index * 120, 0.72, 1))
-  }
-  return generatePalette('custom')
-}

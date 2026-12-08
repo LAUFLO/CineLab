@@ -7,7 +7,7 @@
 关联：`docs/code-map/06-agent.md`
 > v0.6.2 同步：模型配置协议与请求、预设差异自动推导、Discord 社群入口。
 
-当前注册 135 个工具，覆盖画布、剪辑室、导演台、拉片、生成提案、资产库、提示词模板、风格、配色、动作姿势、素材处理、项目管理、技能和技能管理。动作姿势库新增 7 个 `pose_*` 工具；风格库官方数量已扩展到 75 个，画布上传写入项目资产；均复用既有风格/素材工具，不新增风格工具。供应商排查新增 `provider_inspect`、`provider_request_preview`、`provider_logs`、`provider_repair_request`、`provider_plugin_reload`。模型配置新增「协议与请求」编辑和预设差异自动推导；官方社群新增 Discord 入口。配色已开放 `palette_list`、`palette_search`、`palette_read`、`palette_apply`：前三个只读，`palette_apply` 只给图片/视频节点挂色彩参考，MCP 默认待确认；配色库写工具 `palette_create/update/delete` 不开放，写操作只走 UI。
+当前注册 135 个工具，覆盖画布、剪辑室、导演台、拉片、生成提案、资产库、提示词模板、风格、配色、动作姿势、素材处理、项目管理、技能和技能管理。动作姿势库新增 7 个 `pose_*` 工具；风格库官方数量已扩展到 75 个，画布上传写入项目资产；均复用既有风格/素材工具，不新增风格工具。供应商排查新增 `provider_inspect`、`provider_request_preview`、`provider_logs`、`provider_repair_request`、`provider_plugin_reload`。模型配置新增「协议与请求」编辑和预设差异自动推导；官方社群新增 Discord 入口。配色已开放 `palette_list`、`palette_search`、`palette_read`、`palette_apply`：前三个只读，`palette_apply` 只给图片/视频节点挂配色参数；生成时由主进程拼接纯文字色值约束，不发送色条参考图；MCP 默认待确认；配色库写工具 `palette_create/update/delete` 不开放，写操作只走 UI。
 本文件记录已开放给 CineBot 的能力、参数校验、确认规则和回合撤销方式。
 所有写操作都走命令层；UI 和 Agent 共用执行器。
 
@@ -31,7 +31,7 @@
 
 `palette_list`、`palette_search`、`palette_read`、`palette_apply`
 
-`palette_apply` 只修改图片/视频节点的配色参数，不会立即生成或给已有结果调色；MCP 默认返回 `pending_confirmation`。
+`palette_apply` 只修改图片/视频节点的配色参数，不会立即生成或给已有结果调色；生成时使用纯文字色值约束；MCP 默认返回 `pending_confirmation`。
 
 ### 导演台（24）
 

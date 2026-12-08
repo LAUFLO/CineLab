@@ -3,7 +3,7 @@
 日期：2026-11-30
 状态：现行
 适用版本：v0.6.2
-最后核对：2026-12-07
+最后核对：2026-12-08
 
 ## 这个模块负责什么
 
@@ -128,6 +128,7 @@ Prompt Bar / 节点操作
 | 错误文案与原文 | 已实现 | `generation-error.test.ts`、`src/renderer/src/canvas/nodes/NodeErrorPanel.tsx` |
 | 图片数量批量 | 已实现：供应商忽略 `n` 时由客户端顺序补发单张请求凑足 1–4 张，共用取消信号并按张数映射进度 | `src/main/engine/start-generation.ts`、`src/main/engine/__tests__/start-generation.test.ts` |
 | 官方/自定义风格库（官方 75 个） | 已实现 | `src/main/library/styles.ts`、`src/shared/style-schema.ts`、`src/shared/style-prompt.ts`、`src/renderer/src/canvas/StyleLibraryDialog.tsx`、`PromptBar.tsx` |
+| 配色库（18 个官方配色） | 已实现：单一库 + 官方徽标、色环/本地图片/画布图片三种创建方式（画布图片支持节点搜索，颜色卡片编辑，图片模式添加颜色切回色环，无规则选择）、120×40 槽位；生成时由主进程拼接纯文字色值约束（颜色名称 + HEX），不发送色条参考图、不落盘色条 PNG；首尾帧/视频编辑同样走文字 | `src/shared/palette-schema.ts`、`palette-color.ts`、`palette-extract.ts`、`palette-prompt.ts`、`src/main/library/palettes.ts`、`src/main/ipc/palette.ts`、`PaletteLibraryDialog.tsx`、`PaletteRing.tsx`、`PromptBar.tsx` |
 | 动作姿势库（Shisei CC0，231 组 / 1,011 视角） | 已实现；官方分类只读，自定义分类 CRUD，分类元数据不映射目录 | `docs/pose-library/`、`src/shared/pose-schema.ts`、`pose-mention.ts`、`src/main/library/poses.ts`、`PoseLibraryDialog.tsx`、`PoseCategoryDialog.tsx`、`PromptBar.tsx`、`PoseForm.tsx`、`PoseFolderGrid.tsx` |
 | 预设提示词 | 已实现 | `src/shared/prompt-preset.ts`、`src/renderer/src/canvas/PresetPromptDialog.tsx`、`PromptBar.tsx`、`LibraryWindow.tsx`；名称胶囊原位展开，风格置顶 |
 
@@ -170,7 +171,7 @@ Prompt Bar / 节点操作
 | `src/main/assets/ingest.ts` | 288 |
 | `src/main/engine/generation-error.ts` | 66 |
 | `src/main/engine/queue.ts` | 100 |
-| `src/main/engine/start-generation.ts` | 883 |
+| `src/main/engine/start-generation.ts` | 886 |
 | `src/main/generation/plan.ts` | 114 |
 | `src/main/local-adapters/build.ts` | 64 |
 | `src/main/local-adapters/declarative.ts` | 24 |
@@ -244,9 +245,10 @@ Prompt Bar / 节点操作
 | `src/renderer/src/stores/generation.ts` | 357 |
 | `src/renderer/src/stores/stem-tasks.ts` | 307 |
 | `src/renderer/src/stores/vision-tasks.ts` | 116 |
+| `src/shared/__tests__/palette.test.ts` | 104 |
 | `src/shared/cloud-storage.ts` | 78 |
 | `src/shared/filters.ts` | 108 |
-| `src/shared/generation.ts` | 210 |
+| `src/shared/generation.ts` | 222 |
 | `src/shared/http-template.ts` | 112 |
 | `src/shared/local-adapter.ts` | 28 |
 | `src/shared/media.ts` | 386 |
@@ -265,6 +267,10 @@ Prompt Bar / 节点操作
 | `src/shared/output/resolver.ts` | 676 |
 | `src/shared/output/types.ts` | 145 |
 | `src/shared/output/validation.ts` | 412 |
+| `src/shared/palette-color.ts` | 217 |
+| `src/shared/palette-extract.ts` | 73 |
+| `src/shared/palette-prompt.ts` | 52 |
+| `src/shared/palette-schema.ts` | 108 |
 | `src/shared/param-constraints.ts` | 107 |
 | `src/shared/param-path.ts` | 300 |
 | `src/shared/param-presets.ts` | 353 |
@@ -379,6 +385,10 @@ Prompt Bar / 节点操作
 | `src/shared/output/resolver.ts` | `ResolveGenerationInput`、`resolveGenerationPlan` |
 | `src/shared/output/types.ts` | `ParamRole`、`OutputFallback`、`PixelRules`、`RatioSizePreset`、`OutputWire`、`ImageOutputStrategy`、`ImageOutputContract`、`VideoOutputStrategy`、`DurationResolutionRow`、`VideoOutputContract`、`AudioOutputStrategy`、`AudioOutputContract`、`OutputContract`、`GenerationEffective`、`GenerationWarning`、`GenerationPlan` |
 | `src/shared/output/validation.ts` | `OutputContractIssue`、`OutputContractValidation`、`validateOutputContract` |
+| `src/shared/palette-color.ts` | `HsvColor`、`normalizeHex`、`hexToRgb`、`rgbToHex`、`hexToHsv`、`hsvToHex`、`generatePalette`、`dragPaletteAnchor`、`addPaletteColors`、`describeColor` |
+| `src/shared/palette-extract.ts` | `extractPaletteColors` |
+| `src/shared/palette-prompt.ts` | `buildPalettePrompt` |
+| `src/shared/palette-schema.ts` | `PALETTE_FOLDER`、`MAX_PALETTE_COLORS`、`PaletteRule`、`PaletteSource`、`PaletteValidationError`、`PaletteCard`、`PaletteSaveInput`、`paletteNameKey`、`validatePaletteName`、`normalizePaletteColors`、`validatePaletteColors`、`isPaletteRule`、`paletteFolderName` |
 | `src/shared/param-constraints.ts` | `ParamEvalContext`、`EvaluatedParam`、`evaluateParam`、`applyParamConstraints` |
 | `src/shared/param-path.ts` | `ParamPathToken`、`parseParamPath`、`isForbiddenParamPath`、`setParamPath`、`paramPathExists`、`resolveParamWirePath`、`isBodyParam`、`normalizeParamKeys`、`ResolvedParam`、`findParamByRole`、`ApplyDeclaredParamsOptions`、`applyDeclaredParams`、`applyDeclaredParamsForm` |
 | `src/shared/param-presets.ts` | `ParamTemplate`、`PARAM_TEMPLATES`、`paramTemplatesFor` |

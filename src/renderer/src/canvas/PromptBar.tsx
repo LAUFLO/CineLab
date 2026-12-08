@@ -63,6 +63,7 @@ import { ParamPanel } from './promptbar/ParamPanel'
 import { UploadMenu } from './promptbar/UploadMenu'
 import { readableAssetName } from './promptbar/asset-name'
 import { StyleLibraryDialog } from './StyleLibraryDialog'
+import { PaletteLibraryDialog } from './PaletteLibraryDialog'
 import { PoseLibraryDialog } from './PoseLibraryDialog'
 import { PresetPromptDialog } from './PresetPromptDialog'
 import { buildStyledPrompt } from '@shared/style-prompt'
@@ -81,6 +82,7 @@ import { expandPresetTokens, findPresetTokens } from '@shared/prompt-preset'
 import type { PresetToken } from '@shared/prompt-preset'
 import type { PromptTemplate } from '@shared/library-schema'
 import type { StyleCard } from '@shared/style-schema'
+import type { PaletteCard } from '@shared/palette-schema'
 
 import {
   WIDTH,
@@ -208,6 +210,16 @@ export function PromptBar() {
   const [expanded, setExpanded] = useState(false)
   const [uploadMenuOpen, setUploadMenuOpen] = useState(false)
   const [styleOpen, setStyleOpen] = useState(false)
+  const [paletteOpen, setPaletteOpen] = useState(false)
+  const [selectedPalette, setSelectedPalette] = useState<PaletteCard | null>(
+    null
+  )
+  const paletteLabel =
+    selectedPalette &&
+    i18n.language.startsWith('en') &&
+    selectedPalette.nameEn
+      ? selectedPalette.nameEn
+      : (selectedPalette?.name ?? '')
   const [poseOpen, setPoseOpen] = useState(false)
   const [presetOpen, setPresetOpen] = useState(false)
   const [selectedStyle, setSelectedStyle] = useState<StyleCard | null>(null)
@@ -357,6 +369,19 @@ export function PromptBar() {
     if (!node) return
     useCanvasStore.getState().patchNodeData(node.id, {
       style: style ?? undefined
+    })
+  }
+
+  useEffect(() => {
+    setSelectedPalette(node?.data.palette ?? null)
+  }, [node?.id, node?.data.palette])
+
+  const applyPalette = (palette: PaletteCard | null): void => {
+    setSelectedPalette(palette)
+    if (!node) return
+    useCanvasStore.getState().patchNodeData(node.id, {
+      palette: palette ?? undefined,
+      paletteRef: undefined
     })
   }
 
@@ -1336,6 +1361,7 @@ export function PromptBar() {
 
   const poseAvailable =
     kind === 'image' || (kind === 'video' && slotMode === 'reference')
+  const paletteAvailable = kind === 'image' || kind === 'video'
 
   const togglePoseDialog = (): void => {
     if (poseOpen) {
@@ -2014,7 +2040,7 @@ export function PromptBar() {
     (promptText.trim().length > 0 || textContexts.length > 0) &&
     !isRunning
 
-  const handleSend = (): void => {
+  const handleSend = async (): Promise<void> => {
     if (!active || !canSend) return
 
     const videoRef = mergedRefs.find((ref) => ref.kind === 'video')
@@ -2075,6 +2101,9 @@ export function PromptBar() {
       ),
       params: { ...values, watermark },
       ...(mediaRefs.length > 0 ? { refs: mediaRefs } : {}),
+      ...(selectedPalette && paletteAvailable
+        ? { palette: selectedPalette }
+        : {}),
       ...(videoRef
         ? {
             video: {
@@ -2216,6 +2245,24 @@ export function PromptBar() {
             <Icon name="sparkles" size={13} />
             {t('promptBar.styleLibrary')}
           </Button>
+          {paletteAvailable ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="none"
+              className={`${TOOL_CLASS} ${
+                selectedPalette ? TOOL_ACTIVE_CLASS : ''
+              }`}
+              onClick={() => {
+                setStyleOpen(false)
+                setPresetOpen(false)
+                setPaletteOpen((open) => !open)
+              }}
+            >
+              <Icon name="sparkles" size={13} />
+              {t('promptBar.palette')}
+            </Button>
+          ) : null}
           <Button
             type="button"
             variant="ghost"
@@ -2264,7 +2311,9 @@ export function PromptBar() {
           </IconButton>
         </div>
 
-        {textSlots.length > 0 || modeSlots.length > 0 ? (
+        {textSlots.length > 0 ||
+        modeSlots.length > 0 ||
+        (paletteAvailable && selectedPalette) ? (
           <div
             data-testid="promptbar-slots"
             className="flex gap-2 overflow-x-auto overflow-y-hidden px-2.5 pt-2"
@@ -2415,6 +2464,52 @@ export function PromptBar() {
                 )}
               </div>
             ))}
+            {paletteAvailable && selectedPalette ? (
+              <div
+                className="relative h-10 w-[120px] shrink-0"
+                data-slot-kind="palette"
+              >
+                <span className="pointer-events-none absolute left-0.5 top-0.5 z-[1] max-w-[calc(100%-16px)] truncate rounded-[2px] bg-[color-mix(in_srgb,var(--surface)_82%,transparent)] px-[3px] text-[8px] leading-3 text-fg">
+                  {paletteLabel}
+                </span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="none"
+                  className="!flex h-10 w-[120px] overflow-hidden !rounded-md border border-border p-0"
+                  title={`${paletteLabel} · ${selectedPalette.colors.length}`}
+                  onClick={() => {
+                    setStyleOpen(false)
+                    setPresetOpen(false)
+                    setPaletteOpen(true)
+                  }}
+                >
+                  <span className="flex h-full w-full">
+                    {selectedPalette.colors.map((color, index) => (
+                      <span
+                        key={`${color}-${index}`}
+                        className="h-full min-w-0 flex-1"
+                        style={{ backgroundColor: color }}
+                      />
+                    ))}
+                  </span>
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="none"
+                  className={SLOT_REMOVE_CLASS}
+                  title={t('promptBar.deleteReference')}
+                  onClick={(event) => {
+                    event.preventDefault()
+                    event.stopPropagation()
+                    applyPalette(null)
+                  }}
+                >
+                  <Icon name="close" size={8} />
+                </Button>
+              </div>
+            ) : null}
             {videoOverflow > 0 ? (
               <span
                 className="inline-flex h-10 shrink-0 items-center rounded-md border border-dashed border-border px-2 text-[10px] text-fg-subtle"
@@ -2560,7 +2655,7 @@ export function PromptBar() {
               if (event.key === 'Enter' && !event.shiftKey) {
                 if (event.nativeEvent.isComposing) return
                 event.preventDefault()
-                handleSend()
+                void handleSend()
               }
             }}
           />
@@ -2765,7 +2860,7 @@ export function PromptBar() {
                 canSend ? SEND_READY_CLASS : SEND_IDLE_CLASS
               }`}
               disabled={!canSend}
-              onClick={handleSend}
+              onClick={() => void handleSend()}
             >
               <Icon name="arrow-up" size={15} />
             </IconButton>
@@ -2853,6 +2948,14 @@ export function PromptBar() {
         avoidRef={mentionRef}
         onClose={() => setStyleOpen(false)}
         onSelect={applyStyle}
+      />
+
+      <PaletteLibraryDialog
+        open={paletteOpen}
+        anchorRef={barRef}
+        avoidRef={mentionRef}
+        onClose={() => setPaletteOpen(false)}
+        onSelect={applyPalette}
       />
 
       <PoseLibraryDialog

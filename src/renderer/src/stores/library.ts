@@ -8,6 +8,7 @@ import type {
   TemplateInput
 } from '@shared/library-schema'
 import type { StyleCard, StyleSaveInput } from '@shared/style-schema'
+import type { PaletteCard, PaletteSaveInput } from '@shared/palette-schema'
 import type { PoseGroup, PoseSaveInput, PoseCategoryEntry } from '@shared/pose-schema'
 import type { WorkflowSummary } from '@shared/workflow-schema'
 
@@ -28,6 +29,7 @@ interface LibraryState {
   allAssets: LibraryAsset[]
   characters: CharacterCard[]
   styles: StyleCard[]
+  palettes: PaletteCard[]
   poses: PoseGroup[]
   poseCategories: PoseCategoryEntry[]
   templates: PromptTemplate[]
@@ -43,6 +45,7 @@ interface LibraryState {
   refresh: () => Promise<void>
   loadCharacters: () => Promise<void>
   loadStyles: () => Promise<void>
+  loadPalettes: () => Promise<void>
   loadWorkflows: () => Promise<void>
   renameWorkflow: (slug: string, name: string) => Promise<void>
   deleteWorkflow: (slug: string) => Promise<void>
@@ -50,6 +53,9 @@ interface LibraryState {
   saveStyle: (input: StyleSaveInput) => Promise<boolean>
   deleteStyle: (id: string) => Promise<void>
   pickStyleCover: () => Promise<{ path: string; dataUrl: string } | null>
+  savePalette: (input: PaletteSaveInput) => Promise<boolean>
+  deletePalette: (id: string) => Promise<void>
+  pickPaletteSource: () => Promise<{ path: string; dataUrl: string } | null>
   loadPoses: () => Promise<void>
   savePose: (input: PoseSaveInput) => Promise<PoseGroup | null>
   deletePose: (id: string) => Promise<void>
@@ -106,6 +112,11 @@ export const useLibraryStore = create<LibraryState>((set, get) => {
     set({ styles })
   }
 
+  const loadPalettes = async (): Promise<void> => {
+    const palettes = await window.api.library.listPalettes()
+    set({ palettes })
+  }
+
   const loadPoses = async (): Promise<void> => {
     const poses = await window.api.library.listPoses()
     set({ poses })
@@ -132,6 +143,7 @@ export const useLibraryStore = create<LibraryState>((set, get) => {
     allAssets: [],
     characters: [],
     styles: [],
+    palettes: [],
     poses: [],
     poseCategories: [],
     templates: [],
@@ -221,6 +233,7 @@ export const useLibraryStore = create<LibraryState>((set, get) => {
 
     loadCharacters,
     loadStyles,
+    loadPalettes,
     loadPoses,
     loadPoseCategories,
     loadWorkflows: async () => {
@@ -266,6 +279,37 @@ export const useLibraryStore = create<LibraryState>((set, get) => {
     pickStyleCover: async () => {
       try {
         return await window.api.library.pickStyleCover()
+      } catch (error) {
+        set({ error: messageOf(error) })
+        return null
+      }
+    },
+
+    savePalette: async (input) => {
+      try {
+        await window.api.library.savePalette(input)
+        await get().loadPalettes()
+        set({ error: null })
+        return true
+      } catch (error) {
+        set({ error: messageOf(error) })
+        return false
+      }
+    },
+
+    deletePalette: async (id) => {
+      try {
+        await window.api.library.deletePalette(id)
+        await get().loadPalettes()
+        set({ error: null })
+      } catch (error) {
+        set({ error: messageOf(error) })
+      }
+    },
+
+    pickPaletteSource: async () => {
+      try {
+        return await window.api.library.pickPaletteSource()
       } catch (error) {
         set({ error: messageOf(error) })
         return null

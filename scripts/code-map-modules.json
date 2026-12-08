@@ -76,7 +76,12 @@
       "src/shared/operation-model-guard.ts",
       "src/shared/param-path.ts",
       "src/shared/param-wire-paths.ts",
-      "src/shared/model-param-defaults.json"
+      "src/shared/model-param-defaults.json",
+      "src/shared/palette-schema.ts",
+      "src/shared/palette-color.ts",
+      "src/shared/palette-extract.ts",
+      "src/shared/palette-prompt.ts",
+      "src/shared/__tests__/palette.test.ts"
     ]
   },
   {

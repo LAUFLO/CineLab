@@ -31,6 +31,7 @@ function extractTools() {
     'capability',
     'skills',
     'library',
+    'palette',
     'media',
     'skill-admin',
     'project'

@@ -3,7 +3,7 @@
 日期：2026-11-30
 状态：现行
 适用版本：v0.6.2
-最后核对：2026-12-08
+最后核对：2026-12-07
 
 ## 这个模块负责什么
 
@@ -188,10 +188,12 @@ CineBot
 | `src/renderer/src/canvas/ModelAdvancedOverrides.tsx` | 247 |
 | `src/renderer/src/canvas/MultiSelectBar.tsx` | 375 |
 | `src/renderer/src/canvas/NodeContextMenu.tsx` | 590 |
+| `src/renderer/src/canvas/PaletteLibraryDialog.tsx` | 803 |
+| `src/renderer/src/canvas/PaletteRing.tsx` | 123 |
 | `src/renderer/src/canvas/PoseForm.tsx` | 240 |
 | `src/renderer/src/canvas/PoseLibraryDialog.tsx` | 349 |
 | `src/renderer/src/canvas/PresetPromptDialog.tsx` | 287 |
-| `src/renderer/src/canvas/PromptBar.tsx` | 2878 |
+| `src/renderer/src/canvas/PromptBar.tsx` | 2981 |
 | `src/renderer/src/canvas/StatusBar.tsx` | 103 |
 | `src/renderer/src/canvas/StoryboardToolbar.tsx` | 362 |
 | `src/renderer/src/canvas/StyleLibraryDialog.tsx` | 430 |
@@ -280,6 +282,7 @@ CineBot
 | `src/renderer/src/canvas/nodes/subject-edit-run.ts` | 120 |
 | `src/renderer/src/canvas/nodes/text-markdown.ts` | 108 |
 | `src/renderer/src/canvas/nodes/useBoxEditor.ts` | 133 |
+| `src/renderer/src/canvas/palette-utils.ts` | 70 |
 | `src/renderer/src/canvas/portrait/PortraitOverlay.tsx` | 151 |
 | `src/renderer/src/canvas/portrait/PortraitPanel.tsx` | 128 |
 | `src/renderer/src/canvas/portrait/portrait-texture.test.ts` | 59 |
@@ -304,7 +307,7 @@ CineBot
 | `src/shared/canvas-commands.doc.test.ts` | 246 |
 | `src/shared/canvas-commands.ts` | 433 |
 | `src/shared/canvas-layout.ts` | 748 |
-| `src/shared/canvas-schema.ts` | 484 |
+| `src/shared/canvas-schema.ts` | 494 |
 | `src/shared/components.ts` | 62 |
 | `src/shared/image-edit-prompt.test.ts` | 105 |
 | `src/shared/image-edit-prompt.ts` | 195 |
@@ -331,6 +334,8 @@ CineBot
 | `src/renderer/src/canvas/ModelAdvancedOverrides.tsx` | `ModelAdvancedOverrides` |
 | `src/renderer/src/canvas/MultiSelectBar.tsx` | `MultiSelectBar` |
 | `src/renderer/src/canvas/NodeContextMenu.tsx` | `NodeContextMenu` |
+| `src/renderer/src/canvas/PaletteLibraryDialog.tsx` | `PaletteLibraryDialog` |
+| `src/renderer/src/canvas/PaletteRing.tsx` | `PaletteRing` |
 | `src/renderer/src/canvas/PoseForm.tsx` | `PoseForm` |
 | `src/renderer/src/canvas/PoseLibraryDialog.tsx` | `PoseLibraryDialog` |
 | `src/renderer/src/canvas/PresetPromptDialog.tsx` | `PresetPromptDialog` |
@@ -418,6 +423,7 @@ CineBot
 | `src/renderer/src/canvas/nodes/subject-edit-run.ts` | `SubjectEditMark`、`SubjectModelOption`、`RunSubjectEditInput`、`runSubjectEdit` |
 | `src/renderer/src/canvas/nodes/text-markdown.ts` | `MARKDOWN_CONTENT_CLASS`、`MARKDOWN_CLASS`、`renderMarkdown` |
 | `src/renderer/src/canvas/nodes/useBoxEditor.ts` | `Box`、`DragMode`、`useBoxEditor` |
+| `src/renderer/src/canvas/palette-utils.ts` | `urlToDataUrl`、`extractPaletteFromDataUrl`、`pickColorFromDataUrl` |
 | `src/renderer/src/canvas/portrait/PortraitOverlay.tsx` | `PortraitOverlay` |
 | `src/renderer/src/canvas/portrait/PortraitPanel.tsx` | `PortraitPanel` |
 | `src/renderer/src/canvas/portrait/portrait-texture.ts` | `PortraitTextureSettings`、`PortraitTextureSettingKey`、`PortraitTextureOption`、`PortraitTextureGroup`、`DEFAULT_PORTRAIT_TEXTURE_SETTINGS`、`PORTRAIT_TEXTURE_GROUPS`、`normalizePortraitTextureSettings`、`buildPortraitTexturePrompt` |

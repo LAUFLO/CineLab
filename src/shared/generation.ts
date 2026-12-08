@@ -1,5 +1,6 @@
 import type { ReferenceScope } from './asset-schema'
 import type { VideoOperationId } from './operation-schema'
+import type { PaletteCard } from './palette-schema'
 
 import type { ImageEditPlan } from './image-edit-prompt'
 export type OutputKind = 'image' | 'video' | 'audio' | 'text' | 'model'
@@ -146,6 +147,17 @@ export interface GenerateRequest {
   params: Record<string, unknown>
   negativePrompt?: string
   refs?: ReferenceInput[]
+  /** 生成器中选择的配色快照；主进程统一拼接文字色彩约束 */
+  palette?: PaletteCard
+  /** @deprecated 配色只走文字约束；保留字段兼容旧请求 */
+  paletteMode?: 'image' | 'text'
+  /** @deprecated 色条参考图已停用；保留字段兼容旧节点 */
+  paletteRef?: {
+    path: string
+    scope: 'project'
+    orientation: 'h' | 'v'
+    colorsHash: string
+  }
   /** 专用视频接口输入；仅 http-template / 视频编辑适配器使用 */
   video?: ReferenceInput
   /** 视频专用操作的区间、时长和方向 */

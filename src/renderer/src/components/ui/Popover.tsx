@@ -160,6 +160,10 @@ export function Popover({
       if (anchorRef.current?.contains(target)) return
       // 弹窗可能由浮层内的按钮打开，点击弹窗不应连带关闭浮层。
       if (target instanceof Element && target.closest('[role="dialog"]')) return
+      // Select 菜单 portal 到 body；点选项时不能把它当成外部点击。
+      if (target instanceof Element && target.closest('[data-select-menu]')) {
+        return
+      }
       onClose()
     }
     const onKeyDown = (event: KeyboardEvent): void => {

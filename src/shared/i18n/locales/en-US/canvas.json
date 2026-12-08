@@ -297,6 +297,7 @@
     "actionPoseLibrary": "Pose Library",
     "poseFirstLastDisabled": "Pose Library is unavailable in first/last-frame mode. Switch to reference mode first.",
     "styleLibrary": "Style library",
+    "palette": "Palette",
     "unassigned": "Unassigned",
     "unassignedAudio": "Unassigned audio",
     "unassignedVideo": "Unassigned video",

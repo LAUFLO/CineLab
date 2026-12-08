@@ -34,6 +34,7 @@ import type {
   TemplateInput
 } from '../shared/library-schema'
 import type { StyleSaveInput } from '../shared/style-schema'
+import type { PaletteSaveInput } from '../shared/palette-schema'
 import type { PoseSaveInput, PoseRef } from '../shared/pose-schema'
 import type {
   AudioPeaksRequest,
@@ -357,6 +358,11 @@ const api: CineApi = {
       invoke('library:save-style', input),
     deleteStyle: (id: string) => invoke('library:delete-style', id),
     pickStyleCover: () => invoke('library:pick-style-cover'),
+    listPalettes: () => invoke('library:list-palettes'),
+    savePalette: (input: PaletteSaveInput) =>
+      invoke('library:save-palette', input),
+    deletePalette: (id: string) => invoke('library:delete-palette', id),
+    pickPaletteSource: () => invoke('library:pick-palette-source'),
     listPoses: () => invoke('library:list-poses'),
     savePose: (input: PoseSaveInput) => invoke('library:save-pose', input),
     deletePose: (id: string) => invoke('library:delete-pose', id),

@@ -297,6 +297,7 @@
     "actionPoseLibrary": "动作姿势库",
     "poseFirstLastDisabled": "首帧/尾帧模式不能使用动作姿势库，请先切换到全能参考模式",
     "styleLibrary": "风格库",
+    "palette": "配色",
     "unassigned": "未分配",
     "unassignedAudio": "未分配音频",
     "unassignedVideo": "未分配视频",

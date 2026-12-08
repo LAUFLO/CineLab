@@ -7,14 +7,14 @@
 
 | 编号 | 模块 | 文件 | 行数 |
 |---|---|---|---|
-| 01 | [画布](./01-canvas.md) | 138 | 43662 |
-| 02 | [生成与模型](./02-generation.md) | 112 | 32734 |
+| 01 | [画布](./01-canvas.md) | 141 | 44771 |
+| 02 | [生成与模型](./02-generation.md) | 117 | 33303 |
 | 03 | [剪辑室](./03-clip-studio.md) | 43 | 9248 |
 | 04 | [导演台与白模预演](./04-director-stage.md) | 49 | 15407 |
 | 05 | [逐帧拉片](./05-film-study.md) | 16 | 5927 |
-| 06 | [CineBot 与 Agent](./06-agent.md) | 77 | 25336 |
-| 07 | [存储、IPC 与安全](./07-storage-ipc.md) | 87 | 16903 |
-| 10 | [UI 组件与面板](./10-ui.md) | 61 | 13944 |
+| 06 | [CineBot 与 Agent](./06-agent.md) | 78 | 25534 |
+| 07 | [存储、IPC 与安全](./07-storage-ipc.md) | 89 | 17398 |
+| 10 | [UI 组件与面板](./10-ui.md) | 61 | 13949 |
 | 12 | [i18n](./12-i18n.md) | 7 | 509 |
 
 > 只统计互斥归属的目录/文件；renderer 的节点组件统一归 01，其他模块在正文中引用。
@@ -28,7 +28,7 @@
 | `SettingsApi` | `listProviders`、`saveProvider`、`deleteProvider`、`testConnection`、`fetchModels`、`modelsConfig`、`pendingModels`、`applyPendingModels`、`discardPendingModels`、`onModelsPending`、`openModelsFile`、`downloadModelSkill`、`copyText`、`getOperationBindings`、`saveOperationBindings`、`getPreferences`、`resolvedLanguage`、`savePreferences`、`resetPreferences`、`exportPreferences`、`importPreferences`、`chooseProjectDir`、`openDataDir`、`onModelsChanged`、`onLanguageChanged` |
 | `StorageApi` | `getCloud`、`saveCloud`、`clearCloud`、`testCloud`、`upload`、`getUploads`、`clearUploads` |
 | `GenerateApi` | `run`、`testModel`、`cancel`、`cancelAll`、`onEvent` |
-| `LibraryApi` | `root`、`chooseRoot`、`pickRoot`、`setRoot`、`migrateRoot`、`migrateDefault`、`cancelMigrate`、`onMigrateProgress`、`resetRoot`、`revealRoot`、`tree`、`listAssets`、`listAllAssets`、`createFolder`、`renameFolder`、`deleteFolder`、`importAssets`、`addAsset`、`renameAsset`、`moveAsset`、`deleteAsset`、`setAssetTags`、`reveal`、`listCharacters`、`listStyles`、`saveStyle`、`deleteStyle`、`pickStyleCover`、`listPoses`、`savePose`、`deletePose`、`checkPoseRefs`、`listPoseCategories`、`savePoseCategory`、`renamePoseCategory`、`deletePoseCategory`、`pickPoseImage`、`pickImageDataUrl`、`saveAssets`、`listTemplates`、`saveTemplate`、`deleteTemplate`、`thumbCacheInfo`、`clearThumbCache` |
+| `LibraryApi` | `root`、`chooseRoot`、`pickRoot`、`setRoot`、`migrateRoot`、`migrateDefault`、`cancelMigrate`、`onMigrateProgress`、`resetRoot`、`revealRoot`、`tree`、`listAssets`、`listAllAssets`、`createFolder`、`renameFolder`、`deleteFolder`、`importAssets`、`addAsset`、`renameAsset`、`moveAsset`、`deleteAsset`、`setAssetTags`、`reveal`、`listCharacters`、`listStyles`、`saveStyle`、`deleteStyle`、`pickStyleCover`、`listPalettes`、`savePalette`、`deletePalette`、`pickPaletteSource`、`listPoses`、`savePose`、`deletePose`、`checkPoseRefs`、`listPoseCategories`、`savePoseCategory`、`renamePoseCategory`、`deletePoseCategory`、`pickPoseImage`、`pickImageDataUrl`、`saveAssets`、`listTemplates`、`saveTemplate`、`deleteTemplate`、`thumbCacheInfo`、`clearThumbCache` |
 | `ClipboardApi` | `read`、`write` |
 | `ExportApi` | `project`、`canvasPng`、`asset`、`saveText`、`deleteFile`、`assets`、`concatVideos`、`pickFile` |
 | `MediaApi` | `splitGrid`、`stitch`、`extractFrame`、`splitAv`、`startStemTask`、`cancelStemTask`、`onStemTaskEvent`、`cropVideo`、`probe`、`exists`、`existsMany`、`thumbnail`、`readImageDataUrl`、`proxy`、`audioPeaks`、`listSounds`、`importSound`、`cropImage`、`cropImageRect`、`trimVideo`、`trimAudio`、`audioSpeed`、`removeSubtitles`、`detectSubtitleRect`、`captureDepth`、`startDepthCapture`、`cancelDepthCapture`、`onDepthCaptureEvent`、`subjectCandidates`、`subjectCrop`、`startVisionTask`、`cancelVisionTask`、`onVisionTaskEvent`、`saveComposite` |
@@ -97,6 +97,10 @@
 | `pose_apply` | `library.poseApply` | 是 |  |
 | `asset_ingest` | `media.assetIngest` | 是 |  |
 | `stem_separate` | `media.stemSeparate` | 是 |  |
+| `palette_list` | `library.paletteList` |  | 是 |
+| `palette_search` | `library.paletteSearch` |  | 是 |
+| `palette_read` | `library.paletteRead` |  | 是 |
+| `palette_apply` | `library.paletteApply` |  |  |
 | `pipeline_get` | `pipeline.get` |  | 是 |
 | `pipeline_plan` | `pipeline.plan` |  | 是 |
 | `pipeline_run` | `pipeline.run` | 是 |  |
@@ -368,6 +372,7 @@
 - `src/shared/__tests__/output-profile-error.test.ts`
 - `src/shared/__tests__/output-resolver.test.ts`
 - `src/shared/__tests__/output-validation.test.ts`
+- `src/shared/__tests__/palette.test.ts`
 - `src/shared/__tests__/param-path.test.ts`
 - `src/shared/__tests__/param-wire-paths.test.ts`
 - `src/shared/__tests__/pose-mention.test.ts`

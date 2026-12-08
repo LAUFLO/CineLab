@@ -101,24 +101,16 @@ describe('palette-prompt', () => {
     source: 'official'
   }
 
-  it('appends image-mode constraints', () => {
-    const prompt = buildPalettePrompt('生成城市夜景', palette, 'image')
+  it('appends text color constraints', () => {
+    const prompt = buildPalettePrompt('生成城市夜景', palette)
     expect(prompt).toContain('生成城市夜景')
     expect(prompt).toContain('主色')
     expect(prompt).toContain('#090400')
-    expect(prompt).toContain('所附色板')
-    expect(prompt).toContain('不要出现色板')
-  })
-
-  it('appends text-mode constraints', () => {
-    const prompt = buildPalettePrompt('生成城市夜景', palette, 'text')
     expect(prompt).toContain('请按以上色值控制画面色调')
-    expect(prompt).toContain('#641D18')
+    expect(prompt).not.toContain('所附色板')
   })
 
   it('returns the original prompt without a palette', () => {
-    expect(buildPalettePrompt('  生成城市夜景  ', null, 'text')).toBe(
-      '生成城市夜景'
-    )
+    expect(buildPalettePrompt('  生成城市夜景  ', null)).toBe('生成城市夜景')
   })
 })

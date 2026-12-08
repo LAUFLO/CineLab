@@ -330,31 +330,7 @@ export async function startGeneration(
     nodeId: request.nodeId,
     ...(options?.capture ? { capture: options.capture } : {}),
     run: async (signal, onProgress) => {
-      let paletteImageAvailable = false
-      if (
-        request.palette &&
-        request.paletteMode === 'image' &&
-        request.paletteRef
-      ) {
-        try {
-          await fs.access(resolve(projectRoot, request.paletteRef.path))
-          paletteImageAvailable = true
-        } catch {
-          paletteImageAvailable = false
-        }
-      }
-      const paletteRefInput: ReferenceInput | null = paletteImageAvailable
-        ? {
-            path: request.paletteRef!.path,
-            role: 'style',
-            scope: 'project',
-            media: 'image'
-          }
-        : null
-      const requestRefs = [
-        ...(request.refs ?? []),
-        ...(paletteRefInput ? [paletteRefInput] : [])
-      ]
+      const requestRefs = request.refs ?? []
       let refs = await loadRefs(projectRoot, requestRefs)
       if (requestRefs.length > 0 && refs.length === 0) {
         throw new AppError('generation.referencesInvalid')
@@ -388,15 +364,9 @@ export async function startGeneration(
       if (refError) throw new Error(refError)
       const hasSubject = refs.some((ref) => ref.role === 'subject')
       const hasStyle = refs.some((ref) => ref.role === 'style')
-      const paletteMode = request.palette
-        ? request.paletteMode === 'image' && hasStyle
-          ? 'image'
-          : 'text'
-        : undefined
-      const palettePrompt =
-        request.palette && paletteMode
-          ? buildPalettePrompt(request.prompt, request.palette, paletteMode)
-          : request.prompt
+      const palettePrompt = request.palette
+        ? buildPalettePrompt(request.prompt, request.palette)
+        : request.prompt
       const effectivePrompt = [
         palettePrompt,
         hasSubject ? '保持参考图中的主体一致。' : '',

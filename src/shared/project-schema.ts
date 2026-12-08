@@ -273,6 +273,7 @@ export const cineNodeSchema = z.object({
     workflowSlot: z.enum(['upload', 'generate']).optional(),
     style: styleCardSchema.optional(),
     palette: paletteCardSchema.optional(),
+    /** @deprecated 色条参考图已停用；保留字段兼容旧项目 */
     paletteRef: z
       .object({
         path: z.string().min(1).max(2000),

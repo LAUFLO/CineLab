@@ -125,7 +125,7 @@ export interface CineNodeData extends Record<string, unknown> {
   style?: StyleCard
   /** Prompt Bar 中用户选择的配色快照，按节点保留 */
   palette?: PaletteCard
-  /** 配色色条图的项目内路径；仅参考图模式存在 */
+  /** @deprecated 色条参考图已停用；保留字段兼容旧项目 */
   paletteRef?: {
     path: string
     scope: 'project'

@@ -147,10 +147,11 @@ export interface GenerateRequest {
   params: Record<string, unknown>
   negativePrompt?: string
   refs?: ReferenceInput[]
-  /** 生成器中选择的配色快照；主进程统一拼接色彩约束 */
+  /** 生成器中选择的配色快照；主进程统一拼接文字色彩约束 */
   palette?: PaletteCard
+  /** @deprecated 配色只走文字约束；保留字段兼容旧请求 */
   paletteMode?: 'image' | 'text'
-  /** 色条参考图；仅 paletteMode=image 时存在 */
+  /** @deprecated 色条参考图已停用；保留字段兼容旧节点 */
   paletteRef?: {
     path: string
     scope: 'project'

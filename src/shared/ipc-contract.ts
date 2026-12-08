@@ -835,19 +835,6 @@ interface PipelineApi {
   loadPlan(planId: string): Promise<PipelinePlan | null>
 }
 
-interface PaletteApi {
-  saveSwatch(input: {
-    paletteId: string
-    orientation: 'h' | 'v'
-    png: ArrayBuffer
-  }): Promise<{
-    path: string
-    scope: 'project'
-    orientation: 'h' | 'v'
-    colorsHash: string
-  }>
-}
-
 export interface CineApi {
   app: {
     getInfo(): Promise<AppInfo>
@@ -878,7 +865,6 @@ export interface CineApi {
   mcp: McpApi
   generate: GenerateApi
   library: LibraryApi
-  palette: PaletteApi
   clipboard: ClipboardApi
   media: MediaApi
   timeline: TimelineApi

@@ -1,8 +1,6 @@
 import { normalizeHex, rgbToHex } from '@shared/palette-color'
 import { extractPaletteColors } from '@shared/palette-extract'
 
-const SWATCH_SIZE = 1024
-
 function loadImage(source: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const image = new Image()
@@ -11,50 +9,6 @@ function loadImage(source: string): Promise<HTMLImageElement> {
     image.onerror = () => reject(new Error('image-load-failed'))
     image.src = source
   })
-}
-
-/**
- * 生成发送给模型的色条图。
- * UI 始终横向显示；这里按生成画幅方向输出横/纵色条，避免模型中心裁剪丢色。
- */
-export async function renderPaletteSwatch(
-  colors: readonly string[],
-  orientation: 'h' | 'v'
-): Promise<ArrayBuffer> {
-  const canvas = document.createElement('canvas')
-  canvas.width = SWATCH_SIZE
-  canvas.height = SWATCH_SIZE
-  const context = canvas.getContext('2d')
-  if (!context) throw new Error('canvas-unavailable')
-
-  const count = Math.max(1, colors.length)
-  const step = SWATCH_SIZE / count
-  colors.forEach((color, index) => {
-    context.fillStyle = color
-    if (orientation === 'h') {
-      context.fillRect(
-        Math.floor(index * step),
-        0,
-        Math.ceil(step),
-        SWATCH_SIZE
-      )
-    } else {
-      context.fillRect(
-        0,
-        Math.floor(index * step),
-        SWATCH_SIZE,
-        Math.ceil(step)
-      )
-    }
-  })
-
-  const blob = await new Promise<Blob>((resolve, reject) => {
-    canvas.toBlob((value) => {
-      if (value) resolve(value)
-      else reject(new Error('palette-swatch-encode-failed'))
-    }, 'image/png')
-  })
-  return blob.arrayBuffer()
 }
 
 /** 把项目内 cinelab-asset URL 或远程图片转成 data URL，避免 canvas 被跨域污染。 */

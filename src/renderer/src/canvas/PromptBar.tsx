@@ -83,7 +83,6 @@ import type { PresetToken } from '@shared/prompt-preset'
 import type { PromptTemplate } from '@shared/library-schema'
 import type { StyleCard } from '@shared/style-schema'
 import type { PaletteCard } from '@shared/palette-schema'
-import { renderPaletteSwatch } from './palette-utils'
 
 import {
   WIDTH,
@@ -2041,30 +2040,6 @@ export function PromptBar() {
     (promptText.trim().length > 0 || textContexts.length > 0) &&
     !isRunning
 
-  const paletteOrientation = (): 'h' | 'v' => {
-    const raw =
-      values.ratio ?? values.aspect_ratio ?? values.settings ?? values.size
-    const text = typeof raw === 'string' ? raw : ''
-    const match = /^(\d+(?:\.\d+)?)\s*[:x/]\s*(\d+(?:\.\d+)?)$/i.exec(
-      text.trim()
-    )
-    if (!match) return 'h'
-    return Number(match[1]) < Number(match[2]) ? 'v' : 'h'
-  }
-
-  const paletteModeForCurrent = (): 'image' | 'text' => {
-    if (!selectedPalette || !paletteAvailable) return 'text'
-    if (
-      slotMode === 'first-frame' ||
-      slotMode === 'first-last' ||
-      slotMode === 'video-edit' ||
-      slotMode === 'video-extend'
-    ) {
-      return 'text'
-    }
-    return capabilities?.media.includes('image') ? 'image' : 'text'
-  }
-
   const handleSend = async (): Promise<void> => {
     if (!active || !canSend) return
 
@@ -2074,16 +2049,14 @@ export function PromptBar() {
       return
     }
 
-    const preferredPaletteMode = paletteModeForCurrent()
     const refErrors = referenceInputErrors({
       isVideo: kind === 'video',
       mode: slotMode,
       model: active.model,
       capabilities: capabilities ?? undefined,
-      imageCount:
-        mergedRefs.filter(
-          (ref) => ref.kind === 'image' && ref.role !== 'mask'
-        ).length + (preferredPaletteMode === 'image' ? 1 : 0),
+      imageCount: mergedRefs.filter(
+        (ref) => ref.kind === 'image' && ref.role !== 'mask'
+      ).length,
       audioCount: mergedRefs.filter((ref) => ref.kind === 'audio').length,
       hasSourceVideo: Boolean(videoRef),
       hasVideoOperation: false,
@@ -2113,34 +2086,6 @@ export function PromptBar() {
         media: ref.kind
       }))
 
-    let paletteRef = node.data.paletteRef
-    if (selectedPalette && paletteAvailable && preferredPaletteMode === 'image') {
-      const orientation = paletteOrientation()
-      if (!paletteRef || paletteRef.orientation !== orientation) {
-        try {
-          const png = await renderPaletteSwatch(
-            selectedPalette.colors,
-            orientation
-          )
-          const saved = await window.api.palette.saveSwatch({
-            paletteId: selectedPalette.id,
-            orientation,
-            png
-          })
-          paletteRef = saved
-          useCanvasStore.getState().patchNodeData(node.id, {
-            paletteRef: saved
-          })
-        } catch {
-          paletteRef = undefined
-        }
-      }
-    }
-    const paletteMode =
-      selectedPalette && preferredPaletteMode === 'image' && paletteRef
-        ? 'image'
-        : 'text'
-
     void runGeneration({
       nodeId: node.id,
       modelKey: active.key,
@@ -2157,11 +2102,7 @@ export function PromptBar() {
       params: { ...values, watermark },
       ...(mediaRefs.length > 0 ? { refs: mediaRefs } : {}),
       ...(selectedPalette && paletteAvailable
-        ? {
-            palette: selectedPalette,
-            paletteMode,
-            ...(paletteMode === 'image' && paletteRef ? { paletteRef } : {})
-          }
+        ? { palette: selectedPalette }
         : {}),
       ...(videoRef
         ? {

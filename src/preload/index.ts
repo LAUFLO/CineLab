@@ -378,13 +378,6 @@ const api: CineApi = {
     pickPoseImage: () => invoke('library:pick-pose-image'),
     pickImageDataUrl: () => invoke('library:pick-image-data-url')
   },
-  palette: {
-    saveSwatch: (input: {
-      paletteId: string
-      orientation: 'h' | 'v'
-      png: ArrayBuffer
-    }) => invoke('palette:save-swatch', input)
-  },
   components: {
     status: () => invoke('components:status'),
     checkUpdates: (force?: boolean) =>

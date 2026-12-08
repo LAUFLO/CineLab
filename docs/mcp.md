@@ -2,7 +2,7 @@
 
 日期：2026-12-03
 状态：现行
-适用版本：v0.6.2
+适用版本：v0.6.3
 最后核对：2026-12-06
 
 > 外部 Agent 通过 MCP（Model Context Protocol）连接 CineLab。

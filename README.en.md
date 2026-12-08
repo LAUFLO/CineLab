@@ -60,6 +60,7 @@ CineLab is a local-first AI creation workspace. Generate images, video, audio an
 - Inline node editors for crop, cutout, subtitle removal, frame crop, outpaint, redraw, erase, element editing (image / video), relighting, multi-angle, color grading, portrait texture, expression adjustment, clip extraction, grid split and depth motion capture.
 - Portrait texture: five groups × three levels. Expression adjustment: 5×5 emotion pad, live 3D head, automatic/manual face selection, with mask or multi-reference paths based on model capabilities.
 - Text nodes support WYSIWYG Markdown; reference slots accept images, video, audio and text, with `@` mentions for text nodes.
+- Palette library with 18 official palettes plus color ring, local image and canvas image extraction; image/video nodes can attach a palette, and generation uses text color values to guide the tone while keeping prompts clean.
 
 ### Agents and automation
 
@@ -123,13 +124,13 @@ CineLab is a local-first AI creation workspace. Generate images, video, audio an
 
 ## Download and installation
 
-Current version: **v0.6.2**. See [CHANGELOG.md](CHANGELOG.md) for the full change log (Chinese).
+Current version: **v0.6.3**. See [CHANGELOG.md](CHANGELOG.md) for the full change log (Chinese).
 
 | Platform | Recommended file | Requirements |
 |---|---|---|
-| Windows | `CineLab-0.6.2-x64.exe` | Windows 10 / 11 x64 |
-| macOS (Apple Silicon) | `CineLab-0.6.2-arm64.dmg` | macOS 13+, Apple Silicon |
-| macOS (Intel) | `CineLab-0.6.2-x64.dmg` | macOS 13+, Intel |
+| Windows | `CineLab-0.6.3-x64.exe` | Windows 10 / 11 x64 |
+| macOS (Apple Silicon) | `CineLab-0.6.3-arm64.dmg` | macOS 13+, Apple Silicon |
+| macOS (Intel) | `CineLab-0.6.3-x64.dmg` | macOS 13+, Intel |
 
 ### Windows
 

@@ -128,6 +128,7 @@ export function PaletteLibraryDialog({
   const [form, setForm] = useState<FormState>(emptyForm)
   const [selectedColor, setSelectedColor] = useState(0)
   const [canvasPickerOpen, setCanvasPickerOpen] = useState(false)
+  const [canvasQuery, setCanvasQuery] = useState('')
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
   const dragFrom = useRef<number | null>(null)
@@ -189,6 +190,14 @@ export function PaletteLibraryDialog({
     return result
   }, [canvasNodes])
 
+  const filteredCanvasImages = useMemo(() => {
+    const keyword = canvasQuery.trim().toLowerCase()
+    if (!keyword) return canvasImages
+    return canvasImages.filter((item) =>
+      item.title.toLowerCase().includes(keyword)
+    )
+  }, [canvasImages, canvasQuery])
+
   const displayName = (palette: PaletteCard): string =>
     i18n.language.startsWith('en') && palette.nameEn
       ? palette.nameEn
@@ -199,6 +208,7 @@ export function PaletteLibraryDialog({
     setForm(emptyForm())
     setSelectedColor(0)
     setCanvasPickerOpen(false)
+    setCanvasQuery('')
     setFormError(null)
     setView('form')
   }
@@ -214,6 +224,7 @@ export function PaletteLibraryDialog({
     })
     setSelectedColor(0)
     setCanvasPickerOpen(false)
+    setCanvasQuery('')
     setFormError(null)
     setView('form')
   }
@@ -563,7 +574,7 @@ export function PaletteLibraryDialog({
               </div>
             </div>
 
-            <div className="flex min-h-0 gap-3">
+            <div className="flex min-h-0 flex-1 gap-3">
               <div className="flex w-[210px] shrink-0 flex-col items-center gap-2">
                 {form.mode === 'custom' ? (
                   <>
@@ -591,23 +602,28 @@ export function PaletteLibraryDialog({
                       </div>
                     </div>
                   </>
-                ) : form.imageDataUrl ? (
-                  <div className="relative size-[200px] overflow-hidden rounded-md border border-border">
-                    <img
-                      src={form.imageDataUrl}
-                      alt=""
-                      className="size-full cursor-crosshair object-cover"
-                      onClick={(event) => void pickFromImage(event)}
-                    />
-                    <Button
-                      size="xs"
-                      variant="secondary"
-                      className="absolute bottom-2 left-2"
-                      onClick={() => void uploadImage()}
-                    >
-                      {t('palette.replaceImage')}
-                    </Button>
-                  </div>
+                ) : form.mode === 'canvas' && canvasPickerOpen ? null : form.imageDataUrl ? (
+                  <>
+                    <div className="relative size-[200px] overflow-hidden rounded-md border border-border">
+                      <img
+                        src={form.imageDataUrl}
+                        alt=""
+                        className="size-full cursor-crosshair object-cover"
+                        onClick={(event) => void pickFromImage(event)}
+                      />
+                      <Button
+                        size="xs"
+                        variant="secondary"
+                        className="absolute bottom-2 left-2"
+                        onClick={() => void uploadImage()}
+                      >
+                        {t('palette.replaceImage')}
+                      </Button>
+                    </div>
+                    <span className="text-[10px] text-fg-subtle">
+                      {t('palette.pickHint')}
+                    </span>
+                  </>
                 ) : form.mode === 'local' ? (
                   <Button
                     unstyled
@@ -620,41 +636,57 @@ export function PaletteLibraryDialog({
                   </Button>
                 ) : null}
                 {form.mode === 'canvas' && canvasPickerOpen ? (
-                  <div className="max-h-[200px] w-[200px] overflow-y-auto rounded-md border border-border p-1">
-                    {canvasImages.length === 0 ? (
-                      <div className="p-2 text-[10px] text-fg-subtle">
-                        {t('palette.noCanvasImages')}
-                      </div>
-                    ) : (
-                      <div className="grid grid-cols-2 gap-1">
-                        {canvasImages.map((item) => (
-                          <Button
-                            unstyled
-                            key={item.id}
-                            type="button"
-                            className="min-w-0 text-left"
-                            title={item.title}
-                            onClick={() => void selectCanvasImage(item)}
-                          >
-                            <img
-                              src={item.thumb}
-                              alt=""
-                              className="h-12 w-full rounded object-cover"
-                            />
-                            <span className="block truncate text-[9px] text-fg-muted">
-                              {item.title}
-                            </span>
-                          </Button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
+                  <>
+                    <Input
+                      value={canvasQuery}
+                      onChange={(event) => setCanvasQuery(event.target.value)}
+                      placeholder={t('palette.canvasSearchPlaceholder')}
+                      className="!h-7 w-[200px]"
+                      aria-label={t('palette.canvasSearchPlaceholder')}
+                    />
+                    <div className="max-h-[190px] w-[200px] overflow-y-auto rounded-md border border-border p-1">
+                      {filteredCanvasImages.length === 0 ? (
+                        <div className="p-2 text-[10px] text-fg-subtle">
+                          {canvasImages.length === 0
+                            ? t('palette.noCanvasImages')
+                            : t('palette.canvasSearchEmpty')}
+                        </div>
+                      ) : (
+                        <div className="grid grid-cols-2 gap-1">
+                          {filteredCanvasImages.map((item) => (
+                            <Button
+                              unstyled
+                              key={item.id}
+                              type="button"
+                              className="min-w-0 rounded-md p-0.5 text-left transition-colors hover:bg-surface-hover"
+                              title={item.title}
+                              onClick={() => void selectCanvasImage(item)}
+                            >
+                              <img
+                                src={item.thumb}
+                                alt=""
+                                className="h-12 w-full rounded object-cover"
+                              />
+                              <span className="mt-0.5 block truncate text-[9px] text-fg-muted">
+                                {item.title}
+                              </span>
+                            </Button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </>
                 ) : null}
-                {form.mode !== 'custom' && form.imageDataUrl ? (
-                  <span className="text-[10px] text-fg-subtle">
-                    {t('palette.pickHint')}
-                  </span>
-                ) : null}
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="mt-auto w-[200px] border border-dashed border-border !text-[11px] hover:border-border-strong"
+                  disabled={form.colors.length >= MAX_PALETTE_COLORS}
+                  onClick={addColor}
+                >
+                  <Icon name="plus" size={11} />
+                  {t('palette.addColor')}
+                </Button>
               </div>
 
               <div className="flex min-w-0 flex-1 flex-col gap-1.5">
@@ -666,7 +698,7 @@ export function PaletteLibraryDialog({
                     {form.colors.length}/{MAX_PALETTE_COLORS}
                   </span>
                 </div>
-                <div className="min-h-0 flex-1 space-y-1 overflow-y-auto pr-0.5">
+                <div className="grid min-h-0 flex-1 grid-cols-2 content-start gap-2 overflow-y-auto pr-0.5">
                   {form.colors.map((color, index) => (
                     <div
                       key={`${index}-${color}`}
@@ -683,20 +715,36 @@ export function PaletteLibraryDialog({
                         }
                         dragFrom.current = null
                       }}
-                      className={`flex h-8 items-center gap-1.5 rounded-md border px-1.5 transition-colors ${
+                      className={`flex min-w-0 flex-col rounded-md border p-1 transition-colors ${
                         index === selectedColor
                           ? 'border-border-strong bg-surface-hover'
-                          : 'border-transparent hover:bg-surface-hover/60'
+                          : 'border-border hover:border-border-strong'
                       }`}
                     >
-                      <Button
-                        unstyled
-                        type="button"
-                        aria-label={color}
-                        className="size-6 shrink-0 rounded border border-border"
-                        style={{ backgroundColor: color }}
-                        onClick={() => setSelectedColor(index)}
-                      />
+                      <div className="relative">
+                        <Button
+                          unstyled
+                          type="button"
+                          aria-label={color}
+                          className="h-8 w-full rounded-md border border-border"
+                          style={{ backgroundColor: color }}
+                          onClick={() => setSelectedColor(index)}
+                        />
+                        {index === 0 ? (
+                          <span className="pointer-events-none absolute left-1 top-1 rounded-full bg-surface/85 px-1.5 py-px text-[9px] text-fg-muted">
+                            {t('palette.mainColor')}
+                          </span>
+                        ) : null}
+                        <IconButton
+                          label={t('common.delete')}
+                          size="xs"
+                          disabled={form.colors.length <= 1}
+                          className="absolute right-1 top-1 bg-surface/85 hover:bg-surface"
+                          onClick={() => removeColor(index)}
+                        >
+                          <Icon name="close" size={10} />
+                        </IconButton>
+                      </div>
                       <Input
                         key={color}
                         defaultValue={color.replace(/^#/, '')}
@@ -710,35 +758,12 @@ export function PaletteLibraryDialog({
                         }}
                         onFocus={() => setSelectedColor(index)}
                         maxLength={6}
-                        className="!h-6 flex-1 !text-[11px] uppercase"
+                        className="!mt-1 !h-5 !border-transparent !bg-transparent !px-1 !text-[10px] uppercase"
                         aria-label={color}
                       />
-                      {index === 0 ? (
-                        <span className="shrink-0 rounded-full bg-surface-hover px-1.5 py-px text-[9px] text-fg-subtle">
-                          {t('palette.mainColor')}
-                        </span>
-                      ) : null}
-                      <IconButton
-                        label={t('common.delete')}
-                        size="xs"
-                        disabled={form.colors.length <= 1}
-                        onClick={() => removeColor(index)}
-                      >
-                        <Icon name="close" size={10} />
-                      </IconButton>
                     </div>
                   ))}
                 </div>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="mt-0.5 w-full border border-dashed border-border !text-[11px] hover:border-border-strong"
-                  disabled={form.colors.length >= MAX_PALETTE_COLORS}
-                  onClick={addColor}
-                >
-                  <Icon name="plus" size={11} />
-                  {t('palette.addColor')}
-                </Button>
               </div>
             </div>
 

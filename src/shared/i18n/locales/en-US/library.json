@@ -117,6 +117,8 @@
     "custom": "Custom swatch",
     "localImage": "Local image",
     "canvasImage": "Canvas image",
+    "canvasSearchPlaceholder": "Search canvas images",
+    "canvasSearchEmpty": "No matching image nodes",
     "noCanvasImages": "No image nodes on the canvas",
     "replaceImage": "Replace image",
     "pickHint": "Click the image to pick a color",

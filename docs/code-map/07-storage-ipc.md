@@ -3,7 +3,7 @@
 日期：2026-11-30
 状态：现行
 适用版本：v0.6.2
-最后核对：2026-12-07
+最后核对：2026-12-08
 
 ## 这个模块负责什么
 
@@ -147,8 +147,8 @@ Renderer
 | `src/main/ipc/clipboard.ts` | 43 |
 | `src/main/ipc/components.ts` | 87 |
 | `src/main/ipc/dialog.ts` | 7 |
-| `src/main/ipc/export.ts` | 321 |
-| `src/main/ipc/film-study.ts` | 255 |
+| `src/main/ipc/export.ts` | 346 |
+| `src/main/ipc/film-study.ts` | 166 |
 | `src/main/ipc/generate.ts` | 195 |
 | `src/main/ipc/handle.ts` | 43 |
 | `src/main/ipc/index.ts` | 174 |
@@ -203,16 +203,16 @@ Renderer
 | `src/main/workflows/instantiate.ts` | 200 |
 | `src/main/workflows/thumbnail.ts` | 137 |
 | `src/preload/index.d.ts` | 10 |
-| `src/preload/index.ts` | 749 |
+| `src/preload/index.ts` | 745 |
 | `src/renderer/src/stores/components.ts` | 31 |
 | `src/renderer/src/stores/depth-tasks.ts` | 76 |
 | `src/renderer/src/stores/library.ts` | 538 |
 | `src/renderer/src/stores/preferences.ts` | 308 |
-| `src/renderer/src/stores/project.ts` | 367 |
+| `src/renderer/src/stores/project.ts` | 365 |
 | `src/renderer/src/stores/settings.ts` | 65 |
 | `src/renderer/src/stores/update.ts` | 41 |
 | `src/shared/asset-schema.ts` | 19 |
-| `src/shared/ipc-contract.ts` | 876 |
+| `src/shared/ipc-contract.ts` | 874 |
 | `src/shared/library-migration.ts` | 17 |
 | `src/shared/library-schema.ts` | 106 |
 | `src/shared/models-file.ts` | 72 |

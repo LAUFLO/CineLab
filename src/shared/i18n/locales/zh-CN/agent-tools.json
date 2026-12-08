@@ -43,6 +43,8 @@
   "film": {
     "createStudioFailed": "创建剪辑室失败",
     "exportFailed": "导出拉片结果失败",
+    "modelRequired": "逐帧拉片需要视觉模型，请先配置支持图片输入的文本模型",
+    "modelUnavailable": "所选拉片模型不可用，请重新选择",
     "noRemakeVideos": "还没有复刻生成的视频节点",
     "noShotTextNodes": "没有镜头文本节点，请先拉片",
     "noStudyResult": "拉片没有返回结果",
@@ -52,6 +54,7 @@
     "patchEmpty": "patch 没有可修改的字段",
     "patchRequired": "patch 不能为空",
     "segmentNotFound": "找不到这个拉片段落",
+    "sheetMissing": "还没有分镜表节点，请重新拉片",
     "shotNotFound": "找不到该镜头",
     "studyDataMissing": "拉片节点缺少拉片数据",
     "studyResultMissing": "这个拉片节点还没有拉片结果",

@@ -12,11 +12,10 @@
   "exportAsset": "Export Asset",
   "exportCanvas": "Export Current Canvas",
   "exportFilmStudyBundle": "Export Film Study Bundle",
-  "exportFilmStudyNotes": "Export Film Study Notes",
-  "exportFilmStudyPackage": "Export AI Film Study Package",
   "exportPreferences": "Export Settings",
   "exportProject": "Export Project",
   "exportSelectedAssets": "Export Selected Assets",
+  "exportText": "Export Markdown",
   "exportWorkflow": "Export Workflow",
   "filters": {
     "asset": "Assets",
@@ -32,7 +31,6 @@
     "zip": "ZIP Archive"
   },
   "importAssets": "Import Assets to Library",
-  "importFilmStudyResult": "Import AI Film Study Result",
   "importPreferences": "Import Settings",
   "importSrt": "Import SRT Subtitles",
   "importSubtitle": "Import Subtitles",

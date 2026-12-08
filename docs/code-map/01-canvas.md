@@ -3,7 +3,7 @@
 日期：2026-11-30
 状态：现行
 适用版本：v0.6.2
-最后核对：2026-12-07
+最后核对：2026-12-08
 
 ## 这个模块负责什么
 
@@ -187,7 +187,7 @@ CineBot
 | `src/renderer/src/canvas/GroupToolbar.tsx` | 268 |
 | `src/renderer/src/canvas/ModelAdvancedOverrides.tsx` | 247 |
 | `src/renderer/src/canvas/MultiSelectBar.tsx` | 375 |
-| `src/renderer/src/canvas/NodeContextMenu.tsx` | 571 |
+| `src/renderer/src/canvas/NodeContextMenu.tsx` | 590 |
 | `src/renderer/src/canvas/PoseForm.tsx` | 240 |
 | `src/renderer/src/canvas/PoseLibraryDialog.tsx` | 349 |
 | `src/renderer/src/canvas/PresetPromptDialog.tsx` | 287 |
@@ -218,11 +218,10 @@ CineBot
 | `src/renderer/src/canvas/nodes/AudioActionBar.tsx` | 227 |
 | `src/renderer/src/canvas/nodes/AudioPlayer.tsx` | 381 |
 | `src/renderer/src/canvas/nodes/BoxHandles.tsx` | 48 |
-| `src/renderer/src/canvas/nodes/CineNodeView.tsx` | 1621 |
+| `src/renderer/src/canvas/nodes/CineNodeView.tsx` | 1652 |
 | `src/renderer/src/canvas/nodes/CropDialog.tsx` | 159 |
 | `src/renderer/src/canvas/nodes/DepthCaptureDialog.tsx` | 147 |
 | `src/renderer/src/canvas/nodes/FilmNodeView.tsx` | 60 |
-| `src/renderer/src/canvas/nodes/FilmStudySheet.tsx` | 218 |
 | `src/renderer/src/canvas/nodes/GroupNodeView.tsx` | 133 |
 | `src/renderer/src/canvas/nodes/ImageSubjectEditor.tsx` | 521 |
 | `src/renderer/src/canvas/nodes/InlineGridEditor.tsx` | 170 |
@@ -250,7 +249,7 @@ CineBot
 | `src/renderer/src/canvas/nodes/SphereDialog.tsx` | 410 |
 | `src/renderer/src/canvas/nodes/StageNodeView.tsx` | 124 |
 | `src/renderer/src/canvas/nodes/StudioNodeView.tsx` | 832 |
-| `src/renderer/src/canvas/nodes/StudyNodeCard.tsx` | 593 |
+| `src/renderer/src/canvas/nodes/StudyNodeCard.tsx` | 629 |
 | `src/renderer/src/canvas/nodes/SubjectEditOverlay.tsx` | 929 |
 | `src/renderer/src/canvas/nodes/SubtitleDialog.tsx` | 176 |
 | `src/renderer/src/canvas/nodes/TextEditorDialog.tsx` | 160 |
@@ -364,7 +363,6 @@ CineBot
 | `src/renderer/src/canvas/nodes/CropDialog.tsx` | `CropDialog` |
 | `src/renderer/src/canvas/nodes/DepthCaptureDialog.tsx` | `DepthCaptureDialog` |
 | `src/renderer/src/canvas/nodes/FilmNodeView.tsx` | `FilmNodeView` |
-| `src/renderer/src/canvas/nodes/FilmStudySheet.tsx` | `FilmStudySheet` |
 | `src/renderer/src/canvas/nodes/GroupNodeView.tsx` | `GroupNodeView` |
 | `src/renderer/src/canvas/nodes/ImageSubjectEditor.tsx` | `ImageSubjectEditor` |
 | `src/renderer/src/canvas/nodes/InlineGridEditor.tsx` | `InlineGridEditor` |

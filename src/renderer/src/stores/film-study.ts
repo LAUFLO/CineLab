@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import type { CineNodeData } from '@shared/canvas-schema'
 import type { GeneratedAsset } from '@shared/generation'
+import { validateStudyModel } from '@shared/study-model'
 import type {
   FilmStudy,
   FilmStudyAudioMode,
@@ -12,7 +13,8 @@ import type {
 import {
   absolutePosition,
   nodeSize,
-  useCanvasStore
+  useCanvasStore,
+  type CanvasNode
 } from './canvas'
 import { useUIStore } from './ui'
 import { useSettingsStore } from './settings'
@@ -37,9 +39,6 @@ interface StudyRunConfig {
 
 interface FilmStudyState {
   study: FilmStudy | null
-  sheetNodeId: string | null
-  sheetStudy: FilmStudy | null
-  sheetLoading: boolean
   subscribe: () => () => void
   start: (input: FilmStudyExtractRequest) => Promise<void>
   runAuto: (nodeId: string, config?: StudyRunConfig) => Promise<void>
@@ -51,8 +50,6 @@ interface FilmStudyState {
     kind: 'scene' | 'style' | 'audio'
   ) => Promise<void>
   addStudyAudio: (nodeId: string, mode: FilmStudyAudioMode) => Promise<void>
-  openSheet: (nodeId: string) => Promise<void>
-  closeSheet: () => void
   
   replaceStudy: (study: FilmStudy) => void
   rememberFilmTurn: (turnId: string, study: FilmStudy) => void
@@ -292,14 +289,14 @@ export function createInsightNodes(
       assetOnly: true,
       studyRef: { studyId: study.id, kind }
     })
-    canvas.resizeNode(id, 480, 420)
+    canvas.resizeNode(id, 420, 480)
     canvas.onConnect({ source: nodeId, target: id })
     ids.push(id)
   }
   canvas.createGroupFromNodes(ids, {
     title: '剧情洞察',
     color: 'violet',
-    columns: 3
+    columns: 1
   })
   return ids
 }
@@ -323,8 +320,6 @@ function createStudyOutputs(
   // 左列：拉片节点下方，分镜表 → 剧情洞察；右列：镜头组，与分镜表同一行。
   const leftX = studyPosition.x
   const topY = studyPosition.y + studyHeight + 40
-  const rightX = leftX + 1360
-  let insightY = topY
 
   if (outputs.sheet !== false) {
     const sheetId = canvas.addNode('text', { x: leftX, y: topY })
@@ -335,20 +330,19 @@ function createStudyOutputs(
       assetOnly: true,
       studyRef: { studyId: study.id, kind: 'sheet' }
     })
-    canvas.resizeNode(sheetId, 520)
+    canvas.resizeNode(sheetId, 520, 520)
     canvas.onConnect({ source: nodeId, target: sheetId })
     created.push(sheetId)
-    insightY = topY + 520 + 40
   }
 
   if (outputs.insight !== false) {
-    created.push(...createInsightNodes(nodeId, study, { x: leftX, y: insightY }))
+    created.push(...createInsightNodes(nodeId, study, { x: leftX, y: topY }))
   }
 
   if (outputs.style !== false && study.style) {
     const styleId = canvas.addNode('text', {
       x: leftX,
-      y: insightY + 560
+      y: topY
     })
     canvas.patchNodeData(styleId, {
       title: `${sourceName} · 风格档案`,
@@ -357,7 +351,7 @@ function createStudyOutputs(
       assetOnly: true,
       studyRef: { studyId: study.id, kind: 'style' }
     })
-    canvas.resizeNode(styleId, 360)
+    canvas.resizeNode(styleId, 360, 520)
     canvas.onConnect({ source: nodeId, target: styleId })
     created.push(styleId)
   }
@@ -376,7 +370,7 @@ function createStudyOutputs(
       }))
       const ids = canvas.addAssetNodes(
         'image',
-        { x: leftX, y: insightY + 960 },
+        { x: leftX, y: topY },
         assets,
         '场景',
         nodeId,
@@ -406,7 +400,7 @@ function createStudyOutputs(
   }
 
   if (outputs.storyboard !== false && (study.shots?.length ?? 0) > 0) {
-    const ids = canvas.addShotNodes(study, { x: rightX, y: topY }, nodeId)
+    const ids = canvas.addShotNodes(study, { x: leftX, y: topY }, nodeId)
     created.push(...ids)
   } else if (outputs.storyboard !== false && study.frames.length > 0) {
     const assets: GeneratedAsset[] = study.frames.map((frame) => ({
@@ -420,7 +414,7 @@ function createStudyOutputs(
     }))
     const ids = canvas.addAssetNodes(
       'image',
-      { x: rightX, y: topY },
+      { x: leftX, y: topY },
       assets,
       '镜',
       nodeId,
@@ -438,7 +432,8 @@ function createStudyOutputs(
     ids.forEach((id, index) => {
       const segment = study.segments[index]
       canvas.patchNodeData(id, {
-        title: segment?.title ?? `镜 ${String(index + 1).padStart(2, '0')}`
+        title: segment?.title ?? `镜 ${String(index + 1).padStart(2, '0')}`,
+        studyRef: { studyId: study.id, kind: 'shot', index: index + 1 }
       })
     })
     created.push(...ids)
@@ -456,7 +451,7 @@ function createStudyOutputs(
     }
     const ids = canvas.addAssetNodes(
       'audio',
-      { x: origin.x, y: origin.y + 1080 },
+      { x: leftX, y: topY },
       [asset],
       'BGM',
       nodeId,
@@ -472,7 +467,126 @@ function createStudyOutputs(
     created.push(...ids)
   }
 
+  layoutStudyOutputs(nodeId, study.id)
   return created
+}
+
+const OUTPUT_GAP = 40
+const OUTPUT_COLUMN_GAP = 80
+const OUTPUT_LEFT_WIDTH = 520
+
+/**
+ * 统一整理拉片输出：左列分镜表 / 剧情洞察 / 风格，右列镜头组 / 场景 / 音频。
+ * 只移动顶层节点和分组，组内子节点的相对位置保持不变。
+ */
+export function layoutStudyOutputs(
+  studyNodeId: string,
+  studyId: string
+): void {
+  const canvas = useCanvasStore.getState()
+  const studyNode = canvas.nodes.find((node) => node.id === studyNodeId)
+  if (!studyNode) return
+
+  const scoped = canvas.nodes.filter(
+    (node) =>
+      node.type === 'cine' && node.data.studyRef?.studyId === studyId
+  )
+  if (scoped.length === 0) return
+
+  const groupIds = new Set<string>()
+  for (const node of scoped) {
+    if (node.parentId) groupIds.add(node.parentId)
+  }
+  const children = new Map<string, CanvasNode[]>()
+  for (const node of canvas.nodes) {
+    if (!node.parentId) continue
+    const list = children.get(node.parentId) ?? []
+    list.push(node)
+    children.set(node.parentId, list)
+  }
+
+  const topLevel: CanvasNode[] = []
+  for (const id of groupIds) {
+    const group = canvas.nodes.find((node) => node.id === id)
+    if (group) topLevel.push(group)
+  }
+  for (const node of scoped) {
+    if (!node.parentId) topLevel.push(node)
+  }
+
+  const kindOf = (node: CanvasNode): string => {
+    if (node.type === 'group') {
+      const kinds = new Set(
+        (children.get(node.id) ?? [])
+          .filter(
+            (child): child is Extract<CanvasNode, { type: 'cine' }> =>
+              child.type === 'cine'
+          )
+          .map((child) => child.data.studyRef?.kind)
+      )
+      if (
+        kinds.has('structure') ||
+        kinds.has('emotion') ||
+        kinds.has('macro')
+      ) {
+        return 'insight'
+      }
+      if (kinds.has('scene')) return 'scene'
+      if (kinds.has('shot') || kinds.has('shot-text')) return 'shots'
+      if (kinds.has('audio')) return 'audio'
+      return 'other'
+    }
+    if (node.type === 'cine') {
+      const kind = node.data.studyRef?.kind
+      if (kind === 'sheet') return 'sheet'
+      if (kind === 'style') return 'style'
+      if (kind === 'scene') return 'scene'
+      if (kind === 'audio') return 'audio'
+    }
+    return 'other'
+  }
+
+  const leftKinds = ['sheet', 'insight', 'style']
+  const leftOrder = [...leftKinds, 'other']
+  const rightOrder = ['shots', 'scene', 'audio', 'other']
+  const byKind =
+    (order: string[]) =>
+    (a: CanvasNode, b: CanvasNode): number => {
+      const diff = order.indexOf(kindOf(a)) - order.indexOf(kindOf(b))
+      if (diff !== 0) return diff
+      return a.position.y - b.position.y || a.position.x - b.position.x
+    }
+
+  const left = topLevel
+    .filter((node) => leftKinds.includes(kindOf(node)))
+    .sort(byKind(leftOrder))
+  const right = topLevel
+    .filter((node) => !leftKinds.includes(kindOf(node)))
+    .sort(byKind(rightOrder))
+
+  const studySize = nodeSize(studyNode)
+  const studyPosition = absolutePosition(studyNode, canvas.nodes)
+  const top = studyPosition.y + studySize.height + OUTPUT_GAP
+  const rightX = studyPosition.x + OUTPUT_LEFT_WIDTH + OUTPUT_COLUMN_GAP
+  const positions = new Map<string, { x: number; y: number }>()
+  let leftY = top
+  for (const node of left) {
+    positions.set(node.id, { x: studyPosition.x, y: leftY })
+    leftY += nodeSize(node).height + OUTPUT_GAP
+  }
+  let rightY = top
+  for (const node of right) {
+    positions.set(node.id, { x: rightX, y: rightY })
+    rightY += nodeSize(node).height + OUTPUT_GAP
+  }
+  if (positions.size === 0) return
+
+  useCanvasStore.setState({
+    nodes: canvas.nodes.map((node) => {
+      const position = positions.get(node.id)
+      return position ? { ...node, position } : node
+    })
+  })
 }
 
 /**
@@ -537,9 +651,6 @@ function removeStudyOutputs(nodeId: string): void {
 
 export const useFilmStudyStore = create<FilmStudyState>((set, get) => ({
   study: null,
-  sheetNodeId: null,
-  sheetStudy: null,
-  sheetLoading: false,
 
   subscribe: () => window.api.filmStudy.onProgress(applyProgress),
 
@@ -581,16 +692,31 @@ export const useFilmStudyStore = create<FilmStudyState>((set, get) => ({
     }
 
     const interval = config?.interval ?? data.studyInterval ?? 0
-    const modelKey = config?.modelKey ?? data.studyModelKey
+    const modelKey = config ? config.modelKey : data.studyModelKey
     const outputs = config?.outputs ??
       data.studyOutputs ?? { storyboard: true, sheet: true }
+
+    const modelCheck = validateStudyModel(
+      useSettingsStore.getState().providers,
+      modelKey
+    )
+    if (!modelCheck.ok) {
+      const message = fst(
+        modelCheck.reason === 'required'
+          ? 'parse.modelRequired'
+          : 'parse.modelUnavailable'
+      )
+      patchNode(nodeId, { status: 'error', progress: 0, error: message })
+      useUIStore.getState().showToast(message, 'error')
+      return
+    }
 
     patchNode(nodeId, {
       status: 'queued',
       progress: 0,
       error: undefined,
       studyInterval: interval,
-      studyModelKey: modelKey,
+      studyModelKey: modelKey || undefined,
       studyOutputs: outputs,
       studyAnalyzed: undefined,
       studyAnalysisError: undefined
@@ -604,7 +730,7 @@ export const useFilmStudyStore = create<FilmStudyState>((set, get) => ({
         sourceName: data.sourceName,
         sourceNodeId: data.sourceNodeId,
         interval,
-        modelKey,
+        modelKey: modelCheck.modelKey,
         outputs
       })
 
@@ -695,10 +821,26 @@ export const useFilmStudyStore = create<FilmStudyState>((set, get) => ({
     const ref = data.studyRef
     if (!ref || ref.kind !== 'shot-text' || !ref.index) return
 
+    const modelCheck = validateStudyModel(
+      useSettingsStore.getState().providers,
+      data.studyModelKey
+    )
+    if (!modelCheck.ok) {
+      useUIStore.getState().showToast(
+        fst(
+          modelCheck.reason === 'required'
+            ? 'parse.modelRequired'
+            : 'parse.modelUnavailable'
+        ),
+        'error'
+      )
+      return
+    }
+
     const study = await window.api.filmStudy.rerunShot(
       ref.studyId,
       ref.index,
-      data.studyModelKey
+      modelCheck.modelKey
     )
     const shot = study.shots?.find((item) => item.index === ref.index)
     if (!shot) return
@@ -741,7 +883,6 @@ export const useFilmStudyStore = create<FilmStudyState>((set, get) => ({
     if (!data?.studyId) return
     const study = await window.api.filmStudy.load(data.studyId)
     const canvas = useCanvasStore.getState()
-    const origin = studyOrigin(nodeId)
 
     if (kind === 'scene') {
       const items = (study.scenes ?? []).filter((item) => item.basePath)
@@ -760,7 +901,7 @@ export const useFilmStudyStore = create<FilmStudyState>((set, get) => ({
       }))
       const ids = canvas.addAssetNodes(
         'image',
-        { x: origin.x - 460, y: origin.y + 420 },
+        { x: 0, y: 0 },
         assets,
         '场景',
         nodeId,
@@ -781,6 +922,7 @@ export const useFilmStudyStore = create<FilmStudyState>((set, get) => ({
           studyRef: { studyId: study.id, kind: 'scene', key: item.id }
         })
       })
+      layoutStudyOutputs(nodeId, study.id)
       return
     }
 
@@ -789,10 +931,7 @@ export const useFilmStudyStore = create<FilmStudyState>((set, get) => ({
         useUIStore.getState().showToast(fst('parse.noStyle'))
         return
       }
-      const id = canvas.addNode('text', {
-        x: origin.x - 460,
-        y: origin.y + 840
-      })
+      const id = canvas.addNode('text', { x: 0, y: 0 })
       canvas.patchNodeData(id, {
         title: '风格档案',
         text: buildStyleMarkdown(study.style),
@@ -800,8 +939,9 @@ export const useFilmStudyStore = create<FilmStudyState>((set, get) => ({
         assetOnly: true,
         studyRef: { studyId: study.id, kind: 'style' }
       })
-      canvas.resizeNode(id, 360)
+      canvas.resizeNode(id, 360, 520)
       canvas.onConnect({ source: nodeId, target: id })
+      layoutStudyOutputs(nodeId, study.id)
       return
     }
 
@@ -822,7 +962,7 @@ export const useFilmStudyStore = create<FilmStudyState>((set, get) => ({
     }
     const ids = canvas.addAssetNodes(
       'audio',
-      { x: origin.x - 460, y: origin.y + 840 },
+      { x: 0, y: 0 },
       assets,
       '音频',
       nodeId,
@@ -845,6 +985,7 @@ export const useFilmStudyStore = create<FilmStudyState>((set, get) => ({
         studyRef: { studyId: study.id, kind: 'audio' }
       })
     })
+    layoutStudyOutputs(nodeId, study.id)
   },
 
   addStudyAudio: async (nodeId, mode) => {
@@ -873,12 +1014,11 @@ export const useFilmStudyStore = create<FilmStudyState>((set, get) => ({
 
       const asset = await window.api.filmStudy.extractAudio(studyId, mode)
       const canvas = useCanvasStore.getState()
-      const origin = studyOrigin(nodeId)
       const title =
         mode === 'original' ? '原音轨' : mode === 'vocal' ? '人声' : '背景音'
       const ids = canvas.addAssetNodes(
         'audio',
-        { x: origin.x, y: origin.y + 1200 },
+        { x: 0, y: 0 },
         [
           {
             id: `${studyId}-audio-${mode}-${Date.now()}`,
@@ -900,30 +1040,12 @@ export const useFilmStudyStore = create<FilmStudyState>((set, get) => ({
           studyRef: { studyId, kind: 'audio', key: mode }
         })
       )
+      layoutStudyOutputs(nodeId, studyId)
       toast(fst('parse.audioCreated', { title }))
     } catch (error) {
       toast(error instanceof Error ? error.message : String(error), 'error')
     }
   },
-
-  openSheet: async (nodeId) => {
-    const data = studyNode(nodeId)
-    if (!data?.studyId) return
-
-    set({ sheetNodeId: nodeId, sheetLoading: true })
-    try {
-      const study = await window.api.filmStudy.load(data.studyId)
-      set({ sheetStudy: study, sheetLoading: false })
-    } catch (error) {
-      set({ sheetLoading: false, sheetStudy: null })
-      patchNode(nodeId, {
-        status: 'error',
-        error: error instanceof Error ? error.message : String(error)
-      })
-    }
-  },
-
-  closeSheet: () => set({ sheetNodeId: null, sheetStudy: null }),
 
   replaceStudy: (study) => set({ study }),
 

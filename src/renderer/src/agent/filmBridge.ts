@@ -5,11 +5,13 @@ import type {
   FilmStudySegment
 } from '@shared/film-study'
 import type { FilmStudyShot } from '@shared/film-study-v2'
+import { validateStudyModel } from '@shared/study-model'
 import {
   createStudyNodeFromVideo,
   runFilmStudyAuto
 } from '../canvas/nodes/film-study-runner'
 import { useCanvasStore, type CanvasNode } from '../stores/canvas'
+import { useSettingsStore } from '../stores/settings'
 import {
   createInsightNodes,
   refreshStudySheetNode,
@@ -188,17 +190,34 @@ async function exportStudy(
   format: string
 ): Promise<{ ok: boolean; result?: unknown; error?: string }> {
   try {
-    const result =
-      format === 'analysis'
-        ? await window.api.filmStudy.exportAnalysisPackage(studyId)
-        : format === 'bundle'
-          ? await window.api.filmStudy.exportBundle(studyId)
-          : await window.api.filmStudy.exportMarkdown(studyId)
-
-    if (result.canceled) {
-      return { ok: true, result: { canceled: true } }
+    if (format === 'bundle') {
+      const result = await window.api.filmStudy.exportBundle(studyId)
+      if (result.canceled) {
+        return { ok: true, result: { canceled: true } }
+      }
+      return { ok: true, result: { path: result.path ?? null, format } }
     }
-    return { ok: true, result: { path: result.path ?? null, format } }
+
+    const sheet = useCanvasStore.getState().nodes.find(
+      (node) =>
+        node.type === 'cine' &&
+        node.data.studyRef?.studyId === studyId &&
+        node.data.studyRef.kind === 'sheet'
+    )
+    if (!sheet || sheet.type !== 'cine') {
+      throw new Error(at('film.sheetMissing'))
+    }
+    const saved = await window.api.export.saveText(
+      sheet.data.title,
+      sheet.data.text ?? ''
+    )
+    if (saved.canceled) {
+      return { ok: true, result: { canceled: true, format } }
+    }
+    if (!saved.ok) {
+      throw new Error(saved.error ?? at('film.exportFailed'))
+    }
+    return { ok: true, result: { path: saved.path ?? null, format } }
   } catch (error) {
     return {
       ok: false,
@@ -365,9 +384,23 @@ export async function executeFilmTool(
           typeof call.args.modelKey === 'string'
             ? call.args.modelKey
             : undefined
+        const modelCheck = validateStudyModel(
+          useSettingsStore.getState().providers,
+          modelKey
+        )
+        if (!modelCheck.ok) {
+          return {
+            ok: false,
+            error: at(
+              modelCheck.reason === 'required'
+                ? 'film.modelRequired'
+                : 'film.modelUnavailable'
+            )
+          }
+        }
         const saved = await window.api.filmStudy.splitScenes(
           ref.studyId,
-          modelKey
+          modelCheck.modelKey
         )
         if (useFilmStudyStore.getState().study?.id === saved.id) {
           useFilmStudyStore.getState().replaceStudy(saved)
@@ -382,9 +415,7 @@ export async function executeFilmTool(
       film_study_export: async (call) => {
         const ref = resolveStudy(nodeId, studyId)
         const format =
-          call.args.format === 'analysis' || call.args.format === 'bundle'
-            ? call.args.format
-            : 'markdown'
+          call.args.format === 'bundle' ? 'bundle' : 'markdown'
         const exported = await exportStudy(ref.studyId, format)
         return {
           ...exported,
@@ -494,6 +525,21 @@ export async function executeFilmTool(
             : {})
         }
 
+        const modelCheck = validateStudyModel(
+          useSettingsStore.getState().providers,
+          modelKey
+        )
+        if (!modelCheck.ok) {
+          return {
+            ok: false,
+            error: at(
+              modelCheck.reason === 'required'
+                ? 'film.modelRequired'
+                : 'film.modelUnavailable'
+            )
+          }
+        }
+
         const before = {
           nodeIds: new Set(
             useCanvasStore.getState().nodes.map((item) => item.id)
@@ -520,7 +566,7 @@ export async function executeFilmTool(
 
           await runFilmStudyAuto(studyNodeId, {
             interval,
-            ...(modelKey ? { modelKey } : {}),
+            modelKey: modelCheck.modelKey,
             outputs
           })
 

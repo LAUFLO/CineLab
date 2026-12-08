@@ -1,5 +1,6 @@
 import { AUDIO_FOLDER, SCENE_FOLDER } from '@shared/library-schema'
 import { useEffect, useRef, useState } from 'react'
+import { useReactFlow } from '@xyflow/react'
 import { createPortal } from 'react-dom'
 import {
   isGroupNode,
@@ -212,8 +213,8 @@ export function NodeContextMenu() {
   const startGroupRename = useUIStore((state) => state.startGroupRename)
   const showToast = useUIStore((state) => state.showToast)
   const openStudio = useStudioStore((state) => state.openStudio)
-  const openSheet = useFilmStudyStore((state) => state.openSheet)
   const runAuto = useFilmStudyStore((state) => state.runAuto)
+  const { fitView } = useReactFlow()
   const node = useCanvasStore((state) =>
     menu ? state.nodes.find((entry) => entry.id === menu.nodeId) : undefined
   )
@@ -222,12 +223,28 @@ export function NodeContextMenu() {
   const deleteLabel = useShortcutLabel('canvas.delete')
   if (!menu || !node) return null
 
+  const focusStudySheet = (studyId: string): void => {
+    const nodes = useCanvasStore
+      .getState()
+      .nodes.filter(
+        (item) =>
+          item.type === 'cine' &&
+          item.data.studyRef?.studyId === studyId &&
+          item.data.studyRef.kind === 'sheet'
+      )
+    if (nodes.length === 0) {
+      showToast(ct('contextMenu.noShotList'), 'error')
+      return
+    }
+    void fitView({ nodes, padding: '20%', duration: 300 })
+  }
+
   const sections = buildSections(node, {
     runCommand,
     startGroupRename,
     showToast,
     openStudio,
-    openSheet,
+    focusStudySheet,
     runAuto,
     close,
     shortcuts: {
@@ -276,7 +293,7 @@ interface MenuContext {
   startGroupRename: (id: string) => void
   showToast: (message: string, tone?: 'info' | 'error') => void
   openStudio: (nodeId: string) => void
-  openSheet: (nodeId: string) => Promise<void>
+  focusStudySheet: (studyId: string) => void
   runAuto: (nodeId: string, config?: { interval?: number }) => Promise<void>
   close: () => void
   shortcuts: { copy: string; paste: string; delete: string }
@@ -442,7 +459,9 @@ function buildSections(node: CanvasNode, ctx: MenuContext): MenuSection[] {
         {
           label: ct('contextMenu.viewShotList'),
           disabled: !cine.data.studyId,
-          run: () => void ctx.openSheet(node.id)
+          run: () => {
+            if (cine.data.studyId) ctx.focusStudySheet(cine.data.studyId)
+          }
         },
         {
           label: ct('contextMenu.reanalyze'),

@@ -16,7 +16,6 @@
 ## P1：CineBot 剩余能力
 
 - [ ] 蒙版类节点操作：`inpaint` / `erase` / `element-edit` 的 Agent 执行路径。
-- [ ] 拉片分析包导入：按项目内路径导入 JSON、校验 schema 与段落边界、写入 study 快照并支持撤销。
 - [ ] 导演台动作轨与灯光：对象动作关键帧、独立灯光实体、Agent 工具补齐。
 - [ ] 真实 tokenizer 与动态工具暴露：按 contextWindow 估算、工具分组暴露、结果裁剪与上下文预算。
 - [ ] Agnes 视频补测：队列恢复后跑真实文生视频 / 图生视频，记录 503 退避与提示。

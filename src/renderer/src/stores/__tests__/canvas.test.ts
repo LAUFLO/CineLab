@@ -73,6 +73,54 @@ describe('canvas store', () => {
     expect(cineNodes.every((node) => node.data.assetOnly === true)).toBe(true)
   })
 
+  it('keeps shot video the same size as frames', () => {
+    const study: FilmStudy = {
+      schemaVersion: 1,
+      id: 'study-video-size',
+      sourceNodeId: 'source-1',
+      sourcePath: 'source.mp4',
+      sourceName: '测试拉片',
+      duration: 2,
+      fps: 24,
+      frameInterval: 1,
+      frames: [],
+      segments: [],
+      shots: [
+        {
+          index: 1,
+          startTime: 0,
+          endTime: 2,
+          duration: 2,
+          firstFrame: 'first.png',
+          lastFrame: 'last.png',
+          clip: 'clip.mp4'
+        }
+      ],
+      scenes: [],
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    }
+
+    const ids = useCanvasStore
+      .getState()
+      .addShotNodes(study, { x: 0, y: 0 })
+    const nodes = useCanvasStore
+      .getState()
+      .nodes.filter((node) => ids.includes(node.id) && node.type === 'cine')
+    const image = nodes.find(
+      (node) => node.type === 'cine' && node.data.kind === 'image'
+    )
+    const video = nodes.find(
+      (node) => node.type === 'cine' && node.data.kind === 'video'
+    )
+
+    expect(image).toBeTruthy()
+    expect(video).toBeTruthy()
+    expect(nodeSize(image!).width).toBe(240)
+    expect(nodeSize(video!).width).toBe(240)
+    expect(nodeSize(video!).height).toBe(nodeSize(image!).height)
+  })
+
   it('normalizes legacy media nodes into standard and compact frames', () => {
     const output = (width: number, height: number) => ({
       id: `out-${width}-${height}`,

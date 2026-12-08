@@ -605,7 +605,21 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
     if (next) selectOutput(next)
   }
 
+  const saveMarkdown = async (): Promise<void> => {
+    if (!data.text) return
+    const result = await window.api.export.saveText(data.title, data.text)
+    if (result.ok) {
+      showToast(t('node.exported', { path: result.path ?? '' }))
+    } else if (!result.canceled) {
+      showToast(result.error ?? t('node.exportFailed'), 'error')
+    }
+  }
+
   const exportCurrent = async (): Promise<void> => {
+    if (data.kind === 'text') {
+      await saveMarkdown()
+      return
+    }
     if (!current) return
     const result = await window.api.export.asset(
       current.path,
@@ -810,20 +824,37 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
             className="nodrag nopan [-webkit-app-region:no-drag] absolute bottom-[calc(100%+var(--node-toolbar-offset,10px))] left-1/2 z-10 flex h-9 items-center gap-px rounded-card border border-border bg-surface px-1.5 text-fg whitespace-nowrap shadow-float [translate:-50%_0] [transform:scale(var(--canvas-zoom-inverse,1))] [transform-origin:bottom_center]"
           >
             {data.kind === 'text' ? (
-              <Button
-                type="button"
-                variant="ghost"
-                size="none"
-                className="!h-7 gap-[3px] !rounded-md !px-[5px] !text-xs !font-normal"
-                title={t('node.editText')}
-                onClick={(event) => {
-                  event.stopPropagation()
-                  openTextEditor()
-                }}
-              >
-                <Icon name="edit" size={14} />
-                <span>{t('node.edit')}</span>
-              </Button>
+              <>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="none"
+                  className="!h-7 gap-[3px] !rounded-md !px-[5px] !text-xs !font-normal"
+                  title={t('node.editText')}
+                  onClick={(event) => {
+                    event.stopPropagation()
+                    openTextEditor()
+                  }}
+                >
+                  <Icon name="edit" size={14} />
+                  <span>{t('node.edit')}</span>
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="none"
+                  className="!h-7 gap-[3px] !rounded-md !px-[5px] !text-xs !font-normal"
+                  title={t('node.downloadMarkdown')}
+                  disabled={!data.text}
+                  onClick={(event) => {
+                    event.stopPropagation()
+                    void saveMarkdown()
+                  }}
+                >
+                  <Icon name="download" size={14} />
+                  <span>{t('node.download')}</span>
+                </Button>
+              </>
             ) : null}
             <Button
               type="button"

@@ -17,7 +17,6 @@ const ft = i18n.getFixedT(null, 'common') as unknown as (
 import { usePreferencesStore } from './preferences'
 import { useGenerationStore } from './generation'
 import { useStudioStore } from './studio'
-import { useFilmStudyStore } from './film-study'
 import { useStageStore } from '../stage/stageStore'
 import { useUIStore } from './ui'
 import { confirmCancelStemTasks } from './stem-tasks'
@@ -334,7 +333,6 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
 
     useStudioStore.getState().closeStudio()
     useStageStore.getState().closeStage()
-    useFilmStudyStore.getState().closeSheet()
     useCanvasStore.getState().loadCanvas([], [], { x: 0, y: 0, zoom: 1 })
     set({
       phase: 'welcome',

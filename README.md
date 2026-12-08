@@ -60,6 +60,7 @@ CineLab 是一个本地优先的 AI 创作工作台。图片、视频、音频�
 - 节点内联操作：裁剪、抠图、去字幕、画面裁切、扩图、重绘、擦除、元素编辑（图片 / 视频）、打光、多角度、色彩校正、人像质感、表情调整、片段截取、宫格切分、深度动作捕捉，都在节点内完成选择与提交。
 - 人像质感调节：五组 × 三档参数；表情调整：5×5 情绪盘、实时 3D 头像、自动/手动人脸框选，按模型能力选择蒙版或多图参考路径。
 - 文本节点支持 Markdown 所见即所得；参考槽位支持图片、视频、音频和文本，`@` 提及文本节点。
+- 配色库：18 个官方配色，支持自定义色环、本地图片和画布图片取色；图片/视频节点可挂配色，生成时用文字色值控制画面色调，提示词保持干净。
 
 ### Agent 与自动化
 
@@ -123,13 +124,13 @@ CineLab 是一个本地优先的 AI 创作工作台。图片、视频、音频�
 
 ## 下载与安装
 
-当前版本 **v0.6.2**，完整变更见 [CHANGELOG.md](CHANGELOG.md)。
+当前版本 **v0.6.3**，完整变更见 [CHANGELOG.md](CHANGELOG.md)。
 
 | 平台 | 推荐文件 | 系统要求 |
 |---|---|---|
-| Windows | `CineLab-0.6.2-x64.exe` | Windows 10 / 11 x64 |
-| macOS (Apple Silicon) | `CineLab-0.6.2-arm64.dmg` | macOS 13+，Apple Silicon |
-| macOS (Intel) | `CineLab-0.6.2-x64.dmg` | macOS 13+，Intel |
+| Windows | `CineLab-0.6.3-x64.exe` | Windows 10 / 11 x64 |
+| macOS (Apple Silicon) | `CineLab-0.6.3-arm64.dmg` | macOS 13+，Apple Silicon |
+| macOS (Intel) | `CineLab-0.6.3-x64.dmg` | macOS 13+，Intel |
 
 ### Windows
 

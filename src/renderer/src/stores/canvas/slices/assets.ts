@@ -302,11 +302,11 @@ addShotNodes: (study, origin, sourceNodeId) => {
 
     const imageWidth = 240
     const textWidth = 320
-    const videoWidth = 320
+    const videoWidth = imageWidth
     const cellHeight = Math.round(imageWidth * (9 / 16)) + TITLE_HEIGHT
-    const videoHeight = Math.round(videoWidth * (9 / 16)) + TITLE_HEIGHT
+    const videoHeight = cellHeight
     const hasClips = shots.some((shot) => Boolean(shot.clip))
-    const rowHeight = hasClips ? Math.max(cellHeight, videoHeight) : cellHeight
+    const rowHeight = cellHeight
     const gap = GROUP_GAP
     const columnsWidth =
       imageWidth * 2 + (hasClips ? videoWidth + textWidth + gap * 3 : textWidth + gap * 2)

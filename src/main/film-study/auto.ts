@@ -15,11 +15,10 @@ import type {
 } from '@shared/film-study'
 import { AppError } from '@shared/errors'
 import type { FilmStudyShot } from '@shared/film-study-v2'
-import { modelInputs, type ModelDef } from '@shared/provider-schema'
 import { probeMedia, runFfmpeg } from '../media/ffmpeg'
 import { resolveInside, resolveMediaPath } from '../media/paths'
 import { httpFetch } from '../providers/http'
-import { listProviders, resolveProvider } from '../settings/store'
+import { resolveProvider } from '../settings/store'
 import { saveFilmStudy } from './service'
 import { splitScenes } from './scenes'
 import {
@@ -33,6 +32,7 @@ import { analyzeProduction } from './production'
 import { reviewProduction } from './production-review'
 import { aggregateStyle } from './style'
 import { analyzeShots } from './shots'
+import { resolveStudyModel } from './model'
 
 type ProgressEmitter = (progress: FilmStudyProgress) => void
 
@@ -471,21 +471,6 @@ function buildEmotionFallback(study: FilmStudy): FilmStudyAudiencePoint[] {
     }))
 }
 
-async function pickModel(modelKey?: string): Promise<string | null> {
-  if (modelKey === 'none') return null
-  if (modelKey) return modelKey
-  const providers = await listProviders()
-  for (const provider of providers) {
-    const model = provider.models.find(
-      (item) =>
-        item.capability === 'text.chat' &&
-        modelInputs(item as ModelDef).includes('image')
-    )
-    if (model) return `${provider.id}/${model.id}`
-  }
-  return null
-}
-
 function isRetryableAnalysisError(error: unknown): boolean {
   return (
     error instanceof SyntaxError ||
@@ -575,6 +560,7 @@ export async function autoFilmStudy(
   input: FilmStudyAutoRequest,
   emit: ProgressEmitter
 ): Promise<FilmStudyAutoResult> {
+  const { modelKey } = await resolveStudyModel(input.modelKey)
   const absolute = await resolveMediaPath(root, input.path, input.scope)
   const probe = await probeMedia(absolute)
   if (!probe.duration || probe.duration <= 0) {
@@ -819,7 +805,6 @@ export async function autoFilmStudy(
       updatedAt: now
     }
 
-    const modelKey = await pickModel(input.modelKey)
     let analyzed = false
     let analysisError: string | undefined
 

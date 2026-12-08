@@ -564,14 +564,8 @@ const api: CineApi = {
     cancel: (nodeId: string) => invoke('film-study:cancel', nodeId),
     load: (studyId: string) => invoke('film-study:load', studyId),
     save: (study: FilmStudy) => invoke('film-study:save', study),
-    exportMarkdown: (studyId: string) =>
-      invoke('film-study:export-markdown', studyId),
-    exportAnalysisPackage: (studyId: string) =>
-      invoke('film-study:export-analysis-package', studyId),
     exportBundle: (studyId: string) =>
       invoke('film-study:export-bundle', studyId),
-    importAnalysis: (studyId: string) =>
-      invoke('film-study:import-analysis', studyId),
     extractSubtitles: (studyId: string) =>
       invoke('film-study:extract-subtitles', studyId),
     importSubtitles: (studyId: string) =>
@@ -607,6 +601,8 @@ const api: CineApi = {
       invoke('export:canvas-png', projectName, canvasName),
     asset: (relPath: string, fileName: string, scope?: 'project' | 'global') =>
       invoke('export:asset', relPath, fileName, scope),
+    saveText: (title: string, text: string) =>
+      invoke('export:text', title, text),
     deleteFile: (relPath: string) =>
       invoke('export:delete-file', relPath),
     assets: (inputs: AssetRef[], fileName: string) =>

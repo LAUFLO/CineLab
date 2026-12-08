@@ -360,6 +360,7 @@ export interface ExportApi {
     fileName: string,
     scope?: AssetScope
   ): Promise<ExportResult>
+  saveText(title: string, text: string): Promise<ExportResult>
   deleteFile(relPath: string): Promise<void>
   assets(inputs: AssetRef[], fileName: string): Promise<ExportResult>
   concatVideos(
@@ -555,10 +556,7 @@ export interface FilmStudyApi {
   cancel(nodeId: string): Promise<void>
   load(studyId: string): Promise<FilmStudy>
   save(study: FilmStudy): Promise<FilmStudy>
-  exportMarkdown(studyId: string): Promise<FilmStudyExportResult>
-  exportAnalysisPackage(studyId: string): Promise<FilmStudyExportResult>
   exportBundle(studyId: string): Promise<FilmStudyExportResult>
-  importAnalysis(studyId: string): Promise<FilmStudy | null>
   extractSubtitles(studyId: string): Promise<FilmStudy>
   importSubtitles(studyId: string): Promise<FilmStudy | null>
   analyze(studyId: string, modelKey: string): Promise<FilmStudy>

@@ -3,7 +3,7 @@
 日期：2026-11-30
 状态：现行
 适用版本：v0.6.2
-最后核对：2026-12-07
+最后核对：2026-12-08
 
 ## 这个模块负责什么
 
@@ -220,7 +220,7 @@ AgentPanel
 | `src/renderer/src/agent/agentStore.ts` | 1297 |
 | `src/renderer/src/agent/canvasBridge.ts` | 1487 |
 | `src/renderer/src/agent/commandHandlers.ts` | 73 |
-| `src/renderer/src/agent/filmBridge.ts` | 574 |
+| `src/renderer/src/agent/filmBridge.ts` | 620 |
 | `src/renderer/src/agent/panel/ContextRing.tsx` | 55 |
 | `src/renderer/src/agent/panel/MessageActions.tsx` | 33 |
 | `src/renderer/src/agent/panel/MessageBubble.tsx` | 38 |

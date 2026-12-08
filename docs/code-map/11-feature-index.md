@@ -1,9 +1,9 @@
 # 11 功能索引
 
-日期：2026-12-07
+日期：2026-12-08
 状态：现行
 适用版本：v0.6.2
-最后核对：2026-12-07
+最后核对：2026-12-08
 
 > 用途：出方案前先按关键词搜这张表，判断「已有实现」还是「需要新建」。
 > v0.6.2 同步：模型适配扩展、模型配置简化、Discord 社群入口。
@@ -141,18 +141,19 @@
 |---|---|---|---|
 | 切镜、转场 | 硬切/跳切/溶解/划像/闪白 | `src/main/film-study/shot-detect.ts` | 已实现 |
 | 首/中/尾帧 | 每镜三帧 | `src/main/film-study/auto.ts` | 已实现 |
-| 逐镜理解 | 5 镜一批视觉模型 | `src/main/film-study/shots.ts` | 已实现 |
+| 逐镜理解 | 5 镜一批视觉模型 | `src/main/film-study/shots.ts` | 已实现（需视觉模型） |
 | 确定性取证 | 标签、置信度、证据 | `src/main/film-study/production.ts` | 已实现 |
 | VLM 复核 | 低置信镜头融合 | `src/main/film-study/production-review.ts` | 已实现 |
-| 分场 | VLM 分场 + 每 10 镜兜底 | `src/main/film-study/scenes.ts` | 已实现 |
+| 分场 | VLM 分场 + 每 10 镜兜底 | `src/main/film-study/scenes.ts` | 已实现（需视觉模型） |
 | 镜头四节点 | 首帧 / 尾帧 / 视频 / 文本 | `src/renderer/src/stores/canvas/slices/assets.ts` | 已实现 |
-| 风格档案 | 画风/色调/构图/运镜/节奏 | `src/main/film-study/style.ts` | 已实现 |
+| 风格档案 | 画风/色调/构图/运镜/节奏 | `src/main/film-study/style.ts` | 已实现（需视觉模型） |
 | 镜头三节点 | 首帧/尾帧/文本，按场分组 | `src/renderer/src/canvas/nodes/StudyNodeCard.tsx` | 已实现 |
-| 分镜表 | Markdown 表格，含制作方式 | `src/renderer/src/canvas/nodes/study-sheet.ts` | 已实现 |
-| 单镜重跑 | 重抽首/中/尾帧 + 重跑该镜 | `src/main/film-study/service.ts` | 已实现 |
+| 分镜表 | Markdown 表格文本节点，含制作方式；按钮/双击/右键定位；文本节点可下载 Markdown | `src/renderer/src/canvas/nodes/study-sheet.ts`、`CineNodeView.tsx` | 已实现 |
+| 拉片结果布局 | 左列分镜表/洞察/风格，右列镜头组/场景/音频；洞察纵向 1 列；视频与图片同宽 | `stores/film-study.ts` `layoutStudyOutputs`、`assets.ts` | 已实现 |
+| 单镜重跑 | 重抽首/中/尾帧 + 重跑该镜 | `src/main/film-study/service.ts` | 已实现（需视觉模型） |
 | 拉片音频 | 整轨 / 人声 / 背景音三按钮 | `stores/film-study.ts`、`src/main/film-study/service.ts`、`src/main/media/stems.ts` | 已实现（人声/背景音需组件） |
-| 拉片洞察 | 剧情结构 / 情绪曲线 / 宏观分析三个文本节点，3 列打组；Agent 可读取与创建 | `stores/film-study.ts`、`agent/tools/film.ts` | 已实现 |
-| 分析包导入导出 | SRT/ZIP/README | `src/main/film-study/analysis.ts` | 已实现 |
+| 模型前置 | 未配置视觉模型时禁止开始/重新拉片；单镜重跑与重新分场同样校验 | `src/shared/study-model.ts`、`src/main/film-study/model.ts` | 已实现 |
+| 拉片洞察 | 剧情结构 / 情绪曲线 / 宏观分析三个文本节点，纵向 1 列打组；Agent 可读取与创建 | `stores/film-study.ts`、`agent/tools/film.ts` | 已实现 |
 | 字幕 OCR、音频分轨、裁脸 | 未接 | — | 待做 |
 
 ## 图层分离与合成

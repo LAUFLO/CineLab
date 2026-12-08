@@ -153,12 +153,13 @@
 - `film_study_get_insights` 读取拉片的剧情线、结构角色、观众情绪点与宏观分析；`film_study_create_insights` 在画布上创建剧情结构 / 情绪曲线 / 宏观分析三个文本节点并打成「剧情洞察」组。
 - `film_study_get` 返回 L0 摘要：镜头数、场数、制作方式占比、场次；单镜细节用 `film_study_get_shot` 按镜号读取。
 - `film_study_update_shot` 改单镜字段；`film_study_split_scenes` 只重跑分场。
+- `film_study_auto` 需要已配置支持图片输入的视觉模型；未配置时返回错误且不创建拉片节点。
 - `film_study_auto` 复用 `src/renderer/src/canvas/nodes/film-study-runner.ts` 创建拉片节点，并复用 `useFilmStudyStore.runAuto` 执行自动拉片。
 - 拉片期间创建的拉片节点、镜头四节点（首帧/尾帧/视频/文本）、分镜表、场景/风格/音频节点通过 `beginToolTurn` 合并为一条画布撤销记录。
 - `film_study_update_segment` 可修改标题、时间、类型、结构角色、景别、机位、运镜、光线、画面描述、提示词、人声、音乐和备注；修改前把整份 study 快照存入 `useFilmStudyStore.rememberFilmTurn`，本轮撤销时恢复。
 - `film_study_extract_subtitles` 调用本地字幕运行时提取内嵌字幕；执行前确认，修改同样进入拉片快照。
 - 输出选项：`storyboard / sheet / insight / motion / music`，默认生成分镜组、分镜表和剧情洞察。
-- 导出格式：`markdown / analysis / bundle`，使用原生保存对话框，用户可取消。
+- 导出格式：`markdown / bundle`；markdown 读取分镜表文本节点后保存，bundle 导出完整拉片包；使用原生保存对话框，用户可取消。
 
 ## 5. 测试覆盖
 

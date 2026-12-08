@@ -163,7 +163,10 @@
     "files": [
       "src/shared/film-study.ts",
       "src/shared/film-study-v2.ts",
-      "src/renderer/src/stores/film-study.ts"
+      "src/shared/study-model.ts",
+      "src/shared/study-model.test.ts",
+      "src/renderer/src/stores/film-study.ts",
+      "src/renderer/src/stores/__tests__/film-study-layout.test.ts"
     ]
   },
   {

@@ -1,11 +1,12 @@
 # 08 能力清单
 
-日期：2026-12-07
+日期：2026-12-08
 状态：现行
 适用版本：v0.6.2
-最后核对：2026-12-07
+最后核对：2026-12-08
 
 > 只写用户能感知的能力，三档状态：**已实现 / 部分实现 / 仅文档**。
+> 2026-12-08：复核拉片结果布局、文本节点 Markdown 下载与视觉模型前置；文档新鲜度门禁忽略合并提交，避免合并后误报。
 > 「部分实现」表示功能入口存在但行为不完整，方案里不能当已完成。
 > 证据只列关键文件或测试；完整清单见 [_generated.md](_generated.md)。
 
@@ -86,8 +87,8 @@
 | 06 | 计划真实取消：运行中的计划可被 `pipeline_cancel` 中断并返回剩余变更 | `pipelineBridge.ts` |
 | 06 | 官方三棒角色映射：`pipeline-roles.json` 让内置技能自动进入流水线 | `resources/skills/pipeline-roles.json`、`skills-admin.ts` |
 | 06 | CineBot 流水线意图分流：明确指令在同一轮内 `pipeline_plan` → `pipeline_run`（强确认后直接建架子）；模糊意图只读状态并询问范围；节点「确认」徽标等同对话确认 | `src/main/agent/pi/prompt.ts`、`tools/pipeline.ts` |
-| 05 | 拉片洞察：剧情结构 / 情绪曲线 / 宏观分析自动生成三个文本节点，3 列打组；CineBot 可读取与创建 | `stores/film-study.ts`、`agent/tools/film.ts` |
-| 05 | 切镜/转场、首中尾帧、逐镜理解、取证与复核、分场（模型选代表镜）、风格、镜头四节点（首/尾/视频/文本）、分镜表、两步拉片流程、音频三按钮（整轨/人声/背景音） | `src/main/film-study/`、`stores/film-study.ts`、`StudyNodeCard.tsx`、`assets.ts` |
+| 05 | 拉片洞察：剧情结构 / 情绪曲线 / 宏观分析自动生成三个文本节点，纵向 1 列打组；CineBot 可读取与创建 | `stores/film-study.ts`、`agent/tools/film.ts` |
+| 05 | 切镜/转场、首中尾帧、逐镜理解、取证与复核、分场（模型选代表镜）、风格、镜头四节点（首/尾/视频/文本）、分镜表、两步拉片流程、音频三按钮（整轨/人声/背景音）；分镜表为文本节点，所有文本节点可下载 Markdown；需要配置支持图片输入的视觉模型，未配置时不能开始拉片 | `src/main/film-study/`、`stores/film-study.ts`、`StudyNodeCard.tsx`、`assets.ts` |
 | 06 | CineBot 工具、生成提案、会话、技能 | `src/main/agent/` |
 | 06 | 技能文件夹/ZIP 导入、SKILL.md 校验、卡片启用开关 | `src/main/agent/skills-import.ts`、`SkillsSection.tsx`、`SkillImportDialog.tsx` |
 | 06 | 本地可信适配器 MCP server（HTTP + stdio）、认证与工具（数量见 `_generated.md`） | `src/main/mcp/`、`docs/mcp.md` |

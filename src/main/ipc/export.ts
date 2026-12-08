@@ -221,6 +221,31 @@ export function registerExportIpc(): void {
   )
 
   handle(
+    'export:text',
+    async (event, title: string, text: string): Promise<ExportResult> => {
+      const win = BrowserWindow.fromWebContents(event.sender)
+      const name = safeName(title).replace(/\.md$/i, '') || 'CineLab'
+      const options = {
+        title: dialogText('exportText'),
+        defaultPath: join(app.getPath('documents'), `${name}.md`),
+        filters: [{ name: 'Markdown', extensions: ['md'] }]
+      }
+      const result = win
+        ? await dialog.showSaveDialog(win, options)
+        : await dialog.showSaveDialog(options)
+      if (result.canceled || !result.filePath) {
+        return { ok: false, canceled: true }
+      }
+      try {
+        await writeFile(result.filePath, text, 'utf8')
+        return { ok: true, path: result.filePath }
+      } catch (error) {
+        return { ok: false, error: errorMessage(error) }
+      }
+    }
+  )
+
+  handle(
     'export:delete-file',
     async (_event, relPath: string): Promise<void> => {
       const root = getCurrentProjectRoot()

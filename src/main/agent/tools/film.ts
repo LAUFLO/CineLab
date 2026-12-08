@@ -175,7 +175,7 @@ export const FILM_TOOLS: AgentToolDefinition[] = [
         },
         modelKey: {
           type: 'string',
-          description: '描述画面的视觉文本模型，格式 providerId/modelId；none 表示只用基础分镜'
+          description: '视觉文本模型，格式 providerId/modelId；省略时自动选择可用视觉模型。未配置视觉模型时不能拉片'
         },
         outputs: {
           type: 'object',
@@ -203,7 +203,7 @@ export const FILM_TOOLS: AgentToolDefinition[] = [
     id: 'film.studyExport',
     name: 'film_study_export',
     description:
-      '导出拉片结果：markdown 导出拉片笔记，analysis 导出 AI 分析包，bundle 导出完整拉片包。会弹出保存对话框，用户可取消。',
+      '导出拉片结果：markdown 导出分镜表文本节点，bundle 导出完整拉片包。会弹出保存对话框，用户可取消。',
     profiles: ['canvas'],
     readOnly: false,
     scope: 'film',
@@ -221,7 +221,7 @@ export const FILM_TOOLS: AgentToolDefinition[] = [
         },
         format: {
           type: 'string',
-          enum: ['markdown', 'analysis', 'bundle'],
+          enum: ['markdown', 'bundle'],
           description: '导出格式，默认 markdown'
         }
       },

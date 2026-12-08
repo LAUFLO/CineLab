@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { CineNodeData } from '@shared/canvas-schema'
 import type { FilmStudyOutputOptions } from '@shared/film-study'
-import { modelInputs, type ModelDef } from '@shared/provider-schema'
+import { listStudyModels, validateStudyModel } from '@shared/study-model'
 import { useReactFlow } from '@xyflow/react'
 import { Icon } from '../../components/Icon'
 import { useCanvasStore, type CanvasNode } from '../../stores/canvas'
@@ -76,8 +76,6 @@ export function StudyNodeCard({ nodeId, data }: StudyNodeCardProps) {
   const providers = useSettingsStore((state) => state.providers)
   const runAuto = useFilmStudyStore((state) => state.runAuto)
   const cancel = useFilmStudyStore((state) => state.cancel)
-  const openSheet = useFilmStudyStore((state) => state.openSheet)
-  const opening = useFilmStudyStore((state) => state.sheetLoading)
   const { fitView } = useReactFlow()
   const showToast = useUIStore((state) => state.showToast)
   const summary = data.studySummary
@@ -94,27 +92,33 @@ export function StudyNodeCard({ nodeId, data }: StudyNodeCardProps) {
     setOutputs(normalizeOutputs(data.studyOutputs))
   }, [nodeId, data.studyModelKey, data.studyOutputs])
 
-  const visionModels = useMemo(
-    () =>
-      providers.flatMap((provider) =>
-        provider.models
-          .filter(
-            (model) =>
-              model.capability === 'text.chat' &&
-              modelInputs(model as ModelDef).includes('image')
-          )
-          .map((model) => ({
-            value: `${provider.id}/${model.id}`,
-            label: `${provider.name} · ${model.name}`
-          }))
-      ),
-    [providers]
-  )
+  const studyModels = useMemo(() => listStudyModels(providers), [providers])
 
-  const modelOptions = [
-    { value: '', label: t('studyNode.autoSelect') },
-    ...visionModels
-  ]
+  const modelCheck = useMemo(
+    () => validateStudyModel(providers, modelKey),
+    [providers, modelKey]
+  )
+  const modelIssue = modelCheck.ok
+    ? undefined
+    : t(
+        modelCheck.reason === 'required'
+          ? 'studyNode.modelRequired'
+          : 'studyNode.modelUnavailable'
+      )
+
+  const modelOptions = useMemo(() => {
+    const options = [
+      { value: '', label: t('studyNode.autoSelect') },
+      ...studyModels
+    ]
+    if (modelKey && !studyModels.some((option) => option.value === modelKey)) {
+      options.push({
+        value: modelKey,
+        label: t('studyNode.modelUnavailableOption')
+      })
+    }
+    return options
+  }, [modelKey, studyModels, t])
 
   const focusOutput = (filter: (node: CineCanvasNode) => boolean): boolean => {
     const state = useCanvasStore.getState()
@@ -132,11 +136,17 @@ export function StudyNodeCard({ nodeId, data }: StudyNodeCardProps) {
     return true
   }
 
+  const focusSheet = (): void => {
+    if (!focusOutput((node) => node.data.studyRef?.kind === 'sheet')) {
+      showToast(tf('parse.noSheet'), 'error')
+    }
+  }
+
   const resultActions = [
     {
       key: 'sheet',
       label: t('studyNode.resultShotList'),
-      run: () => void openSheet(nodeId)
+      run: focusSheet
     },
     {
       key: 'storyboard',
@@ -269,6 +279,12 @@ export function StudyNodeCard({ nodeId, data }: StudyNodeCardProps) {
   }
 
   const start = (): void => {
+    if (!modelCheck.ok) {
+      useUIStore
+        .getState()
+        .showToast(modelIssue ?? t('studyNode.modelRequired'), 'error')
+      return
+    }
     const store = useCanvasStore.getState()
     if (!data.sourcePath) {
       const incoming = store.edges
@@ -313,7 +329,7 @@ export function StudyNodeCard({ nodeId, data }: StudyNodeCardProps) {
     })
     void runAuto(nodeId, {
       interval: 0,
-      modelKey: modelKey || undefined,
+      modelKey,
       outputs: config
     })
   }
@@ -369,7 +385,7 @@ export function StudyNodeCard({ nodeId, data }: StudyNodeCardProps) {
       className="flex h-full w-full flex-col gap-1.5 overflow-y-auto rounded-card border border-border bg-surface px-3 py-2.5"
       onDoubleClick={(event) => {
         event.stopPropagation()
-        if (ready) void openSheet(nodeId)
+        if (ready) focusSheet()
       }}
     >
       <div className="flex min-w-0 items-center gap-2">
@@ -487,7 +503,6 @@ export function StudyNodeCard({ nodeId, data }: StudyNodeCardProps) {
               type="button"
               variant="ghost"
               size="none"
-              disabled={opening}
               className={cn(CHIP_CLASS, CHIP_DISABLED_CLASS)}
               onClick={(event) => {
                 event.stopPropagation()
@@ -524,6 +539,24 @@ export function StudyNodeCard({ nodeId, data }: StudyNodeCardProps) {
         </div>
       ) : null}
 
+      {modelIssue ? (
+        <div className="flex flex-wrap items-center justify-end gap-1 text-[10px] leading-[1.4] text-warning">
+          <span>{modelIssue}</span>
+          <Button
+            type="button"
+            variant="ghost"
+            size="none"
+            className="nodrag nopan h-[18px] px-1 text-[10px] text-link"
+            onClick={(event) => {
+              event.stopPropagation()
+              useSettingsStore.getState().openPanel('models')
+            }}
+          >
+            {t('studyNode.goConfigure')}
+          </Button>
+        </div>
+      ) : null}
+
       <div className="mt-auto flex flex-wrap items-center justify-end gap-2 pt-0.5">
         {busy ? (
           <Button
@@ -544,6 +577,7 @@ export function StudyNodeCard({ nodeId, data }: StudyNodeCardProps) {
             variant="secondary"
             size="none"
             className="nodrag nopan h-[30px] rounded-md px-[11px] text-xs"
+            disabled={!modelCheck.ok}
             onClick={(event) => {
               event.stopPropagation()
               start()
@@ -557,6 +591,7 @@ export function StudyNodeCard({ nodeId, data }: StudyNodeCardProps) {
             variant="primary"
             size="none"
             className="nodrag nopan h-[30px] rounded-md px-[11px] text-xs"
+            disabled={!modelCheck.ok}
             onClick={(event) => {
               event.stopPropagation()
               start()
@@ -575,6 +610,7 @@ export function StudyNodeCard({ nodeId, data }: StudyNodeCardProps) {
             variant="secondary"
             size="none"
             className="nodrag nopan h-[30px] rounded-md px-[11px] text-xs"
+            disabled={!modelCheck.ok}
             onClick={(event) => {
               event.stopPropagation()
               void useCanvasStore.getState().patchNodeData(nodeId, {

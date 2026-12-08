@@ -7,14 +7,14 @@
 
 | 编号 | 模块 | 文件 | 行数 |
 |---|---|---|---|
-| 01 | [画布](./01-canvas.md) | 142 | 44903 |
+| 01 | [画布](./01-canvas.md) | 141 | 44771 |
 | 02 | [生成与模型](./02-generation.md) | 117 | 33344 |
 | 03 | [剪辑室](./03-clip-studio.md) | 43 | 9248 |
 | 04 | [导演台与白模预演](./04-director-stage.md) | 49 | 15407 |
-| 05 | [逐帧拉片](./05-film-study.md) | 12 | 5613 |
-| 06 | [CineBot 与 Agent](./06-agent.md) | 78 | 25488 |
-| 07 | [存储、IPC 与安全](./07-storage-ipc.md) | 89 | 17470 |
-| 10 | [UI 组件与面板](./10-ui.md) | 62 | 13975 |
+| 05 | [逐帧拉片](./05-film-study.md) | 16 | 5927 |
+| 06 | [CineBot 与 Agent](./06-agent.md) | 78 | 25534 |
+| 07 | [存储、IPC 与安全](./07-storage-ipc.md) | 89 | 17398 |
+| 10 | [UI 组件与面板](./10-ui.md) | 62 | 13970 |
 | 12 | [i18n](./12-i18n.md) | 7 | 509 |
 
 > 只统计互斥归属的目录/文件；renderer 的节点组件统一归 01，其他模块在正文中引用。
@@ -30,11 +30,11 @@
 | `GenerateApi` | `run`、`testModel`、`cancel`、`cancelAll`、`onEvent` |
 | `LibraryApi` | `root`、`chooseRoot`、`pickRoot`、`setRoot`、`migrateRoot`、`migrateDefault`、`cancelMigrate`、`onMigrateProgress`、`resetRoot`、`revealRoot`、`tree`、`listAssets`、`listAllAssets`、`createFolder`、`renameFolder`、`deleteFolder`、`importAssets`、`addAsset`、`renameAsset`、`moveAsset`、`deleteAsset`、`setAssetTags`、`reveal`、`listCharacters`、`listStyles`、`saveStyle`、`deleteStyle`、`pickStyleCover`、`listPalettes`、`savePalette`、`deletePalette`、`pickPaletteSource`、`listPoses`、`savePose`、`deletePose`、`checkPoseRefs`、`listPoseCategories`、`savePoseCategory`、`renamePoseCategory`、`deletePoseCategory`、`pickPoseImage`、`pickImageDataUrl`、`saveAssets`、`listTemplates`、`saveTemplate`、`deleteTemplate`、`thumbCacheInfo`、`clearThumbCache` |
 | `ClipboardApi` | `read`、`write` |
-| `ExportApi` | `project`、`canvasPng`、`asset`、`deleteFile`、`assets`、`concatVideos`、`pickFile` |
+| `ExportApi` | `project`、`canvasPng`、`asset`、`saveText`、`deleteFile`、`assets`、`concatVideos`、`pickFile` |
 | `MediaApi` | `splitGrid`、`stitch`、`extractFrame`、`splitAv`、`startStemTask`、`cancelStemTask`、`onStemTaskEvent`、`cropVideo`、`probe`、`exists`、`existsMany`、`thumbnail`、`readImageDataUrl`、`proxy`、`audioPeaks`、`listSounds`、`importSound`、`cropImage`、`cropImageRect`、`trimVideo`、`trimAudio`、`audioSpeed`、`removeSubtitles`、`detectSubtitleRect`、`captureDepth`、`startDepthCapture`、`cancelDepthCapture`、`onDepthCaptureEvent`、`subjectCandidates`、`subjectCrop`、`startVisionTask`、`cancelVisionTask`、`onVisionTaskEvent`、`saveComposite` |
 | `ComponentsApi` | `status`、`checkUpdates`、`install`、`pause`、`remove`、`onEvent` |
 | `TimelineApi` | `load`、`save`、`duplicate`、`delete`、`exportVtt`、`export`、`cancelExport`、`onExportProgress`、`onTimelineChanged`、`transcribe`、`cancelTranscribe`、`onTranscribeProgress`、`analyze`、`importSubtitles` |
-| `FilmStudyApi` | `extract`、`auto`、`cancel`、`load`、`save`、`exportMarkdown`、`exportAnalysisPackage`、`exportBundle`、`importAnalysis`、`extractSubtitles`、`importSubtitles`、`analyze`、`rerunShot`、`splitScenes`、`extractAudio`、`contactSheet`、`onProgress` |
+| `FilmStudyApi` | `extract`、`auto`、`cancel`、`load`、`save`、`exportBundle`、`extractSubtitles`、`importSubtitles`、`analyze`、`rerunShot`、`splitScenes`、`extractAudio`、`contactSheet`、`onProgress` |
 | `AgentApi` | `chat`、`cancel`、`toolResult`、`confirm`、`sessionLoad`、`sessionList`、`sessionCreate`、`sessionRename`、`sessionDelete`、`sessionCompact`、`modelInfo`、`textModels`、`models`、`proposalCreate`、`proposalActive`、`proposalSubmit`、`proposalCancel`、`onEvent`、`onToolCall` |
 | `SkillsApi` | `list`、`files`、`readFile`、`create`、`save`、`remove`、`uploadFiles`、`removeFile`、`clone`、`setOverride`、`pickImport`、`installImport`、`discardImport`、`openDirectory`、`openFile` |
 | `StageApi` | `create`、`load`、`save`、`delete`、`duplicate`、`capture`、`exportPreview`、`cancelExport`、`onExportProgress` |
@@ -194,7 +194,6 @@
 | `CropDialog.tsx` |
 | `DepthCaptureDialog.tsx` |
 | `FilmNodeView.tsx` |
-| `FilmStudySheet.tsx` |
 | `GroupNodeView.tsx` |
 | `ImageSubjectEditor.tsx` |
 | `InlineGridEditor.tsx` |
@@ -265,6 +264,7 @@
 - `src/main/export/__tests__/project-export.test.ts`
 - `src/main/film-study/__tests__/analysis.test.ts`
 - `src/main/film-study/__tests__/auto.test.ts`
+- `src/main/film-study/__tests__/model.test.ts`
 - `src/main/film-study/__tests__/package.test.ts`
 - `src/main/film-study/__tests__/production-review.test.ts`
 - `src/main/film-study/__tests__/production.test.ts`
@@ -353,6 +353,7 @@
 - `src/renderer/src/stores/__tests__/arrange-error.test.ts`
 - `src/renderer/src/stores/__tests__/canvas.test.ts`
 - `src/renderer/src/stores/__tests__/edge-references.test.ts`
+- `src/renderer/src/stores/__tests__/film-study-layout.test.ts`
 - `src/shared/__tests__/agent-proposal.test.ts`
 - `src/shared/__tests__/agent-tools.test.ts`
 - `src/shared/__tests__/audio-fx.test.ts`
@@ -421,3 +422,4 @@
 - `src/shared/shotplan-units.test.ts`
 - `src/shared/stage-from-shotplan.test.ts`
 - `src/shared/story-schema.test.ts`
+- `src/shared/study-model.test.ts`

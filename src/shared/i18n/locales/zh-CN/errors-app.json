@@ -8,6 +8,8 @@
     "modelHttpError": "模型返回 HTTP {{status}}：{{message}}",
     "modelKeyInvalid": "模型标识无效",
     "modelNotFound": "找不到该模型",
+    "modelRequired": "逐帧拉片需要视觉模型，请先配置支持图片输入的文本模型",
+    "modelUnavailable": "所选分析模型不可用，请重新选择",
     "noAudioTrack": "当前视频没有音轨",
     "noFrames": "拉片还没有帧",
     "noFramesExtracted": "没有抽到任何画面，请检查视频文件",

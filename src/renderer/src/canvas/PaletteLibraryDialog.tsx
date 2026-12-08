@@ -13,8 +13,6 @@ import {
   addPaletteColors,
   describeColor,
   generatePalette,
-  hexToHsv,
-  hsvToHex,
   normalizeHex
 } from '@shared/palette-color'
 import {
@@ -28,8 +26,7 @@ import {
   Button,
   IconButton,
   Input,
-  Popover,
-  Slider
+  Popover
 } from '../components/ui'
 import { Icon } from '../components/Icon'
 import { assetUrl } from '../lib/asset-url'
@@ -370,11 +367,7 @@ export function PaletteLibraryDialog({
     }
   }
 
-  const hsv = hexToHsv(form.colors[selectedColor] ?? '#000000') ?? {
-    h: 0,
-    s: 0,
-    v: 0
-  }
+  const currentColor = form.colors[selectedColor] ?? '#000000'
 
   return (
     <Popover
@@ -394,7 +387,7 @@ export function PaletteLibraryDialog({
       className="overflow-hidden"
     >
       <div className="flex h-full flex-col">
-        <div className="flex shrink-0 items-center gap-2 px-3 py-2">
+        <div className="flex shrink-0 items-center gap-2 border-b border-border px-4 py-2.5">
           {view === 'form' ? (
             <IconButton
               label={t('style.back')}
@@ -507,7 +500,7 @@ export function PaletteLibraryDialog({
             )}
           </div>
         ) : (
-          <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-3 pb-3">
+          <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-3 pt-3">
             <div className="flex items-center gap-2">
               <span className="w-14 shrink-0 text-xs text-fg-muted">
                 {t('palette.name')}
@@ -521,7 +514,7 @@ export function PaletteLibraryDialog({
                   }))
                 }
                 placeholder={t('palette.namePlaceholder')}
-                className="!h-7 flex-1"
+                className="!h-8 flex-1"
                 aria-label={t('palette.name')}
               />
             </div>
@@ -530,42 +523,74 @@ export function PaletteLibraryDialog({
               <span className="w-14 shrink-0 text-xs text-fg-muted">
                 {t('palette.creationMode')}
               </span>
-              <Button
-                size="xs"
-                variant={form.mode === 'custom' ? 'primary' : 'secondary'}
-                onClick={() => changeMode('custom')}
-              >
-                {t('palette.custom')}
-              </Button>
-              <Button
-                size="xs"
-                variant={form.mode === 'local' ? 'primary' : 'secondary'}
-                onClick={() => {
-                  changeMode('local')
-                  void uploadImage()
-                }}
-              >
-                {t('palette.localImage')}
-              </Button>
-              <Button
-                size="xs"
-                variant={form.mode === 'canvas' ? 'primary' : 'secondary'}
-                onClick={() => changeMode('canvas')}
-              >
-                {t('palette.canvasImage')}
-              </Button>
+              <div className="inline-flex items-center gap-0.5 rounded-md border border-border bg-surface/60 p-0.5">
+                <Button
+                  unstyled
+                  className={`h-6 rounded-md px-2.5 text-[11px] font-medium transition-colors ${
+                    form.mode === 'custom'
+                      ? 'bg-surface-hover text-fg'
+                      : 'text-fg-muted hover:text-fg'
+                  }`}
+                  onClick={() => changeMode('custom')}
+                >
+                  {t('palette.custom')}
+                </Button>
+                <Button
+                  unstyled
+                  className={`h-6 rounded-md px-2.5 text-[11px] font-medium transition-colors ${
+                    form.mode === 'local'
+                      ? 'bg-surface-hover text-fg'
+                      : 'text-fg-muted hover:text-fg'
+                  }`}
+                  onClick={() => {
+                    changeMode('local')
+                    void uploadImage()
+                  }}
+                >
+                  {t('palette.localImage')}
+                </Button>
+                <Button
+                  unstyled
+                  className={`h-6 rounded-md px-2.5 text-[11px] font-medium transition-colors ${
+                    form.mode === 'canvas'
+                      ? 'bg-surface-hover text-fg'
+                      : 'text-fg-muted hover:text-fg'
+                  }`}
+                  onClick={() => changeMode('canvas')}
+                >
+                  {t('palette.canvasImage')}
+                </Button>
+              </div>
             </div>
 
             <div className="flex min-h-0 gap-3">
               <div className="flex w-[210px] shrink-0 flex-col items-center gap-2">
                 {form.mode === 'custom' ? (
-                  <PaletteRing
-                    colors={form.colors}
-                    rule="custom"
-                    onChange={(colors) =>
-                      setForm((current) => ({ ...current, colors }))
-                    }
-                  />
+                  <>
+                    <PaletteRing
+                      colors={form.colors}
+                      rule="custom"
+                      onChange={(colors) =>
+                        setForm((current) => ({ ...current, colors }))
+                      }
+                    />
+                    <div className="flex w-[200px] items-center gap-2 rounded-md border border-border px-2 py-1.5">
+                      <span
+                        className="size-5 shrink-0 rounded border border-border"
+                        style={{ backgroundColor: currentColor }}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-[11px] font-medium text-fg">
+                          {currentColor}
+                        </div>
+                        {i18n.language.startsWith('zh') ? (
+                          <div className="truncate text-[10px] text-fg-subtle">
+                            {describeColor(currentColor)}
+                          </div>
+                        ) : null}
+                      </div>
+                    </div>
+                  </>
                 ) : form.imageDataUrl ? (
                   <div className="relative size-[200px] overflow-hidden rounded-md border border-border">
                     <img
@@ -583,25 +608,19 @@ export function PaletteLibraryDialog({
                       {t('palette.replaceImage')}
                     </Button>
                   </div>
-                ) : (
+                ) : form.mode === 'local' ? (
                   <Button
-                    size="sm"
-                    variant="secondary"
-                    className="size-[200px] flex-col gap-2"
-                    onClick={() =>
-                      form.mode === 'canvas'
-                        ? setCanvasPickerOpen(true)
-                        : void uploadImage()
-                    }
+                    unstyled
+                    type="button"
+                    className="flex h-[200px] w-[200px] flex-col items-center justify-center gap-2 rounded-md border border-dashed border-border text-xs text-fg-muted transition-colors hover:border-border-strong hover:text-fg"
+                    onClick={() => void uploadImage()}
                   >
                     <Icon name="image" size={22} />
-                    {form.mode === 'canvas'
-                      ? t('palette.canvasImage')
-                      : t('palette.localImage')}
+                    {t('palette.localImage')}
                   </Button>
-                )}
+                ) : null}
                 {form.mode === 'canvas' && canvasPickerOpen ? (
-                  <div className="max-h-[124px] w-[200px] overflow-y-auto rounded-md border border-border p-1">
+                  <div className="max-h-[200px] w-[200px] overflow-y-auto rounded-md border border-border p-1">
                     {canvasImages.length === 0 ? (
                       <div className="p-2 text-[10px] text-fg-subtle">
                         {t('palette.noCanvasImages')}
@@ -664,10 +683,10 @@ export function PaletteLibraryDialog({
                         }
                         dragFrom.current = null
                       }}
-                      className={`flex items-center gap-1.5 rounded-md border p-1 ${
+                      className={`flex h-8 items-center gap-1.5 rounded-md border px-1.5 transition-colors ${
                         index === selectedColor
                           ? 'border-border-strong bg-surface-hover'
-                          : 'border-transparent'
+                          : 'border-transparent hover:bg-surface-hover/60'
                       }`}
                     >
                       <Button
@@ -695,7 +714,7 @@ export function PaletteLibraryDialog({
                         aria-label={color}
                       />
                       {index === 0 ? (
-                        <span className="shrink-0 text-[9px] text-fg-subtle">
+                        <span className="shrink-0 rounded-full bg-surface-hover px-1.5 py-px text-[9px] text-fg-subtle">
                           {t('palette.mainColor')}
                         </span>
                       ) : null}
@@ -711,8 +730,9 @@ export function PaletteLibraryDialog({
                   ))}
                 </div>
                 <Button
-                  size="xs"
+                  size="sm"
                   variant="ghost"
+                  className="mt-0.5 w-full border border-dashed border-border !text-[11px] hover:border-border-strong"
                   disabled={form.colors.length >= MAX_PALETTE_COLORS}
                   onClick={addColor}
                 >
@@ -722,41 +742,11 @@ export function PaletteLibraryDialog({
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-2">
-              {(
-                [
-                  ['h', hsv.h, 360, '色相'],
-                  ['s', hsv.s * 100, 100, '饱和度'],
-                  ['v', hsv.v * 100, 100, '明度']
-                ] as const
-              ).map(([key, value, max, label]) => (
-                <label key={key} className="flex flex-col gap-0.5">
-                  <span className="text-[10px] text-fg-subtle">{label}</span>
-                  <Slider
-                    min={0}
-                    max={max}
-                    value={value}
-                    onChange={(event) => {
-                      const next = Number(event.target.value)
-                      updateColor(
-                        selectedColor,
-                        hsvToHex(
-                          key === 'h' ? next : hsv.h,
-                          key === 's' ? next / 100 : hsv.s,
-                          key === 'v' ? next / 100 : hsv.v
-                        )
-                      )
-                    }}
-                  />
-                </label>
-              ))}
-            </div>
-
             {formError ? (
               <div className="text-[11px] text-danger">{formError}</div>
             ) : null}
 
-            <div className="mt-auto flex items-center justify-end gap-2 pt-1">
+            <div className="mt-auto flex items-center justify-end gap-2 border-t border-border pt-2">
               <Button size="sm" variant="secondary" onClick={() => setView('list')}>
                 {t('common.cancel')}
               </Button>

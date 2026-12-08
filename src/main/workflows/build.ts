@@ -108,6 +108,7 @@ function cleanNode(node: WorkflowNode, stageIds: Set<string>): void {
   delete data.progress
   delete data.error
   delete data.workflowSlot
+  delete data.paletteRef
 
   data.status = 'idle'
 

@@ -206,7 +206,19 @@
     "workflowNotFound": "工作流不存在或已损坏",
     "workflowPackageMissing": "工作流包缺少 workflow.json",
     "workflowSlugInvalid": "无效的工作流目录名",
-    "workflowTooManyNodes": "工作流最多支持 {{max}} 个节点"
+    "workflowTooManyNodes": "工作流最多支持 {{max}} 个节点",
+    "paletteNameRequired": "配色名称不能为空",
+    "paletteNameTooLong": "配色名称不能超过 30 个字符",
+    "paletteNameIllegal": "配色名称不能包含 \\ / : * ? \" < > |",
+    "paletteNameDuplicateOfficial": "与官方配色「{{name}}」重名",
+    "paletteNameDuplicateUser": "与自定义配色「{{name}}」重名",
+    "paletteColorsInvalid": "配色至少需要 1 个有效的 #RRGGBB 颜色，且不能重复",
+    "paletteColorsTooMany": "配色最多支持 12 个颜色",
+    "paletteRuleInvalid": "无效的配色规则",
+    "paletteOfficialReadonly": "只能编辑或删除自定义配色",
+    "paletteSourceInvalid": "配色原图必须是 png、jpg、jpeg 或 webp",
+    "paletteSourceTooLarge": "配色原图不能超过 20 MB",
+    "palettePathInvalid": "无效的配色路径"
   },
   "project": {
     "canvasMismatch": "画布不属于当前项目",

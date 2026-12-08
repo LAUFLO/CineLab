@@ -50,6 +50,8 @@ extraResources:
     to: vision-worker
   - from: docs/style-library
     to: styles
+  - from: docs/palette-library
+    to: palettes
   - from: docs/prompt-library
     to: prompts
   - from: docs/pose-library

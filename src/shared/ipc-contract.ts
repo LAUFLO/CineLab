@@ -70,6 +70,7 @@ import type {
   ThumbCacheInfo
 } from './library-schema'
 import type { StyleCard, StyleSaveInput } from './style-schema'
+import type { PaletteCard, PaletteSaveInput } from './palette-schema'
 import type {
   PoseCategoryEntry,
   PoseGroup,
@@ -309,6 +310,10 @@ export interface LibraryApi {
   saveStyle(input: StyleSaveInput): Promise<StyleCard>
   deleteStyle(id: string): Promise<void>
   pickStyleCover(): Promise<{ path: string; dataUrl: string } | null>
+  listPalettes(): Promise<PaletteCard[]>
+  savePalette(input: PaletteSaveInput): Promise<PaletteCard>
+  deletePalette(id: string): Promise<void>
+  pickPaletteSource(): Promise<{ path: string; dataUrl: string } | null>
   listPoses(): Promise<PoseGroup[]>
   savePose(input: PoseSaveInput): Promise<PoseGroup>
   deletePose(id: string): Promise<void>
@@ -830,6 +835,19 @@ interface PipelineApi {
   loadPlan(planId: string): Promise<PipelinePlan | null>
 }
 
+interface PaletteApi {
+  saveSwatch(input: {
+    paletteId: string
+    orientation: 'h' | 'v'
+    png: ArrayBuffer
+  }): Promise<{
+    path: string
+    scope: 'project'
+    orientation: 'h' | 'v'
+    colorsHash: string
+  }>
+}
+
 export interface CineApi {
   app: {
     getInfo(): Promise<AppInfo>
@@ -860,6 +878,7 @@ export interface CineApi {
   mcp: McpApi
   generate: GenerateApi
   library: LibraryApi
+  palette: PaletteApi
   clipboard: ClipboardApi
   media: MediaApi
   timeline: TimelineApi

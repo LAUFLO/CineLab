@@ -15,6 +15,7 @@ import { resolveMediaPath } from '../media/paths'
 import { probeMedia } from '../media/ffmpeg'
 import { applyVideoSegmentResult } from '../media/video-ops'
 import { buildGenerationPlan } from '../generation/plan'
+import { buildPalettePrompt } from '@shared/palette-prompt'
 import { normalizeParamKeys } from '@shared/param-path'
 import {
   generateImage,
@@ -329,8 +330,33 @@ export async function startGeneration(
     nodeId: request.nodeId,
     ...(options?.capture ? { capture: options.capture } : {}),
     run: async (signal, onProgress) => {
-      let refs = await loadRefs(projectRoot, request.refs)
-      if (request.refs && request.refs.length > 0 && refs.length === 0) {
+      let paletteImageAvailable = false
+      if (
+        request.palette &&
+        request.paletteMode === 'image' &&
+        request.paletteRef
+      ) {
+        try {
+          await fs.access(resolve(projectRoot, request.paletteRef.path))
+          paletteImageAvailable = true
+        } catch {
+          paletteImageAvailable = false
+        }
+      }
+      const paletteRefInput: ReferenceInput | null = paletteImageAvailable
+        ? {
+            path: request.paletteRef!.path,
+            role: 'style',
+            scope: 'project',
+            media: 'image'
+          }
+        : null
+      const requestRefs = [
+        ...(request.refs ?? []),
+        ...(paletteRefInput ? [paletteRefInput] : [])
+      ]
+      let refs = await loadRefs(projectRoot, requestRefs)
+      if (requestRefs.length > 0 && refs.length === 0) {
         throw new AppError('generation.referencesInvalid')
       }
       let video = await loadVideo(projectRoot, request.video)
@@ -360,14 +386,21 @@ export async function startGeneration(
         lastFrameCount
       })
       if (refError) throw new Error(refError)
-      const hasSubject =
-        request.refs?.some((ref) => ref.role === 'subject') ?? false
-      const hasStyle =
-        request.refs?.some((ref) => ref.role === 'style') ?? false
+      const hasSubject = refs.some((ref) => ref.role === 'subject')
+      const hasStyle = refs.some((ref) => ref.role === 'style')
+      const paletteMode = request.palette
+        ? request.paletteMode === 'image' && hasStyle
+          ? 'image'
+          : 'text'
+        : undefined
+      const palettePrompt =
+        request.palette && paletteMode
+          ? buildPalettePrompt(request.prompt, request.palette, paletteMode)
+          : request.prompt
       const effectivePrompt = [
-        request.prompt,
+        palettePrompt,
         hasSubject ? '保持参考图中的主体一致。' : '',
-        hasStyle ? '参考参考图的风格、色调和材质。' : ''
+        !request.palette && hasStyle ? '参考参考图的风格、色调和材质。' : ''
       ]
         .filter(Boolean)
         .join('\n')

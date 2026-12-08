@@ -86,14 +86,18 @@ describe('mcp tool catalog', () => {
   })
 
   it('exposes the expected number of tools', () => {
-    expect(tools).toHaveLength(138)
+    expect(tools).toHaveLength(142)
     expect(tools.map((tool) => tool.name)).toEqual(
       expect.arrayContaining([
         'provider_inspect',
         'provider_request_preview',
         'provider_logs',
         'provider_repair_request',
-        'provider_plugin_reload'
+        'provider_plugin_reload',
+        'palette_list',
+        'palette_search',
+        'palette_read',
+        'palette_apply'
       ])
     )
   })

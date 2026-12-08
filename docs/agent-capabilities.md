@@ -7,7 +7,7 @@
 关联：`docs/code-map/06-agent.md`
 > v0.6.2 同步：模型配置协议与请求、预设差异自动推导、Discord 社群入口。
 
-当前注册 131 个工具，覆盖画布、剪辑室、导演台、拉片、生成提案、资产库、提示词模板、风格、动作姿势、素材处理、项目管理、技能和技能管理。动作姿势库新增 7 个 `pose_*` 工具；风格库官方数量已扩展到 75 个，画布上传写入项目资产；均复用既有风格/素材工具，不新增风格工具。供应商排查新增 `provider_inspect`、`provider_request_preview`、`provider_logs`、`provider_repair_request`、`provider_plugin_reload`。模型配置新增「协议与请求」编辑和预设差异自动推导；官方社群新增 Discord 入口。
+当前注册 135 个工具，覆盖画布、剪辑室、导演台、拉片、生成提案、资产库、提示词模板、风格、配色、动作姿势、素材处理、项目管理、技能和技能管理。动作姿势库新增 7 个 `pose_*` 工具；风格库官方数量已扩展到 75 个，画布上传写入项目资产；均复用既有风格/素材工具，不新增风格工具。供应商排查新增 `provider_inspect`、`provider_request_preview`、`provider_logs`、`provider_repair_request`、`provider_plugin_reload`。模型配置新增「协议与请求」编辑和预设差异自动推导；官方社群新增 Discord 入口。配色已开放 `palette_list`、`palette_search`、`palette_read`、`palette_apply`：前三个只读，`palette_apply` 只给图片/视频节点挂色彩参考，MCP 默认待确认；配色库写工具 `palette_create/update/delete` 不开放，写操作只走 UI。
 本文件记录已开放给 CineBot 的能力、参数校验、确认规则和回合撤销方式。
 所有写操作都走命令层；UI 和 Agent 共用执行器。
 
@@ -26,6 +26,12 @@
 `preset_list`、`preset_search`、`preset_read`、`preset_create`、`preset_update`、`preset_delete`、`style_list`、`style_search`、`style_read`、`style_create`、`style_update`、`style_delete`、`pose_list`、`pose_search`、`pose_read`、`pose_create`、`pose_update`、`pose_delete`、`pose_apply`
 
 动作姿势相关说明：`pose_apply` 会把姿势图加入目标节点的 `poseRefs`，并在提示词末尾插入 `@名称・视角`；官方姿势只读，自定义姿势可写。`pose_create` / `pose_update` 的 `views[].imagePath` 只接受本机绝对路径，`category` 可传官方分类或自定义分类名称。画布中的姿势胶囊按原文宽度对齐、背景外扩，名称与视角分隔符统一为全角，避免文字超出胶囊和光标偏移。新建动作姿势表单的名称、英文名称、分类三列一行。官方分类只读，自定义分类可在浮窗和资产库中新建、改名、删除；分类只存元数据，不生成物理子目录，资产库特殊库只展示一级入口。分类弹窗层级高于姿势浮窗，自定义分类横向排列可一行放多个，输入框与按钮统一 28px 高，新建/保存在左、关闭在最右；资产库目录计数使用固定宽度列右对齐。
+
+### 配色（4）
+
+`palette_list`、`palette_search`、`palette_read`、`palette_apply`
+
+`palette_apply` 只修改图片/视频节点的配色参数，不会立即生成或给已有结果调色；MCP 默认返回 `pending_confirmation`。
 
 ### 导演台（24）
 

@@ -6,7 +6,7 @@ and versions follow Semantic Versioning.
 > English entries are maintained alongside `CHANGELOG.md`. They may be rephrased,
 > but none may be omitted. Historical versions before 0.5.8 are kept in the Chinese file only.
 
-## [0.6.3] - 2026-12-08
+## [0.6.3] - 2026-12-09
 
 ### Added
 

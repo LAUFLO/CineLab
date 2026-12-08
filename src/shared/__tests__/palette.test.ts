@@ -6,7 +6,6 @@ import {
   generatePalette,
   hexToHsv,
   hsvToHex,
-  inferPaletteRule,
   normalizeHex
 } from '../palette-color'
 import { extractPaletteColors } from '../palette-extract'
@@ -35,18 +34,6 @@ describe('palette-color', () => {
     expect(generatePalette('complementary')).toHaveLength(2)
     expect(generatePalette('triadic')).toHaveLength(3)
     expect(generatePalette('custom')).toHaveLength(5)
-  })
-
-  it('infers rules from hues', () => {
-    expect(
-      inferPaletteRule(['#FF0000', '#00FFFF'])
-    ).toBe('complementary')
-    expect(
-      inferPaletteRule(['#FF0000', '#00FF00', '#0000FF'])
-    ).toBe('triadic')
-    expect(
-      inferPaletteRule(['#FF0000', '#FF3300', '#FF6600'])
-    ).toBe('adjacent')
   })
 
   it('keeps the group in sync while dragging', () => {

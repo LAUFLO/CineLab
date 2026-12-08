@@ -104,6 +104,4 @@ export function paletteFolderName(name: string): string {
     .slice(0, 40)
 }
 
-export function isHexColor(value: string): boolean {
-  return HEX_COLOR.test(value)
-}
+

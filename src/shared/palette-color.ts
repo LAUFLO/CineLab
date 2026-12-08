@@ -108,32 +108,6 @@ export function generatePalette(rule: PaletteRule): string[] {
   }
 }
 
-/** 从当前色相反推规则；容差 4°，与 LibTV 一致。 */
-export function inferPaletteRule(colors: readonly string[]): PaletteRule {
-  const hues = colors
-    .map((color) => hexToHsv(color)?.h)
-    .filter((hue): hue is number => typeof hue === 'number')
-  if (hues.length < 2) return 'custom'
-
-  const grouped = (size: number, step: number): boolean =>
-    hues.length % size === 0 &&
-    hues.every((hue, index) => {
-      if (index % size === 0) return true
-      return Math.abs(hueDistance(hue, hues[index - 1]) - step) <= 4
-    })
-
-  if (grouped(2, 180)) return 'complementary'
-  if (grouped(3, 120)) return 'triadic'
-  if (
-    hues.every(
-      (hue, index) => index === 0 || hueDistance(hue, hues[index - 1]) <= 19
-    )
-  ) {
-    return 'adjacent'
-  }
-  return 'custom'
-}
-
 function groupSize(rule: PaletteRule): number {
   if (rule === 'complementary') return 2
   if (rule === 'triadic') return 3

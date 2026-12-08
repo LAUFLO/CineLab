@@ -245,7 +245,7 @@ Prompt Bar / 节点操作
 | `src/renderer/src/stores/generation.ts` | 357 |
 | `src/renderer/src/stores/stem-tasks.ts` | 307 |
 | `src/renderer/src/stores/vision-tasks.ts` | 116 |
-| `src/shared/__tests__/palette.test.ts` | 117 |
+| `src/shared/__tests__/palette.test.ts` | 104 |
 | `src/shared/cloud-storage.ts` | 78 |
 | `src/shared/filters.ts` | 108 |
 | `src/shared/generation.ts` | 222 |
@@ -267,10 +267,10 @@ Prompt Bar / 节点操作
 | `src/shared/output/resolver.ts` | 676 |
 | `src/shared/output/types.ts` | 145 |
 | `src/shared/output/validation.ts` | 412 |
-| `src/shared/palette-color.ts` | 243 |
+| `src/shared/palette-color.ts` | 217 |
 | `src/shared/palette-extract.ts` | 73 |
 | `src/shared/palette-prompt.ts` | 52 |
-| `src/shared/palette-schema.ts` | 110 |
+| `src/shared/palette-schema.ts` | 108 |
 | `src/shared/param-constraints.ts` | 107 |
 | `src/shared/param-path.ts` | 300 |
 | `src/shared/param-presets.ts` | 353 |
@@ -385,10 +385,10 @@ Prompt Bar / 节点操作
 | `src/shared/output/resolver.ts` | `ResolveGenerationInput`、`resolveGenerationPlan` |
 | `src/shared/output/types.ts` | `ParamRole`、`OutputFallback`、`PixelRules`、`RatioSizePreset`、`OutputWire`、`ImageOutputStrategy`、`ImageOutputContract`、`VideoOutputStrategy`、`DurationResolutionRow`、`VideoOutputContract`、`AudioOutputStrategy`、`AudioOutputContract`、`OutputContract`、`GenerationEffective`、`GenerationWarning`、`GenerationPlan` |
 | `src/shared/output/validation.ts` | `OutputContractIssue`、`OutputContractValidation`、`validateOutputContract` |
-| `src/shared/palette-color.ts` | `HsvColor`、`normalizeHex`、`hexToRgb`、`rgbToHex`、`hexToHsv`、`hsvToHex`、`generatePalette`、`inferPaletteRule`、`dragPaletteAnchor`、`addPaletteColors`、`describeColor` |
+| `src/shared/palette-color.ts` | `HsvColor`、`normalizeHex`、`hexToRgb`、`rgbToHex`、`hexToHsv`、`hsvToHex`、`generatePalette`、`dragPaletteAnchor`、`addPaletteColors`、`describeColor` |
 | `src/shared/palette-extract.ts` | `extractPaletteColors` |
 | `src/shared/palette-prompt.ts` | `buildPalettePrompt` |
-| `src/shared/palette-schema.ts` | `PALETTE_FOLDER`、`MAX_PALETTE_COLORS`、`PaletteRule`、`PaletteSource`、`PaletteValidationError`、`PaletteCard`、`PaletteSaveInput`、`paletteNameKey`、`validatePaletteName`、`normalizePaletteColors`、`validatePaletteColors`、`isPaletteRule`、`paletteFolderName`、`isHexColor` |
+| `src/shared/palette-schema.ts` | `PALETTE_FOLDER`、`MAX_PALETTE_COLORS`、`PaletteRule`、`PaletteSource`、`PaletteValidationError`、`PaletteCard`、`PaletteSaveInput`、`paletteNameKey`、`validatePaletteName`、`normalizePaletteColors`、`validatePaletteColors`、`isPaletteRule`、`paletteFolderName` |
 | `src/shared/param-constraints.ts` | `ParamEvalContext`、`EvaluatedParam`、`evaluateParam`、`applyParamConstraints` |
 | `src/shared/param-path.ts` | `ParamPathToken`、`parseParamPath`、`isForbiddenParamPath`、`setParamPath`、`paramPathExists`、`resolveParamWirePath`、`isBodyParam`、`normalizeParamKeys`、`ResolvedParam`、`findParamByRole`、`ApplyDeclaredParamsOptions`、`applyDeclaredParams`、`applyDeclaredParamsForm` |
 | `src/shared/param-presets.ts` | `ParamTemplate`、`PARAM_TEMPLATES`、`paramTemplatesFor` |

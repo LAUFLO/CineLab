@@ -26,7 +26,7 @@
 | 02 | 视频操作开放配置：显式 operations 优先，勾选时自动补模式；未声明模式的模型仍可尝试，失败返回上游错误 | `src/shared/provider-schema.ts`、`ModelConfigDialog.tsx`、`VideoOpNodeView.tsx` |
 | 01 | 自动布局：分层 + 重心排序 + 居中；孤立节点网格区、多连通分量按行；全画布 / 选中 / 分组三种入口；异常时保持原位并提示 | `src/shared/canvas-layout.ts`、`src/renderer/src/stores/canvas/slices/history.ts` |
 | 02 | 参考图/视频/音频输入、素材导入：画布上传只写入项目 `assets`（`scope: project`），保存到资产库为显式操作 | `src/shared/reference-inputs.ts`、`src/main/assets/`、`src/main/ipc/project.ts` |
-| 02 | 配色库：单一库 + 官方徽标；色板编辑器、色环规则、图片提取、1–12 色；普通模式色条参考图 + 后台色彩约束，首帧/首尾帧/视频编辑/模型不支持图片时自动文字色值；色条按画幅方向生成并缓存；内置 18 个官方配色 | `src/shared/palette-schema.ts`、`palette-color.ts`、`palette-extract.ts`、`palette-prompt.ts`、`src/main/library/palettes.ts`、`src/main/ipc/palette.ts`、`PaletteLibraryDialog.tsx`、`PaletteRing.tsx`、`PromptBar.tsx` |
+| 02 | 配色库：单一库 + 官方徽标；色板编辑器、色环规则、图片提取、1–12 色；生成时统一用纯文字色值约束（颜色名称 + HEX），不发送色条参考图、不生成/保存色条 PNG；图片与视频生成同样生效；内置 18 个官方配色 | `src/shared/palette-schema.ts`、`palette-color.ts`、`palette-extract.ts`、`palette-prompt.ts`、`src/main/library/palettes.ts`、`src/main/ipc/palette.ts`、`PaletteLibraryDialog.tsx`、`PaletteRing.tsx`、`PromptBar.tsx` |
 | 06 | 配色 Agent 工具：`palette_list/search/read/apply`；apply 只挂节点参数，MCP 默认待确认；写工具不开放 | `src/main/agent/tools/palette.ts`、`src/main/agent/main-tools.ts`、`src/renderer/src/agent/canvasBridge.ts` |
 | 02 | 从画布图片创建配色：选择图片节点当前输出，复用 5 色提取；不做框选/裁剪 | `PaletteLibraryDialog.tsx`、`palette-utils.ts` |
 | 02 | 首尾帧统一载荷与校验、MiniMax H3 role | `src/main/providers/media.ts`、`src/main/providers/minimax.ts`、`src/shared/reference-inputs.ts`；Agnes 首帧已真实复测 |

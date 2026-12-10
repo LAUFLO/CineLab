@@ -32,6 +32,8 @@ import {
   saveStyle
 } from '../library/styles'
 import { deletePose, listPoses, savePose } from '../library/poses'
+import { listPalettes } from '../library/palettes'
+import { describeColor } from '@shared/palette-color'
 import type {
   PoseSaveInput,
   PoseViewInput
@@ -430,6 +432,49 @@ export async function executeMainTool(
     const template = templates.find((item) => item.id === id)
     if (!template) return { ok: false, error: '找不到这个提示词模板' }
     return { ok: true, result: template }
+  }
+
+  if (call.name === 'palette_list' || call.name === 'palette_search') {
+    const limit = Math.min(
+      50,
+      Math.max(1, Number(call.args.limit) || 20)
+    )
+    let palettes = await listPalettes()
+    if (call.name === 'palette_search') {
+      const query = String(call.args.query ?? '').trim().toLowerCase()
+      if (!query) return { ok: false, error: '搜索关键词不能为空' }
+      palettes = palettes.filter(
+        (palette) =>
+          palette.name.toLowerCase().includes(query) ||
+          palette.nameEn?.toLowerCase().includes(query) ||
+          palette.colors.some(
+            (color) =>
+              color.toLowerCase().includes(query) ||
+              describeColor(color).toLowerCase().includes(query)
+          )
+      )
+    }
+    return {
+      ok: true,
+      result: {
+        palettes: palettes.slice(0, limit).map((palette) => ({
+          id: palette.id,
+          name: palette.name,
+          nameEn: palette.nameEn,
+          colors: palette.colors,
+          rule: palette.rule,
+          source: palette.source
+        })),
+        total: palettes.length
+      }
+    }
+  }
+
+  if (call.name === 'palette_read') {
+    const id = String(call.args.id ?? '').trim()
+    const palette = (await listPalettes()).find((item) => item.id === id)
+    if (!palette) return { ok: false, error: '找不到这个配色' }
+    return { ok: true, result: palette }
   }
 
   if (call.name === 'style_list' || call.name === 'style_search') {

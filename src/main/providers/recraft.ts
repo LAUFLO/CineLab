@@ -1,6 +1,7 @@
 import { AppError } from '@shared/errors'
 import type { ModelDef } from '@shared/provider-schema'
 import { httpFetch } from './http'
+import { applyModelRequestBody } from './model-body'
 import { mergeHeaders } from './headers'
 import type {
   AdapterContext,
@@ -42,6 +43,7 @@ export async function generateImageRecraft(
 ): Promise<ProviderOutput[]> {
   const base = normalizeBaseUrl(provider.baseUrl)
   const body = buildRecraftBody(model, prompt, params)
+  applyModelRequestBody(body, model, { prompt, params })
   const vector = /_vector$/i.test(model.remoteModel)
 
   ctx.onProgress(10, '提交图像生成请求')

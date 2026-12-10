@@ -1,6 +1,7 @@
 import { AppError } from '@shared/errors'
 import type { ModelDef } from '@shared/provider-schema'
 import { httpFetch } from './http'
+import { applyModelRequestBody } from './model-body'
 import { mergeHeaders } from './headers'
 import type {
   AdapterContext,
@@ -77,6 +78,7 @@ export async function generateImageGrok(
 ): Promise<ProviderOutput[]> {
   const base = normalizeBaseUrl(provider.baseUrl)
   const body = buildGrokImageBody(model, prompt, params)
+  applyModelRequestBody(body, model, { prompt, params })
 
   ctx.onProgress(10, '提交图像生成请求')
   const response = await httpFetch(`${base}/images/generations`, {
@@ -180,6 +182,7 @@ export async function generateVideoGrok(
     provider.headers
   )
   const body = buildGrokVideoBody(model, prompt, params, refs)
+  applyModelRequestBody(body, model, { prompt, params, refs })
 
   ctx.onProgress(5, '提交视频任务')
   const submit = await httpFetch(`${base}/videos/generations`, {

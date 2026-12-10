@@ -70,6 +70,7 @@ import type {
   ThumbCacheInfo
 } from './library-schema'
 import type { StyleCard, StyleSaveInput } from './style-schema'
+import type { PaletteCard, PaletteSaveInput } from './palette-schema'
 import type {
   PoseCategoryEntry,
   PoseGroup,
@@ -309,6 +310,10 @@ export interface LibraryApi {
   saveStyle(input: StyleSaveInput): Promise<StyleCard>
   deleteStyle(id: string): Promise<void>
   pickStyleCover(): Promise<{ path: string; dataUrl: string } | null>
+  listPalettes(): Promise<PaletteCard[]>
+  savePalette(input: PaletteSaveInput): Promise<PaletteCard>
+  deletePalette(id: string): Promise<void>
+  pickPaletteSource(): Promise<{ path: string; dataUrl: string } | null>
   listPoses(): Promise<PoseGroup[]>
   savePose(input: PoseSaveInput): Promise<PoseGroup>
   deletePose(id: string): Promise<void>
@@ -360,6 +365,7 @@ export interface ExportApi {
     fileName: string,
     scope?: AssetScope
   ): Promise<ExportResult>
+  saveText(title: string, text: string): Promise<ExportResult>
   deleteFile(relPath: string): Promise<void>
   assets(inputs: AssetRef[], fileName: string): Promise<ExportResult>
   concatVideos(
@@ -555,10 +561,7 @@ export interface FilmStudyApi {
   cancel(nodeId: string): Promise<void>
   load(studyId: string): Promise<FilmStudy>
   save(study: FilmStudy): Promise<FilmStudy>
-  exportMarkdown(studyId: string): Promise<FilmStudyExportResult>
-  exportAnalysisPackage(studyId: string): Promise<FilmStudyExportResult>
   exportBundle(studyId: string): Promise<FilmStudyExportResult>
-  importAnalysis(studyId: string): Promise<FilmStudy | null>
   extractSubtitles(studyId: string): Promise<FilmStudy>
   importSubtitles(studyId: string): Promise<FilmStudy | null>
   analyze(studyId: string, modelKey: string): Promise<FilmStudy>

@@ -1,6 +1,7 @@
 import { AppError } from '@shared/errors'
 import type { ModelDef } from '@shared/provider-schema'
 import { httpFetch } from './http'
+import { applyModelRequestBody } from './model-body'
 import { mergeHeaders } from './headers'
 import type {
   AdapterContext,
@@ -63,7 +64,7 @@ async function accessToken(
 
 /** Firefly Image 5：先换 IMS token，再同步生成，最后下载 outputs[].image.url。 */
 export async function generateImageFirefly(
-  _model: ModelDef,
+  model: ModelDef,
   provider: ProviderRuntime,
   prompt: string,
   params: Record<string, unknown>,
@@ -74,6 +75,12 @@ export async function generateImageFirefly(
 
   const width = Number(params.width ?? 1024)
   const height = Number(params.height ?? 1024)
+  const body: Record<string, unknown> = {
+    prompt,
+    size: { width, height },
+    numVariations: Math.max(1, Math.min(4, Number(params.n ?? 1)))
+  }
+  applyModelRequestBody(body, model, { prompt, params })
   const response = await httpFetch(
     `${provider.baseUrl.replace(/\/+$/, '')}/v3/images/generate`,
     {
@@ -86,11 +93,7 @@ export async function generateImageFirefly(
         },
         provider.headers
       ),
-      body: JSON.stringify({
-        prompt,
-        size: { width, height },
-        numVariations: Math.max(1, Math.min(4, Number(params.n ?? 1)))
-      }),
+      body: JSON.stringify(body),
       signal: ctx.signal
     }
   )

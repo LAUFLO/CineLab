@@ -129,6 +129,7 @@
     "capabilityUnsupported": "Only image, video, text and audio models are supported",
     "forbidden": "The API key does not have permission. Check key and model access",
     "invalidApiKey": "The API key is invalid. Check it in Settings",
+    "invalidRequest": "The endpoint rejected the request parameters. Check whether the model supports them",
     "modelKeyInvalid": "Invalid model key",
     "modelMissing": "Model not found",
     "modelNotFound": "The model or endpoint does not exist. Check the model config",
@@ -205,7 +206,19 @@
     "workflowNotFound": "The workflow does not exist or is corrupted",
     "workflowPackageMissing": "The workflow package is missing workflow.json",
     "workflowSlugInvalid": "Invalid workflow folder name",
-    "workflowTooManyNodes": "A workflow supports at most {{max}} nodes"
+    "workflowTooManyNodes": "A workflow supports at most {{max}} nodes",
+    "paletteNameRequired": "Palette name is required",
+    "paletteNameTooLong": "Palette name cannot exceed 30 characters",
+    "paletteNameIllegal": "Palette name cannot contain \\ / : * ? \" < > |",
+    "paletteNameDuplicateOfficial": "Duplicate of the official palette \"{{name}}\"",
+    "paletteNameDuplicateUser": "Duplicate of the custom palette \"{{name}}\"",
+    "paletteColorsInvalid": "A palette needs at least one valid unique #RRGGBB color",
+    "paletteColorsTooMany": "A palette supports at most 12 colors",
+    "paletteRuleInvalid": "Invalid palette rule",
+    "paletteOfficialReadonly": "Only custom palettes can be edited or deleted",
+    "paletteSourceInvalid": "Palette source images must be png, jpg, jpeg or webp",
+    "paletteSourceTooLarge": "Palette source images cannot exceed 20 MB",
+    "palettePathInvalid": "Invalid palette path"
   },
   "project": {
     "canvasMismatch": "The canvas does not belong to this project",

@@ -2,7 +2,7 @@
 name: cinelab-model-config
 description: 帮用户在 CineLab 中配置模型供应商和模型能力。当用户说「配置 CineLab 模型」「接入 Seedream / Seedance / 可灵 / Vidu / MiniMax / Veo / 万相」「models.json 怎么写」「这个模型支持什么」「补充模型能力」时使用。根据官方文档或模型名称，生成 CineLab 的 models.pending.json，标注来源与置信度；CineLab 会自动校验并应用。
 version: 2.3.0
-model-config-fingerprint: sha256:8bcd5294693ed4da279c7b12bbd354bc7d3938d8ee1a079f3cef4f1f84730aad
+model-config-fingerprint: sha256:6735c0671b418444ebe135a501337f216b7fd24270170ea307feeac6f20cf1c0
 ---
 
 # CineLab 模型配置
@@ -226,7 +226,9 @@ Suno 只有第三方实验：TTAPI `/suno/v1/music` + `/suno/v2/fetch`，模型 
 | `family` | 可选 | 同系列变体分组，仅用于 UI |
 | `protocol` | 可选 | 协议模板 ID |
 | `params` | 无 preset 时必填 | 生成参数定义；几何参数建议写 `role`，见下方「输出能力」 |
-| `extraBody` | 可选 | 追加到默认请求体的字段，支持 `{{params.*}}` / `{{refs.*}}` |
+| `params[].wirePath` | 可选 | 用户自定义覆盖；省略时直接使用 key。支持 `settings.audio`、`response_format[0].duration` |
+| `params[].transport` | 可选 | `body` / `url` / `query` / `header` / `control`；`control` 只参与界面计算或 endpoint 选择，不发送 |
+| `extraBody` | 已废弃 | 仅旧配置兼容；新配置用 wirePath + transport 表达，不再写 extraBody |
 
 ### 输出能力（role）
 
@@ -261,7 +263,7 @@ Suno 只有第三方实验：TTAPI `/suno/v1/music` + `/suno/v2/fetch`，模型 
 ```
 
 应用顺序是「预设 → 覆盖」，预设升级后用户改过的字段仍保留。`params.add` 加参数，`params.remove` 删除，`params.disable` 保留定义但不显示/不发送；`output` 与推断契约浅合并。
-| `omitBody` | 可选 | 从默认请求体删除的顶层字段 |
+| `omitBody` | 可选（内部） | 模型级默认字段删除，例如 Seedream 的 `n`；UI 不展示 |
 | `adapter` | 可选 | 执行器；缺省按 `remoteModel` 或 provider 推断 |
 | `localAdapter` | 可选 | 本地适配器 ID；`adapter` 为 `local:<id>` 时使用 |
 | `template` | 可选 | `http-template` 执行器的提交/轮询模板 |
@@ -388,15 +390,19 @@ Suno 只有第三方实验：TTAPI `/suno/v1/music` + `/suno/v2/fetch`，模型 
 | 字段 | 作用 |
 |---|---|
 | `type` | `select` / `number` / `text` / `boolean` |
+| `wirePath` | 可选覆盖；省略时直接使用 key；支持 `a.b` 和 `a[0].b` |
+| `transport` | 传输位置；`url` / `query` / `header` / `control` 不参与 body 直传 |
 | `group` | 可选；配置页不提供编辑，默认取参数名称；只在 JSON/Agent 配置中需要合并多个参数时填写 |
 | `appliesTo` | 只在这些模式显示 |
 | `when` | 满足条件才显示 |
 | `force` | 满足条件时锁定值；可以写数组 |
 | `deny` | 满足条件时禁用某些值；可以写数组 |
 | `forbid` | 这些字段存在时不发送当前字段 |
-| `allowCustom` | 允许 Prompt Bar 直接输入自定义值 |
+| `allowCustom` | 允许 Prompt Bar 直接输入自定义值；显式 `false` 会覆盖几何参数的默认允许，未写时才按 key 回退 |
 
 `select` 必须有非空 `options`。只写文档能确认的约束；不确定时留空，不要编造。
+
+配置页的「常用参数」模板（`src/shared/param-presets.ts`）只携带语义 key，添加时会用 `resolveParamWireField` 按 `model-param-defaults.json` 映射成当前模型的最终字段名；`transport: control` 的参数由模型自动计算，不会出现在可添加列表里。自定义模型即使没有内置预设，也按 `remoteModel` / `protocol` 匹配规则，避免把 `duration`、`ratio` 这类旧语义名直接写进请求。
 
 ## 协议模板与执行器
 
@@ -480,7 +486,7 @@ Suno 只有第三方实验：TTAPI `/suno/v1/music` + `/suno/v2/fetch`，模型 
 |---|---|
 | `{{prompt}}` | 提示词 |
 | `{{model}}` | 接口模型 ID |
-| `{{params.*}}` | 生成参数，例如 `{{params.duration}}` |
+| `{{params.*}}` | 生成参数，例如 `{{params.duration}}`；http-template 只支持扁平 key，不把 `a.b` 解析成嵌套路径 |
 | `{{refs.firstFrame}}` | 首帧纯 base64 |
 | `{{refs.firstFrameDataUrl}}` | 首帧 data URL |
 | `{{refs.firstFrameMime}}` | 首帧 MIME |
@@ -710,7 +716,7 @@ Suno 只有第三方实验：TTAPI `/suno/v1/music` + `/suno/v2/fetch`，模型 
 
 - 能力由 `features` / `modes` 声明；执行器不按模型名判断「支不支持」。
 - 执行器只做协议映射：端点、字段名、编码方式；例如 Agnes 图生图走 `/images/generations` + `extra_body.image`。
-- 参数格式和必填项可以在本地校验；厂商能力限制交给接口，错误原文直接显示，不预先拦截。
+- 参数格式和必填项可以在本地校验；厂商能力限制交给接口，节点顶部显示翻译后的摘要，详情区保留接口原文，不预先拦截。
 - 不要因为官方文档没列某个字段就写死「不支持」；先原样传参，让接口返回结果或错误。
 
 ## 校验清单
@@ -725,7 +731,7 @@ Suno 只有第三方实验：TTAPI `/suno/v1/music` + `/suno/v2/fetch`，模型 
 - [ ] `features` 只用「自动枚举 → features」中的合法值。
 - [ ] 只支持单图参考的模型声明 `maxImages: 1`；多图参考模型按实际上限声明。
 - [ ] `params` 的 `type` 是 `select` / `number` / `text` / `boolean`；`select` 有非空 `options`。
-- [ ] `extraBody` 是对象；`omitBody` 是非空字符串数组。
+- [ ] 参数字段名合法：支持 `a.b` / `a[0].b`，不允许 `__proto__` / `constructor` / `prototype`；`transport` 只使用 `body` / `url` / `query` / `header` / `control`。
 - [ ] 官方模型已对照 `model-contracts.ts` 的字段、传输和模式。
 - [ ] http-template 的路径、状态、结果路径、签名、multipart 变量都符合文档。
 - [ ] 首尾帧变量：纯 base64 用 `refs.firstFrame` / `refs.lastFrame`；data URL 用 `firstFrameDataUrl` / `lastFrameDataUrl`。

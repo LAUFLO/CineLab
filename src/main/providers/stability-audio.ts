@@ -1,5 +1,7 @@
 import { AppError } from '@shared/errors'
+import type { ModelDef } from '@shared/provider-schema'
 import { httpFetch } from './http'
+import { applyModelRequestForm } from './model-body'
 import { mergeHeaders } from './headers'
 import type {
   AdapterContext,
@@ -42,6 +44,7 @@ export function buildStableAudioForm(
 
 /** Stable Audio 3：异步提交，轮询 results/{id} 直到返回音频。 */
 export async function generateMusicStability(
+  model: ModelDef,
   provider: ProviderRuntime,
   prompt: string,
   params: Record<string, unknown>,
@@ -56,6 +59,7 @@ export async function generateMusicStability(
     provider.headers
   )
   const form = buildStableAudioForm(prompt, params)
+  applyModelRequestForm(form, model, { prompt, params })
 
   ctx.onProgress(10, '提交音乐生成请求')
   const submit = await httpFetch(

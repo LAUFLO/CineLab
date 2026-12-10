@@ -34,6 +34,7 @@ import type {
   TemplateInput
 } from '../shared/library-schema'
 import type { StyleSaveInput } from '../shared/style-schema'
+import type { PaletteSaveInput } from '../shared/palette-schema'
 import type { PoseSaveInput, PoseRef } from '../shared/pose-schema'
 import type {
   AudioPeaksRequest,
@@ -357,6 +358,11 @@ const api: CineApi = {
       invoke('library:save-style', input),
     deleteStyle: (id: string) => invoke('library:delete-style', id),
     pickStyleCover: () => invoke('library:pick-style-cover'),
+    listPalettes: () => invoke('library:list-palettes'),
+    savePalette: (input: PaletteSaveInput) =>
+      invoke('library:save-palette', input),
+    deletePalette: (id: string) => invoke('library:delete-palette', id),
+    pickPaletteSource: () => invoke('library:pick-palette-source'),
     listPoses: () => invoke('library:list-poses'),
     savePose: (input: PoseSaveInput) => invoke('library:save-pose', input),
     deletePose: (id: string) => invoke('library:delete-pose', id),
@@ -564,14 +570,8 @@ const api: CineApi = {
     cancel: (nodeId: string) => invoke('film-study:cancel', nodeId),
     load: (studyId: string) => invoke('film-study:load', studyId),
     save: (study: FilmStudy) => invoke('film-study:save', study),
-    exportMarkdown: (studyId: string) =>
-      invoke('film-study:export-markdown', studyId),
-    exportAnalysisPackage: (studyId: string) =>
-      invoke('film-study:export-analysis-package', studyId),
     exportBundle: (studyId: string) =>
       invoke('film-study:export-bundle', studyId),
-    importAnalysis: (studyId: string) =>
-      invoke('film-study:import-analysis', studyId),
     extractSubtitles: (studyId: string) =>
       invoke('film-study:extract-subtitles', studyId),
     importSubtitles: (studyId: string) =>
@@ -607,6 +607,8 @@ const api: CineApi = {
       invoke('export:canvas-png', projectName, canvasName),
     asset: (relPath: string, fileName: string, scope?: 'project' | 'global') =>
       invoke('export:asset', relPath, fileName, scope),
+    saveText: (title: string, text: string) =>
+      invoke('export:text', title, text),
     deleteFile: (relPath: string) =>
       invoke('export:delete-file', relPath),
     assets: (inputs: AssetRef[], fileName: string) =>

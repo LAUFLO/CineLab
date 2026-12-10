@@ -568,6 +568,34 @@ export async function executeCanvasTool(call: AgentToolCallRequest): Promise<{
       change?: AgentTurnChange
     }>
   > = {
+    palette_apply: async (call) => {
+      const nodeId = String(call.args.nodeId ?? '')
+      const paletteId = String(call.args.paletteId ?? '')
+      const node = useCanvasStore
+        .getState()
+        .nodes.find((entry) => entry.id === nodeId && entry.type === 'cine')
+      if (!node) return { ok: false, error: at('canvas.nodeNotFound') }
+      if (node.data.kind !== 'image' && node.data.kind !== 'video') {
+        return { ok: false, error: '配色只能应用到图片或视频节点' }
+      }
+      const palettes = await window.api.library.listPalettes()
+      const palette = palettes.find((item) => item.id === paletteId)
+      if (!palette) return { ok: false, error: '找不到这个配色' }
+      useCanvasStore.getState().patchNodeData(nodeId, {
+        palette,
+        paletteRef: undefined
+      })
+      return {
+        ok: true,
+        result: {
+          nodeId,
+          paletteId,
+          name: palette.name,
+          colors: palette.colors
+        }
+      }
+    },
+
     pose_apply: async (call) => {
       const nodeId = String(call.args.nodeId ?? '')
       const poseId = String(call.args.poseId ?? '')

@@ -4,6 +4,7 @@ import type { ModelModeId } from './model-modes'
 import type { VideoOperationId } from './operation-schema'
 import type { StyleCard } from './style-schema'
 import type { PoseRef } from './pose-schema'
+import type { PaletteCard } from './palette-schema'
 
 export type NodeKind = 'text' | 'image' | 'video' | 'audio' | 'study'
 
@@ -122,6 +123,15 @@ export interface CineNodeData extends Record<string, unknown> {
   inputMode?: ModelModeId
   /** Prompt Bar 中用户选择的风格，按节点保留；只影响生成提示词 */
   style?: StyleCard
+  /** Prompt Bar 中用户选择的配色快照，按节点保留 */
+  palette?: PaletteCard
+  /** @deprecated 色条参考图已停用；保留字段兼容旧项目 */
+  paletteRef?: {
+    path: string
+    scope: 'project'
+    orientation: 'h' | 'v'
+    colorsHash: string
+  }
   /** Prompt Bar 中引用的动作姿势图，按节点保留；生成时作为参考图 */
   poseRefs?: PoseRef[]
   /** Prompt Bar 中最近一次选择的模型，格式 providerId/modelId */

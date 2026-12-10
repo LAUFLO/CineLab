@@ -1,11 +1,12 @@
 # 08 能力清单
 
-日期：2026-12-06
+日期：2026-12-08
 状态：现行
-适用版本：v0.6.2
-最后核对：2026-12-06
+适用版本：v0.6.3
+最后核对：2026-12-10
 
 > 只写用户能感知的能力，三档状态：**已实现 / 部分实现 / 仅文档**。
+> 2026-12-08：复核拉片结果布局、文本节点 Markdown 下载与视觉模型前置；文档新鲜度门禁忽略合并提交，避免合并后误报。
 > 「部分实现」表示功能入口存在但行为不完整，方案里不能当已完成。
 > 证据只列关键文件或测试；完整清单见 [_generated.md](_generated.md)。
 
@@ -21,10 +22,14 @@
 | 01 | 当前画布节点搜索：全部节点与分组、标题/类型/正文/提示词/模型/来源素材/输出文件、类型筛选、关键词高亮、选中居中 | `panels/NodeSearch.tsx`、`canvas/node-search.ts` |
 | 01 | 结果/素材节点隐藏 PromptBar，保留 NodeToolbar；旧项目按输出 op/model 兜底 | `PromptBar.tsx`、`node-operation-specs.ts`、`stores/canvas/slices/assets.ts` |
 | 02 | 多供应商模型配置、生成任务、参数预设 | `src/main/providers/`、`src/main/engine/` |
+| 02 | 参数直传：key 即发送路径、legacyKey 归一化、wirePath 覆盖、transport 传输位置、路径校验、旧配置迁移 | `src/shared/param-path.ts`、`src/shared/param-wire-paths.ts`、`src/shared/model-param-defaults.json`、`src/main/migrations/model-params.ts` |
 | 02 | 生成失败详情：保留上游原始响应，节点内直接展示与复制；音频节点紧凑错误面板 | `src/renderer/src/canvas/nodes/NodeErrorPanel.tsx`、`src/main/ipc/generate.ts` |
 | 02 | 视频操作开放配置：显式 operations 优先，勾选时自动补模式；未声明模式的模型仍可尝试，失败返回上游错误 | `src/shared/provider-schema.ts`、`ModelConfigDialog.tsx`、`VideoOpNodeView.tsx` |
 | 01 | 自动布局：分层 + 重心排序 + 居中；孤立节点网格区、多连通分量按行；全画布 / 选中 / 分组三种入口；异常时保持原位并提示 | `src/shared/canvas-layout.ts`、`src/renderer/src/stores/canvas/slices/history.ts` |
 | 02 | 参考图/视频/音频输入、素材导入：画布上传只写入项目 `assets`（`scope: project`），保存到资产库为显式操作 | `src/shared/reference-inputs.ts`、`src/main/assets/`、`src/main/ipc/project.ts` |
+| 02 | 配色库：单一库 + 官方徽标；色板编辑器支持色环、本地图片、画布图片三种创建方式（不提供色板规则选择），画布图片可按节点标题搜索，颜色以卡片编辑、支持 1–12 色；图片模式添加颜色会自动切回自定义色环，保证新颜色可继续调整；生成时统一用纯文字色值约束（颜色名称 + HEX），不发送色条参考图、不生成/保存色条 PNG；图片与视频生成同样生效；内置 18 个官方配色 | `src/shared/palette-schema.ts`、`palette-color.ts`、`palette-extract.ts`、`palette-prompt.ts`、`src/main/library/palettes.ts`、`src/main/ipc/palette.ts`、`PaletteLibraryDialog.tsx`、`PaletteRing.tsx`、`PromptBar.tsx` |
+| 06 | 配色 Agent 工具：`palette_list/search/read/apply`；apply 只挂节点参数，MCP 默认待确认；写工具不开放 | `src/main/agent/tools/palette.ts`、`src/main/agent/main-tools.ts`、`src/renderer/src/agent/canvasBridge.ts` |
+| 02 | 从画布图片创建配色：选择图片节点当前输出，复用 5 色提取；不做框选/裁剪 | `PaletteLibraryDialog.tsx`、`palette-utils.ts` |
 | 02 | 首尾帧统一载荷与校验、MiniMax H3 role | `src/main/providers/media.ts`、`src/main/providers/minimax.ts`、`src/shared/reference-inputs.ts`；Agnes 首帧已真实复测 |
 | 02 | 协议族 ModelContract、契约缺口与 golden 请求体 | `src/shared/model-contracts.ts`、`src/main/providers/__tests__/golden-bodies.test.ts`、`src/main/__tests__/capability-audit.test.ts` |
 | 02 | 本地可信适配器 registry、esbuild 构建、utilityProcess 热重载、设置页管理 | `src/main/local-adapters/`、`src/shared/local-adapter.ts`、`SettingsPanel` |
@@ -82,8 +87,8 @@
 | 06 | 计划真实取消：运行中的计划可被 `pipeline_cancel` 中断并返回剩余变更 | `pipelineBridge.ts` |
 | 06 | 官方三棒角色映射：`pipeline-roles.json` 让内置技能自动进入流水线 | `resources/skills/pipeline-roles.json`、`skills-admin.ts` |
 | 06 | CineBot 流水线意图分流：明确指令在同一轮内 `pipeline_plan` → `pipeline_run`（强确认后直接建架子）；模糊意图只读状态并询问范围；节点「确认」徽标等同对话确认 | `src/main/agent/pi/prompt.ts`、`tools/pipeline.ts` |
-| 05 | 拉片洞察：剧情结构 / 情绪曲线 / 宏观分析自动生成三个文本节点，3 列打组；CineBot 可读取与创建 | `stores/film-study.ts`、`agent/tools/film.ts` |
-| 05 | 切镜/转场、首中尾帧、逐镜理解、取证与复核、分场（模型选代表镜）、风格、镜头四节点（首/尾/视频/文本）、分镜表、两步拉片流程、音频三按钮（整轨/人声/背景音） | `src/main/film-study/`、`stores/film-study.ts`、`StudyNodeCard.tsx`、`assets.ts` |
+| 05 | 拉片洞察：剧情结构 / 情绪曲线 / 宏观分析自动生成三个文本节点，纵向 1 列打组；CineBot 可读取与创建 | `stores/film-study.ts`、`agent/tools/film.ts` |
+| 05 | 切镜/转场、首中尾帧、逐镜理解、取证与复核、分场（模型选代表镜）、风格、镜头四节点（首/尾/视频/文本）、分镜表、两步拉片流程、音频三按钮（整轨/人声/背景音）；分镜表为文本节点，所有文本节点可下载 Markdown；需要配置支持图片输入的视觉模型，未配置时不能开始拉片 | `src/main/film-study/`、`stores/film-study.ts`、`StudyNodeCard.tsx`、`assets.ts` |
 | 06 | CineBot 工具、生成提案、会话、技能 | `src/main/agent/` |
 | 06 | 技能文件夹/ZIP 导入、SKILL.md 校验、卡片启用开关 | `src/main/agent/skills-import.ts`、`SkillsSection.tsx`、`SkillImportDialog.tsx` |
 | 06 | 本地可信适配器 MCP server（HTTP + stdio）、认证与工具（数量见 `_generated.md`） | `src/main/mcp/`、`docs/mcp.md` |
@@ -131,6 +136,7 @@
 | 04 | 新手三步向导：空场景浮层引导选起点、加人物、一键分镜；节奏三档与单人/双人/群戏预设复用自动分镜；语义术语面板折叠为高级设置 | `src/renderer/src/stage/StageBeginnerGuide.tsx`、`StageWindow.tsx`、`ShotInspector.tsx`、`StageTimeline.tsx` |
 | 04 | 出片闭环增强：导出 toast 带「查看节点」定位、导出前渲染耗时提示、超 5 分钟确认与超 30 分钟拦截、UI/Agent 共用单导出锁 | `src/renderer/src/stage/StageWindow.tsx`、`stores/ui.ts`、`components/Toast.tsx`、`agent/stageBridge.ts` |
 | 10 | 全屏面板顶部 40px 拖拽区：导演台、剪辑室、设置、项目中心、节点搜索、快捷键、历史与 Dialog | `WindowDragStrip.tsx`、`StageWindow.tsx`、`StudioWindow.tsx` |
+| 01 | 表情调整覆盖层：5×5 情绪盘、本地人脸检测（MediaPipe BlazeFace worker，WASM 从 npm 包内、模型与 3D 头 glb 从本地 assets 以 Vite `?url` 引入）、人脸框选与蒙版、3D 头预览 | `src/renderer/src/canvas/emotion/face-detector.worker.ts`、`face-detection.ts`、`EmotionHeadPreview.tsx`、`assets/` |
 
 ## 部分实现（别当已完成）
 

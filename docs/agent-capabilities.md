@@ -1,13 +1,13 @@
 # CineBot 能力清单
 
-日期：2026-12-05
+日期：2026-12-08
 状态：现行
-适用版本：v0.6.2
-最后核对：2026-12-06
+适用版本：v0.6.3
+最后核对：2026-12-09
 关联：`docs/code-map/06-agent.md`
 > v0.6.2 同步：模型配置协议与请求、预设差异自动推导、Discord 社群入口。
 
-当前注册 131 个工具，覆盖画布、剪辑室、导演台、拉片、生成提案、资产库、提示词模板、风格、动作姿势、素材处理、项目管理、技能和技能管理。动作姿势库新增 7 个 `pose_*` 工具；风格库官方数量已扩展到 75 个，画布上传写入项目资产；均复用既有风格/素材工具，不新增风格工具。供应商排查新增 `provider_inspect`、`provider_request_preview`、`provider_logs`、`provider_repair_request`、`provider_plugin_reload`。模型配置新增「协议与请求」编辑和预设差异自动推导；官方社群新增 Discord 入口。
+当前注册 135 个工具，覆盖画布、剪辑室、导演台、拉片、生成提案、资产库、提示词模板、风格、配色、动作姿势、素材处理、项目管理、技能和技能管理。动作姿势库新增 7 个 `pose_*` 工具；风格库官方数量已扩展到 75 个，画布上传写入项目资产；均复用既有风格/素材工具，不新增风格工具。供应商排查新增 `provider_inspect`、`provider_request_preview`、`provider_logs`、`provider_repair_request`、`provider_plugin_reload`。模型配置新增「协议与请求」编辑和预设差异自动推导；官方社群新增 Discord 入口。配色已开放 `palette_list`、`palette_search`、`palette_read`、`palette_apply`：前三个只读，`palette_apply` 只给图片/视频节点挂配色参数；生成时由主进程拼接纯文字色值约束，不发送色条参考图；MCP 默认待确认；配色库写工具 `palette_create/update/delete` 不开放，写操作只走 UI。
 本文件记录已开放给 CineBot 的能力、参数校验、确认规则和回合撤销方式。
 所有写操作都走命令层；UI 和 Agent 共用执行器。
 
@@ -26,6 +26,12 @@
 `preset_list`、`preset_search`、`preset_read`、`preset_create`、`preset_update`、`preset_delete`、`style_list`、`style_search`、`style_read`、`style_create`、`style_update`、`style_delete`、`pose_list`、`pose_search`、`pose_read`、`pose_create`、`pose_update`、`pose_delete`、`pose_apply`
 
 动作姿势相关说明：`pose_apply` 会把姿势图加入目标节点的 `poseRefs`，并在提示词末尾插入 `@名称・视角`；官方姿势只读，自定义姿势可写。`pose_create` / `pose_update` 的 `views[].imagePath` 只接受本机绝对路径，`category` 可传官方分类或自定义分类名称。画布中的姿势胶囊按原文宽度对齐、背景外扩，名称与视角分隔符统一为全角，避免文字超出胶囊和光标偏移。新建动作姿势表单的名称、英文名称、分类三列一行。官方分类只读，自定义分类可在浮窗和资产库中新建、改名、删除；分类只存元数据，不生成物理子目录，资产库特殊库只展示一级入口。分类弹窗层级高于姿势浮窗，自定义分类横向排列可一行放多个，输入框与按钮统一 28px 高，新建/保存在左、关闭在最右；资产库目录计数使用固定宽度列右对齐。
+
+### 配色（4）
+
+`palette_list`、`palette_search`、`palette_read`、`palette_apply`
+
+`palette_apply` 只修改图片/视频节点的配色参数，不会立即生成或给已有结果调色；生成时使用纯文字色值约束；MCP 默认返回 `pending_confirmation`。
 
 ### 导演台（24）
 
@@ -147,12 +153,13 @@
 - `film_study_get_insights` 读取拉片的剧情线、结构角色、观众情绪点与宏观分析；`film_study_create_insights` 在画布上创建剧情结构 / 情绪曲线 / 宏观分析三个文本节点并打成「剧情洞察」组。
 - `film_study_get` 返回 L0 摘要：镜头数、场数、制作方式占比、场次；单镜细节用 `film_study_get_shot` 按镜号读取。
 - `film_study_update_shot` 改单镜字段；`film_study_split_scenes` 只重跑分场。
+- `film_study_auto` 需要已配置支持图片输入的视觉模型；未配置时返回错误且不创建拉片节点。
 - `film_study_auto` 复用 `src/renderer/src/canvas/nodes/film-study-runner.ts` 创建拉片节点，并复用 `useFilmStudyStore.runAuto` 执行自动拉片。
 - 拉片期间创建的拉片节点、镜头四节点（首帧/尾帧/视频/文本）、分镜表、场景/风格/音频节点通过 `beginToolTurn` 合并为一条画布撤销记录。
 - `film_study_update_segment` 可修改标题、时间、类型、结构角色、景别、机位、运镜、光线、画面描述、提示词、人声、音乐和备注；修改前把整份 study 快照存入 `useFilmStudyStore.rememberFilmTurn`，本轮撤销时恢复。
 - `film_study_extract_subtitles` 调用本地字幕运行时提取内嵌字幕；执行前确认，修改同样进入拉片快照。
 - 输出选项：`storyboard / sheet / insight / motion / music`，默认生成分镜组、分镜表和剧情洞察。
-- 导出格式：`markdown / analysis / bundle`，使用原生保存对话框，用户可取消。
+- 导出格式：`markdown / bundle`；markdown 读取分镜表文本节点后保存，bundle 导出完整拉片包；使用原生保存对话框，用户可取消。
 
 ## 5. 测试覆盖
 

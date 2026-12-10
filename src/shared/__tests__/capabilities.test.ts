@@ -185,6 +185,25 @@ describe('effectiveCapabilities', () => {
     )
   })
 
+  it('does not report declared parameters as capability gaps', () => {
+    const result = effectiveCapabilities(
+      model({
+        remoteModel: 'agnes-video-2.5-flash',
+        inputs: ['text'],
+        params: [
+          {
+            key: 'generate_audio',
+            label: '生成音频',
+            type: 'boolean',
+            defaultValue: true
+          }
+        ]
+      })
+    )
+
+    expect(result.gaps).toEqual([])
+  })
+
   it('strips unknown output features after splitting', () => {
     const result = effectiveCapabilities(
       model({
@@ -200,34 +219,4 @@ describe('effectiveCapabilities', () => {
     )
   })
 
-  it('reports parameters the adapter does not read', () => {
-    const result = effectiveCapabilities(
-      model({
-        remoteModel: 'agnes-video-2.5-flash',
-        inputs: ['text'],
-        params: [
-          { key: 'steps', label: '步数', type: 'number', defaultValue: 1 }
-        ]
-      })
-    )
-
-    expect(result.gaps).toContainEqual(
-      expect.objectContaining({ kind: 'param', value: 'steps' })
-    )
-  })
-
-  it('accepts parameters in the adapter whitelist', () => {
-    const result = effectiveCapabilities(
-      model({
-        remoteModel: 'agnes-video-2.5-flash',
-        inputs: ['text'],
-        params: [
-          { key: 'duration', label: '时长', type: 'number', defaultValue: 5 },
-          { key: 'resolution', label: '分辨率', type: 'text' }
-        ]
-      })
-    )
-
-    expect(result.gaps).toEqual([])
-  })
 })

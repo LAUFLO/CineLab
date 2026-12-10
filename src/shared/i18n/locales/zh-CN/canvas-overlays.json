@@ -89,34 +89,6 @@
     "migrate": "重新打开项目会自动迁移",
     "title": "成片"
   },
-  "filmStudy": {
-    "copied": "已复制",
-    "copyFailed": "复制失败",
-    "copyShotPrompt": "复制这一镜的提示词",
-    "copyTable": "复制整表",
-    "empty": "没有可用的拉片结果",
-    "exportMarkdown": "导出 Markdown",
-    "frameCount": "{{count}} 张代表帧",
-    "headers": {
-      "audio": "人声 / 音乐",
-      "cameraAngle": "机位",
-      "cameraMove": "运镜",
-      "dialogue": "台词",
-      "duration": "时长",
-      "lighting": "光线",
-      "production": "制作方式",
-      "prompt": "提示词",
-      "shotIndex": "镜号",
-      "shotSize": "景别",
-      "time": "时间",
-      "visual": "画面"
-    },
-    "loading": "正在读取分镜表…",
-    "partial": "当前只有基础分镜，景别 / 运镜 / 提示词尚未生成。可在拉片节点选择 AI 描述后重新拉片。",
-    "shotCount": "{{count}} 个镜头",
-    "shotLine": "镜 {{index}} · {{time}}",
-    "title": "分镜表"
-  },
   "filmStudyRun": {
     "nodeTitle": "{{title}} · 拉片"
   },

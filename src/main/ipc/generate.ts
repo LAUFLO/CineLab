@@ -15,7 +15,7 @@ import { isRetryable } from '../providers/retry'
 import { log } from '../logger'
 import { updateProposalFromRun } from '../agent/proposals'
 import { toGenerationAppError } from '../engine/generation-error'
-import { currentMainLanguage, translateErrorCode } from '../i18n'
+import { translateErrorCode } from '../i18n'
 import type { RequestCaptureSink } from '../providers/request-capture'
 
 const INTERNAL_TEST_PREFIX = 'model-test:'
@@ -53,10 +53,7 @@ export function registerGenerateIpc(): void {
   generationQueue.on('error', (job: QueueJob, error: unknown) => {
     const appError = toGenerationAppError(error)
     const translated = translateErrorCode(appError.code, appError.params)
-    const message =
-      appError.code === 'common.unknown' && currentMainLanguage() === 'zh-CN'
-        ? appError.message
-        : (translated ?? appError.message)
+    const message = translated ?? appError.message
     void updateProposalFromRun(job.id, 'failed', message)
     log.error('generation failed', {
       nodeId: job.nodeId,

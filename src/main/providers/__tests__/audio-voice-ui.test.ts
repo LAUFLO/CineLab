@@ -35,7 +35,7 @@ describe('voice list params', () => {
 
   it('gives Cartesia five preset voices plus custom', () => {
     const voice = preset('cartesia-sonic-3-6').params.find(
-      (param) => param.key === 'voice_id'
+      (param) => param.key === 'voice' || param.legacyKey === 'voice_id'
     )
     expect(voice?.options?.map((option) => option.label)).toEqual([
       'Skylar',

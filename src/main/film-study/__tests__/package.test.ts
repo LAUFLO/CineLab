@@ -14,7 +14,7 @@ vi.mock('electron', () => ({
   }
 }))
 
-import { exportFilmStudyAnalysisPackage, exportFilmStudyBundle } from '../service'
+import { exportFilmStudyBundle } from '../service'
 
 const roots: string[] = []
 
@@ -26,8 +26,8 @@ afterEach(async () => {
   )
 })
 
-describe('exportFilmStudyAnalysisPackage', () => {
-  it('writes prompt, schema, project and frames into a zip', async () => {
+describe('exportFilmStudyBundle', () => {
+  it('writes study, notes, frames and subtitles into a zip', async () => {
     const root = await fs.mkdtemp(join(process.env.TEMP ?? '.', 'study-pack-'))
     roots.push(root)
 
@@ -71,38 +71,6 @@ describe('exportFilmStudyAnalysisPackage', () => {
       JSON.stringify(study, null, 2)
     )
 
-    const target = join(root, 'analysis.zip')
-    await exportFilmStudyAnalysisPackage(root, 'pack-test', target)
-
-    const output = join(root, 'unzip')
-    await fs.mkdir(output, { recursive: true })
-    await extractZipSafely(target, output)
-
-    const base = join(output, '测试影片-AI分析包')
-    const prompt = await fs.readFile(join(base, 'prompt.md'), 'utf8')
-    const project = JSON.parse(
-      await fs.readFile(join(base, 'project.json'), 'utf8')
-    ) as { frameCount: number; frames: Array<{ file: string }> }
-    const schema = JSON.parse(
-      await fs.readFile(join(base, 'schema.json'), 'utf8')
-    ) as { required: string[] }
-    const frame = await fs.readFile(
-      join(base, 'frames', 'frame_000002_00-01-0.jpg')
-    )
-    const subtitles = await fs.readFile(
-      join(base, 'subtitles.srt'),
-      'utf8'
-    )
-
-    expect(prompt).toContain('测试影片')
-    expect(project.frameCount).toBe(2)
-    expect(project.frames[1].file).toBe(
-      'frames/frame_000002_00-01-0.jpg'
-    )
-    expect(schema.required).toContain('segments')
-    expect(subtitles).toContain('测试字幕')
-    expect([...frame]).toEqual([4, 5, 6])
-
     const bundleTarget = join(root, 'bundle.zip')
     await exportFilmStudyBundle(root, 'pack-test', bundleTarget)
     const bundleOutput = join(root, 'bundle')
@@ -120,10 +88,14 @@ describe('exportFilmStudyAnalysisPackage', () => {
       join(bundleBase, 'subtitles.srt'),
       'utf8'
     )
+    const frame = await fs.readFile(
+      join(bundleBase, 'frames', 'frame_000002_00-01-0.jpg')
+    )
 
     expect(bundleStudy.id).toBe('pack-test')
     expect(bundleStudy.subtitles).toHaveLength(1)
     expect(bundleNotes).toContain('测试影片')
     expect(bundleSubtitles).toContain('测试字幕')
+    expect([...frame]).toEqual([4, 5, 6])
   })
 })

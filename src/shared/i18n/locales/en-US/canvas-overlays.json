@@ -89,34 +89,6 @@
     "migrate": "Reopening the project migrates it automatically",
     "title": "Film"
   },
-  "filmStudy": {
-    "copied": "Copied",
-    "copyFailed": "Copy failed",
-    "copyShotPrompt": "Copy this shot's prompt",
-    "copyTable": "Copy table",
-    "empty": "No film study results available",
-    "exportMarkdown": "Export Markdown",
-    "frameCount": "{{count}} key frames",
-    "headers": {
-      "audio": "Voice / Music",
-      "cameraAngle": "Camera angle",
-      "cameraMove": "Camera move",
-      "dialogue": "Dialogue",
-      "duration": "Duration",
-      "lighting": "Lighting",
-      "production": "Production",
-      "prompt": "Prompt",
-      "shotIndex": "Shot",
-      "shotSize": "Shot size",
-      "time": "Time",
-      "visual": "Frame"
-    },
-    "loading": "Reading storyboard...",
-    "partial": "Only basic shots are available; shot size / camera movement / prompts have not been generated yet. Choose AI description on the film study node and analyze again.",
-    "shotCount": "{{count}} shots",
-    "shotLine": "Shot {{index}} · {{time}}",
-    "title": "Storyboard"
-  },
   "filmStudyRun": {
     "nodeTitle": "{{title}} · Film study"
   },

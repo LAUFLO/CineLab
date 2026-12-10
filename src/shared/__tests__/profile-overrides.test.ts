@@ -14,6 +14,7 @@ function baseModel(): ModelDef {
         label: '尺寸',
         type: 'select',
         role: 'size',
+        origin: 'preset',
         options: [
           { value: '1024x1024', label: '1:1' },
           { value: '1536x1024', label: '3:2' }
@@ -24,6 +25,7 @@ function baseModel(): ModelDef {
         key: 'quality',
         label: '画质',
         type: 'select',
+        origin: 'preset',
         options: [{ value: 'auto', label: '自动' }],
         defaultValue: 'auto'
       }
@@ -46,6 +48,34 @@ describe('applyProfileOverrides', () => {
     expect(result.params.find((param) => param.key === 'quality')?.defaultValue).toBe(
       'auto'
     )
+  })
+
+  it('keeps preset origin when only a value changes', () => {
+    const result = applyProfileOverrides(baseModel(), {
+      params: {
+        set: {
+          size: { defaultValue: '1536x1024' }
+        }
+      }
+    })
+
+    const size = result.params.find((param) => param.key === 'size')
+    expect(size?.defaultValue).toBe('1536x1024')
+    expect(size?.origin).toBe('preset')
+  })
+
+  it('marks explicit wire config as user', () => {
+    const result = applyProfileOverrides(baseModel(), {
+      params: {
+        set: {
+          size: { wirePath: 'custom_size', transport: 'body' }
+        }
+      }
+    })
+
+    const size = result.params.find((param) => param.key === 'size')
+    expect(size?.wirePath).toBe('custom_size')
+    expect(size?.origin).toBe('user')
   })
 
   it('adds and removes params', () => {

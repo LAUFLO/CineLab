@@ -2,8 +2,8 @@
 
 日期：2026-11-30
 状态：现行
-适用版本：v0.6.2
-最后核对：2026-12-06
+适用版本：v0.6.3
+最后核对：2026-12-09
 
 `models.json` 是 CineLab 唯一的模型供应商配置文件。设置页和手工编辑都直接修改这个文件，适合脚本或 Agent 批量新增模型，不用改代码。
 
@@ -69,9 +69,9 @@
 | `operations` | 否 | 模型支持的视频操作：`shot-retake` / `extend` / `subject-remove` / `subject-modify` / `subject-replace`；`element-replace` 仅兼容旧配置；省略时按 http-template 变量推断 |
 | `adapter` | 否 | 覆盖 provider 的 adapter |
 | `template` | 否 | `http-template` 执行器的提交/轮询模板 |
-| `extraBody` | 否 | 追加到默认请求体的字段，支持模板变量；见「请求体扩展」 |
-| `omitBody` | 否 | 从默认请求体删除的顶层字段，例如 `["n"]` |
-| `params` | 否 | 节点 PromptBar 里显示的参数，结构同 `ParamDef`；设置页模型卡片的「模型配置」可编辑 |
+| `extraBody` | 否 | 旧请求体扩展；已废弃，仅兼容旧配置 |
+| `omitBody` | 否 | 模型级默认字段删除（例如 Seedream 的 `n`）；UI 不展示，旧配置兼容 |
+| `params` | 否 | 节点 PromptBar 里显示的参数，结构同 `ParamDef`；`key` 即发送路径，`wirePath` 可覆盖，`transport` 是传输位置 |
 | `modes` | 否 | 能力模式，见「能力模式」 |
 | `features` | 否 | 特性声明：`mask` / `last-frame` 为输入侧，`layer` / `ocr` / `rgba` / `sequential` / `audio` / `multi-shot` 为输出侧；`mask` 可在「模型配置 → 图生图」卡片勾选 |
 | `family` | 否 | 同系列变体分组，仅用于 UI |
@@ -116,7 +116,7 @@
 
 - 模型能力由 `features` / `modes` 声明，执行器不按模型名判断「支不支持」。
 - 执行器只做协议映射：端点、字段名、编码方式；例如 Agnes 图生图走 `/images/generations` + `extra_body.image`。
-- 参数格式和必填项可以在本地校验；厂商能力限制交给接口，错误原文直接显示，不预先拦截。
+- 参数格式和必填项可以在本地校验；厂商能力限制交给接口，节点顶部显示翻译后的摘要，详情区保留接口原文。
 - Prompt Bar 会按当前节点已连的素材判断模型是否兼容。
 - 素材数量不在本地建模：能收几张由供应商 API 决定。超量时照常发送，接口错误直接显示在节点上，用户删减素材后重新生成即可。
 
@@ -159,6 +159,14 @@
 
 参数编辑器按模型能力提供模板：图片（尺寸/画幅比例/数量/质量）、视频（画幅比例/时长/分辨率/生成音频）、音频（声音/语速/格式）、文本（温度/最大 token）。下拉选项在编辑器中按「值|显示名」每行一个填写。
 
+常用参数模板只携带语义 key（`duration` / `ratio` / `resolution` / `size` 等），添加时按当前模型的 wire 规则（`src/shared/model-param-defaults.json`）映射成最终字段名：Agnes 视频添加「时长」得到 `seconds`，可灵 4.0 得到 `settings.duration`；`transport: control` 的参数由模型自动计算，不会出现在可添加列表里。自定义模型没有内置预设时也按 `remoteModel` / `protocol` 匹配规则，不会再把旧 key 写进配置。
+
+预设数据分三层，职责不要混用：
+
+- `MODEL_PRESETS`（`src/shared/provider-schema.ts`）：一个内置模型一套参数、模式和输出契约，是能力真相源；经过 wire 规则后 `key` 就是最终发送字段名。
+- `PROTOCOL_TEMPLATES`：一个协议族一套请求模板，同家族新模型优先复用，减少逐模型复制。
+- `PARAM_TEMPLATES`（`src/shared/param-presets.ts`）：跨模型的语义参数模板，只用于配置页快捷添加，不直接决定发送字段名。
+
 PromptBar 会把同一模型的全部参数合并成一个「生成设置」按钮，点击后按分组展示。分组名默认取参数名称，`ratio` 固定为「比例」；参数分组只由预设或 `models.json` / Agent 配置里的 `group` 决定，配置页不再提供分组编辑。`duration` 数字参数渲染为时长滑块。
 
 预设升级规则：引用 `preset` 的模型，`params` 以预设为底稿按 `key` 合并——用户改过的同名参数覆盖预设，预设新增的参数自动补上；`inputs` / `operations` 不会被自动改写。模型配置底部的「恢复预设默认值」可以一键恢复参数、输入、操作和请求扩展；「脱离预设」会清除 `preset` 引用、把来源改为手动，并保留当前参数与能力，保存为独立模型。
@@ -180,7 +188,9 @@ PromptBar 会把同一模型的全部参数合并成一个「生成设置」按�
 
 - `type` 支持 `select`、`number`、`text`、`boolean`
 - `select` 必须有 `options`
-- 参数的 `key` 会被生成执行器读取，例如图片读取 `size` / `ratio`，视频读取 `ratio` / `duration`，音乐读取 `mode` / `instrumental`
+- `key` 就是最终发送路径；内置模型已迁移为 wire 字段名，例如 `seconds`、`aspect_ratio`、`size`
+- `legacyKey` 仅用于把旧节点/旧配置的 key 归一化到新 key，不进入请求体
+- `transport` 声明传输位置：`body`（默认）/ `url` / `query` / `header` / `control`；`control` 表示只用于界面计算或选择接口，不发送
 - 比例选项的 `label` 写成 `16:9` 这类格式时，PromptBar 会自动显示比例网格
 - `role`（可选）声明参数语义：`ratio` / `resolution` / `size` / `width` / `height` / `duration` / `fps` / `count` / `seed` / `quality` / `format` / `voice` / `speed` / `pitch`。生成前由 `src/shared/output/` 统一解析成上游字段；未声明时按 `key` 名称回退。例：Seedream 的 `size=1K` + `ratio=16:9` 会解析成 `size=1424x800`。
 
@@ -258,7 +268,7 @@ PromptBar 会把同一模型的全部参数合并成一个「生成设置」按�
 
 模型配置页不再显示「能力与输出」摘要卡，也不再单独提供「编辑覆盖」按钮或 JSON 面板。顶部直接进入输入能力与能力模式，顺序为：输入能力 → 能力模式 → 生成参数。直接修改这些字段即可；保存时会自动与预设对比，只把差异写入 `profileOverrides`。未修改的字段继续跟随预设升级。
 
-请求体扩展、删除字段与自定义协议模板收在底部「协议与请求」子对话框；只有自定义模型、`http-template` 或已有请求覆盖的模型才显示入口，普通预设默认不出现。「恢复预设默认值」和「脱离预设」仍保留在预设对照区；内置预设的「高级：能力与参数」按需展开输入与模式，自定义模型仍保持完整编辑。
+普通模型的参数行直接显示「字段名」，它对应最终发送路径；请求扩展、删除字段不再展示。只有 `http-template` 或带自定义 `template` 的模型保留「协议模板」入口。「恢复预设默认值」和「脱离预设」仍保留在预设对照区；内置预设的「高级：能力与参数」按需展开输入与模式，自定义模型仍保持完整编辑。
 
 引用 `preset` 的模型还会显示「预设对照」：
 
@@ -278,30 +288,51 @@ PromptBar 会把同一模型的全部参数合并成一个「生成设置」按�
 
 迁移 golden 在 `src/main/settings/__tests__/model-migration.test.ts` 中对比 `resolveModels` 迁移前后的模式、输入、操作、特性和参数。
 
-## 请求体扩展
+## 参数直传
 
-适配器先按自己的协议构造默认请求体，再合并 `extraBody`、删除 `omitBody`。常见新增字段只改配置即可，不用改代码：
+参数列表是请求体字段的单一真相源。适配器先构造协议默认结构，再把模型声明的参数按 `key` / `wirePath` 补进去：
 
 ```json
 {
-  "preset": "doubao-seedream-5-5",
-  "extraBody": {
-    "background": "{{params.background}}",
-    "output_format": "{{params.output_format}}"
-  },
-  "omitBody": ["n"]
+  "key": "seconds",
+  "label": "时长",
+  "type": "number",
+  "legacyKey": "duration"
 }
 ```
 
-- `extraBody` 里 `{{token}}` 独占整个字符串时保留原始类型（数字、布尔、数组、对象）；内嵌在字符串里时转成文本
-- 可用变量：`{{prompt}}`、`{{model}}`、`{{params.*}}`、`{{refs.firstFrame}}`（纯 base64）、`{{refs.lastFrame}}`（纯 base64）、`{{refs.firstFrameDataUrl}}`、`{{refs.lastFrameDataUrl}}`、`{{refs.firstFrameMime}}`、`{{refs.lastFrameMime}}`、`{{refs.frames}}`（data URL 数组）、`{{refs.image}}`、`{{refs.images}}`、`{{refs.subject}}`、`{{refs.subjects}}`、`{{refs.style}}`、`{{refs.styles}}`、`{{refs.mask}}`
-- `$map` / `$as` 可以把参考素材映射成对象数组：`{ "$map": "refs.frames", "$as": { "type": "{{item.snakeRole}}", "url": "{{item.dataUrl}}" } }`；`$map` 也接受数组，例如 `["refs.images", "refs.audios"]`。`item.*` 可用 `role`、`snakeRole`、`media`、`mediaType`、`dataUrl`、`base64`、`mime`。
-- 首尾帧变量语义：`{{refs.firstFrame}}` / `{{refs.lastFrame}}` 返回纯 base64；需要 data URL 请改用 `{{refs.firstFrameDataUrl}}` / `{{refs.lastFrameDataUrl}}`。旧模板不会自动改写，模型配置对话框会显示迁移提示。
-- 主体/风格参考不单独做显式适配：PromptBar 不提供独立角色，统一按普通参考图发送，由提示词表达「保持主体一致」或「参考画风」。`refs.subject` / `refs.subjects` / `refs.style` / `refs.styles` 变量保留给自定义协议的高级用法，但不会自动写入请求。
-- 蒙版：`{{refs.mask}}` 是 PNG data URL，透明区域表示需要编辑；`contentType: "multipart"` 的模板会自动把它转成文件字段。OpenAI 兼容模型的 `/images/edits` 已内置 `mask` 字段，不需要写模板。
-- `omitBody` 只删除顶层字段
-- 图片 multipart 路径会把 `extraBody` 的原始值追加为表单字段；对象值会序列化为 JSON 字符串
-- 模型配置底部的「协议与请求」可以直接编辑这两项，保存前会做 JSON 校验
+- 普通字段：`key` 直接发送
+- 嵌套字段：`key` 写 `settings.audio`、`response_format[0].duration`；用户也可用 `wirePath` 覆盖
+- 值转换：适配器按 `role` 读取原值，转换成接口要求的字符串、枚举或单位后写入 `key`
+- 参数直传只补缺失字段，不覆盖适配器已经转换好的值；用户自定义参数会按 `key` / `wirePath` 追加
+- 核心字段 `model` / `prompt` / `content` / `messages` 不允许被参数覆盖
+- 字段名含 `__proto__` / `constructor` / `prototype` 会被拒绝
+
+### 传输位置
+
+URL、Query、Header 和分支字段是接口协议要求，不能塞进 body：
+
+| transport | 行为 |
+|---|---|
+| `body` | 按 `key` / `wirePath` 写入请求体（默认） |
+| `url` | 适配器放入 URL 路径，例如 ElevenLabs `voice_id` |
+| `query` | 适配器放入查询参数，例如 ElevenLabs `output_format` |
+| `header` | 适配器放入请求头，例如 Fish `model_id` |
+| `control` | 只用于界面计算或选择 endpoint / body 结构，不发送 |
+
+模型配置的字段名下方会显示实际发送位置，避免界面显示与请求不一致。
+
+### 旧配置迁移
+
+启动时 `migrateModelsFileOnDisk` 会检测旧 `models.json`：
+
+- 参数 `key` 迁移为 wire 字段名，旧 key 写入 `legacyKey`；
+- `extraBody` 中的 `{{params.key}}` 映射转为参数 `key`；
+- `omitBody` 中 Seedream 的 `n` 作为模型级默认字段删除数据；用户显式配置的 `n` 会重新写回；
+- 写回前备份 `models.json.bak-<时间戳>`；
+- 迁移后正常代码只认参数 `key` / `legacyKey`，不再读取 `extraBody`；`omitBody` 作为模型默认字段删除数据保留。
+
+`http-template` 是例外：它完全由模板负责请求体，参数只作为 `{{params.key}}` 变量，参数 key 保持扁平简单名。
 
 ## Qwen Image 3.0（`dashscope-image`）
 
@@ -523,7 +554,7 @@ TTS 参数中 `role: "voice"` 的字段在 PromptBar 里使用专用音色列表
 
 ## Sora 视频
 
-`adapter: "sora-video"` 按 OpenAI Sora 风格提交任务。带参考图时优先用 multipart 的 `input_reference` 字段；接口返回 400/415 且错误涉及参考图或 content-type 时自动回退为 JSON data URL。`duration` 会映射为 `seconds`，其余字段用 `extraBody` 追加：
+`adapter: "sora-video"` 按 OpenAI Sora 风格提交任务。带参考图时优先用 multipart 的 `input_reference` 字段；接口返回 400/415 且错误涉及参考图或 content-type 时自动回退为 JSON data URL。`duration` 会映射为 `seconds`，其余字段按参数 `key` / `wirePath` 直传：
 
 ```json
 {
@@ -545,11 +576,6 @@ TTS 参数中 `role: "voice"` 的字段在 PromptBar 里使用专用音色列表
     ], "defaultValue": "16:9" },
     { "key": "generate_audio", "label": "生成音频", "type": "boolean", "defaultValue": true }
   ],
-  "extraBody": {
-    "resolution": "{{params.resolution}}",
-    "ratio": "{{params.ratio}}",
-    "generate_audio": "{{params.generate_audio}}"
-  }
 }
 ```
 
@@ -691,20 +717,22 @@ TTS 参数中 `role: "voice"` 的字段在 PromptBar 里使用专用音色列表
 
 图层拆分需要一张参考图，建议在图片节点工具栏点「图层分离」后生成。结果会作为同一节点的多个输出展示：底图标记为「底图」，图层显示模型返回的名称；带 OCR 的图层右上角会出现 `OCR` 按钮，可查看识别文本。图层顺序、名称、描述和边界框保存在输出的 `layer` 字段，OCR 保存在 `textRecognition` 字段。
 
-> Seedream 5.0 pro / flash 不支持组图，也不能发送 `n`；内置预设已通过 `omitBody: ["n"]` 处理。5.5 同样不支持组图。
+> Seedream 5.0 pro / flash 不支持组图，也不能发送 `n`；适配器内部不再发送 `n`。5.5 同样不支持组图。
 
 ## 视频适配器
 
 | adapter | 适用 |
 |---|---|
 | `openai-compat` | 图片、文本、TTS、音乐，以及 OpenAI 风格视频 |
-| `agnes-video` | Agnes Video 2.5 Flash |
+| `agnes-video` | Agnes Video 2.5 / 2.5 Flash |
 | `volcengine-video` | 火山方舟 Seedance |
 | `http-template` | 单步提交 + 单步轮询的 HTTP 视频服务，例如智谱、Vidu |
 | `minimax-video` | MiniMax H3 |
 | `minimax-legacy` | MiniMax Hailuo 旧版（file_id 两步下载） |
 | `kling-video` | 可灵（API Key 或 AccessKey/SecretKey JWT） |
 | `sora-video` | OpenAI Sora 风格：`POST /videos` 提交，轮询 `/videos/{id}`，从 `/videos/{id}/content` 下载 |
+
+> Agnes 官方 `/videos` 接口实测拒绝 `generate_audio` 和 `audio`（HTTP 400「不是允许的请求字段」)；不带这两个字段生成的视频默认带 AAC 音轨，因此没有音频开关。用户配置的这两个字段会照常发送并由接口报错，用户看到后自行删除或换模型；需要音频开关时请使用支持该字段的供应商或中转模型。
 
 ### 自定义协议（http-template）
 

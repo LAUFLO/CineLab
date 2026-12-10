@@ -15,6 +15,7 @@ import { registerSettingsIpc } from './settings'
 import { registerStorageIpc } from './storage'
 import { registerGenerateIpc } from './generate'
 import { registerLibraryIpc } from './library'
+import { registerPaletteIpc } from './palette'
 import { registerExportIpc } from './export'
 import { registerClipboardIpc } from './clipboard'
 import { registerMediaIpc } from './media'
@@ -45,6 +46,7 @@ export function registerIpc(): void {
   registerStorageIpc()
   registerGenerateIpc()
   registerLibraryIpc()
+  registerPaletteIpc()
   registerExportIpc()
   registerClipboardIpc()
   registerMediaIpc()

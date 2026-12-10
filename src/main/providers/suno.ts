@@ -1,6 +1,7 @@
 import { AppError } from '@shared/errors'
 import type { ModelDef } from '@shared/provider-schema'
 import { httpFetch } from './http'
+import { applyModelRequestBody } from './model-body'
 import { mergeHeaders } from './headers'
 import type {
   AdapterContext,
@@ -92,6 +93,7 @@ export async function generateMusicSuno(
     provider.headers
   )
   const body = buildSunoBody(prompt, params)
+  applyModelRequestBody(body, model, { prompt, params })
 
   ctx.onProgress(10, '提交 Suno 任务（第三方）')
   const submit = await httpFetch(`${base}/suno/v1/music`, {

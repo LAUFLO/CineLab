@@ -7,8 +7,8 @@ const warnings = []
 function git(args) {
   try { return execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim() } catch { return '' }
 }
-const latestFeat = Number(git(['log', '-20', '--format=%ct', '--grep=feat']).split('\n')[0] || 0)
-const latestFix = Number(git(['log', '-20', '--format=%ct', '--grep=fix']).split('\n')[0] || 0)
+const latestFeat = Number(git(['log', '-20', '--no-merges', '--format=%ct', '--grep=feat']).split('\n')[0] || 0)
+const latestFix = Number(git(['log', '-20', '--no-merges', '--format=%ct', '--grep=fix']).split('\n')[0] || 0)
 const latestCode = Math.max(latestFeat, latestFix)
 if (!latestCode) {
   console.log('[check-doc-freshness] 最近 20 个提交无功能改动，跳过')

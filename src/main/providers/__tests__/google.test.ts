@@ -235,7 +235,7 @@ describe('Google presets', () => {
       adapter: 'gemini-image'
     })
     expect(
-      gemini?.params.find((param) => param.key === 'image_size')?.options
+      gemini?.params.find((param) => param.key === 'image_size' || param.legacyKey === 'image_size')?.options
     ).toHaveLength(3)
 
     const veo = MODEL_PRESETS.find((item) => item.id === 'veo-3-1')
@@ -245,7 +245,7 @@ describe('Google presets', () => {
       adapter: 'veo-video'
     })
     expect(
-      veo?.params.find((param) => param.key === 'duration')?.options?.map(
+      veo?.params.find((param) => param.key === 'duration' || param.legacyKey === 'duration')?.options?.map(
         (option) => option.value
       )
     ).toEqual(['4', '6', '8'])
@@ -259,7 +259,7 @@ describe('Google presets', () => {
       adapter: 'gemini-omni'
     })
     expect(
-      omni?.params.find((param) => param.key === 'duration')
+      omni?.params.find((param) => param.key === 'duration' || param.legacyKey === 'duration')
     ).toMatchObject({ min: 3, max: 15 })
 
     for (const [id, capability, adapter] of [

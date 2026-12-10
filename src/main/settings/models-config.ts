@@ -3,7 +3,9 @@ import { promises as fs } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { dirname, join } from 'node:path'
 import {
+  applyParamRoles,
   findModelPreset,
+  findModelPresetByRemoteModel,
   inferModelInputs,
   inferModelOperations,
   type Capability,
@@ -32,10 +34,16 @@ import type {
   ModelsFileProvider
 } from '@shared/models-file'
 import type { ParamRole } from '@shared/output/types'
+import { isForbiddenParamPath, parseParamPath } from '@shared/param-path'
 import type { OutputContract } from '@shared/output/types'
 import type { ModelProfileOverride } from '@shared/output/profile'
 import { applyProfileOverrides } from '@shared/output/profile'
+import {
+  applyParamWirePaths,
+  migrateParamKeys
+} from '@shared/param-wire-paths'
 import type { HttpTemplate } from '@shared/http-template'
+import { migrateModelsFileOnDisk } from '../migrations/model-params'
 import {
   applyProtocolTemplate,
   findProtocolTemplate,
@@ -370,6 +378,26 @@ function validateParams(
       type: type as ParamDef['type']
     }
 
+    const wirePath = readString(item.wirePath)
+    if (wirePath) {
+      if (!parseParamPath(wirePath) || isForbiddenParamPath(wirePath)) {
+        errors.push(`${itemPath}.wirePath 不是合法字段路径：${wirePath}`)
+      } else {
+        param.wirePath = wirePath
+      }
+    }
+
+    const transport = readString(item.transport)
+    if (transport) {
+      if (
+        !['body', 'url', 'query', 'header', 'control'].includes(transport)
+      ) {
+        errors.push(`${itemPath}.transport 不支持：${transport}`)
+      } else {
+        param.transport = transport as ParamDef['transport']
+      }
+    }
+
     if (item.defaultValue !== undefined) {
       param.defaultValue = item.defaultValue as ParamDef['defaultValue']
     }
@@ -384,7 +412,9 @@ function validateParams(
     if (readString(item.group)) param.group = readString(item.group)
     if (item.min !== undefined) param.min = Number(item.min)
     if (item.max !== undefined) param.max = Number(item.max)
-    if (item.allowCustom === true) param.allowCustom = true
+    if (item.allowCustom !== undefined) {
+      param.allowCustom = item.allowCustom === true
+    }
     if (readString(item.description)) {
       param.description = readString(item.description)
     }
@@ -736,13 +766,14 @@ export async function loadPendingModels(): Promise<PendingModelsConfig> {
     }
   }
 
+  const migration = await migrateModelsFileOnDisk(file, json as ModelsFile)
   const parsed = parseModelsFile(json, file)
   return {
     file,
     exists: true,
     providers: parsed.providers,
     errors: parsed.errors,
-    warnings: parsed.warnings
+    warnings: [...migration.warnings, ...parsed.warnings]
   }
 }
 
@@ -845,13 +876,14 @@ export async function loadModelsConfig(): Promise<LoadedModelsConfig> {
     }
   }
 
+  const migration = await migrateModelsFileOnDisk(file, json as ModelsFile)
   const parsed = parseModelsFile(json, file)
   return {
     file,
     exists: true,
     providers: parsed.providers,
     errors: parsed.errors,
-    warnings: parsed.warnings
+    warnings: [...migration.warnings, ...parsed.warnings]
   }
 }
 
@@ -957,7 +989,9 @@ function mergeParams(
 
 export function resolveModels(provider: ModelsFileProvider): ModelDef[] {
   return provider.models.map((item) => {
-    const preset = findModelPreset(item.preset)
+    const preset =
+      findModelPreset(item.preset) ??
+      findModelPresetByRemoteModel(item.remoteModel)
 
     const remoteModel = item.remoteModel ?? preset?.remoteModel ?? item.id
     const capability = item.capability ?? preset?.capability ?? 'image.t2i'
@@ -1019,9 +1053,29 @@ export function resolveModels(provider: ModelsFileProvider): ModelDef[] {
           })
         : (preset?.operations ??
           inferModelOperations({ capability, remoteModel, adapter, template })))
-    const mergedParams = mergeParams(preset?.params, item.params)
+    const keyPreset = preset
+      ? applyParamWirePaths({
+          ...preset,
+          params: applyParamRoles(preset.params)
+        })
+      : undefined
+    const itemParams = (item.params ?? []).map((param) => ({
+      ...param,
+      origin: 'user' as const
+    }))
+    const migratedItemParams = keyPreset
+      ? migrateParamKeys(keyPreset, itemParams)
+      : itemParams
+    const mergedParams = applyParamRoles(
+      mergeParams(keyPreset?.params ?? preset?.params, migratedItemParams)
+    )
     const params =
-      mergedParams.length > 0 ? mergedParams : (protocolDefaults?.params ?? [])
+      mergedParams.length > 0
+        ? mergedParams
+        : applyParamRoles(protocolDefaults?.params ?? []).map((param) => ({
+            ...param,
+            origin: 'preset' as const
+          }))
     const extraBody =
       item.extraBody ?? preset?.extraBody ?? protocolDefaults?.extraBody
     const omitBody =
@@ -1053,9 +1107,11 @@ export function resolveModels(provider: ModelsFileProvider): ModelDef[] {
         : {})
     }
 
-    const resolvedWithOverrides = applyProfileOverrides(
-      resolved,
-      item.profileOverrides ?? preset?.profileOverrides
+    const resolvedWithOverrides = applyParamWirePaths(
+      applyProfileOverrides(
+        resolved,
+        item.profileOverrides ?? preset?.profileOverrides
+      )
     )
     return {
       ...resolvedWithOverrides,

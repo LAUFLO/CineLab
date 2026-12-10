@@ -35,7 +35,9 @@ function paramSummary(param: ParamDef): Record<string, unknown> {
       : {}),
     ...(param.min !== undefined ? { min: param.min } : {}),
     ...(param.max !== undefined ? { max: param.max } : {}),
-    ...(param.allowCustom ? { allowCustom: true } : {})
+    ...(param.allowCustom !== undefined
+      ? { allowCustom: param.allowCustom }
+      : {})
   }
 }
 

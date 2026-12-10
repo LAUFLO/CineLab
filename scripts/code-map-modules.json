@@ -16,7 +16,7 @@
       "src/renderer/src/stores/toolbar.ts",
       "src/shared/canvas-commands.doc.test.ts",
       "src/shared/canvas-commands.ts",
-    "src/shared/canvas-layout.ts",
+      "src/shared/canvas-layout.ts",
       "src/shared/canvas-schema.ts",
       "src/shared/canvas-summary.ts",
       "src/shared/components.ts",
@@ -73,7 +73,15 @@
       "src/shared/prompt-preset.ts",
       "src/shared/outpaint.ts",
       "src/shared/operation-model-presets.ts",
-      "src/shared/operation-model-guard.ts"
+      "src/shared/operation-model-guard.ts",
+      "src/shared/param-path.ts",
+      "src/shared/param-wire-paths.ts",
+      "src/shared/model-param-defaults.json",
+      "src/shared/palette-schema.ts",
+      "src/shared/palette-color.ts",
+      "src/shared/palette-extract.ts",
+      "src/shared/palette-prompt.ts",
+      "src/shared/__tests__/palette.test.ts"
     ]
   },
   {
@@ -155,7 +163,10 @@
     "files": [
       "src/shared/film-study.ts",
       "src/shared/film-study-v2.ts",
-      "src/renderer/src/stores/film-study.ts"
+      "src/shared/study-model.ts",
+      "src/shared/study-model.test.ts",
+      "src/renderer/src/stores/film-study.ts",
+      "src/renderer/src/stores/__tests__/film-study-layout.test.ts"
     ]
   },
   {
@@ -230,7 +241,8 @@
       "src/shared/project-templates.ts",
       "src/shared/template-vars.ts",
       "src/shared/update.ts",
-      "src/shared/workflow-schema.ts"
+      "src/shared/workflow-schema.ts",
+      "src/main/migrations/model-params.ts"
     ]
   },
   {

@@ -3,7 +3,7 @@
 日期：2026-12-08
 状态：现行
 适用版本：v0.6.3
-最后核对：2026-12-09
+最后核对：2026-12-10
 
 > 只写用户能感知的能力，三档状态：**已实现 / 部分实现 / 仅文档**。
 > 2026-12-08：复核拉片结果布局、文本节点 Markdown 下载与视觉模型前置；文档新鲜度门禁忽略合并提交，避免合并后误报。
@@ -136,6 +136,7 @@
 | 04 | 新手三步向导：空场景浮层引导选起点、加人物、一键分镜；节奏三档与单人/双人/群戏预设复用自动分镜；语义术语面板折叠为高级设置 | `src/renderer/src/stage/StageBeginnerGuide.tsx`、`StageWindow.tsx`、`ShotInspector.tsx`、`StageTimeline.tsx` |
 | 04 | 出片闭环增强：导出 toast 带「查看节点」定位、导出前渲染耗时提示、超 5 分钟确认与超 30 分钟拦截、UI/Agent 共用单导出锁 | `src/renderer/src/stage/StageWindow.tsx`、`stores/ui.ts`、`components/Toast.tsx`、`agent/stageBridge.ts` |
 | 10 | 全屏面板顶部 40px 拖拽区：导演台、剪辑室、设置、项目中心、节点搜索、快捷键、历史与 Dialog | `WindowDragStrip.tsx`、`StageWindow.tsx`、`StudioWindow.tsx` |
+| 01 | 表情调整覆盖层：5×5 情绪盘、本地人脸检测（MediaPipe BlazeFace worker，WASM 从 npm 包内、模型与 3D 头 glb 从本地 assets 以 Vite `?url` 引入）、人脸框选与蒙版、3D 头预览 | `src/renderer/src/canvas/emotion/face-detector.worker.ts`、`face-detection.ts`、`EmotionHeadPreview.tsx`、`assets/` |
 
 ## 部分实现（别当已完成）
 

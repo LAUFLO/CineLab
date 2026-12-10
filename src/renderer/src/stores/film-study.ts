@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import type { CineNodeData } from '@shared/canvas-schema'
 import type { GeneratedAsset } from '@shared/generation'
 import { validateStudyModel } from '@shared/study-model'
+import { studyCompleteness } from '@shared/film-study-v2'
 import type {
   FilmStudy,
   FilmStudyAudioMode,
@@ -754,6 +755,9 @@ export const useFilmStudyStore = create<FilmStudyState>((set, get) => ({
           duration: study.duration,
           fps: study.fps,
           ...(study.shots?.length ? { shotCount: study.shots.length } : {}),
+          ...(study.shots?.length
+            ? { completeness: studyCompleteness(study.shots) }
+            : {}),
           ...(study.scenes?.length ? { sceneCount: study.scenes.length } : {}),
           ...(study.frames.length > 0
             ? {

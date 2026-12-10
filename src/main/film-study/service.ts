@@ -14,7 +14,7 @@ import type {
   FilmStudySummary
 } from '@shared/film-study'
 import type { GeneratedAsset } from '@shared/generation'
-import { probeMedia, runFfmpeg } from '../media/ffmpeg'
+import { probeMedia, runFfmpeg, runFfmpegBuffer } from '../media/ffmpeg'
 import { separateStems } from '../media/stems'
 import { resolveInside, resolveMediaPath } from '../media/paths'
 import { ingestAsset } from '../assets/ingest'
@@ -97,6 +97,96 @@ export async function saveFilmStudy(
 }
 
 /** 拉片音频：整轨 ffmpeg 提取；人声/背景音走本地 Demucs。 */
+export interface StudySfxEvent {
+  time: number
+  type: 'peak'
+  event: string
+}
+
+/**
+ * 解析 astats 逐帧 RMS 输出（ametadata print 两行一组：
+ * 一行带 pts_time，下一行是 key=value）。按秒分桶取桶内最大 dB，
+ * 峰值段 = 高于全片中位数 12dB 的秒，连续段（间隔 ≤1.5s）合并为一个事件。
+ * 只标时间点与强度，不做语义分类。
+ */
+export function parseStudySfxPeaks(captured: string): StudySfxEvent[] {
+  const buckets = new Map<number, number>()
+  let currentTime: number | null = null
+  for (const line of captured.split(/\r?\n/)) {
+    const timeMatch = /pts_time:([0-9.]+)/.exec(line)
+    if (timeMatch) {
+      const parsed = Number(timeMatch[1])
+      if (Number.isFinite(parsed)) currentTime = parsed
+      continue
+    }
+    const valueMatch = /lavfi\.astats\.Overall\.RMS_level=(\S+)/.exec(line)
+    if (valueMatch && currentTime !== null) {
+      const db = valueMatch[1] === '-inf' ? -60 : Number(valueMatch[1])
+      if (!Number.isFinite(db)) continue
+      const bucket = Math.floor(currentTime)
+      const prev = buckets.get(bucket)
+      if (prev === undefined || db > prev) buckets.set(bucket, db)
+    }
+  }
+  const samples = [...buckets.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([time, db]) => ({ time, db }))
+  if (samples.length === 0) return []
+
+  const sorted = samples.map((sample) => sample.db).sort((a, b) => a - b)
+  const median = sorted[Math.floor(sorted.length / 2)]
+  const threshold = median + 12
+
+  const events: StudySfxEvent[] = []
+  let current: { start: number; last: number; peakDb: number } | null = null
+  const flush = (): void => {
+    if (!current) return
+    const lift = current.peakDb - median
+    events.push({
+      time: current.start,
+      type: 'peak',
+      event: lift >= 20 ? '强' : lift >= 14 ? '中' : '弱'
+    })
+    current = null
+  }
+  for (const sample of samples) {
+    if (sample.db <= threshold) {
+      flush()
+      continue
+    }
+    if (current && sample.time - current.last <= 1.5) {
+      current.last = sample.time
+      current.peakDb = Math.max(current.peakDb, sample.db)
+    } else {
+      flush()
+      current = { start: sample.time, last: sample.time, peakDb: sample.db }
+    }
+  }
+  flush()
+  return events
+}
+
+/** 对音频做逐秒 RMS 峰值检测（近似音效事件）。失败由调用方决定是否降级。 */
+export async function detectStudySfx(
+  audioAbsolute: string,
+  signal?: AbortSignal
+): Promise<StudySfxEvent[]> {
+  const buffer = await runFfmpegBuffer(
+    [
+      '-i',
+      audioAbsolute,
+      '-vn',
+      '-af',
+      'aresample=44100,astats=metadata=1:reset=1,ametadata=print:key=lavfi.astats.Overall.RMS_level:file=-',
+      '-f',
+      'null',
+      '-'
+    ],
+    { signal }
+  )
+  return parseStudySfxPeaks(buffer.toString('utf8'))
+}
+
 export async function extractStudyAudio(
   root: string,
   studyId: string,

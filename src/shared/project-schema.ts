@@ -249,7 +249,16 @@ export const cineNodeSchema = z.object({
             still: z.number().optional()
           })
           .optional(),
-        coverPaths: z.array(z.string().max(2000)).max(3).optional()
+        coverPaths: z.array(z.string().max(2000)).max(3).optional(),
+        completeness: z
+          .object({
+            shotCount: z.number(),
+            missingImagePrompt: z.array(z.number()),
+            missingVideoPrompt: z.array(z.number()),
+            missingWordDialogue: z.array(z.number()),
+            lowConfidence: z.array(z.number())
+          })
+          .optional()
       })
       .optional(),
     outputUrl: z.string().max(2000).optional(),

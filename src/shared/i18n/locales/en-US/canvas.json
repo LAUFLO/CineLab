@@ -376,6 +376,8 @@
     "categoryScene": "Scenes",
     "categoryStyle": "Style",
     "codePercent": "Code {{percent}}",
+    "completenessDetail": "Missing prompts: {{image}} · No word timing: {{words}} · Low confidence: {{low}}",
+    "completenessLine": "Completeness: missing prompts {{image}} · no word timing {{words}} · low confidence {{low}}",
     "connectVideoFirst": "Connect a video node first",
     "connectVideoHint": "Connect a video node to start breaking down shots",
     "dialogueCount": "{{count}} lines",
@@ -451,7 +453,6 @@
     "saveWorkflow": "Save as workflow",
     "saving": "Saving..."
   },
-
   "workflowGrid": {
     "addToCanvas": "Add to canvas",
     "cancel": "Cancel",

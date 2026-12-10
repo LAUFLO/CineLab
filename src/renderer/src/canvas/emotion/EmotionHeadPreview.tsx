@@ -16,6 +16,7 @@ import {
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
+import facecapUrl from './assets/facecap.glb?url'
 import type { CanvasEmotionPreset } from './emotion-presets'
 
 interface EmotionHeadPreviewProps {
@@ -80,7 +81,7 @@ export function EmotionHeadPreview({ preset }: EmotionHeadPreviewProps) {
       )
     }
     loader.load(
-      '/models/facecap.glb?v=2',
+      facecapUrl,
       (gltf) => {
         if (disposed) return
         const model = gltf.scene

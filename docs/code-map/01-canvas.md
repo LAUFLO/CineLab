@@ -3,7 +3,7 @@
 日期：2026-11-30
 状态：现行
 适用版本：v0.6.3
-最后核对：2026-12-09
+最后核对：2026-12-10
 
 ## 这个模块负责什么
 
@@ -119,6 +119,8 @@ Store 切片：`viewport`、`graph`、`assets`、`groups`、`history`；`HISTORY
 
 节点右键菜单中的带菜单操作复用工具栏的 `menu` 清单，在父项右侧弹出二级浮窗（`data-context-submenu`），不再用隐藏默认项直接执行；`Menu` 通过 `keepOpenSelector` 把 portal 子菜单视为内部点击。画布/连线右键菜单保持各自的直接操作。
 
+表情调整覆盖层（`canvas/emotion/`）的人脸检测在 worker 内运行 MediaPipe BlazeFace：WASM loader 与 wasm 直接从 `@mediapipe/tasks-vision` 包内以 Vite `?url` 引入，模型 `blaze_face_short_range.tflite` 与 3D 头预览 `facecap.glb` 放在 `emotion/assets/` 同样以 `?url` 引用，不再使用 `public/` 下的仓库副本；依赖升级时 WASM 与 JS bundle 自动同版本。
+
 ## 数据流
 
 ```
@@ -204,7 +206,7 @@ CineBot
 | `src/renderer/src/canvas/context-actions.ts` | 321 |
 | `src/renderer/src/canvas/delete-actions.ts` | 145 |
 | `src/renderer/src/canvas/edges/FlowEdge.tsx` | 84 |
-| `src/renderer/src/canvas/emotion/EmotionHeadPreview.tsx` | 240 |
+| `src/renderer/src/canvas/emotion/EmotionHeadPreview.tsx` | 241 |
 | `src/renderer/src/canvas/emotion/EmotionOverlay.tsx` | 406 |
 | `src/renderer/src/canvas/emotion/EmotionPad.tsx` | 161 |
 | `src/renderer/src/canvas/emotion/EmotionPanel.tsx` | 150 |
@@ -212,7 +214,7 @@ CineBot
 | `src/renderer/src/canvas/emotion/emotion-presets.test.ts` | 16 |
 | `src/renderer/src/canvas/emotion/emotion-presets.ts` | 78 |
 | `src/renderer/src/canvas/emotion/face-detection.ts` | 146 |
-| `src/renderer/src/canvas/emotion/face-detector.worker.ts` | 97 |
+| `src/renderer/src/canvas/emotion/face-detector.worker.ts` | 86 |
 | `src/renderer/src/canvas/media-size.ts` | 83 |
 | `src/renderer/src/canvas/node-search.test.ts` | 101 |
 | `src/renderer/src/canvas/node-search.ts` | 378 |

@@ -25,6 +25,7 @@ import { FILM_TOOLS } from './film'
 import { CAPABILITY_TOOLS } from './capability'
 import { SKILL_TOOLS } from './skills'
 import { LIBRARY_TOOLS } from './library'
+import { PALETTE_TOOLS } from './palette'
 import { MEDIA_TOOLS } from './media'
 import { SKILL_ADMIN_TOOLS } from './skill-admin'
 import { PROJECT_TOOLS } from './project'
@@ -41,6 +42,7 @@ export { FILM_TOOLS } from './film'
 export { CAPABILITY_TOOLS } from './capability'
 export { SKILL_TOOLS } from './skills'
 export { LIBRARY_TOOLS } from './library'
+export { PALETTE_TOOLS } from './palette'
 export { MEDIA_TOOLS } from './media'
 export { SKILL_ADMIN_TOOLS } from './skill-admin'
 export { PROJECT_TOOLS } from './project'
@@ -57,6 +59,7 @@ export const AGENT_TOOLS = [
   ...CAPABILITY_TOOLS,
   ...SKILL_TOOLS,
   ...LIBRARY_TOOLS,
+  ...PALETTE_TOOLS,
   ...MEDIA_TOOLS,
   ...SKILL_ADMIN_TOOLS,
   ...PROJECT_TOOLS,

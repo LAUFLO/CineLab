@@ -43,6 +43,8 @@
   "film": {
     "createStudioFailed": "Failed to create Clip Studio",
     "exportFailed": "Failed to export the film study",
+    "modelRequired": "Frame-by-frame study needs a vision model. Configure a text model with image input first.",
+    "modelUnavailable": "The selected analysis model is unavailable. Choose another one.",
     "noRemakeVideos": "No remake video nodes yet",
     "noShotTextNodes": "No shot text nodes. Run Film Study first.",
     "noStudyResult": "Film Study returned no result",
@@ -52,6 +54,7 @@
     "patchEmpty": "patch has no updatable fields",
     "patchRequired": "patch cannot be empty",
     "segmentNotFound": "Film study segment not found",
+    "sheetMissing": "No shot list node yet. Run the study again.",
     "shotNotFound": "Shot not found",
     "studyDataMissing": "The Film Study node is missing study data",
     "studyResultMissing": "This Film Study node has no result yet",

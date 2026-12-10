@@ -1,5 +1,6 @@
 import type { HttpTemplate } from './http-template'
 import type { OutputContract, ParamRole } from './output/types'
+import { applyParamWirePaths } from './param-wire-paths'
 import type { ModelProfileOverride } from './output/profile'
 import type { VideoOperationId } from './operation-schema'
 import type {
@@ -79,9 +80,23 @@ export interface ParamDeny {
   values: unknown[]
 }
 
+export type ParamTransport = 'body' | 'url' | 'query' | 'header' | 'control'
+
 export interface ParamDef {
   key: string
   label: string
+  /**
+   * 最终发送路径；省略时等于 key。
+   * 支持 `settings.audio`、`response_format[0].duration` 这类路径。
+   * key 是界面/节点存储标识，wirePath 是真正进入请求的位置。
+   */
+  wirePath?: string
+  /** 传输位置；url/query/header/branch 不参与 body 直传 */
+  transport?: ParamTransport
+  /** 迁移前的旧 key；仅运行时用于归一化旧节点和旧配置 */
+  legacyKey?: string
+  /** preset：内置默认参数；user：用户新增/覆盖的参数 */
+  origin?: 'preset' | 'user'
   /** content namespace 的显示名 key；界面优先用它，label 作为中文回退 */
   labelKey?: string
   type: 'select' | 'number' | 'text' | 'boolean'
@@ -1494,14 +1509,8 @@ const RAW_MODEL_PRESETS: ModelDef[] = [
     capability: 'image.t2i',
     remoteModel: 'doubao-seedream-5-0-pro-260628',
     inputs: ['text', 'image'],
-    // 5.0 pro / flash 不支持组图，不能发送 n
+    // 5.0 pro 不支持组图，不能发送 n
     omitBody: ['n'],
-    extraBody: {
-      background: '{{params.background}}',
-      output_format: '{{params.output_format}}',
-      watermark: '{{params.watermark}}',
-      layer_decomposition: '{{params.layer_decomposition}}'
-    },
     params: [
       {
         key: 'size',
@@ -1574,18 +1583,8 @@ const RAW_MODEL_PRESETS: ModelDef[] = [
     capability: 'image.t2i',
     remoteModel: 'doubao-seedream-5-5-261028',
     inputs: ['text', 'image'],
-    // 5.5 不支持组图；图层拆分另行处理
+    // 5.5 不支持组图
     omitBody: ['n'],
-    extraBody: {
-      background: '{{params.background}}',
-      output_format: '{{params.output_format}}',
-      watermark: '{{params.watermark}}',
-      layer_decomposition: '{{params.layer_decomposition}}',
-      layer_decomposition_options: {
-        max_images: '{{params.layer_max_images}}',
-        text_recognition: '{{params.text_recognition}}'
-      }
-    },
     params: [
       {
         key: 'size',
@@ -2287,6 +2286,38 @@ const RAW_MODEL_PRESETS: ModelDef[] = [
       }
     ]
   },
+
+  {
+    id: 'agnes-video-2.5',
+    name: 'Agnes 2.5 视频',
+    capability: 'video.t2v',
+    remoteModel: 'agnes-video-2.5',
+    inputs: ['text', 'image', 'audio'],
+    params: [
+      {
+        key: 'duration',
+        label: '时长',
+        type: 'number',
+        defaultValue: 5,
+        min: 4,
+        max: 12
+      },
+      {
+        key: 'ratio',
+        label: '比例',
+        type: 'select',
+        options: [
+          { value: '16:9', label: '16:9' },
+          { value: '9:16', label: '9:16' },
+          { value: '1:1', label: '1:1' },
+          { value: '4:3', label: '4:3' },
+          { value: '3:4', label: '3:4' },
+          { value: '21:9', label: '21:9' }
+        ],
+        defaultValue: '16:9'
+      }
+    ]
+  },
   {
     id: 'doubao-seedream-5-flash',
     name: 'Seedream 5.0 Flash',
@@ -2294,11 +2325,6 @@ const RAW_MODEL_PRESETS: ModelDef[] = [
     remoteModel: 'doubao-seedream-5-0-flash-260915',
     inputs: ['text', 'image'],
     omitBody: ['n'],
-    extraBody: {
-      background: '{{params.background}}',
-      output_format: '{{params.output_format}}',
-      watermark: '{{params.watermark}}'
-    },
     params: [
       {
         key: 'size',
@@ -2364,11 +2390,6 @@ const RAW_MODEL_PRESETS: ModelDef[] = [
     remoteModel: 'doubao-seedream-5-0-lite-260915',
     inputs: ['text', 'image'],
     omitBody: ['n'],
-    extraBody: {
-      background: '{{params.background}}',
-      output_format: '{{params.output_format}}',
-      watermark: '{{params.watermark}}'
-    },
     params: [
       {
         key: 'size',
@@ -6035,12 +6056,21 @@ const DEFAULT_PRESET_SOURCE: ConfigSource = {
   retrievedAt: '2026-12-06'
 }
 
-export const MODEL_PRESETS: ModelDef[] = RAW_MODEL_PRESETS.map((model) => ({
-  ...model,
-  params: applyParamRoles(model.params),
-  source: model.source ?? { ...DEFAULT_PRESET_SOURCE },
-  ...(PRESET_MODE_OVERRIDES[model.id] ?? {})
-}))
+export const MODEL_PRESETS: ModelDef[] = RAW_MODEL_PRESETS.map((model) => {
+  const resolved = applyParamWirePaths({
+    ...model,
+    params: applyParamRoles(model.params),
+    source: model.source ?? { ...DEFAULT_PRESET_SOURCE },
+    ...(PRESET_MODE_OVERRIDES[model.id] ?? {})
+  })
+  return {
+    ...resolved,
+    params: resolved.params.map((param) => ({
+      ...param,
+      origin: param.origin ?? 'preset'
+    }))
+  }
+})
 
 /** 旧 preset ID → 新 ID；保存过的配置不需要改 preset 字段即可继续解析 */
 export const PRESET_ALIASES: Record<string, string> = {
@@ -6052,4 +6082,12 @@ export function findModelPreset(id: string | undefined): ModelDef | undefined {
   if (!id) return undefined
   const canonical = PRESET_ALIASES[id] ?? id
   return MODEL_PRESETS.find((model) => model.id === canonical)
+}
+
+/** 用户自定义模型通常只有 remoteModel，没有 preset id；按接口模型 ID 回退。 */
+export function findModelPresetByRemoteModel(
+  remoteModel: string | undefined
+): ModelDef | undefined {
+  if (!remoteModel) return undefined
+  return MODEL_PRESETS.find((model) => model.remoteModel === remoteModel)
 }

@@ -35,11 +35,6 @@ const StageWindow = lazy(() =>
     default: module.StageWindow
   }))
 )
-const FilmStudySheet = lazy(() =>
-  import('./canvas/nodes/FilmStudySheet').then((module) => ({
-    default: module.FilmStudySheet
-  }))
-)
 import { AgentPanel } from './agent/AgentPanel'
 import { initAgentBridge } from './agent/commandHandlers'
 import { initMcpCommandBridge } from './mcp/commandBridge'
@@ -84,7 +79,6 @@ export default function App() {
 
   const studioOpen = useStudioStore((state) => state.open)
   const stageOpen = useStageStore((state) => state.open)
-  const sheetOpen = useFilmStudyStore((state) => Boolean(state.sheetNodeId))
 
   const loadProviders = useSettingsStore((state) => state.load)
   const subscribeGeneration = useGenerationStore((state) => state.subscribe)
@@ -167,6 +161,12 @@ export default function App() {
 
   useEffect(() => {
     return window.api.localAdapters.onChanged(() => {
+      void loadProviders()
+    })
+  }, [loadProviders])
+
+  useEffect(() => {
+    return window.api.settings.onModelsChanged(() => {
       void loadProviders()
     })
   }, [loadProviders])
@@ -355,11 +355,6 @@ export default function App() {
             <StageWindow />
           </Suspense>
         </ErrorBoundary>
-      ) : null}
-      {sheetOpen ? (
-        <Suspense fallback={null}>
-          <FilmStudySheet />
-        </Suspense>
       ) : null}
       {phase === 'ready' ? <AgentPanel /> : null}
       <WindowControls theme={resolved} onToggleTheme={toggle} />

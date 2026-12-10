@@ -6,7 +6,17 @@ and versions follow Semantic Versioning.
 > English entries are maintained alongside `CHANGELOG.md`. They may be rephrased,
 > but none may be omitted. Historical versions before 0.5.8 are kept in the Chinese file only.
 
-## [Unreleased]
+## [0.6.3] - 2026-12-09
+
+### Added
+
+- Palette library: 18 built-in official palettes with custom color ring, local image and canvas image creation; canvas images support title search, colors use card editing and drag sorting, up to 12 colors.
+- Image and video nodes gain a palette slot; generation automatically injects color constraints from the palette snapshot for both image and video models.
+- Agent and MCP palette tools: `palette_list`, `palette_search`, `palette_read`, `palette_apply`; MCP tools now 142.
+
+### Changed
+
+- Palettes now use text color values (color names + HEX) instead of swatch reference images and no longer create swatch cache images, preventing color bars from leaking into the scene.
 
 ## [0.6.2] - 2026-12-06
 

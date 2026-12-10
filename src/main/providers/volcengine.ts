@@ -122,7 +122,13 @@ export async function generateVideoArk(
     body.generate_audio = Boolean(params.generate_audio)
   }
 
-  applyModelRequestBody(body, model, { prompt: finalPrompt, params, refs })
+  applyModelRequestBody(body, model, {
+    prompt: finalPrompt,
+    params,
+    refs,
+    // Omni 编辑/续写由协议固定 ratio/duration，避免用户参数覆盖协议语义
+    ...(isOmni ? { consumed: ['ratio', 'duration'] } : {})
+  })
 
   ctx.onProgress(5, '提交任务')
 

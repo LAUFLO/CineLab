@@ -1,6 +1,7 @@
 import { AppError } from '@shared/errors'
 import type { ModelDef } from '@shared/provider-schema'
 import { httpFetch } from './http'
+import { applyModelRequestBody } from './model-body'
 import { mergeHeaders } from './headers'
 import type {
   AdapterContext,
@@ -49,6 +50,7 @@ export async function generateSpeechCartesia(
 ): Promise<ProviderOutput[]> {
   const base = normalizeBaseUrl(provider.baseUrl)
   const body = buildCartesiaBody(model, text, params)
+  applyModelRequestBody(body, model, { prompt: text, params })
   const container = String(params.container ?? 'mp3') === 'wav' ? 'wav' : 'mp3'
 
   ctx.onProgress(10, '提交语音合成请求')

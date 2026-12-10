@@ -196,6 +196,7 @@ export function Select<T extends string>({
                 position?.placement === 'top' ? 'is-top' : ''
               )}
               role="listbox"
+              data-select-menu=""
               style={
                 position
                   ? {

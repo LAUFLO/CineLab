@@ -2,8 +2,8 @@
 
 日期：2026-11-30
 状态：现行
-适用版本：v0.6.2
-最后核对：2026-12-06
+适用版本：v0.6.3
+最后核对：2026-12-09
 
 ## 这个模块负责什么
 
@@ -49,7 +49,9 @@
 - `forbid`：这些字段存在时不发送当前字段；
 - `deny`：满足条件时禁用某些值。
 
-`param-presets.ts` 提供常用预设，`param-constraints.ts` 做约束校验。
+`param-presets.ts` 提供跨模型的语义参数模板，`param-constraints.ts` 做约束校验。配置页添加模板时由 `param-wire-paths.ts` 的 `resolveParamWireField` 按 `model-param-defaults.json` 映射成当前模型的最终字段名；`transport: control` 的参数由模型自动计算，不出现在可添加列表里。
+
+参数 `key` 是最终发送路径（支持 `a.b` / `a[0].b`），`legacyKey` 保存迁移前 key，`wirePath` 可选覆盖，`transport` 声明 `body` / `url` / `query` / `header` / `control`。`control` 只参与界面计算或 endpoint 选择，不发送。适配器按 `role` 取值并做值转换；`applyDeclaredParams` 对 preset 参数补缺失，对 user 参数允许覆盖。旧 `extraBody` 在启动时由 `src/main/migrations/model-params.ts` 迁移并备份；`omitBody` 保留为模型级默认字段删除数据。
 
 ## 生成队列
 
@@ -107,6 +109,7 @@ Prompt Bar / 节点操作
 | 多供应商配置与模型拉取 | 已实现 | `main/providers/`、`providers/*.test.ts` |
 | 9 种归一化模式 | 已实现 | `model-modes.ts` |
 | 参数预设/条件 | 已实现 | `param-presets.ts`、`param-constraints.ts` |
+| 参数直传与字段路径 | 已实现 | `param-path.ts`、`param-wire-paths.ts`、`model-param-defaults.json`、`model-body.ts`、`migrations/model-params.ts` |
 | 生成队列/取消/并发 | 已实现 | `engine/queue.ts` |
 | 参考输入 | 已实现 | `reference-inputs.ts`、`model-inputs.test.ts` |
 | 项目素材导入 | 已实现 | 画布上传写入项目 `assets/img`、`assets/vid`、`assets/aud`，`scope: project`；需要复用时通过节点工具栏/右键「保存到资产库」显式保存；`main/assets/ingest.ts`、`main/ipc/project.ts`、`renderer/src/canvas/context-actions.ts` |
@@ -125,6 +128,7 @@ Prompt Bar / 节点操作
 | 错误文案与原文 | 已实现 | `generation-error.test.ts`、`src/renderer/src/canvas/nodes/NodeErrorPanel.tsx` |
 | 图片数量批量 | 已实现：供应商忽略 `n` 时由客户端顺序补发单张请求凑足 1–4 张，共用取消信号并按张数映射进度 | `src/main/engine/start-generation.ts`、`src/main/engine/__tests__/start-generation.test.ts` |
 | 官方/自定义风格库（官方 75 个） | 已实现 | `src/main/library/styles.ts`、`src/shared/style-schema.ts`、`src/shared/style-prompt.ts`、`src/renderer/src/canvas/StyleLibraryDialog.tsx`、`PromptBar.tsx` |
+| 配色库（18 个官方配色） | 已实现：单一库 + 官方徽标、色环/本地图片/画布图片三种创建方式（画布图片支持节点搜索，颜色卡片编辑，图片模式添加颜色切回色环，无规则选择）、120×40 槽位；生成时由主进程拼接纯文字色值约束（颜色名称 + HEX），不发送色条参考图、不落盘色条 PNG；首尾帧/视频编辑同样走文字 | `src/shared/palette-schema.ts`、`palette-color.ts`、`palette-extract.ts`、`palette-prompt.ts`、`src/main/library/palettes.ts`、`src/main/ipc/palette.ts`、`PaletteLibraryDialog.tsx`、`PaletteRing.tsx`、`PromptBar.tsx` |
 | 动作姿势库（Shisei CC0，231 组 / 1,011 视角） | 已实现；官方分类只读，自定义分类 CRUD，分类元数据不映射目录 | `docs/pose-library/`、`src/shared/pose-schema.ts`、`pose-mention.ts`、`src/main/library/poses.ts`、`PoseLibraryDialog.tsx`、`PoseCategoryDialog.tsx`、`PromptBar.tsx`、`PoseForm.tsx`、`PoseFolderGrid.tsx` |
 | 预设提示词 | 已实现 | `src/shared/prompt-preset.ts`、`src/renderer/src/canvas/PresetPromptDialog.tsx`、`PromptBar.tsx`、`LibraryWindow.tsx`；名称胶囊原位展开，风格置顶 |
 
@@ -165,10 +169,10 @@ Prompt Bar / 节点操作
 | 文件 | 行数 |
 |---|---|
 | `src/main/assets/ingest.ts` | 288 |
-| `src/main/engine/generation-error.ts` | 63 |
+| `src/main/engine/generation-error.ts` | 66 |
 | `src/main/engine/queue.ts` | 100 |
-| `src/main/engine/start-generation.ts` | 881 |
-| `src/main/generation/plan.ts` | 100 |
+| `src/main/engine/start-generation.ts` | 886 |
+| `src/main/generation/plan.ts` | 114 |
 | `src/main/local-adapters/build.ts` | 64 |
 | `src/main/local-adapters/declarative.ts` | 24 |
 | `src/main/local-adapters/host-process.ts` | 334 |
@@ -208,47 +212,49 @@ Prompt Bar / 节点操作
 | `src/main/media/video.ts` | 247 |
 | `src/main/media/vision-tasks.ts` | 102 |
 | `src/main/media/vision.ts` | 453 |
-| `src/main/providers/agnes.ts` | 220 |
-| `src/main/providers/cartesia.ts` | 85 |
-| `src/main/providers/elevenlabs.ts` | 438 |
-| `src/main/providers/firefly.ts` | 134 |
-| `src/main/providers/fish-audio.ts` | 78 |
-| `src/main/providers/flux.ts` | 328 |
-| `src/main/providers/google.ts` | 807 |
+| `src/main/providers/agnes.ts` | 263 |
+| `src/main/providers/cartesia.ts` | 87 |
+| `src/main/providers/elevenlabs.ts` | 453 |
+| `src/main/providers/firefly.ts` | 137 |
+| `src/main/providers/fish-audio.ts` | 80 |
+| `src/main/providers/flux.ts` | 331 |
+| `src/main/providers/google.ts` | 813 |
 | `src/main/providers/headers.ts` | 30 |
 | `src/main/providers/http-template.ts` | 927 |
 | `src/main/providers/http.ts` | 65 |
 | `src/main/providers/kling-auth.ts` | 30 |
-| `src/main/providers/kling.ts` | 568 |
+| `src/main/providers/kling.ts` | 572 |
 | `src/main/providers/media.ts` | 49 |
-| `src/main/providers/minimax.ts` | 342 |
-| `src/main/providers/model-body.ts` | 252 |
-| `src/main/providers/openai-compat.ts` | 844 |
-| `src/main/providers/recraft.ts` | 98 |
+| `src/main/providers/minimax.ts` | 345 |
+| `src/main/providers/model-body.ts` | 70 |
+| `src/main/providers/openai-compat.ts` | 841 |
+| `src/main/providers/recraft.ts` | 100 |
 | `src/main/providers/request-capture.ts` | 119 |
 | `src/main/providers/retry.ts` | 57 |
 | `src/main/providers/sora.ts` | 257 |
-| `src/main/providers/stability-audio.ts` | 122 |
-| `src/main/providers/suno.ts` | 166 |
-| `src/main/providers/volcengine-audio.ts` | 252 |
-| `src/main/providers/volcengine-music.ts` | 244 |
-| `src/main/providers/volcengine-tts.ts` | 131 |
-| `src/main/providers/volcengine.ts` | 220 |
-| `src/main/providers/xai.ts` | 257 |
+| `src/main/providers/stability-audio.ts` | 126 |
+| `src/main/providers/suno.ts` | 168 |
+| `src/main/providers/volcengine-audio.ts` | 254 |
+| `src/main/providers/volcengine-music.ts` | 246 |
+| `src/main/providers/volcengine-tts.ts` | 133 |
+| `src/main/providers/volcengine.ts` | 226 |
+| `src/main/providers/xai.ts` | 260 |
 | `src/main/storage/s3.ts` | 482 |
 | `src/main/storage/store.ts` | 252 |
 | `src/renderer/src/stores/generation-history.ts` | 151 |
 | `src/renderer/src/stores/generation.ts` | 357 |
 | `src/renderer/src/stores/stem-tasks.ts` | 307 |
 | `src/renderer/src/stores/vision-tasks.ts` | 116 |
+| `src/shared/__tests__/palette.test.ts` | 104 |
 | `src/shared/cloud-storage.ts` | 78 |
 | `src/shared/filters.ts` | 108 |
-| `src/shared/generation.ts` | 210 |
+| `src/shared/generation.ts` | 222 |
 | `src/shared/http-template.ts` | 112 |
 | `src/shared/local-adapter.ts` | 28 |
 | `src/shared/media.ts` | 386 |
 | `src/shared/model-contracts.ts` | 818 |
 | `src/shared/model-modes.ts` | 308 |
+| `src/shared/model-param-defaults.json` | 254 |
 | `src/shared/operation-model-guard.ts` | 57 |
 | `src/shared/operation-model-presets.ts` | 25 |
 | `src/shared/outpaint.ts` | 414 |
@@ -256,19 +262,25 @@ Prompt Bar / 节点操作
 | `src/shared/output/inference.ts` | 260 |
 | `src/shared/output/presets.ts` | 146 |
 | `src/shared/output/profile-error.ts` | 180 |
-| `src/shared/output/profile.ts` | 157 |
+| `src/shared/output/profile.ts` | 170 |
 | `src/shared/output/request-preview.ts` | 211 |
 | `src/shared/output/resolver.ts` | 676 |
 | `src/shared/output/types.ts` | 145 |
 | `src/shared/output/validation.ts` | 412 |
+| `src/shared/palette-color.ts` | 217 |
+| `src/shared/palette-extract.ts` | 73 |
+| `src/shared/palette-prompt.ts` | 52 |
+| `src/shared/palette-schema.ts` | 108 |
 | `src/shared/param-constraints.ts` | 107 |
+| `src/shared/param-path.ts` | 300 |
 | `src/shared/param-presets.ts` | 353 |
+| `src/shared/param-wire-paths.ts` | 124 |
 | `src/shared/pose-mention.ts` | 63 |
 | `src/shared/pose-schema.ts` | 160 |
 | `src/shared/prompt-preset.ts` | 74 |
 | `src/shared/protocol-templates.ts` | 2812 |
 | `src/shared/provider-presets.ts` | 534 |
-| `src/shared/provider-schema.ts` | 6056 |
+| `src/shared/provider-schema.ts` | 6094 |
 | `src/shared/reference-inputs.ts` | 166 |
 | `src/shared/style-prompt.ts` | 20 |
 | `src/shared/style-schema.ts` | 74 |
@@ -373,14 +385,20 @@ Prompt Bar / 节点操作
 | `src/shared/output/resolver.ts` | `ResolveGenerationInput`、`resolveGenerationPlan` |
 | `src/shared/output/types.ts` | `ParamRole`、`OutputFallback`、`PixelRules`、`RatioSizePreset`、`OutputWire`、`ImageOutputStrategy`、`ImageOutputContract`、`VideoOutputStrategy`、`DurationResolutionRow`、`VideoOutputContract`、`AudioOutputStrategy`、`AudioOutputContract`、`OutputContract`、`GenerationEffective`、`GenerationWarning`、`GenerationPlan` |
 | `src/shared/output/validation.ts` | `OutputContractIssue`、`OutputContractValidation`、`validateOutputContract` |
+| `src/shared/palette-color.ts` | `HsvColor`、`normalizeHex`、`hexToRgb`、`rgbToHex`、`hexToHsv`、`hsvToHex`、`generatePalette`、`dragPaletteAnchor`、`addPaletteColors`、`describeColor` |
+| `src/shared/palette-extract.ts` | `extractPaletteColors` |
+| `src/shared/palette-prompt.ts` | `buildPalettePrompt` |
+| `src/shared/palette-schema.ts` | `PALETTE_FOLDER`、`MAX_PALETTE_COLORS`、`PaletteRule`、`PaletteSource`、`PaletteValidationError`、`PaletteCard`、`PaletteSaveInput`、`paletteNameKey`、`validatePaletteName`、`normalizePaletteColors`、`validatePaletteColors`、`isPaletteRule`、`paletteFolderName` |
 | `src/shared/param-constraints.ts` | `ParamEvalContext`、`EvaluatedParam`、`evaluateParam`、`applyParamConstraints` |
+| `src/shared/param-path.ts` | `ParamPathToken`、`parseParamPath`、`isForbiddenParamPath`、`setParamPath`、`paramPathExists`、`resolveParamWirePath`、`isBodyParam`、`normalizeParamKeys`、`ResolvedParam`、`findParamByRole`、`ApplyDeclaredParamsOptions`、`applyDeclaredParams`、`applyDeclaredParamsForm` |
 | `src/shared/param-presets.ts` | `ParamTemplate`、`PARAM_TEMPLATES`、`paramTemplatesFor` |
+| `src/shared/param-wire-paths.ts` | `resolveParamWireField`、`migrateParamKeys`、`applyParamWirePaths` |
 | `src/shared/pose-mention.ts` | `stripPoseMentions`、`hasPoseMention`、`removePoseMention` |
 | `src/shared/pose-schema.ts` | `POSE_CATEGORIES`、`POSE_ANGLES`、`PoseAngle`、`POSE_ANGLE_KEYS`、`POSE_SERIES`、`PoseSeries`、`PoseSource`、`PoseCategorySource`、`PoseCategoryEntry`、`PoseView`、`PoseGroup`、`PoseRef`、`PoseViewInput`、`PoseSaveInput`、`poseNameKey`、`validatePoseName`、`validatePoseNameEn`、`validatePoseCategoryName`、`poseFolderName`、`poseMention`、`poseViewId`、`isPoseAngle` |
 | `src/shared/prompt-preset.ts` | `PresetToken`、`findPresetTokens`、`expandPresetTokens` |
 | `src/shared/protocol-templates.ts` | `ProtocolTemplate`、`ModelRule`、`PROTOCOL_TEMPLATES`、`MODEL_RULES`、`findProtocolTemplate`、`matchModelRule`、`mergeModeConfigs`、`mergeParamDefs`、`applyProtocolTemplate` |
 | `src/shared/provider-presets.ts` | `ProviderPreset`、`HOT_PROVIDER_IDS`、`PROVIDER_PRESETS`、`findProviderPresetById`、`findProviderPresetByBaseUrl`、`recommendedModelsForPreset` |
-| `src/shared/provider-schema.ts` | `Capability`、`MediaInput`、`MEDIA_INPUTS`、`MEDIA_INPUT_LABEL`、`MEDIA_INPUT_LABEL_KEY`、`mediaInputText`、`ProviderType`、`ParamOption`、`ParamCondition`、`ParamForce`、`ParamDeny`、`ParamDef`、`paramLabelText`、`applyParamRoles`、`paramGroupText`、`paramDescriptionText`、`optionLabelText`、`ModelFeature`、`ConfigSource`、`ModelDef`、`ModelInferenceInput`、`inferModelInputs`、`inferModelModes`、`modelModeConfigs` …（共 47 个） |
+| `src/shared/provider-schema.ts` | `Capability`、`MediaInput`、`MEDIA_INPUTS`、`MEDIA_INPUT_LABEL`、`MEDIA_INPUT_LABEL_KEY`、`mediaInputText`、`ProviderType`、`ParamOption`、`ParamCondition`、`ParamForce`、`ParamDeny`、`ParamTransport`、`ParamDef`、`paramLabelText`、`applyParamRoles`、`paramGroupText`、`paramDescriptionText`、`optionLabelText`、`ModelFeature`、`ConfigSource`、`ModelDef`、`ModelInferenceInput`、`inferModelInputs`、`inferModelModes` …（共 49 个） |
 | `src/shared/reference-inputs.ts` | `ReferenceInputContext`、`referenceInputErrors`、`referenceInputError` |
 | `src/shared/style-prompt.ts` | `buildStyledPrompt` |
 | `src/shared/style-schema.ts` | `STYLE_CATEGORIES`、`StyleCategory`、`StyleSource`、`StyleCard`、`StyleSaveInput`、`styleNameKey`、`validateStyleName`、`validateStylePrompt`、`styleFolderName` |

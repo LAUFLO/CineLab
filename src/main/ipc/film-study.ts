@@ -14,15 +14,12 @@ import { getCurrentProjectRoot } from '../project/manager'
 import { autoFilmStudy, cancelAutoFilmStudy } from '../film-study/auto'
 import {
   analyzeFilmStudy,
-  buildFilmStudyMarkdown,
   cancelFilmStudy,
   createFilmStudyContactSheet,
-  exportFilmStudyAnalysisPackage,
   exportFilmStudyBundle,
   extractFilmStudy,
   extractFilmStudySubtitles,
   extractStudyAudio,
-  importFilmStudyAnalysis,
   importFilmStudySubtitles,
   loadFilmStudy,
   rerunFilmStudyShot,
@@ -79,62 +76,6 @@ export function registerFilmStudyIpc(): void {
   )
 
   handle(
-    'film-study:export-markdown',
-    async (event, studyId: string) => {
-      const study = await loadFilmStudy(requireProjectRoot(), studyId)
-      const win = BrowserWindow.fromWebContents(event.sender)
-      const options = {
-        title: dialogText('exportFilmStudyNotes'),
-        defaultPath: join(
-          app.getPath('documents'),
-          `${safeName(study.sourceName)}-拉片.md`
-        ),
-        filters: [{ name: 'Markdown', extensions: ['md'] }]
-      }
-      const result = win
-        ? await dialog.showSaveDialog(win, options)
-        : await dialog.showSaveDialog(options)
-
-      if (result.canceled || !result.filePath) return { canceled: true }
-
-      await fs.writeFile(
-        result.filePath,
-        buildFilmStudyMarkdown(study),
-        'utf8'
-      )
-      return { path: result.filePath }
-    }
-  )
-
-  handle(
-    'film-study:export-analysis-package',
-    async (event, studyId: string) => {
-      const study = await loadFilmStudy(requireProjectRoot(), studyId)
-      const win = BrowserWindow.fromWebContents(event.sender)
-      const options = {
-        title: dialogText('exportFilmStudyPackage'),
-        defaultPath: join(
-          app.getPath('documents'),
-          `${safeName(study.sourceName)}-AI分析包.zip`
-        ),
-        filters: [{ name: 'ZIP', extensions: ['zip'] }]
-      }
-      const result = win
-        ? await dialog.showSaveDialog(win, options)
-        : await dialog.showSaveDialog(options)
-
-      if (result.canceled || !result.filePath) return { canceled: true }
-
-      await exportFilmStudyAnalysisPackage(
-        requireProjectRoot(),
-        studyId,
-        result.filePath
-      )
-      return { path: result.filePath }
-    }
-  )
-
-  handle(
     'film-study:export-bundle',
     async (event, studyId: string) => {
       const study = await loadFilmStudy(requireProjectRoot(), studyId)
@@ -159,36 +100,6 @@ export function registerFilmStudyIpc(): void {
         result.filePath
       )
       return { path: result.filePath }
-    }
-  )
-
-  handle(
-    'film-study:import-analysis',
-    async (event, studyId: string) => {
-      const win = BrowserWindow.fromWebContents(event.sender)
-      const options = {
-        title: dialogText('importFilmStudyResult'),
-        properties: ['openFile' as const],
-        filters: [{ name: 'JSON', extensions: ['json'] }]
-      }
-      const result = win
-        ? await dialog.showOpenDialog(win, options)
-        : await dialog.showOpenDialog(options)
-
-      if (result.canceled || result.filePaths.length === 0) return null
-
-      const text = await fs.readFile(result.filePaths[0], 'utf8')
-      const cleaned = text
-        .replace(/^\uFEFF/, '')
-        .trim()
-        .replace(/^```(?:json)?\s*/i, '')
-        .replace(/\s*```$/, '')
-      const raw = JSON.parse(cleaned) as unknown
-      return importFilmStudyAnalysis(
-        requireProjectRoot(),
-        studyId,
-        raw
-      )
     }
   )
 

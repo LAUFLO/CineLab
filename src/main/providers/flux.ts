@@ -1,6 +1,7 @@
 import { AppError } from '@shared/errors'
 import type { ModelDef } from '@shared/provider-schema'
 import { httpFetch } from './http'
+import { applyModelRequestBody } from './model-body'
 import { mergeHeaders } from './headers'
 import type {
   AdapterContext,
@@ -91,6 +92,7 @@ export async function generateImageFlux(
     provider.headers
   )
   const body = buildFluxImageBody(model, prompt, params, refs)
+  applyModelRequestBody(body, model, { prompt, params, refs })
 
   ctx.onProgress(5, '提交图像任务')
   const submit = await httpFetch(`${base}/v1/${model.remoteModel}`, {
@@ -232,6 +234,7 @@ export async function generateVideoFlux(
     provider.headers
   )
   const body = buildFluxVideoBody(prompt, params, refs)
+  applyModelRequestBody(body, model, { prompt, params, refs })
 
   ctx.onProgress(5, '提交视频任务')
   const submit = await httpFetch(`${base}/v1/flux-3-video`, {

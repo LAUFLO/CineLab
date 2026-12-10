@@ -125,6 +125,19 @@ export const styleCardSchema = z.object({
   source: z.enum(['official', 'user'])
 })
 
+export const paletteCardSchema = z.object({
+  id: z.string().min(1).max(300),
+  name: z.string().max(30),
+  nameEn: z.string().max(100).optional(),
+  colors: z
+    .array(z.string().regex(/^#[0-9A-F]{6}$/i))
+    .min(1)
+    .max(12),
+  rule: z.enum(['custom', 'adjacent', 'complementary', 'triadic']),
+  version: z.number(),
+  source: z.enum(['official', 'user'])
+})
+
 const poseAngleSchema = z.enum(['正面', '斜侧', '侧面', '俯视', '仰视'])
 
 const poseRefSchema = z.object({
@@ -259,6 +272,16 @@ export const cineNodeSchema = z.object({
     params: z.record(z.string(), z.unknown()).optional(),
     workflowSlot: z.enum(['upload', 'generate']).optional(),
     style: styleCardSchema.optional(),
+    palette: paletteCardSchema.optional(),
+    /** @deprecated 色条参考图已停用；保留字段兼容旧项目 */
+    paletteRef: z
+      .object({
+        path: z.string().min(1).max(2000),
+        scope: z.literal('project'),
+        orientation: z.enum(['h', 'v']),
+        colorsHash: z.string().min(1).max(64)
+      })
+      .optional(),
     poseRefs: z.array(poseRefSchema).optional()
   }).passthrough(),
   style: z

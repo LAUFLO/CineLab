@@ -19,18 +19,15 @@ import { separateStems } from '../media/stems'
 import { resolveInside, resolveMediaPath } from '../media/paths'
 import { ingestAsset } from '../assets/ingest'
 import { httpFetch } from '../providers/http'
-import { resolveProvider } from '../settings/store'
 import {
   AI_SCHEMA,
-  buildAiProject,
-  buildAiPrompt,
-  buildAiReadme,
   buildSrt,
   normalizeFilmStudyAnalysis,
   packageFrameName,
   parseSrt
 } from './analysis'
 import { splitScenes } from './scenes'
+import { resolveStudyModel } from './model'
 import { analyzeShots } from './shots'
 import { zipDirectory } from '../export/zip'
 
@@ -243,72 +240,6 @@ export async function createFilmStudyContactSheet(
   }
 }
 
-export async function exportFilmStudyAnalysisPackage(
-  root: string,
-  studyId: string,
-  targetFile: string
-): Promise<void> {
-  const study = await loadFilmStudy(root, studyId)
-  const staging = await fs.mkdtemp(
-    join(app.getPath('temp'), 'cinelab-ai-study-')
-  )
-
-  try {
-    const framesDir = join(staging, 'frames')
-    await fs.mkdir(framesDir, { recursive: true })
-
-    for (const frame of study.frames) {
-      const source = resolveInside(root, frame.file)
-      await fs.copyFile(source, join(framesDir, packageFrameName(frame)))
-    }
-
-    await fs.writeFile(
-      join(staging, 'README.md'),
-      buildAiReadme(study),
-      'utf8'
-    )
-    await fs.writeFile(
-      join(staging, 'prompt.md'),
-      buildAiPrompt(study),
-      'utf8'
-    )
-    await fs.writeFile(
-      join(staging, 'schema.json'),
-      `${JSON.stringify(AI_SCHEMA, null, 2)}\n`,
-      'utf8'
-    )
-    await fs.writeFile(
-      join(staging, 'project.json'),
-      buildAiProject(study),
-      'utf8'
-    )
-    if (study.subtitles?.length) {
-      await fs.writeFile(
-        join(staging, 'subtitles.srt'),
-        buildSrt(study.subtitles),
-        'utf8'
-      )
-    }
-
-    const safe = study.sourceName.replace(/[\\/:*?"<>|]/g, '_').trim()
-    await zipDirectory(staging, targetFile, {
-      rootName: `${safe || '拉片'}-AI分析包`
-    })
-  } finally {
-    await fs.rm(staging, { recursive: true, force: true }).catch(() => undefined)
-  }
-}
-
-export async function importFilmStudyAnalysis(
-  root: string,
-  studyId: string,
-  input: unknown
-): Promise<FilmStudy> {
-  const study = await loadFilmStudy(root, studyId)
-  const normalized = normalizeFilmStudyAnalysis(study, input)
-  return saveFilmStudy(root, normalized)
-}
-
 export async function extractFilmStudySubtitles(
   root: string,
   studyId: string
@@ -378,19 +309,7 @@ export async function analyzeFilmStudy(
   modelKey: string
 ): Promise<FilmStudy> {
   const study = await loadFilmStudy(root, studyId)
-  const slash = modelKey.indexOf('/')
-  if (slash <= 0) throw new AppError('filmStudy.modelKeyInvalid', undefined, '模型标识无效')
-  const provider = await resolveProvider(modelKey.slice(0, slash))
-  if (!provider) throw new AppError('filmStudy.providerNotFound', undefined, '找不到模型供应商，请先在设置中配置')
-  if (!provider.apiKey) throw new AppError('filmStudy.providerApiKeyMissing', undefined, '该供应商没有配置 API Key')
-
-  const model = provider.models.find(
-    (item) => item.id === modelKey.slice(slash + 1)
-  )
-  if (!model) throw new AppError('filmStudy.modelNotFound', undefined, '找不到该模型')
-  if (model.capability !== 'text.chat') {
-    throw new AppError('filmStudy.analyzeNeedsTextModel', undefined, '直连拉片分析需要文本模型')
-  }
+  const { provider, model } = await resolveStudyModel(modelKey)
 
   const limit = 12
   const picks =
@@ -488,11 +407,10 @@ export async function resplitFilmStudyScenes(
   modelKey?: string
 ): Promise<FilmStudy> {
   const study = await loadFilmStudy(root, studyId)
-  const scenes = await splitScenes(
-    study,
-    root,
-    modelKey ?? study.analysisModel ?? null
+  const { modelKey: resolvedModelKey } = await resolveStudyModel(
+    modelKey ?? study.analysisModel
   )
+  const scenes = await splitScenes(study, root, resolvedModelKey)
   const withBase = scenes.map((scene) => ({
     ...scene,
     ...(study.shots?.[scene.shots[0] - 1]?.midFrame
@@ -506,7 +424,7 @@ export async function resplitFilmStudyScenes(
   })
 }
 
-/** 只重跑一个镜头：重抽首/中/尾帧，可选重新逐镜理解。 */export async function rerunFilmStudyShot(
+/** 只重跑一个镜头：重抽首/中/尾帧，并重新逐镜理解。 */export async function rerunFilmStudyShot(
   root: string,
   studyId: string,
   index: number,
@@ -573,18 +491,17 @@ export async function resplitFilmStudyScenes(
     )
   }
 
-  if (modelKey) {
-    next = {
-      ...next,
-      shots: await analyzeShots(
-        next,
-        root,
-        modelKey,
-        undefined,
-        undefined,
-        index
-      )
-    }
+  const { modelKey: resolvedModelKey } = await resolveStudyModel(modelKey)
+  next = {
+    ...next,
+    shots: await analyzeShots(
+      next,
+      root,
+      resolvedModelKey,
+      undefined,
+      undefined,
+      index
+    )
   }
 
   return saveFilmStudy(root, {

@@ -2,8 +2,8 @@
 
 日期：2026-12-03
 状态：现行
-适用版本：v0.6.2
-最后核对：2026-12-06
+适用版本：v0.6.3
+最后核对：2026-12-09
 
 > 外部 Agent 通过 MCP（Model Context Protocol）连接 CineLab。
 > 只监听 `127.0.0.1`，使用 Bearer token 认证。
@@ -104,7 +104,7 @@ macOS:   ~/Library/Application Support/cinelab/mcp.json
 
 ## 6. 工具
 
-共 138 个工具，按类别如下。写工具直接执行，只读模式下全部拒绝。
+共 142 个工具，按类别如下。写工具直接执行，只读模式下全部拒绝。
 
 ### 6.1 适配器（8）
 
@@ -295,6 +295,15 @@ macOS:   ~/Library/Application Support/cinelab/mcp.json
 | `pose_update` | 修改动作姿势 | 否 |  |
 | `pose_delete` | 删除动作姿势 | 否 | 是 |
 | `pose_apply` | 应用到画布节点 | 否 |  |
+
+### 6.11.2 配色（4）
+
+| 工具 | 作用 | 只读 | 危险 |
+|---|---|---|---|
+| `palette_list` | 列出官方/用户配色 | 是 |  |
+| `palette_search` | 按名称、颜色值或颜色名称搜索 | 是 |  |
+| `palette_read` | 读取单个配色 | 是 |  |
+| `palette_apply` | 把配色挂到图片/视频节点；默认待确认 | 否 |  |
 
 ### 6.12 能力（2）
 

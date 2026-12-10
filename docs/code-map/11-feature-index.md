@@ -1,9 +1,9 @@
 # 11 功能索引
 
-日期：2026-12-06
+日期：2026-12-08
 状态：现行
-适用版本：v0.6.2
-最后核对：2026-12-06
+适用版本：v0.6.3
+最后核对：2026-12-09
 
 > 用途：出方案前先按关键词搜这张表，判断「已有实现」还是「需要新建」。
 > v0.6.2 同步：模型适配扩展、模型配置简化、Discord 社群入口。
@@ -45,6 +45,7 @@
 | 模型供应商 | OpenAI 兼容、Kling、MiniMax、Sora、火山、Agnes、HTTP 模板 | `src/main/providers/` | 已实现 |
 | 生成模式 | 9 种归一化模式 | `src/shared/model-modes.ts` | 已实现 |
 | 参数预设/约束 | `ParamDef` 条件（when/force/deny） | `src/shared/param-presets.ts` | 已实现 |
+| 参数直传/字段名 | 参数 key 即发送路径、legacyKey 归一化、wirePath 覆盖、transport 传输位置、路径校验、旧配置迁移 | `src/shared/param-path.ts`、`src/shared/param-wire-paths.ts`、`src/shared/model-param-defaults.json`、`src/main/migrations/model-params.ts` | 已实现 |
 | 生成队列 | 并发 2（1–4）、取消、事件 | `src/main/engine/queue.ts` | 已实现 |
 | 参考输入 | 图/视频/音频、角色/遮罩 | `src/shared/reference-inputs.ts` | 已实现 |
 | 扩图 | 生图模型图生图；精确优先，无精确选项时自动选最接近尺寸 | `src/shared/outpaint.ts`、`src/renderer/src/canvas/nodes/AiOperationDialog.tsx`、`node-operation-runner.ts` | 已实现 |
@@ -61,6 +62,9 @@
 | 错误文案与详情 | 配额/鉴权/超时；保留上游原始响应，节点内展示与复制；音频节点紧凑面板 | `src/main/engine/generation-error.ts`、`src/renderer/src/canvas/nodes/NodeErrorPanel.tsx`、`src/main/ipc/generate.ts` | 已实现 |
 | 视频操作模型配置 | 显式 operations 优先；勾选操作自动补 video-edit / video-extend 模式；未声明模式仍可在操作节点尝试，失败返回上游错误 | `src/shared/provider-schema.ts`、`ModelConfigDialog.tsx`、`VideoOpNodeView.tsx` | 已实现 |
 | 风格库、风格胶囊 | 官方只读（75 个）+ 自定义、按输入框居中浮窗（一行 8 列小封面）、分类浏览、单击即应用、单选胶囊内联输入框首行（× 角标）；资产库“风格”同源展示；已补齐 40 种 AI 画风中的 32 个新增风格 | `src/main/library/styles.ts`、`docs/style-library/styles.json`、`StyleLibraryDialog.tsx`、`PromptBar.tsx`、`LibraryWindow.tsx`、`StyleFolderGrid.tsx`、`src/shared/style-prompt.ts` | 已实现 |
+| 配色库、文字配色约束 | 单一库 + 官方徽标；色板编辑器（自定义色环、本地图片、画布图片；画布图片支持节点搜索；颜色卡片编辑；图片模式添加颜色自动切回色环；无规则选择；最多 12 色）；120×40 长方形槽位；生成时由主进程拼接纯文字色值约束（颜色名称 + HEX），不发送色条参考图、不落盘色条 PNG；图片/视频、首帧/首尾帧/视频编辑统一生效；18 个内置官方配色 | `src/shared/palette-schema.ts`、`palette-color.ts`、`palette-extract.ts`、`palette-prompt.ts`、`src/main/library/palettes.ts`、`src/main/ipc/palette.ts`、`PaletteLibraryDialog.tsx`、`PaletteRing.tsx`、`palette-utils.ts`、`PromptBar.tsx` | 已实现（纯文字方案已实测） |
+| 配色 Agent 工具 | `palette_list/search/read/apply`；apply 只挂图片/视频节点参数，MCP 默认待确认；写工具不开放 | `src/main/agent/tools/palette.ts`、`src/main/agent/main-tools.ts`、`src/renderer/src/agent/canvasBridge.ts` | 已实现（P1） |
+| 从画布图片创建配色 | 调色板编辑器选择图片节点当前输出，复用 5 色提取；不做框选/裁剪 | `PaletteLibraryDialog.tsx`、`palette-utils.ts` | 已实现（P1） |
 | 动作姿势库 | Shisei CC0 线稿（231 组 / 1,011 视角）、卡片式网格与二级分类、胶囊背景外扩、视角点加大、名称与视角分隔符统一为全角、新建表单三列、官方分类只读 + 自定义分类 CRUD、分类元数据不映射目录、分类弹窗控件统一 28px 高、自定义分类横向排列且关闭在最右、资产库特殊库只展示一级入口、目录计数固定列对齐、动作姿势库浮窗、多选 @ 引用、参考图槽位、生成前移除 @、用户多视角组、official/global 引用、视频全能参考、Agent pose_*、导出可选打包 | `docs/pose-library/poses.json`、`src/shared/pose-schema.ts`、`pose-mention.ts`、`src/main/library/poses.ts`、`PoseLibraryDialog.tsx`、`PoseForm.tsx`、`PoseFolderGrid.tsx`、`PoseCategoryDialog.tsx`、`PromptBar.tsx` | 已实现 |
 | 预设提示词 | 资产库“提示词”同源、按输入框居中浮窗、CRUD、三列卡片（标题行操作 + 全文预览）、名称胶囊任意位置插入、胶囊不重叠（绿色无图标）、发送原位展开、风格置顶；官方「画面去脏」只读 | `docs/prompt-library/presets.json`、`src/main/library/templates.ts`、`src/shared/prompt-preset.ts`、`PresetPromptDialog.tsx`、`PromptBar.tsx`、`promptbar-model.tsx`、`LibraryWindow.tsx` | 已实现 |
 | 资产库提示词卡片 | 按钮行统一尺寸、卡片等高、新建提示词在面包屑右侧；官方项隐藏编辑/删除并显示「官方」徽标 | `TemplateGrid.tsx`、`LibraryWindow.tsx` | 已实现 |
@@ -137,18 +141,19 @@
 |---|---|---|---|
 | 切镜、转场 | 硬切/跳切/溶解/划像/闪白 | `src/main/film-study/shot-detect.ts` | 已实现 |
 | 首/中/尾帧 | 每镜三帧 | `src/main/film-study/auto.ts` | 已实现 |
-| 逐镜理解 | 5 镜一批视觉模型 | `src/main/film-study/shots.ts` | 已实现 |
+| 逐镜理解 | 5 镜一批视觉模型 | `src/main/film-study/shots.ts` | 已实现（需视觉模型） |
 | 确定性取证 | 标签、置信度、证据 | `src/main/film-study/production.ts` | 已实现 |
 | VLM 复核 | 低置信镜头融合 | `src/main/film-study/production-review.ts` | 已实现 |
-| 分场 | VLM 分场 + 每 10 镜兜底 | `src/main/film-study/scenes.ts` | 已实现 |
+| 分场 | VLM 分场 + 每 10 镜兜底 | `src/main/film-study/scenes.ts` | 已实现（需视觉模型） |
 | 镜头四节点 | 首帧 / 尾帧 / 视频 / 文本 | `src/renderer/src/stores/canvas/slices/assets.ts` | 已实现 |
-| 风格档案 | 画风/色调/构图/运镜/节奏 | `src/main/film-study/style.ts` | 已实现 |
+| 风格档案 | 画风/色调/构图/运镜/节奏 | `src/main/film-study/style.ts` | 已实现（需视觉模型） |
 | 镜头三节点 | 首帧/尾帧/文本，按场分组 | `src/renderer/src/canvas/nodes/StudyNodeCard.tsx` | 已实现 |
-| 分镜表 | Markdown 表格，含制作方式 | `src/renderer/src/canvas/nodes/study-sheet.ts` | 已实现 |
-| 单镜重跑 | 重抽首/中/尾帧 + 重跑该镜 | `src/main/film-study/service.ts` | 已实现 |
+| 分镜表 | Markdown 表格文本节点，含制作方式；按钮/双击/右键定位；文本节点可下载 Markdown | `src/renderer/src/canvas/nodes/study-sheet.ts`、`CineNodeView.tsx` | 已实现 |
+| 拉片结果布局 | 左列分镜表/洞察/风格，右列镜头组/场景/音频；洞察纵向 1 列；视频与图片同宽 | `stores/film-study.ts` `layoutStudyOutputs`、`assets.ts` | 已实现 |
+| 单镜重跑 | 重抽首/中/尾帧 + 重跑该镜 | `src/main/film-study/service.ts` | 已实现（需视觉模型） |
 | 拉片音频 | 整轨 / 人声 / 背景音三按钮 | `stores/film-study.ts`、`src/main/film-study/service.ts`、`src/main/media/stems.ts` | 已实现（人声/背景音需组件） |
-| 拉片洞察 | 剧情结构 / 情绪曲线 / 宏观分析三个文本节点，3 列打组；Agent 可读取与创建 | `stores/film-study.ts`、`agent/tools/film.ts` | 已实现 |
-| 分析包导入导出 | SRT/ZIP/README | `src/main/film-study/analysis.ts` | 已实现 |
+| 模型前置 | 未配置视觉模型时禁止开始/重新拉片；单镜重跑与重新分场同样校验 | `src/shared/study-model.ts`、`src/main/film-study/model.ts` | 已实现 |
+| 拉片洞察 | 剧情结构 / 情绪曲线 / 宏观分析三个文本节点，纵向 1 列打组；Agent 可读取与创建 | `stores/film-study.ts`、`agent/tools/film.ts` | 已实现 |
 | 字幕 OCR、音频分轨、裁脸 | 未接 | — | 待做 |
 
 ## 图层分离与合成

@@ -209,9 +209,6 @@
     "capabilitiesMissing": "{{count}} 项能力未实现",
     "capabilityUnavailable": "以下能力当前不可用",
     "hint": "模型声明与适配器实现不一致，保存时可能被拦截。",
-    "paramsHint": "生成时不会传给接口。可在模型配置里删除该参数，或等待适配器支持。",
-    "paramsIgnored": "{{count}} 个参数不会生效",
-    "paramsUnavailable": "以下参数不会生效",
     "tooltip": "模型配置提示"
   },
   "models": {

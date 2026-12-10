@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { FilmStudy } from '@shared/film-study'
 import {
-  buildAiProject,
   buildSrt,
   normalizeFilmStudyAnalysis,
   packageFrameName,
@@ -94,22 +93,11 @@ describe('normalizeFilmStudyAnalysis', () => {
   })
 })
 
-describe('AI package helpers', () => {
+describe('frame file names', () => {
   it('maps frames with timecode file names', () => {
     expect(packageFrameName(study.frames[1])).toBe(
       'frame_000002_00-00-5.jpg'
     )
-
-    const project = JSON.parse(buildAiProject(study)) as {
-      frameCount: number
-      frames: Array<{ time: number; file: string }>
-    }
-    expect(project.frameCount).toBe(3)
-    expect(project.frames[2]).toEqual({
-      index: 3,
-      time: 1,
-      file: 'frames/frame_000003_00-01-0.jpg'
-    })
   })
 })
 

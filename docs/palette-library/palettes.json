@@ -1,0 +1,146 @@
+[
+  {
+    "id": "deep-forest",
+    "name": "深林墨绿",
+    "nameEn": "Deep Forest",
+    "colors": ["#0C1406", "#131F0A", "#1C3212", "#2B5624", "#52A65E"],
+    "rule": "custom",
+    "version": 1
+  },
+  {
+    "id": "cold-night",
+    "name": "冷夜青蓝",
+    "nameEn": "Cold Night",
+    "colors": ["#010000", "#030301", "#050705", "#051011", "#0D3D46"],
+    "rule": "custom",
+    "version": 1
+  },
+  {
+    "id": "moonlight-blue",
+    "name": "月影蓝",
+    "nameEn": "Moonlight Blue",
+    "colors": ["#0F1819", "#062651", "#093B82", "#1258A6", "#4D89C4"],
+    "rule": "custom",
+    "version": 1
+  },
+  {
+    "id": "warm-gold",
+    "name": "暖阳金",
+    "nameEn": "Warm Gold",
+    "colors": ["#2D3F31", "#746139", "#B0773B", "#BD8140", "#C98C49"],
+    "rule": "custom",
+    "version": 1
+  },
+  {
+    "id": "desert-ember",
+    "name": "荒漠燃橙",
+    "nameEn": "Desert Ember",
+    "colors": ["#411406", "#8A290D", "#B54015", "#DE6424", "#EB7830"],
+    "rule": "custom",
+    "version": 1
+  },
+  {
+    "id": "night-crimson",
+    "name": "夜幕暗红",
+    "nameEn": "Night Crimson",
+    "colors": ["#090400", "#200602", "#280804", "#3F0C08", "#641D18"],
+    "rule": "custom",
+    "version": 1
+  },
+  {
+    "id": "dusk-mauve",
+    "name": "暮色粉紫",
+    "nameEn": "Dusk Mauve",
+    "colors": ["#1F1F2C", "#322D41", "#5E4961", "#946A83", "#9A758B"],
+    "rule": "custom",
+    "version": 1
+  },
+  {
+    "id": "warm-sand",
+    "name": "暖沙褐",
+    "nameEn": "Warm Sand",
+    "colors": ["#36251D", "#9D7D67", "#C7AF9B", "#DEC2A9", "#F3D5B3"],
+    "rule": "custom",
+    "version": 1
+  },
+  {
+    "id": "mono-light",
+    "name": "黑白光影",
+    "nameEn": "Mono Light",
+    "colors": ["#010101", "#050505", "#090909", "#1B1B1B", "#828282"],
+    "rule": "custom",
+    "version": 1
+  },
+  {
+    "id": "red-gold",
+    "name": "红金醉",
+    "nameEn": "Red Gold",
+    "colors": ["#150E06", "#4C120E", "#88211D", "#B23D2A", "#D78A4D"],
+    "rule": "custom",
+    "version": 1
+  },
+  {
+    "id": "retro-red-green",
+    "name": "复古红绿",
+    "nameEn": "Retro Red-Green",
+    "colors": ["#0C110E", "#37150B", "#3E200E", "#523112", "#845526"],
+    "rule": "custom",
+    "version": 1
+  },
+  {
+    "id": "misty-neon",
+    "name": "朦胧霓虹",
+    "nameEn": "Misty Neon",
+    "colors": ["#161A17", "#26231C", "#2A342C", "#314B3E", "#42776A"],
+    "rule": "custom",
+    "version": 1
+  },
+  {
+    "id": "caramel-macaron",
+    "name": "焦糖马卡龙",
+    "nameEn": "Caramel Macaron",
+    "colors": ["#384129", "#853618", "#736453", "#BA6F55", "#AE7C58"],
+    "rule": "custom",
+    "version": 1
+  },
+  {
+    "id": "red-blue-night",
+    "name": "红蓝夜境",
+    "nameEn": "Red-Blue Night",
+    "colors": ["#140202", "#18070C", "#1D142C", "#6E0009", "#103B6B"],
+    "rule": "custom",
+    "version": 1
+  },
+  {
+    "id": "blue-violet-gold",
+    "name": "蓝紫流金",
+    "nameEn": "Blue-Violet Gold",
+    "colors": ["#0B052C", "#130958", "#251269", "#371A7C", "#683E48"],
+    "rule": "custom",
+    "version": 1
+  },
+  {
+    "id": "candy-pastel",
+    "name": "缤纷糖果",
+    "nameEn": "Candy Pastel",
+    "colors": ["#817994", "#ACA1B8", "#C2CEDB", "#EECED1", "#EDE4E0"],
+    "rule": "custom",
+    "version": 1
+  },
+  {
+    "id": "orange-teal",
+    "name": "橙青交错",
+    "nameEn": "Orange-Teal",
+    "colors": ["#3A1102", "#521102", "#5D1705", "#5A260D", "#5E6A42"],
+    "rule": "custom",
+    "version": 1
+  },
+  {
+    "id": "midnight-teal",
+    "name": "午夜青",
+    "nameEn": "Midnight Teal",
+    "colors": ["#09131B", "#0E1F2C", "#152C3A", "#244655", "#688B98"],
+    "rule": "custom",
+    "version": 1
+  }
+]

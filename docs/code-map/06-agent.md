@@ -2,8 +2,8 @@
 
 日期：2026-11-30
 状态：现行
-适用版本：v0.6.2
-最后核对：2026-12-06
+适用版本：v0.6.3
+最后核对：2026-12-09
 
 ## 这个模块负责什么
 
@@ -169,7 +169,7 @@ AgentPanel
 | `src/main/agent/__tests__/pipeline-roles.test.ts` | 25 |
 | `src/main/agent/capabilities/registry.ts` | 22 |
 | `src/main/agent/capabilities/types.ts` | 91 |
-| `src/main/agent/main-tools.ts` | 858 |
+| `src/main/agent/main-tools.ts` | 903 |
 | `src/main/agent/model.ts` | 279 |
 | `src/main/agent/pi/events.ts` | 126 |
 | `src/main/agent/pi/loader.ts` | 34 |
@@ -183,7 +183,7 @@ AgentPanel
 | `src/main/agent/pi/timeouts.ts` | 20 |
 | `src/main/agent/pi/tools.ts` | 142 |
 | `src/main/agent/proposals.ts` | 493 |
-| `src/main/agent/provider-tools.ts` | 191 |
+| `src/main/agent/provider-tools.ts` | 193 |
 | `src/main/agent/session.ts` | 9 |
 | `src/main/agent/skills-admin.ts` | 642 |
 | `src/main/agent/skills-config.ts` | 127 |
@@ -194,9 +194,10 @@ AgentPanel
 | `src/main/agent/tools/errors.ts` | 11 |
 | `src/main/agent/tools/film.ts` | 578 |
 | `src/main/agent/tools/generation.ts` | 373 |
-| `src/main/agent/tools/index.ts` | 193 |
+| `src/main/agent/tools/index.ts` | 196 |
 | `src/main/agent/tools/library.ts` | 596 |
 | `src/main/agent/tools/media.ts` | 78 |
+| `src/main/agent/tools/palette.ts` | 121 |
 | `src/main/agent/tools/pipeline.ts` | 757 |
 | `src/main/agent/tools/project.ts` | 89 |
 | `src/main/agent/tools/provider.ts` | 251 |
@@ -217,9 +218,9 @@ AgentPanel
 | `src/main/mcp/write-runner.ts` | 162 |
 | `src/renderer/src/agent/AgentPanel.tsx` | 1329 |
 | `src/renderer/src/agent/agentStore.ts` | 1297 |
-| `src/renderer/src/agent/canvasBridge.ts` | 1459 |
+| `src/renderer/src/agent/canvasBridge.ts` | 1487 |
 | `src/renderer/src/agent/commandHandlers.ts` | 73 |
-| `src/renderer/src/agent/filmBridge.ts` | 574 |
+| `src/renderer/src/agent/filmBridge.ts` | 620 |
 | `src/renderer/src/agent/panel/ContextRing.tsx` | 55 |
 | `src/renderer/src/agent/panel/MessageActions.tsx` | 33 |
 | `src/renderer/src/agent/panel/MessageBubble.tsx` | 38 |
@@ -233,9 +234,9 @@ AgentPanel
 | `src/renderer/src/mcp/commandBridge.ts` | 185 |
 | `src/shared/agent-commands.ts` | 40 |
 | `src/shared/agent-proposal.ts` | 140 |
-| `src/shared/agent-tools.ts` | 75 |
+| `src/shared/agent-tools.ts` | 76 |
 | `src/shared/agent.ts` | 268 |
-| `src/shared/capabilities.ts` | 616 |
+| `src/shared/capabilities.ts` | 460 |
 | `src/shared/mcp-command.ts` | 14 |
 | `src/shared/pipeline-retry.test.ts` | 161 |
 | `src/shared/pipeline-retry.ts` | 69 |
@@ -278,6 +279,7 @@ AgentPanel
 | `src/main/agent/tools/index.ts` | `AGENT_TOOLS`、`getTool`、`toolConfirmationReason`、`assertToolAllowed` |
 | `src/main/agent/tools/library.ts` | `LIBRARY_TOOLS` |
 | `src/main/agent/tools/media.ts` | `MEDIA_TOOLS` |
+| `src/main/agent/tools/palette.ts` | `PALETTE_TOOLS` |
 | `src/main/agent/tools/pipeline.ts` | `PIPELINE_TOOLS`、`validatePipelineToolArgs` |
 | `src/main/agent/tools/project.ts` | `PROJECT_TOOLS` |
 | `src/main/agent/tools/provider.ts` | `PROVIDER_TOOLS`、`validateProviderToolArgs` |

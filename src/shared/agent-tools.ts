@@ -23,6 +23,7 @@ export type McpToolCategory =
   | '资产'
   | '提示词'
   | '风格'
+  | '配色'
   | '动作姿势'
   | '能力'
   | '技能'

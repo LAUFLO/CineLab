@@ -240,6 +240,38 @@ async function requestBatch(
  * 逐镜理解：5 镜一批，读首/中/尾帧，写回景别、运镜、画面、台词、提示词。
  * 单批失败只跳过该批，不阻塞整条拉片。
  */
+/**
+ * 提示词兜底：VLM 未产出 imagePrompt/videoPrompt 时，用已采集的结构化字段拼装。
+ * 只补缺失，不覆盖模型输出；字段全空时不产出。
+ */
+export function fallbackPrompts(
+  shot: FilmStudyShot
+): Partial<Pick<FilmStudyShot, 'imagePrompt' | 'videoPrompt'>> {
+  const parts = [
+    shot.shotSize,
+    shot.cameraAngle,
+    shot.lighting,
+    shot.visualDescription,
+    shot.actionSummary
+  ].filter((value): value is string => Boolean(value?.trim()))
+  const patch: Partial<
+    Pick<FilmStudyShot, 'imagePrompt' | 'videoPrompt'>
+  > = {}
+  if (!shot.imagePrompt && parts.length > 0) {
+    patch.imagePrompt = parts.join('，')
+  }
+  if (!shot.videoPrompt) {
+    const videoParts = [...parts]
+    if (shot.cameraMove?.trim()) {
+      videoParts.push(`镜头运动：${shot.cameraMove.trim()}`)
+    }
+    if (videoParts.length > 0) {
+      patch.videoPrompt = videoParts.join('，')
+    }
+  }
+  return patch
+}
+
 export async function analyzeShots(
   study: FilmStudy,
   root: string,
@@ -270,7 +302,10 @@ export async function analyzeShots(
       )
       for (const [index, patch] of parsed) {
         const target = out.find((shot) => shot.index === index)
-        if (target) Object.assign(target, patch)
+        if (target) {
+          Object.assign(target, patch)
+          Object.assign(target, fallbackPrompts(target))
+        }
       }
     } catch {
       // 这一批失败，保留空字段，继续下一批

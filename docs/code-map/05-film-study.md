@@ -3,7 +3,7 @@
 日期：2026-11-30
 状态：现行
 适用版本：v0.6.1
-最后核对：2026-12-08
+最后核对：2026-12-10
 
 ## 这个模块负责什么
 
@@ -39,6 +39,7 @@
   → 首/中/尾帧（auto.ts）
   → 逐镜理解（shots.ts，5 镜一批）
   → 确定性取证（production.ts）
+  → 音轨转录并入台词（transcribeMediaFile 词级时间，失败不阻断）
   → VLM 复核低置信镜头（production-review.ts）
   → 风格档案（style.ts）
   → 分场（scenes.ts，失败每 10 镜兜底）
@@ -97,6 +98,10 @@ StudyNodeCard → FilmStudyApi.auto
 | 风格/音频聚合 | 已实现 | `style.ts`、`service.ts` `extractStudyAudio` |
 | 镜头四节点/分镜表 | 已实现 | `StudyNodeCard.tsx`、`study-sheet.ts`、`assets.ts` `addShotNodes`；镜头组含首帧/尾帧/视频/文本，视频与图片同宽同高 |
 | 单镜重跑 | 已实现 | `service.ts`、`NodeContextMenu.tsx` |
+| 词级台词时间 | 已实现 | `transcribe.ts`（-ojf 词级输出）、`auto.ts` `mergeTranscriptionIntoShots`、`auto.test.ts` |
+| 提示词兜底拼装 | 已实现 | `shots.ts` `fallbackPrompts`、`shots.test.ts` |
+| 完整度预检 | 已实现 | `film-study-v2.ts` `studyCompleteness`、`StudyNodeCard.tsx` |
+| 音效峰值事件 | 已实现（近似） | `service.ts` `detectStudySfx`/`parseStudySfxPeaks`、`sfx.test.ts` |
 | 拉片两步流程 | 已实现 | `film-study-runner.ts`、`StudyNodeCard.tsx`；先建节点，选模型/产物后开始 |
 | 音频三按钮 | 已实现 | `StudyNodeCard.tsx`、`stores/film-study.ts` `addStudyAudio`、`stems.ts`；整轨/人声/背景音 |
 
@@ -105,7 +110,7 @@ StudyNodeCard → FilmStudyApi.auto
 - 逐镜理解、风格、分场、整片分析依赖视觉模型；未配置可用视觉模型时不能开始拉片，单镜重跑与重新分场同样被拦截。
 - 取证对实拍 / AI / 3D 的区分置信度较低，主要靠 R2 的 VLM 复核；复核也需要模型。
 - 人声/背景音分离依赖 `stem-model` 组件；未安装时只提供整轨。
-- 音效清单、字幕 OCR 尚未接入。
+- 音效清单为能量峰值近似（只标时间点与强度，不做语义分类）；字幕 OCR 尚未接入。
 - 切镜阈值的「前后帧 MAE」用一条 AI 战争片标定，建议用真人对话、快剪、动态漫再校准。
 - 文件名里的「N 镜」是生成分镜数，不等于成片镜头数。
 
@@ -131,18 +136,19 @@ StudyNodeCard → FilmStudyApi.auto
 | 文件 | 行数 |
 |---|---|
 | `src/main/film-study/analysis.ts` | 297 |
-| `src/main/film-study/auto.ts` | 1025 |
+| `src/main/film-study/auto.ts` | 1108 |
 | `src/main/film-study/model.ts` | 84 |
 | `src/main/film-study/production-review.ts` | 304 |
 | `src/main/film-study/production.ts` | 239 |
 | `src/main/film-study/scenes.ts` | 256 |
-| `src/main/film-study/service.ts` | 873 |
+| `src/main/film-study/service.ts` | 963 |
 | `src/main/film-study/shot-detect.ts` | 529 |
-| `src/main/film-study/shots.ts` | 286 |
+| `src/main/film-study/shots.ts` | 321 |
 | `src/main/film-study/style.ts` | 190 |
 | `src/renderer/src/stores/__tests__/film-study-layout.test.ts` | 88 |
-| `src/renderer/src/stores/film-study.ts` | 1092 |
-| `src/shared/film-study-v2.ts` | 250 |
+| `src/renderer/src/stores/film-study.ts` | 1096 |
+| `src/shared/film-study-v2.test.ts` | 58 |
+| `src/shared/film-study-v2.ts` | 295 |
 | `src/shared/film-study.ts` | 226 |
 | `src/shared/study-model.test.ts` | 105 |
 | `src/shared/study-model.ts` | 83 |
@@ -152,17 +158,17 @@ StudyNodeCard → FilmStudyApi.auto
 | 文件 | 导出 |
 |---|---|
 | `src/main/film-study/analysis.ts` | `AI_SCHEMA`、`packageFrameName`、`normalizeFilmStudyAnalysis`、`parseSrt`、`buildSrt` |
-| `src/main/film-study/auto.ts` | `cancelAutoFilmStudy`、`splitByInterval`、`mergeToLimit`、`shotFrameTimes`、`autoFilmStudy` |
+| `src/main/film-study/auto.ts` | `mergeTranscriptionIntoShots`、`cancelAutoFilmStudy`、`splitByInterval`、`mergeToLimit`、`shotFrameTimes`、`autoFilmStudy` |
 | `src/main/film-study/model.ts` | `ResolvedStudyModel`、`resolveStudyModel` |
 | `src/main/film-study/production-review.ts` | `VlmVerdict`、`buildReviewPrompt`、`parseReview`、`fuseProduction`、`reviewProduction` |
 | `src/main/film-study/production.ts` | `ShotFeatures`、`ProductionResult`、`computeShotFeatures`、`classifyProduction`、`analyzeProduction` |
 | `src/main/film-study/scenes.ts` | `buildScenePrompt`、`fallbackScenes`、`parseScenes`、`splitScenes` |
-| `src/main/film-study/service.ts` | `cancelFilmStudy`、`loadFilmStudy`、`saveFilmStudy`、`extractStudyAudio`、`createFilmStudyContactSheet`、`extractFilmStudySubtitles`、`importFilmStudySubtitles`、`analyzeFilmStudy`、`resplitFilmStudyScenes`、`exportFilmStudyBundle`、`buildFilmStudyMarkdown`、`extractFilmStudy` |
+| `src/main/film-study/service.ts` | `cancelFilmStudy`、`loadFilmStudy`、`saveFilmStudy`、`StudySfxEvent`、`parseStudySfxPeaks`、`detectStudySfx`、`extractStudyAudio`、`createFilmStudyContactSheet`、`extractFilmStudySubtitles`、`importFilmStudySubtitles`、`analyzeFilmStudy`、`resplitFilmStudyScenes`、`exportFilmStudyBundle`、`buildFilmStudyMarkdown`、`extractFilmStudy` |
 | `src/main/film-study/shot-detect.ts` | `FrameStats`、`CutKind`、`DetectedCut`、`GradualTransition`、`analyzeVideoFrames`、`detectGradualTransitions`、`detectShotCuts`、`detectMotionPeaks`、`buildCandidateTimes` |
-| `src/main/film-study/shots.ts` | `buildShotPrompt`、`parseShotAnalysis`、`analyzeShots` |
+| `src/main/film-study/shots.ts` | `buildShotPrompt`、`parseShotAnalysis`、`fallbackPrompts`、`analyzeShots` |
 | `src/main/film-study/style.ts` | `buildStylePrompt`、`parseStyle`、`aggregateStyle` |
 | `src/renderer/src/stores/film-study.ts` | `buildStructureMarkdown`、`buildEmotionMarkdown`、`buildMacroMarkdown`、`createInsightNodes`、`layoutStudyOutputs`、`refreshStudySheetNode`、`useFilmStudyStore` |
-| `src/shared/film-study-v2.ts` | `FilmStudyShot`、`FilmStudyScene`、`FilmStudyStyle`、`FilmStudyAudio`、`sortScenes` |
+| `src/shared/film-study-v2.ts` | `FilmStudyShot`、`FilmStudyScene`、`FilmStudyStyle`、`FilmStudyAudio`、`sortScenes`、`FilmStudyCompleteness`、`studyCompleteness` |
 | `src/shared/film-study.ts` | `FilmStudyFrame`、`FilmStudySegment`、`FilmStudyMacroAnalysis`、`FilmStudyStoryLine`、`FilmStudyAudiencePoint`、`FilmStudySubtitle`、`FilmStudySummary`、`FilmStudy`、`FilmStudyOutputOptions`、`FilmStudyAudioMode`、`FilmStudyAutoRequest`、`FilmStudyAutoAsset`、`FilmStudyAutoResult`、`FilmStudyExtractRequest`、`FilmStudyExtractResult`、`FilmStudyExportResult`、`FilmStudyProgress` |
 | `src/shared/study-model.ts` | `StudyModelReason`、`StudyModelOption`、`StudyModelCheck`、`isStudyVisionModel`、`providerHasStudyKey`、`listStudyModels`、`findStudyModel`、`validateStudyModel` |
 <!-- AUTO:exports:end -->

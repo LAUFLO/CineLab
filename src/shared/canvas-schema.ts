@@ -200,6 +200,13 @@ export interface CineNodeData extends Record<string, unknown> {
     }
     /** 联系表封面，相对项目根，最多 3 张 */
     coverPaths?: string[]
+    completeness?: {
+      shotCount: number
+      missingImagePrompt: number[]
+      missingVideoPrompt: number[]
+      missingWordDialogue: number[]
+      lowConfidence: number[]
+    }
   }
   templates: string[]
   /** 纯素材节点：由上传创建，不显示提示词输入框 */

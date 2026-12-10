@@ -94,15 +94,29 @@ export function buildStudyTableRows(study: FilmStudy): StudyTableRow[] {
         visual: shot.visualDescription ?? scene?.name ?? '',
         dialogue: (shot.dialogue ?? [])
           .map(
-            (line) =>
-              `${line.speaker ? `${line.speaker}：` : ''}${line.text}`
+            (line) => {
+              const firstWord = line.words?.[0]
+              const timePrefix =
+                firstWord && typeof firstWord.startMs === 'number'
+                  ? `[${studyClock(firstWord.startMs / 1000)}]`
+                  : ''
+              return `${timePrefix}${line.speaker ? `${line.speaker}：` : ''}${line.text}`
+            }
           )
           .join(' / '),
         production: shot.production
           ? `${PRODUCTION_LABEL[shot.production.label] ?? shot.production.label} ${Math.round(shot.production.confidence * 100)}%`
           : '',
         prompt: shot.imagePrompt ?? '',
-        sound: soundLine(segment?.voiceOver, segment?.musicCue)
+        sound: [
+          soundLine(segment?.voiceOver, segment?.musicCue),
+          ...(shot.sfx ?? []).map(
+            (item) =>
+              `${studyClock(item.time)} 疑似峰值${item.event ? `（${item.event}）` : ''}`
+          )
+        ]
+          .filter(Boolean)
+          .join('；'),
       }
     })
   }
@@ -202,7 +216,14 @@ export function buildShotMarkdown(
   if (shot.dialogue?.length) {
     lines.push(
       `- 台词：${shot.dialogue
-        .map((line) => `${line.speaker ? `${line.speaker}：` : ''}${line.text}`)
+        .map((line) => {
+              const firstWord = line.words?.[0]
+              const timePrefix =
+                firstWord && typeof firstWord.startMs === 'number'
+                  ? `[${studyClock(firstWord.startMs / 1000)}]`
+                  : ''
+              return `${timePrefix}${line.speaker ? `${line.speaker}：` : ''}${line.text}`
+            })
         .join(' / ')}`
     )
   }

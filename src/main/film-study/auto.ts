@@ -19,7 +19,7 @@ import { probeMedia, runFfmpeg } from '../media/ffmpeg'
 import { resolveInside, resolveMediaPath } from '../media/paths'
 import { httpFetch } from '../providers/http'
 import { resolveProvider } from '../settings/store'
-import { saveFilmStudy } from './service'
+import { detectStudySfx, saveFilmStudy } from './service'
 import { splitScenes } from './scenes'
 import {
   analyzeVideoFrames,
@@ -32,7 +32,41 @@ import { analyzeProduction } from './production'
 import { reviewProduction } from './production-review'
 import { aggregateStyle } from './style'
 import { analyzeShots } from './shots'
+import { transcribeMediaFile } from '../timeline/transcribe'
+import type { TimelineTranscribeSegment } from '@shared/ipc-contract'
 import { resolveStudyModel } from './model'
+
+/**
+ * 把转录句按镜头时间窗并入 shots.dialogue。
+ * 文本与词级时间以转录实测为准；speaker 按序取 VLM dialogue 的对应项。
+ * 无重叠转录句的镜头保留原 dialogue。
+ */
+export function mergeTranscriptionIntoShots(
+  shots: FilmStudyShot[],
+  segments: TimelineTranscribeSegment[]
+): FilmStudyShot[] {
+  if (segments.length === 0) return shots
+  return shots.map((shot) => {
+    const winStart = shot.startTime * 1000
+    const winEnd = shot.endTime * 1000
+    const hits = segments.filter(
+      (segment) =>
+        segment.startMs < winEnd &&
+        segment.startMs + segment.durationMs > winStart
+    )
+    if (hits.length === 0) return shot
+    const dialogue = hits.map((segment, index) => {
+      const speaker = shot.dialogue?.[index]?.speaker
+      return {
+        ...(speaker ? { speaker } : {}),
+        text: segment.text,
+        startTime: segment.startMs / 1000,
+        ...(segment.words?.length ? { words: segment.words } : {})
+      }
+    })
+    return { ...shot, dialogue }
+  })
+}
 
 type ProgressEmitter = (progress: FilmStudyProgress) => void
 
@@ -915,6 +949,31 @@ export async function autoFilmStudy(
       shots: analyzeProduction(study.shots ?? [], frameStats)
     }
 
+    if (probe.hasAudio) {
+      try {
+        const transcription = await transcribeMediaFile(
+          absolute,
+          controller.signal
+        )
+        if (transcription.segments.length > 0) {
+          study = {
+            ...study,
+            shots: mergeTranscriptionIntoShots(
+              study.shots ?? [],
+              transcription.segments
+            ),
+            subtitles: transcription.segments.map((segment) => ({
+              startTime: segment.startMs / 1000,
+              endTime: (segment.startMs + segment.durationMs) / 1000,
+              text: segment.text
+            }))
+          }
+        }
+      } catch {
+        // 转录失败（组件未装/无语音）不阻断拉片
+      }
+    }
+
     if (modelKey) {
       emit({
         nodeId: input.nodeId,
@@ -970,6 +1029,30 @@ export async function autoFilmStudy(
       study = {
         ...study,
         audio: { ...(study.audio ?? {}), bgmPath: music.path }
+      }
+    }
+
+    if (music?.path) {
+      try {
+        const sfxEvents = await detectStudySfx(
+          resolveInside(root, music.path),
+          controller.signal
+        )
+        if (sfxEvents.length > 0) {
+          study = {
+            ...study,
+            audio: { ...(study.audio ?? {}), sfx: sfxEvents },
+            shots: (study.shots ?? []).map((shot) => {
+              const own = sfxEvents.filter(
+                (event) =>
+                  event.time >= shot.startTime && event.time < shot.endTime
+              )
+              return own.length > 0 ? { ...shot, sfx: own } : shot
+            })
+          }
+        }
+      } catch {
+        // 音效峰值检测失败不影响拉片结果
       }
     }
 

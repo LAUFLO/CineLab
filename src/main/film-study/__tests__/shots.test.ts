@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { FilmStudy } from '@shared/film-study'
 import type { FilmStudyShot } from '@shared/film-study-v2'
-import { buildShotPrompt, parseShotAnalysis } from '../shots'
+import { buildShotPrompt, fallbackPrompts, parseShotAnalysis } from '../shots'
 
 function shot(index: number): FilmStudyShot {
   return {
@@ -122,5 +122,36 @@ describe('parseShotAnalysis', () => {
   it('accepts a fenced code block', () => {
     const raw = '```json\n{"shots":[{"index":1,"shotSize":"近景"}]}\n```'
     expect(parseShotAnalysis(raw, batch).get(1)?.shotSize).toBe('近景')
+  })
+})
+
+describe('fallbackPrompts', () => {
+  it('builds prompts from structured fields when missing', () => {
+    const target = {
+      ...shot(1),
+      shotSize: 'medium shot',
+      cameraMove: 'slow push-in',
+      lighting: 'soft window light',
+      visualDescription: 'a woman at a desk'
+    }
+    const patch = fallbackPrompts(target)
+    expect(patch.imagePrompt).toContain('a woman at a desk')
+    expect(patch.imagePrompt).toContain('soft window light')
+    expect(patch.videoPrompt).toContain('slow push-in')
+  })
+
+  it('does not override existing prompts', () => {
+    const target = {
+      ...shot(1),
+      visualDescription: 'a desk',
+      imagePrompt: 'given image prompt'
+    }
+    const patch = fallbackPrompts(target)
+    expect(patch.imagePrompt).toBeUndefined()
+    expect(patch.videoPrompt).toBeDefined()
+  })
+
+  it('returns empty patch when no fields are available', () => {
+    expect(fallbackPrompts(shot(1))).toEqual({})
   })
 })

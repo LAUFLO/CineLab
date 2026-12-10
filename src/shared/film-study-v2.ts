@@ -31,7 +31,12 @@ export interface FilmStudyShot {
   visualDescription?: string
   actionSummary?: string
   emotion?: string
-  dialogue?: Array<{ speaker?: string; text: string; startTime?: number }>
+  dialogue?: Array<{
+    speaker?: string
+    text: string
+    startTime?: number
+    words?: Array<{ startMs?: number; endMs?: number; text: string }>
+  }>
   sfx?: Array<{ time: number; type: string; event?: string }>
   production?: {
     label: string
@@ -246,4 +251,44 @@ export function sortScenes(
 
   out[out.length - 1].shots[1] = shotCount
   return out.map((scene, index) => ({ ...scene, id: `S${index + 1}` }))
+}
+
+export interface FilmStudyCompleteness {
+  shotCount: number
+  missingImagePrompt: number[]
+  missingVideoPrompt: number[]
+  missingWordDialogue: number[]
+  lowConfidence: number[]
+}
+
+/** 与 production-review.ts 的 REVIEW_THRESHOLD 对齐 */
+const LOW_CONFIDENCE_THRESHOLD = 0.5
+
+/** 逐镜派生完整度：缺提示词、无词级台词、低置信取证。不落盘，旧数据打开即算。 */
+export function studyCompleteness(
+  shots: FilmStudyShot[] | undefined
+): FilmStudyCompleteness {
+  const list = shots ?? []
+  const missingImagePrompt: number[] = []
+  const missingVideoPrompt: number[] = []
+  const missingWordDialogue: number[] = []
+  const lowConfidence: number[] = []
+  for (const shot of list) {
+    if (!shot.imagePrompt) missingImagePrompt.push(shot.index)
+    if (!shot.videoPrompt) missingVideoPrompt.push(shot.index)
+    const hasWords = (shot.dialogue ?? []).some(
+      (line) => (line.words?.length ?? 0) > 0
+    )
+    if (!hasWords) missingWordDialogue.push(shot.index)
+    if ((shot.production?.confidence ?? 1) < LOW_CONFIDENCE_THRESHOLD) {
+      lowConfidence.push(shot.index)
+    }
+  }
+  return {
+    shotCount: list.length,
+    missingImagePrompt,
+    missingVideoPrompt,
+    missingWordDialogue,
+    lowConfidence
+  }
 }

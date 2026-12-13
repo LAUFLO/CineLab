@@ -19,10 +19,17 @@ import { getLibraryRoot } from '../library/config'
 import { getCurrentProjectRoot } from '../project/manager'
 import { buildAudioFilters, collectAudioInputs } from './audio-mix'
 
+interface WhisperJsonToken {
+  offsets?: { from?: number; to?: number }
+  timestamps?: { from?: string; to?: string }
+  text?: string
+}
+
 interface WhisperJsonSegment {
   offsets?: { from?: number; to?: number }
   timestamps?: { from?: string; to?: string }
   text?: string
+  tokens?: WhisperJsonToken[]
 }
 
 interface WhisperJson {
@@ -61,6 +68,33 @@ function segmentRange(segment: WhisperJsonSegment): {
   return { startMs, endMs: Math.max(startMs + 1, endMs) }
 }
 
+/**
+ * 把 -ojf 的 token 序列（transcription[].tokens[]）合并为词：
+ * text 以空格开头的 token 是新词起点，其余追加到当前词；
+ * 特殊 token（[_BEG_] 等）跳过。时间取 token offsets（毫秒），
+ * 缺失时回退到 timestamps 解析。
+ */
+export function mergeWhisperTokens(
+  tokens: WhisperJsonToken[] | undefined
+): Array<{ startMs: number; endMs: number; text: string }> {
+  const words: Array<{ startMs: number; endMs: number; text: string }> = []
+  for (const token of tokens ?? []) {
+    const rawText = token.text ?? ''
+    if (!rawText || rawText.startsWith('[_')) continue
+    const text = rawText.trim()
+    if (!text) continue
+    const range = segmentRange(token)
+    if (rawText.startsWith(' ') || words.length === 0) {
+      words.push({ startMs: range.startMs, endMs: range.endMs, text })
+    } else {
+      const current = words[words.length - 1]
+      current.text += text
+      current.endMs = range.endMs
+    }
+  }
+  return words
+}
+
 function runWhisper(
   binary: string,
   model: string,
@@ -79,7 +113,7 @@ function runWhisper(
         wav,
         '-l',
         'auto',
-        '-oj',
+        '-ojf',
         '-of',
         outBase,
         '--print-progress'
@@ -191,7 +225,8 @@ async function runWhisperToResult(
     const text = (item.text ?? '').trim()
     if (!text) continue
     const { startMs, endMs } = segmentRange(item)
-    segments.push({ startMs, durationMs: endMs - startMs, text })
+    const words = mergeWhisperTokens(item.tokens)
+    segments.push({ startMs, durationMs: endMs - startMs, text, words })
   }
 
   return { segments, language: data.result?.language }
@@ -328,6 +363,47 @@ let activeTranscriptions = 0
 
 export function hasActiveTranscriptions(): boolean {
   return activeTranscriptions > 0
+}
+
+/**
+ * 转录单个媒体文件（拉片用）。无音轨或组件缺失抛错，由调用方降级。
+ */
+export async function transcribeMediaFile(
+  absolute: string,
+  signal?: AbortSignal
+): Promise<TimelineTranscribeResult> {
+  const probe = await probeMedia(absolute)
+  if (!probe.hasAudio) {
+    throw new AppError('timeline.clipNoAudio', undefined, '所选片段没有音轨')
+  }
+
+  const { binary, model } = await resolveWhisper()
+  if (signal?.aborted) throw new Error('已取消')
+
+  const temp = await makeTempPaths()
+  try {
+    await runFfmpeg(
+      [
+        '-y',
+        '-i',
+        absolute,
+        '-vn',
+        '-ac',
+        '1',
+        '-ar',
+        '16000',
+        '-c:a',
+        'pcm_s16le',
+        temp.wav
+      ],
+      { signal }
+    )
+    return await runWhisperToResult(binary, model, temp.wav, temp.outBase, signal, () =>
+      undefined
+    )
+  } finally {
+    await fs.rm(temp.dir, { recursive: true, force: true }).catch(() => undefined)
+  }
 }
 
 export async function transcribe(

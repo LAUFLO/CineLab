@@ -86,6 +86,7 @@ export function StudyNodeCard({ nodeId, data }: StudyNodeCardProps) {
   const [outputs, setOutputs] = useState(() =>
     normalizeOutputs(data.studyOutputs)
   )
+  const [showCompleteness, setShowCompleteness] = useState(false)
 
   useEffect(() => {
     setModelKey(data.studyModelKey ?? '')
@@ -378,6 +379,30 @@ export function StudyNodeCard({ nodeId, data }: StudyNodeCardProps) {
         .join(' · ')
     : ''
 
+  const completeness = summary?.completeness
+  const hasCompletenessGaps = Boolean(
+    completeness &&
+      (completeness.missingImagePrompt.length > 0 ||
+        completeness.missingWordDialogue.length > 0 ||
+        completeness.lowConfidence.length > 0)
+  )
+  const completenessLine = hasCompletenessGaps && completeness
+    ? t('studyNode.completenessLine', {
+        image: completeness.missingImagePrompt.length,
+        words: completeness.missingWordDialogue.length,
+        low: completeness.lowConfidence.length
+      })
+    : ''
+  const completenessDetail = hasCompletenessGaps && completeness
+    ? t('studyNode.completenessDetail', {
+        image:
+          completeness.missingImagePrompt.map((n) => `#${n}`).join(' ') || '—',
+        words:
+          completeness.missingWordDialogue.map((n) => `#${n}`).join(' ') || '—',
+        low: completeness.lowConfidence.map((n) => `#${n}`).join(' ') || '—'
+      })
+    : ''
+
   const currentStage = stageIndex(data.progress ?? 0)
 
   return (
@@ -412,6 +437,22 @@ export function StudyNodeCard({ nodeId, data }: StudyNodeCardProps) {
             <div className="truncate">{productionLine}</div>
           ) : null}
           {countLine ? <div className="truncate">{countLine}</div> : null}
+          {completenessLine ? (
+            <div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="none"
+                className="nodrag nopan !h-auto justify-start px-0 text-left text-[11px] text-fg-subtle"
+                onClick={() => setShowCompleteness((value) => !value)}
+              >
+                {completenessLine}
+              </Button>
+              {showCompleteness && completenessDetail ? (
+                <div className="whitespace-normal">{completenessDetail}</div>
+              ) : null}
+            </div>
+          ) : null}
         </div>
       ) : (
         <div className="text-[11px] text-fg-subtle">

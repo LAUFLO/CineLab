@@ -3,11 +3,11 @@
 日期：2026-11-30
 状态：现行
 适用版本：v0.6.3
-最后核对：2026-12-11
+最后核对：2026-12-13
 
 ## 这个模块负责什么
 
-项目文件格式、主进程 IPC、preload 暴露、设置、素材库、导出、安全策略、更新、组件运行时。
+项目文件格式、主进程 IPC、preload 暴露、设置、素材库、导出、安全策略、更新、组件运行时。契约扩展：TimelineTranscribeSegment 新增可选 `words`；节点 `studySummary` 新增 `completeness` 字段（canvas-schema 与 project-schema 同步）。
 
 ## 不负责什么
 
@@ -310,12 +310,12 @@ Renderer
 | `src/server/ws.ts` | 304 |
 | `src/shared/admin-schema.ts` | 165 |
 | `src/shared/asset-schema.ts` | 20 |
-| `src/shared/ipc-contract.ts` | 1263 |
+| `src/shared/ipc-contract.ts` | 1264 |
 | `src/shared/library-migration.ts` | 17 |
 | `src/shared/library-schema.ts` | 106 |
 | `src/shared/models-file.ts` | 72 |
 | `src/shared/preferences.ts` | 420 |
-| `src/shared/project-schema.ts` | 554 |
+| `src/shared/project-schema.ts` | 563 |
 | `src/shared/project-templates.ts` | 33 |
 | `src/shared/team-schema.ts` | 486 |
 | `src/shared/team-version.ts` | 45 |

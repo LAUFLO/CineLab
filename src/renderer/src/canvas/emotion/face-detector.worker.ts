@@ -1,6 +1,9 @@
 /// <reference lib="webworker" />
 
 import { FaceDetector } from '@mediapipe/tasks-vision'
+import loaderUrl from '@mediapipe/tasks-vision/vision_wasm_module_internal.js?url'
+import wasmUrl from '@mediapipe/tasks-vision/vision_wasm_module_internal.wasm?url'
+import modelUrl from './assets/blaze_face_short_range.tflite?url'
 
 export type DetectedFace = {
   id: string
@@ -30,16 +33,13 @@ let detectorPromise: Promise<FaceDetector> | null = null
 function getDetector(): Promise<FaceDetector> {
   if (!detectorPromise) {
     detectorPromise = (async () => {
-      const loaderUrl = await createBlobUrl(
-        '/mediapipe/wasm/vision_wasm_module_internal.js'
-      )
       const vision = {
         wasmLoaderPath: loaderUrl,
-        wasmBinaryPath: '/mediapipe/wasm/vision_wasm_module_internal.wasm'
+        wasmBinaryPath: wasmUrl
       }
       return FaceDetector.createFromOptions(vision, {
         baseOptions: {
-          modelAssetPath: '/models/blaze_face_short_range.tflite'
+          modelAssetPath: modelUrl
         },
         runningMode: 'IMAGE',
         minDetectionConfidence: 0.5
@@ -47,17 +47,6 @@ function getDetector(): Promise<FaceDetector> {
     })()
   }
   return detectorPromise
-}
-
-async function createBlobUrl(path: string): Promise<string> {
-  const response = await fetch(path)
-  if (!response.ok) {
-    throw new Error(`MediaPipe loader 加载失败：${response.status}`)
-  }
-  const text = await response.text()
-  return URL.createObjectURL(
-    new Blob([text], { type: 'text/javascript' })
-  )
 }
 
 self.onmessage = async (event: MessageEvent<DetectRequest>) => {

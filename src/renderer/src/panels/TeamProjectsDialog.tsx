@@ -46,7 +46,7 @@ export function TeamProjectsDialog({
     }
   }
 
-  const useTemplate = async (asset: TeamAsset): Promise<void> => {
+  const createFromTemplate = async (asset: TeamAsset): Promise<void> => {
     if (!activeServerId || busyId) return
     setBusyId(asset.id)
     try {
@@ -222,7 +222,7 @@ export function TeamProjectsDialog({
                             size="sm"
                             variant="secondary"
                             disabled={Boolean(busyId)}
-                            onClick={() => void useTemplate(asset)}
+                            onClick={() => void createFromTemplate(asset)}
                           >
                             {busyId === asset.id
                               ? t('teamProjects.templateCreating')

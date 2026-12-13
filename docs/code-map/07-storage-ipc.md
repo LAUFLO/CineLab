@@ -125,7 +125,7 @@ Renderer
 | 多实例开关与冲突提示：`allowMultipleInstances`、冲突横幅、自动合并、重叠提示、载入最新/保留本地/另存副本 | 已实现 | `shared/preferences.ts`、`main/index.ts`、`renderer/src/components/ProjectConflictBanner.tsx` |
 | 团队服务器 M7：备份调度/手动备份/恢复、备份加密、S3 兼容对象存储异地备份/恢复、资产库配额与配额预警、多管理员审计告警、HTTPS/安全头/登录限流、管理页项目/成员/存储/备份管理、团队品牌水印与片头、结构化 JSON 日志与 requestId、CINELAB_FEATURES 灰度开关、镜像 tag 升级/回滚 | 已实现 | `src/server/backup.ts`、`src/server/offsite.ts`、`src/server/alerts.ts`、`src/server/features.ts`、`src/server/log.ts`、`src/server/settings.ts`、`src/server/storage.ts`、`src/server/admin-page.ts`、`src/server/timeline-render.ts`、`src/server/http.ts`、`src/server/index.ts`、`scripts/server-upgrade.mjs`、`docs/team-server.md` |
 | 团队服务器 M6：WebSocket 房间、presence 广播、客户端画布 ops 生成/字段级应用、离线队列持久化与断线按序补发、光标/视口同步、并发修改静默合并（无冲突横幅）、1000 节点延迟基准（全部 <200ms）、ACL/编辑租约校验、断线重连与在线人数 | 已实现 | `src/server/ws.ts`、`src/server/__tests__/ws.test.ts`、`src/main/team/realtime.ts`、`src/renderer/src/stores/team.ts`、`src/renderer/src/stores/team/canvas-ops.ts`、`src/renderer/src/stores/team/offline-queue.ts`、`src/renderer/src/stores/team/offline-queue-storage.ts`、`src/renderer/src/canvas/RemotePresenceOverlay.tsx`、`docs/team-server.md` |
-| 07 | 团队服务器 M5：审计日志（登录/写/删/权限）、团队工作流/风格/提示词模板共享、项目模板包分享/实例化、模型参数预设共享（剔除 API Key）、管理员与个人审计 API、客户端审计入口 | 已实现 | `src/server/audit.ts`、`src/server/http.ts`、`src/server/projects.ts`、`src/main/team/config-share.ts`、`src/shared/model-presets.ts`、`ProjectCollabDialog.tsx`、`TeamAuditDialog.tsx`、`TeamProjectsDialog.tsx`、`docs/team-server.md` |
+| 07 | 团队服务器 M5：审计日志（登录/写/删/权限）、团队工作流/风格/提示词模板共享、项目模板包分享/实例化、模型参数预设共享（剔除 API Key）、管理员与个人审计 API、客户端审计入口 | 已实现 | `src/server/audit.ts`、`src/server/http.ts`、`src/server/projects.ts`、`src/main/team/config-share.ts`、`src/shared/model-presets.ts`、`ProjectCollabDialog.tsx`、`TeamAuditDialog.tsx`、`docs/team-server.md` |
 | 团队服务器 M4：评论（成员 @ 浮窗 + `mentions` 通知、节点/时间码定位）、按用户通知与已读（入口角标+批注 @我筛选）、WebSocket 实时通知推送 | 已实现 | `src/server/collab.ts`、`src/server/notification-hub.ts`、`src/server/http.ts`、`src/server/ws.ts`、`src/main/team/client.ts`、`ProjectCollabDialog.tsx`、`collab-locate.ts`、`docs/team-server.md` |
 | 团队服务器 M8：远程项目 zip 导出、服务端 ffmpeg 抽帧/转码、媒体任务队列（进度/取消/结果下载）、时间线渲染、Whisper 转写 SRT、RVM 图片/视频抠像、客户端媒体入口 | 已实现 | `src/server/http.ts`、`src/server/media.ts`、`src/server/media-tasks.ts`、`src/server/timeline-render.ts`、`src/server/transcribe.ts`、`src/server/matting.ts`、`src/main/export/zip.ts`、`src/main/ipc/team.ts`、`TeamMediaDialog.tsx`、`docs/team-server.md` |
 | 团队服务器 M3：团队资产库 content-addressed 存储、官方分区仅管理员可改、配置分类、上传/列表/下载/软删除/恢复 API、资产库本地/团队来源切换、团队资产网格、加到画布本地缓存、teamAssetId 引用计数与删除保护、项目资产随包导入 | 已实现 | `src/server/library.ts`、`src/server/projects.ts`、`src/main/team/client.ts`、`TeamAssetGrid.tsx`、`canvas-schema.ts`、`docs/team-server.md` |
@@ -247,15 +247,15 @@ Renderer
 | `src/main/settings/store.ts` | 707 |
 | `src/main/team/active.ts` | 25 |
 | `src/main/team/asset-landing.ts` | 60 |
-| `src/main/team/asset-sync.ts` | 361 |
-| `src/main/team/client.ts` | 1490 |
+| `src/main/team/asset-sync.ts` | 357 |
+| `src/main/team/client.ts` | 1483 |
 | `src/main/team/config-share.ts` | 340 |
 | `src/main/team/deployment-sop.ts` | 33 |
 | `src/main/team/doc-projection.ts` | 133 |
-| `src/main/team/realtime.ts` | 188 |
+| `src/main/team/realtime.ts` | 183 |
 | `src/main/team/store.ts` | 159 |
 | `src/main/team/workflow-transfer.ts` | 348 |
-| `src/main/team/workspace.ts` | 133 |
+| `src/main/team/workspace.ts` | 129 |
 | `src/main/tray/index.ts` | 103 |
 | `src/main/types/ffprobe-static.d.ts` | 11 |
 | `src/main/update/fallback.ts` | 147 |
@@ -301,10 +301,10 @@ Renderer
 | `src/server/media-tasks.ts` | 304 |
 | `src/server/media.ts` | 205 |
 | `src/server/notification-hub.ts` | 25 |
-| `src/server/offsite.ts` | 202 |
+| `src/server/offsite.ts` | 183 |
 | `src/server/projects.ts` | 1385 |
 | `src/server/settings.ts` | 195 |
-| `src/server/storage.ts` | 38 |
+| `src/server/storage.ts` | 26 |
 | `src/server/timeline-render.ts` | 331 |
 | `src/server/transcribe.ts` | 243 |
 | `src/server/ws.ts` | 304 |
@@ -407,15 +407,15 @@ Renderer
 | `src/main/settings/store.ts` | `ensureMigrated`、`listProviders`、`ResolvedProvider`、`resolveProvider`、`saveProvider`、`deleteProvider`、`getOperationBindings`、`saveOperationBindings`、`testConnection`、`fetchModels` |
 | `src/main/team/active.ts` | `ActiveRemoteProject`、`setActiveRemote`、`getActiveRemote`、`clearActiveRemote` |
 | `src/main/team/asset-landing.ts` | `ParsedTeamRef`、`parseTeamRef`、`landTeamAsset` |
-| `src/main/team/asset-sync.ts` | `ActiveWorkspace`、`attachWorkspace`、`detachWorkspace`、`getActiveWorkspace`、`pendingUploadPaths`、`maybeEnqueueUpload`、`retryAllUploads`、`reconcileCanvasAssets`、`remoteAssetInput`、`prefetchAssets`、`ensureAssetsLocal` |
-| `src/main/team/client.ts` | `encodedAssetPath`、`readProjectCover`、`readProjectAsset`、`uploadProjectAsset`、`downloadProjectAssetToFile`、`fetchAssetManifest`、`AccessRequestResult`、`requestProjectAccess`、`listAccessRequests`、`resolveAccessRequest`、`deleteDoc`、`setProjectCover`、`removeProjectCover`、`listProjectCoverCandidates`、`testConnection`、`login`、`register`、`logout`、`me`、`listProjects`、`listUsers`、`listComments`、`addComment`、`resolveComment` …（共 87 个） |
+| `src/main/team/asset-sync.ts` | `ActiveWorkspace`、`attachWorkspace`、`detachWorkspace`、`pendingUploadPaths`、`maybeEnqueueUpload`、`retryAllUploads`、`reconcileCanvasAssets`、`remoteAssetInput`、`prefetchAssets`、`ensureAssetsLocal` |
+| `src/main/team/client.ts` | `encodedAssetPath`、`readProjectCover`、`readProjectAsset`、`uploadProjectAsset`、`downloadProjectAssetToFile`、`fetchAssetManifest`、`AccessRequestResult`、`requestProjectAccess`、`listAccessRequests`、`resolveAccessRequest`、`deleteDoc`、`setProjectCover`、`removeProjectCover`、`listProjectCoverCandidates`、`testConnection`、`login`、`register`、`logout`、`listProjects`、`listUsers`、`listComments`、`addComment`、`resolveComment`、`deleteComment` …（共 86 个） |
 | `src/main/team/config-share.ts` | `buildSharePayload`、`importSharePayload` |
 | `src/main/team/deployment-sop.ts` | `deploymentSopPath`、`readDeploymentSop` |
 | `src/main/team/doc-projection.ts` | `materializeDoc`、`pushDoc`、`pushCreatedDoc`、`deleteRemoteDoc` |
-| `src/main/team/realtime.ts` | `connectRealtime`、`ensureRealtime`、`disconnectRealtime`、`sendRealtimePresence`、`sendRealtimeOp`、`presenceSnapshot` |
+| `src/main/team/realtime.ts` | `connectRealtime`、`ensureRealtime`、`disconnectRealtime`、`sendRealtimePresence`、`sendRealtimeOp` |
 | `src/main/team/store.ts` | `listServers`、`addServer`、`removeServer`、`getServer`、`touchServer`、`saveSession`、`getSession`、`clearSession` |
 | `src/main/team/workflow-transfer.ts` | `saveWorkflowToTeam`、`shareWorkflowToTeam`、`sharePoseToTeam`、`TeamWorkflowInstantiateResult`、`instantiateTeamWorkflow` |
-| `src/main/team/workspace.ts` | `PROJECTION_MARKER`、`PENDING_UPLOADS_FILE`、`workspaceRootFor`、`ensureWorkspace`、`isProjectionRoot`、`listLocalAssets`、`localAssetExists`、`collectAssetPaths`、`localAssetAbsolute`、`toPosixPath` |
+| `src/main/team/workspace.ts` | `PROJECTION_MARKER`、`PENDING_UPLOADS_FILE`、`workspaceRootFor`、`ensureWorkspace`、`isProjectionRoot`、`listLocalAssets`、`localAssetExists`、`collectAssetPaths`、`localAssetAbsolute` |
 | `src/main/tray/index.ts` | `requestQuitFromTray`、`restoreMainWindow`、`rebuildTrayMenu`、`installTray`、`destroyTray` |
 | `src/main/update/fallback.ts` | `RELEASES_URL`、`REPOSITORY_URL`、`PROBE_URL`、`MIRROR_TIMEOUT`、`DEFAULT_MIRRORS`、`PendingInstaller`、`UpdateFileLike`、`UpdateInfoLike`、`mirrorPrefixes`、`installerFor`、`hostOf`、`releasesFallback`、`installerFallback`、`probeMirror`、`resolveInstallerFallback` |
 | `src/main/update/service.ts` | `getUpdateStatus`、`checkForUpdates`、`downloadUpdate`、`installUpdate`、`openFallbackDownload`、`initUpdateService`、`shutdownUpdateService` |
@@ -453,10 +453,10 @@ Renderer
 | `src/server/media-tasks.ts` | `MediaTaskInput`、`MediaTaskNotFoundError`、`MediaTaskQueue` |
 | `src/server/media.ts` | `MediaProcessError`、`MediaCancelledError`、`runFfmpeg`、`extractFramePng`、`transcodeToMp4`、`VideoProbe`、`probeVideo` |
 | `src/server/notification-hub.ts` | `NotificationHub` |
-| `src/server/offsite.ts` | `OffsiteConfig`、`OffsiteObject`、`OffsiteStatus`、`offsiteStatus`、`offsiteKeyFor`、`putOffsite`、`listOffsite`、`getOffsite`、`deleteOffsite`、`offsiteChecksum` |
+| `src/server/offsite.ts` | `OffsiteConfig`、`OffsiteObject`、`OffsiteStatus`、`offsiteStatus`、`putOffsite`、`listOffsite`、`getOffsite` |
 | `src/server/projects.ts` | `IndexedProject`、`ProjectSnapshotPayload`、`ProjectError`、`PROJECT_EXT`、`isPngCover`、`ProjectDocKind`、`TrashEntry`、`ProjectIndex` |
 | `src/server/settings.ts` | `WatermarkPosition`、`ServerBranding`、`ServerSettings`、`DEFAULT_BRANDING`、`DEFAULT_SETTINGS`、`normalizeSettings`、`SettingsStore` |
-| `src/server/storage.ts` | `pathSize`、`formatBytes` |
+| `src/server/storage.ts` | `pathSize` |
 | `src/server/timeline-render.ts` | `timelineDurationMs`、`TimelineBranding`、`renderTimeline` |
 | `src/server/transcribe.ts` | `TranscriptSegment`、`parseWhisperJson`、`formatSrt`、`resolveWhisperRuntime`、`extractAudioWav`、`transcribeToSrt` |
 | `src/server/ws.ts` | `attachCollabServer` |

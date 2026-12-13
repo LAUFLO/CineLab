@@ -31,10 +31,8 @@ import {
 } from '../canvas/nodes/text-markdown'
 import {
   Button,
-  Dialog,
   IconButton,
   Input,
-  Popover,
   Select,
   SettingRow,
   Switch,

@@ -131,8 +131,6 @@ export interface MentionItem {
   teamAssetId?: string
 }
 
-export const VIDEO_PATH = /\.(mp4|webm|mov|mkv)$/i
-
 export const MAX_TEXT_CONTEXT = 4000
 
 export interface TextContext {
@@ -202,10 +200,6 @@ export function buildPromptWithContext(
       `【参考文本：${item.title}】\n${item.text.slice(0, MAX_TEXT_CONTEXT)}`
   )
   return [...blocks, prompt].filter(Boolean).join('\n\n---\n\n')
-}
-
-export function isVideoPath(path: string): boolean {
-  return VIDEO_PATH.test(path)
 }
 
 export const MENTION_GROUPS: MentionGroupName[] = ['已引用', '画布', '角色', '资产库', '团队资产', '姿势']

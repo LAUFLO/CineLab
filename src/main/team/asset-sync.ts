@@ -203,10 +203,6 @@ export function detachWorkspace(): void {
   }
 }
 
-export function getActiveWorkspace(): ActiveWorkspace | null {
-  return active
-}
-
 export function pendingUploadPaths(): string[] {
   return [...queue.keys()]
 }

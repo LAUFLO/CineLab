@@ -5,7 +5,6 @@ import { getSession } from './store'
 import { TEAM_API_VERSION } from '@shared/team-version'
 import type {
   PresenceCursor,
-  PresenceUser,
   PresenceViewport,
   TeamRealtimeEvent
 } from '@shared/team-schema'
@@ -180,8 +179,4 @@ export function sendRealtimePresence(
 
 export function sendRealtimeOp(op: unknown): void {
   active?.sendOp(op)
-}
-
-export function presenceSnapshot(): PresenceUser[] {
-  return []
 }

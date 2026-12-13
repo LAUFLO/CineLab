@@ -111,10 +111,6 @@ function objectKey(config: OffsiteConfig, id: string): string {
   return `${prefix ? `${prefix}/` : ''}${id}.zip`
 }
 
-export function offsiteKeyFor(config: OffsiteConfig, id: string): string {
-  return objectKey(config, id)
-}
-
 export async function putOffsite(
   config: OffsiteConfig,
   id: string,
@@ -174,21 +170,6 @@ export async function getOffsite(
   const response = await fetch(request.url, request.init)
   if (!response.ok) throw new Error(`offsite_get_failed:${response.status}`)
   return Buffer.from(await response.arrayBuffer())
-}
-
-export async function deleteOffsite(
-  config: OffsiteConfig,
-  key: string
-): Promise<void> {
-  const request = signedRequest(config, 'DELETE', key)
-  const response = await fetch(request.url, request.init)
-  if (!response.ok && response.status !== 404) {
-    throw new Error(`offsite_delete_failed:${response.status}`)
-  }
-}
-
-export function offsiteChecksum(bytes: Buffer): string {
-  return createHash('sha256').update(bytes).digest('hex')
 }
 
 function decodeXml(value: string): string {

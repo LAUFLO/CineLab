@@ -77,6 +77,12 @@
     "unused-export|src/shared/output/validation.ts|383|validateOutputContract",
     "unused-export|src/shared/provider-presets.ts|489|findProviderPresetById",
     "unused-export|src/shared/provider-presets.ts|497|findProviderPresetByBaseUrl",
-    "unused-export|src/shared/provider-presets.ts|511|recommendedModelsForPreset"
+    "unused-export|src/shared/provider-presets.ts|511|recommendedModelsForPreset",
+    "unused-export|src/main/stage/storage.ts|153|deleteStageFile",
+    "unused-export|src/main/team/asset-sync.ts|206|pendingUploadPaths",
+    "unused-export|src/main/team/workspace.ts|44|isProjectionRoot",
+    "unused-export|src/renderer/src/panels/project-center-model.ts|84|filterProjectItems",
+    "unused-export|src/server/alerts.ts|89|resetAlertThrottle",
+    "unused-export|src/shared/canvas-merge.ts|261|mergeCanvasChanges"
   ]
 }

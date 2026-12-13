@@ -126,7 +126,3 @@ export function collectAssetPaths(value: unknown): string[] {
 export function localAssetAbsolute(root: string, relPath: string): string {
   return join(root, ...relPath.split('/'))
 }
-
-export function toPosixPath(filePath: string): string {
-  return filePath.split(sep).join('/')
-}

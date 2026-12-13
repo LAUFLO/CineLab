@@ -89,9 +89,3 @@ export function normalizeAnnotationAnchorType(
 ): AnnotationAnchorType | undefined {
   return input === 'nodes' || input === 'area' ? input : undefined
 }
-
-export function normalizeAnnotationBody(input: unknown): string {
-  return typeof input === 'string'
-    ? input.trim().slice(0, ANNOTATION_MAX_BODY)
-    : ''
-}

@@ -49,14 +49,3 @@ export function useAnnotation(id: string | null): CanvasAnnotation | null {
     [annotations, id]
   )
 }
-
-export function useAnnotationReplies(id: string | null): CanvasAnnotation[] {
-  const annotations = useAllAnnotations()
-  return useMemo(
-    () =>
-      id
-        ? annotations.filter((annotation) => annotation.parentId === id)
-        : [],
-    [annotations, id]
-  )
-}

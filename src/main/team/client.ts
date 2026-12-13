@@ -474,13 +474,6 @@ export async function logout(baseUrl: string, token: string): Promise<void> {
   await request(baseUrl, '/api/auth/logout', { method: 'POST' }, token)
 }
 
-export async function me(
-  baseUrl: string,
-  token: string
-): Promise<ServerSession['user']> {
-  return request(baseUrl, '/api/users/me', {}, token)
-}
-
 export async function listProjects(
   baseUrl: string,
   token: string

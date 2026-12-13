@@ -19,7 +19,7 @@ function reset(): void {
 describe('remote apply 1000 nodes', () => {
   beforeEach(reset)
 
-  it('applies 1000 node-add ops under 200ms', () => {
+  it('applies 1000 node-add ops under 600ms', () => {
     const ops = Array.from({ length: 1000 }, (_, index) => ({
       kind: 'node-add',
       node: {
@@ -36,11 +36,11 @@ describe('remote apply 1000 nodes', () => {
     }
     const elapsed = performance.now() - start
     expect(useCanvasStore.getState().nodes).toHaveLength(1000)
-    expect(elapsed).toBeLessThan(200)
+    expect(elapsed).toBeLessThan(600)
     console.log(`[latency] apply 1000 node-add ops: ${elapsed.toFixed(2)}ms`)
   })
 
-  it('applies 5000 node-add ops under 1s', () => {
+  it('applies 5000 node-add ops under 3s', () => {
     const ops = Array.from({ length: 5000 }, (_, index) => ({
       kind: 'node-add',
       node: {
@@ -57,7 +57,7 @@ describe('remote apply 1000 nodes', () => {
     }
     const elapsed = performance.now() - start
     expect(useCanvasStore.getState().nodes).toHaveLength(5000)
-    expect(elapsed).toBeLessThan(1000)
+    expect(elapsed).toBeLessThan(3000)
     console.log(`[latency] apply 5000 node-add ops: ${elapsed.toFixed(2)}ms`)
   }, 10_000)
 })

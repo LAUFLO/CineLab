@@ -7,6 +7,7 @@ import type {
 import { Button, Dialog, Input, Select, Textarea } from '../components/ui'
 import { useCanvasStore } from '../stores/canvas'
 import { useProjectStore } from '../stores/project'
+import { useTeamStore } from '../stores/team'
 import { useUIStore } from '../stores/ui'
 
 export function WorkflowSaveDialog() {
@@ -17,6 +18,10 @@ export function WorkflowSaveDialog() {
   const nodes = useCanvasStore((state) => state.nodes)
   const edges = useCanvasStore((state) => state.edges)
 
+  const teamActiveServerId = useTeamStore((state) => state.activeServerId)
+  const teamWorkflows = useTeamStore((state) => state.teamWorkflows)
+  const loadTeamWorkflows = useTeamStore((state) => state.loadTeamWorkflows)
+
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [includeText, setIncludeText] = useState(true)
@@ -24,13 +29,16 @@ export function WorkflowSaveDialog() {
   const [workflows, setWorkflows] = useState<WorkflowSummary[]>([])
   const [overwriteSlug, setOverwriteSlug] = useState('')
   const [saved, setSaved] = useState<WorkflowSummary | null>(null)
+  const [saveTarget, setSaveTarget] = useState<'local' | 'team'>('local')
 
   useEffect(() => {
     if (!request) return
     setSaved(null)
+    setSaveTarget('local')
     setOverwriteSlug(request.overwriteSlug ?? '')
     void window.api.workflow.list().then(setWorkflows)
-  }, [request])
+    if (teamActiveServerId) void loadTeamWorkflows()
+  }, [request, teamActiveServerId, loadTeamWorkflows])
 
   if (!request) return null
 
@@ -101,6 +109,29 @@ export function WorkflowSaveDialog() {
 
     setSaving(true)
     try {
+      // 保存到团队：同一构建路径，全局素材上传重绑后存为结构化实体
+      if (saveTarget === 'team' && teamActiveServerId) {
+        await window.api.team.saveTeamWorkflow(
+          teamActiveServerId,
+          {
+            name: trimmed,
+            description: description.trim() || undefined,
+            nodes: nodes as unknown as WorkflowSaveInput['nodes'],
+            edges: edges as unknown as WorkflowSaveInput['edges'],
+            selectedIds,
+            projectPath: '',
+            includeLinkedText: includeText
+          },
+          overwriteSlug || undefined
+        )
+        showToast(t('workflowSave.saved', { name: trimmed }))
+        setName('')
+        setDescription('')
+        setIncludeText(true)
+        setOverwriteSlug('')
+        close()
+        return
+      }
       const targetSlug = request.overwriteSlug ?? (overwriteSlug || undefined)
       const summary = await window.api.workflow.save({
         name: trimmed,
@@ -145,6 +176,31 @@ export function WorkflowSaveDialog() {
       ariaLabel={t('workflowSave.saveWorkflow')}
       panelClassName="w-[min(460px,100%)] p-5"
     >
+      {teamActiveServerId && !request.overwriteSlug ? (
+        <div className="mb-3 flex items-center gap-1">
+          <Button
+            size="sm"
+            variant={saveTarget === 'local' ? 'primary' : 'secondary'}
+            onClick={() => {
+              setSaveTarget('local')
+              setOverwriteSlug('')
+            }}
+          >
+            {t('workflowSave.saveToLocal')}
+          </Button>
+          <Button
+            size="sm"
+            variant={saveTarget === 'team' ? 'primary' : 'secondary'}
+            onClick={() => {
+              setSaveTarget('team')
+              setOverwriteSlug('')
+            }}
+          >
+            {t('workflowSave.saveToTeam')}
+          </Button>
+        </div>
+      ) : null}
+
       <label className="mb-3 flex flex-col gap-1.5 text-[11px] text-fg-subtle">
         <span>{t('workflowSave.nameLabel')}</span>
         <Input
@@ -175,10 +231,15 @@ export function WorkflowSaveDialog() {
           value={overwriteSlug}
           options={[
             { value: '', label: t('workflowSave.newWorkflow') },
-            ...workflows.map((workflow) => ({
-              value: workflow.slug,
-              label: t('workflowSave.overwrite', { name: workflow.name })
-            }))
+            ...(saveTarget === 'team' && teamActiveServerId
+              ? teamWorkflows.map((entry) => ({
+                  value: entry.id,
+                  label: t('workflowSave.overwrite', { name: entry.name })
+                }))
+              : workflows.map((workflow) => ({
+                  value: workflow.slug,
+                  label: t('workflowSave.overwrite', { name: workflow.name })
+                })))
           ]}
           onChange={setOverwriteSlug}
           className="!w-full !text-[13px]"

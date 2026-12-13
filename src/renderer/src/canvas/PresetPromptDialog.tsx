@@ -13,6 +13,7 @@ import {
 } from '../components/ui'
 import { TemplateDialog } from '../panels/library/TemplateDialog'
 import { useLibraryStore } from '../stores/library'
+import { useTeamStore } from '../stores/team'
 import { useUIStore } from '../stores/ui'
 
 interface PresetPromptDialogProps {
@@ -33,27 +34,51 @@ export function PresetPromptDialog({
   onInsert
 }: PresetPromptDialogProps) {
   const { t } = useTranslation('library')
-  const templates = useLibraryStore((state) => state.templates)
+  const localTemplates = useLibraryStore((state) => state.templates)
   const loadTemplates = useLibraryStore((state) => state.loadTemplates)
   const saveTemplate = useLibraryStore((state) => state.saveTemplate)
   const deleteTemplate = useLibraryStore((state) => state.deleteTemplate)
+  // 团队模板合并展示（tpl_ 前缀 id 区分来源，与本地模板同版式）
+  const teamTemplates = useTeamStore((state) => state.teamTemplates)
+  const teamActiveServerId = useTeamStore((state) => state.activeServerId)
+  const teamUser = useTeamStore((state) => state.user)
+  const loadTeamTemplates = useTeamStore((state) => state.loadTeamTemplates)
+  const saveTeamTemplate = useTeamStore((state) => state.saveTeamTemplate)
+  const deleteTeamTemplate = useTeamStore((state) => state.deleteTeamTemplate)
   const requestConfirm = useUIStore((state) => state.requestConfirm)
   const showToast = useUIStore((state) => state.showToast)
+
+  // 混排：本地自定义与团队在前、官方在后（卡片徽标区分来源）
+  const templates: PromptTemplate[] = [
+    ...localTemplates.filter((template) => template.source !== 'official'),
+    ...(teamActiveServerId ? teamTemplates : []),
+    ...localTemplates.filter((template) => template.source === 'official')
+  ]
+  const isTeamTemplate = (template: PromptTemplate): boolean =>
+    template.id.startsWith('tpl_')
+  const canManageTeam = (template: PromptTemplate): boolean => {
+    const team = teamTemplates.find((item) => item.id === template.id)
+    if (!team) return false
+    return teamUser?.role === 'admin' || team.ownerId === teamUser?.id
+  }
 
   const [query, setQuery] = useState('')
   const [editing, setEditing] = useState<TemplateInput | null>(null)
   const [previewing, setPreviewing] = useState<PromptTemplate | null>(null)
+  const [saveTarget, setSaveTarget] = useState<'local' | 'team'>('local')
 
   useEffect(() => {
     if (!open) return
     void loadTemplates()
-  }, [open, loadTemplates])
+    if (teamActiveServerId) void loadTeamTemplates()
+  }, [open, loadTemplates, teamActiveServerId, loadTeamTemplates])
 
   useEffect(() => {
     if (open) return
     setQuery('')
     setEditing(null)
     setPreviewing(null)
+    setSaveTarget('local')
   }, [open])
 
   const keyword = query.trim().toLowerCase()
@@ -67,11 +92,24 @@ export function PresetPromptDialog({
   const ordered = [...filtered].sort((a, b) => {
     const aCurrent = a.kind === kind ? 0 : 1
     const bCurrent = b.kind === kind ? 0 : 1
-    return aCurrent - bCurrent || a.name.localeCompare(b.name, 'zh-CN')
+    // kind 优先后自定义（本地/团队）在前、官方在后
+    const aOfficial = a.source === 'official' ? 1 : 0
+    const bOfficial = b.source === 'official' ? 1 : 0
+    return (
+      aCurrent - bCurrent ||
+      aOfficial - bOfficial ||
+      a.name.localeCompare(b.name, 'zh-CN')
+    )
   })
 
   const handleSave = (input: TemplateInput): void => {
-    void saveTemplate(input).then((ok) => {
+    const toTeam =
+      (input.id ? input.id.startsWith('tpl_') : saveTarget === 'team') &&
+      Boolean(teamActiveServerId)
+    const action = toTeam
+      ? saveTeamTemplate(input).then((saved) => saved !== null)
+      : saveTemplate(input)
+    void action.then((ok) => {
       if (!ok) {
         showToast(t('preset.saveFailed'), 'error')
         return
@@ -85,12 +123,16 @@ export function PresetPromptDialog({
       showToast(t('preset.officialDeleteBlocked'), 'error')
       return
     }
+    const team = isTeamTemplate(template)
     requestConfirm({
       title: t('preset.deleteTitle'),
       message: t('preset.deleteMessage', { name: template.name }),
       confirmLabel: t('common.delete'),
       danger: true,
-      onConfirm: () => void deleteTemplate(template.id)
+      onConfirm: () =>
+        void (team
+          ? deleteTeamTemplate(template.id)
+          : deleteTemplate(template.id))
     })
   }
 
@@ -186,7 +228,15 @@ export function PresetPromptDialog({
                         <span className="shrink-0 rounded-md border border-border bg-surface px-1 py-px text-[9px] text-fg-subtle">
                           {t('common.official')}
                         </span>
-                      ) : null}
+                      ) : isTeamTemplate(template) ? (
+                        <span className="shrink-0 rounded-md border border-border bg-surface px-1 py-px text-[9px] text-fg-subtle">
+                          {t('window.sourceTeam')}
+                        </span>
+                      ) : (
+                        <span className="shrink-0 rounded-md border border-border bg-surface px-1 py-px text-[9px] text-fg-subtle">
+                          {t('window.sourceLocal')}
+                        </span>
+                      )}
                       <div className="flex shrink-0 gap-0.5 opacity-60 transition-opacity group-hover:opacity-100">
                         <IconButton
                           label={t('preset.previewLabel')}
@@ -199,7 +249,8 @@ export function PresetPromptDialog({
                         >
                           <Icon name="eye" size={13} />
                         </IconButton>
-                        {template.source !== 'official' ? (
+                        {template.source !== 'official' &&
+                        (!isTeamTemplate(template) || canManageTeam(template)) ? (
                           <>
                             <IconButton
                               label={t('preset.editLabel')}
@@ -276,6 +327,11 @@ export function PresetPromptDialog({
       {editing ? (
         <TemplateDialog
           initial={editing}
+          targetSwitch={
+            teamActiveServerId && !editing.id
+              ? { value: saveTarget, onChange: setSaveTarget }
+              : undefined
+          }
           onCancel={() => setEditing(null)}
           onSave={handleSave}
           overlayClassName="fixed inset-0 z-[1100] flex items-center justify-center bg-overlay"

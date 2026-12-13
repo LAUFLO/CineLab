@@ -37,6 +37,14 @@ export const SHORTCUT_ACTIONS = [
     defaultKeys: 'mod+shift+e'
   },
   {
+    id: 'canvas.annotate',
+    label: '区域批注',
+    labelKey: 'shortcut.actions.annotate',
+    group: '画布',
+    scope: 'canvas',
+    defaultKeys: 'c'
+  },
+  {
     id: 'canvas.tool.select',
     label: '选择工具',
     labelKey: 'shortcut.actions.canvasSelectTool',

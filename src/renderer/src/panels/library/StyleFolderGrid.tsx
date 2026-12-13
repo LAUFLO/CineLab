@@ -1,8 +1,11 @@
-import { useRef, useState, type MouseEvent } from 'react'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 import type { StyleCard } from '@shared/style-schema'
 import { Popover } from '../../components/ui'
 import { styleCoverUrl } from '../../lib/style-url'
+import { teamRefIds } from '../../lib/team-asset-url'
+import { useTeamStore } from '../../stores/team'
 
 export function filterStyles(styles: StyleCard[], query: string): StyleCard[] {
   const keyword = query.trim().toLowerCase()
@@ -21,11 +24,25 @@ interface StyleFolderGridProps {
   query: string
 }
 
+function sourceLabel(style: StyleCard, t: TFunction<'library'>): string {
+  if (style.source === 'official') return t('common.official')
+  // 团队条目以 style_ 前缀 id 区分，显示团队来源；其余为本地条目
+  return style.id.startsWith('style_')
+    ? t('window.sourceTeam')
+    : t('window.sourceLocal')
+}
+
 export function StyleFolderGrid({ styles, query }: StyleFolderGridProps) {
   const { t } = useTranslation('library')
   const filtered = filterStyles(styles, query)
   const [hover, setHover] = useState<StyleCard | null>(null)
   const hoverAnchor = useRef<HTMLElement | null>(null)
+  const ensureFileUrls = useTeamStore((state) => state.ensureFileUrls)
+
+  // 团队封面直链预热（无团队条目时为空操作）
+  useEffect(() => {
+    void ensureFileUrls(teamRefIds(styles.map((style) => style.cover)))
+  }, [styles, ensureFileUrls])
 
   if (styles.length === 0) {
     return (
@@ -64,9 +81,7 @@ export function StyleFolderGrid({ styles, query }: StyleFolderGridProps) {
                 loading="lazy"
               />
               <span className="absolute left-1 top-1 rounded-full bg-surface/85 px-1.5 py-0.5 text-[9px] text-fg-muted">
-                {style.source === 'official'
-                  ? t('common.official')
-                  : t('common.custom')}
+                {sourceLabel(style, t)}
               </span>
             </div>
             <div className="flex flex-col items-center px-1 py-1">
@@ -93,10 +108,7 @@ export function StyleFolderGrid({ styles, query }: StyleFolderGridProps) {
           <>
             <div className="text-xs font-medium text-fg">{hover.name}</div>
             <div className="mt-1 text-[11px] text-fg-muted">
-              {hover.category} ·{' '}
-              {hover.source === 'official'
-                ? t('common.official')
-                : t('common.custom')}
+              {hover.category} · {sourceLabel(hover, t)}
             </div>
             <p className="mt-2 whitespace-pre-wrap text-xs leading-5 text-fg-muted">
               {hover.prompt}

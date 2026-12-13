@@ -3,7 +3,7 @@
 日期：2026-12-08
 状态：现行
 适用版本：v0.6.3
-最后核对：2026-12-09
+最后核对：2026-12-11
 
 > 用途：出方案前先按关键词搜这张表，判断「已有实现」还是「需要新建」。
 > v0.6.2 同步：模型适配扩展、模型配置简化、Discord 社群入口。
@@ -37,6 +37,9 @@
 | 提示词栏、参数面板 | PromptBar、ModelMenu、ParamPanel | `src/renderer/src/canvas/PromptBar.tsx` | 已实现 |
 | 节点生成配置持久化 | `modelKey` / `params` 随节点保存，切换节点恢复 | `src/shared/canvas-schema.ts`、`PromptBar.tsx` | 已实现 |
 | 工作流模板、占位节点 | 画布子图保存为资产库 `工作流/` 目录包；`workflowSlot` 占位；导演台打包、拉片/剪辑室占位；导入导出 | `src/main/workflows/`、`src/main/library/workflows.ts`、`src/renderer/src/canvas/WorkflowSaveDialog.tsx`、`panels/library/WorkflowGrid.tsx` | 已实现 |
+| 画布批注 | 单击节点不显示批注；框选/多选显示统一选区工具栏；460px 就地时间线卡片、任意评论/回复可回复、回复通知父级作者、每条顶部回复按钮、引用摘要与「回复 @」同行并可点击定位、单条回复可删除且确认条内嵌卡片、回复与删除按钮右对齐、打开详情收起节点工具栏与提示词输入框、新建批注期间同样隐藏工具栏但保留选区、输入框按需出现、线程区约 3 条评论滚动、底部操作常驻、列表含头像/回复摘要；节点框外扩 8px、区域固定、节点编号在虚线框外靠上/区域编号右上角、越界回退、编号/虚线层、视口裁剪、重叠偏移、作者配色；本地列表定位/解决/删除 | `src/shared/annotation-schema.ts`、`src/renderer/src/canvas/annotation-model.ts`、`CanvasAnnotationLayer.tsx`、`MultiSelectBar.tsx`、`Canvas.tsx`、`CineNodeView.tsx`、`AnnotationComposer.tsx`、`AnnotationDetailDialog.tsx`、`AnnotationListDialog.tsx`、`src/renderer/src/stores/annotations.ts`、`src/main/project/manager.ts` | 已实现 |
+| 团队批注/区域评论 | 评论中心全部/当前画布/未解决/@我；`Canvas 1 · 区域` 与「定位区域」；回复线程、正文编辑；`comment-created/updated/resolved/deleted` 实时；通知点击定位；Viewer 可批注 | `src/shared/team-schema.ts`、`src/server/collab.ts`、`src/server/http.ts`、`src/renderer/src/stores/team.ts`、`ProjectCollabDialog.tsx`、`annotate-locate.ts` | 已实现 |
+| Server 管理端 SPA | 侧边栏 7 Tab、hash 深链、独立加载、搜索/分页、深浅主题、中英、dirty 守卫、应用内确认、静态资源托管、旧页 fallback | `src/admin/`、`src/shared/admin-schema.ts`、`vite.admin.config.ts`、`src/server/http.ts`、`e2e/server-admin.spec.ts` | 已实现 |
 
 ## 生成与模型
 
@@ -184,6 +187,9 @@
 | 技能导入 | 文件夹/ZIP、SKILL.md 校验、同名覆盖、原子安装 | `src/main/agent/skills-import.ts`、`SkillImportDialog.tsx` | 已实现 |
 | 快捷键自定义 | 27 动作、录制、冲突检测、恢复默认 | `src/shared/shortcuts.ts`、`ShortcutsSettingsSection.tsx` | 已实现 |
 | 设置页分区 | 9 分区、旧 library/components/objectPresets 别名 | `SettingsPanel.tsx` | 已实现 |
+| 团队项目统一中心 | 居中文字 logo、本地/团队最近项目混排、1:1 封面、当前项目作为首张卡片、顶部团队菜单、统一团队创建弹窗（空白/模板/导入 + 可见范围）、本地/团队封面更换（任意画布、未打开项目可选、移除）、CineLab 图标占位、来源/角色/当前/只读/离线徽标、画布内覆盖层、安全切换 | `ProjectCenter.tsx`、`ProjectListCard.tsx`、`ProjectCoverPickerDialog.tsx`、`TeamProjectCreateDialog.tsx`、`project-center-model.ts`、`switch-project.ts`、`TopBar.tsx` | 已实现 |
+| 团队权限实时同步 | `team_updated`/`lease_updated`/`member_removed`/`project_deleted`/`project_renamed`、只读原因、刷新权限 | `src/server/http.ts`、`src/server/ws.ts`、`stores/team.ts`、`stores/team/access.ts`、`ProjectReadOnlyBanner.tsx` | 已实现 |
+| 团队服务器部署 SOP | 设置页下载 Markdown、复制 Agent 部署指令、打开所在文件夹、安装包内置文档 | `TeamSettingsSection.tsx`、`DeploymentGuideDialog.tsx`、`src/main/team/deployment-sop.ts`、`docs/server-deployment-sop.md` | 已实现 |
 | 项目存储 | `.cinelab` 目录、原子写入 | `src/main/project/manager.ts` | 已实现 |
 | IPC/preload | `CineApi` | `src/shared/ipc-contract.ts`、`src/preload/index.ts` | 已实现 |
 | 安全/更新/组件 | 外部链接、导航、更新、运行时组件 | `src/main/security/`、`update/`、`components/` | 已实现 |

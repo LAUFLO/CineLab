@@ -164,6 +164,7 @@
   "shortcut": {
     "actions": {
       "agentToggle": "打开 / 关闭 CineBot",
+      "annotate": "区域批注",
       "arrangeCanvas": "整理画布",
       "canvasRedo": "重做",
       "canvasSelectTool": "选择工具",

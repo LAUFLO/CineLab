@@ -1,45 +1,82 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { RecentProject } from '@shared/project-schema'
+import type { ServerProject } from '@shared/team-schema'
+import type { WorkflowSummary } from '@shared/workflow-schema'
 import { BrandWordmark } from '../components/Brand'
 import { Icon } from '../components/Icon'
-import { ProjectCard } from '../components/ProjectCard'
-import type { WorkflowSummary } from '@shared/workflow-schema'
+import { Button, IconButton, Input, WindowDragStrip } from '../components/ui'
 import { useProjectStore } from '../stores/project'
 import { useSettingsStore } from '../stores/settings'
+import { useTeamStore } from '../stores/team'
 import { useUIStore } from '../stores/ui'
-import { Button, IconButton, Input, WindowDragStrip } from '../components/ui'
+import { switchProject } from '../lib/switch-project'
+import { ProjectListCard } from './ProjectListCard'
+import {
+  localProjectItem,
+  sortProjectItems,
+  teamProjectItem,
+  type ProjectListItem
+} from './project-center-model'
+import { ProjectTeamDialog } from './ProjectTeamDialog'
+import { TeamMediaDialog } from './TeamMediaDialog'
+import { TeamProjectCreatePanel } from './TeamProjectCreatePanel'
 import { WorkflowManageDialog } from './WorkflowManageDialog'
 import { WorkflowGrid } from './library/WorkflowGrid'
 
-export function ProjectCenter() {
+interface TeamProjectEntry {
+  projects: ServerProject[]
+  authenticated: boolean
+  error?: string
+  offline?: boolean
+}
+
+export function ProjectCenter({
+  overlay = false,
+  onClose
+}: {
+  overlay?: boolean
+  onClose?: () => void
+}) {
   const { t } = useTranslation()
   const startNew = useProjectStore((state) => state.startNew)
   const openExisting = useProjectStore((state) => state.openExisting)
-  const openPath = useProjectStore((state) => state.openPath)
-  const error = useProjectStore((state) => state.error)
-  const providers = useSettingsStore((state) => state.providers)
+  const closeProject = useProjectStore((state) => state.closeProject)
+  const projectError = useProjectStore((state) => state.error)
+  const projectPath = useProjectStore((state) => state.path)
+  const projectPhase = useProjectStore((state) => state.phase)
+  const remote = useProjectStore((state) => state.remote)
   const settingsLoaded = useSettingsStore((state) => state.loaded)
   const loadSettings = useSettingsStore((state) => state.load)
   const openSettings = useSettingsStore((state) => state.openPanel)
-
-  const hasUsableModel = providers.some(
-    (provider) => provider.models.length > 0 && provider.hasKey
-  )
-
-  useEffect(() => {
-    if (!settingsLoaded) {
-      void loadSettings().catch(() => undefined)
-    }
-  }, [settingsLoaded, loadSettings])
+  const servers = useTeamStore((state) => state.servers)
+  const loadServers = useTeamStore((state) => state.loadServers)
+  const access = useTeamStore((state) => state.access)
+  const authRevision = useTeamStore((state) => state.authRevision)
+  const activeServerId = useTeamStore((state) => state.activeServerId)
 
   const [recent, setRecent] = useState<RecentProject[]>([])
+  const [teamEntries, setTeamEntries] = useState<
+    Record<string, TeamProjectEntry>
+  >({})
   const [loading, setLoading] = useState(true)
+  const [busyKey, setBusyKey] = useState('')
   const [templateOpen, setTemplateOpen] = useState(false)
+  const [templateQuery, setTemplateQuery] = useState('')
   const [workflows, setWorkflows] = useState<WorkflowSummary[]>([])
   const [importing, setImporting] = useState(false)
   const [manageOpen, setManageOpen] = useState(false)
-  const [templateQuery, setTemplateQuery] = useState('')
+  const [teamProject, setTeamProject] = useState<ServerProject | null>(null)
+  const [teamProjectServer, setTeamProjectServer] = useState<string | null>(
+    null
+  )
+  const [mediaTarget, setMediaTarget] = useState<{
+    serverId: string
+    projectId: string
+    name: string
+  } | null>(null)
+  const [createSource, setCreateSource] = useState<'local' | 'team'>('local')
+  const [teamCreateServerId, setTeamCreateServerId] = useState('')
   const showToast = useUIStore((state) => state.showToast)
   const requestConfirm = useUIStore((state) => state.requestConfirm)
 
@@ -47,9 +84,271 @@ export function ProjectCenter() {
     void window.api.workflow.list().then(setWorkflows)
   }
 
+  const loadTeamEntries = async (): Promise<void> => {
+    const serverList = useTeamStore.getState().servers
+    const entries = await Promise.all(
+      serverList.map(async (server) => {
+        try {
+          const session = await window.api.team.session(server.id)
+          if (!session) {
+            return [
+              server.id,
+              { projects: [], authenticated: false }
+            ] as const
+          }
+          const projects = await window.api.team.listProjects(server.id)
+          return [server.id, { projects, authenticated: true }] as const
+        } catch (error) {
+          return [
+            server.id,
+            {
+              projects: [],
+              authenticated: false,
+              error: error instanceof Error ? error.message : String(error),
+              offline: true
+            }
+          ] as const
+        }
+      })
+    )
+    setTeamEntries(Object.fromEntries(entries))
+  }
+
+  const loadAll = async (): Promise<void> => {
+    setLoading(true)
+    try {
+      const [recentList] = await Promise.all([
+        window.api.project.recent(),
+        loadTeamEntries()
+      ])
+      setRecent(recentList)
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : String(error), 'error')
+    } finally {
+      setLoading(false)
+    }
+  }
+
   useEffect(() => {
+    if (!settingsLoaded) void loadSettings().catch(() => undefined)
+    void (async () => {
+      await loadServers()
+      await loadAll()
+    })()
     loadWorkflows()
   }, [])
+
+  // 登录/注册/登出/切换服务器后自动刷新团队项目列表（同账号重新登录也会触发）
+  const teamAuthKey = `${authRevision}:${activeServerId ?? ''}`
+  const prevTeamAuthKey = useRef(teamAuthKey)
+  useEffect(() => {
+    if (prevTeamAuthKey.current === teamAuthKey) return
+    prevTeamAuthKey.current = teamAuthKey
+    void loadTeamEntries()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [teamAuthKey])
+
+  useEffect(() => {
+    return window.api.team.onRealtime((event) => {
+      if (event.type === 'project_renamed') {
+        setTeamEntries((current) => {
+          const next = { ...current }
+          for (const [serverId, entry] of Object.entries(next)) {
+            next[serverId] = {
+              ...entry,
+              projects: entry.projects.map((project) =>
+                project.id === event.projectId
+                  ? { ...project, name: event.name }
+                  : project
+              )
+            }
+          }
+          return next
+        })
+      } else if (event.type === 'project_deleted') {
+        setTeamEntries((current) => {
+          const next = { ...current }
+          for (const [serverId, entry] of Object.entries(next)) {
+            next[serverId] = {
+              ...entry,
+              projects: entry.projects.filter(
+                (project) => project.id !== event.projectId
+              )
+            }
+          }
+          return next
+        })
+      } else if (event.type === 'project_cover_updated') {
+        setTeamEntries((current) => {
+          const next = { ...current }
+          for (const [serverId, entry] of Object.entries(next)) {
+            next[serverId] = {
+              ...entry,
+              projects: entry.projects.map((project) =>
+                project.id === event.projectId
+                  ? { ...project, cover: event.cover ?? undefined }
+                  : project
+              )
+            }
+          }
+          return next
+        })
+      } else if (
+        event.type === 'team_updated' ||
+        event.type === 'member_removed'
+      ) {
+        void loadTeamEntries()
+      }
+    })
+  }, [])
+
+  useEffect(() => {
+    if (!overlay) return
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') {
+        if (useSettingsStore.getState().panelOpen) return
+        onClose?.()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [overlay, onClose])
+
+  const items = useMemo(() => {
+    const currentLocal =
+      projectPhase === 'ready' && !remote ? projectPath : null
+    const currentRemote = remote
+      ? { serverId: remote.serverId, projectId: remote.projectId }
+      : null
+    const localItems = recent.map((project) =>
+      localProjectItem(project, currentLocal)
+    )
+    const teamItems = servers.flatMap((server) => {
+      const entry = teamEntries[server.id]
+      return (entry?.projects ?? []).map((project) =>
+        teamProjectItem(
+          server,
+          project,
+          currentRemote,
+          entry?.offline === true
+        )
+      )
+    })
+    return sortProjectItems([...localItems, ...teamItems]).map((item) =>
+      item.current && item.source === 'team' && access?.readOnly
+        ? { ...item, readOnlyReason: access.readOnlyReason }
+        : item
+    )
+  }, [
+    recent,
+    servers,
+    teamEntries,
+    projectPath,
+    projectPhase,
+    remote,
+    access
+  ])
+
+  const teamStatus = servers
+    .map((server) => ({ server, entry: teamEntries[server.id] }))
+    .filter(({ entry }) =>
+      entry
+        ? entry.offline ||
+          !entry.authenticated ||
+          entry.projects.length === 0
+        : false
+    )
+
+  const handleOpen = async (item: ProjectListItem): Promise<void> => {
+    if (busyKey) return
+    if (item.current) {
+      if (overlay) onClose?.()
+      return
+    }
+    setBusyKey(item.key)
+    const ok =
+      item.source === 'local' && item.path
+        ? await switchProject({ kind: 'local', path: item.path })
+        : item.serverId && item.projectId
+          ? await switchProject({
+              kind: 'team',
+              serverId: item.serverId,
+              projectId: item.projectId
+            })
+          : false
+    setBusyKey('')
+    if (ok && overlay) onClose?.()
+  }
+
+  const handleReveal = (item: ProjectListItem): void => {
+    if (item.path) void window.api.project.reveal(item.path)
+  }
+
+  const handleMembers = (item: ProjectListItem): void => {
+    if (!item.serverId || !item.projectId) return
+    setTeamProjectServer(item.serverId)
+    setTeamProject({
+      id: item.projectId,
+      name: item.name,
+      updatedAt: item.updatedAt,
+      role: item.role ?? 'viewer',
+      canvasCount: item.canvasCount
+    })
+  }
+
+  const handleMedia = (item: ProjectListItem): void => {
+    if (!item.serverId || !item.projectId) return
+    setMediaTarget({
+      serverId: item.serverId,
+      projectId: item.projectId,
+      name: item.name
+    })
+  }
+
+  const handleExport = async (item: ProjectListItem): Promise<void> => {
+    if (!item.serverId || !item.projectId || busyKey) return
+    setBusyKey(item.key)
+    try {
+      const result = await window.api.team.exportProject(
+        item.serverId,
+        item.projectId,
+        item.name
+      )
+      if (result.ok) {
+        showToast(t('teamProjects.exported', { path: result.path ?? '' }))
+      } else if (!result.canceled) {
+        showToast(result.error ?? t('teamProjects.exportFailed'), 'error')
+      }
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : String(error), 'error')
+    } finally {
+      setBusyKey('')
+    }
+  }
+
+  const handleShareTemplate = async (item: ProjectListItem): Promise<void> => {
+    if (!item.serverId || !item.projectId || busyKey) return
+    setBusyKey(item.key)
+    try {
+      const asset = await window.api.team.shareProjectTemplate(
+        item.serverId,
+        item.projectId
+      )
+      showToast(t('teamProjects.templateShared', { name: asset.name }))
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : String(error), 'error')
+    } finally {
+      setBusyKey('')
+    }
+  }
+
+  const preparePick = async (): Promise<boolean> => {
+    if (useProjectStore.getState().phase !== 'ready') return true
+    await closeProject()
+    if (useProjectStore.getState().phase !== 'welcome') return false
+    if (overlay) onClose?.()
+    return true
+  }
 
   const importWorkflow = async (): Promise<void> => {
     setImporting(true)
@@ -60,134 +359,210 @@ export function ProjectCenter() {
         loadWorkflows()
       }
     } catch (error) {
-      showToast(
-        error instanceof Error ? error.message : String(error),
-        'error'
-      )
+      showToast(error instanceof Error ? error.message : String(error), 'error')
     } finally {
       setImporting(false)
     }
   }
 
-  const refreshRecent = (): void => {
-    void window.api.project.recent().then(setRecent)
+  const openTeamCreate = (serverId?: string): void => {
+    setTeamCreateServerId(serverId ?? servers[0]?.id ?? '')
+    setCreateSource('team')
+    setTemplateOpen(true)
   }
 
-  useEffect(() => {
-    let cancelled = false
+  const cardHandlers = {
+    onOpen: (item: ProjectListItem) => void handleOpen(item),
+    onReveal: handleReveal,
+    onMembers: handleMembers,
+    onMedia: handleMedia,
+    onExport: (item: ProjectListItem) => void handleExport(item),
+    onShareTemplate: (item: ProjectListItem) => void handleShareTemplate(item)
+  }
 
-    void window.api.project
-      .recent()
-      .then((list) => {
-        if (cancelled) return
-        setRecent(list)
-        setLoading(false)
-      })
-      .catch(() => {
-        if (!cancelled) setLoading(false)
-      })
-
-    return () => {
-      cancelled = true
-    }
-  }, [])
+  const skeleton = (
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-4">
+      {[0, 1, 2].map((index) => (
+        <div key={index} className="animate-pulse">
+          <div className="aspect-[16/9] rounded-card bg-surface-hover" />
+          <div className="mt-2.5 h-3 w-2/3 rounded bg-surface-hover" />
+          <div className="mt-2 h-2.5 w-1/3 rounded bg-surface-hover" />
+        </div>
+      ))}
+    </div>
+  )
 
   return (
     <div
       data-testid="project-center"
-      className="absolute inset-0 flex items-start justify-center overflow-y-auto bg-canvas bg-[radial-gradient(var(--border)_1px,transparent_1px)] p-8 [background-size:20px_20px]"
+      className={
+        overlay
+          ? 'fixed inset-0 z-[140] flex items-start justify-center overflow-y-auto bg-overlay p-8 [-webkit-app-region:no-drag]'
+          : 'absolute inset-0 flex items-start justify-center overflow-y-auto bg-canvas bg-[radial-gradient(var(--border)_1px,transparent_1px)] p-8 [background-size:20px_20px]'
+      }
     >
       <WindowDragStrip />
       <div
-        className={`my-auto rounded-panel border border-border bg-surface p-[44px_48px] text-center shadow-float animate-[welcome-in_220ms_ease-out] max-[720px]:p-[36px_28px] ${
-          recent.length > 0 ? 'w-[min(960px,100%)]' : 'w-[min(560px,100%)]'
+        className={`my-auto rounded-panel border border-border bg-surface p-[34px_38px] text-left shadow-float animate-[welcome-in_220ms_ease-out] max-[720px]:p-[24px_20px] ${
+          overlay
+            ? 'h-[min(840px,100%)] w-[min(1320px,100%)] overflow-y-auto'
+            : 'h-[min(840px,100%)] w-[min(1180px,100%)] overflow-y-auto'
         }`}
       >
-        <div className="flex items-center justify-center text-fg">
-          <BrandWordmark height={64} />
-        </div>
-        <p className="mb-[26px] mt-2.5 text-[14px] text-fg-subtle">
-          {t('projectCenter.tagline')}
-        </p>
+        <header className="flex flex-col items-center gap-4">
+          <div className="relative flex w-full items-center justify-center">
+            <BrandWordmark height={40} />
+            {overlay ? (
+              <IconButton
+                label={t('projectCenter.close')}
+                size="sm"
+                className="absolute right-0 top-0"
+                onClick={() => onClose?.()}
+              >
+                <Icon name="close" size={14} />
+              </IconButton>
+            ) : null}
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <Button
+              size="sm"
+              onClick={() => {
+                setCreateSource('local')
+                setTemplateOpen(true)
+              }}
+            >
+              <Icon name="plus" size={14} />
+              {t('projectCenter.createProject')}
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                void preparePick().then((ok) => {
+                  if (ok) void openExisting()
+                })
+              }}
+            >
+              {t('projectCenter.openProject')}
+            </Button>
+            <IconButton
+              label={t('projectCenter.refresh')}
+              size="sm"
+              onClick={() => void loadAll()}
+            >
+              <Icon name="refresh" size={14} />
+            </IconButton>
+          </div>
+        </header>
 
-        <div className="flex items-center justify-center gap-2.5">
-          <Button
-            type="button"
-            variant="primary"
-            size="none"
-            className="inline-flex h-12 items-center gap-2 rounded-card px-[22px] text-[14px] hover:opacity-90"
-            onClick={() => setTemplateOpen(true)}
-          >
-            <Icon name="plus" size={20} />
-            {t('projectCenter.createProject')}
-          </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            size="none"
-            className="h-12 rounded-card px-5 text-[13px]"
-            onClick={() => void openExisting()}
-          >
-            {t('projectCenter.openProject')}
-          </Button>
-        </div>
-
-        {settingsLoaded && !hasUsableModel ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="none"
-            className="mt-[22px] flex w-full max-w-[468px] items-center gap-3 rounded-card border border-border bg-surface-hover px-3.5 py-3 !text-left text-fg transition-[border-color,background] duration-[120ms] hover:border-border-strong hover:bg-surface-raised"
-            onClick={() => openSettings('models')}
-          >
-            <Icon name="settings" size={16} className="shrink-0 text-fg-muted" />
-            <span className="flex min-w-0 flex-col gap-[3px]">
-              <strong className="text-[13px] font-medium">
-                {t('projectCenter.noModel')}
-              </strong>
-              <small className="text-[11px] text-fg-subtle">
-                {t('projectCenter.noModelHint')}
-              </small>
-            </span>
-            <span className="ml-auto shrink-0 text-xs text-fg-muted">
-              {t('projectCenter.configModel')}
-            </span>
-          </Button>
-        ) : null}
-
-        {error ? (
-          <div className="break-all rounded-md bg-[rgba(239,68,68,0.08)] px-2.5 py-2 text-xs leading-[1.6] text-danger">
-            {error}
+        {projectError ? (
+          <div className="mt-4 break-all rounded-md border border-border px-2.5 py-2 text-xs leading-[1.6] text-danger">
+            {projectError}
           </div>
         ) : null}
 
-        {recent.length > 0 ? (
-          <div className="mt-8">
-            <div className="grid grid-cols-4 gap-3 max-[720px]:grid-cols-2 max-[520px]:grid-cols-1">
-              {recent.map((project) => (
-                <ProjectCard
-                  key={project.path}
-                  project={project}
-                  onOpen={(path) => void openPath(path)}
-                  onChanged={refreshRecent}
-                />
+        <div className="mt-8 space-y-8">
+          <section>
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <h2 className="text-[12px] font-medium text-fg-subtle">
+                {t('projectCenter.recentProjects')}
+              </h2>
+            </div>
+            {loading ? (
+              skeleton
+            ) : items.length > 0 ? (
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-4">
+                {items.map((item) => (
+                  <ProjectListCard
+                    key={item.key}
+                    item={item}
+                    busy={busyKey === item.key}
+                    {...cardHandlers}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-center gap-2 rounded-card border border-dashed border-border px-3 py-2.5 text-xs">
+                <Icon name="folder" size={15} className="text-fg-subtle" />
+                <span className="min-w-0 flex-1 text-fg-muted">
+                  {t('projectCenter.empty')}
+                </span>
+                <Button
+                  size="xs"
+                  variant="secondary"
+                  onClick={() => {
+                    setCreateSource('local')
+                    setTemplateOpen(true)
+                  }}
+                >
+                  {t('projectCenter.createProject')}
+                </Button>
+              </div>
+            )}
+          </section>
+
+          {teamStatus.length > 0 ? (
+            <div className="space-y-1.5">
+              {teamStatus.map(({ server, entry }) => (
+                <div
+                  key={server.id}
+                  className="flex flex-wrap items-center gap-2 text-[10.5px] text-fg-subtle"
+                >
+                  {entry?.offline ? (
+                    <>
+                      <span className="text-danger">
+                        {server.name} · {t('projectCenter.serverOffline')}
+                      </span>
+                      {entry.error ? (
+                        <span className="min-w-0 max-w-[420px] truncate text-fg-subtle">
+                          {entry.error}
+                        </span>
+                      ) : null}
+                      <Button
+                        size="xs"
+                        variant="ghost"
+                        onClick={() => void loadAll()}
+                      >
+                        {t('projectCenter.retry')}
+                      </Button>
+                    </>
+                  ) : !entry?.authenticated ? (
+                    <>
+                      <span>
+                        {server.name} · {t('projectCenter.teamLoginRequired')}
+                      </span>
+                      <Button
+                        size="xs"
+                        variant="ghost"
+                        onClick={() => openSettings('team')}
+                      >
+                        {t('projectCenter.goTeamSettings')}
+                      </Button>
+                    </>
+                  ) : (
+                    <>
+                      <span>
+                        {server.name} · {t('projectCenter.teamNoAccessLine')}
+                      </span>
+                      <Button
+                        size="xs"
+                        variant="ghost"
+                        onClick={() => openTeamCreate(server.id)}
+                      >
+                        {t('projectCenter.newTeamProject')}
+                      </Button>
+                    </>
+                  )}
+                </div>
               ))}
             </div>
-          </div>
-        ) : loading ? (
-          <div className="mt-7 text-xs leading-[1.7] text-fg-subtle">
-            {t('projectCenter.readingRecent')}
-          </div>
-        ) : (
-          <div className="mt-7 text-xs leading-[1.7] text-fg-subtle">
-            {t('projectCenter.empty')}
-          </div>
-        )}
+          ) : null}
+        </div>
       </div>
 
       {templateOpen ? (
         <div
-          className="fixed inset-0 z-[90] flex items-center justify-center bg-overlay p-4 backdrop-blur-[2px] [-webkit-app-region:no-drag]"
+          className="fixed inset-0 z-[150] flex items-center justify-center bg-overlay p-4 backdrop-blur-[2px] [-webkit-app-region:no-drag]"
           onPointerDown={() => setTemplateOpen(false)}
         >
           <WindowDragStrip />
@@ -198,20 +573,26 @@ export function ProjectCenter() {
             <header className="mb-4 flex items-start justify-between gap-4">
               <div>
                 <div className="text-[15px] font-semibold text-fg">
-                  {t('projectCenter.selectWorkflow')}
+                  {createSource === 'team'
+                    ? t('teamProjects.title')
+                    : t('projectCenter.selectWorkflow')}
                 </div>
                 <div className="mt-1 text-[11px] text-fg-subtle">
-                  {t('projectCenter.selectWorkflowHint')}
+                  {createSource === 'team'
+                    ? t('teamProjects.createDescription')
+                    : t('projectCenter.selectWorkflowHint')}
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <Input
-                  size="sm"
-                  value={templateQuery}
-                  onChange={(event) => setTemplateQuery(event.target.value)}
-                  placeholder={t('projectCenter.searchWorkflow')}
-                  className="!w-[180px]"
-                />
+                {createSource === 'local' ? (
+                  <Input
+                    size="sm"
+                    value={templateQuery}
+                    onChange={(event) => setTemplateQuery(event.target.value)}
+                    placeholder={t('projectCenter.searchWorkflow')}
+                    className="!w-[180px]"
+                  />
+                ) : null}
                 <IconButton
                   label={t('projectCenter.close')}
                   size="sm"
@@ -222,6 +603,45 @@ export function ProjectCenter() {
               </div>
             </header>
 
+            <div className="mb-4 flex items-center gap-1.5">
+              <Button
+                size="sm"
+                variant={createSource === 'local' ? 'primary' : 'secondary'}
+                onClick={() => setCreateSource('local')}
+              >
+                {t('projectCenter.createLocalSource')}
+              </Button>
+              <Button
+                size="sm"
+                variant={createSource === 'team' ? 'primary' : 'secondary'}
+                disabled={servers.length === 0}
+                onClick={() => {
+                  setTeamCreateServerId(servers[0]?.id ?? '')
+                  setCreateSource('team')
+                }}
+              >
+                {t('projectCenter.createTeamSource')}
+              </Button>
+              {servers.length === 0 ? (
+                <>
+                  <span className="text-[11px] text-fg-subtle">
+                    {t('teamProjects.noServer')}
+                  </span>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="xs"
+                    className="text-[11px] text-fg-subtle"
+                    onClick={() => openSettings('team')}
+                  >
+                    {t('projectCenter.connectTeamServer')}
+                  </Button>
+                </>
+              ) : null}
+            </div>
+
+            {createSource === 'local' ? (
+              <>
             <div className="max-h-[430px] overflow-y-auto pr-1">
               <WorkflowGrid
                 workflows={workflows}
@@ -243,11 +663,12 @@ export function ProjectCenter() {
                     <div className="flex items-center px-1.5 py-1">
                       <Button
                         variant="ghost"
-                        size="none"
-                        className="!h-6 !px-1.5 !text-[10.5px] !font-normal"
+                        size="xs"
                         onClick={() => {
                           setTemplateOpen(false)
-                          void startNew('blank')
+                          void preparePick().then((ok) => {
+                            if (ok) void startNew('blank')
+                          })
                         }}
                       >
                         {t('projectCenter.createProject')}
@@ -262,7 +683,9 @@ export function ProjectCenter() {
                 onDelete={(workflow) => {
                   requestConfirm({
                     title: t('projectCenter.deleteWorkflowTitle'),
-                    message: t('projectCenter.deleteWorkflowMessage', { name: workflow.name }),
+                    message: t('projectCenter.deleteWorkflowMessage', {
+                      name: workflow.name
+                    }),
                     confirmLabel: t('projectCenter.delete'),
                     danger: true,
                     onConfirm: () =>
@@ -277,12 +700,17 @@ export function ProjectCenter() {
                     .then((result) => {
                       if (result.ok) showToast(t('projectCenter.exported'))
                       else if (!result.canceled)
-                        showToast(result.error ?? t('projectCenter.exportFailed'), 'error')
+                        showToast(
+                          result.error ?? t('projectCenter.exportFailed'),
+                          'error'
+                        )
                     })
                 }}
                 onCreateProject={(workflow) => {
                   setTemplateOpen(false)
-                  void startNew(workflow.slug)
+                  void preparePick().then((ok) => {
+                    if (ok) void startNew(workflow.slug)
+                  })
                 }}
               />
             </div>
@@ -307,19 +735,55 @@ export function ProjectCenter() {
                 disabled={importing}
                 onClick={() => void importWorkflow()}
               >
-                {importing ? t('projectCenter.importing') : t('projectCenter.importWorkflow')}
+                {importing
+                  ? t('projectCenter.importing')
+                  : t('projectCenter.importWorkflow')}
               </Button>
             </div>
+              </>
+            ) : (
+              <TeamProjectCreatePanel
+                servers={servers}
+                initialServerId={teamCreateServerId}
+                onCreated={() => {
+                  setTemplateOpen(false)
+                  void loadAll()
+                }}
+                onCancel={() => setTemplateOpen(false)}
+                onConnectServer={() => {
+                  setTemplateOpen(false)
+                  openSettings('team')
+                }}
+              />
+            )}
           </div>
         </div>
       ) : null}
-
       <WorkflowManageDialog
         workflows={workflows}
         open={manageOpen}
         onClose={() => setManageOpen(false)}
         onChanged={loadWorkflows}
       />
+      <ProjectTeamDialog
+        project={teamProject}
+        serverId={teamProjectServer ?? undefined}
+        open={Boolean(teamProject)}
+        onClose={() => {
+          setTeamProject(null)
+          setTeamProjectServer(null)
+          void loadAll()
+        }}
+      />
+      {mediaTarget ? (
+        <TeamMediaDialog
+          open
+          serverId={mediaTarget.serverId}
+          projectId={mediaTarget.projectId}
+          projectName={mediaTarget.name}
+          onClose={() => setMediaTarget(null)}
+        />
+      ) : null}
     </div>
   )
 }

@@ -1,11 +1,14 @@
 import { create } from 'zustand'
 import type {
+  CanvasData,
   PersistedEdge,
   PersistedNode,
   ProjectMeta,
   ProjectSnapshot
 } from '@shared/project-schema'
+import { mergeCanvasChangesDeep } from '@shared/canvas-merge'
 import type { ProjectTemplateId } from '@shared/project-templates'
+import type { ReadOnlyReason, RemoteProject } from '@shared/team-schema'
 import { sharedT } from '@shared/i18n'
 import { useCanvasStore, type CineEdge, type CineNode } from './canvas'
 import i18n from '../i18n'
@@ -34,10 +37,31 @@ interface ProjectState {
   saving: boolean
   /** 画布有尚未写入磁盘的修改 */
   dirty: boolean
+  /** 磁盘画布 hash，保存时作为乐观并发基准 */
+  canvasHash: string | null
+  /** 检测到另一实例已修改画布，暂停自动保存 */
+  conflict: boolean
+  /** 冲突的节点/连线 ID，用于提示重叠范围 */
+  conflictNodes: string[]
+  /** 上次加载/保存的画布，用于三方合并 */
+  baseCanvas: CanvasData | null
+  /** 团队服务器项目只读；本地项目为 false */
+  readOnly: boolean
+  /** 团队项目只读原因；本地只读或可编辑时为空 */
+  readOnlyReason?: ReadOnlyReason
+  /** 远程项目信息；本地项目为 null */
+  remote: RemoteProject | null
   lastSavedAt: string | null
 
   bootstrap: () => Promise<void>
-  applySnapshot: (snapshot: ProjectSnapshot) => void
+  applySnapshot: (
+    snapshot: ProjectSnapshot,
+    options?: {
+      readOnly?: boolean
+      readOnlyReason?: ReadOnlyReason
+      remote?: RemoteProject | null
+    }
+  ) => void
   startNew: (templateId?: ProjectTemplateId) => Promise<void>
   openExisting: () => Promise<void>
   openPath: (path: string) => Promise<void>
@@ -48,8 +72,15 @@ interface ProjectState {
   }) => Promise<ProjectSnapshot>
   openByAgent: (path: string) => Promise<ProjectSnapshot>
   scheduleSave: () => void
-  saveNow: (options?: { throwOnError?: boolean }) => Promise<void>
+  saveNow: (options?: {
+    throwOnError?: boolean
+    silentRetries?: number
+  }) => Promise<void>
+  reloadFromDisk: () => Promise<void>
+  keepLocal: () => void
+  saveConflictCopy: () => Promise<void>
   closeProject: () => Promise<void>
+  forceCloseProject: () => Promise<void>
   revealInFolder: (path?: string) => Promise<void>
   renameProject: (name: string) => Promise<void>
   createCanvas: (name?: string) => Promise<void>
@@ -61,6 +92,48 @@ interface ProjectState {
 
 let saveTimer: ReturnType<typeof setTimeout> | null = null
 
+/**
+ * 把合并结果增量应用到当前画布：算 localNow→merged 的 ops 后走远端应用通道，
+ * 不整画布重载——避免输入框卸载、草稿回滚、焦点丢失（文本字段在聚焦时自动延迟）。
+ */
+async function applyMergedCanvas(
+  localNow: CanvasData,
+  merged: CanvasData
+): Promise<void> {
+  const { buildCanvasOps } = await import('./team/canvas-ops')
+  const { applyRemoteCanvasOps } = await import('./team')
+  const prevNodes = new Map(
+    localNow.nodes.map((node) => [
+      node.id,
+      node as unknown as Record<string, unknown>
+    ])
+  )
+  const prevEdges = new Map(
+    localNow.edges.map((edge) => [
+      edge.id,
+      edge as unknown as Record<string, unknown>
+    ])
+  )
+  const ops = buildCanvasOps(
+    prevNodes,
+    prevEdges,
+    merged.nodes as unknown as Array<Record<string, unknown>>,
+    merged.edges as unknown as Array<Record<string, unknown>>
+  )
+  if (ops.length > 0) applyRemoteCanvasOps(ops)
+  const viewport = merged.viewport
+  if (viewport) {
+    const current = useCanvasStore.getState().viewport
+    if (
+      current.x !== viewport.x ||
+      current.y !== viewport.y ||
+      current.zoom !== viewport.zoom
+    ) {
+      useCanvasStore.setState({ viewport })
+    }
+  }
+}
+
 export const useProjectStore = create<ProjectState>((set, get) => ({
   phase: 'loading',
   path: null,
@@ -71,6 +144,13 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   error: null,
   saving: false,
   dirty: false,
+  canvasHash: null,
+  conflict: false,
+  conflictNodes: [],
+  baseCanvas: null,
+  readOnly: false,
+  readOnlyReason: undefined,
+  remote: null,
   lastSavedAt: null,
 
   bootstrap: async () => {
@@ -87,7 +167,14 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
           canvasName: '',
           canvases: [],
           error: null,
-          dirty: false
+          dirty: false,
+          canvasHash: null,
+          conflict: false,
+          conflictNodes: [],
+          baseCanvas: null,
+          readOnly: false,
+          readOnlyReason: undefined,
+          remote: null
         })
         return
       }
@@ -98,7 +185,11 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     }
   },
 
-  applySnapshot: (snapshot) => {
+  applySnapshot: (snapshot, options) => {
+    if (saveTimer) {
+      clearTimeout(saveTimer)
+      saveTimer = null
+    }
     useCanvasStore
       .getState()
       .loadCanvas(
@@ -121,6 +212,13 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       error: null,
       saving: false,
       dirty: false,
+      canvasHash: snapshot.canvasHash ?? null,
+      conflict: false,
+      conflictNodes: [],
+      baseCanvas: snapshot.canvas,
+      readOnly: options?.readOnly ?? false,
+      readOnlyReason: options?.readOnlyReason,
+      remote: options?.remote ?? null,
       lastSavedAt: null
     })
   },
@@ -183,6 +281,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   },
 
   scheduleSave: () => {
+    if (get().conflict || get().readOnly) return
     if (saveTimer) clearTimeout(saveTimer)
     set({ dirty: true })
     const delay =
@@ -194,31 +293,281 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   },
 
   saveNow: async (options) => {
-    const { path, canvasId, canvasName } = get()
+    const {
+      path,
+      canvasId,
+      canvasName,
+      canvasHash,
+      conflict,
+      readOnly,
+      remote
+    } = get()
+    if (readOnly) return
     if (!path || !canvasId) return
+    if (conflict && !remote) {
+      if (options?.throwOnError) {
+        throw new Error(ft('feedback.projectConflict'))
+      }
+      return
+    }
+    // 远程残留冲突标志不阻断保存，静默合并路径会清除
+    if (conflict) set({ conflict: false, conflictNodes: [] })
 
     const canvas = useCanvasStore.getState()
     set({ saving: true })
+    const payload: CanvasData = {
+      schemaVersion: 1 as const,
+      id: canvasId,
+      name: canvasName,
+      viewport: canvas.viewport,
+      nodes: canvas.nodes as unknown as PersistedNode[],
+      edges: canvas.edges as unknown as PersistedEdge[]
+    }
 
     try {
-      await window.api.project.saveCanvas(path, {
-        schemaVersion: 1,
-        id: canvasId,
-        name: canvasName,
-        viewport: canvas.viewport,
-        nodes: canvas.nodes as unknown as PersistedNode[],
-        edges: canvas.edges as unknown as PersistedEdge[]
-      })
+      const result = remote
+        ? await window.api.team.saveCanvas(
+            remote.serverId,
+            remote.projectId,
+            payload,
+            canvasHash ?? undefined
+          )
+        : await window.api.project.saveCanvas(
+            path,
+            payload,
+            canvasHash ?? undefined
+          )
 
       set({
         saving: false,
         dirty: false,
         lastSavedAt: new Date().toISOString(),
+        canvasHash: result.hash,
+        conflict: false,
+        conflictNodes: [],
+        baseCanvas: payload,
         error: null
       })
     } catch (error) {
-      set({ saving: false, error: String(error) })
-      if (options?.throwOnError) throw error
+      const code = (error as { code?: string })?.code
+      const message = error instanceof Error ? error.message : String(error)
+      const isConflict =
+        code === 'project.canvasConflict' ||
+        /canvasConflict|画布已被其他窗口修改|Canvas changed by another window/i.test(
+          message
+        )
+      if (!isConflict) {
+        set({ saving: false, error: String(error) })
+        if (options?.throwOnError) throw error
+        return
+      }
+
+      if (options?.throwOnError && !remote) {
+        set({ saving: false, error: null, conflict: true })
+        throw error
+      }
+
+      set({ saving: false, error: null, conflict: false, conflictNodes: [] })
+      if (remote) {
+        try {
+          const latest = await window.api.team.fetchSnapshot(
+            remote.serverId,
+            remote.projectId,
+            canvasId ?? undefined
+          )
+          const base = get().baseCanvas
+          if (!base) {
+            set({ saving: false })
+            get().scheduleSave()
+            return
+          }
+          // 合并时以当前内存为准（拉快照期间可能又有新输入），不回退到保存开始快照
+          const fresh = useCanvasStore.getState()
+          const localNow: CanvasData = {
+            ...payload,
+            viewport: fresh.viewport,
+            nodes: fresh.nodes as unknown as PersistedNode[],
+            edges: fresh.edges as unknown as PersistedEdge[]
+          }
+          // 远程走字段级深合并：无冲突时静默同步 hash 重试保存，不弹横幅
+          const merged = mergeCanvasChangesDeep(
+            base,
+            localNow,
+            latest.canvas
+          )
+          await applyMergedCanvas(localNow, merged.canvas)
+          const retries = options?.silentRetries ?? 0
+          const exhausted = retries >= 3
+          // 远程保存冲突静默处理到底：以合并结果为准重试/延后重试，不弹横幅、不挡保存
+          set({
+            canvasHash: latest.canvasHash ?? null,
+            baseCanvas: merged.canvas,
+            conflictNodes: [],
+            conflict: false,
+            dirty: true,
+            saving: false,
+            error: null
+          })
+          if (merged.conflicts.length === 0 && !exhausted) {
+            await get().saveNow({ silentRetries: retries + 1 })
+          } else {
+            get().scheduleSave()
+          }
+        } catch (mergeError) {
+          set({ conflict: false, conflictNodes: [], error: String(mergeError) })
+          get().scheduleSave()
+        }
+        return
+      }
+      if (!path) {
+        set({ conflict: true })
+        return
+      }
+
+      try {
+        const disk = await window.api.project.readCanvas(path, canvasId)
+        const base = get().baseCanvas
+        if (!base) {
+          set({ conflict: true })
+          return
+        }
+        const fresh = useCanvasStore.getState()
+        const localNow: CanvasData = {
+          ...payload,
+          viewport: fresh.viewport,
+          nodes: fresh.nodes as unknown as PersistedNode[],
+          edges: fresh.edges as unknown as PersistedEdge[]
+        }
+        // 本地同样走字段级深合并静默保存；重试耗尽才落横幅兜底
+        const merged = mergeCanvasChangesDeep(base, localNow, disk.canvas)
+        await applyMergedCanvas(localNow, merged.canvas)
+        const retries = options?.silentRetries ?? 0
+        const exhausted = retries >= 3
+        set({
+          canvasHash: disk.hash,
+          baseCanvas: merged.canvas,
+          conflictNodes: exhausted ? merged.conflicts : [],
+          conflict: exhausted,
+          dirty: true,
+          saving: false,
+          error: null
+        })
+        if (!exhausted) {
+          await get().saveNow({ silentRetries: retries + 1 })
+        }
+      } catch (mergeError) {
+        set({ conflict: true, error: String(mergeError) })
+      }
+    }
+  },
+
+  reloadFromDisk: async () => {
+    const { path, remote } = get()
+    if (remote) {
+      const { readOnly, readOnlyReason } = get()
+      try {
+        const result = await window.api.team.openProject(
+          remote.serverId,
+          remote.projectId,
+          get().canvasId ?? undefined
+        )
+        get().applySnapshot(result.snapshot, {
+          readOnly,
+          readOnlyReason,
+          remote: { ...remote, role: result.remote.role }
+        })
+      } catch (error) {
+        set({ error: String(error) })
+      }
+      return
+    }
+    if (!path) return
+    try {
+      const snapshot = await window.api.project.open(path)
+      get().applySnapshot(snapshot)
+    } catch (error) {
+      set({ error: String(error) })
+    }
+  },
+
+  keepLocal: () => {
+    // 保留本地修改：清除基准 hash，下一次保存会覆盖磁盘。
+    set({ conflict: false, conflictNodes: [], canvasHash: null })
+    get().scheduleSave()
+  },
+
+  saveConflictCopy: async () => {
+    const { path, canvasId, canvasName, remote } = get()
+    if (remote) {
+      if (!canvasId) return
+      const { readOnly, readOnlyReason } = get()
+      try {
+        const copyName = ft('projectConflict.copyName', { name: canvasName })
+        const created = await window.api.team.createCanvas(
+          remote.serverId,
+          remote.projectId,
+          copyName
+        )
+        const newCanvasId = created.snapshot.canvas.id
+        const canvas = useCanvasStore.getState()
+        const payload = {
+          ...created.snapshot.canvas,
+          id: newCanvasId,
+          name: created.snapshot.canvas.name,
+          viewport: canvas.viewport,
+          nodes: canvas.nodes as unknown as PersistedNode[],
+          edges: canvas.edges as unknown as PersistedEdge[]
+        }
+        const saved = await window.api.team.saveCanvas(
+          remote.serverId,
+          remote.projectId,
+          payload,
+          undefined
+        )
+        get().applySnapshot(
+          { ...created.snapshot, canvas: payload, canvasHash: saved.hash },
+          {
+            readOnly,
+            readOnlyReason,
+            remote: { ...remote, role: created.remote.role }
+          }
+        )
+        useCanvasStore.getState().loadCanvas(
+          payload.nodes as unknown as CineNode[],
+          payload.edges as unknown as CineEdge[],
+          payload.viewport
+        )
+        useUIStore
+          .getState()
+          .showToast(ft('projectConflict.copySaved', { name: copyName }))
+      } catch (error) {
+        set({ error: String(error) })
+      }
+      return
+    }
+    if (!path || !canvasId) return
+    const canvas = useCanvasStore.getState()
+    const payload: CanvasData = {
+      schemaVersion: 1,
+      id: canvasId,
+      name: canvasName,
+      viewport: canvas.viewport,
+      nodes: canvas.nodes as unknown as PersistedNode[],
+      edges: canvas.edges as unknown as PersistedEdge[]
+    }
+    try {
+      const snapshot = await window.api.project.saveCanvasCopy(path, payload)
+      get().applySnapshot(snapshot)
+      useCanvasStore.getState().loadCanvas(
+        snapshot.canvas.nodes as unknown as CineNode[],
+        snapshot.canvas.edges as unknown as CineEdge[],
+        snapshot.canvas.viewport
+      )
+      useUIStore
+        .getState()
+        .showToast(ft('projectConflict.copySaved', { name: snapshot.canvas.name }))
+    } catch (error) {
+      set({ error: String(error) })
     }
   },
 
@@ -228,7 +577,20 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   },
 
   renameProject: async (name) => {
-    const { path } = get()
+    const { path, remote } = get()
+    if (remote) {
+      try {
+        const next = await window.api.team.renameProject(
+          remote.serverId,
+          remote.projectId,
+          name
+        )
+        set({ name: next, error: null })
+      } catch (error) {
+        set({ error: String(error) })
+      }
+      return
+    }
     if (!path) return
 
     try {
@@ -240,7 +602,30 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   },
 
   createCanvas: async (name) => {
-    const { path } = get()
+    const { path, remote, readOnly, readOnlyReason } = get()
+    if (remote) {
+      if (readOnly) {
+        set({ error: ft('feedback.remoteReadOnly') })
+        return
+      }
+      try {
+        if (!(await confirmCancelStemTasks())) return
+        await get().saveNow()
+        const result = await window.api.team.createCanvas(
+          remote.serverId,
+          remote.projectId,
+          name
+        )
+        get().applySnapshot(result.snapshot, {
+          readOnly,
+          readOnlyReason,
+          remote: { ...remote, role: result.remote.role }
+        })
+      } catch (error) {
+        set({ error: String(error) })
+      }
+      return
+    }
     if (!path) return
 
     try {
@@ -254,8 +639,41 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   },
 
   switchCanvas: async (canvasId) => {
-    const { path, canvasId: current } = get()
-    if (!path || canvasId === current) return
+    const {
+      path,
+      canvasId: current,
+      readOnly,
+      readOnlyReason,
+      remote
+    } = get()
+    if (canvasId === current) return
+    if (remote) {
+      try {
+        const result = await window.api.team.openProject(
+          remote.serverId,
+          remote.projectId,
+          canvasId
+        )
+        get().applySnapshot(result.snapshot, {
+          readOnly,
+          readOnlyReason,
+          remote: { ...remote, role: result.remote.role }
+        })
+        window.api.team.sendPresence(
+          undefined,
+          canvasId,
+          useCanvasStore.getState().viewport
+        )
+      } catch (error) {
+        set({ error: String(error) })
+      }
+      return
+    }
+    if (readOnly) {
+      set({ error: ft('feedback.remoteReadOnly') })
+      return
+    }
+    if (!path) return
 
     try {
       if (!(await confirmCancelStemTasks())) return
@@ -268,7 +686,31 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   },
 
   renameCanvas: async (canvasId, name) => {
-    const { path } = get()
+    const { path, remote, readOnly } = get()
+    if (remote) {
+      if (readOnly) {
+        set({ error: ft('feedback.remoteReadOnly') })
+        return
+      }
+      try {
+        const meta = await window.api.team.renameCanvas(
+          remote.serverId,
+          remote.projectId,
+          canvasId,
+          name
+        )
+        set({
+          canvases: meta.canvases,
+          canvasName:
+            meta.canvases.find((item) => item.id === get().canvasId)?.name ??
+            get().canvasName,
+          error: null
+        })
+      } catch (error) {
+        set({ error: String(error) })
+      }
+      return
+    }
     if (!path) return
 
     try {
@@ -286,8 +728,31 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   },
 
   deleteCanvas: async (canvasId) => {
-    const { path, canvases } = get()
-    if (!path || canvases.length <= 1) return
+    const { path, canvases, remote, readOnly, readOnlyReason } = get()
+    if (canvases.length <= 1) return
+    if (remote) {
+      if (readOnly) {
+        set({ error: ft('feedback.remoteReadOnly') })
+        return
+      }
+      try {
+        await get().saveNow()
+        const result = await window.api.team.deleteCanvas(
+          remote.serverId,
+          remote.projectId,
+          canvasId
+        )
+        get().applySnapshot(result.snapshot, {
+          readOnly,
+          readOnlyReason,
+          remote: { ...remote, role: result.remote.role }
+        })
+      } catch (error) {
+        set({ error: String(error) })
+      }
+      return
+    }
+    if (!path) return
 
     try {
       await get().saveNow()
@@ -324,7 +789,13 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     }
 
     try {
-      await get().saveNow({ throwOnError: true })
+      // 只读（Viewer）项目无保存义务：跳过保存直接关，避免切换被服务端写拒绝中断
+      // （readOnly 状态位在 access 未返回前可能未置位，用 remote.role 兜底判定）
+      const skipSave =
+        get().readOnly || get().remote?.role === 'viewer'
+      if (!skipSave) {
+        await get().saveNow({ throwOnError: true })
+      }
       await window.api.project.close()
     } catch (error) {
       set({ error: String(error) })
@@ -343,6 +814,39 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       canvases: [],
       saving: false,
       dirty: false,
+      canvasHash: null,
+      conflict: false,
+      conflictNodes: [],
+      baseCanvas: null,
+      readOnly: false,
+      readOnlyReason: undefined,
+      remote: null,
+      lastSavedAt: null,
+      error: null
+    })
+  },
+
+  forceCloseProject: async () => {
+    await window.api.project.close().catch(() => undefined)
+    useStudioStore.getState().closeStudio()
+    useStageStore.getState().closeStage()
+    useCanvasStore.getState().loadCanvas([], [], { x: 0, y: 0, zoom: 1 })
+    set({
+      phase: 'welcome',
+      path: null,
+      name: 'CineLab',
+      canvasId: null,
+      canvasName: '',
+      canvases: [],
+      saving: false,
+      dirty: false,
+      canvasHash: null,
+      conflict: false,
+      conflictNodes: [],
+      baseCanvas: null,
+      readOnly: false,
+      readOnlyReason: undefined,
+      remote: null,
       lastSavedAt: null,
       error: null
     })
@@ -357,7 +861,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     }
   }
 }))
-if (import.meta.env.DEV) {
+if (import.meta.env.DEV && typeof window !== 'undefined') {
   ;(
     window as unknown as { __projectStore?: typeof useProjectStore }
   ).__projectStore = useProjectStore

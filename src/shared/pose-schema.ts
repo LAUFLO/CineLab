@@ -76,6 +76,8 @@ export interface PoseRef {
   angle: PoseAngle
   path: string
   scope: ReferenceScope
+  /** scope='team' 时的来源服务器 id（path 同时编码 `team:<serverId>:<assetId>`） */
+  serverId?: string
   cover: string
   source: PoseSource
   series?: string
@@ -86,7 +88,9 @@ export interface PoseViewInput {
   angle: PoseAngle
   /** 新增或替换视角时的本地图片绝对路径 */
   imageSourcePath?: string
-  /** 编辑时保留已有视角的相对路径 */
+  /** 新增或替换视角时的图片 dataUrl（团队保存时先上传为团队资产） */
+  imageDataUrl?: string
+  /** 编辑时保留已有视角的相对路径（本地）或 `team:<assetId>`（团队） */
   existingPath?: string
 }
 

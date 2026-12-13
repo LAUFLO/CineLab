@@ -1,0 +1,8 @@
+node_modules
+out
+.opencode
+.research
+.git
+.github
+*.log
+data

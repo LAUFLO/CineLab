@@ -7,15 +7,15 @@
 
 | 编号 | 模块 | 文件 | 行数 |
 |---|---|---|---|
-| 01 | [画布](./01-canvas.md) | 141 | 44771 |
-| 02 | [生成与模型](./02-generation.md) | 117 | 33303 |
+| 01 | [画布](./01-canvas.md) | 155 | 49092 |
+| 02 | [生成与模型](./02-generation.md) | 118 | 33523 |
 | 03 | [剪辑室](./03-clip-studio.md) | 43 | 9248 |
 | 04 | [导演台与白模预演](./04-director-stage.md) | 49 | 15407 |
 | 05 | [逐帧拉片](./05-film-study.md) | 16 | 5927 |
-| 06 | [CineBot 与 Agent](./06-agent.md) | 78 | 25534 |
-| 07 | [存储、IPC 与安全](./07-storage-ipc.md) | 89 | 17398 |
-| 10 | [UI 组件与面板](./10-ui.md) | 61 | 13949 |
-| 12 | [i18n](./12-i18n.md) | 7 | 509 |
+| 06 | [CineBot 与 Agent](./06-agent.md) | 78 | 25549 |
+| 07 | [存储、IPC 与安全](./07-storage-ipc.md) | 159 | 42825 |
+| 10 | [UI 组件与面板](./10-ui.md) | 87 | 20393 |
+| 12 | [i18n](./12-i18n.md) | 7 | 514 |
 
 > 只统计互斥归属的目录/文件；renderer 的节点组件统一归 01，其他模块在正文中引用。
 
@@ -23,7 +23,8 @@
 
 | 接口 | 方法 |
 |---|---|
-| `ProjectApi` | `bootstrap`、`create`、`open`、`saveCanvas`、`importAssets`、`recent`、`readCover`、`setCoverFromLocal`、`setCoverFromAsset`、`removeCover`、`pickCreate`、`pickOpen`、`reveal`、`rename`、`createCanvas`、`switchCanvas`、`renameCanvas`、`deleteCanvas`、`delete`、`close` |
+| `ProjectApi` | `bootstrap`、`create`、`open`、`saveCanvas`、`readCanvas`、`saveCanvasCopy`、`importAssets`、`recent`、`readCover`、`coverCandidates`、`setCoverFromLocal`、`setCoverFromAsset`、`removeCover`、`pickCreate`、`pickOpen`、`reveal`、`rename`、`createCanvas`、`switchCanvas`、`renameCanvas`、`deleteCanvas`、`readAnnotations`、`writeAnnotations`、`delete`、`close` |
+| `TeamApi` | `listServers`、`addServer`、`removeServer`、`testConnection`、`login`、`register`、`logout`、`session`、`listProjects`、`listUsers`、`listLibrary`、`uploadLibrary`、`listFolders`、`createFolder`、`renameFolder`、`deleteFolder`、`shareLibraryConfig`、`importLibraryConfig`、`shareProjectTemplate`、`createProjectFromTemplate`、`deleteLibrary`、`restoreLibrary`、`updateLibraryAsset`、`libraryFileUrl`、`listTeamPoses`、`saveTeamPose`、`deleteTeamPose`、`listTeamPoseCategories`、`saveTeamPoseCategory`、`renameTeamPoseCategory`、`deleteTeamPoseCategory`、`listTeamStyles`、`saveTeamStyle`、`deleteTeamStyle`、`listTeamTemplates`、`saveTeamTemplate`、`deleteTeamTemplate`、`listTeamPalettes`、`saveTeamPalette`、`deleteTeamPalette`、`listTeamWorkflows`、`createTeamWorkflow`、`updateTeamWorkflow`、`deleteTeamWorkflow`、`downloadTeamWorkflowPackage`、`saveTeamWorkflow`、`instantiateTeamWorkflow`、`shareTeamWorkflow`、`shareTeamPose`、`downloadLibraryAsset`、`exportLibraryAsset`、`getLease`、`acquireLease`、`renewLease`、`releaseLease`、`acquireGenerationLock`、`releaseGenerationLock`、`getTeam`、`setTeam`、`saveCanvas`、`createProject`、`readProjectCover`、`coverCandidates`、`setProjectCoverFromLocal`、`setProjectCoverFromAsset`、`removeProjectCover`、`importProject`、`renameProject`、`deleteProject`、`exportProject`、`extractRemoteFrame`、`transcodeRemoteVideo`、`createMediaTask`、`getMediaTask`、`cancelMediaTask`、`downloadMediaTask`、`openProject`、`fetchSnapshot`、`createCanvas`、`renameCanvas`、`deleteCanvas`、`downloadDeploymentSop`、`revealDeploymentSop`、`listComments`、`addComment`、`resolveComment`、`deleteComment`、`updateComment`、`listNotifications`、`markNotificationsRead`、`listAudit`、`requestProjectAccess`、`listAccessRequests`、`resolveAccessRequest`、`sendPresence`、`sendOp`、`disconnectRealtime`、`onRealtime`、`retryAssetUploads`、`onAssetSyncState` |
 | `WorkflowApi` | `list`、`read`、`save`、`rename`、`delete`、`export`、`import`、`apply` |
 | `SettingsApi` | `listProviders`、`saveProvider`、`deleteProvider`、`testConnection`、`fetchModels`、`modelsConfig`、`pendingModels`、`applyPendingModels`、`discardPendingModels`、`onModelsPending`、`openModelsFile`、`downloadModelSkill`、`copyText`、`getOperationBindings`、`saveOperationBindings`、`getPreferences`、`resolvedLanguage`、`savePreferences`、`resetPreferences`、`exportPreferences`、`importPreferences`、`chooseProjectDir`、`openDataDir`、`onModelsChanged`、`onLanguageChanged` |
 | `StorageApi` | `getCloud`、`saveCloud`、`clearCloud`、`testCloud`、`upload`、`getUploads`、`clearUploads` |
@@ -235,10 +236,13 @@
 
 ## 测试清单
 
+- `src/admin/__tests__/admin-model.test.ts`
 - `src/main/__tests__/capability-audit.test.ts`
+- `src/main/__tests__/deployment-sop-path.test.ts`
 - `src/main/__tests__/official-poses.test.ts`
 - `src/main/__tests__/official-styles.test.ts`
 - `src/main/__tests__/protocol.test.ts`
+- `src/main/__tests__/server-deployment-sop.test.ts`
 - `src/main/agent/__tests__/capabilities.test.ts`
 - `src/main/agent/__tests__/model.test.ts`
 - `src/main/agent/__tests__/pipeline-roles.test.ts`
@@ -261,6 +265,7 @@
 - `src/main/engine/__tests__/queue.test.ts`
 - `src/main/engine/__tests__/start-generation.test.ts`
 - `src/main/engine/__tests__/subject-edit.test.ts`
+- `src/main/engine/__tests__/team-pose-refs.test.ts`
 - `src/main/export/__tests__/project-export.test.ts`
 - `src/main/film-study/__tests__/analysis.test.ts`
 - `src/main/film-study/__tests__/auto.test.ts`
@@ -296,6 +301,7 @@
 - `src/main/migrations/__tests__/model-params.test.ts`
 - `src/main/pipeline/__tests__/storage.test.ts`
 - `src/main/project/__tests__/manager.test.ts`
+- `src/main/project/__tests__/save-canvas.test.ts`
 - `src/main/providers/__tests__/agnes.test.ts`
 - `src/main/providers/__tests__/audio-voice-ui.test.ts`
 - `src/main/providers/__tests__/cartesia-fish-stability.test.ts`
@@ -323,12 +329,14 @@
 - `src/main/settings/__tests__/models-config.test.ts`
 - `src/main/stage/__tests__/storage.test.ts`
 - `src/main/storage/__tests__/s3.test.ts`
+- `src/main/team/__tests__/asset-sync.test.ts`
 - `src/main/update/__tests__/fallback.test.ts`
 - `src/main/workflows/__tests__/build.test.ts`
 - `src/main/workflows/__tests__/instantiate.test.ts`
 - `src/renderer/src/agent/__tests__/filmBridge.test.ts`
 - `src/renderer/src/agent/__tests__/thought-group.test.ts`
 - `src/renderer/src/agent/__tests__/timelineBridge.test.ts`
+- `src/renderer/src/canvas/__tests__/annotation-model.test.ts`
 - `src/renderer/src/canvas/__tests__/delete-actions.test.ts`
 - `src/renderer/src/canvas/__tests__/media-size.test.ts`
 - `src/renderer/src/canvas/__tests__/promptbar-mention.test.ts`
@@ -350,15 +358,45 @@
 - `src/renderer/src/canvas/portrait/portrait-texture.test.ts`
 - `src/renderer/src/canvas/promptbar/__tests__/asset-name.test.ts`
 - `src/renderer/src/components/ui/native-controls.test.ts`
+- `src/renderer/src/lib/__tests__/mentions.test.ts`
+- `src/renderer/src/panels/__tests__/collab-locate.test.ts`
+- `src/renderer/src/panels/__tests__/project-center-model.test.ts`
 - `src/renderer/src/stores/__tests__/arrange-error.test.ts`
+- `src/renderer/src/stores/__tests__/canvas-apply-latency.test.ts`
+- `src/renderer/src/stores/__tests__/canvas-ops.test.ts`
 - `src/renderer/src/stores/__tests__/canvas.test.ts`
 - `src/renderer/src/stores/__tests__/edge-references.test.ts`
 - `src/renderer/src/stores/__tests__/film-study-layout.test.ts`
+- `src/renderer/src/stores/__tests__/offline-queue-storage.test.ts`
+- `src/renderer/src/stores/__tests__/offline-queue.test.ts`
+- `src/renderer/src/stores/__tests__/presence-dedupe.test.ts`
+- `src/renderer/src/stores/__tests__/text-defer.test.ts`
+- `src/renderer/src/stores/team/__tests__/access.test.ts`
+- `src/server/__tests__/admin.test.ts`
+- `src/server/__tests__/alerts.test.ts`
+- `src/server/__tests__/audit.test.ts`
+- `src/server/__tests__/auth.test.ts`
+- `src/server/__tests__/backup.test.ts`
+- `src/server/__tests__/broadcast.test.ts`
+- `src/server/__tests__/collab.test.ts`
+- `src/server/__tests__/features.test.ts`
+- `src/server/__tests__/http.test.ts`
+- `src/server/__tests__/lease.test.ts`
+- `src/server/__tests__/library.test.ts`
+- `src/server/__tests__/matting.test.ts`
+- `src/server/__tests__/media.test.ts`
+- `src/server/__tests__/notification-hub.test.ts`
+- `src/server/__tests__/offsite.test.ts`
+- `src/server/__tests__/projects.test.ts`
+- `src/server/__tests__/transcribe.test.ts`
+- `src/server/__tests__/version.test.ts`
+- `src/server/__tests__/ws.test.ts`
 - `src/shared/__tests__/agent-proposal.test.ts`
 - `src/shared/__tests__/agent-tools.test.ts`
 - `src/shared/__tests__/audio-fx.test.ts`
 - `src/shared/__tests__/canvas-commands.test.ts`
 - `src/shared/__tests__/canvas-layout.test.ts`
+- `src/shared/__tests__/canvas-merge.test.ts`
 - `src/shared/__tests__/canvas-schema.test.ts`
 - `src/shared/__tests__/capabilities.test.ts`
 - `src/shared/__tests__/film-study-v2.test.ts`
@@ -367,6 +405,7 @@
 - `src/shared/__tests__/model-contracts.test.ts`
 - `src/shared/__tests__/model-inputs.test.ts`
 - `src/shared/__tests__/model-modes.test.ts`
+- `src/shared/__tests__/model-presets.test.ts`
 - `src/shared/__tests__/node-operation-specs.test.ts`
 - `src/shared/__tests__/outpaint.test.ts`
 - `src/shared/__tests__/output-profile-error.test.ts`

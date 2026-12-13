@@ -86,6 +86,7 @@ export const outputRefSchema = z.object({
   parentOutputId: z.string().optional(),
   layer: assetLayerSchema.optional(),
   layerGroupId: z.string().optional(),
+  teamAssetId: z.string().max(200).optional(),
   layerTransform: layerTransformSchema.optional(),
   layerAttached: z.boolean().optional(),
   layerVisible: z.boolean().optional(),
@@ -149,7 +150,8 @@ const poseRefSchema = z.object({
   nameEn: z.string().max(300).optional(),
   angle: poseAngleSchema,
   path: z.string().min(1).max(2000),
-  scope: z.enum(['project', 'global', 'official']),
+  scope: z.enum(['project', 'global', 'official', 'team']),
+  serverId: z.string().max(200).optional(),
   cover: z.string().max(2000),
   source: z.enum(['official', 'user']),
   series: z.string().max(30).optional(),
@@ -509,7 +511,9 @@ export const projectMetaSchema = z.object({
     .min(1)
     .max(100),
   activeCanvasId: z.string().min(1).max(120),
-  cover: z.string().max(200).optional()
+  cover: z.string().max(200).optional(),
+  /** 项目写入版本号；每次画布/文档保存递增 */
+  rev: z.number().int().min(0).optional()
 })
 
 export type ProjectMeta = z.infer<typeof projectMetaSchema>
@@ -529,8 +533,15 @@ export interface ProjectSnapshot {
   path: string
   meta: ProjectMeta
   canvas: CanvasData
+  /** 磁盘画布的 sha1，用于保存时做乐观并发校验 */
+  canvasHash?: string
   /** 加载时执行的兼容迁移提示 */
   notices?: string[]
+}
+
+export interface SaveCanvasResult {
+  /** 写入后的画布 sha1；未变化时返回磁盘现有 hash */
+  hash: string
 }
 
 export interface RecentProject {
@@ -538,4 +549,5 @@ export interface RecentProject {
   name: string
   lastOpenedAt: string
   cover?: string
+  canvasCount?: number
 }

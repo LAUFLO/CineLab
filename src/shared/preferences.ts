@@ -28,6 +28,8 @@ export interface Preferences {
     closeRememberBackground: boolean
     /** 新项目默认目录；空字符串使用「文档/CineLab」 */
     defaultDir: string
+    /** 允许同时启动多个实例；重启后生效 */
+    allowMultipleInstances: boolean
   }
   canvas: {
     snapToGrid: boolean
@@ -117,7 +119,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
     confirmBeforeClose: true,
     closeDefaultAction: 'background',
     closeRememberBackground: false,
-    defaultDir: ''
+    defaultDir: '',
+    allowMultipleInstances: false
   },
   canvas: {
     snapToGrid: false,
@@ -280,6 +283,10 @@ export function normalizePreferences(input: unknown): Preferences {
       defaultDir: readString(
         project.defaultDir,
         DEFAULT_PREFERENCES.project.defaultDir
+      ),
+      allowMultipleInstances: readBoolean(
+        project.allowMultipleInstances,
+        DEFAULT_PREFERENCES.project.allowMultipleInstances
       )
     },
     canvas: {

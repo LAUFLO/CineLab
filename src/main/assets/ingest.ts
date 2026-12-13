@@ -1,5 +1,6 @@
 import { nativeImage, type NativeImage } from 'electron'
 import { probeMedia } from '../media/ffmpeg'
+import { maybeEnqueueUpload } from '../team/asset-sync'
 import { createHash, randomUUID } from 'node:crypto'
 import { createReadStream, promises as fs } from 'node:fs'
 import { dirname, extname, join } from 'node:path'
@@ -154,6 +155,8 @@ export async function ingestAsset(input: IngestInput): Promise<GeneratedAsset> {
       console.warn('[assets] video probe failed', error)
     }
   }
+  void maybeEnqueueUpload(input.projectPath, relativePath)
+  if (thumbPath) void maybeEnqueueUpload(input.projectPath, thumbPath)
   return {
     id: randomUUID(),
     path: relativePath,
@@ -232,6 +235,8 @@ export async function ingestAssetFile(
     }
   }
 
+  void maybeEnqueueUpload(input.projectPath, relativePath)
+  if (thumbPath) void maybeEnqueueUpload(input.projectPath, thumbPath)
   return {
     id: randomUUID(),
     path: relativePath,

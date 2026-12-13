@@ -18,6 +18,38 @@ import { createTailFrameForTargets } from '../canvas/tail-frame'
 import { useGenerationHistoryStore } from './generation-history'
 import { usePreferencesStore } from './preferences'
 import { useUIStore } from './ui'
+import { useProjectStore } from './project'
+
+const generationOriginId = (() => {
+  try {
+    const key = 'cinelab.generation.origin'
+    const existing = globalThis.localStorage?.getItem(key)
+    if (existing) return existing
+    const next =
+      globalThis.crypto?.randomUUID?.() ??
+      `origin_${Date.now()}_${Math.random().toString(36).slice(2)}`
+    globalThis.localStorage?.setItem(key, next)
+    return next
+  } catch {
+    return `origin_${Date.now()}_${Math.random().toString(36).slice(2)}`
+  }
+})()
+
+const heldGenerationLocks = new Map<string, { serverId: string; projectId: string }>()
+
+async function releaseGenerationLock(nodeId: string): Promise<void> {
+  const held = heldGenerationLocks.get(nodeId)
+  if (!held) return
+  heldGenerationLocks.delete(nodeId)
+  await window.api.team
+    .releaseGenerationLock(
+      held.serverId,
+      held.projectId,
+      nodeId,
+      generationOriginId
+    )
+    .catch(() => undefined)
+}
 
 function notifyGenerationDone(title: string): void {
   try {
@@ -219,6 +251,7 @@ export const useGenerationStore = create<GenerationState>((set, get) => ({
           const running = { ...get().running }
           delete running[event.nodeId]
           set({ running })
+          void releaseGenerationLock(event.nodeId)
           retryCounts.delete(event.nodeId)
           useGenerationHistoryStore.getState().finish(event.nodeId, 'done')
 
@@ -251,6 +284,7 @@ export const useGenerationStore = create<GenerationState>((set, get) => ({
           const running = { ...get().running }
           delete running[event.nodeId]
           set({ running })
+          void releaseGenerationLock(event.nodeId)
 
           if (shouldRetry && entry) {
             retryCounts.set(event.nodeId, attempts + 1)
@@ -304,6 +338,7 @@ export const useGenerationStore = create<GenerationState>((set, get) => ({
           const running = { ...get().running }
           delete running[event.nodeId]
           set({ running })
+          void releaseGenerationLock(event.nodeId)
           retryCounts.delete(event.nodeId)
           useGenerationHistoryStore
             .getState()
@@ -324,6 +359,46 @@ export const useGenerationStore = create<GenerationState>((set, get) => ({
       return
     }
     if (!options?.retry) retryCounts.delete(request.nodeId)
+    const remote = useProjectStore.getState().remote
+    if (remote) {
+      try {
+        await window.api.team.acquireGenerationLock(
+          remote.serverId,
+          remote.projectId,
+          request.nodeId,
+          generationOriginId
+        )
+        heldGenerationLocks.set(request.nodeId, {
+          serverId: remote.serverId,
+          projectId: remote.projectId
+        })
+      } catch (error) {
+        const code = (error as { code?: string })?.code
+        if (code === 'team.generationConflict') {
+          const params = (
+            error as { params?: Record<string, string | number> }
+          )?.params
+          const userName =
+            typeof params?.userName === 'string' ? params.userName : ''
+          useUIStore
+            .getState()
+            .showToast(
+              userName
+                ? ft('feedback.generationConflictNamed', { userName })
+                : ft('feedback.generationConflict'),
+              'error'
+            )
+        } else {
+          useUIStore
+            .getState()
+            .showToast(
+              error instanceof Error ? error.message : String(error),
+              'error'
+            )
+        }
+        return
+      }
+    }
     // 节点创建到队列 queued 事件之间还没有 runId，先占位；
     // 否则 CineNodeView 会把 busy 且无 runId 的节点误判为“任务已中断”。
     set({ running: { ...get().running, [request.nodeId]: 'pending' } })
@@ -335,6 +410,7 @@ export const useGenerationStore = create<GenerationState>((set, get) => ({
       const running = { ...get().running }
       delete running[request.nodeId]
       set({ running })
+      void releaseGenerationLock(request.nodeId)
       patchNode(request.nodeId, {
         status: 'error',
         error: message,

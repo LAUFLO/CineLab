@@ -45,7 +45,7 @@ interface PopoverPosition {
   maxHeight: number
 }
 
-const GAP = 6
+const GAP = 12
 const MARGIN = 8
 
 /**

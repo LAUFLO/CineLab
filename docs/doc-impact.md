@@ -3,7 +3,7 @@
 日期：2026-11-30
 状态：现行
 适用版本：v0.6.1
-最后核对：2026-12-05
+最后核对：2026-12-10
 
 > 用途：PR 修改下列代码路径时，检查对应现行文档是否需要同步。它不替代 `check:docs`，只是把“应该改哪份文档”显式化。
 > `check:doc-sync` 门禁基于 `code-map` 模块映射自动执行：改了 `src/` 代码必须同步对应模块文档，确无影响时在 `scripts/doc-sync-exempt.json` 登记并写明理由。
@@ -20,7 +20,10 @@
 | `src/main/agent/pi/`、`src/main/agent/` | `docs/code-map/06-agent.md`、`docs/agent-capabilities.md` |
 | `src/renderer/src/styles/tokens.css`、`src/renderer/src/components/` | `docs/ui-spec.md` |
 | `src/renderer/src/canvas/`、`src/renderer/src/studio/` | `docs/ui-spec.md` |
+| `src/renderer/src/panels/ProjectCenter.tsx`、`ProjectListCard.tsx`、`ProjectTeamDialog.tsx`、`src/renderer/src/stores/team.ts`、`stores/team/access.ts` | `docs/ui-spec.md`、`docs/team-server.md`、`docs/code-map/08-capabilities.md` |
 | `src/main/components/` | `docs/code-map/07-storage-ipc.md`、`docs/code-map/08-capabilities.md` |
+| `src/admin/`、`src/shared/admin-schema.ts`、`vite.admin.config.ts`、`scripts/build-admin.mjs` | `docs/team-server.md`、`docs/ui-spec.md`、`docs/code-map/07-storage-ipc.md`、`docs/code-map/08-capabilities.md` |
+| `src/server/config.ts`、`src/server/index.ts`、`src/server/features.ts`、`Dockerfile.server`、`docker-compose.team.yml`、`scripts/server-upgrade.mjs` | `docs/team-server.md`、`docs/server-deployment-sop.md` |
 | `src/main/media/stems.ts`、`src/main/media/stem-tasks.ts`、`resources/stem-worker/` | `docs/code-map/02-generation.md`、`docs/code-map/08-capabilities.md`、`docs/agent-capabilities.md` |
 | `src/main/media/vision.ts`、`src/main/media/subtitle-detect.ts`、`resources/vision-worker/` | `docs/code-map/02-generation.md`、`docs/code-map/08-capabilities.md` |
 | `.github/workflows/`、发布脚本 | `docs/branch-policy.md`、`CONTRIBUTING.md` |

@@ -13,7 +13,7 @@ export interface DialogProps {
   description?: ReactNode
   children?: ReactNode
   footer?: ReactNode
-  size?: 'sm' | 'md' | 'lg'
+  size?: 'sm' | 'md' | 'lg' | 'xl'
   className?: string
   closeLabel?: string
   /** Render children inside a caller-styled panel without the default header. */
@@ -28,7 +28,8 @@ export interface DialogProps {
 const SIZES = {
   sm: 'max-w-sm',
   md: 'max-w-md',
-  lg: 'max-w-2xl'
+  lg: 'max-w-2xl',
+  xl: 'max-w-[960px]'
 } as const
 
 /** 对话框表面：无内边距，供全出血布局使用。 */
@@ -193,10 +194,15 @@ export function Dialog({
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
-        className={cn('w-full', DIALOG_PANEL, SIZES[size], className)}
+        className={cn(
+          'flex max-h-[calc(100dvh-32px)] w-full flex-col',
+          DIALOG_PANEL,
+          SIZES[size],
+          className
+        )}
         onPointerDown={(event) => event.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-4">
+        <div className="flex shrink-0 items-start justify-between gap-4">
           <div className="min-w-0">
             <h2 id={titleId} className="text-base font-medium text-fg">
               {title}
@@ -217,9 +223,13 @@ export function Dialog({
           </IconButton>
         </div>
 
-        {children ? <div className="mt-4">{children}</div> : null}
+        {children ? (
+          <div className="mt-4 min-h-0 overflow-y-auto">{children}</div>
+        ) : null}
         {footer ? (
-          <div className="mt-5 flex flex-wrap justify-end gap-2">{footer}</div>
+          <div className="mt-5 flex shrink-0 flex-wrap justify-end gap-2">
+            {footer}
+          </div>
         ) : null}
       </div>
     </div>,

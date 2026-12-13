@@ -1,8 +1,10 @@
 import { AppError } from '@shared/errors'
 import { promises as fs } from 'node:fs'
 import { resolve } from 'node:path'
+import type { ReferenceScope } from '@shared/asset-schema'
 import { getLibraryRoot } from '../library/config'
 import { officialPosesRoot } from '../library/poses'
+import { landTeamAsset, parseTeamRef } from '../team/asset-landing'
 
 export function resolveInside(root: string, relative: string): string {
   const absolute = resolve(root, relative)
@@ -25,9 +27,18 @@ export function resolveInside(root: string, relative: string): string {
 export async function resolveMediaPath(
   projectRoot: string,
   relative: string,
-  scope?: 'project' | 'global' | 'official'
+  scope?: ReferenceScope
 ): Promise<string> {
   const libraryRoot = await getLibraryRoot()
+  // 团队引用：先下载落地到本地缓存再解析
+  if (scope === 'team' || relative.startsWith('team:')) {
+    const parsed = parseTeamRef(relative)
+    if (!parsed?.serverId) {
+      throw new AppError('media.assetFileMissing', undefined, '团队素材引用缺少服务器信息')
+    }
+    const landed = await landTeamAsset(parsed.serverId, parsed.assetId)
+    return resolveInside(libraryRoot, landed)
+  }
   const candidates =
     scope === 'official'
       ? [resolveInside(officialPosesRoot(), relative)]

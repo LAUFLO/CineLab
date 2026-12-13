@@ -24,6 +24,8 @@ import {
 } from '../components/ui'
 import { styleCoverUrl } from '../lib/style-url'
 import { useLibraryStore } from '../stores/library'
+import { useTeamStore } from '../stores/team'
+import { teamRefIds } from '../lib/team-asset-url'
 import { useUIStore } from '../stores/ui'
 
 interface StyleLibraryDialogProps {
@@ -66,13 +68,37 @@ export function StyleLibraryDialog({
   onSelect
 }: StyleLibraryDialogProps) {
   const { t } = useTranslation('library')
-  const styles = useLibraryStore((state) => state.styles)
-  const error = useLibraryStore((state) => state.error)
+  const localStyles = useLibraryStore((state) => state.styles)
+  const localError = useLibraryStore((state) => state.error)
+  const teamError = useTeamStore((state) => state.error)
+  const error = localError ?? teamError
   const loadStyles = useLibraryStore((state) => state.loadStyles)
   const saveStyle = useLibraryStore((state) => state.saveStyle)
   const deleteStyle = useLibraryStore((state) => state.deleteStyle)
   const pickStyleCover = useLibraryStore((state) => state.pickStyleCover)
+  // 团队风格合并展示（style_ 前缀 id 区分来源，与本地同版式）
+  const teamStyles = useTeamStore((state) => state.teamStyles)
+  const teamActiveServerId = useTeamStore((state) => state.activeServerId)
+  const teamUser = useTeamStore((state) => state.user)
+  const loadTeamStyles = useTeamStore((state) => state.loadTeamStyles)
+  const saveTeamStyle = useTeamStore((state) => state.saveTeamStyle)
+  const deleteTeamStyle = useTeamStore((state) => state.deleteTeamStyle)
+  const ensureFileUrls = useTeamStore((state) => state.ensureFileUrls)
   const requestConfirm = useUIStore((state) => state.requestConfirm)
+
+  // 混排：本地自定义与团队在前、官方在后（卡片徽标区分来源）
+  const styles: StyleCard[] = [
+    ...localStyles.filter((style) => style.source !== 'official'),
+    ...(teamActiveServerId ? teamStyles : []),
+    ...localStyles.filter((style) => style.source === 'official')
+  ]
+  const isTeamStyle = (style: StyleCard): boolean =>
+    style.id.startsWith('style_')
+  const canManageTeamStyle = (style: StyleCard): boolean => {
+    const team = teamStyles.find((item) => item.id === style.id)
+    if (!team) return false
+    return teamUser?.role === 'admin' || team.ownerId === teamUser?.id
+  }
 
   const [category, setCategory] = useState<string>('全部')
   const [query, setQuery] = useState('')
@@ -80,13 +106,22 @@ export function StyleLibraryDialog({
   const [editing, setEditing] = useState<StyleCard | null>(null)
   const [form, setForm] = useState<StyleForm>(EMPTY_FORM)
   const [saving, setSaving] = useState(false)
+  const [saveTarget, setSaveTarget] = useState<'local' | 'team'>('local')
 
   useEffect(() => {
     if (!open) return
     setView('list')
     setEditing(null)
+    setSaveTarget('local')
     void loadStyles()
-  }, [open, loadStyles])
+    if (teamActiveServerId) void loadTeamStyles()
+  }, [open, loadStyles, teamActiveServerId, loadTeamStyles])
+
+  // 团队封面直链预热（URL 缓存就绪后 styleCoverUrl 同步读到）
+  useEffect(() => {
+    if (!open || !teamActiveServerId) return
+    void ensureFileUrls(teamRefIds(styles.map((style) => style.cover)))
+  }, [open, teamActiveServerId, styles, ensureFileUrls])
 
   const filtered = useMemo(() => {
     const keyword = query.trim().toLowerCase()
@@ -128,15 +163,21 @@ export function StyleLibraryDialog({
     if (saving) return
     setSaving(true)
 
+    const toTeam =
+      (editing ? isTeamStyle(editing) : saveTarget === 'team') &&
+      Boolean(teamActiveServerId)
     const input: StyleSaveInput = {
       id: editing?.id,
       name: form.name,
       category: form.category,
       prompt: form.prompt,
-      coverSourcePath: form.cover?.path
+      coverSourcePath: form.cover?.path,
+      coverDataUrl: form.cover?.dataUrl
     }
 
-    const ok = await saveStyle(input)
+    const ok = toTeam
+      ? (await saveTeamStyle(input)) !== null
+      : await saveStyle(input)
     setSaving(false)
     if (ok) {
       setView('list')
@@ -145,12 +186,14 @@ export function StyleLibraryDialog({
   }
 
   const remove = (style: StyleCard): void => {
+    const team = isTeamStyle(style)
     requestConfirm({
       title: t('style.deleteTitle'),
       message: t('style.deleteMessage', { name: style.name }),
       confirmLabel: t('common.delete'),
       danger: true,
-      onConfirm: () => void deleteStyle(style.id)
+      onConfirm: () =>
+        void (team ? deleteTeamStyle(style.id) : deleteStyle(style.id))
     })
   }
 
@@ -257,11 +300,13 @@ export function StyleLibraryDialog({
                             className="aspect-square w-full rounded-md object-cover transition-opacity hover:opacity-90"
                             loading="lazy"
                           />
-                          {style.source === 'user' ? (
-                            <span className="absolute left-0.5 top-0.5 rounded-full bg-surface/85 px-1 py-px text-[8px] text-fg-muted">
-                              {t('common.custom')}
-                            </span>
-                          ) : null}
+                          <span className="absolute left-0.5 top-0.5 rounded-full bg-surface/85 px-1 py-px text-[8px] text-fg-muted">
+                            {style.source === 'official'
+                              ? t('common.official')
+                              : isTeamStyle(style)
+                                ? t('window.sourceTeam')
+                                : t('window.sourceLocal')}
+                          </span>
                         </div>
                         <div className="px-0.5 pt-1">
                           <span className="block truncate text-center text-[10px] text-fg">
@@ -270,7 +315,8 @@ export function StyleLibraryDialog({
                         </div>
                       </Button>
 
-                      {style.source === 'user' ? (
+                      {style.source === 'user' &&
+                      (!isTeamStyle(style) || canManageTeamStyle(style)) ? (
                         <div className="absolute right-0.5 top-0.5 flex gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
                           <IconButton
                             label={t('style.edit')}
@@ -304,6 +350,24 @@ export function StyleLibraryDialog({
           </>
         ) : (
           <div className="min-h-0 flex-1 overflow-y-auto p-3">
+            {teamActiveServerId && !editing ? (
+              <div className="mb-3 flex items-center gap-1">
+                <Button
+                  size="sm"
+                  variant={saveTarget === 'local' ? 'primary' : 'secondary'}
+                  onClick={() => setSaveTarget('local')}
+                >
+                  {t('window.sourceLocal')}
+                </Button>
+                <Button
+                  size="sm"
+                  variant={saveTarget === 'team' ? 'primary' : 'secondary'}
+                  onClick={() => setSaveTarget('team')}
+                >
+                  {t('window.sourceTeam')}
+                </Button>
+              </div>
+            ) : null}
             <div className="grid gap-4 lg:grid-cols-[180px_minmax(0,1fr)]">
               <div>
                 <div className="mb-1.5 text-xs text-fg-muted">

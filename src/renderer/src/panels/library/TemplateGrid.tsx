@@ -13,6 +13,8 @@ interface TemplateGridProps {
   onUse: (template: PromptTemplate) => void
   onEdit: (template: PromptTemplate) => void
   onDelete: (template: PromptTemplate) => void
+  /** 团队模板的权限门控（本人/管理员）；缺省非官方均可操作 */
+  canEditOf?: (template: PromptTemplate) => boolean
 }
 
 export function TemplateGrid({
@@ -20,7 +22,8 @@ export function TemplateGrid({
   query,
   onUse,
   onEdit,
-  onDelete
+  onDelete,
+  canEditOf
 }: TemplateGridProps) {
   const { t } = useTranslation('library')
   const keyword = query.trim().toLowerCase()
@@ -65,11 +68,13 @@ export function TemplateGrid({
             >
               {template.name}
             </span>
-            {template.source === 'official' ? (
-              <span className="shrink-0 rounded-md border border-border bg-surface px-1 py-px text-[9px] text-fg-subtle">
-                {t('common.official')}
-              </span>
-            ) : null}
+            <span className="shrink-0 rounded-md border border-border bg-surface px-1 py-px text-[9px] text-fg-subtle">
+              {template.source === 'official'
+                ? t('common.official')
+                : template.id.startsWith('tpl_')
+                  ? t('window.sourceTeam')
+                  : t('window.sourceLocal')}
+            </span>
           </div>
 
           <p className="m-0 line-clamp-3 min-h-[60px] whitespace-pre-wrap text-xs leading-[1.65] text-fg-muted">
@@ -86,7 +91,8 @@ export function TemplateGrid({
             >
               {t('templateGrid.use')}
             </Button>
-            {template.source !== 'official' ? (
+            {template.source !== 'official' &&
+            (canEditOf ? canEditOf(template) : true) ? (
               <>
                 <Button
                   type="button"

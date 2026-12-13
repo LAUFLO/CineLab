@@ -422,3 +422,6 @@ body[data-node-menu-open] .react-flow {
 [data-slot='topbar'] [role='button'] {
   -webkit-app-region: no-drag;
 }
+
+/* 本地光标跟随操作系统主题（不做全局覆盖）；仅协作远端光标使用
+   assets/cursors/pointer.png 的同款剪影着色（见 RemotePresenceOverlay）。 */

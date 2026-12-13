@@ -221,7 +221,9 @@
     "palettePathInvalid": "无效的配色路径"
   },
   "project": {
+    "annotationsInvalid": "批注数据已损坏，无法读取",
     "canvasMismatch": "画布不属于当前项目",
+    "canvasConflict": "画布已被其他窗口修改，请重新载入后再保存",
     "canvasNotFound": "找不到该画布",
     "exists": "该位置已存在 CineLab 项目",
     "globalAssetMissing": "全局素材缺失，无法导出：{{path}}",
@@ -236,6 +238,26 @@
     "openFirst": "请先打开一个项目",
     "resourcePathInvalid": "资源路径无效",
     "saveFailed": "项目保存失败"
+  },
+  "team": {
+    "accessRevoked": "编辑权限已被收回，当前内容保留但无法继续保存。",
+    "clientOutdated": "客户端版本过低，只能只读访问。请升级 CineLab 后再编辑。",
+    "deploymentSopFailed": "部署文档保存失败：{{message}}",
+    "deploymentSopMissing": "部署文档缺失或无法读取，请重新安装 CineLab 或从 GitHub 获取最新版本",
+    "forbidden": "没有权限执行该操作",
+    "generationConflict": "该节点正在其他窗口生成，请等待完成后再试",
+    "generationConflictNamed": "{{userName}} 正在生成该节点，请等待完成后再试",
+    "importTooLarge": "项目文件超过 45 MB，暂时只能导入较小的项目",
+    "leaseHeld": "项目正在被其他成员编辑，请稍后再打开",
+    "memberRemoved": "你已被移出该项目，当前内容保留但无法继续保存。",
+    "projectDeleted": "该项目已被删除，请返回项目中心。",
+    "remoteUnsupported": "团队项目中暂不支持该操作",
+    "remoteExportViaServer": "远程项目请使用服务端导出（团队项目菜单中导出），本地打包只含本地投影缓存",
+    "unsupportedAsset": "没有可上传的资产，或文件超过 20 MB",
+    "notSignedIn": "还没有登录团队服务器",
+    "requestFailed": "服务器请求失败：{{message}}",
+    "serverNotFound": "找不到该服务器配置",
+    "unreachable": "无法连接服务器：{{url}}"
   },
   "settings": {
     "importFailed": "设置导入失败"

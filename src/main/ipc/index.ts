@@ -31,6 +31,7 @@ import { registerUpdateIpc } from './update'
 import { registerLocalAdapterIpc } from './local-adapters'
 import { registerMcpCommandIpc } from '../mcp/write-runner'
 import { registerMcpIpc } from './mcp'
+import { registerTeamIpc } from './team'
 import { log, logDirectory } from '../logger'
 import { allowWindowClose, brandIconPath } from '../window'
 import { isAllowedExternalUrl } from '../security/external-url'
@@ -62,6 +63,7 @@ export function registerIpc(): void {
   registerLocalAdapterIpc()
   registerMcpCommandIpc()
   registerMcpIpc()
+  registerTeamIpc()
 
   handle('app:get-info', () => ({
     version: app.getVersion(),

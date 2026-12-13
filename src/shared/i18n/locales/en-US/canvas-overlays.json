@@ -1,8 +1,15 @@
 {
+  "assetSync": {
+    "failed": "Sync failed",
+    "pending": "Syncing",
+    "retry": "Retry"
+  },
   "audio": {
     "generating": "Generating...",
+    "loadFailed": "Failed to load audio. Please try again.",
     "pause": "Pause",
     "play": "Play",
+    "retry": "Retry",
     "separating": "Separating {{percent}}%"
   },
   "audioBar": {
@@ -340,12 +347,14 @@
   "player": {
     "exitFullscreen": "Exit fullscreen",
     "fullscreen": "Fullscreen",
+    "loadFailed": "Failed to load video. Please try again.",
     "mute": "Mute",
     "nextFrame": "Next frame",
     "pause": "Pause",
     "play": "Play",
     "prevFrame": "Previous frame",
     "progress": "Playback progress",
+    "retry": "Retry",
     "unmute": "Unmute"
   },
   "portrait": {

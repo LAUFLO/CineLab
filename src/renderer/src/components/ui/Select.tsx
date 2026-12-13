@@ -5,10 +5,11 @@ import { cn } from './cn'
 import type { ControlSize } from './Input'
 
 const SELECT_SIZES: Record<ControlSize, string> = {
-  xs: 'h-[26px] min-w-[88px] px-2 text-[11px]',
+  // 全客户端控件统一高度 28px（与 sm 一致），尺寸差异只体现在最小宽度/字号
+  xs: 'h-7 min-w-[88px] px-2 text-[11px]',
   sm: 'h-7 min-w-[96px] px-2 text-xs',
-  md: 'h-9 min-w-[120px] px-3 text-sm',
-  lg: 'h-10 min-w-[140px] px-4 text-sm'
+  md: 'h-7 min-w-[120px] px-3 text-sm',
+  lg: 'h-7 min-w-[140px] px-4 text-sm'
 }
 
 export interface SelectOption<T extends string> {

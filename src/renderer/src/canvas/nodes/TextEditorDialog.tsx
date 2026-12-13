@@ -17,6 +17,7 @@ import {
 } from '../../components/ui'
 import type { WysiwygMarkdownEditorHandle } from './WysiwygMarkdownEditor'
 import type { CanvasDocKind } from '@shared/canvas-schema'
+import { useCanvasStore } from '../../stores/canvas'
 
 const WysiwygMarkdownEditor = lazy(async () => {
   const module = await import('./WysiwygMarkdownEditor')
@@ -28,6 +29,8 @@ interface TextEditorDialogProps {
   title: string
   initialText: string
   docKind?: CanvasDocKind
+  /** 正在编辑的节点 id（协作时让远端显示「正在编辑」并延迟文本合并）。 */
+  editingNodeId?: string
   onClose: () => void
   onSave: (text: string, docKind: CanvasDocKind) => void
 }
@@ -37,6 +40,7 @@ export function TextEditorDialog({
   title,
   initialText,
   docKind = 'note',
+  editingNodeId,
   onClose,
   onSave
 }: TextEditorDialogProps) {
@@ -63,6 +67,16 @@ export function TextEditorDialog({
     setDraft(initialText)
     setDraftKind(docKind)
   }, [open, initialText, docKind])
+
+  useEffect(() => {
+    if (!open || !editingNodeId) return
+    useCanvasStore.setState({ focusedPromptNodeId: editingNodeId })
+    return () => {
+      if (useCanvasStore.getState().focusedPromptNodeId === editingNodeId) {
+        useCanvasStore.setState({ focusedPromptNodeId: null })
+      }
+    }
+  }, [open, editingNodeId])
 
   useEffect(() => {
     if (!open) return

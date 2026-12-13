@@ -10,7 +10,7 @@ import { cleanupThumbCache } from './library/thumbs'
 import { cleanupStaleCloudUploads } from './storage/s3'
 import { ensureMigrated } from './settings/store'
 import { reportCapabilityGaps } from './settings/capability-report'
-import { getPreferences } from './settings/preferences'
+import { getPreferences, getPreferencesSync } from './settings/preferences'
 import { applyRuntimePreferences } from './settings/apply'
 import { startModelsWatcher, stopModelsWatcher } from './settings/models-watch'
 import {
@@ -89,8 +89,12 @@ if (!app.isPackaged || process.env.CINELAB_DEBUG_PORT) {
 
 registerAssetScheme()
 
-const hasLock =
-  process.env.CINELAB_ISOLATED === '1' ? true : app.requestSingleInstanceLock()
+const allowMultipleInstances =
+  process.env.CINELAB_ISOLATED === '1' ||
+  process.env.CINELAB_ALLOW_MULTIPLE === '1' ||
+  getPreferencesSync().project.allowMultipleInstances
+
+const hasLock = allowMultipleInstances ? true : app.requestSingleInstanceLock()
 
 if (!hasLock) {
   app.quit()

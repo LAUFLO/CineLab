@@ -4,7 +4,9 @@ import {
   POSE_ANGLES,
   POSE_CATEGORIES,
   type PoseAngle,
+  type PoseCategoryEntry,
   type PoseGroup,
+  type PoseSaveInput,
   type PoseViewInput
 } from '@shared/pose-schema'
 import { Button, IconButton, Input, Select } from '../components/ui'
@@ -20,10 +22,26 @@ interface ViewDraft {
   existingImage?: string
 }
 
+/** 表单数据源注入：缺省本地库；团队宿主注入服务器实现（同一表单、两套数据源）。 */
+export interface PoseFormDataSource {
+  categories: PoseCategoryEntry[]
+  loadCategories: () => void | Promise<void>
+  pickImage: () => Promise<{ path: string; dataUrl: string } | null>
+  save: (input: PoseSaveInput) => Promise<PoseGroup | null>
+  error: string | null
+}
+
 interface PoseFormProps {
   initial?: PoseGroup | null
   onCancel: () => void
   onSaved: (group: PoseGroup) => void
+  /** 团队数据源；缺省走本地全局库（画布姿势弹窗与本地资产库不受影响） */
+  dataSource?: PoseFormDataSource
+  /** 新建时保存目标切换（本地/团队）；仅新建表单显示，编辑时跟随条目来源 */
+  targetSwitch?: {
+    value: 'local' | 'team'
+    onChange: (value: 'local' | 'team') => void
+  }
 }
 
 function emptyDrafts(): ViewDraft[] {
@@ -41,13 +59,17 @@ function draftsOf(group: PoseGroup): ViewDraft[] {
   })
 }
 
-export function PoseForm({ initial, onCancel, onSaved }: PoseFormProps) {
+export function PoseForm({ initial, onCancel, onSaved, dataSource, targetSwitch }: PoseFormProps) {
   const { t } = useTranslation('library')
-  const savePose = useLibraryStore((state) => state.savePose)
-  const pickPoseImage = useLibraryStore((state) => state.pickPoseImage)
-  const poseCategories = useLibraryStore((state) => state.poseCategories)
+  const localSavePose = useLibraryStore((state) => state.savePose)
+  const localPickPoseImage = useLibraryStore((state) => state.pickPoseImage)
+  const localPoseCategories = useLibraryStore((state) => state.poseCategories)
   const loadPoseCategories = useLibraryStore((state) => state.loadPoseCategories)
-  const error = useLibraryStore((state) => state.error)
+  const localError = useLibraryStore((state) => state.error)
+  const savePose = dataSource?.save ?? localSavePose
+  const pickPoseImage = dataSource?.pickImage ?? localPickPoseImage
+  const poseCategories = dataSource?.categories ?? localPoseCategories
+  const error = dataSource ? dataSource.error : localError
   const [name, setName] = useState(initial?.name ?? '')
   const [nameEn, setNameEn] = useState(initial?.nameEn ?? '')
   const [category, setCategory] = useState(initial?.category ?? '站姿')
@@ -57,8 +79,12 @@ export function PoseForm({ initial, onCancel, onSaved }: PoseFormProps) {
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
+    if (dataSource) {
+      void dataSource.loadCategories()
+      return
+    }
     void loadPoseCategories()
-  }, [loadPoseCategories])
+  }, [dataSource, loadPoseCategories])
 
   useEffect(() => {
     if (!initial) return
@@ -76,6 +102,7 @@ export function PoseForm({ initial, onCancel, onSaved }: PoseFormProps) {
   const hasAnyView = drafts.some(
     (draft) => draft.dataUrl || draft.imageSourcePath || draft.existingPath
   )
+  // 提交形态与本地一致；团队保存时额外带 imageDataUrl（handler 上传为资产）
 
   const chooseImage = async (angle: PoseAngle): Promise<void> => {
     const picked = await pickPoseImage()
@@ -108,10 +135,13 @@ export function PoseForm({ initial, onCancel, onSaved }: PoseFormProps) {
   const submit = async (): Promise<void> => {
     if (saving) return
     const views: PoseViewInput[] = drafts
-      .filter((draft) => draft.imageSourcePath || draft.existingPath)
+      .filter(
+        (draft) => draft.imageSourcePath || draft.dataUrl || draft.existingPath
+      )
       .map((draft) => ({
         angle: draft.angle,
         imageSourcePath: draft.imageSourcePath,
+        imageDataUrl: draft.dataUrl,
         existingPath: draft.existingPath
       }))
     if (views.length === 0) return
@@ -181,7 +211,7 @@ export function PoseForm({ initial, onCancel, onSaved }: PoseFormProps) {
                 className="flex min-w-0 flex-col items-center gap-1.5 rounded-card border border-border bg-surface p-2"
               >
                 <div className="text-xs text-fg">{draft.angle}</div>
-                <div className="relative flex aspect-[3/4] w-full items-center justify-center overflow-hidden rounded-md border border-border bg-surface-raised">
+                <div className="relative flex aspect-[3/4] w-full items-center justify-center overflow-hidden rounded-md border border-border bg-surface">
                   {hasImage ? (
                     <img
                       src={draft.dataUrl ?? draft.existingImage}
@@ -220,6 +250,25 @@ export function PoseForm({ initial, onCancel, onSaved }: PoseFormProps) {
           </div>
         ) : null}
       </div>
+
+      {targetSwitch && !initial ? (
+        <div className="flex shrink-0 items-center gap-1 px-3 pb-1">
+          <Button
+            size="sm"
+            variant={targetSwitch.value === 'local' ? 'primary' : 'secondary'}
+            onClick={() => targetSwitch.onChange('local')}
+          >
+            {t('window.sourceLocal')}
+          </Button>
+          <Button
+            size="sm"
+            variant={targetSwitch.value === 'team' ? 'primary' : 'secondary'}
+            onClick={() => targetSwitch.onChange('team')}
+          >
+            {t('window.sourceTeam')}
+          </Button>
+        </div>
+      ) : null}
 
       <div className="flex shrink-0 justify-end gap-2 px-3 py-2">
         <Button size="sm" onClick={onCancel}>

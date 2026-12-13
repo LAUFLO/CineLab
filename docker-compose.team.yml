@@ -1,0 +1,31 @@
+services:
+  cinelab-server:
+    build:
+      context: .
+      dockerfile: Dockerfile.server
+    image: cinelab/server:${CINELAB_SERVER_TAG:-latest}
+    container_name: cinelab-server
+    ports:
+      - "8788:8788"
+    environment:
+      - TZ=Asia/Shanghai
+      - CINELAB_DATA_DIR=/data
+      - CINELAB_ADMIN_NAME=${CINELAB_ADMIN_NAME:-admin}
+      - CINELAB_ADMIN_PASSWORD=${CINELAB_ADMIN_PASSWORD:-}
+      - CINELAB_BACKUP_KEY=${CINELAB_BACKUP_KEY:-}
+      - CINELAB_FEATURES=${CINELAB_FEATURES:-}
+    volumes:
+      - ./data:/data
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:8788/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s

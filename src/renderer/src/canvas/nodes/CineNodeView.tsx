@@ -41,6 +41,8 @@ import { useStageStore } from '../../stage/stageStore'
 import { cancelStemTaskFromNode, retryStemTask } from '../../stores/stem-tasks'
 import { cancelVisionTaskFromNode } from '../../stores/vision-tasks'
 import { useUIStore } from '../../stores/ui'
+import { useProjectStore } from '../../stores/project'
+import { useTeamStore } from '../../stores/team'
 import { useLibraryStore } from '../../stores/library'
 import { useStudioStore } from '../../stores/studio'
 import { useSettingsStore } from '../../stores/settings'
@@ -55,6 +57,7 @@ import type { ShotPlanRow } from '@shared/shotplan-types'
 import type { CanvasDocKind } from '@shared/canvas-schema'
 import { MARKDOWN_CLASS, renderMarkdown } from './text-markdown'
 import { createStudioFromNode } from '../../studio/nodes'
+import { colorForPresence } from '../RemotePresenceOverlay'
 import { assetUrl } from '../../lib/asset-url'
 import { AudioPlayer, timeLabel } from './AudioPlayer'
 import {
@@ -117,8 +120,17 @@ function AudioActionBarHost({
 }
 
 function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
+  const readOnly = useProjectStore((state) => state.readOnly)
+  const assetSyncPending = useTeamStore((state) => state.assetSyncPending)
+  const assetSyncFailed = useTeamStore((state) => state.assetSyncFailed)
+  const presenceUsers = useTeamStore((state) => state.presenceUsers)
+  const selfUserId = useTeamStore((state) => state.user?.id)
+  const remoteEditor = presenceUsers.find(
+    (user) => user.userId !== selfUserId && user.editingNodeId === id
+  )
   const { t } = useTranslation('canvas')
   const { t: tn } = useTranslation('canvas-node-runner')
+  const { t: tAssetSync } = useTranslation('canvas-overlays')
   const { t: tDoc } = useTranslation('canvas-doc')
   const meta = NODE_META[data.kind]
   const { screenToFlowPosition, fitView } = useReactFlow()
@@ -146,6 +158,7 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
     })
   )
   const multiSelected = useUIStore((state) => state.selectedCount > 1)
+  const selectionSource = useCanvasStore((state) => state.selectionSource)
   // 低于 30% 缩放时简化节点内容与合成效果；图片/视频仍保留缩略图或首帧预览。
   const zoom = useViewportStore((state) => state.transform[2])
   const lowDetail = zoom < 0.3
@@ -374,6 +387,12 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
   )
   const currentIndex = selectedIndex >= 0 ? selectedIndex : 0
   const current = outputs[currentIndex] ?? null
+  const assetSyncPendingForCurrent = current
+    ? assetSyncPending.includes(current.path)
+    : false
+  const assetSyncFailedForCurrent = current
+    ? assetSyncFailed.includes(current.path)
+    : false
 
   const assetSrc = current
     ? assetUrl(current.path, current.scope)
@@ -776,6 +795,8 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
       >
         {selected &&
         !multiSelected &&
+        selectionSource !== 'box' &&
+        !readOnly &&
         current &&
         !isBusy &&
         !subjectEditor &&
@@ -818,7 +839,11 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
           />
         ) : null}
 
-        {selected && !multiSelected && !current && !isBusy ? (
+        {selected &&
+        !multiSelected &&
+        selectionSource !== 'box' &&
+        !current &&
+        !isBusy ? (
           <div
             data-node-chrome
             className="nodrag nopan [-webkit-app-region:no-drag] absolute bottom-[calc(100%+var(--node-toolbar-offset,10px))] left-1/2 z-10 flex h-9 items-center gap-px rounded-card border border-border bg-surface px-1.5 text-fg whitespace-nowrap shadow-float [translate:-50%_0] [transform:scale(var(--canvas-zoom-inverse,1))] [transform-origin:bottom_center]"
@@ -856,17 +881,19 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
                 </Button>
               </>
             ) : null}
-            <Button
-              type="button"
-              variant="ghost"
-              size="none"
-              className="!h-7 gap-[3px] !rounded-md !px-[5px] !text-xs !font-normal"
-              title={t('node.createStudio')}
-              onClick={createStudio}
-            >
-              <Icon name="film" size={14} />
-              <span>{t('node.studio')}</span>
-            </Button>
+            {!readOnly ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="none"
+                className="!h-7 gap-[3px] !rounded-md !px-[5px] !text-xs !font-normal"
+                title={t('node.createStudio')}
+                onClick={createStudio}
+              >
+                <Icon name="film" size={14} />
+                <span>{t('node.studio')}</span>
+              </Button>
+            ) : null}
           </div>
         ) : null}
 
@@ -895,6 +922,20 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
           ) : (
             <span className="min-w-0 truncate">{data.title}</span>
           )}
+          {remoteEditor ? (
+            <span
+              className="ml-1.5 flex shrink-0 items-center gap-1 rounded-pill bg-surface-hover px-1.5 py-px text-[9px] leading-[14px] text-fg-subtle"
+              title={t('node.editingBy', { name: remoteEditor.name })}
+            >
+              <span
+                className="h-1.5 w-1.5 rounded-full"
+                style={{
+                  backgroundColor: colorForPresence(remoteEditor.userId)
+                }}
+              />
+              {t('node.editingBy', { name: remoteEditor.name })}
+            </span>
+          ) : null}
           {data.doc ? (
             <span
               className={`ml-1.5 shrink-0 rounded-pill px-1.5 py-px text-[9px] leading-[14px] ${
@@ -974,6 +1015,29 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
               {t('node.failed')}
             </span>
           ) : null}
+          {current && assetSyncFailedForCurrent ? (
+            <span className="ml-1.5 flex shrink-0 items-center gap-1 rounded-pill bg-[color-mix(in_srgb,var(--danger)_14%,transparent)] px-1.5 py-px text-[9px] leading-[14px] text-danger">
+              <span>{tAssetSync('assetSync.failed')}</span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="none"
+                className="nodrag nopan !h-auto !min-h-0 !rounded-pill !bg-transparent !px-1 !py-px !text-[9px] !font-normal leading-[14px] text-danger hover:!bg-[color-mix(in_srgb,var(--danger)_12%,transparent)] hover:!text-danger"
+                title={tAssetSync('assetSync.retry')}
+                onClick={(event) => {
+                  event.stopPropagation()
+                  void window.api.team.retryAssetUploads?.()
+                }}
+              >
+                <Icon name="refresh" size={10} />
+                <span className="ml-0.5">{tAssetSync('assetSync.retry')}</span>
+              </Button>
+            </span>
+          ) : current && assetSyncPendingForCurrent ? (
+            <span className="ml-1.5 shrink-0 rounded-pill bg-surface-hover px-1.5 py-px text-[9px] leading-[14px] text-fg-subtle">
+              {tAssetSync('assetSync.pending')}
+            </span>
+          ) : null}
           <div className="ml-auto flex shrink-0 items-center gap-1 pl-1">
             {data.kind === 'audio' && current?.duration ? (
               <span className="pr-0.5 text-[11px] tabular-nums text-fg-subtle">
@@ -1022,7 +1086,7 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
             showLayerComposite ? 'overflow-visible' : 'overflow-hidden'
           } ${
             selected && !nodeEditorActive
-              ? 'border border-border-selected ring-2 ring-border-selected'
+              ? 'border-[1.5px] border-border-selected'
               : 'border border-border group-hover:border-border-strong'
           } ${attachTargetNodeId === id ? 'ring-2 ring-accent ring-offset-2 ring-offset-canvas' : ''}`}
         >
@@ -1527,6 +1591,7 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
         title={data.title}
         initialText={data.text ?? ''}
         docKind={data.doc?.kind}
+        editingNodeId={id}
         onClose={closeTextEditor}
         onSave={saveText}
       />

@@ -20,11 +20,13 @@ const VARIANTS: Record<ButtonVariant, string> = {
 }
 
 const SIZES: Record<ButtonSize, string> = {
-  xs: 'h-[26px] gap-1 rounded-md px-[10px] text-xs',
+  // 全客户端控件统一高度 28px（与 sm 一致），尺寸差异只体现在内边距/字号
+  xs: 'h-7 gap-1.5 rounded-md px-[10px] text-xs',
   sm: 'h-7 gap-1.5 px-[10px] text-xs',
-  md: 'h-9 gap-1.5 px-4 text-sm',
-  lg: 'h-10 gap-2 px-4 text-sm',
-  none: ''
+  md: 'h-7 gap-1.5 px-4 text-sm',
+  lg: 'h-7 gap-2 px-4 text-sm',
+  // 图标+文字必须有间距：无尺寸模式也保留默认间隔，自定义类可再覆盖
+  none: 'gap-1.5'
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(

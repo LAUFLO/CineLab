@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { MouseEvent, ReactNode } from 'react'
 import { cn } from './cn'
 
 export interface FieldProps {
@@ -46,8 +46,22 @@ export function SettingRow({
   children,
   className
 }: SettingRowProps) {
+  const handleRowClick = (event: MouseEvent<HTMLDivElement>): void => {
+    if (
+      (event.target as HTMLElement).closest(
+        'button, input, select, textarea, a'
+      )
+    ) {
+      return
+    }
+    event.currentTarget
+      .querySelector<HTMLElement>('[role="switch"]')
+      ?.click()
+  }
+
   return (
     <div
+      onClick={handleRowClick}
       className={cn(
         'flex min-h-14 items-center justify-between gap-[18px] border-b border-divider px-[14px] py-[10px] last:border-b-0',
         className

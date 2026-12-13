@@ -5,6 +5,8 @@ import { Icon } from '../components/Icon'
 import { isGroupNode, useCanvasStore } from '../stores/canvas'
 import { useStudioStore } from '../stores/studio'
 import { useLibraryStore } from '../stores/library'
+import { useProjectStore } from '../stores/project'
+import { useAnnotationStore } from '../stores/annotations'
 import { useUIStore } from '../stores/ui'
 import { duplicateSelectionDeep } from './context-actions'
 import { requestDeleteSelection } from './delete-actions'
@@ -15,6 +17,7 @@ const BTN_CLASS = 'h-8 gap-1.5 rounded-md px-2.5 text-[13px] !font-normal'
 
 export function MultiSelectBar() {
   const { t } = useTranslation('canvas')
+  const { t: tAnnotation } = useTranslation('annotation')
   const { t: tMenu } = useTranslation('canvas-menu')
   const nodes = useCanvasStore((state) => state.nodes)
   const groupSelection = useCanvasStore((state) => state.groupSelection)
@@ -24,6 +27,10 @@ export function MultiSelectBar() {
   const openStudio = useStudioStore((state) => state.openStudio)
   const studioOpen = useStudioStore((state) => state.open)
   const viewport = useCanvasStore((state) => state.viewport)
+  const readOnly = useProjectStore((state) => state.readOnly)
+  const selectionSource = useCanvasStore((state) => state.selectionSource)
+  const openComposer = useAnnotationStore((state) => state.openComposer)
+  const composerOpen = useAnnotationStore((state) => state.composer !== null)
 
   const selected = useMemo(() => nodes.filter((node) => node.selected), [nodes])
   const selectionKey = selected.map((node) => node.id).join('|')
@@ -36,7 +43,7 @@ export function MultiSelectBar() {
   const groupTriggerRef = useRef<HTMLButtonElement>(null)
 
   useLayoutEffect(() => {
-    if (selected.length < 2) {
+    if (selected.length < 1) {
       setPosition(null)
       return
     }
@@ -55,7 +62,7 @@ export function MultiSelectBar() {
       const right = Math.max(...rects.map((rect) => rect.right))
       const top = Math.min(...rects.map((rect) => rect.top))
 
-      // 多选包围框在节点外扩 10px，工具栏与框留 14px，再减去工具栏高度。
+      // 框选单选与多选共用同一套选区工具栏；点击单选不显示。
       setPosition({
         left: (left + right) / 2,
         top: Math.max(56, top - 66)
@@ -67,7 +74,39 @@ export function MultiSelectBar() {
     return () => window.removeEventListener('resize', update)
   }, [selectionKey, nodes, viewport])
 
-  if (studioOpen || selected.length < 2 || !position) return null
+  const visible =
+    selected.length >= 2 ||
+    (selected.length === 1 && selectionSource === 'box')
+  if (studioOpen || composerOpen || !visible || !position) return null
+
+  const annotate = (): void => {
+    openComposer({
+      anchorType: 'nodes',
+      nodeIds: selected.map((node) => node.id)
+    })
+  }
+
+  if (readOnly) {
+    return (
+      <div
+        data-node-chrome
+        className="fixed z-[90] flex h-[42px] -translate-x-1/2 items-center gap-0.5 whitespace-nowrap rounded-card border border-border bg-surface px-1.5 shadow-float animate-[menu-in_120ms_ease-out] nodrag nopan"
+        style={{ left: position.left, top: position.top }}
+        onPointerDown={(event) => event.stopPropagation()}
+      >
+        <Button
+          type="button"
+          variant="ghost"
+          size="none"
+          className={BTN_CLASS}
+          onClick={annotate}
+        >
+          <Icon name="edit" size={14} />
+          <span>{tAnnotation('title')}</span>
+        </Button>
+      </div>
+    )
+  }
 
   const paths = (): SaveAssetInput[] => {
     const unique = new Map<string, SaveAssetInput>()
@@ -276,6 +315,19 @@ export function MultiSelectBar() {
         >
           <Icon name="grid" size={14} />
           <span>{t('multiSelect.arrange')}</span>
+        </Button>
+      ) : null}
+
+      {selected.length >= 1 ? (
+        <Button
+          type="button"
+          variant="ghost"
+          size="none"
+          className={BTN_CLASS}
+          onClick={annotate}
+        >
+          <Icon name="edit" size={14} />
+          <span>{tAnnotation('title')}</span>
         </Button>
       ) : null}
 

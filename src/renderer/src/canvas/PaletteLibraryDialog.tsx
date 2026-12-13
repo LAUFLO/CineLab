@@ -32,6 +32,7 @@ import { Icon } from '../components/Icon'
 import { assetUrl } from '../lib/asset-url'
 import { useCanvasStore } from '../stores/canvas'
 import { useLibraryStore } from '../stores/library'
+import { useTeamStore } from '../stores/team'
 import { useUIStore } from '../stores/ui'
 import { PaletteRing } from './PaletteRing'
 import {
@@ -46,6 +47,12 @@ interface PaletteLibraryDialogProps {
   avoidRef?: RefObject<HTMLElement | null>
   onClose: () => void
   onSelect: (palette: PaletteCard) => void
+  /** 打开即进表单视图（资产库新建/编辑入口） */
+  initialView?: 'list' | 'form'
+  /** 表单视图的编辑对象（与 initialView='form' 配合） */
+  initialEditing?: PaletteCard | null
+  /** 新建时的默认保存来源（资产库团队页签新建为 'team'） */
+  initialSaveTarget?: 'local' | 'team'
 }
 
 type View = 'list' | 'form'
@@ -88,7 +95,7 @@ function emptyForm(): FormState {
   }
 }
 
-function ColorBar({ colors }: { colors: string[] }) {
+export function ColorBar({ colors }: { colors: string[] }) {
   return (
     <span className="flex h-12 w-full overflow-hidden rounded-md">
       {colors.map((color, index) => (
@@ -107,20 +114,46 @@ export function PaletteLibraryDialog({
   anchorRef,
   avoidRef,
   onClose,
-  onSelect
+  onSelect,
+  initialView,
+  initialEditing,
+  initialSaveTarget
 }: PaletteLibraryDialogProps) {
   const { t, i18n } = useTranslation('library')
   const { t: tError } = useTranslation('errors')
-  const palettes = useLibraryStore((state) => state.palettes)
+  const localPalettes = useLibraryStore((state) => state.palettes)
   const canvasNodes = useCanvasStore((state) => state.nodes)
-  const error = useLibraryStore((state) => state.error)
+  const localError = useLibraryStore((state) => state.error)
+  const teamError = useTeamStore((state) => state.error)
+  const error = localError ?? teamError
   const loadPalettes = useLibraryStore((state) => state.loadPalettes)
   const savePalette = useLibraryStore((state) => state.savePalette)
   const deletePalette = useLibraryStore((state) => state.deletePalette)
   const pickPaletteSource = useLibraryStore(
     (state) => state.pickPaletteSource
   )
+  // 团队配色合并展示（pal_ 前缀 id 区分来源，与本地同版式）
+  const teamPalettes = useTeamStore((state) => state.teamPalettes)
+  const teamActiveServerId = useTeamStore((state) => state.activeServerId)
+  const teamUser = useTeamStore((state) => state.user)
+  const loadTeamPalettes = useTeamStore((state) => state.loadTeamPalettes)
+  const saveTeamPalette = useTeamStore((state) => state.saveTeamPalette)
+  const deleteTeamPalette = useTeamStore((state) => state.deleteTeamPalette)
   const requestConfirm = useUIStore((state) => state.requestConfirm)
+
+  // 混排：本地自定义与团队在前、官方在后（卡片徽标区分来源）
+  const palettes: PaletteCard[] = [
+    ...localPalettes.filter((palette) => palette.source !== 'official'),
+    ...(teamActiveServerId ? teamPalettes : []),
+    ...localPalettes.filter((palette) => palette.source === 'official')
+  ]
+  const isTeamPalette = (palette: PaletteCard): boolean =>
+    palette.id.startsWith('pal_')
+  const canManageTeamPalette = (palette: PaletteCard): boolean => {
+    const team = teamPalettes.find((item) => item.id === palette.id)
+    if (!team) return false
+    return teamUser?.role === 'admin' || team.ownerId === teamUser?.id
+  }
 
   const [view, setView] = useState<View>('list')
   const [query, setQuery] = useState('')
@@ -131,14 +164,44 @@ export function PaletteLibraryDialog({
   const [canvasQuery, setCanvasQuery] = useState('')
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
+  const [saveTarget, setSaveTarget] = useState<'local' | 'team'>('local')
   const dragFrom = useRef<number | null>(null)
 
   useEffect(() => {
     if (!open) return
-    setView('list')
-    setEditing(null)
+    setSaveTarget(initialSaveTarget ?? 'local')
+    if (initialView === 'form') {
+      setEditing(initialEditing ?? null)
+      setForm(
+        initialEditing
+          ? {
+              name: initialEditing.name,
+              colors: [...initialEditing.colors],
+              mode: 'custom',
+              imageDataUrl: null,
+              sourcePath: null
+            }
+          : emptyForm()
+      )
+      setSelectedColor(0)
+      setCanvasPickerOpen(false)
+      setFormError(null)
+      setView('form')
+    } else {
+      setView('list')
+      setEditing(null)
+    }
     void loadPalettes()
-  }, [open, loadPalettes])
+    if (teamActiveServerId) void loadTeamPalettes()
+  }, [
+    open,
+    loadPalettes,
+    teamActiveServerId,
+    loadTeamPalettes,
+    initialView,
+    initialEditing,
+    initialSaveTarget
+  ])
 
   const filtered = useMemo(() => {
     const keyword = query.trim().toLowerCase()
@@ -235,12 +298,14 @@ export function PaletteLibraryDialog({
   }
 
   const remove = (palette: PaletteCard): void => {
+    const team = isTeamPalette(palette)
     requestConfirm({
       title: t('palette.deleteTitle'),
       message: t('palette.deleteMessage', { name: displayName(palette) }),
       confirmLabel: t('common.delete'),
       danger: true,
-      onConfirm: () => void deletePalette(palette.id)
+      onConfirm: () =>
+        void (team ? deleteTeamPalette(palette.id) : deletePalette(palette.id))
     })
   }
 
@@ -369,15 +434,28 @@ export function PaletteLibraryDialog({
     }
 
     setSaving(true)
-    const ok = await savePalette({
-      id: editing?.id,
-      name: form.name.trim(),
-      colors,
-      rule: 'custom',
-      ...(form.mode !== 'custom' && form.sourcePath
-        ? { sourceImagePath: form.sourcePath }
-        : {})
-    })
+    const toTeam =
+      (editing ? isTeamPalette(editing) : saveTarget === 'team') &&
+      Boolean(teamActiveServerId)
+    const ok = toTeam
+      ? (await saveTeamPalette({
+          id: editing?.id,
+          name: form.name.trim(),
+          colors,
+          rule: 'custom',
+          ...(form.mode !== 'custom' && form.imageDataUrl
+            ? { sourceImageDataUrl: form.imageDataUrl }
+            : {})
+        })) !== null
+      : await savePalette({
+          id: editing?.id,
+          name: form.name.trim(),
+          colors,
+          rule: 'custom',
+          ...(form.mode !== 'custom' && form.sourcePath
+            ? { sourceImagePath: form.sourcePath }
+            : {})
+        })
     setSaving(false)
     if (ok) {
       setView('list')
@@ -482,13 +560,22 @@ export function PaletteLibraryDialog({
                           <span className="absolute left-1 top-1 rounded-full bg-surface/85 px-1.5 py-px text-[9px] text-fg-muted">
                             {t('common.official')}
                           </span>
-                        ) : null}
+                        ) : isTeamPalette(palette) ? (
+                          <span className="absolute left-1 top-1 rounded-full bg-surface/85 px-1.5 py-px text-[9px] text-fg-muted">
+                            {t('window.sourceTeam')}
+                          </span>
+                        ) : (
+                          <span className="absolute left-1 top-1 rounded-full bg-surface/85 px-1.5 py-px text-[9px] text-fg-muted">
+                            {t('window.sourceLocal')}
+                          </span>
+                        )}
                       </span>
                       <span className="mt-1 block truncate px-0.5 text-[11px] text-fg">
                         {displayName(palette)}
                       </span>
                     </Button>
-                    {palette.source === 'user' ? (
+                    {palette.source === 'user' &&
+                    (!isTeamPalette(palette) || canManageTeamPalette(palette)) ? (
                       <div className="absolute right-1 top-1 flex gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
                         <IconButton
                           label={t('style.edit')}
@@ -521,6 +608,24 @@ export function PaletteLibraryDialog({
           </div>
         ) : (
           <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-3 pt-3">
+            {teamActiveServerId && !editing ? (
+              <div className="flex items-center gap-1">
+                <Button
+                  size="sm"
+                  variant={saveTarget === 'local' ? 'primary' : 'secondary'}
+                  onClick={() => setSaveTarget('local')}
+                >
+                  {t('window.sourceLocal')}
+                </Button>
+                <Button
+                  size="sm"
+                  variant={saveTarget === 'team' ? 'primary' : 'secondary'}
+                  onClick={() => setSaveTarget('team')}
+                >
+                  {t('window.sourceTeam')}
+                </Button>
+              </div>
+            ) : null}
             <div className="flex items-center gap-2">
               <span className="w-14 shrink-0 text-xs text-fg-muted">
                 {t('palette.name')}

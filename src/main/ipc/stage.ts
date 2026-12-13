@@ -8,16 +8,24 @@ import type {
 import type { DirectorStageDoc } from '@shared/stage-schema'
 import { ingestAsset } from '../assets/ingest'
 import { getCurrentProjectRoot } from '../project/manager'
+import { getActiveRemote } from '../team/active'
+import * as teamClient from '../team/client'
+import {
+  deleteRemoteDoc,
+  materializeDoc,
+  pushCreatedDoc
+} from '../team/doc-projection'
 import { exportStagePreview, exportStageProgram } from '../stage/export'
 import {
   createStageFile,
-  deleteStageFile,
   duplicateStageFile,
   loadStageFile,
   saveStageFile
 } from '../stage/storage'
 
 function requireProjectRoot(): string {
+  // 远程项目时当前根是本地投影工作区，本地文件操作可直接在该目录进行，
+  // 文档类内容再回传服务器（见 doc-projection）。
   const root = getCurrentProjectRoot()
   if (!root) throw new AppError('stage.projectNotOpen', undefined, '当前没有打开的项目')
   return root
@@ -37,17 +45,42 @@ export function registerStageIpc(): void {
     const root = requireProjectRoot()
     const title =
       typeof name === 'string' ? name.trim().slice(0, 200) : ''
-    return createStageFile(root, title || undefined)
+    const doc = await createStageFile(root, title || undefined)
+    await pushCreatedDoc('stages', doc.stageId, doc)
+    return doc
   })
-
   handle('stage:load', async (_event, stageId: unknown) => {
+    const id = readStageId(stageId)
+    const remote = getActiveRemote()
+    if (remote) {
+      return (await teamClient.loadDoc(
+        remote.baseUrl,
+        remote.token,
+        remote.projectId,
+        'stages',
+        id
+      )) as DirectorStageDoc | null
+    }
     const root = requireProjectRoot()
-    return loadStageFile(root, readStageId(stageId))
+    return loadStageFile(root, id)
   })
 
   handle('stage:save', async (_event, doc: unknown) => {
     if (!doc || typeof doc !== 'object') {
       throw new AppError('stage.docInvalid', undefined, '场景文档无效')
+    }
+    const remote = getActiveRemote()
+    if (remote) {
+      const value = doc as DirectorStageDoc
+      await teamClient.saveDoc(
+        remote.baseUrl,
+        remote.token,
+        remote.projectId,
+        'stages',
+        String(value.stageId),
+        value
+      )
+      return
     }
     const root = requireProjectRoot()
     await saveStageFile(root, doc as DirectorStageDoc)
@@ -55,12 +88,16 @@ export function registerStageIpc(): void {
 
   handle('stage:delete', async (_event, stageId: unknown) => {
     const root = requireProjectRoot()
-    await deleteStageFile(root, readStageId(stageId))
+    await deleteRemoteDoc(root, 'stages', readStageId(stageId))
   })
 
   handle('stage:duplicate', async (_event, stageId: unknown) => {
     const root = requireProjectRoot()
-    return duplicateStageFile(root, readStageId(stageId))
+    const sourceId = readStageId(stageId)
+    await materializeDoc(root, 'stages', sourceId)
+    const doc = await duplicateStageFile(root, sourceId)
+    await pushCreatedDoc('stages', doc.stageId, doc)
+    return doc
   })
 
   handle('stage:export-preview', async (event, input: unknown) => {
@@ -97,19 +134,14 @@ export function registerStageIpc(): void {
     const controller = new AbortController()
     activeExports.set(value.stageId, controller)
     try {
+      const root = await materializeDoc(
+        requireProjectRoot(),
+        'stages',
+        value.stageId
+      )
       return scope === 'program'
-        ? await exportStageProgram(
-            requireProjectRoot(),
-            request,
-            send,
-            controller.signal
-          )
-        : await exportStagePreview(
-            requireProjectRoot(),
-            request,
-            send,
-            controller.signal
-          )
+        ? await exportStageProgram(root, request, send, controller.signal)
+        : await exportStagePreview(root, request, send, controller.signal)
     } finally {
       activeExports.delete(value.stageId)
     }
@@ -138,7 +170,7 @@ export function registerStageIpc(): void {
       throw new AppError('stage.captureTooLarge', undefined, '截图不能超过 20MB')
     }
 
-    const root = requireProjectRoot()
+    const root = await materializeDoc(requireProjectRoot(), 'stages', id)
     const doc = await loadStageFile(root, id)
     if (!doc) throw new AppError('stage.docNotFound', undefined, '场景文件不存在')
 

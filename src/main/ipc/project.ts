@@ -13,6 +13,7 @@ import {
 import { promises as fs } from 'node:fs'
 import { basename, dirname, extname, join } from 'node:path'
 import type { CanvasData } from '@shared/project-schema'
+import type { LocalAnnotationsFile } from '@shared/annotation-schema'
 import type { ProjectTemplateId } from '@shared/project-templates'
 import { ingestAssetFile } from '../assets/ingest'
 import { ASSET_FILTERS } from './library'
@@ -27,27 +28,61 @@ import {
   getCurrentProjectRoot,
   openProject,
   readProjectCover,
+  listProjectCoverCandidates,
   readRecent,
+  readLocalAnnotations,
+  writeLocalAnnotations,
   removeProjectCover,
   renameCanvas,
   renameProject,
+  readCanvasSnapshot,
   saveCanvas,
+  saveCanvasCopy,
   switchCanvas,
   writeProjectCover,
   writeProjectCoverFromAsset
 } from '../project/manager'
+import { clearActiveRemote } from '../team/active'
+import { disconnectRealtime } from '../team/realtime'
 
 export function registerProjectIpc(): void {
-  handle('project:bootstrap', () => bootstrapOnce())
+  handle('project:bootstrap', async () => {
+    const snapshot = await bootstrapOnce()
+    disconnectRealtime()
+    clearActiveRemote()
+    return snapshot
+  })
 
-  handle('project:create', (_event, name: string, parentDir?: string, templateId?: ProjectTemplateId) =>
-    createProject(name, parentDir, templateId)
+  handle(
+    'project:create',
+    async (_event, name: string, parentDir?: string, templateId?: ProjectTemplateId) => {
+      const snapshot = await createProject(name, parentDir, templateId)
+      clearActiveRemote()
+      return snapshot
+    }
   )
 
-  handle('project:open', (_event, path: string) => openProject(path))
+  handle('project:open', async (_event, path: string) => {
+    const snapshot = await openProject(path)
+    disconnectRealtime()
+    clearActiveRemote()
+    return snapshot
+  })
 
-  handle('project:save-canvas', (_event, path: string, canvas: CanvasData) =>
-    saveCanvas(path, canvas)
+  handle(
+    'project:save-canvas',
+    (_event, path: string, canvas: CanvasData, baseHash?: string) =>
+      saveCanvas(path, canvas, baseHash)
+  )
+
+  handle(
+    'project:read-canvas',
+    (_event, path: string, canvasId: string) =>
+      readCanvasSnapshot(path, canvasId)
+  )
+
+  handle('project:save-canvas-copy', (_event, path: string, canvas: CanvasData) =>
+    saveCanvasCopy(path, canvas)
   )
 
   handle('project:import-assets', async (event) => {
@@ -84,6 +119,10 @@ export function registerProjectIpc(): void {
 
   handle('project:cover-read', (_event, path: string) =>
     readProjectCover(path)
+  )
+
+  handle('project:cover-candidates', (_event, path: string) =>
+    listProjectCoverCandidates(path)
   )
 
   handle('project:cover-set-local', async (event, path: string) => {
@@ -140,7 +179,9 @@ export function registerProjectIpc(): void {
     if (result.canceled || !result.filePath) return null
 
     const name = basename(result.filePath).replace(/\.cinelab$/i, '')
-    return createProject(name, dirname(result.filePath), templateId)
+    const snapshot = await createProject(name, dirname(result.filePath), templateId)
+    clearActiveRemote()
+    return snapshot
   })
 
   handle('project:pick-open', async (event) => {
@@ -156,7 +197,9 @@ export function registerProjectIpc(): void {
       : await dialog.showOpenDialog(options)
 
     if (result.canceled || result.filePaths.length === 0) return null
-    return openProject(result.filePaths[0])
+    const snapshot = await openProject(result.filePaths[0])
+    clearActiveRemote()
+    return snapshot
   })
 
   handle('project:reveal', async (_event, path: string) => {
@@ -194,5 +237,19 @@ export function registerProjectIpc(): void {
     return true
   })
 
-  handle('project:close', () => closeProject())
+  handle('project:read-annotations', (_event, path: string) =>
+    readLocalAnnotations(path)
+  )
+
+  handle(
+    'project:write-annotations',
+    (_event, path: string, data: LocalAnnotationsFile) =>
+      writeLocalAnnotations(path, data)
+  )
+
+  handle('project:close', () => {
+    disconnectRealtime()
+    clearActiveRemote()
+    closeProject()
+  })
 }

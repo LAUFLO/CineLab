@@ -19,6 +19,7 @@ import { startGeneration } from '../engine/start-generation'
 import { getLibraryRoot } from '../library/config'
 import { officialPosesRoot } from '../library/poses'
 import { resolveInside } from '../media/paths'
+import { landTeamAsset, parseTeamRef } from '../team/asset-landing'
 import { resolveProvider } from '../settings/store'
 
 const PROPOSAL_ID_PATTERN = /^[a-zA-Z0-9_-]{8,80}$/
@@ -203,9 +204,23 @@ function assertDraft(draft: AgentProposalDraft): void {
 
 async function assertReferenceExists(
   root: string,
-  ref: { path: string; scope?: 'project' | 'global' | 'official' },
+  ref: { path: string; scope?: 'project' | 'global' | 'official' | 'team' },
   kind: ReferenceKind
 ): Promise<void> {
+  // 团队引用：下载落地到本地缓存后查存在性（无服务器信息按缺失处理）
+  if (ref.scope === 'team' || ref.path.startsWith('team:')) {
+    const parsed = parseTeamRef(ref.path)
+    if (!parsed?.serverId) {
+      throw new AppError(`agent.${kind}Missing`, { path: ref.path })
+    }
+    try {
+      const landed = await landTeamAsset(parsed.serverId, parsed.assetId)
+      await fs.access(await resolveInside(await getLibraryRoot(), landed))
+    } catch {
+      throw new AppError(`agent.${kind}Missing`, { path: ref.path })
+    }
+    return
+  }
   const base =
     ref.scope === 'official'
       ? officialPosesRoot()

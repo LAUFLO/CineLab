@@ -156,6 +156,9 @@ interface UIStore {
   closeInlineEditor: () => void
   setTool: (tool: CanvasTool) => void
   requestAddMenu: (anchor?: XYPosition) => void
+  projectCenterOpen: boolean
+  openProjectCenter: () => void
+  closeProjectCenter: () => void
   openShortcuts: () => void
   closeShortcuts: () => void
   openHistory: () => void
@@ -225,6 +228,7 @@ export const useUIStore = create<UIStore>((set) => ({
   tool: 'select',
   addMenuToken: 0,
   addMenuAnchor: null,
+  projectCenterOpen: false,
   shortcutsOpen: false,
   historyOpen: false,
   searchOpen: false,
@@ -239,6 +243,15 @@ export const useUIStore = create<UIStore>((set) => ({
       addMenuToken: state.addMenuToken + 1,
       addMenuAnchor: anchor ?? null
     })),
+  openProjectCenter: () =>
+    set({
+      projectCenterOpen: true,
+      shortcutsOpen: false,
+      historyOpen: false,
+      searchOpen: false,
+      textEditorNodeId: null
+    }),
+  closeProjectCenter: () => set({ projectCenterOpen: false }),
   openShortcuts: () =>
     set({ shortcutsOpen: true, historyOpen: false, searchOpen: false }),
   closeShortcuts: () => set({ shortcutsOpen: false }),

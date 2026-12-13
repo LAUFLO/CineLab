@@ -168,10 +168,10 @@ Prompt Bar / 节点操作
 <!-- AUTO:files:start -->
 | 文件 | 行数 |
 |---|---|
-| `src/main/assets/ingest.ts` | 288 |
+| `src/main/assets/ingest.ts` | 293 |
 | `src/main/engine/generation-error.ts` | 66 |
 | `src/main/engine/queue.ts` | 100 |
-| `src/main/engine/start-generation.ts` | 886 |
+| `src/main/engine/start-generation.ts` | 913 |
 | `src/main/generation/plan.ts` | 114 |
 | `src/main/local-adapters/build.ts` | 64 |
 | `src/main/local-adapters/declarative.ts` | 24 |
@@ -192,11 +192,11 @@ Prompt Bar / 节点操作
 | `src/main/media/concat.ts` | 306 |
 | `src/main/media/depth-tasks.ts` | 97 |
 | `src/main/media/depth.ts` | 261 |
-| `src/main/media/ffmpeg.ts` | 334 |
+| `src/main/media/ffmpeg.ts` | 335 |
 | `src/main/media/frames.ts` | 85 |
 | `src/main/media/grid.ts` | 68 |
 | `src/main/media/image.ts` | 90 |
-| `src/main/media/paths.ts` | 49 |
+| `src/main/media/paths.ts` | 60 |
 | `src/main/media/process.ts` | 28 |
 | `src/main/media/proxy.ts` | 73 |
 | `src/main/media/range.ts` | 32 |
@@ -207,7 +207,7 @@ Prompt Bar / 节点操作
 | `src/main/media/subject-crop.ts` | 64 |
 | `src/main/media/subtitle-detect.ts` | 204 |
 | `src/main/media/temp.ts` | 19 |
-| `src/main/media/thumbnail.ts` | 154 |
+| `src/main/media/thumbnail.ts` | 166 |
 | `src/main/media/video-ops.ts` | 141 |
 | `src/main/media/video.ts` | 247 |
 | `src/main/media/vision-tasks.ts` | 102 |
@@ -242,7 +242,7 @@ Prompt Bar / 节点操作
 | `src/main/storage/s3.ts` | 482 |
 | `src/main/storage/store.ts` | 252 |
 | `src/renderer/src/stores/generation-history.ts` | 151 |
-| `src/renderer/src/stores/generation.ts` | 357 |
+| `src/renderer/src/stores/generation.ts` | 433 |
 | `src/renderer/src/stores/stem-tasks.ts` | 307 |
 | `src/renderer/src/stores/vision-tasks.ts` | 116 |
 | `src/shared/__tests__/palette.test.ts` | 104 |
@@ -255,6 +255,7 @@ Prompt Bar / 节点操作
 | `src/shared/model-contracts.ts` | 818 |
 | `src/shared/model-modes.ts` | 308 |
 | `src/shared/model-param-defaults.json` | 254 |
+| `src/shared/model-presets.ts` | 58 |
 | `src/shared/operation-model-guard.ts` | 57 |
 | `src/shared/operation-model-presets.ts` | 25 |
 | `src/shared/outpaint.ts` | 414 |
@@ -270,20 +271,20 @@ Prompt Bar / 节点操作
 | `src/shared/palette-color.ts` | 217 |
 | `src/shared/palette-extract.ts` | 73 |
 | `src/shared/palette-prompt.ts` | 52 |
-| `src/shared/palette-schema.ts` | 108 |
+| `src/shared/palette-schema.ts` | 111 |
 | `src/shared/param-constraints.ts` | 107 |
 | `src/shared/param-path.ts` | 300 |
 | `src/shared/param-presets.ts` | 353 |
 | `src/shared/param-wire-paths.ts` | 124 |
 | `src/shared/pose-mention.ts` | 63 |
-| `src/shared/pose-schema.ts` | 160 |
-| `src/shared/prompt-preset.ts` | 74 |
+| `src/shared/pose-schema.ts` | 164 |
+| `src/shared/prompt-preset.ts` | 95 |
 | `src/shared/protocol-templates.ts` | 2812 |
 | `src/shared/provider-presets.ts` | 534 |
 | `src/shared/provider-schema.ts` | 6094 |
 | `src/shared/reference-inputs.ts` | 166 |
 | `src/shared/style-prompt.ts` | 20 |
-| `src/shared/style-schema.ts` | 74 |
+| `src/shared/style-schema.ts` | 76 |
 | `src/shared/subject-edit-prompt.ts` | 124 |
 <!-- AUTO:files:end -->
 
@@ -293,7 +294,7 @@ Prompt Bar / 节点操作
 | `src/main/assets/ingest.ts` | `IngestInput`、`ingestAsset`、`IngestFileInput`、`ingestAssetFile` |
 | `src/main/engine/generation-error.ts` | `toGenerationAppError` |
 | `src/main/engine/queue.ts` | `QueueJob`、`generationQueue` |
-| `src/main/engine/start-generation.ts` | `imageBatchCount`、`generateImageBatch`、`startGeneration` |
+| `src/main/engine/start-generation.ts` | `imageBatchCount`、`generateImageBatch`、`loadRefs`、`startGeneration` |
 | `src/main/generation/plan.ts` | `RequestModeInput`、`resolveRequestMode`、`GenerationPlanInput`、`BuiltGenerationPlan`、`buildGenerationPlan` |
 | `src/main/local-adapters/build.ts` | `LocalAdapterBuildResult`、`resolveLocalAdapterEntry`、`buildLocalAdapter` |
 | `src/main/local-adapters/declarative.ts` | `DeclarativeAdapterInput`、`DeclarativeAdapterDecision`、`declarativeAdapterDecision` |
@@ -374,6 +375,7 @@ Prompt Bar / 节点操作
 | `src/shared/media.ts` | `AspectRatioValue`、`parseAspectRatio`、`CenterCropRect`、`centerCropRect`、`AudioPeaksRequest`、`GridSplitRequest`、`GridSplitResult`、`StitchRequest`、`StitchResult`、`FrameMode`、`ExtractFrameRequest`、`ExtractFrameResult`、`StemMode`、`SplitAvMode`、`SplitAvRequest`、`SplitAvResult`、`StemTaskRequest`、`StemTaskResult`、`StemTaskStatus`、`StemTaskEvent`、`StemTaskStartResult`、`CropVideoRequest`、`CropVideoResult`、`AudioTrimRequest` …（共 55 个） |
 | `src/shared/model-contracts.ts` | `ContractTransport`、`ModelContractFields`、`ModelContractTransports`、`ModelContractRoles`、`ModelContractLimits`、`ModelContractSource`、`ModelContract`、`ContractGap`、`AGNES_VIDEO_CONTRACT`、`KLING_VIDEO_CONTRACT`、`FIREFLY_IMAGE_CONTRACT`、`KLING_IMAGE_CONTRACT`、`MINIMAX_VIDEO_CONTRACT`、`MINIMAX_LEGACY_CONTRACT`、`VOLCENGINE_VIDEO_CONTRACT`、`SORA_VIDEO_CONTRACT`、`OPENAI_COMPAT_CONTRACT`、`GEMINI_IMAGE_CONTRACT`、`VEO_VIDEO_CONTRACT`、`GROK_IMAGE_CONTRACT`、`GROK_VIDEO_CONTRACT`、`RECRAFT_IMAGE_CONTRACT`、`FLUX_IMAGE_CONTRACT`、`FLUX_VIDEO_CONTRACT` …（共 40 个） |
 | `src/shared/model-modes.ts` | `ModelModeId`、`MediaKind`、`SlotRole`、`InputSlot`、`OperationSupport`、`ModelModeConfig`、`ModelModeDefinition`、`MODEL_MODE_DEFINITIONS`、`MODEL_MODE_LABEL`、`modelModeLabel`、`slotLabelText`、`isModelModeId`、`getModelModeDefinition`、`normalizeModeConfig`、`normalizeModelModes`、`modeMediaKinds`、`modeSupportsOperation`、`modeOperationIds`、`highestOperationSupport` |
+| `src/shared/model-presets.ts` | `sanitizeProviderForShare`、`mergeModelPreset` |
 | `src/shared/operation-model-guard.ts` | `isModelAllowed`、`modelNotAllowedReason` |
 | `src/shared/operation-model-presets.ts` | `OperationModelPreset`、`OPERATION_MODEL_PRESETS` |
 | `src/shared/outpaint.ts` | `OUTPAINT_RATIOS`、`OutpaintRatio`、`OutpaintParamTarget`、`OutpaintSupport`、`OutpaintPlan`、`isOutpaintRatio`、`outpaintRatioOf`、`outpaintSupport`、`outpaintPrompt`、`planOutpaint` |

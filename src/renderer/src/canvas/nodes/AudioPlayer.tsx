@@ -21,6 +21,8 @@ interface AudioPlayerProps {
   busyProgress?: number | null
   busyLabel?: string
   onCancel?: () => void
+  /** 音频源加载/解码失败时回调（组件内部也会显示失败态） */
+  onError?: () => void
   /** 截取模式：在波形上拖拽选择区间 */
   selecting?: boolean
   selection?: { start: number; end: number } | null
@@ -109,6 +111,7 @@ export function AudioPlayer({
   busyProgress,
   busyLabel,
   onCancel,
+  onError,
   selecting = false,
   selection,
   onSelect
@@ -121,12 +124,15 @@ export function AudioPlayer({
   const [playing, setPlaying] = useState(false)
   const [currentTime, setCurrentTime] = useState(0)
   const [duration, setDuration] = useState(0)
+  const [loadFailed, setLoadFailed] = useState(false)
+  const [retryKey, setRetryKey] = useState(0)
 
   useEffect(() => {
     setPeaks([])
     setPlaying(false)
     setCurrentTime(0)
     setDuration(0)
+    setLoadFailed(false)
     if (!src) return
 
     let alive = true
@@ -175,7 +181,7 @@ export function AudioPlayer({
       audio.removeEventListener('play', onPlay)
       audio.removeEventListener('pause', onPause)
     }
-  }, [src, playbackId])
+  }, [src, retryKey, playbackId])
 
   // 卸载时停止播放并释放出声名额。
   // 同样不要在清理阶段同步清空 src：StrictMode 开发环境会模拟一次
@@ -188,6 +194,16 @@ export function AudioPlayer({
       releaseAudioPlayback(playbackId)
     }
   }, [playbackId])
+
+  const handleLoadError = (): void => {
+    setLoadFailed(true)
+    onError?.()
+  }
+
+  const retryLoad = (): void => {
+    setLoadFailed(false)
+    setRetryKey((key) => key + 1)
+  }
 
   const toggle = (): void => {
     const audio = audioRef.current
@@ -250,10 +266,12 @@ export function AudioPlayer({
   return (
     <div className="audio-node relative flex h-full w-full min-h-0 flex-col">
       <audio
+        key={retryKey}
         ref={audioRef}
         src={src ?? undefined}
         preload="metadata"
         className="hidden"
+        onError={handleLoadError}
       />
 
       <div
@@ -318,6 +336,26 @@ export function AudioPlayer({
         ) : null}
       </div>
 
+      {!busy && loadFailed && src ? (
+        <div className="pointer-events-none absolute inset-x-2.5 top-1.5 bottom-[42px] flex items-center justify-center">
+          <div className="pointer-events-auto flex items-center gap-3 rounded-card border border-border-strong bg-surface-raised px-3.5 py-2 text-xs text-fg">
+            <span>{t('audio.loadFailed')}</span>
+            <Button
+              type="button"
+              variant="ghost"
+              size="none"
+              className="nodrag nopan rounded-md px-0 text-xs !font-normal text-fg-muted hover:!bg-transparent hover:text-fg"
+              onClick={(event) => {
+                event.stopPropagation()
+                retryLoad()
+              }}
+            >
+              {t('audio.retry')}
+            </Button>
+          </div>
+        </div>
+      ) : null}
+
       {busy ? (
         <div className="pointer-events-none absolute inset-x-2.5 top-1.5 bottom-[42px] flex items-center justify-center">
           <div className="pointer-events-auto flex items-center gap-3 rounded-card border border-border-strong bg-surface-raised px-3.5 py-2 text-xs text-fg">
@@ -354,7 +392,7 @@ export function AudioPlayer({
           size="none"
           className="nodrag nopan !h-7 !w-7 !rounded-pill !text-fg hover:!bg-surface-hover disabled:!opacity-45"
           onClick={toggle}
-          disabled={busy || !src}
+          disabled={busy || !src || loadFailed}
           title={playing ? t('audio.pause') : t('audio.play')}
         >
           {playing ? (

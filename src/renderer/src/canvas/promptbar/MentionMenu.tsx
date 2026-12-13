@@ -3,7 +3,12 @@ import { useTranslation } from 'react-i18next'
 import { Icon } from '../../components/Icon'
 import { Input, MenuItem, Popover } from '../../components/ui'
 import { assetUrl } from '../../lib/asset-url'
-import { isVideoPath, type MentionItem } from '../promptbar-model'
+import type { MentionItem } from '../promptbar-model'
+
+/** 远程缩略图直链直接用作 src；本地路径走 assetUrl 协议拼接。 */
+function thumbSrc(thumb: string, scope: MentionItem['scope']): string {
+  return /^https?:\/\//.test(thumb) ? thumb : assetUrl(thumb, scope)
+}
 
 interface MentionMenuProps {
   open: boolean
@@ -56,6 +61,7 @@ export function MentionMenu({
     if (name === '已引用') return t('mention.groupReferenced')
     if (name === '画布') return t('mention.groupCanvas')
     if (name === '资产库') return t('mention.groupLibrary')
+    if (name === '团队资产') return t('mention.groupTeam')
     if (name === '角色') return t('mention.groupCharacter')
     if (name === '姿势') return t('mention.groupPose')
     return name
@@ -114,10 +120,10 @@ export function MentionMenu({
                   icon={
                     <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-md bg-surface-hover">
                       {item.thumb ? (
-                        item.kind === 'video' && isVideoPath(item.thumb) ? (
+                        item.kind === 'video' ? (
                           <video
                             className="h-full w-full object-cover"
-                            src={`${assetUrl(item.thumb, item.scope)}#t=0.1`}
+                            src={`${thumbSrc(item.thumb, item.scope)}#t=0.1`}
                             muted
                             playsInline
                             preload="metadata"
@@ -125,7 +131,7 @@ export function MentionMenu({
                         ) : (
                           <img
                             className="h-full w-full object-cover"
-                            src={assetUrl(item.thumb, item.scope)}
+                            src={thumbSrc(item.thumb, item.scope)}
                             alt=""
                           />
                         )

@@ -15,7 +15,9 @@ const CURRENT_DOCS = [
   'docs/backlog.md',
   'docs/branch-policy.md',
   'docs/agent-capabilities.md',
-  'docs/mcp.md'
+  'docs/mcp.md',
+  'docs/team-server.md',
+  'docs/server-deployment-sop.md'
 ]
 
 const HISTORICAL_DOCS = []

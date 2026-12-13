@@ -1,0 +1,20 @@
+FROM node:22-slim AS build
+WORKDIR /app
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN corepack enable && corepack pnpm install --frozen-lockfile
+COPY . .
+RUN node scripts/build-server.mjs
+
+FROM node:22-slim
+WORKDIR /app
+COPY --from=build /app/out/server ./out/server
+COPY --from=build /app/out/admin ./out/admin
+COPY --from=build /app/node_modules/ffmpeg-static/ffmpeg /app/bin/ffmpeg
+ENV NODE_ENV=production
+ENV CINELAB_DATA_DIR=/data
+ENV CINELAB_ADMIN_DIR=/app/out/admin
+ENV CINELAB_SERVER_PORT=8788
+ENV CINELAB_FFMPEG_PATH=/app/bin/ffmpeg
+EXPOSE 8788
+VOLUME ["/data"]
+CMD ["node", "out/server/index.cjs"]

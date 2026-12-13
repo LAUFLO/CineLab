@@ -255,7 +255,7 @@ interface FfprobeOutput {
   format?: FfprobeFormat
 }
 
-export function probeMedia(path: string): Promise<MediaProbe> {
+export function probeMedia(path: string, headers?: string): Promise<MediaProbe> {
   return new Promise((resolve, reject) => {
     const child = spawn(
       ffprobeBinary(),
@@ -266,6 +266,7 @@ export function probeMedia(path: string): Promise<MediaProbe> {
         'json',
         '-show_format',
         '-show_streams',
+        ...(headers ? ['-headers', headers] : []),
         path
       ],
       { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] }

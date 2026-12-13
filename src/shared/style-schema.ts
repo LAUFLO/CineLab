@@ -37,6 +37,8 @@ export interface StyleSaveInput {
   prompt: string
   /** 新建或替换封面时的本地图片绝对路径 */
   coverSourcePath?: string
+  /** 新建或替换封面时的封面图片 dataUrl（团队保存时先上传为团队资产） */
+  coverDataUrl?: string
 }
 
 const ILLEGAL_NAME = /[\\/:*?"<>|]/

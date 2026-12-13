@@ -89,10 +89,3 @@ export async function duplicateTimelineFile(
 
   return newId
 }
-
-export async function deleteTimelineFile(
-  projectRoot: string,
-  id: string
-): Promise<void> {
-  await fs.rm(timelineFile(projectRoot, id), { force: true })
-}

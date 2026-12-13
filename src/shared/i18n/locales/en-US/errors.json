@@ -221,7 +221,9 @@
     "palettePathInvalid": "Invalid palette path"
   },
   "project": {
+    "annotationsInvalid": "Annotation data is corrupted and cannot be read",
     "canvasMismatch": "The canvas does not belong to this project",
+    "canvasConflict": "The canvas was changed by another window. Reload before saving.",
     "canvasNotFound": "Canvas not found",
     "exists": "A CineLab project already exists at this location",
     "globalAssetMissing": "Global asset missing; cannot export: {{path}}",
@@ -236,6 +238,26 @@
     "openFirst": "Open a project first",
     "resourcePathInvalid": "Invalid resource path",
     "saveFailed": "Failed to save project"
+  },
+  "team": {
+    "accessRevoked": "Your edit permission was revoked. The current content is kept, but saving is disabled.",
+    "clientOutdated": "This client is too old and has read-only access. Upgrade CineLab to edit.",
+    "deploymentSopFailed": "Could not save the deployment guide: {{message}}",
+    "deploymentSopMissing": "The deployment guide is missing or unreadable. Reinstall CineLab or get the latest version from GitHub.",
+    "forbidden": "You do not have permission for this action",
+    "generationConflict": "This node is generating in another window. Please wait for it to finish.",
+    "generationConflictNamed": "{{userName}} is generating this node. Please wait for it to finish.",
+    "importTooLarge": "The project exceeds 45 MB; only smaller projects can be imported right now.",
+    "leaseHeld": "The project is being edited by another member. Try again later.",
+    "memberRemoved": "You were removed from this project. The current content is kept, but saving is disabled.",
+    "projectDeleted": "This project was deleted. Return to the project center.",
+    "remoteUnsupported": "This action is not supported for team projects yet",
+    "remoteExportViaServer": "For team projects, use server export (Team Projects menu); local packaging would only include the local projection cache",
+    "unsupportedAsset": "No supported assets to upload, or a file exceeds 20 MB",
+    "notSignedIn": "Not signed in to the team server",
+    "requestFailed": "Server request failed: {{message}}",
+    "serverNotFound": "Server configuration not found",
+    "unreachable": "Cannot reach the server: {{url}}"
   },
   "settings": {
     "importFailed": "Failed to import settings"

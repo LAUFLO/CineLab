@@ -37,10 +37,13 @@ export interface PaletteCard {
 export interface PaletteSaveInput {
   id?: string
   name: string
+  nameEn?: string
   colors: string[]
   rule: PaletteRule
   /** 从图片创建时的原图绝对路径；仅编辑器使用 */
   sourceImagePath?: string
+  /** 从图片创建时的原图 dataUrl；仅编辑器使用（团队版不落盘，仅保留与本地输入形态对齐） */
+  sourceImageDataUrl?: string
 }
 
 const ILLEGAL_NAME = /[\\/:*?"<>|]/

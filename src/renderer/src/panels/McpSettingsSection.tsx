@@ -7,6 +7,7 @@ import type {
 } from '@shared/ipc-contract'
 import { Icon } from '../components/Icon'
 import { Button, Input, Switch } from '../components/ui'
+import { SettingsTabs } from './SettingsTabs'
 import { usePreferencesStore } from '../stores/preferences'
 import { useUIStore } from '../stores/ui'
 
@@ -54,6 +55,7 @@ export function McpSettingsSection(): React.JSX.Element {
   const [toolFilter, setToolFilter] = useState<
     'all' | 'readonly' | 'write' | 'danger'
   >('all')
+  const [mcpTab, setMcpTab] = useState<'connection' | 'tools'>('connection')
 
   const refresh = useCallback(async (): Promise<void> => {
     try {
@@ -163,6 +165,17 @@ export function McpSettingsSection(): React.JSX.Element {
         </p>
       </div>
 
+      <SettingsTabs
+        tabs={[
+          { id: 'connection', label: t('tabs.connection') },
+          { id: 'tools', label: t('tabs.tools') }
+        ]}
+        value={mcpTab}
+        onChange={setMcpTab}
+      />
+
+      {mcpTab === 'connection' ? (
+        <>
       <div className="flex flex-col gap-3 rounded-card border border-border bg-surface-raised p-4">
         <div className="flex items-center justify-between gap-4">
           <div>
@@ -353,7 +366,11 @@ export function McpSettingsSection(): React.JSX.Element {
           {httpConfig || t('mcp.configPlaceholder')}
         </pre>
       </div>
+        </>
+      ) : null}
 
+      {mcpTab === 'tools' ? (
+        <>
       <div className="flex flex-col gap-3 rounded-card border border-border bg-surface-raised p-4">
         <div className="flex items-center justify-between gap-3">
           <div className="text-[12.5px] text-fg">{t('mcp.tools')}</div>
@@ -432,6 +449,8 @@ export function McpSettingsSection(): React.JSX.Element {
           {t('mcp.toolLegend')}
         </div>
       </div>
+        </>
+      ) : null}
     </div>
   )
 }

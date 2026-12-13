@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { useCanvasStore } from '../stores/canvas'
+import { useAnnotationStore } from '../stores/annotations'
+import { useProjectStore } from '../stores/project'
 import { useStudioStore } from '../stores/studio'
 import { useUIStore } from '../stores/ui'
 import { createStudioAt } from '../studio/nodes'
@@ -9,6 +11,7 @@ import {
   uploadMaterialsAt
 } from './context-actions'
 import { Button, Menu } from '../components/ui'
+import { nodesIntersectingRegion } from './annotation-model'
 import { useShortcutLabel } from '../shortcuts/useShortcut'
 
 export function CanvasContextMenu() {
@@ -17,6 +20,8 @@ export function CanvasContextMenu() {
   const close = useUIStore((state) => state.closeContextMenu)
   const openMenu = useUIStore((state) => state.openMenu)
   const openStudio = useStudioStore((state) => state.openStudio)
+  const readOnly = useProjectStore((state) => state.readOnly)
+  const openComposer = useAnnotationStore((state) => state.openComposer)
 
   const selectedCount = useCanvasStore(
     (state) => state.nodes.filter((node) => node.selected).length
@@ -31,6 +36,49 @@ export function CanvasContextMenu() {
 
   if (!menu) return null
 
+  const annotateHere = (): void => {
+    close()
+    const region = {
+      x: menu.flow.x - 240,
+      y: menu.flow.y - 140,
+      width: 480,
+      height: 280
+    }
+    openComposer({
+      anchorType: 'area',
+      region,
+      nodeIds: nodesIntersectingRegion(
+        region,
+        useCanvasStore.getState().nodes
+      )
+    })
+  }
+
+  if (readOnly) {
+    return (
+      <Menu
+        open
+        onClose={close}
+        x={menu.screen.x}
+        y={menu.screen.y}
+        width={224}
+        placement="auto"
+        className="!p-1.5 !pb-3 [animation:menu-in_120ms_ease-out]"
+        onContextMenu={(event) => event.preventDefault()}
+      >
+        <Button
+          type="button"
+          variant="ghost"
+          size="none"
+          className="!flex h-[38px] w-full items-center !justify-between gap-3 rounded-md px-3 text-[13px] !font-normal !text-fg"
+          onClick={annotateHere}
+        >
+          <span>{t('canvasMenu.annotateHere')}</span>
+        </Button>
+      </Menu>
+    )
+  }
+
   return (
     <Menu
       open
@@ -42,6 +90,16 @@ export function CanvasContextMenu() {
       className="!p-1.5 !pb-3 [animation:menu-in_120ms_ease-out]"
       onContextMenu={(event) => event.preventDefault()}
     >
+      <Button
+        type="button"
+        variant="ghost"
+        size="none"
+        className="!flex h-[38px] w-full items-center !justify-between gap-3 rounded-md px-3 text-[13px] !font-normal !text-fg disabled:!text-fg-subtle disabled:!opacity-100"
+        onClick={annotateHere}
+      >
+        <span>{t('canvasMenu.annotateHere')}</span>
+      </Button>
+
       <Button
         type="button"
         variant="ghost"

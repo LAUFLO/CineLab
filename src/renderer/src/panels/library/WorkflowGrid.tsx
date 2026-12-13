@@ -19,6 +19,8 @@ interface WorkflowGridProps {
   onDelete: (workflow: WorkflowSummary) => void
   onExport: (workflow: WorkflowSummary) => void
   onCreateProject: (workflow: WorkflowSummary) => void
+  /** 预览读取（团队条目走 downloadTeamWorkflowPackage）；缺省读本地库 */
+  onPreview?: (slug: string) => Promise<WorkflowPackage>
 }
 
 function statsOf(
@@ -46,7 +48,8 @@ export function WorkflowGrid({
   onRename,
   onDelete,
   onExport,
-  onCreateProject
+  onCreateProject,
+  onPreview
 }: WorkflowGridProps) {
   const { t } = useTranslation('canvas')
   const [renaming, setRenaming] = useState<WorkflowSummary | null>(null)
@@ -102,7 +105,11 @@ export function WorkflowGrid({
             >
               {workflow.thumbnail ? (
                 <img
-                  src={`${assetUrl(workflow.thumbnail, 'global')}?v=${encodeURIComponent(workflow.updatedAt)}`}
+                  src={
+                    workflow.thumbnail.startsWith('data:')
+                      ? workflow.thumbnail
+                      : `${assetUrl(workflow.thumbnail, 'global')}?v=${encodeURIComponent(workflow.updatedAt)}`
+                  }
                   alt=""
                   className="h-full w-full object-cover"
                 />
@@ -139,9 +146,10 @@ export function WorkflowGrid({
                   className="!h-6 !w-6"
                   title={t('workflowGrid.preview')}
                   onClick={() => {
-                    void window.api.workflow
-                      .read(workflow.slug)
-                      .then(setPreview)
+                    void (onPreview
+                      ? onPreview(workflow.slug)
+                      : window.api.workflow.read(workflow.slug)
+                    ).then(setPreview)
                   }}
                 >
                   <Icon name="search" size={12} />

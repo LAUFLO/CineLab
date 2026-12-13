@@ -103,7 +103,7 @@ export function ratioOf(label: string): string | null {
   return match ? `${match[1]} / ${match[2]}` : null
 }
 
-export type MentionGroupName = '已引用' | '画布' | '资产库' | '角色' | '姿势'
+export type MentionGroupName = '已引用' | '画布' | '资产库' | '团队资产' | '角色' | '姿势'
 
 export type RefKind = 'image' | 'video' | 'audio'
 export type MentionKind = RefKind | 'text'
@@ -112,6 +112,8 @@ export interface PickedRef extends ReferenceInput {
   kind: RefKind
   /** 动作姿势引用携带的快照，用于槽位标签和生成前移除 @ 标记 */
   pose?: PoseRef
+  /** 展示名（团队落地引用用）：素材列表刷新前 path 反查不到时保证胶囊匹配 */
+  label?: string
 }
 
 export interface MentionItem {
@@ -125,9 +127,9 @@ export interface MentionItem {
   kind?: MentionKind
   nodeId?: string
   pose?: PoseRef
+  /** 团队资产 id：选中时先下载落地再建引用 */
+  teamAssetId?: string
 }
-
-export const VIDEO_PATH = /\.(mp4|webm|mov|mkv)$/i
 
 export const MAX_TEXT_CONTEXT = 4000
 
@@ -200,15 +202,23 @@ export function buildPromptWithContext(
   return [...blocks, prompt].filter(Boolean).join('\n\n---\n\n')
 }
 
-export function isVideoPath(path: string): boolean {
-  return VIDEO_PATH.test(path)
-}
+export const MENTION_GROUPS: MentionGroupName[] = ['已引用', '画布', '角色', '资产库', '团队资产', '姿势']
 
-export const MENTION_GROUPS: MentionGroupName[] = ['已引用', '画布', '资产库', '角色', '姿势']
+/** 规范化名：去扩展名、去副本后缀、去首尾空白、转小写，供跨组同名判定。
+ *  团队名带扩展名、角色卡名不带；本地副本带「 (3)」类后缀，均需与主名判同。 */
+export function normalizedMentionName(name: string): string {
+  return name
+    .trim()
+    .toLowerCase()
+    .replace(/\.[a-z0-9]+$/, '')
+    .replace(/[\s_]*\(\d+\)$/, '')
+}
 
 /**
  * @ 菜单去重：同一媒体文件（scope:path）只保留第一条。
- * 画布节点在素材之前生成，因此同文件优先保留画布节点；角色是逻辑实体，不参与。
+ * 画布节点在素材之前生成，因此同文件优先保留画布节点；角色是逻辑实体（path 去重不参与）。
+ * 第二遍同名收敛仅限「角色」压制本地资产库的同名裸文件条目（逻辑实体优先）；
+ * 画布、团队资产、已引用、姿势组均豁免：不同来源的同名文件必须仍可选，不能被误杀。
  */
 export function dedupeMentionItems(items: MentionItem[]): MentionItem[] {
   const seenKeys = new Set<string>()
@@ -226,7 +236,19 @@ export function dedupeMentionItems(items: MentionItem[]): MentionItem[] {
     result.push(item)
   }
 
-  return result
+  // 第二遍：仅角色组的规范名压制本地资产库的同名裸文件；团队资产等其余组豁免（保证可选）
+  const suppressorNames = new Set<string>()
+  for (const item of result) {
+    if (item.group === '角色') {
+      const key = normalizedMentionName(item.name)
+      if (key) suppressorNames.add(key)
+    }
+  }
+  return result.filter((item) => {
+    if (item.group !== '资产库') return true
+    const key = normalizedMentionName(item.name)
+    return !key || !suppressorNames.has(key)
+  })
 }
 
 export function escapeRegExp(value: string): string {
@@ -241,12 +263,27 @@ export function renderMentionText(
   if (names.length === 0 && poseNames.length === 0) return [text]
 
   const allNames = [...new Set([...names, ...poseNames])]
-  const pattern = new RegExp(`(@(?:${allNames.map(escapeRegExp).join('|')}))`, 'g')
+  // 切分备选同时包含精确名与规范化名，副本/扩展名变体也能切出引用段
+  const patternNames = [
+    ...new Set(
+      allNames.flatMap((name) => [name, normalizedMentionName(name)]).filter(Boolean)
+    )
+  ]
+  const pattern = new RegExp(`(@(?:${patternNames.map(escapeRegExp).join('|')}))`, 'g')
   return text.split(pattern).map((part, index) => {
+    // 规范化名相等判定：团队名/副本名带扩展名或副本后缀时也能命中胶囊（与去重逻辑同口径）
     const mentioned =
-      part.startsWith('@') && allNames.some((name) => part === `@${name}`)
+      part.startsWith('@') &&
+      allNames.some(
+        (name) =>
+          normalizedMentionName(name) === normalizedMentionName(part.slice(1))
+      )
     const isPose =
-      mentioned && poseNames.some((name) => part === `@${name}`)
+      mentioned &&
+      poseNames.some(
+        (name) =>
+          normalizedMentionName(name) === normalizedMentionName(part.slice(1))
+      )
 
     if (mentioned && isPose) {
       return (
@@ -282,9 +319,10 @@ export function renderPromptText(
   names: string[],
   templates: PromptTemplate[],
   onRemovePreset?: (token: PresetToken) => void,
-  poseNames: string[] = []
+  poseNames: string[] = [],
+  presetRefs?: Record<string, string>
 ): ReactNode[] {
-  const tokens = findPresetTokens(text, templates)
+  const tokens = findPresetTokens(text, templates, presetRefs)
   if (tokens.length === 0) return renderMentionText(text, names, poseNames)
 
   const nodes: ReactNode[] = []

@@ -34,6 +34,7 @@
   },
   "canvasMenu": {
     "addNode": "添加节点",
+    "annotateHere": "在此批注",
     "paste": "粘贴",
     "redo": "重做",
     "saveToAssets": "保存到我的资产",
@@ -99,6 +100,7 @@
     "groupCharacter": "角色",
     "groupPose": "动作姿势",
     "groupLibrary": "资产库",
+    "groupTeam": "团队资产",
     "groupReferenced": "已引用",
     "searchLabel": "搜索提及素材",
     "searchPlaceholder": "搜索画布、资产库和角色",

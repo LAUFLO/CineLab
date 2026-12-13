@@ -1,4 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { TeamAssetGrid } from './TeamAssetGrid'
+import { TeamConfigShareDialog } from './TeamConfigShareDialog'
+import { useTeamStore } from '../../stores/team'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import {
@@ -13,13 +16,19 @@ import type {
   PromptTemplate,
   TemplateInput
 } from '@shared/library-schema'
+import type { TeamAsset } from '@shared/team-schema'
 import { PROMPT_FOLDER, POSES_FOLDER, STYLE_FOLDER } from '@shared/library-schema'
 import type { PoseGroup } from '@shared/pose-schema'
-import { WORKFLOW_FOLDER } from '@shared/workflow-schema'
+import { PALETTE_FOLDER, type PaletteCard } from '@shared/palette-schema'
+import {
+  WORKFLOW_FOLDER,
+  type WorkflowSummary
+} from '@shared/workflow-schema'
 import { Icon } from '../../components/Icon'
 import {
   Button,
   DIALOG_PANEL,
+  DIALOG_SURFACE,
   Dialog,
   IconButton,
   Input
@@ -33,10 +42,21 @@ import { FolderTree } from './FolderTree'
 import { NameDialog } from './NameDialog'
 import { StyleFolderGrid, filterStyles } from './StyleFolderGrid'
 import { PoseFolderGrid, filterPoses } from './PoseFolderGrid'
-import { PoseCategoryDialog } from './PoseCategoryDialog'
-import { PoseForm } from '../../canvas/PoseForm'
+import {
+  PoseCategoryDialog,
+  type PoseCategoryDataSource
+} from './PoseCategoryDialog'
+import { PoseForm, type PoseFormDataSource } from '../../canvas/PoseForm'
+import {
+  officialPoseCategoryEntries,
+  teamPoseCategoryEntries,
+  teamPoseToGroup,
+  teamPosesToGroups
+} from '../../lib/team-library-map'
 import { TemplateDialog } from './TemplateDialog'
 import { TemplateGrid } from './TemplateGrid'
+import { PaletteFolderGrid, filterPalettes } from './PaletteFolderGrid'
+import { PaletteLibraryDialog } from '../../canvas/PaletteLibraryDialog'
 import { WorkflowGrid } from './WorkflowGrid'
 import { useProjectStore } from '../../stores/project'
 import { folderLabel } from './folder-labels'
@@ -47,14 +67,15 @@ type NameDialogState =
   | { kind: 'rename-asset'; asset: LibraryAsset }
   | null
 
-function toOutput(asset: LibraryAsset): OutputRef {
+function toOutput(asset: LibraryAsset, teamAssetId?: string): OutputRef {
   return {
     id: asset.path,
     path: asset.path,
     scope: 'global',
     kind: asset.kind === 'template' ? 'image' : asset.kind,
     createdAt: asset.modifiedAt,
-    model: '资产库'
+    model: '资产库',
+    ...(teamAssetId ? { teamAssetId } : {})
   }
 }
 
@@ -63,14 +84,16 @@ const SPECIAL_FOLDERS = new Set<string>([
   STYLE_FOLDER,
   POSES_FOLDER,
   PROMPT_FOLDER,
-  WORKFLOW_FOLDER
+  WORKFLOW_FOLDER,
+  PALETTE_FOLDER
 ])
 
 function withSpecialCounts(
   nodes: LibraryFolderNode[],
   styleCount: number,
   templateCount: number,
-  poseCount: number
+  poseCount: number,
+  paletteCount: number
 ): LibraryFolderNode[] {
   return nodes.map((node) => {
     const special = SPECIAL_FOLDERS.has(node.path)
@@ -83,20 +106,26 @@ function withSpecialCounts(
             ? templateCount
             : node.path === POSES_FOLDER
               ? poseCount
-              : node.assetCount,
+              : node.path === PALETTE_FOLDER
+                ? paletteCount
+                : node.assetCount,
       children: special
         ? []
         : withSpecialCounts(
             node.children,
             styleCount,
             templateCount,
-            poseCount
+            poseCount,
+            paletteCount
           )
     }
   })
 }
 
-async function addAssetToCanvas(asset: LibraryAsset): Promise<void> {
+async function addAssetToCanvas(
+  asset: LibraryAsset,
+  teamAssetId?: string
+): Promise<void> {
   const store = useCanvasStore.getState()
   const kind: NodeKind =
     asset.kind === 'video'
@@ -111,7 +140,7 @@ async function addAssetToCanvas(asset: LibraryAsset): Promise<void> {
     y: (window.innerHeight / 2 - viewport.y) / viewport.zoom
   }
 
-  const output = toOutput(asset)
+  const output = toOutput(asset, teamAssetId)
   const size = await probeMediaSize(output.path)
   const id = store.addNode(kind, {
     x: center.x - meta.width / 2,
@@ -165,6 +194,10 @@ function syncCanvasAssetPath(oldPath: string, nextPath: string): void {
 
 export function LibraryWindow() {
   const { t } = useTranslation('library')
+  const [teamCategoryPath, setTeamCategoryPath] = useState('')
+  const [shareOpen, setShareOpen] = useState(false)
+  const [source, setSource] = useState<'local' | 'team'>('local')
+  const activeServerId = useTeamStore((state) => state.activeServerId)
   const open = useLibraryStore((state) => state.panelOpen)
   const mode = useLibraryStore((state) => state.mode)
   const root = useLibraryStore((state) => state.root)
@@ -174,6 +207,7 @@ export function LibraryWindow() {
   const templates = useLibraryStore((state) => state.templates)
   const styles = useLibraryStore((state) => state.styles)
   const loadStyles = useLibraryStore((state) => state.loadStyles)
+  const loadTemplates = useLibraryStore((state) => state.loadTemplates)
   const poses = useLibraryStore((state) => state.poses)
   const loadPoses = useLibraryStore((state) => state.loadPoses)
   const poseCategories = useLibraryStore((state) => state.poseCategories)
@@ -201,16 +235,70 @@ export function LibraryWindow() {
   const loadWorkflows = useLibraryStore((state) => state.loadWorkflows)
   const renameWorkflow = useLibraryStore((state) => state.renameWorkflow)
   const deleteWorkflow = useLibraryStore((state) => state.deleteWorkflow)
+  const palettes = useLibraryStore((state) => state.palettes)
+  const loadPalettes = useLibraryStore((state) => state.loadPalettes)
+  const deletePalette = useLibraryStore((state) => state.deletePalette)
+  // 团队特殊库（提示词/风格/配色）数据，与本地同版式复用专属网格
+  const teamTemplates = useTeamStore((state) => state.teamTemplates)
+  const teamStyles = useTeamStore((state) => state.teamStyles)
+  const teamPalettes = useTeamStore((state) => state.teamPalettes)
+  const teamUser = useTeamStore((state) => state.user)
+  const loadTeamTemplates = useTeamStore((state) => state.loadTeamTemplates)
+  const loadTeamStyles = useTeamStore((state) => state.loadTeamStyles)
+  const loadTeamPalettes = useTeamStore((state) => state.loadTeamPalettes)
+  const saveTeamTemplate = useTeamStore((state) => state.saveTeamTemplate)
+  const deleteTeamTemplate = useTeamStore((state) => state.deleteTeamTemplate)
+  const deleteTeamPalette = useTeamStore((state) => state.deleteTeamPalette)
+  const teamPosesRaw = useTeamStore((state) => state.teamPoses)
+  const teamPoseCategoriesRaw = useTeamStore(
+    (state) => state.teamPoseCategories
+  )
+  const teamError = useTeamStore((state) => state.error)
+  const loadTeamPoses = useTeamStore((state) => state.loadTeamPoses)
+  const loadTeamPoseCategories = useTeamStore(
+    (state) => state.loadTeamPoseCategories
+  )
+  const saveTeamPose = useTeamStore((state) => state.saveTeamPose)
+  const deleteTeamPose = useTeamStore((state) => state.deleteTeamPose)
+  const saveTeamPoseCategory = useTeamStore(
+    (state) => state.saveTeamPoseCategory
+  )
+  const renameTeamPoseCategory = useTeamStore(
+    (state) => state.renameTeamPoseCategory
+  )
+  const deleteTeamPoseCategory = useTeamStore(
+    (state) => state.deleteTeamPoseCategory
+  )
+  const pickPoseImage = useLibraryStore((state) => state.pickPoseImage)
+  const teamWorkflows = useTeamStore((state) => state.teamWorkflows)
+  const loadTeamWorkflows = useTeamStore((state) => state.loadTeamWorkflows)
+  const updateTeamWorkflowMeta = useTeamStore(
+    (state) => state.updateTeamWorkflow
+  )
+  const deleteTeamWorkflowEntry = useTeamStore(
+    (state) => state.deleteTeamWorkflow
+  )
 
   const insertPrompt = useUIStore((state) => state.insertPrompt)
   const showToast = useUIStore((state) => state.showToast)
   const requestConfirm = useUIStore((state) => state.requestConfirm)
 
-  const [query, setQuery] = useState('')
+  // 搜索词按来源隔离（本地/团队互不串扰，占位文案亦按当前来源文件夹）
+  const [localQuery, setLocalQuery] = useState('')
+  const [teamQuery, setTeamQuery] = useState('')
+  const query = source === 'local' ? localQuery : teamQuery
+  const setQuery = source === 'local' ? setLocalQuery : setTeamQuery
   const [nameDialog, setNameDialog] = useState<NameDialogState>(null)
   const [templateDialog, setTemplateDialog] = useState<TemplateInput | null>(
     null
   )
+  /** 模板新建的目标来源：团队页签新建为 team，走 tpl id 分流之外的保存 */
+  const [templateDialogTeam, setTemplateDialogTeam] = useState(false)
+  const [paletteDialog, setPaletteDialog] = useState<{
+    editing: PaletteCard | null
+    target: 'local' | 'team'
+  } | null>(null)
+  const paletteAnchorRef = useRef<HTMLElement | null>(null)
   const [moveTargets, setMoveTargets] = useState<LibraryAsset[]>([])
   const [moveFolder, setMoveFolder] = useState('')
   const [selectionMode, setSelectionMode] = useState(false)
@@ -235,10 +323,19 @@ export function LibraryWindow() {
   const [editingPose, setEditingPose] = useState<PoseGroup | null>(null)
   const [poseCategory, setPoseCategory] = useState('全部')
   const [poseCategoryDialogOpen, setPoseCategoryDialogOpen] = useState(false)
+  const [poseFormTeam, setPoseFormTeam] = useState(false)
+  const [poseCategoryDialogTeam, setPoseCategoryDialogTeam] = useState(false)
+  const [teamPoseCategory, setTeamPoseCategory] = useState('全部')
 
   const isStyleFolder = folder === STYLE_FOLDER
   const isPoseFolder = folder === POSES_FOLDER
   const isWorkflowFolder = folder === WORKFLOW_FOLDER
+  const isPaletteFolder = folder === PALETTE_FOLDER
+  const teamIsTemplateFolder = teamCategoryPath === PROMPT_FOLDER
+  const teamIsStyleFolder = teamCategoryPath === STYLE_FOLDER
+  const teamIsPaletteFolder = teamCategoryPath === PALETTE_FOLDER
+  const teamIsPoseFolder = teamCategoryPath === POSES_FOLDER
+  const teamIsWorkflowFolder = teamCategoryPath === WORKFLOW_FOLDER
   const filteredStyles = useMemo(
     () => filterStyles(styles, query),
     [styles, query]
@@ -255,23 +352,182 @@ export function LibraryWindow() {
       tree,
       styles.length,
       templates.length,
-      poses.length
+      poses.length,
+      palettes.length
     )
-    if (workflows.length === 0) return nodes
-    return [
-      {
+    const injected: LibraryFolderNode[] = []
+    if (workflows.length > 0) {
+      injected.push({
         path: WORKFLOW_FOLDER,
         name: WORKFLOW_FOLDER,
         children: [],
         assetCount: workflows.length
-      },
-      ...nodes
+      })
+    }
+    // 配色目录靠保存时创建：无物理目录但有数据时注入一级入口（与工作流同款）
+    if (
+      palettes.length > 0 &&
+      !tree.some((node) => node.path === PALETTE_FOLDER)
+    ) {
+      injected.push({
+        path: PALETTE_FOLDER,
+        name: PALETTE_FOLDER,
+        children: [],
+        assetCount: palettes.length
+      })
+    }
+    return [...injected, ...nodes]
+  }, [
+    tree,
+    styles.length,
+    templates.length,
+    poses.length,
+    palettes.length,
+    workflows.length
+  ])
+  const filteredPalettes = useMemo(
+    () => filterPalettes(palettes, query),
+    [palettes, query]
+  )
+  // 团队工作流：与本地 WorkflowSummary 同构（slug = 服务端条目 id，缩略图为内嵌 SVG data URI）
+  const teamWorkflowSummaries = useMemo<WorkflowSummary[]>(
+    () =>
+      teamWorkflows.map((entry) => ({
+        slug: entry.id,
+        id: entry.id,
+        name: entry.name,
+        ...(entry.description ? { description: entry.description } : {}),
+        createdAt: entry.createdAt,
+        updatedAt: entry.updatedAt,
+        meta: entry.meta,
+        ...(entry.thumbnailSvg
+          ? {
+              thumbnail: `data:image/svg+xml;utf8,${encodeURIComponent(entry.thumbnailSvg)}`
+            }
+          : {})
+      })),
+    [teamWorkflows]
+  )
+  // 团队姿势展示数据（与本地同构映射）与分类筛选
+  const teamGroups = useMemo(
+    () => teamPosesToGroups(teamPosesRaw),
+    [teamPosesRaw]
+  )
+  const teamFilteredPoses = useMemo(
+    () =>
+      teamGroups.filter(
+        (group) =>
+          teamPoseCategory === '全部' || group.category === teamPoseCategory
+      ),
+    [teamGroups, teamPoseCategory]
+  )
+  const teamPoseCategoryNames = useMemo(() => {
+    const names = [
+      ...officialPoseCategoryEntries().map((entry) => entry.name),
+      ...teamPoseCategoryEntries(teamPoseCategoriesRaw).map(
+        (entry) => entry.name
+      )
     ]
-  }, [tree, styles.length, templates.length, poses.length, workflows.length])
+    return [...new Set(names)]
+  }, [teamPoseCategoriesRaw])
+  const canManageTeamPose = (group: PoseGroup): boolean => {
+    const team = teamPosesRaw.find((item) => item.id === group.id)
+    if (!team) return false
+    return teamUser?.role === 'admin' || team.ownerId === teamUser?.id
+  }
+  const teamPoseFormSource: PoseFormDataSource = {
+    categories: [
+      ...officialPoseCategoryEntries(),
+      ...teamPoseCategoryEntries(teamPoseCategoriesRaw)
+    ],
+    loadCategories: loadTeamPoseCategories,
+    pickImage: pickPoseImage,
+    save: async (input) => {
+      const saved = await saveTeamPose(input)
+      return saved ? teamPoseToGroup(saved) : null
+    },
+    error: teamError
+  }
+  const teamPoseCategorySource: PoseCategoryDataSource = {
+    categories: [
+      ...officialPoseCategoryEntries(),
+      ...teamPoseCategoryEntries(teamPoseCategoriesRaw)
+    ],
+    loadCategories: loadTeamPoseCategories,
+    saveCategory: saveTeamPoseCategory,
+    renameCategory: renameTeamPoseCategory,
+    deleteCategory: deleteTeamPoseCategory,
+    error: teamError
+  }
   const moveTree = useMemo(
     () => displayTree.filter((node) => !SPECIAL_FOLDERS.has(node.path)),
     [displayTree]
   )
+  const teamAssetsAll = useTeamStore((state) => state.libraryAssets)
+  const teamFolders = useTeamStore((state) => state.folders)
+  const teamCreateFolder = useTeamStore((state) => state.createFolder)
+  const teamRenameFolder = useTeamStore((state) => state.renameFolder)
+  const teamDeleteFolder = useTeamStore((state) => state.deleteFolder)
+  // 团队树与本地同构：按服务端文件夹路径建树（空夹也显示）；
+  // 计数与本地同口径：普通文件夹直属资产数，特殊文件夹为结构化条目数
+  const teamTree = useMemo<LibraryFolderNode[]>(() => {
+    const countInFolder = (path: string): number => {
+      switch (path) {
+        case STYLE_FOLDER:
+          return teamStyles.length
+        case PROMPT_FOLDER:
+          return teamTemplates.length
+        case POSES_FOLDER:
+          return teamPosesRaw.length
+        case WORKFLOW_FOLDER:
+          return teamWorkflows.length
+        case PALETTE_FOLDER:
+          return teamPalettes.length
+        default:
+          return teamAssetsAll.filter(
+            (asset) => (asset.folder ?? '') === path
+          ).length
+      }
+    }
+    const build = (prefix: string): LibraryFolderNode[] => {
+      const depth = prefix ? prefix.split('/').length + 1 : 1
+      return teamFolders
+        .filter(
+          (folder) =>
+            folder.split('/').length === depth &&
+            (!prefix || folder.startsWith(`${prefix}/`))
+        )
+        .sort((a, b) => a.localeCompare(b, 'zh-CN'))
+        .map((folder) => ({
+          path: folder,
+          name: folder.split('/').pop() ?? folder,
+          assetCount: countInFolder(folder),
+          children: build(folder)
+        }))
+    }
+    const built = build('')
+    // 配色目录不在服务端默认文件夹清单内：有团队配色时注入与本地同款一级入口
+    if (
+      teamPalettes.length > 0 &&
+      !teamFolders.includes(PALETTE_FOLDER)
+    ) {
+      built.push({
+        path: PALETTE_FOLDER,
+        name: PALETTE_FOLDER,
+        assetCount: teamPalettes.length,
+        children: []
+      })
+    }
+    return built
+  }, [
+    teamFolders,
+    teamAssetsAll,
+    teamStyles.length,
+    teamTemplates.length,
+    teamPosesRaw.length,
+    teamWorkflows.length,
+    teamPalettes.length
+  ])
 
   useEffect(() => {
     if (!open || !isStyleFolder) return
@@ -296,6 +552,30 @@ export function LibraryWindow() {
     void loadWorkflows()
   }, [open, isWorkflowFolder, loadWorkflows])
 
+  useEffect(() => {
+    if (!open || !isPaletteFolder) return
+    void loadPalettes()
+  }, [open, isPaletteFolder, loadPalettes])
+
+  useEffect(() => {
+    if (!open || source !== 'team') return
+    void loadTeamTemplates()
+    void loadTeamStyles()
+    void loadTeamPalettes()
+    void loadTeamPoses()
+    void loadTeamPoseCategories()
+    void loadTeamWorkflows()
+  }, [
+    open,
+    source,
+    loadTeamTemplates,
+    loadTeamStyles,
+    loadTeamPalettes,
+    loadTeamPoses,
+    loadTeamPoseCategories,
+    loadTeamWorkflows
+  ])
+
   if (!open) return null
 
   const handleCreateFolder = (parent: string): void => {
@@ -307,11 +587,31 @@ export function LibraryWindow() {
 
     if (nameDialog.kind === 'create-folder') {
       const parent = nameDialog.parent
-      void createFolder(parent, value).then((node) => {
-        if (node) void setFolder(node.path)
-      })
+      if (source === 'team') {
+        void teamCreateFolder(parent, value).then((path) => {
+          if (path) setTeamCategoryPath(path)
+        })
+      } else {
+        void createFolder(parent, value).then((node) => {
+          if (node) void setFolder(node.path)
+        })
+      }
     } else if (nameDialog.kind === 'rename-folder') {
-      void renameFolder(nameDialog.node.path, value)
+      if (source === 'team') {
+        const oldPath = nameDialog.node.path
+        void teamRenameFolder(oldPath, value).then((nextPath) => {
+          if (!nextPath) return
+          setTeamCategoryPath((current) => {
+            if (current === oldPath) return nextPath
+            if (current.startsWith(`${oldPath}/`)) {
+              return `${nextPath}${current.slice(oldPath.length)}`
+            }
+            return current
+          })
+        })
+      } else {
+        void renameFolder(nameDialog.node.path, value)
+      }
     } else {
       void renameAsset(nameDialog.asset.path, value)
     }
@@ -325,7 +625,23 @@ export function LibraryWindow() {
       message: t('window.deleteFolderMessage', { name: folderLabel(node.name, t) }),
       confirmLabel: t('common.delete'),
       danger: true,
-      onConfirm: () => void deleteFolder(node.path)
+      onConfirm: () => {
+        if (source === 'team') {
+          void teamDeleteFolder(node.path).then(() => {
+            setTeamCategoryPath((current) => {
+              if (
+                current === node.path ||
+                current.startsWith(`${node.path}/`)
+              ) {
+                return node.path.split('/').slice(0, -1).join('/')
+              }
+              return current
+            })
+          })
+        } else {
+          void deleteFolder(node.path)
+        }
+      }
     })
   }
 
@@ -340,12 +656,14 @@ export function LibraryWindow() {
   }
 
   const handleDeletePose = (group: PoseGroup): void => {
+    const team = group.id.startsWith('pose_')
     requestConfirm({
       title: t('pose.deleteTitle'),
       message: t('pose.deleteMessage', { name: group.name }),
       confirmLabel: t('common.delete'),
       danger: true,
-      onConfirm: () => void deletePose(group.id)
+      onConfirm: () =>
+        void (team ? deleteTeamPose(group.id) : deletePose(group.id))
     })
   }
 
@@ -408,6 +726,70 @@ export function LibraryWindow() {
       if (result.warnings.length > 0) {
         showToast(result.warnings[0], 'error')
       }
+    } catch (error) {
+      showToast(
+        error instanceof Error ? error.message : String(error),
+        'error'
+      )
+    }
+  }
+
+  const instantiateTeamWorkflow = async (
+    entryId: string
+  ): Promise<WorkflowSummary | null> => {
+    if (!activeServerId) return null
+    const result = await window.api.team.instantiateTeamWorkflow(
+      activeServerId,
+      entryId
+    )
+    if (result.warnings.length > 0) {
+      showToast(result.warnings[0], 'error')
+    }
+    // 落地后的本地副本刷新列表（命名与本地同款 uniqueSlug 规则）
+    void loadWorkflows()
+    return result.summary
+  }
+
+  const applyTeamWorkflow = async (
+    workflow: WorkflowSummary
+  ): Promise<void> => {
+    try {
+      const summary = await instantiateTeamWorkflow(workflow.slug)
+      if (summary) await addWorkflowToCanvas(summary)
+    } catch (error) {
+      showToast(
+        error instanceof Error ? error.message : String(error),
+        'error'
+      )
+    }
+  }
+
+  const exportTeamWorkflow = async (
+    workflow: WorkflowSummary
+  ): Promise<void> => {
+    try {
+      const summary = await instantiateTeamWorkflow(workflow.slug)
+      if (!summary) return
+      const result = await window.api.workflow.export(summary.slug)
+      if (result.ok) showToast(t('window.workflowExported'))
+      else if (!result.canceled)
+        showToast(result.error ?? t('common.exportFailed'), 'error')
+    } catch (error) {
+      showToast(
+        error instanceof Error ? error.message : String(error),
+        'error'
+      )
+    }
+  }
+
+  const createProjectFromTeamWorkflow = async (
+    workflow: WorkflowSummary
+  ): Promise<void> => {
+    try {
+      const summary = await instantiateTeamWorkflow(workflow.slug)
+      if (!summary) return
+      close()
+      void useProjectStore.getState().startNew(summary.slug)
     } catch (error) {
       showToast(
         error instanceof Error ? error.message : String(error),
@@ -522,6 +904,21 @@ export function LibraryWindow() {
     close()
   }
 
+  const handleAddTeamAsset = async (asset: TeamAsset): Promise<void> => {
+    if (!activeServerId) return
+    try {
+      const local = await window.api.team.downloadLibraryAsset(
+        activeServerId,
+        asset.id
+      )
+      await addAssetToCanvas(local, asset.id)
+      showToast(t('window.addToCanvas', { name: asset.name }))
+      close()
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : String(error), 'error')
+    }
+  }
+
   const handleImport = (): void => {
     void importAssets().then((imported) => {
       if (imported.length > 0)
@@ -536,12 +933,19 @@ export function LibraryWindow() {
   }
 
   const handleSaveTemplate = (input: TemplateInput): void => {
-    void saveTemplate(input).then((ok) => {
+    const toTeam =
+      Boolean(input.id?.startsWith('tpl_') || templateDialogTeam) &&
+      Boolean(activeServerId)
+    const action = toTeam
+      ? saveTeamTemplate(input).then((saved) => saved !== null)
+      : saveTemplate(input)
+    void action.then((ok) => {
       if (!ok) {
         showToast(t('window.templateFailed'), 'error')
         return
       }
       setTemplateDialog(null)
+      setTemplateDialogTeam(false)
       showToast(t('window.templateSaved'))
     })
   }
@@ -551,12 +955,51 @@ export function LibraryWindow() {
       showToast(t('window.officialDeleteBlocked'), 'error')
       return
     }
+    const team = template.id.startsWith('tpl_')
     requestConfirm({
       title: t('window.deleteTemplateTitle'),
       message: t('window.deleteTemplateMessage', { name: template.name }),
       confirmLabel: t('common.delete'),
       danger: true,
-      onConfirm: () => void deleteTemplate(template.id)
+      onConfirm: () =>
+        void (team
+          ? deleteTeamTemplate(template.id)
+          : deleteTemplate(template.id))
+    })
+  }
+
+  const canManageTeamTemplate = (template: PromptTemplate): boolean => {
+    const team = teamTemplates.find((item) => item.id === template.id)
+    if (!team) return false
+    return teamUser?.role === 'admin' || team.ownerId === teamUser?.id
+  }
+
+  const canManageTeamPalette = (palette: PaletteCard): boolean => {
+    const team = teamPalettes.find((item) => item.id === palette.id)
+    if (!team) return false
+    return teamUser?.role === 'admin' || team.ownerId === teamUser?.id
+  }
+
+  const openPaletteDialog = (
+    editing: PaletteCard | null,
+    target: 'local' | 'team',
+    anchor: HTMLElement
+  ): void => {
+    paletteAnchorRef.current = anchor
+    setPaletteDialog({ editing, target })
+  }
+
+  const handleDeletePalette = (palette: PaletteCard): void => {
+    const team = palette.id.startsWith('pal_')
+    requestConfirm({
+      title: t('palette.deleteTitle'),
+      message: t('palette.deleteMessage', { name: palette.name }),
+      confirmLabel: t('common.delete'),
+      danger: true,
+      onConfirm: () =>
+        void (team
+          ? deleteTeamPalette(palette.id)
+          : deletePalette(palette.id))
     })
   }
 
@@ -577,6 +1020,48 @@ export function LibraryWindow() {
 
   const segments = folder ? folder.split('/') : []
   const isTemplateFolder = folder === PROMPT_FOLDER
+  const shareCategory = isWorkflowFolder
+    ? ('workflow' as const)
+    : isStyleFolder
+      ? ('style' as const)
+      : isTemplateFolder
+        ? ('template' as const)
+        : isPoseFolder
+          ? ('pose' as const)
+          : isPaletteFolder
+            ? ('palette' as const)
+            : null
+  const shareItems =
+    shareCategory === 'workflow'
+      ? workflows.map((workflow) => ({
+          id: workflow.slug,
+          name: workflow.name
+        }))
+      : shareCategory === 'style'
+        ? styles
+            .filter((style) => style.source === 'user')
+            .map((style) => ({ id: style.id, name: style.name, style }))
+        : shareCategory === 'template'
+          ? templates
+              .filter((template) => template.source !== 'official')
+              .map((template) => ({
+                id: template.id,
+                name: template.name,
+                template
+              }))
+          : shareCategory === 'pose'
+            ? poses
+                .filter((pose) => pose.source === 'user')
+                .map((pose) => ({ id: pose.id, name: pose.name }))
+            : shareCategory === 'palette'
+              ? palettes
+                  .filter((palette) => palette.source === 'user')
+                  .map((palette) => ({
+                    id: palette.id,
+                    name: palette.name,
+                    palette
+                  }))
+              : []
   const concatNotes = [
     concatBgm ? t('window.concatNoteBgm') : null,
     concatNarration ? t('window.concatNoteNarration') : null,
@@ -599,6 +1084,22 @@ export function LibraryWindow() {
             <span>
               {mode === 'pick' ? t('window.chooseFolder') : t('window.title')}
             </span>
+            <div className="ml-2 flex items-center gap-1">
+              <Button
+                size="sm"
+                variant={source === 'local' ? 'primary' : 'secondary'}
+                onClick={() => setSource('local')}
+              >
+                {t('window.sourceLocal')}
+              </Button>
+              <Button
+                size="sm"
+                variant={source === 'team' ? 'primary' : 'secondary'}
+                onClick={() => setSource('team')}
+              >
+                {t('window.sourceTeam')}
+              </Button>
+            </div>
             {mode === 'pick' && pendingAdds.length > 0 ? (
               <span className="max-w-[320px] truncate text-xs text-fg-muted">
                 ·{' '}
@@ -617,18 +1118,26 @@ export function LibraryWindow() {
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder={
-                  isWorkflowFolder
-                    ? t('window.searchWorkflow')
-                    : isStyleFolder
-                      ? t('window.searchStyle')
-                      : isPoseFolder
-                        ? t('window.searchPose')
-                        : t('window.searchCurrent')
+                  source === 'team'
+                    ? teamIsWorkflowFolder
+                      ? t('window.searchWorkflow')
+                      : teamIsStyleFolder
+                        ? t('window.searchStyle')
+                        : teamIsPoseFolder
+                          ? t('window.searchPose')
+                          : t('window.searchCurrent')
+                    : isWorkflowFolder
+                      ? t('window.searchWorkflow')
+                      : isStyleFolder
+                        ? t('window.searchStyle')
+                        : isPoseFolder
+                          ? t('window.searchPose')
+                          : t('window.searchCurrent')
                 }
                 className="!w-[180px] !rounded-none !border-0 !bg-transparent !p-0 focus:!border-0"
               />
             </div>
-            {mode === 'browse' && !isTemplateFolder && !isStyleFolder && !isWorkflowFolder && !isPoseFolder ? (
+            {source === 'local' && mode === 'browse' && !isTemplateFolder && !isStyleFolder && !isWorkflowFolder && !isPoseFolder ? (
               <Button
                 variant="secondary"
                 size="sm"
@@ -653,33 +1162,292 @@ export function LibraryWindow() {
           </div>
         </header>
 
+        {shareCategory ? (
+          <TeamConfigShareDialog
+            open={shareOpen}
+            category={shareCategory}
+            items={shareItems}
+            onClose={() => setShareOpen(false)}
+            onShared={() => {
+              if (shareCategory === 'workflow') void loadWorkflows()
+              if (shareCategory === 'style') void loadStyles()
+              if (shareCategory === 'template') void loadTemplates()
+            }}
+          />
+        ) : null}
+
         <div className="flex min-h-0 flex-1">
           <aside className="flex w-[248px] shrink-0 flex-col border-r border-divider bg-surface-raised">
-            <FolderTree
-              tree={displayTree}
-              current={folder}
-              readOnly={
-                isStyleFolder ||
-                isPoseFolder ||
-                isTemplateFolder ||
-                isWorkflowFolder
-              }
-              onSelect={handleSelectFolder}
-              onCreate={handleCreateFolder}
-              onRename={(node) =>
-                setNameDialog({ kind: 'rename-folder', node })
-              }
-              onDelete={handleDeleteFolder}
-            />
-            <div
-              className="shrink-0 truncate border-t border-divider px-3 py-[9px] text-[10.5px] text-fg-subtle"
-              title={root}
-            >
-              {root}
-            </div>
+            {source === 'team' ? (
+              <FolderTree
+                tree={teamTree}
+                current={teamCategoryPath}
+                onSelect={setTeamCategoryPath}
+                onCreate={handleCreateFolder}
+                onRename={(node) =>
+                  setNameDialog({ kind: 'rename-folder', node })
+                }
+                onDelete={handleDeleteFolder}
+              />
+            ) : (
+              <FolderTree
+                tree={displayTree}
+                current={folder}
+                readOnly={
+                  isStyleFolder ||
+                  isPoseFolder ||
+                  isTemplateFolder ||
+                  isWorkflowFolder ||
+                  isPaletteFolder
+                }
+                onSelect={handleSelectFolder}
+                onCreate={handleCreateFolder}
+                onRename={(node) =>
+                  setNameDialog({ kind: 'rename-folder', node })
+                }
+                onDelete={handleDeleteFolder}
+              />
+            )}
+            {source === 'local' ? (
+              <div
+                className="shrink-0 truncate border-t border-divider px-3 py-[9px] text-[10.5px] text-fg-subtle"
+                title={root}
+              >
+                {root}
+              </div>
+            ) : null}
+            {source === 'team' ? (
+              <div className="shrink-0 border-t border-divider px-3 py-[9px]">
+                <Button
+                  variant="secondary"
+                  size="xs"
+                  className="shrink-0 whitespace-nowrap"
+                  onClick={() => handleCreateFolder(teamCategoryPath)}
+                >
+                  <Icon name="folder-plus" size={13} />
+                  {t('window.createFolder')}
+                </Button>
+              </div>
+            ) : null}
           </aside>
 
           <main className="min-w-0 flex-1 overflow-y-auto px-[18px] pb-5 pt-[14px]">
+            {source === 'team' ? (
+              <>
+                <div className="mb-[14px] flex items-center gap-0.5 text-xs text-fg-subtle">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="none"
+                    className="cursor-pointer rounded-md px-1 py-0.5 text-xs text-fg-muted"
+                    onClick={() => setTeamCategoryPath('')}
+                  >
+                    {t('common.all')}
+                  </Button>
+                  {(teamCategoryPath ? teamCategoryPath.split('/') : []).map(
+                    (segment, index, parts) => {
+                      const path = parts.slice(0, index + 1).join('/')
+                      return (
+                        <span key={path} className="flex items-center gap-0.5">
+                          <Icon name="chevron-right" size={10} />
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="none"
+                            className="cursor-pointer rounded-md px-1 py-0.5 text-xs text-fg-muted"
+                            onClick={() => setTeamCategoryPath(path)}
+                          >
+                            {folderLabel(segment, t)}
+                          </Button>
+                        </span>
+                      )
+                    }
+                  )}
+                  {teamIsTemplateFolder ? (
+                    <>
+                      <div className="flex-1" />
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        className="shrink-0 whitespace-nowrap"
+                        onClick={() => {
+                          setTemplateDialogTeam(true)
+                          setTemplateDialog({
+                            name: '',
+                            kind: 'image',
+                            prompt: ''
+                          })
+                        }}
+                      >
+                        <Icon name="plus" size={12} />
+                        {t('window.newTemplate')}
+                      </Button>
+                    </>
+                  ) : null}
+                  {teamIsPaletteFolder ? (
+                    <>
+                      <div className="flex-1" />
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        className="shrink-0 whitespace-nowrap"
+                        onClick={(event) =>
+                          openPaletteDialog(null, 'team', event.currentTarget)
+                        }
+                      >
+                        <Icon name="plus" size={12} />
+                        {t('palette.create')}
+                      </Button>
+                    </>
+                  ) : null}
+                  {teamIsPoseFolder ? (
+                    <>
+                      <div className="flex-1" />
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        className="shrink-0 whitespace-nowrap"
+                        onClick={() => {
+                          setPoseFormTeam(true)
+                          setEditingPose(null)
+                          setPoseFormOpen(true)
+                        }}
+                      >
+                        <Icon name="plus" size={12} />
+                        {t('window.newPose')}
+                      </Button>
+                    </>
+                  ) : null}
+                </div>
+                {teamIsTemplateFolder ? (
+                  <TemplateGrid
+                    templates={teamTemplates}
+                    query={query}
+                    onUse={handleUseTemplate}
+                    canEditOf={canManageTeamTemplate}
+                    onEdit={(template) => {
+                      setTemplateDialogTeam(true)
+                      setTemplateDialog(template)
+                    }}
+                    onDelete={handleDeleteTemplate}
+                  />
+                ) : teamIsStyleFolder ? (
+                  <>
+                    <div className="mb-3 text-[11px] text-fg-subtle">
+                      {t('window.styleFolderHint')}
+                    </div>
+                    <StyleFolderGrid styles={teamStyles} query={query} />
+                  </>
+                ) : teamIsPoseFolder ? (
+                  <>
+                    <div className="mb-3 flex flex-wrap items-center gap-1.5">
+                      <Button
+                        size="xs"
+                        variant={teamPoseCategory === '全部' ? 'primary' : 'ghost'}
+                        onClick={() => setTeamPoseCategory('全部')}
+                      >
+                        {t('common.all')}
+                      </Button>
+                      {teamPoseCategoryNames.map((name) => (
+                        <Button
+                          key={name}
+                          size="xs"
+                          variant={
+                            teamPoseCategory === name ? 'primary' : 'ghost'
+                          }
+                          onClick={() => setTeamPoseCategory(name)}
+                        >
+                          {name}
+                        </Button>
+                      ))}
+                      <Button
+                        size="xs"
+                        variant="ghost"
+                        className="ml-auto shrink-0"
+                        onClick={() => {
+                          setPoseCategoryDialogTeam(true)
+                          setPoseCategoryDialogOpen(true)
+                        }}
+                      >
+                        <Icon name="settings" size={12} />
+                        {t('pose.categoryManage')}
+                      </Button>
+                    </div>
+                    <PoseFolderGrid
+                      poses={teamFilteredPoses}
+                      query={query}
+                      canEditOf={canManageTeamPose}
+                      onEdit={(group) => {
+                        setPoseFormTeam(true)
+                        setEditingPose(group)
+                        setPoseFormOpen(true)
+                      }}
+                      onDelete={handleDeletePose}
+                    />
+                  </>
+                ) : teamIsPaletteFolder ? (
+                  <PaletteFolderGrid
+                    palettes={teamPalettes}
+                    query={query}
+                    canEditOf={canManageTeamPalette}
+                    onEdit={(palette, anchor) =>
+                      openPaletteDialog(palette, 'team', anchor)
+                    }
+                    onDelete={handleDeletePalette}
+                  />
+                ) : teamIsWorkflowFolder ? (
+                  <WorkflowGrid
+                    workflows={teamWorkflowSummaries}
+                    query={query}
+                    onPreview={(slug) =>
+                      window.api.team.downloadTeamWorkflowPackage(
+                        activeServerId as string,
+                        slug
+                      )
+                    }
+                    onAddToCanvas={(workflow) =>
+                      void applyTeamWorkflow(workflow)
+                    }
+                    onRename={(slug, name) =>
+                      void updateTeamWorkflowMeta(slug, { name })
+                    }
+                    onDelete={(workflow) =>
+                      requestConfirm({
+                        title: t('window.deleteWorkflowTitle'),
+                        message: t('window.deleteWorkflowMessage', {
+                          name: workflow.name
+                        }),
+                        confirmLabel: t('common.delete'),
+                        danger: true,
+                        onConfirm: () =>
+                          void deleteTeamWorkflowEntry(workflow.slug)
+                      })
+                    }
+                    onExport={(workflow) => void exportTeamWorkflow(workflow)}
+                    onCreateProject={(workflow) =>
+                      void createProjectFromTeamWorkflow(workflow)
+                    }
+                  />
+                ) : (
+                  <TeamAssetGrid
+                    query={query}
+                    categoryPath={teamCategoryPath}
+                    tree={teamTree}
+                    onAddToCanvas={(asset) => void handleAddTeamAsset(asset)}
+                    onConfigImported={() => {
+                      void loadStyles()
+                      void loadWorkflows()
+                      void loadTemplates()
+                    }}
+                  />
+                )}
+              </>
+            ) : null}
+            <div className={source === 'team' ? 'hidden' : 'contents'}>
+
             <div className="mb-[14px] flex items-center gap-0.5 text-xs text-fg-subtle">
               <Button
                 type="button"
@@ -733,6 +1501,7 @@ export function LibraryWindow() {
                     size="sm"
                     className="shrink-0 whitespace-nowrap"
                     onClick={() => {
+                      setPoseFormTeam(false)
                       setEditingPose(null)
                       setPoseFormOpen(true)
                     }}
@@ -741,6 +1510,35 @@ export function LibraryWindow() {
                     {t('window.newPose')}
                   </Button>
                 </>
+              ) : null}
+              {isPaletteFolder ? (
+                <>
+                  <div className="flex-1" />
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    className="shrink-0 whitespace-nowrap"
+                    onClick={(event) =>
+                      openPaletteDialog(null, 'local', event.currentTarget)
+                    }
+                  >
+                    <Icon name="plus" size={12} />
+                    {t('palette.create')}
+                  </Button>
+                </>
+              ) : null}
+              {shareCategory && activeServerId ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  className="ml-auto shrink-0 whitespace-nowrap"
+                  onClick={() => setShareOpen(true)}
+                >
+                  <Icon name="arrow-up" size={12} />
+                  {t('window.teamConfigShare')}
+                </Button>
               ) : null}
             </div>
 
@@ -837,7 +1635,10 @@ export function LibraryWindow() {
                     size="xs"
                     variant="ghost"
                     className="ml-auto shrink-0"
-                    onClick={() => setPoseCategoryDialogOpen(true)}
+                    onClick={() => {
+                      setPoseCategoryDialogTeam(false)
+                      setPoseCategoryDialogOpen(true)
+                    }}
                   >
                     <Icon name="settings" size={12} />
                     {t('pose.categoryManage')}
@@ -847,6 +1648,7 @@ export function LibraryWindow() {
                   poses={filteredPoses}
                   query={query}
                   onEdit={(group) => {
+                    setPoseFormTeam(false)
                     setEditingPose(group)
                     setPoseFormOpen(true)
                   }}
@@ -855,7 +1657,18 @@ export function LibraryWindow() {
               </>
             ) : null}
 
-            {!loading && !isTemplateFolder && !isStyleFolder && !isWorkflowFolder && !isPoseFolder ? (
+            {!loading && isPaletteFolder ? (
+              <PaletteFolderGrid
+                palettes={palettes}
+                query={query}
+                onEdit={(palette, anchor) =>
+                  openPaletteDialog(palette, 'local', anchor)
+                }
+                onDelete={handleDeletePalette}
+              />
+            ) : null}
+
+            {!loading && !isTemplateFolder && !isStyleFolder && !isWorkflowFolder && !isPoseFolder && !isPaletteFolder ? (
               <AssetGrid
                 assets={assets}
                 query={query}
@@ -876,10 +1689,11 @@ export function LibraryWindow() {
                 onReveal={(asset) => void reveal(asset.path)}
               />
             ) : null}
+            </div>
           </main>
         </div>
 
-        <footer className="flex h-14 shrink-0 items-center justify-between gap-3 border-t border-divider px-[18px]">
+        <footer className={`flex h-14 shrink-0 items-center justify-between gap-3 border-t border-divider px-[18px] ${source === 'team' ? 'hidden' : ''}`}>
           <div className="flex min-w-0 items-center gap-2">
             {selectionMode ? (
               <>
@@ -907,7 +1721,7 @@ export function LibraryWindow() {
               </>
             ) : (
               <>
-                {mode === 'browse' && !isStyleFolder && !isWorkflowFolder && !isPoseFolder ? (
+                {mode === 'browse' && !isStyleFolder && !isWorkflowFolder && !isPoseFolder && !isPaletteFolder ? (
                   <Button
                     variant="secondary"
                     className="shrink-0 whitespace-nowrap"
@@ -917,7 +1731,7 @@ export function LibraryWindow() {
                     {t('window.upload')}
                   </Button>
                 ) : null}
-                {!isStyleFolder && !isWorkflowFolder && !isPoseFolder ? (
+                {!isStyleFolder && !isWorkflowFolder && !isPoseFolder && !isPaletteFolder ? (
                   <Button
                     variant="secondary"
                     className="shrink-0 whitespace-nowrap"
@@ -948,7 +1762,17 @@ export function LibraryWindow() {
                         })
                       : isWorkflowFolder
                         ? t('window.workflowCount', { count: workflows.length })
-                        : t('window.assetCount', {
+                        : isPaletteFolder
+                          ? t('window.paletteCount', {
+                              count: filteredPalettes.length,
+                              official: palettes.filter(
+                                (palette) => palette.source === 'official'
+                              ).length,
+                              custom: palettes.filter(
+                                (palette) => palette.source === 'user'
+                              ).length
+                            })
+                          : t('window.assetCount', {
                             count: assets.length,
                             templates: templates.length
                           })}
@@ -1401,14 +2225,30 @@ export function LibraryWindow() {
       {templateDialog ? (
         <TemplateDialog
           initial={templateDialog.name ? templateDialog : null}
-          onCancel={() => setTemplateDialog(null)}
+          onCancel={() => {
+            setTemplateDialog(null)
+            setTemplateDialogTeam(false)
+          }}
           onSave={handleSaveTemplate}
+        />
+      ) : null}
+
+      {paletteDialog ? (
+        <PaletteLibraryDialog
+          open
+          anchorRef={paletteAnchorRef}
+          initialView="form"
+          initialEditing={paletteDialog.editing}
+          initialSaveTarget={paletteDialog.target}
+          onClose={() => setPaletteDialog(null)}
+          onSelect={() => setPaletteDialog(null)}
         />
       ) : null}
 
       <PoseCategoryDialog
         open={poseCategoryDialogOpen}
         onClose={() => setPoseCategoryDialogOpen(false)}
+        dataSource={poseCategoryDialogTeam ? teamPoseCategorySource : undefined}
       />
 
       {poseFormOpen ? (
@@ -1422,18 +2262,21 @@ export function LibraryWindow() {
           size="lg"
           ariaLabel={t('pose.title')}
           overlayClassName="fixed inset-0 z-[260] flex items-center justify-center bg-overlay"
-          panelClassName="!max-w-[720px] !p-0"
+          panelClassName={`${DIALOG_SURFACE} !max-w-[720px] !p-0`}
         >
           <div className="h-[560px] w-[640px] max-w-[90vw]">
             <PoseForm
               initial={editingPose}
+              dataSource={poseFormTeam ? teamPoseFormSource : undefined}
               onCancel={() => {
                 setPoseFormOpen(false)
                 setEditingPose(null)
+                setPoseFormTeam(false)
               }}
               onSaved={() => {
                 setPoseFormOpen(false)
                 setEditingPose(null)
+                setPoseFormTeam(false)
                 void loadPoses()
               }}
             />

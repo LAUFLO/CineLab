@@ -23,6 +23,8 @@ import {
   openProject,
   saveCanvas
 } from '../project/manager'
+import { getActiveRemote } from '../team/active'
+import * as client from '../team/client'
 
 function windowFromEvent(
   sender: Electron.WebContents
@@ -117,6 +119,38 @@ export function registerWorkflowIpc(): void {
     ): Promise<WorkflowApplyResult> => {
       const projectPath = getCurrentProjectRoot()
       if (!projectPath) throw new AppError('project.openFirst')
+
+      // 远程项目：本地投影根没有 project.json，走服务端快照合并 + PUT 回写
+      const remote = getActiveRemote()
+      if (remote) {
+        const pkg = await readWorkflow(slug)
+        const result = await instantiateWorkflow(pkg, {
+          projectPath,
+          offset
+        })
+        const { snapshot } = await client.openProject(
+          remote.baseUrl,
+          remote.token,
+          remote.projectId
+        )
+        const canvas = {
+          ...snapshot.canvas,
+          nodes: [...snapshot.canvas.nodes, ...result.nodes],
+          edges: [...snapshot.canvas.edges, ...result.edges]
+        }
+        await client.saveCanvas(
+          remote.baseUrl,
+          remote.token,
+          remote.projectId,
+          canvas,
+          snapshot.canvasHash
+        )
+        return {
+          canvas,
+          nodeIds: result.nodeIds,
+          warnings: result.warnings
+        }
+      }
 
       const snapshot = await openProject(projectPath)
       const pkg = await readWorkflow(slug)

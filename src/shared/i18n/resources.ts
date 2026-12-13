@@ -1,5 +1,6 @@
 import agentEn from './locales/en-US/agent.json'
 import agentToolsEn from './locales/en-US/agent-tools.json'
+import annotationEn from './locales/en-US/annotation.json'
 import canvasEn from './locales/en-US/canvas.json'
 import canvasDocEn from './locales/en-US/canvas-doc.json'
 import canvasModelConfigEn from './locales/en-US/canvas-model-config.json'
@@ -23,6 +24,7 @@ import stageEn from './locales/en-US/stage.json'
 import studioEn from './locales/en-US/studio.json'
 import agentZh from './locales/zh-CN/agent.json'
 import agentToolsZh from './locales/zh-CN/agent-tools.json'
+import annotationZh from './locales/zh-CN/annotation.json'
 import canvasZh from './locales/zh-CN/canvas.json'
 import canvasDocZh from './locales/zh-CN/canvas-doc.json'
 import canvasModelConfigZh from './locales/zh-CN/canvas-model-config.json'
@@ -48,6 +50,7 @@ import studioZh from './locales/zh-CN/studio.json'
 export const NAMESPACES = [
   'common',
   'settings',
+  'annotation',
   'canvas',
   'canvas-doc',
   'canvas-model-config',
@@ -75,6 +78,7 @@ export const resources = {
   'zh-CN': {
     common: commonZh,
     settings: settingsZh,
+    annotation: annotationZh,
     canvas: canvasZh,
     'canvas-doc': canvasDocZh,
     'canvas-model-config': canvasModelConfigZh,
@@ -100,6 +104,7 @@ export const resources = {
   'en-US': {
     common: commonEn,
     settings: settingsEn,
+    annotation: annotationEn,
     canvas: canvasEn,
     'canvas-doc': canvasDocEn,
     'canvas-model-config': canvasModelConfigEn,

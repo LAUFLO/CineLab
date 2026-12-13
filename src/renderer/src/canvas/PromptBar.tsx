@@ -51,11 +51,14 @@ import {
   useCanvasStore
 } from '../stores/canvas'
 import { useGenerationStore } from '../stores/generation'
+import { useAnnotationStore } from '../stores/annotations'
 import { useLibraryStore } from '../stores/library'
 import { usePreferencesStore } from '../stores/preferences'
 import { useSettingsStore } from '../stores/settings'
+import { useTeamStore } from '../stores/team'
 import { useUIStore } from '../stores/ui'
 import { assetUrl } from '../lib/asset-url'
+import { isTeamPoseGroup } from '../lib/team-library-map'
 import { studioOpen } from '../studio/scope'
 import { MentionMenu } from './promptbar/MentionMenu'
 import { ModelMenu } from './promptbar/ModelMenu'
@@ -99,6 +102,7 @@ import {
   placeholderFor,
   MENTION_GROUPS,
   dedupeMentionItems,
+  normalizedMentionName,
   matchTitleSpans,
   renderPromptText
 } from './promptbar-model'
@@ -108,6 +112,44 @@ interface ModeSlotView {
   label: string
   ref: PickedRef | null
   role: ReferenceRole
+}
+
+/** 打开 @ 菜单时补取团队资产远程缩略图直链（失败记空串防重复请求）。 */
+function useTeamThumbUrls(
+  open: boolean,
+  serverId: string | null,
+  assets: Array<{ id: string; kind: string }>
+): Record<string, string> {
+  const [urls, setUrls] = useState<Record<string, string>>({})
+  useEffect(() => {
+    if (!open || !serverId) return
+    const pending = assets.filter(
+      (asset) =>
+        (asset.kind === 'image' || asset.kind === 'video') && !(asset.id in urls)
+    )
+    if (pending.length === 0) return
+    let cancelled = false
+    void Promise.all(
+      pending.map(async (asset) => {
+        try {
+          return [
+            asset.id,
+            await window.api.team.libraryFileUrl(serverId, asset.id)
+          ] as const
+        } catch {
+          return [asset.id, ''] as const
+        }
+      })
+    ).then((entries) => {
+      if (!cancelled) {
+        setUrls((prev) => ({ ...prev, ...Object.fromEntries(entries) }))
+      }
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [open, serverId, assets, urls])
+  return urls
 }
 
 const TOOL_CLASS =
@@ -161,6 +203,9 @@ export function PromptBar() {
   const characters = useLibraryStore((state) => state.characters)
   const materials = useLibraryStore((state) => state.allAssets)
   const loadLibrary = useLibraryStore((state) => state.refresh)
+  const teamAssets = useTeamStore((state) => state.libraryAssets)
+  const teamActiveServerId = useTeamStore((state) => state.activeServerId)
+  const loadTeamLibrary = useTeamStore((state) => state.loadLibrary)
   const preferredModels = usePreferencesStore(
     (state) => state.preferences.generation.defaultModels
   )
@@ -182,7 +227,22 @@ export function PromptBar() {
   )
   const activeNodeEditor = useUIStore((state) => state.activeNodeEditor)
   const inlineEditor = useUIStore((state) => state.inlineEditor)
+  const composerOpen = useAnnotationStore((state) => state.composer !== null)
   const templates = useLibraryStore((state) => state.templates)
+  // 团队提示词模板并入预设数据源（连接团队服务器时）：同名时团队优先，
+  // 插入 token 时另写 presetRefs 按 id 解析，同名冲突只影响无索引的历史文本
+  const teamTemplates = useTeamStore((state) => state.teamTemplates)
+  const loadTeamTemplates = useTeamStore((state) => state.loadTeamTemplates)
+  useEffect(() => {
+    if (teamActiveServerId) void loadTeamTemplates()
+  }, [teamActiveServerId, loadTeamTemplates])
+  const allTemplates = useMemo(
+    () =>
+      teamActiveServerId
+        ? [...teamTemplates, ...templates]
+        : templates,
+    [teamActiveServerId, teamTemplates, templates]
+  )
 
   const runGeneration = useGenerationStore((state) => state.run)
   const cancelGeneration = useGenerationStore((state) => state.cancel)
@@ -246,6 +306,7 @@ export function PromptBar() {
   const refClickTimer = useRef<number | null>(null)
   const promptRef = useRef('')
   const promptSaveTimer = useRef<number | null>(null)
+  const composingRef = useRef(false)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const mirrorRef = useRef<HTMLDivElement>(null)
   const styleChipRef = useRef<HTMLSpanElement>(null)
@@ -283,6 +344,7 @@ export function PromptBar() {
       ? single
       : undefined
   const kind: NodeKind = node?.data.kind ?? 'image'
+  const presetRefs = node?.data.presetRefs
   const runningMap = useGenerationStore((state) => state.running)
   const runningRunId = node ? runningMap[node.id] : undefined
 
@@ -343,6 +405,9 @@ export function PromptBar() {
       useCanvasStore.getState().patchNodeData(currentId, {
         prompt: promptRef.current
       })
+      if (useCanvasStore.getState().focusedPromptNodeId === currentId) {
+        useCanvasStore.setState({ focusedPromptNodeId: null })
+      }
     }
   }, [node?.id])
 
@@ -356,6 +421,8 @@ export function PromptBar() {
     if (!node) return
     const nextPrompt = node.data.prompt ?? ''
     if (promptRef.current === nextPrompt) return
+    // 聚焦/输入法组合中不接受远端文本覆盖草稿（会打断组字并重置光标）；失焦时由 onBlur flush 后收敛
+    if (composingRef.current || document.activeElement === inputRef.current) return
     setPromptText(nextPrompt)
     promptRef.current = nextPrompt
   }, [node?.id, node?.data.prompt])
@@ -453,7 +520,12 @@ export function PromptBar() {
 
   useEffect(() => {
     void loadLibrary()
-  }, [loadLibrary])
+    // 团队资产供 @ 菜单引用：有活跃服务器时顺带拉一次（store 内部已兜底初始化）
+    void loadTeamLibrary()
+  }, [loadLibrary, loadTeamLibrary])
+
+  // 团队资产远程缩略图：打开 @ 菜单时补取直链（失败记空串防重复请求）
+  const teamThumbUrls = useTeamThumbUrls(mentionOpen, teamActiveServerId, teamAssets)
 
   useEffect(() => {
     if (!expanded) return
@@ -868,10 +940,23 @@ export function PromptBar() {
     promptSaveTimer.current = window.setTimeout(() => {
       promptSaveTimer.current = null
       useCanvasStore.getState().patchNodeData(id, { prompt: value })
-    }, 350)
+    }, 120)
   }
 
-  const presetTokens = findPresetTokens(promptText, templates)
+  /** 立即把草稿落库（失焦/组字上屏时调用），取消待触发的防抖。 */
+  const flushPromptPatch = (id?: string): void => {
+    if (!promptSaveTimer.current) return
+    window.clearTimeout(promptSaveTimer.current)
+    promptSaveTimer.current = null
+    const target = id ?? node?.id
+    if (target) {
+      useCanvasStore.getState().patchNodeData(target, {
+        prompt: promptRef.current
+      })
+    }
+  }
+
+  const presetTokens = findPresetTokens(promptText, allTemplates, presetRefs)
 
   const insertIntoPrompt = (text: string): number => {
     const textarea = inputRef.current
@@ -895,10 +980,24 @@ export function PromptBar() {
 
   const insertPresetToken = (template: PromptTemplate): void => {
     insertIntoPrompt(`#${template.name}`)
+    // 记录「名称 → 模板 id」索引：模板改名/同名多源时生成仍按 id 精准展开
+    if (node) {
+      useCanvasStore.getState().patchNodeData(node.id, {
+        presetRefs: {
+          ...(node.data.presetRefs ?? {}),
+          [template.name]: template.id
+        }
+      })
+    }
   }
 
   const applyPose = (group: PoseGroup, view: PoseView): void => {
     if (selectedPoses.some((item) => item.poseId === view.id)) return
+    // 团队姿势：节点引用携带完整寻址（team:<serverId>:<assetId>），生成时下载落地
+    const teamAssetId =
+      isTeamPoseGroup(group) && view.image.startsWith('team:')
+        ? view.image.slice('team:'.length)
+        : null
     const ref: PoseRef = {
       poseId: view.id,
       groupId: group.id,
@@ -909,8 +1008,19 @@ export function PromptBar() {
       name: group.name,
       nameEn: group.nameEn || undefined,
       angle: view.angle,
-      path: view.image,
-      scope: group.source === 'official' ? 'official' : 'global',
+      path:
+        teamAssetId && teamActiveServerId
+          ? `team:${teamActiveServerId}:${teamAssetId}`
+          : view.image,
+      scope:
+        group.source === 'official'
+          ? 'official'
+          : teamAssetId && teamActiveServerId
+            ? 'team'
+            : 'global',
+      ...(teamAssetId && teamActiveServerId
+        ? { serverId: teamActiveServerId }
+        : {}),
       cover: view.cover,
       source: group.source,
       series: group.series,
@@ -1031,7 +1141,7 @@ export function PromptBar() {
     setDismissedAutoRefs(new Set())
   }, [promptText])
 
-  if (activeNodeEditor || inlineEditor) return null
+  if (activeNodeEditor || inlineEditor || composerOpen) return null
   if (!node || !layout) return null
 
   const handleLocalUpload = async (): Promise<void> => {
@@ -1263,10 +1373,27 @@ export function PromptBar() {
     )
     const matchedTitles = new Set(titleSpans.map((span) => span.name))
 
+    // 来源优先级收敛：与显式引用同规范化名的来源整条跳过；同名只认最高优先级来源
+    // （画布节点 > 角色卡 > 本地素材），避免 AutoLink 把角色整卡与其余来源叠加成多槽位。
+    const seenAutoNames = new Set([
+      ...pickedRefs.map((ref) =>
+        normalizedMentionName(ref.path.split('/').pop() ?? ref.path)
+      ),
+      // 文案里已显式 @ 的名字占位（落地文件名为哈希名，单靠路径对不上名）
+      ...explicitTextSpans.map((span) => normalizedMentionName(span.name))
+    ])
+    const takeByName = (name: string): boolean => {
+      const key = normalizedMentionName(name)
+      if (!key || seenAutoNames.has(key)) return false
+      seenAutoNames.add(key)
+      return true
+    }
+
     for (const item of nodes) {
       if (item.id === node.id || isGroupNode(item)) continue
       if (!matchedTitles.has(item.data.title)) continue
       const output = selectedNodeOutput(item)
+      if (!output || !takeByName(item.data.title)) continue
       if (output?.kind === 'image') {
         result.push({
           path: output.path,
@@ -1284,23 +1411,26 @@ export function PromptBar() {
       }
     }
 
+    // 角色卡优先于本地素材：同名时只带入角色整卡，素材跳过
+    for (const card of characters) {
+      if (!matchedTitles.has(card.name)) continue
+      if (!takeByName(card.name)) continue
+      for (const path of card.referencePaths) {
+        result.push({ path, role: 'reference', scope: 'global', kind: 'image' })
+      }
+    }
+
     for (const material of materials) {
       if (material.kind !== 'image' && material.kind !== 'video') continue
       if (material.kind === 'video' && kind !== 'video') continue
       if (!matchedTitles.has(material.name)) continue
+      if (!takeByName(material.name)) continue
       result.push({
         path: material.path,
         role: 'reference',
         scope: 'global',
         kind: material.kind
       })
-    }
-
-    for (const card of characters) {
-      if (!matchedTitles.has(card.name)) continue
-      for (const path of card.referencePaths) {
-        result.push({ path, role: 'reference', scope: 'global', kind: 'image' })
-      }
     }
 
     return result.filter(
@@ -1323,21 +1453,38 @@ export function PromptBar() {
     let videoCount = 0
     let droppedVideo = 0
 
-    for (const ref of [...pickedRefs, ...autoRefs, ...refs, ...posePickedRefs]) {
-      const key = `${ref.scope ?? 'project'}:${ref.path}`
-      if (seen.has(key)) continue
-
-      if (ref.kind === 'video') {
-        if (videoCount >= 1) {
-          droppedVideo += 1
-          continue
+    // 显式引用（含文案中已写明的 @ 名）优先占位，AutoLink 同名条目不再叠加
+    const pickedNames = new Set([
+      ...pickedRefs.map((ref) =>
+        normalizedMentionName(ref.path.split('/').pop() ?? ref.path)
+      ),
+      ...explicitTextSpans.map((span) => normalizedMentionName(span.name))
+    ])
+    const loopRefs = (list: PickedRef[], skipNames?: Set<string>): void => {
+      for (const ref of list) {
+        const key = `${ref.scope ?? 'project'}:${ref.path}`
+        if (seen.has(key)) continue
+        if (skipNames) {
+          const displayName = normalizedMentionName(
+            ref.path.split('/').pop() ?? ref.path
+          )
+          if (displayName && skipNames.has(displayName)) continue
         }
-        videoCount += 1
+        if (ref.kind === 'video') {
+          if (videoCount >= 1) {
+            droppedVideo += 1
+            continue
+          }
+          videoCount += 1
+        }
+        seen.add(key)
+        result.push(ref)
       }
-
-      seen.add(key)
-      result.push(ref)
     }
+    loopRefs(pickedRefs)
+    loopRefs(autoRefs, pickedNames)
+    loopRefs(refs)
+    loopRefs(posePickedRefs)
 
     return { list: result, droppedVideo }
   })()
@@ -1883,6 +2030,21 @@ export function PromptBar() {
       })
     }
 
+    // 团队资产：远程素材不直接引用，选中后先下载落地（见 applyMention）
+    for (const asset of teamAssets) {
+      if (asset.kind !== 'image' && asset.kind !== 'video') continue
+      if (asset.kind === 'video' && kind !== 'video') continue
+      push({
+        key: `team:${asset.id}`,
+        // 显示名与落地文件一致（去扩展名），保证菜单/插入文本/胶囊/AutoLink 四处同名对齐
+        name: asset.name.replace(/\.[a-z0-9]+$/i, ''),
+        group: '团队资产',
+        teamAssetId: asset.id,
+        thumb: teamThumbUrls[asset.id] || undefined,
+        kind: asset.kind
+      })
+    }
+
     for (const card of characters) {
       if (card.referencePaths.length === 0) continue
       const refs = card.referencePaths.map((path) => ({
@@ -1934,6 +2096,7 @@ export function PromptBar() {
       ...mergedRefs
         .map(
           (ref) =>
+            ref.label ??
             mentionItems.find(
               (item) =>
                 item.path === ref.path ||
@@ -1987,6 +2150,28 @@ export function PromptBar() {
 
     if (item.pose) {
       addPoseRef(item.pose)
+    } else if (item.teamAssetId && teamActiveServerId) {
+      const mediaKind: RefKind = item.kind === 'video' ? 'video' : 'image'
+      const serverId = teamActiveServerId
+      void window.api.team
+        .downloadLibraryAsset(serverId, item.teamAssetId)
+        .then((local) => {
+          addRefs([
+            {
+              path: local.path,
+              role: 'reference' as const,
+              scope: 'global',
+              kind: mediaKind,
+              label: item.name
+            }
+          ])
+        })
+        .catch((reason) => {
+          showToast(
+            reason instanceof Error ? reason.message : String(reason),
+            'error'
+          )
+        })
     } else if (item.kind !== 'text') {
       const mediaKind: RefKind = item.kind ?? 'image'
       const refsToAdd: PickedRef[] = item.refs
@@ -2093,7 +2278,8 @@ export function PromptBar() {
         buildStyledPrompt(
           expandPresetTokens(
             buildPromptWithContext(promptText.trim(), textContexts),
-            templates
+            allTemplates,
+            presetRefs
           ),
           selectedStyle
         ),
@@ -2555,9 +2741,10 @@ export function PromptBar() {
             {renderPromptText(
               promptText,
               mentionNames,
-              templates,
+              allTemplates,
               removePresetToken,
-              poseMentionNames
+              poseMentionNames,
+              presetRefs
             )}
             {'\u200b'}
           </div>
@@ -2580,6 +2767,28 @@ export function PromptBar() {
             }}
             onFocus={(event) => {
               presetCursorRef.current = event.currentTarget.selectionStart
+              if (node) {
+                useCanvasStore.setState({ focusedPromptNodeId: node.id })
+              }
+            }}
+            onBlur={() => {
+              const id = node?.id
+              flushPromptPatch(id)
+              if (
+                id &&
+                useCanvasStore.getState().focusedPromptNodeId === id
+              ) {
+                useCanvasStore.setState({ focusedPromptNodeId: null })
+              }
+            }}
+            onCompositionStart={() => {
+              composingRef.current = true
+            }}
+            onCompositionEnd={() => {
+              composingRef.current = false
+              const id = node?.id
+              // 组字上屏后立即落库发送；延 30ms 等提交后的 onChange 更新草稿再冲刷
+              window.setTimeout(() => flushPromptPatch(id), 30)
             }}
             onKeyDown={(event) => {
               if (

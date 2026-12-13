@@ -24,6 +24,8 @@ interface VideoPlayerProps {
   onPlay?: () => void
   onPause?: () => void
   onEnded?: () => void
+  /** 视频源加载/解码失败时回调（组件内部也会显示失败态） */
+  onError?: () => void
   /** 叠在视频画面上、控制条下方的自定义覆盖层 */
   overlay?: ReactNode
   fit?: 'contain' | 'fill'
@@ -55,6 +57,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
       onPlay,
       onPause,
       onEnded,
+      onError,
       overlay,
       fit = 'contain',
       showPlayButton = true
@@ -73,6 +76,8 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
     const [muted, setMuted] = useState(muteVideoPlayback)
     const [fullscreen, setFullscreen] = useState(false)
     const [frameRate, setFrameRate] = useState(fps && fps > 0 ? fps : 24)
+    const [loadFailed, setLoadFailed] = useState(false)
+    const [retryKey, setRetryKey] = useState(0)
 
     useEffect(() => {
       if (fps && fps > 0) {
@@ -98,6 +103,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
       setPlaying(false)
       setCurrentTime(0)
       setDuration(0)
+      setLoadFailed(false)
     }, [src])
 
     // 设置页的默认静音偏好对所有 VideoPlayer 生效；播放器内手动切换只改当前实例。
@@ -160,7 +166,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
         video.removeEventListener('ended', handleEnded)
         video.removeEventListener('volumechange', onVolume)
       }
-    }, [src, onTimeChange, onDurationChange, onPlay, onPause, onEnded])
+    }, [src, retryKey, onTimeChange, onDurationChange, onPlay, onPause, onEnded])
 
     // 卸载时暂停播放。不要在清理阶段同步 removeAttribute('src')：
     // React StrictMode 在开发环境会执行一次 mount → cleanup → mount，
@@ -180,6 +186,16 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
       document.addEventListener('fullscreenchange', onChange)
       return () => document.removeEventListener('fullscreenchange', onChange)
     }, [])
+
+    const handleLoadError = (): void => {
+      setLoadFailed(true)
+      onError?.()
+    }
+
+    const retryLoad = (): void => {
+      setLoadFailed(false)
+      setRetryKey((key) => key + 1)
+    }
 
     const toggle = (): void => {
       const video = videoRef.current
@@ -245,6 +261,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
         className={`video-node transparent-checker relative h-full w-full min-h-0 min-w-0 overflow-hidden @container [&:fullscreen]:h-screen [&:fullscreen]:w-screen`}
       >
         <video
+          key={retryKey}
           ref={videoRef}
           src={src ?? undefined}
           poster={poster ?? undefined}
@@ -253,11 +270,33 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
           muted={muted}
           className={`block h-full w-full ${fit === 'fill' ? 'object-fill' : 'object-contain'}`}
           onClick={toggle}
+          onError={handleLoadError}
         />
 
         {overlay}
 
-        {!playing && src && showPlayButton ? (
+        {loadFailed && src ? (
+          <div className="nodrag nopan absolute inset-0 z-[4] flex items-center justify-center">
+            <div className="flex max-w-[calc(100%-24px)] flex-col items-center gap-2 rounded-card border border-[var(--media-control-border)] bg-[var(--media-control-bg)] px-3.5 py-2.5 text-center text-media-text shadow-float backdrop-blur-[10px]">
+              <span className="text-xs">{t('player.loadFailed')}</span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="none"
+                className="nodrag nopan !h-[26px] shrink-0 !rounded-pill !border !border-[var(--media-control-border)] !bg-[var(--media-control-bg)] !px-2.5 !text-[11px] !font-normal !text-media-text hover:!bg-[color-mix(in_srgb,var(--media-control-bg)_75%,var(--media-text))] hover:!text-media-text"
+                onClick={(event) => {
+                  event.stopPropagation()
+                  retryLoad()
+                }}
+              >
+                <Icon name="refresh" size={13} />
+                <span className="ml-1">{t('player.retry')}</span>
+              </Button>
+            </div>
+          </div>
+        ) : null}
+
+        {!playing && !loadFailed && src && showPlayButton ? (
           <Button
             type="button"
             variant="ghost"

@@ -421,6 +421,8 @@ export async function checkPoseRefs(refs: PoseRef[]): Promise<string[]> {
   const missing: string[] = []
 
   for (const ref of refs) {
+    // 团队引用由生成链下载落地，不做本地文件存在性检查
+    if (ref.scope === 'team' || ref.path.startsWith('team:')) continue
     const root =
       ref.scope === 'official'
         ? officialRoot

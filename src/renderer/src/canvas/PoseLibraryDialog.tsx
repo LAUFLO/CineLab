@@ -15,10 +15,22 @@ import {
 import { Button, IconButton, Input, Popover } from '../components/ui'
 import { Icon } from '../components/Icon'
 import { poseCoverUrl } from '../lib/pose-url'
+import {
+  isTeamPoseGroup,
+  officialPoseCategoryEntries,
+  teamPoseCategoryEntries,
+  teamPoseToGroup,
+  teamPosesToGroups
+} from '../lib/team-library-map'
+import { teamRefIds } from '../lib/team-asset-url'
 import { useLibraryStore } from '../stores/library'
+import { useTeamStore } from '../stores/team'
 import { useUIStore } from '../stores/ui'
-import { PoseCategoryDialog } from '../panels/library/PoseCategoryDialog'
-import { PoseForm } from './PoseForm'
+import {
+  PoseCategoryDialog,
+  type PoseCategoryDataSource
+} from '../panels/library/PoseCategoryDialog'
+import { PoseForm, type PoseFormDataSource } from './PoseForm'
 
 interface PoseLibraryDialogProps {
   open: boolean
@@ -38,13 +50,59 @@ export function PoseLibraryDialog({
   onSelect
 }: PoseLibraryDialogProps) {
   const { t } = useTranslation('library')
-  const poses = useLibraryStore((state) => state.poses)
+  const localPoses = useLibraryStore((state) => state.poses)
   const loadPoses = useLibraryStore((state) => state.loadPoses)
-  const poseCategories = useLibraryStore((state) => state.poseCategories)
+  const localPoseCategories = useLibraryStore((state) => state.poseCategories)
   const loadPoseCategories = useLibraryStore((state) => state.loadPoseCategories)
   const deletePose = useLibraryStore((state) => state.deletePose)
-  const error = useLibraryStore((state) => state.error)
+  const pickPoseImage = useLibraryStore((state) => state.pickPoseImage)
+  const localError = useLibraryStore((state) => state.error)
+  // 团队姿势合并展示（官方/本地在前、团队在后；管理按条目来源分流）
+  const teamPosesRaw = useTeamStore((state) => state.teamPoses)
+  const teamPoseCategoriesRaw = useTeamStore(
+    (state) => state.teamPoseCategories
+  )
+  const teamActiveServerId = useTeamStore((state) => state.activeServerId)
+  const teamUser = useTeamStore((state) => state.user)
+  const loadTeamPoses = useTeamStore((state) => state.loadTeamPoses)
+  const loadTeamPoseCategories = useTeamStore(
+    (state) => state.loadTeamPoseCategories
+  )
+  const saveTeamPose = useTeamStore((state) => state.saveTeamPose)
+  const deleteTeamPose = useTeamStore((state) => state.deleteTeamPose)
+  const saveTeamPoseCategory = useTeamStore(
+    (state) => state.saveTeamPoseCategory
+  )
+  const renameTeamPoseCategory = useTeamStore(
+    (state) => state.renameTeamPoseCategory
+  )
+  const deleteTeamPoseCategory = useTeamStore(
+    (state) => state.deleteTeamPoseCategory
+  )
+  const teamError = useTeamStore((state) => state.error)
+  const ensureFileUrls = useTeamStore((state) => state.ensureFileUrls)
   const requestConfirm = useUIStore((state) => state.requestConfirm)
+
+  // 混排：本地自定义与团队在前、官方在后（卡片徽标区分来源）
+  const poses: PoseGroup[] = [
+    ...localPoses.filter((group) => group.source !== 'official'),
+    ...(teamActiveServerId ? teamPosesToGroups(teamPosesRaw) : []),
+    ...localPoses.filter((group) => group.source === 'official')
+  ]
+  const poseCategories = useMemo(() => {
+    if (!teamActiveServerId) return localPoseCategories
+    const extra = teamPoseCategoryEntries(teamPoseCategoriesRaw).filter(
+      (entry) =>
+        !localPoseCategories.some((item) => item.name === entry.name)
+    )
+    return [...localPoseCategories, ...extra]
+  }, [teamActiveServerId, localPoseCategories, teamPoseCategoriesRaw])
+  const error = localError ?? teamError
+  const canManageTeamPoseGroup = (group: PoseGroup): boolean => {
+    const team = teamPosesRaw.find((item) => item.id === group.id)
+    if (!team) return false
+    return teamUser?.role === 'admin' || team.ownerId === teamUser?.id
+  }
 
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('全部')
@@ -53,6 +111,7 @@ export function PoseLibraryDialog({
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<PoseGroup | null>(null)
   const [categoryDialogOpen, setCategoryDialogOpen] = useState(false)
+  const [saveTarget, setSaveTarget] = useState<'local' | 'team'>('local')
   const selectedKey = (selectedIds ?? []).join('\n')
   const wasOpen = useRef(false)
 
@@ -66,10 +125,35 @@ export function PoseLibraryDialog({
     setFormOpen(false)
     setEditing(null)
     setCategoryDialogOpen(false)
+    setSaveTarget('local')
     setSelected(new Set(selectedKey ? selectedKey.split('\n') : []))
     void loadPoses()
     void loadPoseCategories()
-  }, [open, loadPoses, loadPoseCategories, selectedKey])
+    if (teamActiveServerId) {
+      void loadTeamPoses()
+      void loadTeamPoseCategories()
+    }
+  }, [
+    open,
+    loadPoses,
+    loadPoseCategories,
+    loadTeamPoses,
+    loadTeamPoseCategories,
+    teamActiveServerId,
+    selectedKey
+  ])
+
+  // 团队视角图直链预热
+  useEffect(() => {
+    if (!open || !teamActiveServerId) return
+    void ensureFileUrls(
+      teamRefIds(
+        teamPosesRaw.flatMap((group) =>
+          group.views.map((view) => view.image)
+        )
+      )
+    )
+  }, [open, teamActiveServerId, teamPosesRaw, ensureFileUrls])
 
   useEffect(() => {
     if (category === '全部') return
@@ -110,14 +194,52 @@ export function PoseLibraryDialog({
   }
 
   const remove = (group: PoseGroup): void => {
+    const team = isTeamPoseGroup(group)
     requestConfirm({
       title: t('pose.deleteTitle'),
       message: t('pose.deleteMessage', { name: group.name }),
       confirmLabel: t('common.delete'),
       danger: true,
-      onConfirm: () => void deletePose(group.id)
+      onConfirm: () =>
+        void (team ? deleteTeamPose(group.id) : deletePose(group.id))
     })
   }
+
+  // 表单数据源按目标来源选择：编辑已有条目跟随条目来源，新建跟随来源切换
+  const formDataSource: PoseFormDataSource | undefined = (() => {
+    const toTeam =
+      Boolean(teamActiveServerId) &&
+      (editing ? isTeamPoseGroup(editing) : saveTarget === 'team')
+    if (!toTeam) return undefined
+    return {
+      categories: [
+        ...officialPoseCategoryEntries(),
+        ...teamPoseCategoryEntries(teamPoseCategoriesRaw)
+      ],
+      loadCategories: loadTeamPoseCategories,
+      pickImage: pickPoseImage,
+      save: async (input) => {
+        const saved = await saveTeamPose(input)
+        return saved ? teamPoseToGroup(saved) : null
+      },
+      error: teamError
+    }
+  })()
+
+  const teamCategoryDataSource: PoseCategoryDataSource | undefined =
+    teamActiveServerId
+      ? {
+          categories: [
+            ...officialPoseCategoryEntries(),
+            ...teamPoseCategoryEntries(teamPoseCategoriesRaw)
+          ],
+          loadCategories: loadTeamPoseCategories,
+          saveCategory: saveTeamPoseCategory,
+          renameCategory: renameTeamPoseCategory,
+          deleteCategory: deleteTeamPoseCategory,
+          error: teamError
+        }
+      : undefined
 
   const choose = (group: PoseGroup, view: PoseView): void => {
     onSelect(group, view)
@@ -156,6 +278,12 @@ export function PoseLibraryDialog({
         {formOpen ? (
           <PoseForm
             initial={editing}
+            dataSource={formDataSource}
+            targetSwitch={
+              teamActiveServerId && !editing
+                ? { value: saveTarget, onChange: setSaveTarget }
+                : undefined
+            }
             onCancel={() => {
               setFormOpen(false)
               setEditing(null)
@@ -260,7 +388,9 @@ export function PoseLibraryDialog({
                             <span className="absolute left-0.5 top-0.5 rounded-full bg-surface/85 px-1 py-px text-[8px] text-fg-muted">
                               {group.source === 'official'
                                 ? t('common.official')
-                                : t('common.custom')}
+                                : isTeamPoseGroup(group)
+                                  ? t('window.sourceTeam')
+                                  : t('window.sourceLocal')}
                             </span>
                             {isSelected ? (
                               <span className="absolute right-0.5 top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-pose text-media-text">
@@ -296,7 +426,9 @@ export function PoseLibraryDialog({
                           ))}
                         </div>
 
-                        {group.source === 'user' ? (
+                        {group.source === 'user' &&
+                        (!isTeamPoseGroup(group) ||
+                          canManageTeamPoseGroup(group)) ? (
                           <div className="absolute right-1 top-1 flex gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
                             <IconButton
                               label={t('pose.edit')}
@@ -342,6 +474,7 @@ export function PoseLibraryDialog({
       <PoseCategoryDialog
         open={categoryDialogOpen}
         onClose={() => setCategoryDialogOpen(false)}
+        teamDataSource={teamCategoryDataSource}
       />
     </>
   )

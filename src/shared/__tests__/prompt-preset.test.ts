@@ -46,6 +46,57 @@ describe('findPresetTokens', () => {
   it('ignores unknown hashtags', () => {
     expect(findPresetTokens('#不存在 #雪夜', [SNOW])).toHaveLength(1)
   })
+
+  it('resolves renamed templates by presetRefs id (old name in text)', () => {
+    const renamed: PromptTemplate = {
+      ...SNOW,
+      id: 'tpl_team_1',
+      name: '雪夜改名版'
+    }
+    const tokens = findPresetTokens('#雪夜', [renamed], {
+      雪夜: 'tpl_team_1'
+    })
+    expect(tokens).toHaveLength(1)
+    expect(tokens[0].templateId).toBe('tpl_team_1')
+    expect(tokens[0].template.prompt).toBe(SNOW.prompt)
+  })
+
+  it('prefers presetRefs id over a same-name different template', () => {
+    const other: PromptTemplate = {
+      ...template('雪夜', '同名本地模板内容。'),
+      id: `提示词/雪夜.prompt.json`
+    }
+    const team: PromptTemplate = {
+      ...template('雪夜', '同名团队模板内容。'),
+      id: 'tpl_team_2'
+    }
+    const tokens = findPresetTokens('#雪夜', [team, other], {
+      雪夜: 'tpl_team_2'
+    })
+    expect(tokens).toHaveLength(1)
+    expect(tokens[0].template.prompt).toBe('同名团队模板内容。')
+  })
+
+  it('falls back to name matching when presetRefs id is missing', () => {
+    const tokens = findPresetTokens('#雪夜', [SNOW], { 雪夜: 'tpl_gone' })
+    expect(tokens).toHaveLength(1)
+    expect(tokens[0].template.prompt).toBe(SNOW.prompt)
+    expect(tokens[0].templateId).toBeUndefined()
+  })
+})
+
+describe('expandPresetTokens with presetRefs', () => {
+  it('expands renamed template by id under the old mention name', () => {
+    const renamed: PromptTemplate = {
+      ...SNOW,
+      id: 'tpl_team_3',
+      name: '雪夜新名'
+    }
+    const expanded = expandPresetTokens('场景 #雪夜', [renamed], {
+      雪夜: 'tpl_team_3'
+    })
+    expect(expanded).toBe(`场景 ${SNOW.prompt}`)
+  })
 })
 
 describe('expandPresetTokens', () => {

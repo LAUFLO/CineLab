@@ -23,6 +23,7 @@
     "audio": "Audio Files",
     "cinelabProject": "CineLab Project",
     "image": "Images",
+    "markdown": "Markdown Document",
     "model3d": "3D Models",
     "png": "PNG Images",
     "subtitle": "Subtitle Files",
@@ -37,5 +38,6 @@
   "importSubtitle": "Import Subtitles",
   "importWorkflow": "Import Workflow",
   "openProject": "Open CineLab Project",
-  "saveModelSkill": "Save Model Config Skill"
+  "saveModelSkill": "Save Model Config Skill",
+  "saveServerDeploymentSop": "Save Team Server Deployment Guide"
 }

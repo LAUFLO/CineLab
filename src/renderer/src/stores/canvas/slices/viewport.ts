@@ -3,7 +3,10 @@
 import type { StateCreator } from 'zustand'
 import type { CanvasStore } from '../../canvas'
 
-type ViewportSlice = Pick<CanvasStore, 'setBoxSelecting' | 'setViewport'>
+type ViewportSlice = Pick<
+  CanvasStore,
+  'setBoxSelecting' | 'setSelectionSource' | 'setViewport'
+>
 
 export const createViewportSlice: StateCreator<
   CanvasStore,
@@ -11,10 +14,13 @@ export const createViewportSlice: StateCreator<
   [],
   ViewportSlice
 > = (set, get) => ({
-setBoxSelecting: (value) => {
+  setBoxSelecting: (value) => {
     set({ boxSelecting: value })
   },
-setViewport: (viewport) => {
-    set({ viewport })
+  setSelectionSource: (value) => {
+    set({ selectionSource: value })
   },
+  setViewport: (viewport) => {
+    set({ viewport })
+  }
 })

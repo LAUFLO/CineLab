@@ -149,23 +149,20 @@ export function AssetGrid({
                 ))}
               </div>
             ) : null}
-          </div>
-
-          <div className="absolute right-1.5 top-1.5 flex gap-0.5 rounded-md bg-black/55 p-[3px] opacity-0 transition-opacity duration-[120ms] group-hover:opacity-100">
-            {selectionMode ? null : (
-              <>
-                <IconButton
-                  label={t('assets.addToCanvas')}
-                  size="xs"
-                  className="!h-[22px] !w-[22px] !rounded-md cursor-pointer !text-white/80 hover:!bg-white/16 hover:!text-white"
+            {!selectionMode ? (
+              <div className="mt-1.5 flex flex-wrap items-center gap-1">
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  className="!px-1.5"
                   onClick={() => onAddToCanvas(asset)}
                 >
-                  <Icon name="plus" size={13} />
-                </IconButton>
+                  {t('assets.addToCanvas')}
+                </Button>
                 <IconButton
                   label={t('assets.export')}
                   size="xs"
-                  className="!h-[22px] !w-[22px] !rounded-md cursor-pointer !text-white/80 hover:!bg-white/16 hover:!text-white"
+                  className="!h-6 !w-6 !rounded-md cursor-pointer hover:!bg-surface-hover hover:!text-fg"
                   onClick={() => onExport(asset)}
                 >
                   <Icon name="download" size={13} />
@@ -173,7 +170,7 @@ export function AssetGrid({
                 <IconButton
                   label={t('assets.move')}
                   size="xs"
-                  className="!h-[22px] !w-[22px] !rounded-md cursor-pointer !text-white/80 hover:!bg-white/16 hover:!text-white"
+                  className="!h-6 !w-6 !rounded-md cursor-pointer hover:!bg-surface-hover hover:!text-fg"
                   onClick={() => onMove(asset)}
                 >
                   <Icon name="move" size={13} />
@@ -181,7 +178,7 @@ export function AssetGrid({
                 <IconButton
                   label={t('common.rename')}
                   size="xs"
-                  className="!h-[22px] !w-[22px] !rounded-md cursor-pointer !text-white/80 hover:!bg-white/16 hover:!text-white"
+                  className="!h-6 !w-6 !rounded-md cursor-pointer hover:!bg-surface-hover hover:!text-fg"
                   onClick={() => onRename(asset)}
                 >
                   <Icon name="edit" size={13} />
@@ -189,7 +186,7 @@ export function AssetGrid({
                 <IconButton
                   label={t('assets.editTags')}
                   size="xs"
-                  className="!h-[22px] !w-[22px] !rounded-md cursor-pointer !text-white/80 hover:!bg-white/16 hover:!text-white"
+                  className="!h-6 !w-6 !rounded-md cursor-pointer hover:!bg-surface-hover hover:!text-fg"
                   onClick={() => onEditTags(asset)}
                 >
                   <Icon name="pin" size={13} />
@@ -197,7 +194,7 @@ export function AssetGrid({
                 <IconButton
                   label={t('assets.reveal')}
                   size="xs"
-                  className="!h-[22px] !w-[22px] !rounded-md cursor-pointer !text-white/80 hover:!bg-white/16 hover:!text-white"
+                  className="!h-6 !w-6 !rounded-md cursor-pointer hover:!bg-surface-hover hover:!text-fg"
                   onClick={() => onReveal(asset)}
                 >
                   <Icon name="folder" size={13} />
@@ -205,14 +202,15 @@ export function AssetGrid({
                 <IconButton
                   label={t('common.delete')}
                   size="xs"
-                  className="!h-[22px] !w-[22px] !rounded-md cursor-pointer !text-white/80 hover:!bg-white/16 hover:!text-white"
+                  className="!h-6 !w-6 !rounded-md cursor-pointer hover:!bg-surface-hover hover:!text-danger"
                   onClick={() => onDelete(asset)}
                 >
                   <Icon name="trash" size={13} />
                 </IconButton>
-              </>
-            )}
+              </div>
+            ) : null}
           </div>
+
         </div>
       ))}
     </div>

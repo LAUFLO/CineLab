@@ -43,6 +43,7 @@
       "hint": "Restore defaults; model configs and library paths are unaffected",
       "title": "Reset settings"
     },
+    "dangerSection": "Danger zone",
     "section": "Advanced"
   },
   "assets": {
@@ -249,6 +250,8 @@
     "deleteProviderMessage": "Delete \"{{name}}\"? Its {{count}} models will be removed too. This cannot be undone.",
     "deleteProviderTitle": "Delete provider",
     "downloadSkill": "Download config Skill",
+    "sharePreset": "Share presets to team",
+    "sharedPreset": "Shared model parameter preset: {{name}}",
     "draftApplied": "The model was added to the draft; fill in the provider name and Base URL before saving",
     "editProvider": "Edit provider",
     "emptyModels": "No models yet. Enter a key and click \"Fetch models\", or type a model ID manually.",
@@ -351,7 +354,25 @@
     "models": "Models & Runtime",
     "shortcuts": "Shortcuts",
     "skills": "Skills",
-    "storage": "Assets & Storage"
+    "storage": "Assets & Storage",
+    "team": "Team server"
+  },
+  "shell": {
+    "navGroupExtensions": "Extensions",
+    "navGroupSystem": "System",
+    "navGroupWorkspace": "Workspace",
+    "searchEmpty": "No matching settings",
+    "searchPlaceholder": "Search settings…"
+  },
+  "tabs": {
+    "adapters": "Local adapters",
+    "cloudStorage": "Cloud storage",
+    "components": "Local components",
+    "connection": "Connection",
+    "localData": "Local data",
+    "migrate": "Library migration",
+    "providers": "Model providers",
+    "tools": "Tool list"
   },
   "shortcuts": {
     "cancelRecording": "Cancel recording",
@@ -376,6 +397,10 @@
     "title": "Shortcuts"
   },
   "startup": {
+    "allowMultipleInstances": {
+      "hint": "Open several CineLab instances at once. Takes effect after restart.",
+      "title": "Allow multiple instances"
+    },
     "autoSaveDelay": {
       "hint": "Delay before canvas changes are written to disk",
       "title": "Auto-save interval"
@@ -418,6 +443,51 @@
     "thumbCache": {
       "title": "Thumbnail cache"
     }
+  },
+  "team": {
+    "accountTitle": "Account · {{name}}",
+    "active": "Active",
+    "add": "Add",
+    "added": "Server added",
+    "addTitle": "Add server",
+    "connect": "Connect",
+    "connected": "Connected {{version}}",
+    "description": "Connect to a self-hosted CineLab Server. Local projects do not need one.",
+    "deployHint": "A team server is only needed for collaboration; local projects do not. Download the deployment SOP and hand it to an AI agent such as Codex, Claude Code, WorkBuddy, or Doubao Work that can read local files and run terminal commands.",
+    "deployTitle": "Deploy a team server",
+    "deploymentPrompt": "Read and follow this CineLab Server deployment guide strictly:\n{{path}}\n\nRequirements:\n1. Collect the variables from the deployment table first. Ask me about missing items; do not guess.\n2. Use the deployment matrix to confirm my system and run only the matching path.\n3. Run the verification command after every step. Stop and use the troubleshooting section if it fails.\n4. Back up before modifying or deleting any data. Never print passwords, tokens, or keys.\n5. After deployment, verify every item in the acceptance checklist and report the result table, access URL, and maintenance notes.",
+    "downloadDeployment": "Download deployment guide",
+    "downloadDeploymentBusy": "Saving…",
+    "empty": "No server configured yet.",
+    "failed": "Connection failed",
+    "guideAgentHint": "The agent must be able to read local files and run terminal commands",
+    "guideAgents": "Codex · Claude Code · WorkBuddy · Doubao Work",
+    "guideNext": "Next: hand it to an AI agent",
+    "guideSavedTo": "Saved to",
+    "guideTitle": "Deployment guide downloaded",
+    "inviteCode": "Invite code",
+    "library": "Team asset library",
+    "audit": "Audit log",
+    "name": "Name",
+    "namePlaceholder": "Studio NAS",
+    "password": "Password",
+    "register": "Register with invite code",
+    "registered": "Registered",
+    "remove": "Remove",
+    "copied": "Copied",
+    "copyDeploymentPrompt": "Copy deployment prompt",
+    "done": "Done",
+    "openFolder": "Open containing folder",
+    "roleAdmin": "Admin",
+    "roleMember": "Member",
+    "section": "Team server",
+    "signIn": "Sign in",
+    "signOut": "Sign out",
+    "signedIn": "Signed in",
+    "notSignedIn": "Not signed in",
+    "test": "Test connection",
+    "url": "Server URL",
+    "username": "Username"
   },
   "theme": {
     "dark": "Dark",

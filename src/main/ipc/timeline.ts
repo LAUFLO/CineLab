@@ -18,12 +18,19 @@ import { analyzeMedia } from '../timeline/analysis'
 import { getLibraryRoot } from '../library/config'
 import { resolveInside } from '../media/paths'
 import { getCurrentProjectRoot } from '../project/manager'
+import { getActiveRemote } from '../team/active'
+import * as teamClient from '../team/client'
+import { ensureAssetsLocal } from '../team/asset-sync'
+import {
+  deleteRemoteDoc,
+  materializeDoc,
+  pushCreatedDoc
+} from '../team/doc-projection'
 import { exportTimeline, type TimelineExportProgress } from '../timeline/export'
 import {
   loadTimelineFile,
   saveTimelineFile,
-  duplicateTimelineFile,
-  deleteTimelineFile
+  duplicateTimelineFile
 } from '../timeline/storage'
 import { exportVtt } from '../timeline/vtt'
 import { transcribe } from '../timeline/transcribe'
@@ -33,6 +40,16 @@ let activeTranscribe: AbortController | null = null
 
 export function registerTimelineIpc(): void {
   handle('timeline:load', async (_event, timelineId: string) => {
+    const remote = getActiveRemote()
+    if (remote) {
+      return (await teamClient.loadDoc(
+        remote.baseUrl,
+        remote.token,
+        remote.projectId,
+        'timelines',
+        timelineId
+      )) as TimelineDoc | null
+    }
     const root = getCurrentProjectRoot()
     if (!root) throw new AppError('timeline.projectNotOpen', undefined, '没有打开的项目')
     return loadTimelineFile(root, timelineId)
@@ -41,9 +58,21 @@ export function registerTimelineIpc(): void {
   handle(
     'timeline:save',
     async (event, timelineId: string, doc: TimelineDoc) => {
-      const root = getCurrentProjectRoot()
-      if (!root) throw new AppError('timeline.projectNotOpen', undefined, '没有打开的项目')
-      await saveTimelineFile(root, timelineId, doc)
+      const remote = getActiveRemote()
+      if (remote) {
+        await teamClient.saveDoc(
+          remote.baseUrl,
+          remote.token,
+          remote.projectId,
+          'timelines',
+          timelineId,
+          doc
+        )
+      } else {
+        const root = getCurrentProjectRoot()
+        if (!root) throw new AppError('timeline.projectNotOpen', undefined, '没有打开的项目')
+        await saveTimelineFile(root, timelineId, doc)
+      }
       if (!event.sender.isDestroyed()) {
         event.sender.send('timeline:changed', {
           timelineId,
@@ -56,18 +85,23 @@ export function registerTimelineIpc(): void {
   handle('timeline:duplicate', async (_event, sourceId: string) => {
     const root = getCurrentProjectRoot()
     if (!root) throw new AppError('timeline.projectNotOpen', undefined, '没有打开的项目')
-    return duplicateTimelineFile(root, sourceId)
+    await materializeDoc(root, 'timelines', sourceId)
+    const newId = await duplicateTimelineFile(root, sourceId)
+    const copy = await loadTimelineFile(root, newId)
+    if (copy) await pushCreatedDoc('timelines', newId, copy)
+    return newId
   })
 
   handle('timeline:delete', async (_event, timelineId: string) => {
     const root = getCurrentProjectRoot()
     if (!root) throw new AppError('timeline.projectNotOpen', undefined, '没有打开的项目')
-    await deleteTimelineFile(root, timelineId)
+    await deleteRemoteDoc(root, 'timelines', timelineId)
   })
 
   handle('timeline:export-vtt', async (_event, doc: TimelineDoc) => {
     const root = getCurrentProjectRoot()
     if (!root) throw new AppError('timeline.projectNotOpen', undefined, '没有打开的项目')
+    await ensureAssetsLocal(doc)
     return exportVtt(root, doc)
   })
 
@@ -79,6 +113,7 @@ export function registerTimelineIpc(): void {
       activeTranscribe = controller
 
       try {
+        await ensureAssetsLocal(input)
         return await transcribe(
           input,
           (progress: TimelineTranscribeProgress) => {
@@ -106,6 +141,7 @@ export function registerTimelineIpc(): void {
           ? await getLibraryRoot()
           : getCurrentProjectRoot()
       if (!root) throw new AppError('timeline.projectNotOpen', undefined, '没有打开的项目')
+      await ensureAssetsLocal(input.path)
       const absolute = resolveInside(root, input.path)
       const markers = await analyzeMedia(
         input.kind,
@@ -146,6 +182,7 @@ export function registerTimelineIpc(): void {
     ): Promise<TimelineExportResult> => {
       const root = getCurrentProjectRoot()
       if (!root) throw new AppError('timeline.projectNotOpen', undefined, '没有打开的项目')
+      await ensureAssetsLocal(doc)
       if (activeExport) throw new AppError('timeline.exportBusy', undefined, '已有导出任务正在进行')
 
       const controller = new AbortController()

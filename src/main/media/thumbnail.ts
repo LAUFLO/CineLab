@@ -64,7 +64,8 @@ export async function mediaThumbnail(
   projectRoot: string,
   path: string,
   atSeconds = 0.1,
-  kind: 'video' | 'audio' = 'video'
+  kind: 'video' | 'audio' = 'video',
+  remoteInput?: { url: string; authorization: string } | null
 ): Promise<string | null> {
   const key = cacheKey(projectRoot, path, atSeconds, kind)
   const memoryHit = memory.get(key)
@@ -88,7 +89,16 @@ export async function mediaThumbnail(
   const task = (async (): Promise<string | null> => {
     await acquire()
     try {
-      const absolute = await resolveMediaPath(projectRoot, path)
+      let input: string
+      let headers: string | undefined
+      try {
+        input = await resolveMediaPath(projectRoot, path)
+      } catch (error) {
+        // 本地无文件（远程视频不预取）时改直读服务器地址抽帧
+        if (!remoteInput) throw error
+        input = remoteInput.url
+        headers = `Authorization: Bearer ${remoteInput.authorization}\r\n`
+      }
       const ext = kind === 'audio' ? 'png' : 'jpg'
       const out = join(app.getPath('temp'), `cinelab-thumb-${key}.${ext}`)
       await fs.mkdir(cacheDir(), { recursive: true })
@@ -96,8 +106,9 @@ export async function mediaThumbnail(
       if (kind === 'audio') {
         await runFfmpeg([
           '-y',
+          ...(headers ? ['-headers', headers] : []),
           '-i',
-          absolute,
+          input,
           '-filter_complex',
           'showwavespic=s=320x90:colors=#8b8b90',
           '-frames:v',
@@ -109,7 +120,7 @@ export async function mediaThumbnail(
       } else {
         let at = Math.max(0, atSeconds)
         try {
-          const probe = await probeMedia(absolute)
+          const probe = await probeMedia(input, headers)
           if (probe.duration && probe.duration > 1) {
             // 避开开头的黑场，取片头 10%，最多 2 秒
             at = Math.min(probe.duration * 0.1, 2)
@@ -119,10 +130,11 @@ export async function mediaThumbnail(
         }
         await runFfmpeg([
           '-y',
+          ...(headers ? ['-headers', headers] : []),
           '-ss',
           at.toFixed(2),
           '-i',
-          absolute,
+          input,
           '-frames:v',
           '1',
           '-vf',

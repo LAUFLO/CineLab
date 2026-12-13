@@ -30,7 +30,9 @@ test.describe.serial('CineLab desktop', () => {
   })
 
   test('starts at the project center', async () => {
-    await expect(page.getByText('新建项目')).toBeVisible({ timeout: 20_000 })
+    await expect(
+      page.getByRole('button', { name: '新建项目', exact: true }).first()
+    ).toBeVisible({ timeout: 20_000 })
   })
 
   test('creates a project and renders the canvas', async () => {
@@ -61,14 +63,20 @@ test.describe.serial('CineLab desktop', () => {
       () =>
         Boolean(
           document.querySelector('.react-flow') ??
-            document.querySelector('[data-testid="project-card"]')
+            document.querySelector('[data-testid="unified-project-card"]')
         ),
       undefined,
       { timeout: 20_000 }
     )
 
     if ((await page.locator('.react-flow').count()) === 0) {
-      await page.locator('[data-testid="project-card"]', { hasText: 'E2E' }).first().click()
+      await page
+        .getByTestId('unified-project-card')
+        .filter({ hasText: 'E2E' })
+        .first()
+        .locator('button')
+        .first()
+        .click()
     }
     await expect(page.locator('.react-flow')).toBeVisible({ timeout: 20_000 })
 

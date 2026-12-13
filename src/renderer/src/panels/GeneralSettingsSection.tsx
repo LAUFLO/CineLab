@@ -8,7 +8,6 @@ import {
   GENERATION_CONCURRENCY,
   HISTORY_LIMITS,
   REQUEST_TIMEOUTS,
-  UI_SCALES,
   type CapabilityGroup,
   type CloseAction,
   type Preferences
@@ -16,6 +15,7 @@ import {
 import { useTranslation } from 'react-i18next'
 import { LANGUAGES, type LanguagePreference } from '@shared/i18n'
 import { Input, Select, SettingRow, Switch, Button } from '../components/ui'
+import { SectionShell } from './SectionShell'
 import { useGenerationHistoryStore } from '../stores/generation-history'
 import { usePreferencesStore } from '../stores/preferences'
 import { useSettingsStore } from '../stores/settings'
@@ -55,10 +55,8 @@ function formatBytes(bytes: number): string {
 export type GeneralSettingsPart =
   | 'all'
   | 'general'
-  | 'appearance'
   | 'generation'
   | 'storage'
-  | 'modelsRuntime'
   | 'about'
 
 export function GeneralSettingsSection({
@@ -177,11 +175,6 @@ export function GeneralSettingsSection({
     { value: 'system', label: String(t('interface.language.system')) },
     ...LANGUAGES.map((item) => ({ value: item.code, label: item.label }))
   ]
-  const scaleOptions = UI_SCALES.map((value) => ({
-    value: String(value),
-    label: `${value}%`
-  }))
-
   const cacheOptions = CACHE_CLEAN_DAYS.map((value) => ({
     value: String(value),
     label:
@@ -310,6 +303,18 @@ export function GeneralSettingsSection({
           />
         </SettingRow>
 
+        <SettingRow
+          title={t('startup.allowMultipleInstances.title')}
+          hint={t('startup.allowMultipleInstances.hint')}
+        >
+          <Switch
+            checked={preferences.project.allowMultipleInstances}
+            onChange={(next) =>
+              void updateProject({ allowMultipleInstances: next })
+            }
+          />
+        </SettingRow>
+
         <SettingRow title={t('startup.autoSaveDelay.title')} hint={t('startup.autoSaveDelay.hint')}>
           <Select
             value={String(preferences.project.autoSaveDelay)}
@@ -390,76 +395,6 @@ export function GeneralSettingsSection({
         </>
       ) : null}
 
-      {show('appearance') ? (
-        <>
-      <div className="mb-3 text-[13px] font-semibold text-fg">{t('canvas.section')}</div>
-      <div className="mb-[22px] flex flex-col overflow-hidden rounded-card border border-border bg-surface-raised">
-        <SettingRow title={t('canvas.snapToGrid.title')} hint={t('canvas.snapToGrid.hint')}>
-          <Switch
-            checked={preferences.canvas.snapToGrid}
-            onChange={(next) => void updateCanvas({ snapToGrid: next })}
-          />
-        </SettingRow>
-
-        <SettingRow title={t('canvas.edgesVisible.title')} hint={t('canvas.edgesVisible.hint')}>
-          <Switch
-            checked={preferences.canvas.edgesVisible}
-            onChange={(next) => void updateCanvas({ edgesVisible: next })}
-          />
-        </SettingRow>
-
-        <SettingRow title={t('canvas.minimapVisible.title')} hint={t('canvas.minimapVisible.hint')}>
-          <Switch
-            checked={preferences.canvas.minimapVisible}
-            onChange={(next) => void updateCanvas({ minimapVisible: next })}
-          />
-        </SettingRow>
-
-        <SettingRow title={t('canvas.scrollMode.title')} hint={t('canvas.scrollMode.hint')}>
-          <Select
-            value={preferences.canvas.scrollMode}
-            options={scrollModeOptions}
-            onChange={(next) => void updateCanvas({ scrollMode: next })}
-          />
-        </SettingRow>
-
-        <SettingRow title={t('canvas.doubleClickZoom.title')} hint={t('canvas.doubleClickZoom.hint')}>
-          <Switch
-            checked={preferences.canvas.zoomOnDoubleClick}
-            onChange={(next) => void updateCanvas({ zoomOnDoubleClick: next })}
-          />
-        </SettingRow>
-
-        <SettingRow title={t('canvas.gridStyle.title')} hint={t('canvas.gridStyle.hint')}>
-          <Select
-            value={preferences.canvas.gridStyle}
-            options={gridStyleOptions}
-            onChange={(next) => void updateCanvas({ gridStyle: next })}
-          />
-        </SettingRow>
-
-        <SettingRow
-          title={t('canvas.muteVideoPlayback.title')}
-          hint={t('canvas.muteVideoPlayback.hint')}
-        >
-          <Switch
-            checked={preferences.canvas.muteVideoPlayback}
-            onChange={(next) =>
-              void updateCanvas({ muteVideoPlayback: next })
-            }
-          />
-        </SettingRow>
-
-        <SettingRow title={t('canvas.reduceMotion.title')} hint={t('canvas.reduceMotion.hint')}>
-          <Switch
-            checked={preferences.canvas.reduceMotion}
-            onChange={(next) => void updateCanvas({ reduceMotion: next })}
-          />
-        </SettingRow>
-      </div>
-        </>
-      ) : null}
-
       {show('generation') ? (
         <>
       <div className="mb-3 text-[13px] font-semibold text-fg">{t('generation.section')}</div>
@@ -533,10 +468,9 @@ export function GeneralSettingsSection({
         </>
       ) : null}
 
-      {show('general') ? (
+      {show('generation') ? (
         <>
-      <div className="mb-3 text-[13px] font-semibold text-fg">{t('notification.section')}</div>
-      <div className="mb-[22px] flex flex-col overflow-hidden rounded-card border border-border bg-surface-raised">
+      <SectionShell title={t('notification.section')}>
         <SettingRow
           title={t('notification.onComplete.title')}
           hint={t('notification.onComplete.hint')}
@@ -548,28 +482,26 @@ export function GeneralSettingsSection({
             }
           />
         </SettingRow>
-      </div>
+      </SectionShell>
         </>
       ) : null}
 
       {show('about') ? (
         <>
-      <div className="mb-3 text-[13px] font-semibold text-fg">{t('update.section')}</div>
-      <div className="mb-[22px] flex flex-col overflow-hidden rounded-card border border-border bg-surface-raised">
+      <SectionShell title={t('update.section')}>
         <SettingRow title={t('update.checkOnStartup.title')} hint={t('update.checkOnStartup.hint')}>
           <Switch
             checked={preferences.updates.checkOnStartup}
             onChange={(next) => void updateUpdates({ checkOnStartup: next })}
           />
         </SettingRow>
-      </div>
+      </SectionShell>
         </>
       ) : null}
 
       {show('storage') ? (
         <>
-      <div className="mb-3 text-[13px] font-semibold text-fg">{t('storage.section')}</div>
-      <div className="mb-[22px] flex flex-col overflow-hidden rounded-card border border-border bg-surface-raised">
+      <SectionShell title={t('storage.section')}>
         <SettingRow
           title={t('storage.thumbCache.title')}
           hint={
@@ -608,24 +540,6 @@ export function GeneralSettingsSection({
         </SettingRow>
 
         <SettingRow
-          title={t('storage.history.title')}
-          hint={pt('settings.historyHint', { count: historyCount })}
-        >
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            disabled={historyCount === 0}
-            onClick={() => {
-              useGenerationHistoryStore.getState().clear()
-              showToast(pt('settings.toastHistoryCleared'))
-            }}
-          >
-            {pt('settings.actionClearHistory')}
-          </Button>
-        </SettingRow>
-
-        <SettingRow
           title={t('storage.dataDir.title')}
           hint={t('storage.dataDir.hint')}
         >
@@ -638,29 +552,13 @@ export function GeneralSettingsSection({
             {pt('settings.actionOpenDir')}
           </Button>
         </SettingRow>
-      </div>
+      </SectionShell>
         </>
       ) : null}
 
-      {show('appearance') ? (
+      {show('general') ? (
         <>
-      <div className="mb-3 text-[13px] font-semibold text-fg">{t('interface.section')}</div>
-      <div className="mb-[22px] flex flex-col overflow-hidden rounded-card border border-border bg-surface-raised">
-        <SettingRow title={t('interface.scale.title')} hint={t('interface.scale.hint')}>
-          <Select
-            value={String(preferences.ui.scale)}
-            options={scaleOptions}
-            onChange={(next) => void updateUi({ scale: Number(next) })}
-          />
-        </SettingRow>
-      </div>
-        </>
-      ) : null}
-
-      {show('modelsRuntime') ? (
-        <>
-      <div className="mb-3 text-[13px] font-semibold text-fg">{t('network.section')}</div>
-      <div className="mb-[22px] flex flex-col overflow-hidden rounded-card border border-border bg-surface-raised">
+      <SectionShell title={t('network.section')}>
         <SettingRow
           title={t('network.proxyMode.title')}
           hint={t('network.proxyMode.hint')}
@@ -696,14 +594,13 @@ export function GeneralSettingsSection({
             }
           />
         </SettingRow>
-      </div>
+      </SectionShell>
         </>
       ) : null}
 
       {show('storage') ? (
         <>
-      <div className="mb-3 text-[13px] font-semibold text-fg">{t('advanced.section')}</div>
-      <div className="mb-[22px] flex flex-col overflow-hidden rounded-card border border-border bg-surface-raised">
+      <SectionShell title={t('advanced.section')}>
         <SettingRow
           title={t('advanced.backup.title')}
           hint={t('advanced.backup.hint')}
@@ -729,6 +626,26 @@ export function GeneralSettingsSection({
             </Button>
           </div>
         </SettingRow>
+      </SectionShell>
+
+      <SectionShell title={t('advanced.dangerSection')} danger>
+        <SettingRow
+          title={t('storage.history.title')}
+          hint={pt('settings.historyHint', { count: historyCount })}
+        >
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            disabled={historyCount === 0}
+            onClick={() => {
+              useGenerationHistoryStore.getState().clear()
+              showToast(pt('settings.toastHistoryCleared'))
+            }}
+          >
+            {pt('settings.actionClearHistory')}
+          </Button>
+        </SettingRow>
 
         <SettingRow
           title={t('advanced.reset.title')}
@@ -753,7 +670,7 @@ export function GeneralSettingsSection({
             {pt('settings.actionReset')}
           </Button>
         </SettingRow>
-      </div>
+      </SectionShell>
         </>
       ) : null}
     </div>

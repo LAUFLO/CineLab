@@ -7,6 +7,22 @@
     {
       "name": "i18n",
       "reason": "界面语言是用户本机偏好，不改变项目数据；Agent 看到的 prompt 与工具描述保持中文，无需调用语言切换。"
+    },
+    {
+      "name": "team.deploymentSopDownload",
+      "reason": "设置页下载/打开团队服务器部署文档是本地 UI 辅助操作，不修改项目数据；Agent 无需调度该操作。"
+    },
+    {
+      "name": "team.projectCenter",
+      "reason": "项目中心与安全切换是本地 UI 状态机，负责保存/释放租约/断连/打开；Agent 已有项目创建、打开和导出工具，不新增数据写工具。"
+    },
+    {
+      "name": "canvas.annotation",
+      "reason": "画布批注依赖选区、节点外接矩形和评论通知定位，属于看图交互；本轮不开放 Agent 写批注，避免创建无法定位的区域。"
+    },
+    {
+      "name": "team.assetSync",
+      "reason": "远程项目资产回传与失败重试是自动同步管道的内部通道（文件落盘后自动上传、断网自动续传），Agent 经上传/生成工具间接触发，无需单独的重试工具。"
     }
   ]
 }

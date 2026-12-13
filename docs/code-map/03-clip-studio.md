@@ -3,7 +3,7 @@
 日期：2026-12-10
 状态：现行
 适用版本：v0.6.1
-最后核对：2026-12-10
+最后核对：2026-12-13
 
 ## 这个模块负责什么
 
@@ -136,7 +136,7 @@ StudioWindow → TimelineApi.export
 | `src/main/timeline/audio-mix.ts` | 196 |
 | `src/main/timeline/export.ts` | 467 |
 | `src/main/timeline/fast-path.ts` | 34 |
-| `src/main/timeline/storage.ts` | 99 |
+| `src/main/timeline/storage.ts` | 92 |
 | `src/main/timeline/stream-copy.ts` | 136 |
 | `src/main/timeline/transcribe.ts` | 423 |
 | `src/main/timeline/vtt.ts` | 62 |
@@ -184,7 +184,7 @@ StudioWindow → TimelineApi.export
 | `src/main/timeline/audio-mix.ts` | `AudioInput`、`AudioFilterPlan`、`collectAudioInputs`、`buildAudioFilters` |
 | `src/main/timeline/export.ts` | `TimelineExportOptions`、`exportTimeline` |
 | `src/main/timeline/fast-path.ts` | `fastPathClips` |
-| `src/main/timeline/storage.ts` | `assertTimelineId`、`ensureTimelineDir`、`loadTimelineFile`、`saveTimelineFile`、`duplicateTimelineFile`、`deleteTimelineFile` |
+| `src/main/timeline/storage.ts` | `assertTimelineId`、`ensureTimelineDir`、`loadTimelineFile`、`saveTimelineFile`、`duplicateTimelineFile` |
 | `src/main/timeline/stream-copy.ts` | `tryExportStreamCopy` |
 | `src/main/timeline/transcribe.ts` | `mergeWhisperTokens`、`transcribeClip`、`transcribeTimeline`、`hasActiveTranscriptions`、`transcribeMediaFile`、`transcribe` |
 | `src/main/timeline/vtt.ts` | `exportVtt` |

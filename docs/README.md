@@ -2,8 +2,8 @@
 
 日期：2026-12-03
 状态：现行
-适用版本：v0.6.3
-最后核对：2026-12-09
+适用版本：v0.7.0
+最后核对：2026-12-13
 
 > 远程仓库只保留稳定契约、参考文档和一份精简的归档。过程记录、截图和批次 evidence 放本地 `.opencode/`，不入库。
 
@@ -15,12 +15,14 @@
 |---|---|---|
 | [README](../README.md) | 产品介绍、功能、技术栈、快速开始 | 2026-11-16 |
 | [architecture.md](architecture.md) | 主进程架构、项目文件格式、Provider、IPC、存储 | 2026-11-14 |
-| [ui-spec.md](ui-spec.md) | 布局、节点、Prompt Bar、工具栏、主题、CineBot/剪辑/导演台/拉片 | 2026-11-16 |
+| [ui-spec.md](ui-spec.md) | 布局、节点、Prompt Bar、工具栏、主题、CineBot/剪辑/导演台/拉片、项目中心与团队项目 | 2026-12-10 |
 | [models.md](models.md) | `models.json` 格式与 Provider 配置 | 2026-11-15 |
 | [backlog.md](backlog.md) | 剩余待办（当前能力见 code-map/08-capabilities.md） | 2026-11-30 |
 | [branch-policy.md](branch-policy.md) | 分支类型、main 保护、PR 与清理流程 | 2026-11-13 |
 | [agent-capabilities.md](agent-capabilities.md) | CineBot 当前工具、参数、确认和撤销 | 2026-11-18 |
 | [mcp.md](mcp.md) | MCP server：设置页配置、HTTP/stdio、133 个工具、只读模式与排查 | 2026-12-05 |
+| [team-server.md](team-server.md) | 自部署团队服务器：Docker/WSL2/NAS 部署、账号、管理端 SPA、API、项目 ACL、客户端画布读写、统一项目中心与实时权限 | 2026-12-11 |
+| [server-deployment-sop.md](server-deployment-sop.md) | 团队服务器部署 SOP：Linux/Windows/macOS/NAS/裸机、HTTPS、备份升级、验收与故障排查，可交给外部 Agent 执行 | 2026-12-10 |
 
 ## 2. 参考文档
 

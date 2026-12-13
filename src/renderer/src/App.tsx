@@ -18,6 +18,8 @@ import { AppTooltip } from './components/AppTooltip'
 import { BrandWordmark } from './components/Brand'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { Toast } from './components/Toast'
+import { ProjectConflictBanner } from './components/ProjectConflictBanner'
+import { ProjectReadOnlyBanner } from './components/ProjectReadOnlyBanner'
 import { WindowControls } from './components/WindowControls'
 import { ConfirmDialog } from './panels/ConfirmDialog'
 import { CloseConfirmDialog } from './components/CloseConfirmDialog'
@@ -48,6 +50,7 @@ import { usePreferencesStore } from './stores/preferences'
 import { useComponentsStore } from './stores/components'
 import { useProjectStore } from './stores/project'
 import { useSettingsStore } from './stores/settings'
+import { useTeamStore } from './stores/team'
 import { useUIStore } from './stores/ui'
 import { useUpdateStore } from './stores/update'
 import { subscribeDepthTasks } from './stores/depth-tasks'
@@ -79,6 +82,8 @@ export default function App() {
 
   const studioOpen = useStudioStore((state) => state.open)
   const stageOpen = useStageStore((state) => state.open)
+  const projectCenterOpen = useUIStore((state) => state.projectCenterOpen)
+  const closeProjectCenter = useUIStore((state) => state.closeProjectCenter)
 
   const loadProviders = useSettingsStore((state) => state.load)
   const subscribeGeneration = useGenerationStore((state) => state.subscribe)
@@ -214,6 +219,10 @@ export default function App() {
   }, [])
 
   useEffect(() => {
+    useTeamStore.getState().initRealtime()
+  }, [])
+
+  useEffect(() => {
     if (!hydrated || phase !== 'ready') return
     scheduleSave()
   }, [nodes, edges, hydrated, phase, scheduleSave])
@@ -313,10 +322,15 @@ export default function App() {
       <div className="relative h-full w-full bg-canvas">
         <Canvas key={canvasId ?? 'canvas'} theme={resolved} />
         <TopBar />
+        <ProjectReadOnlyBanner />
+        <ProjectConflictBanner />
         <BottomBar />
         <StatusBar />
         <LibraryPanel />
         <ToolbarSettings />
+        {projectCenterOpen ? (
+          <ProjectCenter overlay onClose={closeProjectCenter} />
+        ) : null}
         {error ? <ToastView tone="error">{error}</ToastView> : null}
       </div>
     )

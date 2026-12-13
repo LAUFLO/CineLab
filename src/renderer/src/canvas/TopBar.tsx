@@ -1,25 +1,30 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ExportResult } from '@shared/ipc-contract'
-import type { RecentProject } from '@shared/project-schema'
 import { BrandWordmark } from '../components/Brand'
 import { Icon } from '../components/Icon'
-import { ProjectCard } from '../components/ProjectCard'
-import {
-  Toast,
-  Button,
-  DIALOG_SURFACE,
-  Dialog,
-  Input,
-  Popover
-} from '../components/ui'
+import { Toast, Button, Input, Popover } from '../components/ui'
 import { useProjectStore } from '../stores/project'
+import { useCanvasStore } from '../stores/canvas'
 import { useUIStore } from '../stores/ui'
 import { useSettingsStore } from '../stores/settings'
 import { useUpdateStore } from '../stores/update'
+import { useTeamStore } from '../stores/team'
+import { useAnnotationStore } from '../stores/annotations'
+import { ProjectCollabDialog } from '../panels/ProjectCollabDialog'
+import { AnnotationListDialog } from './AnnotationListDialog'
+import { locateAnnotation } from './annotate-locate'
+import { commentToAnnotation } from './annotation-model'
+import { focusViewportForNode } from '../panels/collab-locate'
+import {
+  notificationBody,
+  notificationTitle
+} from '../lib/notification-text'
 
 export function TopBar() {
   const { t } = useTranslation('canvas')
+  const { t: tCommon, i18n } = useTranslation('common')
+  const { t: tAnnotation } = useTranslation('annotation')
   const name = useProjectStore((state) => state.name)
   const saving = useProjectStore((state) => state.saving)
   const lastSavedAt = useProjectStore((state) => state.lastSavedAt)
@@ -27,9 +32,93 @@ export function TopBar() {
   const canvasName = useProjectStore((state) => state.canvasName)
   const canvases = useProjectStore((state) => state.canvases)
   const startNew = useProjectStore((state) => state.startNew)
-  const openExisting = useProjectStore((state) => state.openExisting)
-  const openPath = useProjectStore((state) => state.openPath)
-  const projectPath = useProjectStore((state) => state.path)
+  const remote = useProjectStore((state) => state.remote)
+  const phase = useProjectStore((state) => state.phase)
+  const annotationListOpen = useAnnotationStore((state) => state.listOpen)
+  const openAnnotationList = useAnnotationStore((state) => state.openList)
+  const closeAnnotationList = useAnnotationStore((state) => state.closeList)
+  const annotationTriggerRef = useRef<HTMLButtonElement>(null)
+  const notifications = useTeamStore((state) => state.notifications)
+  const comments = useTeamStore((state) => state.comments)
+  const loadNotifications = useTeamStore((state) => state.loadNotifications)
+  const markNotificationsRead = useTeamStore(
+    (state) => state.markNotificationsRead
+  )
+  const [collabOpen, setCollabOpen] = useState(false)
+  const [collabInitialTab, setCollabInitialTab] = useState<
+    'comments' | 'project'
+  >('comments')
+  const [notificationsOpen, setNotificationsOpen] = useState(false)
+  const notificationsTriggerRef = useRef<HTMLButtonElement>(null)
+  const collabTriggerRef = useRef<HTMLButtonElement>(null)
+  const unreadNotifications = notifications.filter((item) => !item.read).length
+
+  const openNotificationItem = async (
+    item: (typeof notifications)[number]
+  ): Promise<void> => {
+    if (!remote) return
+    setNotificationsOpen(false)
+    await markNotificationsRead([item.id])
+    const targetProjectId = item.projectId ?? remote.projectId
+    if (item.kind === 'system') {
+      if (targetProjectId !== remote.projectId) {
+        await useTeamStore.getState().openProject(targetProjectId, remote.serverId)
+      }
+      setCollabInitialTab('project')
+      setCollabOpen(true)
+      return
+    }
+    if (!item.commentId) return
+    let comment =
+      targetProjectId === remote.projectId
+        ? (comments.find((entry) => entry.id === item.commentId) ?? null)
+        : null
+    if (!comment) {
+      const list = await window.api.team
+        .listComments(remote.serverId, targetProjectId)
+        .catch(() => [])
+      comment = list.find((entry) => entry.id === item.commentId) ?? null
+    }
+    if (!comment) return
+    if (targetProjectId !== remote.projectId) {
+      await useTeamStore.getState().openProject(targetProjectId, remote.serverId)
+      await useTeamStore.getState().loadComments(targetProjectId)
+    }
+    const annotation = commentToAnnotation(comment)
+    if (annotation) {
+      const located = await locateAnnotation(annotation)
+      if (located) {
+        useAnnotationStore
+          .getState()
+          .openDetail(annotation.id, { keepSelection: true })
+        return
+      }
+    }
+    if (comment.nodeId) {
+      if (comment.canvasId && comment.canvasId !== canvasId) {
+        await useProjectStore.getState().switchCanvas(comment.canvasId)
+      }
+      const canvas = useCanvasStore.getState()
+      const node = canvas.nodes.find((entry) => entry.id === comment.nodeId)
+      if (node) {
+        canvas.setViewport(
+          focusViewportForNode(node, {
+            width: window.innerWidth,
+            height: window.innerHeight
+          })
+        )
+        useCanvasStore.setState({
+          nodes: canvas.nodes.map((entry) => ({
+            ...entry,
+            selected: entry.id === comment.nodeId
+          }))
+        })
+        return
+      }
+    }
+    setCollabInitialTab('comments')
+    setCollabOpen(true)
+  }
   const renameProject = useProjectStore((state) => state.renameProject)
   const createCanvas = useProjectStore((state) => state.createCanvas)
   const switchCanvas = useProjectStore((state) => state.switchCanvas)
@@ -41,13 +130,12 @@ export function TopBar() {
   const updateStatus = useUpdateStore((state) => state.status)
   const openSettings = useSettingsStore((state) => state.openPanel)
   const openWorkflowSave = useUIStore((state) => state.openWorkflowSave)
+  const openProjectCenter = useUIStore((state) => state.openProjectCenter)
 
   const [projectMenuOpen, setProjectMenuOpen] = useState(false)
   const [canvasMenuOpen, setCanvasMenuOpen] = useState(false)
-  const [projectsOpen, setProjectsOpen] = useState(false)
   const [exportMenuOpen, setExportMenuOpen] = useState(false)
   const [exportNotice, setExportNotice] = useState<string | null>(null)
-  const [recent, setRecent] = useState<RecentProject[]>([])
   const [editingProject, setEditingProject] = useState(false)
   const [projectDraft, setProjectDraft] = useState(name)
   const [editingCanvasId, setEditingCanvasId] = useState<string | null>(null)
@@ -65,18 +153,15 @@ export function TopBar() {
   const closeAll = (): void => {
     setProjectMenuOpen(false)
     setCanvasMenuOpen(false)
-    setProjectsOpen(false)
   }
 
-  const openProjects = async (): Promise<void> => {
-    const list = await window.api.project.recent()
-    setRecent(list)
-    setProjectMenuOpen(false)
-    setProjectsOpen(true)
-  }
-
-  const refreshRecent = (): void => {
-    void window.api.project.recent().then(setRecent)
+  const startNewSafely = async (): Promise<void> => {
+    closeAll()
+    if (useProjectStore.getState().phase === 'ready') {
+      await closeProject()
+      if (useProjectStore.getState().phase !== 'welcome') return
+    }
+    await startNew()
   }
 
   const submitProjectName = async (): Promise<void> => {
@@ -120,10 +205,11 @@ export function TopBar() {
 
   const exportProject = async (includePoseImages = false): Promise<void> => {
     setExportMenuOpen(false)
-    showExportResult(
-      await window.api.export.project(name, { includePoseImages }),
-      t('topBar.projectExported')
-    )
+    // 远程项目整包在服务器侧导出，本地项目走本地导出（含姿势图选项）。
+    const result = remote
+      ? await window.api.team.exportProject(remote.serverId, remote.projectId, name)
+      : await window.api.export.project(name, { includePoseImages })
+    showExportResult(result, t('topBar.projectExported'))
   }
 
   const exportCanvas = async (): Promise<void> => {
@@ -142,9 +228,13 @@ export function TopBar() {
     }
   }
 
+  useEffect(() => {
+    if (remote) void loadNotifications()
+  }, [remote, loadNotifications])
+
   return (
     <>
-      <header data-slot="topbar" className="pointer-events-none absolute inset-x-0 top-0 z-20 flex h-14 items-start justify-between px-3">
+      <header data-slot="topbar" className="pointer-events-none absolute inset-x-0 top-0 z-[300] flex h-14 items-start justify-between px-3">
         <div
           className="pointer-events-auto ml-1 flex items-center gap-1 pt-4 [-webkit-app-region:drag] [[data-platform='darwin']_&]:pl-[68px]"
         >
@@ -161,7 +251,6 @@ export function TopBar() {
               onClick={() => {
                 setProjectMenuOpen((open) => !open)
                 setCanvasMenuOpen(false)
-                setProjectsOpen(false)
               }}
             >
               <BrandWordmark height={16} />
@@ -210,8 +299,11 @@ export function TopBar() {
                   type="button"
                   variant="ghost"
                   size="none"
-                  className="!flex h-[42px] w-full !justify-start rounded-md px-3 text-[15px] !font-normal"
-                  onClick={() => void openProjects()}
+                  className="!flex h-[42px] w-full !justify-start gap-2.5 rounded-md px-3 text-[15px] !font-normal"
+                  onClick={() => {
+                    setProjectMenuOpen(false)
+                    openProjectCenter()
+                  }}
                 >
                   <Icon name="folder" size={16} />
                   {t('topBar.allProjects')}
@@ -220,7 +312,7 @@ export function TopBar() {
                   type="button"
                   variant="ghost"
                   size="none"
-                  className="!flex h-[42px] w-full !justify-start rounded-md px-3 text-[15px] !font-normal"
+                  className="!flex h-[42px] w-full !justify-start gap-2.5 rounded-md px-3 text-[15px] !font-normal"
                   onClick={() => {
                     closeAll()
                     void closeProject()
@@ -233,11 +325,8 @@ export function TopBar() {
                   type="button"
                   variant="ghost"
                   size="none"
-                  className="!flex h-[42px] w-full !justify-start rounded-md px-3 text-[15px] !font-normal"
-                  onClick={() => {
-                    closeAll()
-                    void startNew()
-                  }}
+                  className="!flex h-[42px] w-full !justify-start gap-2.5 rounded-md px-3 text-[15px] !font-normal"
+                  onClick={() => void startNewSafely()}
                 >
                   <Icon name="plus" size={16} />
                   <span>{t('topBar.createProject')}</span>
@@ -247,7 +336,7 @@ export function TopBar() {
                   type="button"
                   variant="ghost"
                   size="none"
-                  className="!flex h-[42px] w-full !justify-start rounded-md px-3 text-[15px] !font-normal"
+                  className="!flex h-[42px] w-full !justify-start gap-2.5 rounded-md px-3 text-[15px] !font-normal"
                   onClick={() => {
                     setProjectDraft(name)
                     setEditingProject(true)
@@ -261,7 +350,7 @@ export function TopBar() {
                   type="button"
                   variant="ghost"
                   size="none"
-                  className="!flex h-[42px] w-full !justify-start rounded-md px-3 text-[15px] !font-normal"
+                  className="!flex h-[42px] w-full !justify-start gap-2.5 rounded-md px-3 text-[15px] !font-normal"
                   onClick={() => {
                     closeAll()
                     openWorkflowSave()
@@ -275,7 +364,7 @@ export function TopBar() {
                   type="button"
                   variant="ghost"
                   size="none"
-                  className="!flex h-[42px] w-full !justify-start rounded-md px-3 text-[15px] !font-normal"
+                  className="!flex h-[42px] w-full !justify-start gap-2.5 rounded-md px-3 text-[15px] !font-normal"
                   onClick={() => void handleDeleteProject()}
                 >
                   <Icon name="close" size={16} />
@@ -294,7 +383,6 @@ export function TopBar() {
                 onClick={() => {
                   setCanvasMenuOpen((open) => !open)
                   setProjectMenuOpen(false)
-                  setProjectsOpen(false)
                 }}
               >
                 {canvasName}
@@ -376,7 +464,7 @@ export function TopBar() {
                     type="button"
                     variant="ghost"
                     size="none"
-                    className="!flex h-[42px] w-full !justify-start rounded-md px-3 text-[15px] !font-normal"
+                    className="!flex h-[42px] w-full !justify-start gap-2.5 rounded-md px-3 text-[15px] !font-normal"
                     onClick={() => {
                       closeAll()
                       void createCanvas()
@@ -411,6 +499,134 @@ export function TopBar() {
               <span className="absolute right-[5px] top-[5px] h-1.5 w-1.5 rounded-full bg-pick-bar" />
             </Button>
           ) : null}
+          {remote ? (
+            <div className="relative">
+              <Button
+                type="button"
+                variant="ghost"
+                size="none"
+                className="relative h-7 w-7 rounded-md p-0"
+                title={t('topBar.notifications')}
+                ref={notificationsTriggerRef}
+                onClick={() => {
+                  setNotificationsOpen((open) => !open)
+                  void loadNotifications()
+                }}
+              >
+                <Icon name="bell" />
+                {unreadNotifications > 0 ? (
+                  <span className="absolute -right-0.5 -top-0.5 flex h-3 min-w-3 items-center justify-center rounded-full bg-pick-bar px-0.5 text-[8px] text-fg-inverse">
+                    {unreadNotifications > 9 ? '9+' : unreadNotifications}
+                  </span>
+                ) : null}
+              </Button>
+              {notificationsOpen ? (
+                <Popover
+                  open={notificationsOpen}
+                  onClose={() => setNotificationsOpen(false)}
+                  anchorRef={notificationsTriggerRef}
+                  align="end"
+                  width={340}
+                  className="!p-1.5"
+                >
+                  <div className="flex items-center justify-between px-1.5 py-1">
+                    <span className="text-[12px] font-medium text-fg">
+                      {t('topBar.notifications')}
+                    </span>
+                    {unreadNotifications > 0 ? (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="none"
+                        className="!h-auto px-1 py-0.5 text-[11px] !font-normal text-fg-subtle"
+                        onClick={() => void markNotificationsRead()}
+                      >
+                        {t('topBar.notificationsMarkAllRead')}
+                      </Button>
+                    ) : null}
+                  </div>
+                  <div className="max-h-[360px] space-y-1 overflow-y-auto">
+                    {notifications.length === 0 ? (
+                      <div className="px-2 py-6 text-center text-[11px] text-fg-subtle">
+                        {t('topBar.notificationsEmpty')}
+                      </div>
+                    ) : (
+                      notifications.map((item) => (
+                        <Button
+                          key={item.id}
+                          type="button"
+                          variant="ghost"
+                          size="none"
+                          className={`!block w-full !justify-start rounded-md px-2.5 py-2 text-left !font-normal ${
+                            item.read ? '' : 'bg-surface-hover'
+                          }`}
+                          onClick={() => void openNotificationItem(item)}
+                        >
+                          <span className="flex items-center gap-1.5 text-[10px] text-fg-subtle">
+                            {!item.read ? (
+                              <span className="h-1.5 w-1.5 rounded-full bg-pick-bar" />
+                            ) : null}
+                            <span>
+                              {new Date(item.createdAt).toLocaleString()}
+                            </span>
+                          </span>
+                          <span className="mt-0.5 block text-[12px] text-fg">
+                            {notificationTitle(
+                              item,
+                              tCommon as never,
+                              i18n.language
+                            )}
+                          </span>
+                          {notificationBody(item, tCommon as never, i18n.language) ? (
+                            <span className="mt-0.5 block truncate text-[11px] text-fg-subtle">
+                              {notificationBody(
+                                item,
+                                tCommon as never,
+                                i18n.language
+                              )}
+                            </span>
+                          ) : null}
+                        </Button>
+                      ))
+                    )}
+                  </div>
+                </Popover>
+              ) : null}
+            </div>
+          ) : null}
+          {remote ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="none"
+              className="relative h-7 w-7 rounded-md p-0"
+              title={t('topBar.collab')}
+              ref={collabTriggerRef}
+              onClick={() => {
+                setCollabInitialTab('comments')
+                setCollabOpen((open) => !open)
+              }}
+            >
+              <Icon name="users" />
+            </Button>
+          ) : null}
+          {!remote && phase === 'ready' ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="none"
+              className="relative h-7 w-7 rounded-md p-0"
+              title={tAnnotation('list')}
+              ref={annotationTriggerRef}
+              onClick={() =>
+                annotationListOpen
+                  ? closeAnnotationList()
+                  : openAnnotationList()
+              }
+            >
+              <Icon name="edit" />
+            </Button>
+          ) : null}
           <div className="relative">
             <Button
               type="button"
@@ -429,38 +645,44 @@ export function TopBar() {
                 onClose={() => setExportMenuOpen(false)}
                 anchorRef={exportTriggerRef}
                 align="end"
-                width={216}
+                width={264}
                 className="!p-1.5"
               >
                 <Button
                   type="button"
                   variant="ghost"
                   size="none"
-                  className="!flex h-[38px] w-full !justify-start rounded-md px-2.5 text-[13px] !font-normal"
+                  className="!flex h-7 w-full gap-2 !justify-start rounded-md px-2.5 text-[13px] !font-normal"
                   onClick={() => void exportProject()}
                 >
                   <Icon name="folder" size={16} />
-                  <span>{t('topBar.exportProject')}</span>
+                  <span className="whitespace-nowrap">
+                    {t('topBar.exportProject')}
+                  </span>
                 </Button>
                 <Button
                   type="button"
                   variant="ghost"
                   size="none"
-                  className="!flex h-[38px] w-full !justify-start rounded-md px-2.5 text-[13px] !font-normal"
+                  className="!flex h-7 w-full gap-2 !justify-start rounded-md px-2.5 text-[13px] !font-normal"
                   onClick={() => void exportProject(true)}
                 >
                   <Icon name="pose" size={16} />
-                  <span>{t('topBar.exportProjectWithPoses')}</span>
+                  <span className="whitespace-nowrap">
+                    {t('topBar.exportProjectWithPoses')}
+                  </span>
                 </Button>
                 <Button
                   type="button"
                   variant="ghost"
                   size="none"
-                  className="!flex h-[38px] w-full !justify-start rounded-md px-2.5 text-[13px] !font-normal"
+                  className="!flex h-7 w-full gap-2 !justify-start rounded-md px-2.5 text-[13px] !font-normal"
                   onClick={() => void exportCanvas()}
                 >
                   <Icon name="image" size={16} />
-                  <span>{t('topBar.exportCanvasPng')}</span>
+                  <span className="whitespace-nowrap">
+                    {t('topBar.exportCanvasPng')}
+                  </span>
                 </Button>
               </Popover>
             ) : null}
@@ -468,82 +690,21 @@ export function TopBar() {
         </div>
       </header>
 
-      {projectsOpen ? (
-        <Dialog
-          open
-          onClose={() => setProjectsOpen(false)}
-          bare
-          ariaLabel={t('topBar.allProjects')}
-          overlayClassName="fixed inset-0 z-[160] flex items-center justify-center bg-overlay p-8 [-webkit-app-region:no-drag]"
-          panelClassName={`flex h-[min(800px,100%)] w-[min(1600px,100%)] flex-col overflow-hidden ${DIALOG_SURFACE}`}
-        >
-            <header className="flex h-14 shrink-0 items-center justify-between border-b border-divider px-5 text-[15px] text-fg">
-              {t('topBar.allProjects')}
-              <Button
-                type="button"
-                variant="ghost"
-                size="none"
-                className="h-7 w-7 rounded-md p-0"
-                onClick={() => setProjectsOpen(false)}
-              >
-                <Icon name="close" size={14} />
-              </Button>
-            </header>
-
-            <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
-              {recent.length > 0 ? (
-                <div className="grid grid-cols-[repeat(auto-fill,minmax(168px,1fr))] gap-2.5 [&>div]:rounded-card [&>div]:p-2.5">
-                  {recent.map((item) => (
-                    <ProjectCard
-                      key={item.path}
-                      project={item}
-                      onOpen={(path) => {
-                        setProjectsOpen(false)
-                        void openPath(path)
-                      }}
-                      onChanged={refreshRecent}
-                      canPickCanvas={item.path === projectPath}
-                    />
-                  ))}
-                </div>
-              ) : (
-                <div className="px-2 py-12 text-center text-[13px] text-fg-subtle">{t('topBar.noProjects')}</div>
-              )}
-            </div>
-
-            <footer className="flex shrink-0 justify-end gap-2 border-t border-divider px-5 py-3.5">
-              <Button
-                type="button"
-                variant="secondary"
-                size="none"
-                className="h-[34px] rounded-md px-4 text-[13px] !font-normal"
-                onClick={() => {
-                  setProjectsOpen(false)
-                  void startNew()
-                }}
-              >
-                {t('topBar.createProject')}
-              </Button>
-              <Button
-                type="button"
-                variant="secondary"
-                size="none"
-                className="h-[34px] rounded-md px-4 text-[13px] !font-normal"
-                onClick={() => {
-                  setProjectsOpen(false)
-                  void openExisting()
-                }}
-              >
-                {t('topBar.openProject')}
-              </Button>
-            </footer>
-        </Dialog>
-      ) : null}
-
       {exportNotice ? (
         <Toast className="!bottom-[72px] !z-[320] max-w-[560px] !rounded-card border-border !bg-surface !px-3.5 !py-2 !text-xs text-fg">
           {exportNotice}
         </Toast>
+      ) : null}
+      <AnnotationListDialog anchorRef={annotationTriggerRef} />
+      {remote ? (
+        <ProjectCollabDialog
+          open={collabOpen}
+          onClose={() => setCollabOpen(false)}
+          serverId={remote.serverId}
+          projectId={remote.projectId}
+          initialTab={collabInitialTab}
+          anchorRef={collabTriggerRef}
+        />
       ) : null}
     </>
   )

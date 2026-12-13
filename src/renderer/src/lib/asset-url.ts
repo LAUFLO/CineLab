@@ -1,4 +1,5 @@
 import type { ReferenceScope } from '@shared/asset-schema'
+import { useProjectStore } from '../stores/project'
 
 /**
  * 生成 cinelab-asset:// 地址。
@@ -14,6 +15,21 @@ export function assetUrl(
   path: string,
   scope: ReferenceScope | 'style' = 'project'
 ): string {
+  if (scope === 'project') {
+    const remote = useProjectStore.getState().remote
+    // 已缓存到本地投影的资产直接走本地协议，未命中才走远程 HTTP。
+    if (remote && !remote.cachedAssetPaths?.includes(path)) {
+      const encoded = path
+        .split('/')
+        .filter(Boolean)
+        .map((segment) => encodeURIComponent(segment))
+        .join('/')
+      return `${remote.assetBaseUrl}/${encoded}?token=${encodeURIComponent(
+        remote.assetToken
+      )}`
+    }
+  }
+
   const host =
     scope === 'global'
       ? 'global'

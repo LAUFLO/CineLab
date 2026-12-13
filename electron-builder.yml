@@ -48,6 +48,8 @@ extraResources:
     to: stem-worker
   - from: resources/vision-worker
     to: vision-worker
+  - from: docs/server-deployment-sop.md
+    to: docs/server-deployment-sop.md
   - from: docs/style-library
     to: styles
   - from: docs/palette-library

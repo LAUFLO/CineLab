@@ -153,6 +153,11 @@ export async function exportProjectWithAssets(
   targetFile: string,
   options: { includePoseImages?: boolean } = {}
 ): Promise<ExportResult> {
+  // 远程项目的当前根是本地投影缓存，打成本地包会缺文档、引用错位；明确拦截走服务端导出
+  const { isProjectionRoot } = await import('../team/workspace')
+  if (await isProjectionRoot(projectRoot)) {
+    throw new AppError('team.remoteExportViaServer')
+  }
   const staging = await fs.mkdtemp(join(tmpdir(), 'cinelab-export-'))
 
   try {

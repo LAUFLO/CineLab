@@ -39,6 +39,7 @@ import { cropVideo, removeSubtitles, splitAv, trimVideo } from '../media/video'
 import { cancelStemTask, startStemTask } from '../media/stem-tasks'
 import { detectSubtitleRect } from '../media/subtitle-detect'
 import { mediaThumbnail } from '../media/thumbnail'
+import { remoteAssetInput } from '../team/asset-sync'
 import { ensureProxy } from '../media/proxy'
 import { cancelVisionTask, startVisionTask } from '../media/vision-tasks'
 import { subjectCandidates } from '../media/vision'
@@ -193,7 +194,13 @@ export function registerMediaIpc(): void {
       atSeconds?: number,
       kind?: 'video' | 'audio'
     ) => {
-      return mediaThumbnail(requireProjectRoot(), path, atSeconds, kind)
+      const root = requireProjectRoot()
+      const first = await mediaThumbnail(root, path, atSeconds, kind)
+      if (first || kind !== 'video') return first
+      // 本地无文件（远程视频不预取到本地）时直读服务器地址抽帧
+      const remote = await remoteAssetInput(path).catch(() => null)
+      if (!remote) return null
+      return mediaThumbnail(root, path, atSeconds, kind, remote)
     }
   )
 

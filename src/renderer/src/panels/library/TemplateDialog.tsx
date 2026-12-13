@@ -16,13 +16,19 @@ interface TemplateDialogProps {
   onCancel: () => void
   onSave: (input: TemplateInput) => void
   overlayClassName?: string
+  /** 新建时保存目标切换（本地/团队）；仅新建表单显示 */
+  targetSwitch?: {
+    value: 'local' | 'team'
+    onChange: (value: 'local' | 'team') => void
+  }
 }
 
 export function TemplateDialog({
   initial,
   onCancel,
   onSave,
-  overlayClassName
+  overlayClassName,
+  targetSwitch
 }: TemplateDialogProps) {
   const { t } = useTranslation('library')
   const [name, setName] = useState(initial?.name ?? '')
@@ -94,6 +100,25 @@ export function TemplateDialog({
           placeholder={t('templateDialog.promptPlaceholder')}
         />
       </label>
+
+      {targetSwitch && !initial?.id ? (
+        <div className="mt-4 flex items-center gap-1">
+          <Button
+            size="sm"
+            variant={targetSwitch.value === 'local' ? 'primary' : 'secondary'}
+            onClick={() => targetSwitch.onChange('local')}
+          >
+            {t('window.sourceLocal')}
+          </Button>
+          <Button
+            size="sm"
+            variant={targetSwitch.value === 'team' ? 'primary' : 'secondary'}
+            onClick={() => targetSwitch.onChange('team')}
+          >
+            {t('window.sourceTeam')}
+          </Button>
+        </div>
+      ) : null}
 
       <div className="mt-4 flex justify-end gap-2">
         <Button variant="secondary" onClick={onCancel}>

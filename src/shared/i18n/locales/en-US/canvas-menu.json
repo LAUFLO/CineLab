@@ -34,6 +34,7 @@
   },
   "canvasMenu": {
     "addNode": "Add node",
+    "annotateHere": "Annotate here",
     "paste": "Paste",
     "redo": "Redo",
     "saveToAssets": "Save to my assets",
@@ -99,6 +100,7 @@
     "groupCharacter": "Character",
     "groupPose": "Action poses",
     "groupLibrary": "Library",
+    "groupTeam": "Team assets",
     "groupReferenced": "Referenced",
     "searchLabel": "Search mentionable assets",
     "searchPlaceholder": "Search canvas, library, and characters",

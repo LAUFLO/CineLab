@@ -164,6 +164,7 @@
   "shortcut": {
     "actions": {
       "agentToggle": "Toggle CineBot",
+      "annotate": "Annotate area",
       "arrangeCanvas": "Arrange canvas",
       "canvasRedo": "Redo",
       "canvasSelectTool": "Select tool",

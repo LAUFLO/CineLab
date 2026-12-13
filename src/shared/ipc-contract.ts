@@ -4,9 +4,47 @@ import type {
   CanvasData,
   ProjectMeta,
   ProjectSnapshot,
-  RecentProject
+  RecentProject,
+  SaveCanvasResult
 } from './project-schema'
 import type { ProjectTemplateId } from './project-templates'
+import type {
+  AnnotationRegion,
+  LocalAnnotationsFile
+} from './annotation-schema'
+import type {
+  LeaseInfo,
+  MediaTask,
+  PresenceCursor,
+  PresenceViewport,
+  ProjectAcl,
+  RemoteProject,
+  ServerAddInput,
+  ServerConfig,
+  ServerConnectionResult,
+  ServerLoginInput,
+  ServerProject,
+  ServerRegisterInput,
+  ServerUser,
+  TeamAsset,
+  TeamAssetCategory,
+  TeamAssetKind,
+  TeamAssetPatch,
+  TeamAssetSection,
+  TeamLibraryImportResult,
+  TeamPaletteCard,
+  TeamPoseCategory,
+  TeamPoseGroup,
+  TeamPromptTemplate,
+  TeamStyleCard,
+  TeamWorkflowEntry,
+  ProjectComment,
+  TeamNotification,
+  AuditEntry,
+  TeamRealtimeEvent,
+  AssetSyncState,
+  AccessRequestRecord
+} from './team-schema'
 import type {
   WorkflowApplyResult,
   WorkflowImportResult,
@@ -176,10 +214,20 @@ export interface ProjectApi {
     templateId?: ProjectTemplateId
   ): Promise<ProjectSnapshot>
   open(path: string): Promise<ProjectSnapshot>
-  saveCanvas(path: string, canvas: CanvasData): Promise<void>
+  saveCanvas(
+    path: string,
+    canvas: CanvasData,
+    baseHash?: string
+  ): Promise<SaveCanvasResult>
+  readCanvas(
+    path: string,
+    canvasId: string
+  ): Promise<{ canvas: CanvasData; hash: string }>
+  saveCanvasCopy(path: string, canvas: CanvasData): Promise<ProjectSnapshot>
   importAssets(): Promise<ImportedProjectAsset[]>
   recent(): Promise<RecentProject[]>
   readCover(path: string): Promise<string | null>
+  coverCandidates(path: string): Promise<ProjectCoverCandidate[]>
   setCoverFromLocal(path: string): Promise<{ ok: boolean; canceled?: boolean }>
   setCoverFromAsset(path: string, assetPath: string): Promise<{ ok: boolean }>
   removeCover(path: string): Promise<void>
@@ -195,8 +243,334 @@ export interface ProjectApi {
     name: string
   ): Promise<ProjectMeta>
   deleteCanvas(path: string, canvasId: string): Promise<ProjectSnapshot>
+  readAnnotations(path: string): Promise<LocalAnnotationsFile>
+  writeAnnotations(path: string, data: LocalAnnotationsFile): Promise<void>
   delete(): Promise<boolean>
   close(): Promise<void>
+}
+
+export interface TeamApi {
+  listServers(): Promise<ServerConfig[]>
+  addServer(input: ServerAddInput): Promise<ServerConfig>
+  removeServer(id: string): Promise<void>
+  testConnection(url: string): Promise<ServerConnectionResult>
+  login(
+    serverId: string,
+    input: ServerLoginInput
+  ): Promise<{ serverId: string; user: ServerUser }>
+  register(
+    serverId: string,
+    input: ServerRegisterInput
+  ): Promise<{ serverId: string; user: ServerUser }>
+  logout(serverId: string): Promise<void>
+  session(
+    serverId: string
+  ): Promise<{ serverId: string; user: ServerUser } | null>
+  listProjects(serverId: string): Promise<ServerProject[]>
+  listUsers(serverId: string): Promise<ServerUser[]>
+  listLibrary(
+    serverId: string,
+    query?: {
+      kind?: TeamAssetKind
+      section?: TeamAssetSection
+      category?: TeamAssetCategory
+      folder?: string
+      q?: string
+      includeDeleted?: boolean
+    }
+  ): Promise<TeamAsset[]>
+  uploadLibrary(serverId: string, folder?: string): Promise<TeamAsset[]>
+  listFolders(serverId: string): Promise<string[]>
+  createFolder(serverId: string, parent: string, name: string): Promise<string>
+  renameFolder(serverId: string, path: string, name: string): Promise<string>
+  deleteFolder(serverId: string, path: string): Promise<void>
+  shareLibraryConfig(
+    serverId: string,
+    category: TeamAssetCategory,
+    id: string
+  ): Promise<TeamAsset>
+  importLibraryConfig(
+    serverId: string,
+    assetId: string
+  ): Promise<TeamLibraryImportResult>
+  shareProjectTemplate(serverId: string, projectId: string): Promise<TeamAsset>
+  createProjectFromTemplate(
+    serverId: string,
+    assetId: string,
+    name?: string
+  ): Promise<ServerProject>
+  deleteLibrary(serverId: string, assetId: string): Promise<void>
+  restoreLibrary(serverId: string, assetId: string): Promise<TeamAsset>
+  updateLibraryAsset(
+    serverId: string,
+    assetId: string,
+    patch: TeamAssetPatch
+  ): Promise<TeamAsset>
+  libraryFileUrl(serverId: string, assetId: string): Promise<string>
+  listTeamPoses(serverId: string): Promise<TeamPoseGroup[]>
+  saveTeamPose(
+    serverId: string,
+    input: PoseSaveInput
+  ): Promise<TeamPoseGroup>
+  deleteTeamPose(serverId: string, id: string): Promise<void>
+  listTeamPoseCategories(serverId: string): Promise<TeamPoseCategory[]>
+  saveTeamPoseCategory(
+    serverId: string,
+    name: string
+  ): Promise<TeamPoseCategory>
+  renameTeamPoseCategory(
+    serverId: string,
+    name: string,
+    newName: string
+  ): Promise<TeamPoseCategory>
+  deleteTeamPoseCategory(serverId: string, name: string): Promise<void>
+  listTeamStyles(serverId: string): Promise<TeamStyleCard[]>
+  saveTeamStyle(
+    serverId: string,
+    input: StyleSaveInput
+  ): Promise<TeamStyleCard>
+  deleteTeamStyle(serverId: string, id: string): Promise<void>
+  listTeamTemplates(serverId: string): Promise<TeamPromptTemplate[]>
+  saveTeamTemplate(
+    serverId: string,
+    input: TemplateInput
+  ): Promise<TeamPromptTemplate>
+  deleteTeamTemplate(serverId: string, id: string): Promise<void>
+  listTeamPalettes(serverId: string): Promise<TeamPaletteCard[]>
+  saveTeamPalette(
+    serverId: string,
+    input: PaletteSaveInput
+  ): Promise<TeamPaletteCard>
+  deleteTeamPalette(serverId: string, id: string): Promise<void>
+  listTeamWorkflows(serverId: string): Promise<TeamWorkflowEntry[]>
+  createTeamWorkflow(
+    serverId: string,
+    input: {
+      name: string
+      description?: string
+      packageData: string
+      thumbnailSvg?: string
+    }
+  ): Promise<TeamWorkflowEntry>
+  updateTeamWorkflow(
+    serverId: string,
+    id: string,
+    patch: { name?: string; description?: string }
+  ): Promise<TeamWorkflowEntry>
+  deleteTeamWorkflow(serverId: string, id: string): Promise<void>
+  downloadTeamWorkflowPackage(
+    serverId: string,
+    id: string
+  ): Promise<WorkflowPackage>
+  saveTeamWorkflow(
+    serverId: string,
+    input: WorkflowSaveInput,
+    overwriteId?: string
+  ): Promise<TeamWorkflowEntry>
+  instantiateTeamWorkflow(
+    serverId: string,
+    id: string
+  ): Promise<{ slug: string; summary: WorkflowSummary; warnings: string[] }>
+  shareTeamWorkflow(
+    serverId: string,
+    slug: string
+  ): Promise<TeamWorkflowEntry>
+  shareTeamPose(serverId: string, poseId: string): Promise<TeamPoseGroup>
+  downloadLibraryAsset(
+    serverId: string,
+    assetId: string
+  ): Promise<LibraryAsset>
+  exportLibraryAsset(
+    serverId: string,
+    assetId: string
+  ): Promise<ExportResult>
+  getLease(serverId: string, projectId: string): Promise<LeaseInfo | null>
+  acquireLease(serverId: string, projectId: string): Promise<LeaseInfo>
+  renewLease(serverId: string, projectId: string): Promise<LeaseInfo>
+  releaseLease(serverId: string, projectId: string): Promise<void>
+  acquireGenerationLock(
+    serverId: string,
+    projectId: string,
+    nodeId: string,
+    originId: string
+  ): Promise<{ acquired: boolean; originId: string; expiresAt: number }>
+  releaseGenerationLock(
+    serverId: string,
+    projectId: string,
+    nodeId: string,
+    originId: string
+  ): Promise<void>
+  getTeam(serverId: string, projectId: string): Promise<unknown>
+  setTeam(
+    serverId: string,
+    projectId: string,
+    team: unknown
+  ): Promise<unknown>
+  saveCanvas(
+    serverId: string,
+    projectId: string,
+    canvas: CanvasData,
+    baseHash?: string
+  ): Promise<{ hash: string }>
+  createProject(
+    serverId: string,
+    name: string,
+    visibility?: ProjectAcl['visibility']
+  ): Promise<ServerProject>
+  readProjectCover(
+    serverId: string,
+    projectId: string,
+    version?: string
+  ): Promise<string | null>
+  coverCandidates(
+    serverId: string,
+    projectId: string
+  ): Promise<ProjectCoverCandidate[]>
+  setProjectCoverFromLocal(
+    serverId: string,
+    projectId: string
+  ): Promise<{ ok: boolean; canceled?: boolean; cover?: string | null }>
+  setProjectCoverFromAsset(
+    serverId: string,
+    projectId: string,
+    assetPath: string
+  ): Promise<{ ok: boolean; cover?: string | null }>
+  removeProjectCover(serverId: string, projectId: string): Promise<void>
+  importProject(serverId: string): Promise<ServerProject | null>
+  renameProject(
+    serverId: string,
+    projectId: string,
+    name: string
+  ): Promise<string>
+  deleteProject(serverId: string, projectId: string): Promise<void>
+  exportProject(
+    serverId: string,
+    projectId: string,
+    projectName: string
+  ): Promise<ExportResult>
+  extractRemoteFrame(
+    serverId: string,
+    projectId: string,
+    assetPath: string,
+    time: number
+  ): Promise<ExportResult>
+  transcodeRemoteVideo(
+    serverId: string,
+    projectId: string,
+    assetPath: string,
+    options?: { start?: number; duration?: number }
+  ): Promise<ExportResult>
+  createMediaTask(
+    serverId: string,
+    projectId: string,
+    input: {
+      kind: 'frame' | 'transcode' | 'render' | 'transcribe' | 'matte'
+      path?: string
+      time?: number
+      start?: number
+      duration?: number
+      timelineId?: string
+      matteKind?: 'image' | 'video'
+    }
+  ): Promise<MediaTask>
+  getMediaTask(serverId: string, taskId: string): Promise<MediaTask>
+  cancelMediaTask(serverId: string, taskId: string): Promise<MediaTask>
+  downloadMediaTask(serverId: string, taskId: string): Promise<ExportResult>
+  openProject(
+    serverId: string,
+    projectId: string,
+    canvasId?: string
+  ): Promise<{ snapshot: ProjectSnapshot; remote: RemoteProject }>
+  /** 轻量拉取快照（不重连实时通道、不动工作区），供保存冲突合并使用。 */
+  fetchSnapshot(
+    serverId: string,
+    projectId: string,
+    canvasId?: string
+  ): Promise<ProjectSnapshot>
+  createCanvas(
+    serverId: string,
+    projectId: string,
+    name?: string
+  ): Promise<{ snapshot: ProjectSnapshot; remote: RemoteProject }>
+  renameCanvas(
+    serverId: string,
+    projectId: string,
+    canvasId: string,
+    name: string
+  ): Promise<ProjectMeta>
+  deleteCanvas(
+    serverId: string,
+    projectId: string,
+    canvasId: string
+  ): Promise<{ snapshot: ProjectSnapshot; remote: RemoteProject }>
+  downloadDeploymentSop(): Promise<{ path?: string; canceled?: boolean }>
+  revealDeploymentSop(path: string): Promise<void>
+  listComments(serverId: string, projectId: string): Promise<ProjectComment[]>
+  addComment(
+    serverId: string,
+    projectId: string,
+    input: {
+      body: string
+      mentions?: string[]
+      nodeId?: string
+      canvasId?: string
+      timecode?: number
+      anchorType?: 'nodes' | 'area'
+      nodeIds?: string[]
+      region?: AnnotationRegion
+      parentId?: string
+    }
+  ): Promise<ProjectComment>
+  resolveComment(
+    serverId: string,
+    projectId: string,
+    commentId: string,
+    resolved: boolean
+  ): Promise<ProjectComment>
+  deleteComment(
+    serverId: string,
+    projectId: string,
+    commentId: string
+  ): Promise<void>
+  updateComment(
+    serverId: string,
+    projectId: string,
+    commentId: string,
+    input: { body: string; mentions?: string[] }
+  ): Promise<ProjectComment>
+  listNotifications(serverId: string): Promise<TeamNotification[]>
+  markNotificationsRead(serverId: string, ids?: string[]): Promise<void>
+  listAudit(
+    serverId: string,
+    scope: 'admin' | 'me',
+    limit?: number
+  ): Promise<AuditEntry[]>
+  requestProjectAccess(
+    serverId: string,
+    projectId: string
+  ): Promise<{ requested: boolean; pending?: boolean; denied?: boolean; editable?: boolean }>
+  listAccessRequests(
+    serverId: string,
+    projectId: string
+  ): Promise<AccessRequestRecord[]>
+  resolveAccessRequest(
+    serverId: string,
+    projectId: string,
+    userId: string,
+    decision: 'approve' | 'deny'
+  ): Promise<{ status: string }>
+  sendPresence(
+    nodeId?: string,
+    canvasId?: string,
+    viewport?: PresenceViewport,
+    cursor?: PresenceCursor,
+    editingNodeId?: string
+  ): void
+  sendOp(op: unknown): void
+  disconnectRealtime(): void
+  onRealtime(callback: (event: TeamRealtimeEvent) => void): () => void
+  retryAssetUploads(): Promise<void>
+  onAssetSyncState(callback: (state: AssetSyncState) => void): () => void
 }
 
 export interface WorkflowApi {
@@ -834,6 +1208,15 @@ interface PipelineApi {
   loadPlan(planId: string): Promise<PipelinePlan | null>
 }
 
+export interface ProjectCoverCandidate {
+  id: string
+  path: string
+  title: string
+  canvasId: string
+  canvasName: string
+  thumbnail: string
+}
+
 export interface CineApi {
   app: {
     getInfo(): Promise<AppInfo>
@@ -857,6 +1240,7 @@ export interface CineApi {
     onQuitRequested(callback: () => void): () => void
   }
   project: ProjectApi
+  team: TeamApi
   workflow: WorkflowApi
   settings: SettingsApi
   storage: StorageApi

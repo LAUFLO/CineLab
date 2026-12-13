@@ -2,8 +2,8 @@
 
 日期：2026-11-30
 状态：现行
-适用版本：v0.6.3
-最后核对：2026-12-09
+适用版本：v0.7.0
+最后核对：2026-12-13
 
 ## 这个模块负责什么
 
@@ -182,7 +182,7 @@ AgentPanel
 | `src/main/agent/pi/session.ts` | 245 |
 | `src/main/agent/pi/timeouts.ts` | 20 |
 | `src/main/agent/pi/tools.ts` | 142 |
-| `src/main/agent/proposals.ts` | 493 |
+| `src/main/agent/proposals.ts` | 508 |
 | `src/main/agent/provider-tools.ts` | 193 |
 | `src/main/agent/session.ts` | 9 |
 | `src/main/agent/skills-admin.ts` | 642 |

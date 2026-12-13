@@ -1,6 +1,15 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type { CineApi, ThemeMode } from '../shared/ipc-contract'
+import type {
+  AssetSyncState,
+  PresenceCursor,
+  PresenceViewport,
+  ProjectAcl,
+  TeamAssetCategory,
+  TeamRealtimeEvent
+} from '../shared/team-schema'
 import type { CanvasData } from '../shared/project-schema'
+import type { LocalAnnotationsFile } from '../shared/annotation-schema'
 import type { ProjectTemplateId } from '../shared/project-templates'
 import type {
   ConnectionTestInput,
@@ -133,11 +142,21 @@ const api: CineApi = {
       templateId?: ProjectTemplateId
     ) => invoke('project:create', name, parentDir, templateId),
     open: (path: string) => invoke('project:open', path),
-    saveCanvas: (path: string, canvas: CanvasData) =>
-      invoke('project:save-canvas', path, canvas),
+    saveCanvas: (path: string, canvas: CanvasData, baseHash?: string) =>
+      invoke('project:save-canvas', path, canvas, baseHash),
+    readCanvas: (path: string, canvasId: string) =>
+      invoke('project:read-canvas', path, canvasId),
+    readAnnotations: (path: string) =>
+      invoke('project:read-annotations', path),
+    writeAnnotations: (path: string, data: LocalAnnotationsFile) =>
+      invoke('project:write-annotations', path, data),
+    saveCanvasCopy: (path: string, canvas: CanvasData) =>
+      invoke('project:save-canvas-copy', path, canvas),
     importAssets: () => invoke('project:import-assets'),
     recent: () => invoke('project:recent'),
     readCover: (path: string) => invoke('project:cover-read', path),
+    coverCandidates: (path: string) =>
+      invoke('project:cover-candidates', path),
     setCoverFromLocal: (path: string) =>
       invoke('project:cover-set-local', path),
     setCoverFromAsset: (path: string, assetPath: string) =>
@@ -160,6 +179,324 @@ const api: CineApi = {
       invoke('project:delete-canvas', path, canvasId),
     delete: () => invoke('project:delete'),
     close: () => invoke('project:close')
+  },
+  team: {
+    listServers: () => invoke('team:list-servers'),
+    addServer: (input) => invoke('team:add-server', input),
+    removeServer: (id: string) => invoke('team:remove-server', id),
+    testConnection: (url: string) => invoke('team:test-connection', url),
+    login: (serverId: string, input) =>
+      invoke('team:login', serverId, input),
+    register: (serverId: string, input) =>
+      invoke('team:register', serverId, input),
+    logout: (serverId: string) => invoke('team:logout', serverId),
+    session: (serverId: string) => invoke('team:session', serverId),
+    listProjects: (serverId: string) =>
+      invoke('team:list-projects', serverId),
+    listUsers: (serverId: string) => invoke('team:list-users', serverId),
+    listComments: (serverId: string, projectId: string) =>
+      invoke('team:list-comments', serverId, projectId),
+    addComment: (serverId: string, projectId: string, input: unknown) =>
+      invoke('team:add-comment', serverId, projectId, input),
+    resolveComment: (
+      serverId: string,
+      projectId: string,
+      commentId: string,
+      resolved: boolean
+    ) =>
+      invoke('team:resolve-comment', serverId, projectId, commentId, resolved),
+    deleteComment: (
+      serverId: string,
+      projectId: string,
+      commentId: string
+    ) =>
+      invoke('team:delete-comment', serverId, projectId, commentId),
+    updateComment: (
+      serverId: string,
+      projectId: string,
+      commentId: string,
+      input: unknown
+    ) =>
+      invoke('team:update-comment', serverId, projectId, commentId, input),
+    listNotifications: (serverId: string) =>
+      invoke('team:list-notifications', serverId),
+    markNotificationsRead: (serverId: string, ids?: string[]) =>
+      invoke('team:mark-notifications-read', serverId, ids),
+    listAudit: (
+      serverId: string,
+      scope: 'admin' | 'me',
+      limit?: number
+    ) => invoke('team:list-audit', serverId, scope, limit),
+    requestProjectAccess: (serverId: string, projectId: string) =>
+      invoke('team:request-project-access', serverId, projectId),
+    listAccessRequests: (serverId: string, projectId: string) =>
+      invoke('team:list-access-requests', serverId, projectId),
+    resolveAccessRequest: (
+      serverId: string,
+      projectId: string,
+      userId: string,
+      decision: 'approve' | 'deny'
+    ) => invoke('team:resolve-access-request', serverId, projectId, userId, decision),
+    sendPresence: (
+      nodeId?: string,
+      canvasId?: string,
+      viewport?: PresenceViewport,
+      cursor?: PresenceCursor,
+      editingNodeId?: string
+    ) => {
+      void invoke(
+        'team:realtime-presence',
+        nodeId,
+        canvasId,
+        viewport,
+        cursor,
+        editingNodeId
+      )
+    },
+    sendOp: (op: unknown) => {
+      void invoke('team:realtime-op', op)
+    },
+    disconnectRealtime: () => {
+      void invoke('team:realtime-disconnect')
+    },
+    onRealtime: (callback) => {
+      const listener = (_event: unknown, payload: TeamRealtimeEvent): void =>
+        callback(payload)
+      ipcRenderer.on('team:realtime', listener)
+      return () => ipcRenderer.removeListener('team:realtime', listener)
+    },
+    retryAssetUploads: () => invoke('team:retry-asset-uploads'),
+    onAssetSyncState: (callback) => {
+      const listener = (_event: unknown, state: AssetSyncState): void =>
+        callback(state)
+      ipcRenderer.on('team:asset-sync-state', listener)
+      return () =>
+        ipcRenderer.removeListener('team:asset-sync-state', listener)
+    },
+    listLibrary: (serverId: string, query?: unknown) =>
+      invoke('team:list-library', serverId, query),
+    uploadLibrary: (serverId: string, folder?: string) =>
+      invoke('team:upload-library', serverId, folder),
+    listFolders: (serverId: string) => invoke('team:list-folders', serverId),
+    createFolder: (serverId: string, parent: string, name: string) =>
+      invoke('team:create-folder', serverId, parent, name),
+    renameFolder: (serverId: string, path: string, name: string) =>
+      invoke('team:rename-folder', serverId, path, name),
+    deleteFolder: (serverId: string, path: string) =>
+      invoke('team:delete-folder', serverId, path),
+    shareLibraryConfig: (
+      serverId: string,
+      category: TeamAssetCategory,
+      id: string
+    ) => invoke('team:share-library-config', serverId, category, id),
+    importLibraryConfig: (serverId: string, assetId: string) =>
+      invoke('team:import-library-config', serverId, assetId),
+    shareProjectTemplate: (serverId: string, projectId: string) =>
+      invoke('team:share-project-template', serverId, projectId),
+    createProjectFromTemplate: (
+      serverId: string,
+      assetId: string,
+      name?: string
+    ) => invoke('team:create-project-from-template', serverId, assetId, name),
+    deleteLibrary: (serverId: string, assetId: string) =>
+      invoke('team:delete-library', serverId, assetId),
+    restoreLibrary: (serverId: string, assetId: string) =>
+      invoke('team:restore-library', serverId, assetId),
+    updateLibraryAsset: (serverId: string, assetId: string, patch: unknown) =>
+      invoke('team:update-library-asset', serverId, assetId, patch),
+    libraryFileUrl: (serverId: string, assetId: string) =>
+      invoke('team:library-file-url', serverId, assetId),
+    listTeamPoses: (serverId: string) =>
+      invoke('team:list-team-poses', serverId),
+    saveTeamPose: (serverId: string, input: unknown) =>
+      invoke('team:save-team-pose', serverId, input),
+    deleteTeamPose: (serverId: string, id: string) =>
+      invoke('team:delete-team-pose', serverId, id),
+    listTeamPoseCategories: (serverId: string) =>
+      invoke('team:list-team-pose-categories', serverId),
+    saveTeamPoseCategory: (serverId: string, name: string) =>
+      invoke('team:save-team-pose-category', serverId, name),
+    renameTeamPoseCategory: (
+      serverId: string,
+      name: string,
+      newName: string
+    ) => invoke('team:rename-team-pose-category', serverId, name, newName),
+    deleteTeamPoseCategory: (serverId: string, name: string) =>
+      invoke('team:delete-team-pose-category', serverId, name),
+    listTeamStyles: (serverId: string) =>
+      invoke('team:list-team-styles', serverId),
+    saveTeamStyle: (serverId: string, input: unknown) =>
+      invoke('team:save-team-style', serverId, input),
+    deleteTeamStyle: (serverId: string, id: string) =>
+      invoke('team:delete-team-style', serverId, id),
+    listTeamTemplates: (serverId: string) =>
+      invoke('team:list-team-templates', serverId),
+    saveTeamTemplate: (serverId: string, input: unknown) =>
+      invoke('team:save-team-template', serverId, input),
+    deleteTeamTemplate: (serverId: string, id: string) =>
+      invoke('team:delete-team-template', serverId, id),
+    listTeamPalettes: (serverId: string) =>
+      invoke('team:list-team-palettes', serverId),
+    saveTeamPalette: (serverId: string, input: unknown) =>
+      invoke('team:save-team-palette', serverId, input),
+    deleteTeamPalette: (serverId: string, id: string) =>
+      invoke('team:delete-team-palette', serverId, id),
+    listTeamWorkflows: (serverId: string) =>
+      invoke('team:list-team-workflows', serverId),
+    createTeamWorkflow: (serverId: string, input: unknown) =>
+      invoke('team:create-team-workflow', serverId, input),
+    updateTeamWorkflow: (serverId: string, id: string, patch: unknown) =>
+      invoke('team:update-team-workflow', serverId, id, patch),
+    deleteTeamWorkflow: (serverId: string, id: string) =>
+      invoke('team:delete-team-workflow', serverId, id),
+    downloadTeamWorkflowPackage: (serverId: string, id: string) =>
+      invoke('team:download-team-workflow-package', serverId, id),
+    saveTeamWorkflow: (serverId: string, input: unknown, overwriteId?: string) =>
+      invoke('team:save-team-workflow', serverId, input, overwriteId),
+    instantiateTeamWorkflow: (serverId: string, id: string) =>
+      invoke('team:instantiate-team-workflow', serverId, id),
+    shareTeamWorkflow: (serverId: string, slug: string) =>
+      invoke('team:share-team-workflow', serverId, slug),
+    shareTeamPose: (serverId: string, poseId: string) =>
+      invoke('team:share-team-pose', serverId, poseId),
+    downloadLibraryAsset: (serverId: string, assetId: string) =>
+      invoke('team:download-library-asset', serverId, assetId),
+    exportLibraryAsset: (serverId: string, assetId: string) =>
+      invoke('team:export-library-asset', serverId, assetId),
+    getLease: (serverId: string, projectId: string) =>
+      invoke('team:get-lease', serverId, projectId),
+    acquireLease: (serverId: string, projectId: string) =>
+      invoke('team:acquire-lease', serverId, projectId),
+    renewLease: (serverId: string, projectId: string) =>
+      invoke('team:renew-lease', serverId, projectId),
+    releaseLease: (serverId: string, projectId: string) =>
+      invoke('team:release-lease', serverId, projectId),
+    acquireGenerationLock: (
+      serverId: string,
+      projectId: string,
+      nodeId: string,
+      originId: string
+    ) =>
+      invoke(
+        'team:acquire-generation-lock',
+        serverId,
+        projectId,
+        nodeId,
+        originId
+      ),
+    releaseGenerationLock: (
+      serverId: string,
+      projectId: string,
+      nodeId: string,
+      originId: string
+    ) =>
+      invoke(
+        'team:release-generation-lock',
+        serverId,
+        projectId,
+        nodeId,
+        originId
+      ),
+    getTeam: (serverId: string, projectId: string) =>
+      invoke('team:get-team', serverId, projectId),
+    setTeam: (serverId: string, projectId: string, team: unknown) =>
+      invoke('team:set-team', serverId, projectId, team),
+    saveCanvas: (
+      serverId: string,
+      projectId: string,
+      canvas: CanvasData,
+      baseHash?: string
+    ) => invoke('team:save-canvas', serverId, projectId, canvas, baseHash),
+    createProject: (
+      serverId: string,
+      name: string,
+      visibility?: ProjectAcl['visibility']
+    ) =>
+      invoke('team:create-project', serverId, name, visibility),
+    readProjectCover: (
+      serverId: string,
+      projectId: string,
+      version?: string
+    ) => invoke('team:read-project-cover', serverId, projectId, version),
+    coverCandidates: (serverId: string, projectId: string) =>
+      invoke('team:cover-candidates', serverId, projectId),
+    setProjectCoverFromLocal: (serverId: string, projectId: string) =>
+      invoke('team:set-project-cover-local', serverId, projectId),
+    setProjectCoverFromAsset: (
+      serverId: string,
+      projectId: string,
+      assetPath: string
+    ) =>
+      invoke('team:set-project-cover-asset', serverId, projectId, assetPath),
+    removeProjectCover: (serverId: string, projectId: string) =>
+      invoke('team:remove-project-cover', serverId, projectId),
+    importProject: (serverId: string) =>
+      invoke('team:import-project', serverId),
+    exportProject: (
+      serverId: string,
+      projectId: string,
+      projectName: string
+    ) => invoke('team:export-project', serverId, projectId, projectName),
+    extractRemoteFrame: (
+      serverId: string,
+      projectId: string,
+      assetPath: string,
+      time: number
+    ) => invoke('team:extract-frame', serverId, projectId, assetPath, time),
+    transcodeRemoteVideo: (
+      serverId: string,
+      projectId: string,
+      assetPath: string,
+      options?: { start?: number; duration?: number }
+    ) =>
+      invoke(
+        'team:transcode-video',
+        serverId,
+        projectId,
+        assetPath,
+        options
+      ),
+    createMediaTask: (
+      serverId: string,
+      projectId: string,
+      input: {
+        kind: 'frame' | 'transcode' | 'render' | 'transcribe' | 'matte'
+        path?: string
+        time?: number
+        start?: number
+        duration?: number
+        timelineId?: string
+        matteKind?: 'image' | 'video'
+      }
+    ) => invoke('team:create-media-task', serverId, projectId, input),
+    getMediaTask: (serverId: string, taskId: string) =>
+      invoke('team:get-media-task', serverId, taskId),
+    cancelMediaTask: (serverId: string, taskId: string) =>
+      invoke('team:cancel-media-task', serverId, taskId),
+    downloadMediaTask: (serverId: string, taskId: string) =>
+      invoke('team:download-media-task', serverId, taskId),
+    renameProject: (serverId: string, projectId: string, name: string) =>
+      invoke('team:rename-project', serverId, projectId, name),
+    deleteProject: (serverId: string, projectId: string) =>
+      invoke('team:delete-project', serverId, projectId),
+    openProject: (serverId: string, projectId: string, canvasId?: string) =>
+      invoke('team:open-project', serverId, projectId, canvasId),
+    fetchSnapshot: (serverId: string, projectId: string, canvasId?: string) =>
+      invoke('team:fetch-snapshot', serverId, projectId, canvasId),
+    createCanvas: (serverId: string, projectId: string, name?: string) =>
+      invoke('team:create-canvas', serverId, projectId, name),
+    renameCanvas: (
+      serverId: string,
+      projectId: string,
+      canvasId: string,
+      name: string
+    ) => invoke('team:rename-canvas', serverId, projectId, canvasId, name),
+    deleteCanvas: (serverId: string, projectId: string, canvasId: string) =>
+      invoke('team:delete-canvas', serverId, projectId, canvasId),
+    downloadDeploymentSop: () =>
+      invoke('team:download-deployment-sop'),
+    revealDeploymentSop: (path: string) =>
+      invoke('team:reveal-deployment-sop', path)
   },
   workflow: {
     list: () => invoke('workflow:list'),

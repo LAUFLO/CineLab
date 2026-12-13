@@ -75,6 +75,8 @@ corepack pnpm dist:mac     # 打包 macOS 安装包（需在 macOS 上运行）
 
 - 主题颜色只通过 `src/renderer/src/styles/tokens.css` 的 CSS 变量引用，组件内禁止硬编码色值。
 - 新增 UI 前先查 `src/renderer/src/components/ui/index.ts`：下拉用 `Select`/`NativeSelect`，菜单/浮层用 `Menu`/`Popover`/`Dialog`，按钮/输入用 `Button`/`Input`/`Textarea`。禁止业务代码自建浮层或原生控件；提交前运行 `corepack pnpm check:ui`。
+- 全局间距规则：浮层距锚点至少 12px，卡片内边距 12–16px，同一行控件间距 8–12px，输入框与内嵌按钮间距 6–8px；按钮、浮层、输入框不得贴边或互相贴合。优先用 flex/grid `gap` 和统一 padding，不用绝对定位硬贴。图标与同行文字必须保留间距（gap 不小于 6px，菜单项 8px），不得贴合。
+- 尽量避免横向分割线；优先用间距、分组和层级表达结构。只有表格、长列表等确有必要时，才使用低对比度分隔线。
 - 需要看图的节点操作（选区域、选人脸、调图层、调人像参数）优先复用「图层分离」的节点原位覆盖层：节点上方工具栏 + 图片原位 + 节点下方面板 + 视口避让；能这样做就不用 Dialog/Popover 浮窗，只有纯轻量、无需看图的参数选择才用 Popover。
 - 节点与画布的数据结构放在 `src/shared/`，前后端共用。
 - 所有文件读写、模型请求走主进程，渲染进程禁止直接访问文件系统或外部 API。

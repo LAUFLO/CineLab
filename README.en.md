@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  Local-first AI creation workspace · Infinite canvas · Script to final cut + CineBot + MCP
+  Local-first AI creation workspace · Infinite canvas · Script to final cut + CineBot + MCP + team collaboration
 </p>
 
 <p align="center">
@@ -33,11 +33,12 @@
 
 ## Why CineLab
 
-CineLab is a local-first AI creation workspace. Generate images, video, audio and text on one infinite canvas; write scripts and shot plans, previsualize, study reference films, edit and collaborate with agents inside the same project.
+CineLab is a local-first AI creation workspace. Generate images, video, audio and text on one infinite canvas; write scripts and shot plans, previsualize, study reference films, edit and collaborate with agents inside the same project. Solo work stays on your machine by default; when a team needs to collaborate, self-host a CineLab Server and keep projects and assets there for real-time co-editing.
 
 - **One canvas for generation and sequencing**: nodes, connections, references, result nodes, groups, storyboard groups and version stacks stay on the canvas. No moving files between tools.
 - **From script to final cut**: script and shot-plan documents, scene and shot groups, Director Stage previs, generation units and timeline assembly form one pipeline; the Clip Studio owns the final timeline and Film Study turns reference footage into reproducible shot lists.
-- **Agents can take over**: CineBot ships with 90+ tools; external agents use the same capabilities through MCP. Generation proposals are submitted only after confirmation.
+- **Agents can take over**: CineBot ships with 130+ tools; external agents use the same capabilities through MCP. Generation proposals are submitted only after confirmation.
+- **Real-time team collaboration (optional)**: with a self-hosted CineLab Server, teammates see each other's cursors and edits live on the same project and canvas, with comments and region annotations, permissions and edit leases, and offline queue replay. The team asset library mirrors the local one: poses, styles, palettes, prompt templates and workflows can live on the server and are mixed with local and official items, badged official / local / team.
 - **Models stay open**: configure providers, models, Base URLs, API keys, headers and parameters yourself. OpenAI-compatible endpoints, self-hosted services, proxies and custom HTTP templates are all supported.
 
 ## Quick start
@@ -47,6 +48,7 @@ CineLab is a local-first AI creation workspace. Generate images, video, audio an
 3. Open Settings → Model Providers, choose a preset or enter a Base URL / API key.
 4. Return to the canvas, double-click empty space or click `+` on the right, then enter a prompt to generate.
 5. Local subtitles, depth capture, stem separation and vision enhancement download components on demand; external agents are configured under Settings → MCP.
+6. (Optional) Team collaboration: deploy a CineLab Server on your studio machine or this PC following the [deployment SOP](docs/server-deployment-sop.md), register with the invite code and sign in, then add the server from the Project Center and open a team project to collaborate in real time.
 
 ## Core capabilities
 
@@ -64,7 +66,7 @@ CineLab is a local-first AI creation workspace. Generate images, video, audio an
 
 ### Agents and automation
 
-**CineBot** is the in-app agent with 90+ tools:
+**CineBot** is the in-app agent with 130+ tools:
 
 - Covers canvas, Clip Studio, Director Stage, the script-to-cut pipeline, Film Study, generation, asset library, prompts, styles, skills and projects.
 - Generation proposals are submitted after confirmation; permission modes, turn undo, project-scoped sessions and a three-level skill directory are included.
@@ -117,20 +119,20 @@ CineLab is a local-first AI creation workspace. Generate images, video, audio an
 - Providers, models, Base URLs, API keys, headers and parameters are all local; use OpenAI-compatible endpoints, self-hosted services, proxies or custom HTTP templates.
 - Per-model capability configuration for input media, generation modes, reference audio/video, parameter panels and output features; inputs are validated at the generation entry.
 - `models.json` can be backed up, migrated and versioned; local adapters run in a separate utility process with health checks, versions, logs and hot reload.
-- Asset library with global/project media, prompt templates, character cards, styles and action poses; prompts, styles, action poses and workflow templates are available to CineBot and MCP.
-- Action Pose Library: 231 groups / 1,011 views of line art; multi-select inserts `@name・view` and adds the pose to reference slots; official poses are read-only, while custom poses and categories can be managed.
-- Project data stays local: projects live in the `.cinelab` folder you choose, configuration lives in the user data directory.
+- Asset library with global/project media, prompt templates, character cards, styles and action poses; prompts, styles, action poses and workflow templates are available to CineBot and MCP. With a team server connected, the same UI switches by data source; items carry official / local / team badges, and team data lives entirely on the server.
+- Action Pose Library: 231 groups / 1,011 views of line art; multi-select inserts `@name・view` and adds the pose to reference slots; official poses are read-only, while local custom and team poses can both be managed. Team poses are downloaded and landed as reference images at generation time.
+- Local-first: solo projects live in the `.cinelab` folder you choose and configuration lives in the user data directory; team projects live on your self-hosted CineLab Server, with only caches and sign-in sessions kept locally.
 - UI in Simplified Chinese and English, following the system or switched manually; menus, error messages and new-item default names update with the language.
 
 ## Download and installation
 
-Current version: **v0.6.3**. See [CHANGELOG.md](CHANGELOG.md) for the full change log (Chinese).
+Current version: **v0.7.0**. See [CHANGELOG.md](CHANGELOG.md) for the full change log (Chinese).
 
 | Platform | Recommended file | Requirements |
 |---|---|---|
-| Windows | `CineLab-0.6.3-x64.exe` | Windows 10 / 11 x64 |
-| macOS (Apple Silicon) | `CineLab-0.6.3-arm64.dmg` | macOS 13+, Apple Silicon |
-| macOS (Intel) | `CineLab-0.6.3-x64.dmg` | macOS 13+, Intel |
+| Windows | `CineLab-0.7.0-x64.exe` | Windows 10 / 11 x64 |
+| macOS (Apple Silicon) | `CineLab-0.7.0-arm64.dmg` | macOS 13+, Apple Silicon |
+| macOS (Intel) | `CineLab-0.7.0-x64.dmg` | macOS 13+, Intel |
 
 ### Windows
 
@@ -149,11 +151,12 @@ Verify the installer against `SHA256SUMS.txt` on the release page. If update che
 
 ## Data and backup
 
-- Projects live in the `.cinelab` folder you choose and include canvas, timeline, Director Stage, Film Study, assets, agent sessions and generation proposals.
+- Local projects live in the `.cinelab` folder you choose and include canvas, timeline, Director Stage, Film Study, assets, agent sessions and generation proposals.
 - Model configuration, settings and MCP tokens live in the user data directory: `%APPDATA%\CineLab` on Windows and `~/Library/Application Support/CineLab` on macOS.
 - `models.json` can be backed up and migrated separately.
 - Projects can be exported as archives from the UI or through MCP `project_export`.
-- All data stays local by default; media is uploaded only when cloud storage is explicitly configured (see `src/main/storage/s3.ts`).
+- In local mode all data stays on this machine; media is uploaded only when cloud storage is explicitly configured (see `src/main/storage/s3.ts`).
+- In team mode, projects and assets live on your self-hosted CineLab Server, which supports encrypted backup and restore, quotas and audit logs. Sign-in sessions are stored per server on the client and survive server restarts; you can configure multiple servers (one active at a time) and opening any team project reconnects to its server automatically.
 
 ## Documentation
 
@@ -165,6 +168,8 @@ Verify the installer against `SHA256SUMS.txt` on the release page. If update che
 - [UI specification](docs/ui-spec.md): layout, nodes, Prompt Bar and toolbars
 - [CineBot capabilities](docs/agent-capabilities.md): current tools, validation, confirmation rules and turn undo
 - [MCP](docs/mcp.md): HTTP / stdio, 142 tools, read-only mode and troubleshooting
+- [Team server](docs/team-server.md): self-hosted server capabilities, permissions, real-time sync and API notes
+- [Deployment SOP](docs/server-deployment-sop.md): deployment, backup/restore and uninstall steps for Windows / Linux / NAS (also downloadable from Settings)
 
 ## Development and contributing
 

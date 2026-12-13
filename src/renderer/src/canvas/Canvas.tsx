@@ -34,6 +34,9 @@ import { activeStageNodeId } from '../stage/stage-active'
 import type { PoseRef } from '@shared/pose-schema'
 import { useUIStore } from '../stores/ui'
 import { usePreferencesStore } from '../stores/preferences'
+import { useProjectStore } from '../stores/project'
+import { useTeamStore } from '../stores/team'
+import { useAnnotationStore } from '../stores/annotations'
 import { studioOpen } from '../studio/scope'
 import { shortcutMatches } from '../shortcuts/useShortcut'
 import { AddNodeMenu } from './AddNodeMenu'
@@ -47,6 +50,11 @@ import { requestDeleteSelection } from './delete-actions'
 import { FlowEdge } from './edges/FlowEdge'
 import { GroupToolbar } from './GroupToolbar'
 import { MultiSelectBar } from './MultiSelectBar'
+import { AnnotationComposer } from './AnnotationComposer'
+import { AnnotationDetailDialog } from './AnnotationDetailDialog'
+import { AnnotationSelectionBar } from './AnnotationSelectionBar'
+import { CanvasAnnotationLayer } from './CanvasAnnotationLayer'
+import { RemotePresenceOverlay } from './RemotePresenceOverlay'
 import { StoryboardToolbar } from './StoryboardToolbar'
 import { CineNodeView } from './nodes/CineNodeView'
 import { FilmNodeView } from './nodes/FilmNodeView'
@@ -60,6 +68,7 @@ import { HistoryPanel } from '../panels/HistoryPanel'
 import { NodeSearch } from '../panels/NodeSearch'
 import { ShortcutPanel } from '../panels/ShortcutPanel'
 import { Button } from '../components/ui'
+import { nodesIntersectingRegion } from './annotation-model'
 
 type Theme = 'light' | 'dark'
 
@@ -135,14 +144,24 @@ function CanvasInner({ theme }: { theme: Theme }) {
   const onNodesChange = useCanvasStore((state) => state.onNodesChange)
   const onEdgesChange = useCanvasStore((state) => state.onEdgesChange)
   const onConnect = useCanvasStore((state) => state.onConnect)
+  const readOnly = useProjectStore((state) => state.readOnly)
+  const projectPath = useProjectStore((state) => state.path)
+  const projectCanvasId = useProjectStore((state) => state.canvasId)
+  const remote = useProjectStore((state) => state.remote)
+  const loadAnnotations = useAnnotationStore((state) => state.loadLocal)
+  const openAnnotationComposer = useAnnotationStore(
+    (state) => state.openComposer
+  )
   const addNode = useCanvasStore((state) => state.addNode)
   // 视口高频变化不写 React state；初始值只取一次，移动时直接写 CSS 变量。
   const initialViewport = useRef(useCanvasStore.getState().viewport).current
   const setViewport = useCanvasStore((state) => state.setViewport)
+  const reportCursor = useTeamStore((state) => state.sendCursor)
   const containerRef = useRef<HTMLDivElement>(null)
   const arrangeNodes = useCanvasStore((state) => state.arrangeNodes)
   const arrangeSelection = useCanvasStore((state) => state.arrangeSelection)
   const setBoxSelecting = useCanvasStore((state) => state.setBoxSelecting)
+  const setSelectionSource = useCanvasStore((state) => state.setSelectionSource)
   const tool = useUIStore((state) => state.tool)
   const setTool = useUIStore((state) => state.setTool)
   const addMenuToken = useUIStore((state) => state.addMenuToken)
@@ -207,6 +226,7 @@ function CanvasInner({ theme }: { theme: Theme }) {
 
   const connectStart = useRef<{ x: number; y: number } | null>(null)
   const addMenuHandled = useRef(0)
+  const lastPointerFlow = useRef<{ x: number; y: number } | null>(null)
   const [guides, setGuides] = useState<AlignmentGuide[]>([])
   const [spaceHeld, setSpaceHeld] = useState(false)
 
@@ -215,6 +235,25 @@ function CanvasInner({ theme }: { theme: Theme }) {
   useEffect(() => {
     useUIStore.getState().setSelectedCount(selectedNodes.length)
   }, [selectedNodes.length])
+
+  useEffect(() => {
+    if (remote) {
+      void useTeamStore.getState().loadUsers(remote.serverId)
+      void useTeamStore.getState().loadComments(remote.projectId)
+      return
+    }
+    if (projectPath && projectCanvasId) void loadAnnotations(true)
+  }, [loadAnnotations, projectCanvasId, projectPath, remote])
+
+  useEffect(() => {
+    useAnnotationStore.setState({
+      composer: null,
+      detailId: null,
+      selectedId: null,
+      highlightId: null,
+      listOpen: false
+    })
+  }, [projectCanvasId, projectPath, remote?.projectId])
   const singleGroupSelected =
     selectedNodes.length === 1 && isGroupNode(selectedNodes[0])
   const selectedNodeIdSet = useMemo(
@@ -335,6 +374,37 @@ function CanvasInner({ theme }: { theme: Theme }) {
     const onKeyDown = (event: KeyboardEvent): void => {
       if (studioOpen()) return
 
+      if (shortcutMatches(event, 'canvas.annotate')) {
+        event.preventDefault()
+        if (
+          useAnnotationStore.getState().composer ||
+          useUIStore.getState().projectCenterOpen
+        ) {
+          return
+        }
+        const point =
+          lastPointerFlow.current ??
+          screenToFlowPosition({
+            x: window.innerWidth / 2,
+            y: window.innerHeight / 2
+          })
+        const region = {
+          x: point.x - 240,
+          y: point.y - 140,
+          width: 480,
+          height: 280
+        }
+        openAnnotationComposer({
+          anchorType: 'area',
+          region,
+          nodeIds: nodesIntersectingRegion(
+            region,
+            useCanvasStore.getState().nodes
+          )
+        })
+        return
+      }
+
       if (shortcutMatches(event, 'canvas.arrange')) {
         event.preventDefault()
         useUIStore.getState().requestArrange()
@@ -398,7 +468,7 @@ function CanvasInner({ theme }: { theme: Theme }) {
 
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [openSearch, setTool])
+  }, [openAnnotationComposer, openSearch, screenToFlowPosition, setTool])
 
   const handleConnectStart = useCallback((event: MouseEvent | TouchEvent) => {
     const point = 'changedTouches' in event ? event.changedTouches[0] : event
@@ -809,6 +879,15 @@ function CanvasInner({ theme }: { theme: Theme }) {
     <div
       ref={containerRef}
       className="absolute inset-0"
+      onPointerMove={(event) => {
+        const point = screenToFlowPosition({
+          x: event.clientX,
+          y: event.clientY
+        })
+        lastPointerFlow.current = point
+        reportCursor(point)
+      }}
+      onPointerLeave={() => reportCursor(null)}
       style={
         {
           '--canvas-zoom': initialViewport.zoom,
@@ -825,17 +904,25 @@ function CanvasInner({ theme }: { theme: Theme }) {
         edgeTypes={edgeTypes}
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
-        onConnect={onConnect}
-        onDrop={(event) => void handleDrop(event)}
+        onConnect={readOnly ? undefined : onConnect}
+        onDrop={readOnly ? undefined : (event) => void handleDrop(event)}
         onDragOver={(event) => event.preventDefault()}
         onConnectStart={handleConnectStart}
         onConnectEnd={handleConnectEnd}
-        onPaneClick={closeMenu}
+        onPaneClick={() => {
+          closeMenu()
+          if (
+            useCanvasStore.getState().nodes.every((node) => !node.selected)
+          ) {
+            setSelectionSource(null)
+          }
+        }}
         onPaneContextMenu={handlePaneContextMenu}
         onNodeContextMenu={handleNodeContextMenu}
         onEdgeContextMenu={handleEdgeContextMenu}
         onEdgeDoubleClick={(event, edge) => {
           event.stopPropagation()
+          if (readOnly) return
           useCanvasStore.getState().removeEdges([edge.id])
         }}
         onNodeDragStart={handleNodeDragStart}
@@ -853,7 +940,8 @@ function CanvasInner({ theme }: { theme: Theme }) {
         panOnScroll={canvasPreferences.scrollMode === 'pan'}
         zoomOnScroll={canvasPreferences.scrollMode === 'zoom'}
         panOnDrag={handMode ? true : [1]}
-        nodesDraggable={!handMode}
+        nodesDraggable={!handMode && !readOnly}
+        nodesConnectable={!readOnly}
         snapToGrid={snapToGrid}
         snapGrid={[16, 16] as [number, number]}
         connectionMode={ConnectionMode.Strict}
@@ -861,8 +949,12 @@ function CanvasInner({ theme }: { theme: Theme }) {
         selectionOnDrag={!handMode}
         selectionMode={SelectionMode.Partial}
         autoPanOnSelection={false}
-        onSelectionStart={() => setBoxSelecting(true)}
+        onSelectionStart={() => {
+          setBoxSelecting(true)
+          setSelectionSource('box')
+        }}
         onSelectionEnd={() => setBoxSelecting(false)}
+        onNodeClick={() => setSelectionSource('click')}
         zoomOnDoubleClick={canvasPreferences.zoomOnDoubleClick}
         deleteKeyCode={null}
       >
@@ -902,18 +994,32 @@ function CanvasInner({ theme }: { theme: Theme }) {
         ) : null}
       </ReactFlow>
 
-      {nodes.length === 0 ? <EmptyState onCreate={createAtCenter} /> : null}
+      <RemotePresenceOverlay />
+
+      {nodes.length === 0 && !readOnly ? (
+        <EmptyState onCreate={createAtCenter} />
+      ) : null}
 
       <AlignmentGuides guides={guides} />
       <UpstreamWatcher />
-      <PromptBar />
+      <CanvasAnnotationLayer />
+      <AnnotationComposer />
+      <AnnotationDetailDialog />
+      <AnnotationSelectionBar />
       <MultiSelectBar />
-      <GroupToolbar />
-      <StoryboardToolbar />
-      <AddNodeMenu />
-      <CanvasContextMenu />
-      <EdgeContextMenu />
-      <NodeContextMenu />
+      {readOnly ? (
+        <CanvasContextMenu />
+      ) : (
+        <>
+          <PromptBar />
+          <GroupToolbar />
+          <StoryboardToolbar />
+          <AddNodeMenu />
+          <CanvasContextMenu />
+          <EdgeContextMenu />
+          <NodeContextMenu />
+        </>
+      )}
       <ShortcutPanel />
       <HistoryPanel />
       <NodeSearch />

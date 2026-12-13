@@ -42,6 +42,7 @@ export type IconName =
   | 'stop'
   | 'target'
   | 'link'
+  | 'server'
   | 'magnet'
   | 'minimap'
   | 'folder-plus'
@@ -58,6 +59,8 @@ export type IconName =
   | 'pin'
   | 'keyboard'
   | 'robot'
+  | 'users'
+  | 'bell'
   | 'play'
   | 'pause'
   | 'volume'
@@ -246,6 +249,13 @@ const paths: Record<IconName, ReactNode> = {
       <path d="M8.5 12h7" />
     </>
   ),
+  server: (
+    <>
+      <rect x="3.5" y="4" width="17" height="6.5" rx="1.5" />
+      <rect x="3.5" y="13.5" width="17" height="6.5" rx="1.5" />
+      <path d="M7 7.25h.01M7 16.75h.01M11 7.25h6M11 16.75h6" />
+    </>
+  ),
   magnet: (
     <>
       <path d="M6 4v8a6 6 0 0 0 12 0V4" />
@@ -326,6 +336,19 @@ const paths: Record<IconName, ReactNode> = {
     <>
       <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" />
       <path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z" />
+    </>
+  ),
+  users: (
+    <>
+      <circle cx="9.5" cy="8.5" r="3.2" />
+      <path d="M3.5 19v-1.4a3.6 3.6 0 0 1 3.6-3.6h4.8a3.6 3.6 0 0 1 3.6 3.6V19" />
+      <path d="M15.8 5.6a3.2 3.2 0 0 1 0 5.8M17.4 14.2a3.6 3.6 0 0 1 3.1 3.6V19" />
+    </>
+  ),
+  bell: (
+    <>
+      <path d="M6 8.5a6 6 0 1 1 12 0c0 5 2 6.5 2 6.5H4s2-1.5 2-6.5" />
+      <path d="M10.3 20a1.9 1.9 0 0 0 3.4 0" />
     </>
   ),
   pin: (

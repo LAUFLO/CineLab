@@ -52,6 +52,41 @@ const ft = i18n.getFixedT(null, 'common') as unknown as (
   options?: Record<string, unknown>
 ) => string
 
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return (
+    typeof value === 'object' && value !== null && !Array.isArray(value)
+  )
+}
+
+/** 远端删除与本地聚焦编辑同节点时的宽限定时器（到期真正移除）。 */
+const pendingRemoteRemovals = new Map<
+  string,
+  ReturnType<typeof setTimeout>
+>()
+
+/** 深合并补丁：普通对象递归合并，数组整值替换，null 表示删除该键。 */
+function mergeDataPatch(
+  target: Record<string, unknown>,
+  patch: Record<string, unknown>
+): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...target }
+  for (const [key, value] of Object.entries(patch)) {
+    if (value === null) {
+      delete out[key]
+      continue
+    }
+    if (isPlainRecord(value) && isPlainRecord(out[key])) {
+      out[key] = mergeDataPatch(
+        out[key] as Record<string, unknown>,
+        value
+      )
+      continue
+    }
+    out[key] = value
+  }
+  return out
+}
+
 type GraphSlice = Pick<
   CanvasStore,
   | 'loadCanvas'
@@ -71,6 +106,7 @@ type GraphSlice = Pick<
   | 'updateOutputLayer'
   | 'patchNodeData'
   | 'applyCommands'
+  | 'applyRemoteOp'
   | 'endCommandTurn'
   | 'beginToolTurn'
   | 'endToolTurn'
@@ -788,6 +824,96 @@ export const createGraphSlice: StateCreator<CanvasStore, [], [], GraphSlice> = (
   },
   endCommandTurn: (turnId) => {
     commandTurns.delete(turnId)
+  },
+  applyRemoteOp: (op) => {
+    if (!op || typeof op !== 'object') return
+    const kind = op.kind
+    const nodes = get().nodes
+    const edges = get().edges
+
+    if (kind === 'node-add' && op.node && typeof op.node === 'object') {
+      const node = op.node as CanvasNode
+      if (!node.id || nodes.some((item) => item.id === node.id)) return
+      set({ nodes: [...nodes, { ...node, selected: false }] })
+      return
+    }
+
+    if (kind === 'node-patch' && typeof op.id === 'string') {
+      const id = op.id
+      const patch = op as {
+        data?: Record<string, unknown>
+        position?: { x: number; y: number }
+        style?: { width?: number; height?: number }
+      }
+      // 本地正在该节点 PromptBar 输入时跳过远端 prompt 字段，避免打字/输入法组合中草稿被回写覆盖
+      const patchData = patch.data ? { ...patch.data } : undefined
+      if (patchData && get().focusedPromptNodeId === id) {
+        delete patchData.prompt
+      }
+      set({
+        nodes: nodes.map((node) =>
+          node.id !== id
+            ? node
+            : {
+                ...node,
+                position: patch.position ?? node.position,
+                style: patch.style
+                  ? { ...node.style, ...patch.style }
+                  : node.style,
+                data: patchData
+                  ? (mergeDataPatch(
+                      node.data as Record<string, unknown>,
+                      patchData
+                    ) as typeof node.data)
+                  : node.data
+              }
+        ) as CanvasNode[]
+      })
+      return
+    }
+
+    if (kind === 'node-remove' && typeof op.id === 'string') {
+      const id = op.id
+      // 正在本地聚焦编辑该节点时宽限 3 秒再移除，避免输入中节点突然消失
+      if (get().focusedPromptNodeId === id) {
+        if (!pendingRemoteRemovals.has(id)) {
+          const timer = setTimeout(() => {
+            pendingRemoteRemovals.delete(id)
+            const current = get()
+            const remaining = current.nodes.filter((node) => node.id !== id)
+            if (remaining.length === current.nodes.length) return
+            set({
+              nodes: remaining,
+              edges: current.edges.filter(
+                (edge) => edge.source !== id && edge.target !== id
+              )
+            })
+          }, 3000)
+          pendingRemoteRemovals.set(id, timer)
+        }
+        return
+      }
+      const nextNodes = nodes.filter((node) => node.id !== id)
+      if (nextNodes.length === nodes.length) return
+      set({
+        nodes: nextNodes,
+        edges: edges.filter((edge) => edge.source !== id && edge.target !== id)
+      })
+      return
+    }
+
+    if (kind === 'edge-add' && op.edge && typeof op.edge === 'object') {
+      const edge = op.edge as CineEdge
+      if (!edge.id || edges.some((item) => item.id === edge.id)) return
+      set({ edges: [...edges, edge] })
+      return
+    }
+
+    if (kind === 'edge-remove' && typeof op.id === 'string') {
+      const id = op.id
+      if (!edges.some((edge) => edge.id === id)) return
+      set({ edges: edges.filter((edge) => edge.id !== id) })
+    }
   },
   beginToolTurn: (turnId) => {
     if (turnId && !commandTurns.has(turnId)) {

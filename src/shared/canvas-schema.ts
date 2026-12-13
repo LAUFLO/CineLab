@@ -56,6 +56,8 @@ export interface OutputRef {
   layerLocked?: boolean
   detachedFrom?: DetachedLayerRef
   textRecognition?: TextRecognition
+  /** 团队资产库中的资产 id；用于服务器引用计数与删除保护 */
+  teamAssetId?: string
 }
 
 /** 本地长任务占位信息：任务不随项目持久化，应用退出后需要重新执行 */
@@ -134,6 +136,8 @@ export interface CineNodeData extends Record<string, unknown> {
   }
   /** Prompt Bar 中引用的动作姿势图，按节点保留；生成时作为参考图 */
   poseRefs?: PoseRef[]
+  /** 预设提示词引用索引：模板名 → 模板 id（本地 id 或团队 tpl_ id），生成展开时优先按 id 解析 */
+  presetRefs?: Record<string, string>
   /** Prompt Bar 中最近一次选择的模型，格式 providerId/modelId */
   modelKey?: string
   /** Prompt Bar 中最近一次使用的生成参数 */

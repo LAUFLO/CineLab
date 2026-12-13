@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -9,8 +9,10 @@ vi.mock('../config', () => ({
 }))
 
 import { getLibraryRoot } from '../config'
+import { extractZipSafely } from '../../components/zip-extract'
 import {
   deleteWorkflow,
+  exportWorkflowZip,
   listWorkflows,
   renameWorkflow,
   saveWorkflow
@@ -74,5 +76,31 @@ describe('workflow library', () => {
 
     await deleteWorkflow(renamed.slug)
     expect(await listWorkflows()).toHaveLength(0)
+  })
+
+  it('exports a zip whose workflow.json round-trips', async () => {
+    const summary = await saveWorkflow(
+      pkg('导出测试'),
+      '<svg xmlns="http://www.w3.org/2000/svg"/>'
+    )
+    const target = join(root, 'exported.zip')
+    await exportWorkflowZip(summary.slug, target)
+
+    const extractDir = join(root, 'extracted')
+    await mkdir(extractDir, { recursive: true })
+    await extractZipSafely(target, extractDir, {
+      maxFiles: 100,
+      maxTotalBytes: 10 * 1024 * 1024
+    })
+
+    const raw = JSON.parse(
+      await readFile(join(extractDir, summary.slug, 'workflow.json'), 'utf8')
+    ) as { name: string }
+    expect(raw.name).toBe('导出测试')
+    const thumb = await readFile(
+      join(extractDir, summary.slug, 'thumbnail.svg'),
+      'utf8'
+    )
+    expect(thumb).toContain('<svg')
   })
 })

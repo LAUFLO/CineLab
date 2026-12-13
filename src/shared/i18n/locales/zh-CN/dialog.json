@@ -23,6 +23,7 @@
     "audio": "音频文件",
     "cinelabProject": "CineLab 项目",
     "image": "图片",
+    "markdown": "Markdown 文档",
     "model3d": "3D 模型",
     "png": "PNG 图片",
     "subtitle": "字幕文件",
@@ -37,5 +38,6 @@
   "importSubtitle": "导入字幕",
   "importWorkflow": "导入工作流",
   "openProject": "打开 CineLab 项目",
-  "saveModelSkill": "保存模型配置 Skill"
+  "saveModelSkill": "保存模型配置 Skill",
+  "saveServerDeploymentSop": "保存团队服务器部署文档"
 }

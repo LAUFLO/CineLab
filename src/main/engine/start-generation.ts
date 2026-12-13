@@ -12,6 +12,7 @@ import { generationQueue, type QueueJob } from '../engine/queue'
 import { getLibraryRoot } from '../library/config'
 import { referenceInputError } from '@shared/reference-inputs'
 import { resolveMediaPath } from '../media/paths'
+import { landTeamAsset, parseTeamRef } from '../team/asset-landing'
 import { probeMedia } from '../media/ffmpeg'
 import { applyVideoSegmentResult } from '../media/video-ops'
 import { buildGenerationPlan } from '../generation/plan'
@@ -161,7 +162,8 @@ const VIDEO_SIZE: Record<string, [number, number]> = {
   '21:9': [1680, 720]
 }
 
-async function loadRefs(
+/** @internal 供团队姿势引用集成测试直调 */
+export async function loadRefs(
   projectRoot: string,
   refs: ReferenceInput[] | undefined
 ): Promise<LoadedRef[]> {
@@ -178,6 +180,31 @@ async function loadRefs(
 
   // 参考图数量不设上限，超出模型能力时由供应商 API 报错并透传原始响应
   for (const ref of refs) {
+    // 团队引用：先下载落地到本地缓存再按普通图片读（与本地 global 同通道）
+    if (ref.scope === 'team' || ref.path.startsWith('team:')) {
+      const parsed = parseTeamRef(ref.path)
+      if (!parsed?.serverId) continue
+      try {
+        const rel = await landTeamAsset(parsed.serverId, parsed.assetId)
+        const absolute = resolve(await getLibraryRoot(), rel)
+        const ext = extname(absolute).toLowerCase()
+        const imageMime = IMAGE_MIME[ext]
+        const mime = imageMime ?? AUDIO_MIME[ext]
+        if (!mime) continue
+        const data = await fs.readFile(absolute)
+        loaded.push(
+          toLoadedRef({
+            dataUrl: `data:${mime};base64,${data.toString('base64')}`,
+            role: ref.role,
+            media: imageMime ? 'image' : 'audio',
+            mime
+          })
+        )
+      } catch {
+        // 下载失败跳过（与本地素材缺失一致）
+      }
+      continue
+    }
     // 前端原位编辑（如擦除合成图）直接以 Data URI 传入，不走文件路径解析
     if (ref.path.startsWith('data:image/')) {
       const semi = ref.path.indexOf(';')

@@ -70,9 +70,11 @@ export interface CanvasStore {
   future: Snapshot[]
   clipboard: NodeClipboard | null
   boxSelecting: boolean
+  selectionSource: 'click' | 'box' | null
 
   loadCanvas: (nodes: CanvasNode[], edges: CineEdge[], viewport: Viewport) => void
   setBoxSelecting: (value: boolean) => void
+  setSelectionSource: (value: 'click' | 'box' | null) => void
   setViewport: (viewport: Viewport) => void
   onNodesChange: (changes: NodeChangeset<CanvasNode> | NodeChange<CanvasNode>[]) => void
   onEdgesChange: (changes: EdgeChangeset<CineEdge> | EdgeChange<CineEdge>[]) => void
@@ -142,10 +144,13 @@ export interface CanvasStore {
   attachLayer: (sourceNodeId: string, detachedNodeId: string) => void
   restoreDetachedLayer: (sourceNodeId: string, outputId: string) => void
   patchNodeData: (nodeId: string, patch: Partial<CineNodeData>) => void
+  /** 本地 PromptBar 正聚焦编辑的节点（远端 prompt 补丁对其跳过，防止打字中被回写打断）。 */
+  focusedPromptNodeId: string | null
   applyCommands: (
     commands: CanvasCommand[],
     turnId?: string
   ) => CanvasCommandChange
+  applyRemoteOp: (op: Record<string, unknown>) => void
   endCommandTurn: (turnId: string) => void
   /** 工具直接写 store 前调用：一轮只压一条历史，批次内的 pushHistory 不再重复压栈 */
   beginToolTurn: (turnId?: string) => void
@@ -199,6 +204,8 @@ past: [],
 future: [],
 clipboard: null,
 boxSelecting: false,
+selectionSource: null,
+focusedPromptNodeId: null,
   ...createViewportSlice(set, get, api),
   ...createGraphSlice(set, get, api),
   ...createAssetsSlice(set, get, api),

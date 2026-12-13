@@ -1,7 +1,9 @@
-import { useMemo, useState, type MouseEvent } from 'react'
+import { useEffect, useMemo, useState, type MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { PoseAngle, PoseGroup, PoseView } from '@shared/pose-schema'
 import { poseCoverUrl } from '../../lib/pose-url'
+import { teamRefIds } from '../../lib/team-asset-url'
+import { useTeamStore } from '../../stores/team'
 import { Button, IconButton } from '../../components/ui'
 import { Icon } from '../../components/Icon'
 
@@ -22,17 +24,28 @@ interface PoseFolderGridProps {
   query: string
   onEdit: (group: PoseGroup) => void
   onDelete: (group: PoseGroup) => void
+  /** 团队条目权限门控（本人/管理员）；缺省非官方（user）均可操作 */
+  canEditOf?: (group: PoseGroup) => boolean
 }
 
 export function PoseFolderGrid({
   poses,
   query,
   onEdit,
-  onDelete
+  onDelete,
+  canEditOf
 }: PoseFolderGridProps) {
   const { t } = useTranslation('library')
   const filtered = useMemo(() => filterPoses(poses, query), [poses, query])
   const [angles, setAngles] = useState<Record<string, PoseAngle>>({})
+  const ensureFileUrls = useTeamStore((state) => state.ensureFileUrls)
+
+  // 团队视角图直链预热（无团队条目时为空操作）
+  useEffect(() => {
+    void ensureFileUrls(
+      teamRefIds(poses.flatMap((group) => group.views.map((view) => view.image)))
+    )
+  }, [poses, ensureFileUrls])
 
   if (poses.length === 0) {
     return (
@@ -87,7 +100,9 @@ export function PoseFolderGrid({
               <span className="absolute left-1 top-1 rounded-full bg-surface/85 px-1.5 py-0.5 text-[9px] text-fg-muted">
                 {group.source === 'official'
                   ? t('common.official')
-                  : t('common.custom')}
+                  : group.id.startsWith('pose_')
+                    ? t('window.sourceTeam')
+                    : t('window.sourceLocal')}
               </span>
             </div>
             <div className="flex flex-col items-center px-0.5 py-1">
@@ -115,7 +130,8 @@ export function PoseFolderGrid({
                 />
               ))}
             </div>
-            {group.source === 'user' ? (
+            {group.source === 'user' &&
+            (canEditOf ? canEditOf(group) : true) ? (
               <div className="absolute right-1 top-1 flex gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
                 <IconButton
                   label={t('pose.edit')}

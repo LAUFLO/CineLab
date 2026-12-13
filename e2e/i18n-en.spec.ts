@@ -68,7 +68,9 @@ test.describe.serial('English interface', () => {
   })
 
   test('1. project center is English', async () => {
-    await expect(page.getByRole('button', { name: 'New project' })).toBeVisible({
+    await expect(
+      page.getByRole('button', { name: 'New project' }).first()
+    ).toBeVisible({
       timeout: 20_000
     })
     await expect(page.getByRole('button', { name: 'Open project' })).toBeVisible()
@@ -99,7 +101,7 @@ test.describe.serial('English interface', () => {
       () =>
         Boolean(
           document.querySelector('.react-flow') ??
-            document.querySelector('[data-testid="project-card"]')
+            document.querySelector('[data-testid="unified-project-card"]')
         ),
       undefined,
       { timeout: 20_000 }
@@ -107,7 +109,10 @@ test.describe.serial('English interface', () => {
 
     if ((await page.locator('.react-flow').count()) === 0) {
       await page
-        .locator('[data-testid="project-card"]', { hasText: 'English E2E' })
+        .getByTestId('unified-project-card')
+        .filter({ hasText: 'English E2E' })
+        .first()
+        .locator('button')
         .first()
         .click()
     }

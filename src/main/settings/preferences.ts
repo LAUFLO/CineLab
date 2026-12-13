@@ -1,5 +1,5 @@
 import { app } from 'electron'
-import { promises as fs } from 'node:fs'
+import { promises as fs, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import {
   DEFAULT_PREFERENCES,
@@ -39,6 +39,23 @@ export async function getPreferences(): Promise<Preferences> {
       })
   }
   return loading
+}
+
+/**
+ * 启动早期同步读取偏好。
+ *
+ * 单实例锁必须在 app ready 之前决定，而 `getPreferences` 是异步的；
+ * 这里只读启动所需的最小字段，失败时按默认值处理，不填充缓存。
+ */
+export function getPreferencesSync(): Preferences {
+  try {
+    const raw = JSON.parse(
+      readFileSync(preferencesFile(), 'utf8')
+    ) as unknown
+    return normalizePreferences(raw)
+  } catch {
+    return normalizePreferences(DEFAULT_PREFERENCES)
+  }
 }
 
 async function writePreferences(value: Preferences): Promise<void> {

@@ -66,10 +66,10 @@ export function GroupNodeView({ id, data, selected }: NodeProps<GroupNode>) {
       className={`relative h-full w-full rounded-panel transition-[border-color,box-shadow] duration-[120ms] ${
         data.mode === 'storyboard'
           ? 'border-[1.5px] border-dashed'
-          : 'border border-solid'
+          : 'border-[1.5px] border-solid'
       } ${
         selected
-          ? 'border-[var(--group-color)] shadow-[0_0_0_1px_color-mix(in_srgb,var(--group-color)_45%,transparent)]'
+          ? 'border-[var(--group-color)]'
           : 'border-[color-mix(in_srgb,var(--group-color)_60%,transparent)]'
       } bg-[color-mix(in_srgb,var(--group-color)_6%,transparent)]`}
       style={

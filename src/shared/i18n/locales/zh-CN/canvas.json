@@ -376,6 +376,8 @@
     "categoryScene": "场景",
     "categoryStyle": "风格",
     "codePercent": "代码 {{percent}}",
+    "completenessDetail": "缺提示词：{{image}} · 无词级台词：{{words}} · 低置信：{{low}}",
+    "completenessLine": "完整度：缺提示词 {{image}} · 无词级台词 {{words}} · 低置信 {{low}}",
     "connectVideoFirst": "请先连接一个视频节点",
     "connectVideoHint": "连到视频节点后开始拆解分镜",
     "dialogueCount": "{{count}} 句台词",
@@ -451,7 +453,6 @@
     "saveWorkflow": "保存当前画布为工作流",
     "saving": "保存中…"
   },
-
   "workflowGrid": {
     "addToCanvas": "添加到画布",
     "cancel": "取消",

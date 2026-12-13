@@ -7,13 +7,13 @@
 
 | 编号 | 模块 | 文件 | 行数 |
 |---|---|---|---|
-| 01 | [画布](./01-canvas.md) | 141 | 44761 |
+| 01 | [画布](./01-canvas.md) | 141 | 44830 |
 | 02 | [生成与模型](./02-generation.md) | 117 | 33303 |
-| 03 | [剪辑室](./03-clip-studio.md) | 43 | 9248 |
+| 03 | [剪辑室](./03-clip-studio.md) | 43 | 9324 |
 | 04 | [导演台与白模预演](./04-director-stage.md) | 49 | 15407 |
-| 05 | [逐帧拉片](./05-film-study.md) | 16 | 5927 |
+| 05 | [逐帧拉片](./05-film-study.md) | 17 | 6242 |
 | 06 | [CineBot 与 Agent](./06-agent.md) | 78 | 25534 |
-| 07 | [存储、IPC 与安全](./07-storage-ipc.md) | 89 | 17398 |
+| 07 | [存储、IPC 与安全](./07-storage-ipc.md) | 89 | 17408 |
 | 10 | [UI 组件与面板](./10-ui.md) | 61 | 13949 |
 | 12 | [i18n](./12-i18n.md) | 7 | 509 |
 
@@ -269,6 +269,7 @@
 - `src/main/film-study/__tests__/production-review.test.ts`
 - `src/main/film-study/__tests__/production.test.ts`
 - `src/main/film-study/__tests__/scenes.test.ts`
+- `src/main/film-study/__tests__/sfx.test.ts`
 - `src/main/film-study/__tests__/shot-detect.test.ts`
 - `src/main/film-study/__tests__/shots.test.ts`
 - `src/main/film-study/__tests__/style.test.ts`
@@ -323,6 +324,7 @@
 - `src/main/settings/__tests__/models-config.test.ts`
 - `src/main/stage/__tests__/storage.test.ts`
 - `src/main/storage/__tests__/s3.test.ts`
+- `src/main/timeline/__tests__/transcribe.test.ts`
 - `src/main/update/__tests__/fallback.test.ts`
 - `src/main/workflows/__tests__/build.test.ts`
 - `src/main/workflows/__tests__/instantiate.test.ts`
@@ -413,6 +415,7 @@
 - `src/shared/__tests__/timeline-tools.test.ts`
 - `src/shared/__tests__/timeline-transition.test.ts`
 - `src/shared/canvas-commands.doc.test.ts`
+- `src/shared/film-study-v2.test.ts`
 - `src/shared/image-edit-prompt.test.ts`
 - `src/shared/pipeline-layout.test.ts`
 - `src/shared/pipeline-retry.test.ts`

@@ -1,13 +1,15 @@
 # 03 剪辑室
 
-日期：2026-11-30
+日期：2026-12-10
 状态：现行
 适用版本：v0.6.1
-最后核对：2026-12-05
+最后核对：2026-12-10
 
 ## 这个模块负责什么
 
 时间线、剪辑、转场、关键帧、字幕、音频处理与成片导出。
+
+转录（transcribe.ts）：输出新增词级时间（-ojf 的 tokens 合并为词），"transcribeMediaFile" 供拉片复用；句子级行为不变。
 
 ## 不负责什么
 
@@ -136,7 +138,7 @@ StudioWindow → TimelineApi.export
 | `src/main/timeline/fast-path.ts` | 34 |
 | `src/main/timeline/storage.ts` | 99 |
 | `src/main/timeline/stream-copy.ts` | 136 |
-| `src/main/timeline/transcribe.ts` | 347 |
+| `src/main/timeline/transcribe.ts` | 423 |
 | `src/main/timeline/vtt.ts` | 62 |
 | `src/renderer/src/stores/studio.ts` | 63 |
 | `src/renderer/src/stores/timeline.ts` | 132 |
@@ -184,7 +186,7 @@ StudioWindow → TimelineApi.export
 | `src/main/timeline/fast-path.ts` | `fastPathClips` |
 | `src/main/timeline/storage.ts` | `assertTimelineId`、`ensureTimelineDir`、`loadTimelineFile`、`saveTimelineFile`、`duplicateTimelineFile`、`deleteTimelineFile` |
 | `src/main/timeline/stream-copy.ts` | `tryExportStreamCopy` |
-| `src/main/timeline/transcribe.ts` | `transcribeClip`、`transcribeTimeline`、`hasActiveTranscriptions`、`transcribe` |
+| `src/main/timeline/transcribe.ts` | `mergeWhisperTokens`、`transcribeClip`、`transcribeTimeline`、`hasActiveTranscriptions`、`transcribeMediaFile`、`transcribe` |
 | `src/main/timeline/vtt.ts` | `exportVtt` |
 | `src/renderer/src/stores/studio.ts` | `StudioTab`、`useStudioStore` |
 | `src/renderer/src/stores/timeline.ts` | `TimelineTool`、`ClipReferenceIssue`、`useTimelineStore` |

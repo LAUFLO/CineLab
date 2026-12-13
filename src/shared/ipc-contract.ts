@@ -481,6 +481,7 @@ export interface TimelineTranscribeSegment {
   startMs: number
   durationMs: number
   text: string
+  words?: Array<{ startMs: number; endMs: number; text: string }>
 }
 
 export interface TimelineTranscribeResult {

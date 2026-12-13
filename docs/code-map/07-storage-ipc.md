@@ -1,13 +1,15 @@
 # 07 存储、IPC 与安全
 
-日期：2026-11-30
+日期：2026-12-10
 状态：现行
 适用版本：v0.6.3
-最后核对：2026-12-09
+最后核对：2026-12-10
 
 ## 这个模块负责什么
 
 项目文件格式、主进程 IPC、preload 暴露、设置、素材库、导出、安全策略、更新、组件运行时。
+
+契约扩展：TimelineTranscribeSegment 新增可选 words；节点 studySummary 新增 completeness 字段（canvas-schema 与 project-schema 同步）。
 
 ## 不负责什么
 
@@ -214,12 +216,12 @@ Renderer
 | `src/renderer/src/stores/settings.ts` | 65 |
 | `src/renderer/src/stores/update.ts` | 41 |
 | `src/shared/asset-schema.ts` | 19 |
-| `src/shared/ipc-contract.ts` | 879 |
+| `src/shared/ipc-contract.ts` | 880 |
 | `src/shared/library-migration.ts` | 17 |
 | `src/shared/library-schema.ts` | 106 |
 | `src/shared/models-file.ts` | 72 |
 | `src/shared/preferences.ts` | 413 |
-| `src/shared/project-schema.ts` | 542 |
+| `src/shared/project-schema.ts` | 551 |
 | `src/shared/project-templates.ts` | 33 |
 | `src/shared/template-vars.ts` | 66 |
 | `src/shared/update.ts` | 44 |

@@ -88,7 +88,7 @@
 | 06 | 官方三棒角色映射：`pipeline-roles.json` 让内置技能自动进入流水线 | `resources/skills/pipeline-roles.json`、`skills-admin.ts` |
 | 06 | CineBot 流水线意图分流：明确指令在同一轮内 `pipeline_plan` → `pipeline_run`（强确认后直接建架子）；模糊意图只读状态并询问范围；节点「确认」徽标等同对话确认 | `src/main/agent/pi/prompt.ts`、`tools/pipeline.ts` |
 | 05 | 拉片洞察：剧情结构 / 情绪曲线 / 宏观分析自动生成三个文本节点，纵向 1 列打组；CineBot 可读取与创建 | `stores/film-study.ts`、`agent/tools/film.ts` |
-| 05 | 切镜/转场、首中尾帧、逐镜理解、取证与复核、分场（模型选代表镜）、风格、镜头四节点（首/尾/视频/文本）、分镜表、两步拉片流程、音频三按钮（整轨/人声/背景音）；分镜表为文本节点，所有文本节点可下载 Markdown；需要配置支持图片输入的视觉模型，未配置时不能开始拉片 | `src/main/film-study/`、`stores/film-study.ts`、`StudyNodeCard.tsx`、`assets.ts` |
+| 05 | 切镜/转场、首中尾帧、逐镜理解、取证与复核、分场（模型选代表镜）、风格、镜头四节点（首/尾/视频/文本）、分镜表、两步拉片流程、音频三按钮（整轨/人声/背景音）；音轨转录词级时间并入镜头台词、提示词兜底拼装、拉片卡完整度预检、音效峰值事件；分镜表为文本节点，所有文本节点可下载 Markdown；需要配置支持图片输入的视觉模型，未配置时不能开始拉片 | `src/main/film-study/`、`stores/film-study.ts`、`StudyNodeCard.tsx`、`assets.ts` |
 | 06 | CineBot 工具、生成提案、会话、技能 | `src/main/agent/` |
 | 06 | 技能文件夹/ZIP 导入、SKILL.md 校验、卡片启用开关 | `src/main/agent/skills-import.ts`、`SkillsSection.tsx`、`SkillImportDialog.tsx` |
 | 06 | 本地可信适配器 MCP server（HTTP + stdio）、认证与工具（数量见 `_generated.md`） | `src/main/mcp/`、`docs/mcp.md` |
@@ -147,7 +147,7 @@
 | 02 | 图片/视频元素编辑统一：图片节点为「元素编辑」父项 + 悬浮二级菜单（元素替换/元素消除/元素修改），与视频节点一致；框选主体后裁出主体图，提示词按「图 1 中与图 N 相同的主体」做参考图匹配（Agnes 实测：用「图 N」和「移除」，不能用「参考图 N」「消除」），图片侧只发原图 + 框选裁图、不传 mask，替换图作为后续参考图；图片走 image.i2i（Data URI 参考图），视频走 Kling Omni / Seedance；旧蒙版入口保留为兼容别名 | `src/shared/subject-edit-prompt.ts`、`src/shared/generation.ts`、`src/renderer/src/canvas/nodes/ImageSubjectEditor.tsx`、`subject-edit-run.ts`、`SubjectEditOverlay.tsx`、`node-operations.ts`、`operation-model-guard.ts` |
 | 02 | 组件在线更新 | 已完成（v0.5.6）：六组件 checkUpdates、24h 持久化缓存、启动后台检查、更新按钮/红点、任务占用阻断；四个组件 manifest 与 `vision-models` v2 已上传，隔离实例 v1→v2 更新跑通；修复 `portable` 平台校验 | `src/main/components/service.ts`、`src/main/components/manifest.ts`、`src/main/ipc/components.ts`、`src/renderer/src/panels/ComponentsSection.tsx`、`src/renderer/src/stores/components.ts` |
 | 02 | 本地运行时组件平台矩阵 | 应用发布 Win x64 / macOS arm64 / macOS x64，组件需同矩阵；现 arm64 的 `depth-runtime` 与 `whisper-runtime` 已构建，x64 构建脚本与 CI 已补齐（Intel 的 torch 锁 2.2.2，arm64 保持 2.8.0）：`build-depth-runtime-macos.mjs`、`build-whisper-macos.mjs`、`build-depth-macos.yml` 支持 `CINELAB_MAC_ARCH=x64` | `scripts/build-depth-runtime-macos.mjs`、`scripts/build-whisper-macos.mjs`、`.github/workflows/build-depth-macos.yml` |
-| 02 | 自动字幕模型 | 默认 Whisper large-v3-turbo q5_0（574 MB，MIT），whisper.cpp v1.7.6 直接支持；替换原 base（148 MB），组件页体积自动读取 manifest；已装 base 的老用户按旧版识别并提示更新（manifest v2），安装后自动删除旧 `ggml-base.bin` | `src/main/components/manifest.ts`、`src/main/components/installer.ts`、`src/main/components/service.ts`、`src/main/timeline/transcribe.ts` |
+| 02 | 自动字幕模型 | 默认 Whisper large-v3-turbo q5_0（574 MB，MIT），whisper.cpp v1.7.6 直接支持；转录输出含词级时间（-ojf）供拉片与剪辑室共用；替换原 base（148 MB），组件页体积自动读取 manifest；已装 base 的老用户按旧版识别并提示更新（manifest v2），安装后自动删除旧 `ggml-base.bin` | `src/main/components/manifest.ts`、`src/main/components/installer.ts`、`src/main/components/service.ts`、`src/main/timeline/transcribe.ts` |
 | 04 | 场景图 → 白膜 | VLM 解析已消费 sizeClass/facing/room/scale/pitch；深度校准未接，`depth` 默认为空 | `src/main/scene/analyze.ts`、`src/shared/stage-from-scene-build.ts` |
 | 04 | 舞台对象资产 | 只有 human/box/sphere/plane/gltf/crowd；无家具/建筑/自然资产库 | `src/shared/scene-object-presets.ts` |
 

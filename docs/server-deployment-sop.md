@@ -2,7 +2,7 @@
 
 日期：2026-12-10
 状态：现行
-适用版本：v0.6.3
+适用版本：v0.7.0
 服务端版本：v0.1.0（Team API v1）
 最后核对：2026-12-10
 适用对象：Linux、Windows、macOS、Synology、QNAP、TrueNAS、Unraid、裸机 Node 22
@@ -95,7 +95,7 @@
 
 | 变量 | 必填 | 默认值 | 示例 | 说明 |
 |---|---|---|---|---|
-| `CINELAB_SERVER_TAG` | 是 | `0.6.3` | `0.6.3` | 客户端发布版本对应的镜像 tag |
+| `CINELAB_SERVER_TAG` | 是 | `0.7.0` | `0.7.0` | 客户端发布版本对应的镜像 tag |
 | `CINELAB_HOST_DATA_DIR` | 是 | `./data` | `/opt/cinelab/data` | 宿主机数据目录，必须持久化 |
 | `CINELAB_PORT` | 是 | `8788` | `8788` | 宿主机映射端口 |
 | `CINELAB_BIND_ADDRESS` | 是 | `0.0.0.0` | `127.0.0.1` | 反向代理时建议只绑定本机 |
@@ -121,14 +121,14 @@
 
 | 组件 | 当前值 | 说明 |
 |---|---|---|
-| CineLab 客户端 | `0.6.3` | 安装包版本 |
+| CineLab 客户端 | `0.7.0` | 安装包版本 |
 | CineLab Server | `0.1.0` | `/healthz.version` 返回的服务端版本 |
 | Team API | `1` | 请求头 `X-CineLab-Api-Version: 1` |
 | 最低客户端 API | `1` | 低于该版本的写请求返回 426 |
 | 最低客户端版本 | `0.6.0` | 低于该版本只读 |
-| Docker 镜像 tag | `0.6.3` | 发布 tag，不等于服务端版本号 |
+| Docker 镜像 tag | `0.7.0` | 发布 tag，不等于服务端版本号 |
 
-> 服务端版本 `0.1.0` 与客户端版本 `0.6.3` 是两套版本号，不要混淆。`/healthz.version` 返回 `0.1.0` 是正常的。
+> 服务端版本 `0.1.0` 与客户端版本 `0.7.0` 是两套版本号，不要混淆。`/healthz.version` 返回 `0.1.0` 是正常的。
 
 ### 0.7 安全底线
 
@@ -326,7 +326,7 @@ sudo chown -R "$USER":"$USER" /opt/cinelab
 git clone https://github.com/LAUFLO/CineLab.git /opt/cinelab/app
 cd /opt/cinelab/app
 git fetch --tags
-git checkout v0.6.3
+git checkout v0.7.0
 ```
 
 如果仓库是私有的或没有 Git：
@@ -347,7 +347,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.server
-    image: cinelab/server:${CINELAB_SERVER_TAG:-0.6.3}
+    image: cinelab/server:${CINELAB_SERVER_TAG:-0.7.0}
     container_name: cinelab-server
     ports:
       - "${CINELAB_BIND_ADDRESS:-0.0.0.0}:${CINELAB_PORT:-8788}:8788"
@@ -388,7 +388,7 @@ services:
 
 ```dotenv
 # Compose
-CINELAB_SERVER_TAG=0.6.3
+CINELAB_SERVER_TAG=0.7.0
 CINELAB_HOST_DATA_DIR=/opt/cinelab/data
 CINELAB_PORT=8788
 CINELAB_BIND_ADDRESS=0.0.0.0
@@ -551,7 +551,7 @@ docker compose version
 git clone https://github.com/LAUFLO/CineLab.git C:\CineLab
 cd C:\CineLab
 git fetch --tags
-git checkout v0.6.3
+git checkout v0.7.0
 ```
 
 4. 复制第 3.3 节的 `docker-compose.prod.yml` 到 `C:\CineLab`。
@@ -643,7 +643,7 @@ sudo chown -R "$USER":"$USER" /opt/cinelab
 git clone https://github.com/LAUFLO/CineLab.git /opt/cinelab/app
 cd /opt/cinelab/app
 git fetch --tags
-git checkout v0.6.3
+git checkout v0.7.0
 ```
 
 7. 按第 3.3、3.4 节创建 Compose 和 `.env.server`，数据目录使用 `/opt/cinelab/data`。
@@ -760,7 +760,7 @@ docker compose version
 git clone https://github.com/LAUFLO/CineLab.git ~/CineLab
 cd ~/CineLab
 git fetch --tags
-git checkout v0.6.3
+git checkout v0.7.0
 ```
 
 4. 按第 3.3、3.4 节创建 Compose 和 `.env.server`，数据目录使用 `~/CineLab/data`。
@@ -794,14 +794,14 @@ http://127.0.0.1:8788/admin
 
 ```bash
 # 在构建机
-docker build -f Dockerfile.server -t cinelab/server:0.6.3 .
-docker save cinelab/server:0.6.3 -o cinelab-server-0.6.3.tar
+docker build -f Dockerfile.server -t cinelab/server:0.7.0 .
+docker save cinelab/server:0.7.0 -o cinelab-server-0.7.0.tar
 ```
 
-把 `cinelab-server-0.6.3.tar` 上传到 NAS，然后：
+把 `cinelab-server-0.7.0.tar` 上传到 NAS，然后：
 
 ```bash
-sudo docker load -i /path/to/cinelab-server-0.6.3.tar
+sudo docker load -i /path/to/cinelab-server-0.7.0.tar
 sudo docker images | grep cinelab
 ```
 
@@ -837,13 +837,13 @@ id <用户名>
 2. 在构建机上构建并导出镜像（见 6.1），上传到 NAS：
 
 ```text
-/volume1/docker/cinelab/cinelab-server-0.6.3.tar
+/volume1/docker/cinelab/cinelab-server-0.7.0.tar
 ```
 
 3. SSH 登录 NAS，导入镜像：
 
 ```bash
-sudo docker load -i /volume1/docker/cinelab/cinelab-server-0.6.3.tar
+sudo docker load -i /volume1/docker/cinelab/cinelab-server-0.7.0.tar
 sudo docker images | grep cinelab
 ```
 
@@ -853,7 +853,7 @@ sudo docker images | grep cinelab
 ```yaml
 services:
   cinelab-server:
-    image: cinelab/server:0.6.3
+    image: cinelab/server:0.7.0
     container_name: cinelab-server
     ports:
       - "8788:8788"
@@ -913,7 +913,7 @@ http://<NAS_IP>:8788/admin
 2. 在构建机导出镜像，上传到 NAS，SSH 导入：
 
 ```bash
-sudo docker load -i /share/Container/cinelab/cinelab-server-0.6.3.tar
+sudo docker load -i /share/Container/cinelab/cinelab-server-0.7.0.tar
 ```
 
 3. 打开 Container Station → 应用程序 → 创建。
@@ -922,7 +922,7 @@ sudo docker load -i /share/Container/cinelab/cinelab-server-0.6.3.tar
 ```yaml
 services:
   cinelab-server:
-    image: cinelab/server:0.6.3
+    image: cinelab/server:0.7.0
     container_name: cinelab-server
     ports:
       - "8788:8788"
@@ -973,7 +973,7 @@ sudo chown -R 568:568 /mnt/<pool>/apps/cinelab/data
 3. 把镜像导入 TrueNAS（如果本地没有构建环境）：
 
 ```bash
-sudo docker load -i /mnt/<pool>/apps/cinelab/cinelab-server-0.6.3.tar
+sudo docker load -i /mnt/<pool>/apps/cinelab/cinelab-server-0.7.0.tar
 ```
 
 4. Apps → Custom App → 选择 YAML / Compose，粘贴：
@@ -981,7 +981,7 @@ sudo docker load -i /mnt/<pool>/apps/cinelab/cinelab-server-0.6.3.tar
 ```yaml
 services:
   cinelab-server:
-    image: cinelab/server:0.6.3
+    image: cinelab/server:0.7.0
     container_name: cinelab-server
     ports:
       - "8788:8788"
@@ -1014,7 +1014,7 @@ curl -fsS http://127.0.0.1:8788/healthz
 方式一：Docker UI
 
 1. 打开 Docker → Add Container。
-2. Repository 填 `cinelab/server:0.6.3`。
+2. Repository 填 `cinelab/server:0.7.0`。
 3. Network 选 Bridge。
 4. Port 映射：`8788` → `8788`。
 5. Path 映射：`/mnt/user/appdata/cinelab/data` → `/data`。
@@ -1064,7 +1064,7 @@ sudo chown -R cinelab:cinelab /opt/cinelab
 sudo -u cinelab git clone https://github.com/LAUFLO/CineLab.git /opt/cinelab/app
 cd /opt/cinelab/app
 sudo -u cinelab git fetch --tags
-sudo -u cinelab git checkout v0.6.3
+sudo -u cinelab git checkout v0.7.0
 sudo -u cinelab corepack pnpm install --frozen-lockfile
 sudo -u cinelab corepack pnpm build:server
 ```
@@ -1360,7 +1360,7 @@ sudo ss -lptn 'sport = :8788'
 https://github.com/LAUFLO/CineLab/releases/latest
 ```
 
-客户端版本必须 `>= 0.6.0`，推荐 `0.6.3`。低于最低版本的客户端会只读，写请求返回 426。
+客户端版本必须 `>= 0.6.0`，推荐 `0.7.0`。低于最低版本的客户端会只读，写请求返回 426。
 
 ### 9.2 添加服务器
 
@@ -1880,7 +1880,7 @@ docker compose --env-file .env.server -f docker-compose.prod.yml restart
 ```bash
 cd /opt/cinelab/app
 git fetch --tags
-git checkout v0.6.3
+git checkout v0.7.0
 
 # 关键：升级脚本不会读取 --env-file，必须先导出变量
 set -a
@@ -1889,7 +1889,7 @@ set +a
 
 CINELAB_ADMIN_PASSWORD='<管理员密码>' \
 corepack pnpm server:upgrade \
-  --tag 0.6.3 \
+  --tag 0.7.0 \
   --previous 0.6.2 \
   --compose docker-compose.prod.yml \
   --url http://127.0.0.1:8788
@@ -1938,21 +1938,21 @@ curl -fsS http://127.0.0.1:8788/healthz
 1. 在构建机构建新镜像：
 
 ```bash
-git checkout v0.6.3
-docker build -f Dockerfile.server -t cinelab/server:0.6.3 .
-docker save cinelab/server:0.6.3 -o cinelab-server-0.6.3.tar
+git checkout v0.7.0
+docker build -f Dockerfile.server -t cinelab/server:0.7.0 .
+docker save cinelab/server:0.7.0 -o cinelab-server-0.7.0.tar
 ```
 
 2. 上传到 NAS，导入：
 
 ```bash
-sudo docker load -i /path/to/cinelab-server-0.6.3.tar
+sudo docker load -i /path/to/cinelab-server-0.7.0.tar
 ```
 
 3. 修改 Compose 中的 image tag：
 
 ```yaml
-image: cinelab/server:0.6.3
+image: cinelab/server:0.7.0
 ```
 
 4. 重建：
@@ -2195,7 +2195,7 @@ sudo ss -lptn 'sport = :8788'
 **症状：客户端 426 `client_outdated`**
 
 - 客户端版本低于 `0.6.0`。
-- 升级客户端到 `0.6.3`。
+- 升级客户端到 `0.7.0`。
 - 确认请求头 `X-CineLab-Api-Version: 1`。
 
 ### 14.4 客户端与 WebSocket
@@ -2584,7 +2584,7 @@ sudo tar -czf cinelab-data-final-$(date +%Y%m%d-%H%M%S).tar.gz -C /opt/cinelab d
 
 ```bash
 docker compose --env-file .env.server -f docker-compose.prod.yml down
-docker rmi cinelab/server:0.6.3
+docker rmi cinelab/server:0.7.0
 ```
 
 注意：
@@ -2650,7 +2650,7 @@ Compose / 升级脚本变量：
 
 | 变量 | 默认值 | 作用 |
 |---|---|---|
-| `CINELAB_SERVER_TAG` | `0.6.3` | 镜像 tag |
+| `CINELAB_SERVER_TAG` | `0.7.0` | 镜像 tag |
 | `CINELAB_HOST_DATA_DIR` | `./data` | 宿主机数据目录 |
 | `CINELAB_PORT` | `8788` | 宿主机映射端口 |
 | `CINELAB_BIND_ADDRESS` | `0.0.0.0` | 宿主机绑定地址 |
@@ -2718,7 +2718,7 @@ data/
 
 ```text
 X-CineLab-Api-Version: 1
-X-CineLab-Client-Version: 0.6.3
+X-CineLab-Client-Version: 0.7.0
 ```
 
 低于最低版本的写请求返回 426 `client_outdated`；读请求保留，实现旧客户端只读。
@@ -2762,7 +2762,7 @@ Invoke-RestMethod http://127.0.0.1:8788/healthz | ConvertTo-Json -Depth 5
 
 | 日期 | 版本 | 变更 |
 |---|---|---|
-| 2026-12-10 | 客户端 0.6.3 / 服务端 0.1.0 | 初版：多平台部署、Agent 协议、验收、故障排查、备份升级 |
+| 2026-12-10 | 客户端 0.7.0 / 服务端 0.1.0 | 初版：多平台部署、Agent 协议、验收、故障排查、备份升级 |
 
 ---
 
@@ -2781,7 +2781,7 @@ sudo chown -R "$USER":"$USER" /opt/cinelab
 git clone https://github.com/LAUFLO/CineLab.git /opt/cinelab/app
 cd /opt/cinelab/app
 git fetch --tags
-git checkout v0.6.3
+git checkout v0.7.0
 
 # 3. 创建 .env.server（参考第 3.4 节）
 # 4. 创建 docker-compose.prod.yml（参考第 3.3 节）

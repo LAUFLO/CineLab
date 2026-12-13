@@ -6,6 +6,25 @@ and versions follow Semantic Versioning.
 > English entries are maintained alongside `CHANGELOG.md`. They may be rephrased,
 > but none may be omitted. Historical versions before 0.5.8 are kept in the Chinese file only.
 
+## [0.7.0] - 2026-12-13
+
+### Added
+
+- Team collaboration: self-hostable CineLab Server (deployment SOPs for Windows / Linux / NAS, downloadable from Settings). Members register with an invite code and sign in, connect multiple servers from the Project Center (per-server sessions kept locally, one active at a time).
+- Real-time team projects: see teammates' cursors and edits on the same canvas, with node/region comments and resolution, @ mention notifications, per-project permissions and edit leases, plus an offline queue with gapless replay. The local editing experience is unchanged.
+- Team asset library fully mirrors the local one: poses, styles, palettes, prompt templates and workflows plus ordinary media all live on the server with the same grids, forms and operations (rename, move, tags, soft-delete/restore, share to team), badged Official / Local / Team with custom entries first; team poses work in @ generation and team workflows can be saved, instantiated and applied.
+- Persistent server sign-in sessions: clients stay signed in across server restarts; the server adds encrypted backup/restore, asset quotas, audit alerts and an admin console.
+- Film Study enhancements: prompt fallback (assembled from structured fields only where missing, never overwriting), word-level transcripts merged into per-shot dialogue (transcription failure does not block the study), a completeness pre-check on study cards, and sfx peak events from per-second RMS peaks.
+- Settings redesign: two-column layout with grouped navigation (Workspace / Extensions / System) and settings search with jump-to-setting highlight; in-page tabs for Models, Assets & Storage and MCP; network settings moved to General; destructive actions collected into a red danger-zone card; switch rows toggle on row click.
+
+### Changed
+
+- Pose, style, palette, preset-prompt and workflow pickers now mix official, local and team entries (custom and team entries first); the "Providers" tab is renamed "Model providers" and "Runtime components" is renamed "Local components".
+
+### Engineering
+
+- Dependency upgrades (two minor/patch batches for dev and production); face-detection model assets now load from package/local assets.
+
 ## [0.6.3] - 2026-12-09
 
 ### Added

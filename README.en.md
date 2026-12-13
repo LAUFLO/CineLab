@@ -126,13 +126,13 @@ CineLab is a local-first AI creation workspace. Generate images, video, audio an
 
 ## Download and installation
 
-Current version: **v0.6.3**. See [CHANGELOG.md](CHANGELOG.md) for the full change log (Chinese).
+Current version: **v0.7.0**. See [CHANGELOG.md](CHANGELOG.md) for the full change log (Chinese).
 
 | Platform | Recommended file | Requirements |
 |---|---|---|
-| Windows | `CineLab-0.6.3-x64.exe` | Windows 10 / 11 x64 |
-| macOS (Apple Silicon) | `CineLab-0.6.3-arm64.dmg` | macOS 13+, Apple Silicon |
-| macOS (Intel) | `CineLab-0.6.3-x64.dmg` | macOS 13+, Intel |
+| Windows | `CineLab-0.7.0-x64.exe` | Windows 10 / 11 x64 |
+| macOS (Apple Silicon) | `CineLab-0.7.0-arm64.dmg` | macOS 13+, Apple Silicon |
+| macOS (Intel) | `CineLab-0.7.0-x64.dmg` | macOS 13+, Intel |
 
 ### Windows
 

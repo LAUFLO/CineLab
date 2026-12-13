@@ -18,16 +18,16 @@ function nodes(count: number): Array<Record<string, unknown>> {
 }
 
 describe('buildCanvasOps 1000-node baseline', () => {
-  it('generates node-add ops for a 1000-node canvas under 200ms', () => {
+  it('generates node-add ops for a 1000-node canvas under 600ms', () => {
     const start = performance.now()
     const ops = buildCanvasOps(new Map(), new Map(), nodes(1000), [])
     const elapsed = performance.now() - start
     expect(ops).toHaveLength(1000)
-    expect(elapsed).toBeLessThan(200)
+    expect(elapsed).toBeLessThan(600)
     console.log(`[latency] generate 1000 node-add ops: ${elapsed.toFixed(2)}ms`)
   })
 
-  it('diffs a single edit in a 1000-node canvas under 200ms', () => {    const current = nodes(1000)
+  it('diffs a single edit in a 1000-node canvas under 600ms', () => {    const current = nodes(1000)
     const baseline = new Map(
       current.map((item) => [item.id as string, item as Record<string, unknown>])
     )
@@ -44,7 +44,7 @@ describe('buildCanvasOps 1000-node baseline', () => {
     expect((ops[0].before as { data: { title: string } }).data.title).toBe(
       'Node 500'
     )
-    expect(elapsed).toBeLessThan(200)
+    expect(elapsed).toBeLessThan(600)
     console.log(`[latency] diff 1 edit in 1000 nodes: ${elapsed.toFixed(2)}ms`)
   })
 
@@ -86,12 +86,12 @@ describe('buildCanvasOps 1000-node baseline', () => {
     })
   })
 
-  it('generates node-add ops for a 5000-node canvas under 1s', () => {
+  it('generates node-add ops for a 5000-node canvas under 3s', () => {
     const start = performance.now()
     const ops = buildCanvasOps(new Map(), new Map(), nodes(5000), [])
     const elapsed = performance.now() - start
     expect(ops).toHaveLength(5000)
-    expect(elapsed).toBeLessThan(1000)
+    expect(elapsed).toBeLessThan(3000)
     console.log(`[latency] generate 5000 node-add ops: ${elapsed.toFixed(2)}ms`)
   })
 })

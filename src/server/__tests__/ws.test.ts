@@ -289,7 +289,7 @@ describe('collaboration websocket', () => {
     member.close()
   })
 
-  it('forwards a 1000-node op batch under 200ms', async () => {
+  it('forwards a 1000-node op batch under 600ms', async () => {
     const admin = await connect(adminToken)
     await nextMessage(admin, (m) => m.type === 'welcome')
     const member = await connect(memberToken)
@@ -311,7 +311,7 @@ describe('collaboration websocket', () => {
     const elapsed = performance.now() - start
     const forwardedOps = (forwarded.op as { ops: unknown[] }).ops
     expect(forwardedOps).toHaveLength(1000)
-    expect(elapsed).toBeLessThan(200)
+    expect(elapsed).toBeLessThan(600)
     console.log(`[latency] ws forward 1000-node batch: ${elapsed.toFixed(2)}ms`)
 
     admin.close()

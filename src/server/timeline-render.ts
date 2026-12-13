@@ -70,6 +70,22 @@ function brandingFont(): string | null {
   return candidates.find((item) => existsSync(item)) ?? null
 }
 
+let drawtextSupported: boolean | null = null
+
+async function hasDrawtextFilter(): Promise<boolean> {
+  if (drawtextSupported !== null) return drawtextSupported
+  try {
+    const out = await runFfmpeg(['-hide_banner', '-filters'], {
+      captureStdout: true,
+      timeoutMs: 15_000
+    })
+    drawtextSupported = /(^|\s)drawtext(\s|$)/m.test(out.toString('utf8'))
+  } catch {
+    drawtextSupported = false
+  }
+  return drawtextSupported
+}
+
 function escapeDrawtext(value: string): string {
   return value
     .replace(/\\/g, '\\\\')
@@ -181,10 +197,11 @@ export async function renderTimeline(
   const total = totalMs / 1000
   const branding = options.branding
   const font = brandingFont()
-  const brandable =
+  const wantsWatermark =
     Boolean(branding?.watermarkText?.trim()) &&
-    Boolean(font) &&
     (branding?.watermarkOpacity ?? 0.7) > 0
+  const brandable =
+    wantsWatermark && Boolean(font) && (await hasDrawtextFilter())
   const introFile =
     branding?.introFile && existsSync(branding.introFile)
       ? branding.introFile

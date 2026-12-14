@@ -2,6 +2,10 @@
 
 :root {
   color-scheme: dark;
+  /* admin 未引入 renderer 的 tailwind 主题，补齐圆角变量，否则 var() 解析为空导致直角 */
+  --radius-card: 12px;
+  --radius-panel: 16px;
+  --radius-pill: 999px;
 }
 
 :root[data-theme='light'] {
@@ -195,9 +199,14 @@ a {
 }
 
 .adm-nav-active {
-  background: var(--surface-hover);
-  color: var(--text-1);
+  background: var(--accent);
+  color: var(--accent-text);
   font-weight: 600;
+}
+
+.adm-nav-active:hover {
+  background: var(--accent-hover);
+  color: var(--accent-text);
 }
 
 .adm-sidebar-footer {
@@ -366,6 +375,8 @@ a {
 
 .adm-table-wrap {
   overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
 }
 
 .adm-table {
@@ -373,12 +384,20 @@ a {
   border-collapse: collapse;
 }
 
+.adm-table thead {
+  background: color-mix(in srgb, var(--surface-hover) 45%, transparent);
+}
+
 .adm-table th,
 .adm-table td {
   border-bottom: 1px solid var(--divider);
-  padding: 9px 8px;
+  padding: 9px 10px;
   text-align: left;
   vertical-align: middle;
+}
+
+.adm-table tbody tr:last-child td {
+  border-bottom: 0;
 }
 
 .adm-table th {
@@ -399,7 +418,7 @@ a {
 .adm-table code,
 .adm-invite-code,
 .adm-code {
-  border-radius: 5px;
+  border-radius: 8px;
   background: color-mix(in srgb, var(--surface-hover) 85%, transparent);
   padding: 2px 6px;
   color: var(--text-2);
@@ -593,6 +612,12 @@ a {
   border-radius: 8px;
   background: var(--surface-raised);
   box-shadow: var(--shadow-menu);
+}
+
+/* 下方空间不足时向上展开，避免撑出弹窗滚动区域 */
+.adm-select-menu-up {
+  top: auto;
+  bottom: calc(100% + 4px);
 }
 
 .adm-select-option {
@@ -923,6 +948,7 @@ a {
   width: min(560px, calc(100vw - 40px));
   max-height: calc(100vh - 40px);
   overflow-y: auto;
+  scrollbar-gutter: stable;
   border: 1px solid var(--border);
   border-radius: var(--radius-panel);
   background: var(--surface-raised);

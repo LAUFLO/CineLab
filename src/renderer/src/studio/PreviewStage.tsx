@@ -4,7 +4,7 @@ import { useTimelineStore } from '../stores/timeline'
 import { TimelineCanvas } from './TimelineCanvas'
 import { useTimelineAudio } from './useTimelineAudio'
 
-export function PreviewStage() {
+export function PreviewStage({ muted = false }: { muted?: boolean }) {
   const doc = useTimelineStore((state) => state.doc)
   const playheadMs = useTimelineStore((state) => state.playheadMs)
   const playing = useTimelineStore((state) => state.playing)
@@ -32,7 +32,7 @@ export function PreviewStage() {
     return () => cancelAnimationFrame(frame)
   }, [playing, doc])
 
-  useTimelineAudio(doc, playing, () => useTimelineStore.getState().playheadMs)
+  useTimelineAudio(doc, playing, () => useTimelineStore.getState().playheadMs, muted)
 
   if (!doc) return null
 
@@ -41,7 +41,7 @@ export function PreviewStage() {
       doc={doc}
       timeMs={playheadMs}
       playing={playing}
-      className="block max-h-full max-w-full"
+      className="block h-full w-full"
     />
   )
 }

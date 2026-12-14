@@ -15,6 +15,8 @@ export default [
       '.opencode/**',
       '.research/**',
       '.tmp/**',
+      // 临时脚本与预览产物（已在 .gitignore 中，非业务代码）
+      'scripts/tmp/**',
       // 第三方运行时资源（MediaPipe / Basis Universal 等），不按业务代码 lint
       'src/renderer/public/**'
     ]

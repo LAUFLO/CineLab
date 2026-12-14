@@ -647,7 +647,9 @@ async function handleAsset(
   const baseHeaders = {
     'Content-Type': mime,
     'Accept-Ranges': 'bytes',
-    'Cache-Control': 'private, max-age=3600'
+    'Cache-Control': 'private, max-age=3600',
+    // 渲染进程用 crossOrigin=anonymous 把素材绘制进 canvas；不带 CORS 头会被浏览器拒绝加载。
+    'Access-Control-Allow-Origin': '*'
   }
   const range = req.headers.range
   if (range) {

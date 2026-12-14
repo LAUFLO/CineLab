@@ -2,7 +2,7 @@
 
 日期：2026-11-30
 状态：现行
-适用版本：v0.7.1
+适用版本：v0.7.2
 最后核对：2026-12-14
 
 ## 这个模块负责什么
@@ -169,7 +169,7 @@ Renderer
 | `src/admin/components/Brand.tsx` | 22 |
 | `src/admin/components/Dialog.tsx` | 109 |
 | `src/admin/components/Toast.tsx` | 70 |
-| `src/admin/components/ui.tsx` | 366 |
+| `src/admin/components/ui.tsx` | 377 |
 | `src/admin/dirty.tsx` | 23 |
 | `src/admin/env.d.ts` | 2 |
 | `src/admin/i18n.tsx` | 653 |
@@ -293,7 +293,7 @@ Renderer
 | `src/server/collab.ts` | 299 |
 | `src/server/config.ts` | 85 |
 | `src/server/features.ts` | 39 |
-| `src/server/http.ts` | 3962 |
+| `src/server/http.ts` | 3964 |
 | `src/server/index.ts` | 105 |
 | `src/server/lease.ts` | 113 |
 | `src/server/library.ts` | 1094 |

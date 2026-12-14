@@ -82,6 +82,9 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
   const assetSrc = current ? assetUrl(current.path, current.scope) : null
   const clipCount = data.clipCount ?? 0
   const [previewDoc, setPreviewDoc] = useState<TimelineDoc | null>(null)
+  const previewRatio = previewDoc
+    ? previewDoc.video.width / previewDoc.video.height
+    : 16 / 9
   const [previewPlaying, setPreviewPlaying] = useState(false)
   const [previewTimeMs, setPreviewTimeMs] = useState(0)
   const [previewTab, setPreviewTab] = useState<'live' | 'exported'>('live')
@@ -152,16 +155,14 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
   useEffect(() => {
     if (!previewPlaying || !previewDoc) return
     const total = Math.max(docDurationMs(previewDoc), 1)
-    let last = performance.now()
-    let lastDraw = 0
+    let lastDraw = performance.now()
     let frame = 0
     const tick = (now: number): void => {
-      const delta = now - last
-      last = now
       if (now - lastDraw >= 66) {
+        const elapsed = now - lastDraw
         lastDraw = now
         setPreviewTimeMs((current) => {
-          const next = current + delta
+          const next = current + elapsed
           if (next >= total) {
             setPreviewPlaying(false)
             return 0
@@ -190,19 +191,22 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
 
   // 关闭大预览或切到版本时释放出声名额
   useEffect(() => {
-    if (!previewOpen || previewTab !== 'live') {
+    if (previewOpen && previewTab !== 'live') {
       releaseAudioPlayback('studio-preview')
     }
   }, [previewOpen, previewTab])
 
+  // 节点小窗/大预览播放时占用唯一出声名额，避免多个节点同时出声
   useEffect(() => {
-    if (!previewPlaying) releaseAudioPlayback('studio-preview')
+    if (!previewPlaying) return
+    acquireAudioPlayback('studio-preview', () => setPreviewPlaying(false))
+    return () => releaseAudioPlayback('studio-preview')
   }, [previewPlaying])
 
-  // 大预览{t('studioNode.livePreviewLabel')}出声
+  // 节点小窗与大预览共用同一套时间线音频；大预览切到导出页签时静音
   useTimelineAudio(
     previewDoc,
-    previewOpen && previewTab === 'live' && previewPlaying,
+    previewPlaying && (!previewOpen || previewTab === 'live'),
     () => previewTimeMsRef.current
   )
 
@@ -494,16 +498,24 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
           }`}
           onDoubleClick={() => open()}
         >
-          <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-media-bg">
+          <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden [container-type:size]">
             {previewDoc && previewDoc.clips.length > 0 ? (
               <>
-                <TimelineCanvas
-                  doc={previewDoc}
-                  timeMs={previewTimeMs}
-                  playing={previewPlaying}
-                  renderScale={0.35}
-                  className="block max-h-full max-w-full"
-                />
+                <div
+                  className="relative overflow-hidden bg-media-bg"
+                  style={{
+                    width: `min(100cqw, calc(100cqh * ${previewRatio}))`,
+                    aspectRatio: String(previewRatio)
+                  }}
+                >
+                  <TimelineCanvas
+                    doc={previewDoc}
+                    timeMs={previewTimeMs}
+                    playing={previewPlaying}
+                    renderScale={0.35}
+                    className="block h-full w-full"
+                  />
+                </div>
                 <Button
                   type="button"
                   variant="ghost"
@@ -540,18 +552,20 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
               </>
             ) : assetSrc ? (
               <>
-                <video
-                  key={current?.id}
-                  src={assetSrc}
-                  className="h-full w-full object-contain"
-                  muted
-                  playsInline
-                  preload="auto"
-                  onLoadedMetadata={(event) => {
-                    const video = event.currentTarget
-                    video.currentTime = Math.min(0.1, video.duration || 0)
-                  }}
-                />
+                <div className="relative h-full w-full overflow-hidden bg-media-bg">
+                  <video
+                    key={current?.id}
+                    src={assetSrc}
+                    className="h-full w-full object-contain"
+                    muted
+                    playsInline
+                    preload="auto"
+                    onLoadedMetadata={(event) => {
+                      const video = event.currentTarget
+                      video.currentTime = Math.min(0.1, video.duration || 0)
+                    }}
+                  />
+                </div>
                 <Button
                   type="button"
                   variant="ghost"
@@ -567,29 +581,37 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
                 </Button>
               </>
             ) : (
-              <Button
-                type="button"
-                variant="ghost"
-                size="none"
-                className="nodrag nopan flex !h-full w-full !flex-col !items-center !justify-center gap-1.5 !rounded-none !text-xs !font-normal !text-fg-subtle hover:!bg-transparent hover:!text-fg-muted"
-                onClick={open}
+              <div
+                className="relative overflow-hidden bg-media-bg"
+                style={{
+                  width: `min(100cqw, calc(100cqh * ${previewRatio}))`,
+                  aspectRatio: String(previewRatio)
+                }}
               >
-                <Icon name="film" size={34} />
-                <span>
-                  {data.workflowSlot === 'generate'
-                    ? t('studioNode.pendingTimeline')
-                    : clipCount > 0
-                      ? t('studioNode.livePreview')
-                      : t('studioNode.noClips')}
-                </span>
-                <span className="text-[10.5px] text-fg-subtle opacity-80">
-                  {data.workflowSlot === 'generate'
-                    ? t('studioNode.doubleClickCreate')
-                    : clipCount > 0
-                      ? t('studioNode.clickExport')
-                      : t('studioNode.doubleClickAdd')}
-                </span>
-              </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="none"
+                  className="nodrag nopan flex !h-full w-full !flex-col !items-center !justify-center gap-1.5 !rounded-none !text-xs !font-normal !text-fg-subtle hover:!bg-transparent hover:!text-fg-muted"
+                  onClick={open}
+                >
+                  <Icon name="film" size={34} />
+                  <span>
+                    {data.workflowSlot === 'generate'
+                      ? t('studioNode.pendingTimeline')
+                      : clipCount > 0
+                        ? t('studioNode.livePreview')
+                        : t('studioNode.noClips')}
+                  </span>
+                  <span className="text-[10.5px] text-fg-subtle opacity-80">
+                    {data.workflowSlot === 'generate'
+                      ? t('studioNode.doubleClickCreate')
+                      : clipCount > 0
+                        ? t('studioNode.clickExport')
+                        : t('studioNode.doubleClickAdd')}
+                  </span>
+                </Button>
+              </div>
             )}
 
             {busy ? (

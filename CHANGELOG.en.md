@@ -6,6 +6,25 @@ and versions follow Semantic Versioning.
 > English entries are maintained alongside `CHANGELOG.md`. They may be rephrased,
 > but none may be omitted. Historical versions before 0.5.8 are kept in the Chinese file only.
 
+## [0.7.2] - 2026-12-14
+
+### Added
+
+- Project permissions: members can request edit access from the project collaboration panel and the owner can approve or deny; the admin Members page lists pending requests and supports role changes and account suspension.
+
+### Fixed
+
+- Clip Studio / Stage overlays: raised above canvas toolbars so the node toolbar, bottom bar and PromptBar no longer cover them; theme, settings, minimize, maximize and close buttons stay on top.
+- Clip Studio and canvas Clip Studio node previews: previews follow the project aspect ratio, removing extra container letterboxing; playback bar buttons match the video node player and the volume button toggles mute.
+- Team project assets: asset routes now send CORS headers, fixing black Clip Studio previews and assets that failed to draw to the canvas.
+- Clip Studio audio: video audio is attempted even when local probing fails, fixing silence in team projects.
+- Clip Studio node preview: fixed a clock-rate bug that caused flicker; preview playback now has audio and shares the single audio slot.
+- Server admin UI: restored the missing radius theme variables so cards, dialogs, stat cards and toasts are rounded again; table containers and dropdowns share the same radii; the selected sidebar item uses the theme blue.
+
+### Engineering
+
+- Updated UI spec docs for the server admin, Clip Studio and Stage.
+
 ## [0.7.1] - 2026-12-14
 
 ### Added

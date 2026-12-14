@@ -155,8 +155,10 @@
     "backToStart": "回到开头",
     "emptyHint": "从左侧拖入素材开始",
     "emptyTitle": "预览画布",
+    "mute": "静音预览",
     "pause": "暂停",
-    "play": "播放"
+    "play": "播放",
+    "unmute": "恢复预览声音"
   },
   "timeline": {
     "addSubtitleHint": "在播放头添加字幕",

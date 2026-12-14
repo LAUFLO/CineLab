@@ -225,9 +225,10 @@ jobs:
             push https://cnb.cool/LAUFLO/CineLab.git \
             "refs/tags/${{ github.ref_name }}:refs/tags/${{ github.ref_name }}" --force
 
-      - name: Mirror release assets to CNB
-        if: success()
-        uses: ./.github/workflows/mirror-release.yml
-        with:
-          tag: ${{ github.ref_name }}
-        secrets: inherit
+  mirror:
+    needs: publish
+    if: success()
+    uses: ./.github/workflows/mirror-release.yml
+    with:
+      tag: ${{ github.ref_name }}
+    secrets: inherit

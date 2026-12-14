@@ -2,7 +2,7 @@
 name: cinelab-model-config
 description: 帮用户在 CineLab 中配置模型供应商和模型能力。当用户说「配置 CineLab 模型」「接入 Seedream / Seedance / 可灵 / Vidu / MiniMax / Veo / 万相」「models.json 怎么写」「这个模型支持什么」「补充模型能力」时使用。根据官方文档或模型名称，生成 CineLab 的 models.pending.json，标注来源与置信度；CineLab 会自动校验并应用。
 version: 2.3.0
-model-config-fingerprint: sha256:bc4ed3eaceeb5b45e51ca42e4c9ab66b17c38a6937f7d6279b3c0ebfcb0454a5
+model-config-fingerprint: sha256:d98c2d474f0a861c449db0fc0c04014ad73a097c29a8867fa010afa2ee5328e5
 ---
 
 # CineLab 模型配置

@@ -79,3 +79,16 @@ jobs:
             "build/components/$env:RUNTIME_MANIFEST" `
             --clobber
           if ($LASTEXITCODE -ne 0) { throw "release upload failed" }
+
+      - name: Mirror to CNB
+        if: success()
+        shell: pwsh
+        env:
+          CNB_TOKEN: ${{ secrets.CNB_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          if (-not $env:CNB_TOKEN) {
+            Write-Host "CNB_TOKEN 未配置，跳过组件镜像"
+            exit 0
+          }
+          node scripts/cnb-mirror-components.mjs --tag $env:RELEASE_TAG

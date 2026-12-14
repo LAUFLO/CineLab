@@ -20,7 +20,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/LAUFLO/CineLab/releases/latest">Download</a>
+  <a href="https://cnb.cool/LAUFLO/CineLab/-/releases">China mirror</a>
+  ·
+  <a href="https://github.com/LAUFLO/CineLab/releases/latest">GitHub</a>
   ·
   <a href="docs/README.md">Docs</a>
   ·
@@ -43,7 +45,7 @@ CineLab is a local-first AI creation workspace. Generate images, video, audio an
 
 ## Quick start
 
-1. Download the installer for your platform from [GitHub Releases](https://github.com/LAUFLO/CineLab/releases/latest) and open CineLab.
+1. Download the installer for your platform from the [CNB mirror](https://cnb.cool/LAUFLO/CineLab/-/releases) (faster in mainland China) or [GitHub Releases](https://github.com/LAUFLO/CineLab/releases/latest), then open CineLab. In-app updates pick a reachable source automatically.
 2. Create a project in the Project Center.
 3. Open Settings → Model Providers, choose a preset or enter a Base URL / API key.
 4. Return to the canvas, double-click empty space or click `+` on the right, then enter a prompt to generate.
@@ -145,7 +147,7 @@ Current version: **v0.7.0**. See [CHANGELOG.md](CHANGELOG.md) for the full chang
 - Separate Apple Silicon (arm64) and Intel (x64) installers are provided; choose by chip. macOS 13+ required.
 - The installer is unsigned and not notarized. On first launch, right-click → Open, or allow it in System Settings → Privacy & Security.
 - Depth capture, vision enhancement and local subtitle components download per platform and work on both Apple Silicon and Intel; vision enhancement depends on the Local AI Runtime.
-- Auto-update is not available on macOS yet; download new versions manually. Configuration lives in `~/Library/Application Support/CineLab`.
+- In-app updates on Windows automatically choose between the CNB mirror and GitHub. Auto-update is not available on macOS yet; download new versions manually. Configuration lives in `~/Library/Application Support/CineLab`.
 
 Verify the installer against `SHA256SUMS.txt` on the release page. If update checks or downloads fail, the app offers "Open release page" and "Download in browser" fallbacks, trying the mirror proxy before the original GitHub URL.
 

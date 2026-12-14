@@ -2,11 +2,18 @@ import { net } from 'electron'
 import { AppError } from '@shared/errors'
 import type { ComponentKind, ComponentManifest } from '@shared/components'
 
+export type ManifestSource = 'cnb' | 'github' | 'custom'
+
+export interface ManifestTarget {
+  url: string
+  source: ManifestSource
+}
+
 export interface ComponentDefinition {
   kind: ComponentKind
   label: string
   directory: string
-  manifestUrl?: string
+  manifestUrls?: ManifestTarget[]
   fallback: ComponentManifest
 }
 
@@ -16,15 +23,23 @@ const depthManifestName = isWindows
   ? 'depth-runtime-manifest.json'
   : `depth-runtime-manifest-${platform}.json`
 
-// runtime 没有官方现成包，需要自建；开发期可用 CINELAB_COMPONENT_BASE_URL 指向本地 mock。
-const runtimeBaseUrl =
-  process.env.CINELAB_COMPONENT_BASE_URL ??
-  'https://github.com/LAUFLO/CineLab/releases/download/depth-components-v1'
+export const GITHUB_RELEASE_BASE =
+  'https://github.com/LAUFLO/CineLab/releases/download'
+export const CNB_RELEASE_BASE =
+  'https://cnb.cool/LAUFLO/CineLab/-/releases/download'
+const RUNTIME_TAG = 'depth-components-v1'
+const VISION_TAG = 'vision-components-v1'
 
-const visionBaseUrl =
-  process.env.CINELAB_VISION_BASE_URL ??
-  process.env.CINELAB_COMPONENT_BASE_URL ??
-  'https://github.com/LAUFLO/CineLab/releases/download/vision-components-v1'
+/** 清单是小文件，单源超时短一些；两源并行，先通过校验者胜出。 */
+const MANIFEST_TIMEOUT = 8_000
+
+// 开发期可用 CINELAB_COMPONENT_BASE_URL 指向本地 mock；设置后只用该地址，不并行 CNB。
+const runtimeOverride = process.env.CINELAB_COMPONENT_BASE_URL
+const visionOverride = process.env.CINELAB_VISION_BASE_URL ?? runtimeOverride
+
+const runtimeBaseUrl =
+  runtimeOverride ?? `${GITHUB_RELEASE_BASE}/${RUNTIME_TAG}`
+const visionBaseUrl = visionOverride ?? `${GITHUB_RELEASE_BASE}/${VISION_TAG}`
 
 const MODEL_URLS = [
   'https://huggingface.co/depth-anything/Video-Depth-Anything-Small/resolve/main/video_depth_anything_vits.pth',
@@ -33,6 +48,21 @@ const MODEL_URLS = [
 const MODEL_SIZE = 116_440_756
 const MODEL_SHA256 =
   '13379300b739e659f076a59d52e9801bd8d38c541a7e71f73bbca4dcfb013609'
+
+const GITHUB_RELEASE_RE =
+  /^https:\/\/github\.com\/LAUFLO\/CineLab\/releases\/download\/(.+)$/
+
+function manifestTargets(
+  tag: string,
+  fileName: string,
+  override?: string
+): ManifestTarget[] {
+  if (override) return [{ url: `${override}/${fileName}`, source: 'custom' }]
+  return [
+    { url: `${CNB_RELEASE_BASE}/${tag}/${fileName}`, source: 'cnb' },
+    { url: `${GITHUB_RELEASE_BASE}/${tag}/${fileName}`, source: 'github' }
+  ]
+}
 
 function fallback(
   kind: ComponentKind,
@@ -57,7 +87,11 @@ export const COMPONENTS: Record<ComponentKind, ComponentDefinition> = {
     kind: 'depth-runtime',
     label: '本地 AI 运行时',
     directory: 'depth-runtime',
-    manifestUrl: `${runtimeBaseUrl}/${depthManifestName}`,
+    manifestUrls: manifestTargets(
+      RUNTIME_TAG,
+      depthManifestName,
+      runtimeOverride
+    ),
     fallback: fallback('depth-runtime', [
       `${runtimeBaseUrl}/depth-runtime-${platform}-v1.zip`
     ])
@@ -67,7 +101,11 @@ export const COMPONENTS: Record<ComponentKind, ComponentDefinition> = {
     label: 'VDA Small 模型',
     directory: 'depth-model-vda-small',
     // 远端 manifest 用于在线更新；缺失时回退到官方权重 URL。
-    manifestUrl: `${runtimeBaseUrl}/depth-model-${platform}-manifest.json`,
+    manifestUrls: manifestTargets(
+      RUNTIME_TAG,
+      `depth-model-${platform}-manifest.json`,
+      runtimeOverride
+    ),
     fallback: fallback('depth-model', MODEL_URLS, {
       size: MODEL_SIZE,
       expandedSize: MODEL_SIZE,
@@ -79,7 +117,11 @@ export const COMPONENTS: Record<ComponentKind, ComponentDefinition> = {
     kind: 'whisper-runtime',
     label: '本地字幕运行时',
     directory: 'whisper-runtime',
-    manifestUrl: `${runtimeBaseUrl}/whisper-runtime-${platform}-manifest.json`,
+    manifestUrls: manifestTargets(
+      RUNTIME_TAG,
+      `whisper-runtime-${platform}-manifest.json`,
+      runtimeOverride
+    ),
     // 官方 whisper.cpp v1.7.6 Windows x64 包
     fallback: fallback(
       'whisper-runtime',
@@ -103,7 +145,11 @@ export const COMPONENTS: Record<ComponentKind, ComponentDefinition> = {
     kind: 'whisper-model',
     label: 'Whisper Large-v3 Turbo 模型',
     directory: 'whisper-model-base',
-    manifestUrl: `${runtimeBaseUrl}/whisper-model-${platform}-manifest.json`,
+    manifestUrls: manifestTargets(
+      RUNTIME_TAG,
+      `whisper-model-${platform}-manifest.json`,
+      runtimeOverride
+    ),
     fallback: fallback(
       'whisper-model',
       [
@@ -126,21 +172,32 @@ export const COMPONENTS: Record<ComponentKind, ComponentDefinition> = {
     directory: 'vision-models',
     // 资产内容为纯 Python 源码 + 权重，不含平台二进制，Windows/macOS 共用。
     // 若未来加入 .so/.pyd/DLL 等平台文件，必须拆分为按平台的资产。
-    manifestUrl: `${visionBaseUrl}/vision-models-manifest.json`,
-    fallback: fallback('vision-models', [
-      `${visionBaseUrl}/vision-models-v1.zip`
-    ], {
-      size: 526_828_343,
-      expandedSize: 573_254_295,
-      sha256: 'c00b66f631cb0231eaf286777170662658b7346123ccf16a09f5747e57a1a7f0',
-      files: 11
-    })
+    manifestUrls: manifestTargets(
+      VISION_TAG,
+      'vision-models-manifest.json',
+      visionOverride
+    ),
+    fallback: fallback(
+      'vision-models',
+      [`${visionBaseUrl}/vision-models-v1.zip`],
+      {
+        size: 526_828_343,
+        expandedSize: 573_254_295,
+        sha256:
+          'c00b66f631cb0231eaf286777170662658b7346123ccf16a09f5747e57a1a7f0',
+        files: 11
+      }
+    )
   },
   'stem-model': {
     kind: 'stem-model',
     label: 'HTDemucs 人声分离模型',
     directory: 'stem-model',
-    manifestUrl: `${runtimeBaseUrl}/stem-model-${platform}-manifest.json`,
+    manifestUrls: manifestTargets(
+      RUNTIME_TAG,
+      `stem-model-${platform}-manifest.json`,
+      runtimeOverride
+    ),
     // 模型不随应用重新分发；worker 代码随应用发布，这里只下载权重。
     fallback: fallback(
       'stem-model',
@@ -162,7 +219,10 @@ export const COMPONENTS: Record<ComponentKind, ComponentDefinition> = {
 
 export const COMPONENT_KINDS = Object.keys(COMPONENTS) as ComponentKind[]
 
-function isManifest(value: unknown, kind: ComponentKind): value is ComponentManifest {
+function isManifest(
+  value: unknown,
+  kind: ComponentKind
+): value is ComponentManifest {
   if (!value || typeof value !== 'object') return false
   const item = value as Partial<ComponentManifest>
   return (
@@ -180,38 +240,95 @@ function isManifest(value: unknown, kind: ComponentKind): value is ComponentMani
   )
 }
 
+/**
+ * 把 GitHub Release 资产地址映射出 CNB 镜像地址。
+ * 只处理自家 release；HuggingFace、hf-mirror、fbaipublicfiles、ggml-org 一律原样保留。
+ * preferred 由清单命中的源决定：哪个源先响应，下载就优先走哪个源。
+ */
+export function mirrorUrls(
+  urls: string[],
+  preferred: 'cnb' | 'github' = 'cnb'
+): string[] {
+  const result: string[] = []
+  const seen = new Set<string>()
+  const push = (url: string): void => {
+    if (seen.has(url)) return
+    seen.add(url)
+    result.push(url)
+  }
+
+  for (const url of urls) {
+    const match = GITHUB_RELEASE_RE.exec(url)
+    if (!match) {
+      push(url)
+      continue
+    }
+    const mirror = `${CNB_RELEASE_BASE}/${match[1]}`
+    if (preferred === 'github') {
+      push(url)
+      push(mirror)
+    } else {
+      push(mirror)
+      push(url)
+    }
+  }
+
+  return result
+}
+
+function withMirrors(
+  manifest: ComponentManifest,
+  source: ManifestSource
+): ComponentManifest {
+  const preferred = source === 'github' ? 'github' : 'cnb'
+  return { ...manifest, urls: mirrorUrls(manifest.urls, preferred) }
+}
+
+async function fetchTarget(
+  target: ManifestTarget,
+  definition: ComponentDefinition,
+  signal?: AbortSignal
+): Promise<ComponentManifest> {
+  const timeout = AbortSignal.timeout(MANIFEST_TIMEOUT)
+  const combined = signal ? AbortSignal.any([signal, timeout]) : timeout
+
+  const response = await net.fetch(target.url, {
+    signal: combined,
+    redirect: 'follow'
+  })
+  if (!response.ok) {
+    throw new AppError('common.httpStatus', { status: response.status })
+  }
+  const payload: unknown = await response.json()
+  if (!isManifest(payload, definition.kind)) {
+    throw new AppError('common.componentManifestInvalid')
+  }
+  if (payload.platform !== platform && payload.platform !== 'portable') {
+    throw new AppError('common.componentPlatformUnsupported', {
+      platform: payload.platform
+    })
+  }
+  return payload
+}
+
 export async function fetchManifest(
   definition: ComponentDefinition,
   signal?: AbortSignal
 ): Promise<ComponentManifest> {
-  if (!definition.manifestUrl) return definition.fallback
+  const targets = definition.manifestUrls ?? []
+  if (targets.length === 0) return withMirrors(definition.fallback, 'cnb')
 
-  const timeout = AbortSignal.timeout(15_000)
-  const combined = signal
-    ? AbortSignal.any([signal, timeout])
-    : timeout
+  const attempts = targets.map(async (target) => ({
+    source: target.source,
+    manifest: await fetchTarget(target, definition, signal)
+  }))
 
   try {
-    const response = await net.fetch(definition.manifestUrl, {
-      signal: combined,
-      redirect: 'follow'
-    })
-    if (!response.ok) {
-      throw new AppError('common.httpStatus', { status: response.status })
-    }
-    const payload: unknown = await response.json()
-    if (!isManifest(payload, definition.kind)) {
-      throw new AppError('common.componentManifestInvalid')
-    }
-    if (payload.platform !== platform && payload.platform !== 'portable') {
-      throw new AppError('common.componentPlatformUnsupported', {
-        platform: payload.platform
-      })
-    }
-    return payload
+    const hit = await Promise.any(attempts)
+    return withMirrors(hit.manifest, hit.source)
   } catch (error) {
     if (signal?.aborted) throw error
-    // 清单拉取失败时退回内置地址；真实下载时仍会做 sha256 校验。
-    return definition.fallback
+    // 两源都失败时退回内置地址；真实下载时仍会做 sha256 校验。
+    return withMirrors(definition.fallback, 'cnb')
   }
 }

@@ -210,3 +210,29 @@ jobs:
       - name: Generate QQ group copy
         if: success()
         run: node scripts/notify-qq-text.mjs --summary
+
+      - name: Mirror tag to CNB
+        if: success()
+        env:
+          CNB_TOKEN: ${{ secrets.CNB_TOKEN }}
+        run: |
+          if [ -z "$CNB_TOKEN" ]; then
+            echo "CNB_TOKEN 未配置，跳过 CNB 代码镜像"
+            exit 0
+          fi
+          printf 'cnb:%s' "$CNB_TOKEN" | base64 -w0 > /tmp/cnb-auth
+          git -c "http.https://cnb.cool/.extraheader=Authorization: Basic $(cat /tmp/cnb-auth)" \
+            push https://cnb.cool/LAUFLO/CineLab.git \
+            "refs/tags/${{ github.ref_name }}:refs/tags/${{ github.ref_name }}" --force
+
+      - name: Mirror release assets to CNB
+        if: success()
+        env:
+          CNB_TOKEN: ${{ secrets.CNB_TOKEN }}
+        run: |
+          if [ -z "$CNB_TOKEN" ]; then
+            echo "CNB_TOKEN 未配置，跳过 CNB 资产镜像"
+            exit 0
+          fi
+          node scripts/cnb-upload.mjs --dir release --tag "${{ github.ref_name }}" \
+            --notes .tmp/release-notes.github.md

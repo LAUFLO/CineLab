@@ -1,0 +1,35 @@
+name: Mirror to CNB
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: mirror-cnb
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Push main to CNB
+        env:
+          CNB_TOKEN: ${{ secrets.CNB_TOKEN }}
+        run: |
+          if [ -z "$CNB_TOKEN" ]; then
+            echo "CNB_TOKEN 未配置，跳过镜像"
+            exit 0
+          fi
+          printf 'cnb:%s' "$CNB_TOKEN" | base64 -w0 > /tmp/cnb-auth
+          git -c "http.https://cnb.cool/.extraheader=Authorization: Basic $(cat /tmp/cnb-auth)" \
+            push https://cnb.cool/LAUFLO/CineLab.git \
+            refs/heads/main:refs/heads/main --force

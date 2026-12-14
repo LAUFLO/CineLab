@@ -20,7 +20,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/LAUFLO/CineLab/releases/latest">下载</a>
+  <a href="https://cnb.cool/LAUFLO/CineLab/-/releases">国内下载</a>
+  ·
+  <a href="https://github.com/LAUFLO/CineLab/releases/latest">GitHub 下载</a>
   ·
   <a href="docs/README.md">文档</a>
   ·
@@ -43,7 +45,7 @@ CineLab 是一个本地优先的 AI 创作工作台。图片、视频、音频�
 
 ## 快速开始
 
-1. 从 [GitHub Releases](https://github.com/LAUFLO/CineLab/releases/latest) 下载对应平台的安装包并打开 CineLab。
+1. 从 [CNB 国内镜像](https://cnb.cool/LAUFLO/CineLab/-/releases) 或 [GitHub Releases](https://github.com/LAUFLO/CineLab/releases/latest) 下载对应平台的安装包并打开 CineLab。国内网络建议优先用 CNB，应用内更新会自动选择可用的源。
 2. 在项目中心新建项目。
 3. 打开设置 → 模型供应商，选择预设或填写 Base URL / API Key。
 4. 回到画布，双击空白处或点击右侧 `+` 创建节点，输入提示词开始生成。
@@ -145,7 +147,7 @@ CineLab 是一个本地优先的 AI 创作工作台。图片、视频、音频�
 - 提供 Apple Silicon（arm64）和 Intel（x64）两个安装包，请按芯片选择；最低 macOS 13。
 - 安装包未签名、未公证，首次打开需右键 → 打开，或在「系统设置 → 隐私与安全性」放行。
 - 深度捕捉、视觉增强和本地字幕组件会按平台自动下载，Apple Silicon 与 Intel 均可用；视觉增强依赖「本地 AI 运行时」。
-- macOS 暂不支持自动更新，需要手动下载新版本；配置保存在 `~/Library/Application Support/CineLab`。
+- Windows 应用内更新会在 CNB 国内镜像与 GitHub 之间自动选择可用源，无需代理；macOS 暂不支持自动更新，需要手动下载新版本；配置保存在 `~/Library/Application Support/CineLab`。
 
 下载后可对照 Release 页的 `SHA256SUMS.txt` 校验安装包。检查或下载更新失败时，应用会提供「打开发布页」和「浏览器下载」入口，并按镜像代理 → GitHub 原始链接的顺序兜底。
 

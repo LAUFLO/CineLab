@@ -12,6 +12,10 @@ export interface DownloadOptions {
   onProgress?: (received: number, total: number) => void
 }
 
+/**
+ * 顺序尝试 urls，成功且校验通过才落盘。
+ * 校验失败会删除半成品并换下一个源重试：单个源内容损坏不应该让整个安装失败。
+ */
 export async function downloadFile(options: DownloadOptions): Promise<void> {
   const { urls, destination, expectedSha256, signal, onProgress } = options
   if (urls.length === 0) {
@@ -20,34 +24,40 @@ export async function downloadFile(options: DownloadOptions): Promise<void> {
 
   await fs.mkdir(dirname(destination), { recursive: true })
   const part = `${destination}.part`
-  let start = 0
-  try {
-    start = (await fs.stat(part)).size
-  } catch {
-    start = 0
-  }
 
   let lastError: Error | undefined
+
   for (const url of urls) {
+    // 每个源开始前重新读取已下载字节数，失败后的残留可继续续传。
+    let start = 0
+    try {
+      start = (await fs.stat(part)).size
+    } catch {
+      start = 0
+    }
+
     try {
       await downloadFrom(url, part, start, signal, onProgress)
-      lastError = undefined
-      break
     } catch (error) {
       if (signal?.aborted) throw error
       lastError = error instanceof Error ? error : new Error(String(error))
+      continue
     }
+
+    if (expectedSha256) {
+      const actual = await sha256File(part)
+      if (actual !== expectedSha256) {
+        await fs.rm(part, { force: true })
+        lastError = new AppError('common.componentChecksumFailed')
+        continue
+      }
+    }
+
+    lastError = undefined
+    break
   }
 
   if (lastError) throw lastError
-
-  if (expectedSha256) {
-    const actual = await sha256File(part)
-    if (actual !== expectedSha256) {
-      await fs.rm(part, { force: true })
-      throw new AppError('common.componentChecksumFailed')
-    }
-  }
 
   await fs.rm(destination, { force: true })
   await fs.rename(part, destination)

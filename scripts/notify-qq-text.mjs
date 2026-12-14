@@ -1,8 +1,13 @@
 import { appendFileSync, readFileSync } from 'node:fs'
 import { groupsFromSection, sectionForVersion } from './changelog.mjs'
+import {
+  cnbLatestUrl,
+  cnbReleaseUrl,
+  githubLatestUrl
+} from './release-links.mjs'
 
 const MAX_CHARS = 1400
-const ICON = { 新增: '✨', 变更: '🔧', 修复: '🐛', '已知限制': '⚠️' }
+const ICON = { 新增: '✨', 变更: '🔧', 修复: '🐛', 已知限制: '⚠️' }
 
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'))
 const version = pkg.version
@@ -33,8 +38,8 @@ function toPlain(text) {
     .trim()
 }
 
-const releaseUrl = `https://github.com/LAUFLO/CineLab/releases/tag/v${version}`
-const downloadUrl = 'https://github.com/LAUFLO/CineLab/releases/latest'
+const releaseUrl = cnbReleaseUrl(version)
+const downloadUrl = cnbLatestUrl
 
 const lines = [`🚀 CineLab v${version} 已发布`, '']
 
@@ -47,7 +52,12 @@ for (const group of groups) {
   lines.push('')
 }
 
-const tail = ['', `下载：${downloadUrl}`, `完整日志：${releaseUrl}`]
+const tail = [
+  '',
+  `下载：${downloadUrl}`,
+  `完整日志：${releaseUrl}`,
+  `GitHub 备用：${githubLatestUrl}`
+]
 const budget = MAX_CHARS - tail.join('\n').length
 const out = []
 let size = 0

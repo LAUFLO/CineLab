@@ -83,9 +83,10 @@ IPC 模块（`main/ipc/`）：`app`、`project`、`workflow`、`settings`、`sto
 
 ## 更新与组件
 
-- `main/update/service.ts` + `fallback.ts`：应用内更新与回退；
-- `main/components/`：组件清单、下载、安装、ZIP 解压、服务（本地 AI 运行时、视觉、转录、人声分离模型等组件）；
-- 更新内容：`scripts/release-notes.mjs` 从 `CHANGELOG.md` 提取当前版本段落，生成 `.tmp/release-notes.md`；electron-builder 的 `releaseInfo.releaseNotesFile` 写入 `latest.yml` / `latest-mac.yml`；设置页「关于与更新」渲染 `UpdateStatus.releaseNotes`，GitHub Release 正文复用同一份内容。
+- `main/update/service.ts` + `sources.ts`：应用内更新与 CNB/GitHub 双源自动切换；
+- `main/components/`：组件清单、下载、安装、ZIP 解压、服务（本地 AI 运行时、视觉、转录、人声分离模型等组件）；清单与资产均为 CNB / GitHub 双源：`manifest.ts` 并行拉取两个清单地址（先通过校验者胜出），`mirrorUrls` 把自家 GitHub Release 地址映射出 CNB 镜像并按命中源排序，`downloader.ts` 按序回退，sha256 不匹配时删除半成品换源重试；
+- 更新内容：`scripts/release-notes.mjs` 从 `CHANGELOG.md` 提取当前版本段落，生成 `.tmp/release-notes.md`；electron-builder 的 `releaseInfo.releaseNotesFile` 写入 `latest.yml` / `latest-mac.yml`；设置页「关于与更新」渲染 `UpdateStatus.releaseNotes`，GitHub Release 正文复用同一份内容；`scripts/cnb-upload.mjs` 把同一批资产镜像到 `cnb.cool/LAUFLO/CineLab` 并标记 `make_latest`。
+- 组件资产镜像：`scripts/cnb-mirror-components.mjs` 按 tag 从 GitHub Release 同步到 CNB（按体积跳过未变化附件，不标记 `make_latest`），由 `.github/workflows/mirror-components.yml`（tag push / 手动）触发，`depth-runtime.yml` 与 `build-macos.yml` 发布后也会调用；上传协议集中在 `scripts/cnb-assets.mjs`。
 
 ## 团队服务器（M2）
 
@@ -119,7 +120,7 @@ Renderer
 | 素材库 | 已实现 | `library/`、`store.test.ts` |
 | 导出/ZIP | 已实现 | `export/`、`project-export.test.ts` |
 | 安全策略 | 已实现 | `security/`、`external-url.test.ts`、`navigation.test.ts` |
-| 更新/组件 | 已实现 | `update/`、`components/`、`fallback.test.ts` |
+| 更新/组件 | 已实现 | `update/`、`components/`、`sources.test.ts` |
 | 版本更新内容 | 已实现 | `scripts/changelog.mjs`、`scripts/release-notes.mjs`、`electron-builder*.yml`、`SettingsPanel.tsx` |
 | 画布保存乐观并发：`baseHash` 校验、磁盘 hash 缓存、冲突错误码、节点/连线三方合并、另存副本 | 已实现 | `main/project/manager.ts`、`shared/canvas-merge.ts`、`shared/project-schema.ts`、`save-canvas.test.ts`、`canvas-merge.test.ts` |
 | 多实例开关与冲突提示：`allowMultipleInstances`、冲突横幅、自动合并、重叠提示、载入最新/保留本地/另存副本 | 已实现 | `shared/preferences.ts`、`main/index.ts`、`renderer/src/components/ProjectConflictBanner.tsx` |
@@ -183,9 +184,9 @@ Renderer
 | `src/admin/pages/SettingsPage.tsx` | 142 |
 | `src/admin/pages/StoragePage.tsx` | 343 |
 | `src/admin/useAdminResource.ts` | 55 |
-| `src/main/components/downloader.ts` | 117 |
+| `src/main/components/downloader.ts` | 127 |
 | `src/main/components/installer.ts` | 112 |
-| `src/main/components/manifest.ts` | 218 |
+| `src/main/components/manifest.ts` | 335 |
 | `src/main/components/service.ts` | 328 |
 | `src/main/components/zip-extract.ts` | 163 |
 | `src/main/export/project-export.ts` | 182 |
@@ -258,8 +259,8 @@ Renderer
 | `src/main/team/workspace.ts` | 129 |
 | `src/main/tray/index.ts` | 103 |
 | `src/main/types/ffprobe-static.d.ts` | 11 |
-| `src/main/update/fallback.ts` | 147 |
-| `src/main/update/service.ts` | 263 |
+| `src/main/update/service.ts` | 275 |
+| `src/main/update/sources.ts` | 207 |
 | `src/main/window.ts` | 153 |
 | `src/main/workflows/build.ts` | 363 |
 | `src/main/workflows/instantiate.ts` | 200 |
@@ -347,7 +348,7 @@ Renderer
 | `src/admin/useAdminResource.ts` | `AdminResource`、`useAdminResource` |
 | `src/main/components/downloader.ts` | `DownloadOptions`、`downloadFile` |
 | `src/main/components/installer.ts` | `MODEL_FILES`、`LEGACY_MODEL_FILES`、`installComponentFiles` |
-| `src/main/components/manifest.ts` | `ComponentDefinition`、`COMPONENTS`、`COMPONENT_KINDS`、`fetchManifest` |
+| `src/main/components/manifest.ts` | `ManifestSource`、`ManifestTarget`、`ComponentDefinition`、`GITHUB_RELEASE_BASE`、`CNB_RELEASE_BASE`、`COMPONENTS`、`COMPONENT_KINDS`、`mirrorUrls`、`fetchManifest` |
 | `src/main/components/service.ts` | `componentsRoot`、`componentDirectory`、`listComponentStatus`、`checkComponentUpdates`、`installComponent`、`pauseComponent`、`removeComponent`、`isComponentInstalled` |
 | `src/main/components/zip-extract.ts` | `ZipLimits`、`isSafeZipEntryName`、`isSymlinkEntry`、`extractZipSafely` |
 | `src/main/export/project-export.ts` | `stageProjectExport`、`exportProjectWithAssets` |
@@ -417,8 +418,8 @@ Renderer
 | `src/main/team/workflow-transfer.ts` | `saveWorkflowToTeam`、`shareWorkflowToTeam`、`sharePoseToTeam`、`TeamWorkflowInstantiateResult`、`instantiateTeamWorkflow` |
 | `src/main/team/workspace.ts` | `PROJECTION_MARKER`、`PENDING_UPLOADS_FILE`、`workspaceRootFor`、`ensureWorkspace`、`isProjectionRoot`、`listLocalAssets`、`localAssetExists`、`collectAssetPaths`、`localAssetAbsolute` |
 | `src/main/tray/index.ts` | `requestQuitFromTray`、`restoreMainWindow`、`rebuildTrayMenu`、`installTray`、`destroyTray` |
-| `src/main/update/fallback.ts` | `RELEASES_URL`、`REPOSITORY_URL`、`PROBE_URL`、`MIRROR_TIMEOUT`、`DEFAULT_MIRRORS`、`PendingInstaller`、`UpdateFileLike`、`UpdateInfoLike`、`mirrorPrefixes`、`installerFor`、`hostOf`、`releasesFallback`、`installerFallback`、`probeMirror`、`resolveInstallerFallback` |
 | `src/main/update/service.ts` | `getUpdateStatus`、`checkForUpdates`、`downloadUpdate`、`installUpdate`、`openFallbackDownload`、`initUpdateService`、`shutdownUpdateService` |
+| `src/main/update/sources.ts` | `CNB_RELEASES_URL`、`GITHUB_RELEASES_URL`、`FEED_TIMEOUT`、`FEED_CACHE_TTL`、`Feed`、`FEEDS`、`PendingInstaller`、`UpdateFileLike`、`UpdateInfoLike`、`hostOf`、`overrideFeed`、`probeFeed`、`resetFeedCache`、`resolveFeed`、`installerFor`、`releasesFallback`、`installerFallback`、`resolveInstallerFallback` |
 | `src/main/window.ts` | `brandIconPath`、`allowWindowClose`、`allowAllWindowClose`、`createMainWindow` |
 | `src/main/workflows/build.ts` | `buildWorkflow` |
 | `src/main/workflows/instantiate.ts` | `InstantiateOptions`、`InstantiateResult`、`instantiateWorkflow` |

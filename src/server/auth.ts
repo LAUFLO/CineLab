@@ -131,6 +131,21 @@ export class UserStore {
     await this.persist()
   }
 
+  async setRole(id: string, role: ServerRole): Promise<void> {
+    await this.load()
+    const user = this.users.find((item) => item.id === id)
+    if (!user) throw new Error('user_not_found')
+    user.role = role
+    await this.persist()
+  }
+
+  async countActiveAdmins(): Promise<number> {
+    await this.load()
+    return this.users.filter(
+      (user) => user.role === 'admin' && user.status === 'active'
+    ).length
+  }
+
   async ensureAdmin(name: string, password: string): Promise<StoredUser> {
     await this.load()
     const existing = this.users.find((user) => user.role === 'admin')

@@ -123,7 +123,7 @@ x86 + 4GB 内存以上的 NAS 可直接跑 Docker；低端 ARM 型号建议只�
 {
   "ownerId": "user_...",
   "visibility": "team",
-  "editPolicy": "owner",
+  "editPolicy": "members",
   "concurrentEdit": false,
   "members": [],
   "createdAt": "2026-12-09T00:00:00.000Z",
@@ -131,10 +131,11 @@ x86 + 4GB 内存以上的 NAS 可直接跑 Docker；低端 ARM 型号建议只�
 }
 ```
 
-- 服务器启动扫描项目时，缺少 `team.json` 的项目会自动补一份：`visibility=team`、`editPolicy=owner`，Owner 为管理员。
-- 新建项目默认 `visibility=team`、`editPolicy=owner`；`POST /api/projects` 可传 `visibility`（`team` / `members` / `private`）覆盖默认值。
-- `visibility=team` 的成员可看到项目；`members` 中的成员按 `owner/editor/viewer` 获得角色；`editPolicy=team` 时所有成员为 Editor。
-- 项目成员可通过 `GET /api/projects/:id/team` 读取 ACL；Owner/admin 可通过 `PUT` 修改。客户端「项目中心 → 团队项目卡片 → 更多/成员」提供可见性、编辑权和成员角色管理，保存后通过 WebSocket 向项目房间广播 `team_updated` / `member_removed`，成员无需重开项目即可生效。
+- 服务器启动扫描项目时，缺少 `team.json` 的项目会自动补一份：`visibility=team`、`editPolicy=members`，Owner 为管理员。
+- 新建项目默认 `visibility=team`；`POST /api/projects` 可传 `visibility`（`team` / `private`，`members` 作为旧别名归一到 `private`）覆盖默认值。
+- `visibility=team` 时所有团队成员可见，未加入成员的人只读；`visibility=private`（含旧 `members`）仅 Owner 和成员可见。项目成员按 `owner/manager/editor/viewer` 获得角色；`manager`（项目管理员）可管理成员、可见性和同时编辑，但不能任命/撤销 manager、转移所有权或删除项目；`editPolicy` 仅为旧数据兼容保留，保存时统一写为 `members`。
+- 项目成员可通过 `GET /api/projects/:id/team` 读取 ACL；Owner/manager/admin 可通过 `PUT` 修改，其中涉及 `manager`/`owner` 的变更仅 Owner/admin 可做，`ownerId` 不允许通过 `PUT` 修改。所有权转移使用 `POST /api/projects/:id/transfer`（Owner/admin），转移后原 Owner 按 `previousOwnerRole` 降为 `editor` 或 `manager`，并释放编辑租约。客户端「项目中心 → 团队项目卡片 → 更多/成员」与协作浮窗「设置」页签提供可见性、成员角色、项目管理员与所有权转移，保存/转移后通过 WebSocket 向项目房间广播 `team_updated` / `member_removed` / `lease_updated`。
+- 删除项目仅 Owner/admin；客户端仅对 Owner/admin 渲染「危险操作」。旧客户端不支持 `manager` 时，`PUT /api/projects/:id/team` 只要涉及 `manager` 增删改就返回 426 `client_outdated`；新客户端通过 `X-CineLab-Client-Features: project-manager` 声明支持。
 - 项目封面：`cover.png` 存在项目目录并写入 `project.json.cover`。`GET /api/projects/:id/cover` 允许可查看项目的成员读取；`PUT/DELETE` 仅 Owner/Editor/admin。客户端上传前统一裁切为 512×512 PNG，服务端校验 PNG 头和 1.5 MB 上限；列表通过 `ServerProject.cover` 返回版本号用于缓存刷新，更新后广播 `project_cover_updated`。导出/导入/项目模板会携带封面。
 - 编辑租约：`concurrentEdit=false` 时，同一项目同一时间只允许一个 Editor/Owner 保存；客户端打开项目时获取，10 秒心跳续约，关闭或切回本地时释放；30 秒无心跳自动过期，服务端每 5 秒清理过期租约并广播 `lease_updated`。`concurrentEdit=true` 时客户端不占用独占租约，多个 Editor 可同时保存，服务端按画布 hash 返回 409，客户端按当前画布拉取最新快照做字段级深合并后静默同步基准 hash 重试保存（不弹横幅、不暂停自动保存）。
 
@@ -146,7 +147,7 @@ x86 + 4GB 内存以上的 NAS 可直接跑 Docker；低端 ARM 型号建议只�
 - 复用主应用 `tokens.css`；支持浅色/深色、中英文、窄窗口抽屉导航。
 - Tab 独立加载：概览、项目、成员、备份、存储、品牌、安全分别请求各自接口，操作后只刷新当前区块。
 - 项目：名称/ID 搜索、分页、详情、删除确认。
-- 成员与邀请：用户名/状态搜索、启用/禁用、重置密码、邀请码复制与轮换确认。
+- 成员与邀请：用户名/状态搜索、启用/禁用、重置密码、邀请码复制与轮换确认；现有管理员可通过角色操作把成员提升为管理员或取消管理员（不能修改自己，至少保留一名 active 管理员，变更写审计）。
 - 备份：本地/异地列表、搜索、分页、立即备份、恢复确认；S3 配置入口跳转存储页。
 - 存储与配额：配额、预警、备份策略、S3 配置；保存按钮仅在 dirty 时可用，切换 Tab/刷新/关闭页面前提示未保存。
 - 团队品牌：水印文字/位置/透明度、片头启用、上传/移除与当前状态。
@@ -248,6 +249,8 @@ POST /api/admin/backups/restore
 GET  /api/admin/backups/offsite
 POST /api/admin/backups/offsite/restore
 POST /api/admin/users/status
+POST /api/admin/users/role
+POST /api/projects/:id/transfer
 POST /api/admin/branding/intro
 DELETE /api/admin/branding/intro
 POST /api/admin/users/password

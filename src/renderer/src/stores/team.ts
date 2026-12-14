@@ -8,6 +8,7 @@ import type {
   ProjectAccessState,
   ProjectAcl,
   ProjectComment,
+  ProjectTransferInput,
   ServerConfig,
   ServerProject,
   ServerUser,
@@ -574,6 +575,11 @@ interface TeamState {
   setTeam: (
     projectId: string,
     team: ProjectAcl,
+    serverId?: string
+  ) => Promise<boolean>
+  transferProject: (
+    projectId: string,
+    input: ProjectTransferInput,
     serverId?: string
   ) => Promise<boolean>
   refreshAccess: (
@@ -1827,6 +1833,29 @@ export const useTeamStore = create<TeamState>((set, get) => ({
         serverId,
         projectId,
         team
+      )) as ProjectAcl
+      const remote = useProjectStore.getState().remote
+      if (remote?.serverId === serverId && remote.projectId === projectId) {
+        get().applyTeamUpdated(saved)
+      }
+      await get().refreshProjects()
+      set({ loading: false })
+      return true
+    } catch (error) {
+      set({ error: messageOf(error), loading: false })
+      return false
+    }
+  },
+
+  transferProject: async (projectId, input, serverIdArg) => {
+    const serverId = serverIdArg ?? get().activeServerId
+    if (!serverId) return false
+    set({ loading: true, error: null })
+    try {
+      const saved = (await window.api.team.transferProject(
+        serverId,
+        projectId,
+        input
       )) as ProjectAcl
       const remote = useProjectStore.getState().remote
       if (remote?.serverId === serverId && remote.projectId === projectId) {

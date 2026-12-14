@@ -1029,6 +1029,25 @@ export function registerTeamIpc(): void {
   )
 
   handle(
+    'team:transfer-project',
+    async (
+      _event,
+      serverId: string,
+      projectId: string,
+      input: { targetUserId: string; previousOwnerRole?: 'editor' | 'manager' }
+    ) => {
+      const server = await requireServer(serverId)
+      const session = await requireSession(serverId)
+      return client.transferProject(
+        server.url,
+        session.token,
+        projectId,
+        input
+      )
+    }
+  )
+
+  handle(
     'team:create-project',
     async (
       _event,

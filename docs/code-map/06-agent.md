@@ -242,7 +242,7 @@ AgentPanel
 | `src/shared/pipeline-retry.ts` | 69 |
 | `src/shared/pipeline-skills.test.ts` | 51 |
 | `src/shared/pipeline-skills.ts` | 46 |
-| `src/shared/skills.ts` | 285 |
+| `src/shared/skills.ts` | 309 |
 | `src/shared/stage-snapshot.ts` | 86 |
 <!-- AUTO:files:end -->
 

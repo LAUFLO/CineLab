@@ -205,8 +205,14 @@ describe('collaboration websocket', () => {
       {
         ...(team ?? defaultTeam(adminId, 'team')),
         visibility: 'team',
-        editPolicy: 'team',
-        concurrentEdit: true
+        editPolicy: 'members',
+        concurrentEdit: true,
+        members: [
+          ...(team?.members ?? []).filter(
+            (member) => member.userId !== memberId
+          ),
+          { userId: memberId, role: 'editor' }
+        ]
       },
       adminId,
       true

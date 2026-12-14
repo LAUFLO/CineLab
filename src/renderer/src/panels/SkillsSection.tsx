@@ -510,27 +510,35 @@ export function SkillsSection() {
             <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-2.5">
               {skills.map((entry) => {
                 const key = entryKey(entry)
+                const description = entry.description.trim()
+                const descriptionText =
+                  description && !/^[|>][+-]?$/.test(description)
+                    ? description
+                    : t('skills.noDescription')
                 return (
                   <div key={key} className="relative">
                     <Button
                       type="button"
                       variant="secondary"
                       size="none"
-                      className={`flex h-[150px] w-full flex-col !items-start !justify-start gap-1.5 !rounded-card border-border bg-surface-raised p-3 pb-9 text-left hover:border-border-strong hover:bg-surface-hover ${
+                      className={`flex h-[124px] w-full flex-col !items-start !justify-start gap-1.5 !rounded-card border-border bg-surface-raised p-3 pb-8 text-left hover:border-border-strong hover:bg-surface-hover ${
                         entry.enabled ? '' : 'opacity-65'
                       }`}
                       onClick={() => setPreviewEntry(entry)}
                     >
                       <div className="flex w-full min-w-0 items-center gap-1.5">
-                        <span className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap font-mono text-[12px] font-semibold text-fg">
+                        <span
+                          className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap font-mono text-[12px] font-semibold text-fg"
+                          title={entry.name}
+                        >
                           {entry.name}
                         </span>
                         <span className="shrink-0 whitespace-nowrap rounded-full bg-surface-hover px-1.5 py-px text-[9px] leading-[14px] text-fg-muted">
                           {scopeLabel(entry.scope, t)}
                         </span>
                       </div>
-                      <div className="line-clamp-2 text-[11px] leading-[1.5] text-fg-muted">
-                        {entry.description || t('skills.noDescription')}
+                      <div className="line-clamp-2 min-h-[33px] text-[11px] leading-[1.5] text-fg-muted">
+                        {descriptionText}
                       </div>
                       <div className="mt-auto flex w-full flex-wrap items-center gap-1.5 pr-[68px] text-[10px] text-fg-subtle">
                         {entry.version ? <span>v{entry.version}</span> : null}

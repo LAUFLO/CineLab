@@ -145,15 +145,45 @@ function splitSkillSource(
 
 function readFrontmatterValues(rawFrontmatter: string): Record<string, string> {
   const values: Record<string, string> = {}
-  for (const line of rawFrontmatter.split('\n')) {
-    const trimmed = line.trim()
+  const lines = rawFrontmatter.split('\n')
+
+  for (let index = 0; index < lines.length; index += 1) {
+    const trimmed = lines[index].trim()
     if (!trimmed || trimmed.startsWith('#')) continue
     const separator = trimmed.indexOf(':')
     if (separator <= 0) continue
     const key = trimmed.slice(0, separator).trim()
-    const value = stripQuotes(trimmed.slice(separator + 1))
-    if (key && value) values[key] = value
+    const rawValue = trimmed.slice(separator + 1).trim()
+    if (!key) continue
+
+    const block = /^([|>])[+-]?$/.exec(rawValue)
+    if (block) {
+      const blockLines: string[] = []
+      let cursor = index + 1
+      while (cursor < lines.length) {
+        const line = lines[cursor]
+        if (!line.trim()) {
+          blockLines.push('')
+          cursor += 1
+          continue
+        }
+        if (!/^\s+/.test(line)) break
+        blockLines.push(line.trim())
+        cursor += 1
+      }
+      index = cursor - 1
+      const value =
+        block[1] === '|'
+          ? blockLines.join('\n').trim()
+          : blockLines.join(' ').replace(/\s+/g, ' ').trim()
+      if (value) values[key] = value
+      continue
+    }
+
+    const value = stripQuotes(rawValue)
+    if (value) values[key] = value
   }
+
   return values
 }
 
@@ -181,7 +211,7 @@ export function parseSkillMarkdown(
   const values = readFrontmatterValues(split.rawFrontmatter)
   const name = values.name?.trim()
   const description = values.description?.trim()
-  if (!name || !description) return null
+  if (!name || !description || /^[|>][+-]?$/.test(description)) return null
   if (!SKILL_NAME_PATTERN.test(name)) return null
   if (description.length > MAX_SKILL_DESCRIPTION_LENGTH) return null
 
@@ -225,12 +255,6 @@ export function inspectSkillMarkdown(source: string): SkillMarkdownInspection {
   const description = values.description?.trim()
   if (!description) {
     return { ok: false, error: 'SKILL.md frontmatter 缺少 description' }
-  }
-  if (/^[|>][-+]?$/.test(description)) {
-    return {
-      ok: false,
-      error: 'description 暂不支持多行 YAML，请写成单行'
-    }
   }
   if (description.length > MAX_SKILL_DESCRIPTION_LENGTH) {
     return {

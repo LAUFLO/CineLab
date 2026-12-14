@@ -7,6 +7,9 @@ export const MIN_CLIENT_API_VERSION = 1
 /** 兼容的最近两个客户端大版本的最低版本号。 */
 export const MIN_CLIENT_VERSION = '0.6.0'
 
+/** 客户端能力标记：支持项目管理员（manager）角色。 */
+export const CLIENT_FEATURE_PROJECT_MANAGER = 'project-manager'
+
 export function compareVersions(a: string, b: string): number {
   const parse = (value: string): number[] =>
     value

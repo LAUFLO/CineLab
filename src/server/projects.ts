@@ -16,13 +16,16 @@ import type {
   ServerProject
 } from '@shared/team-schema'
 import {
+  canAssignManager,
   canEdit,
+  canManageTeam,
   canView,
   defaultTeam,
   readTeam,
   roleFor as roleForTeam,
   writeTeam,
   type ProjectTeam,
+  type TeamRole,
   type Visibility
 } from './acl'
 
@@ -51,6 +54,7 @@ export class ProjectError extends Error {
       | 'canvas_mismatch'
       | 'invalid_name'
       | 'invalid_bundle'
+      | 'invalid_input'
       | 'exists'
   ) {
     super(code)
@@ -1181,11 +1185,94 @@ export class ProjectIndex {
     const project = this.get(id)
     if (!project) throw new ProjectError('not_found')
     const current = await this.getTeam(id)
+    if (!current) throw new ProjectError('invalid_input')
+    const role = roleForTeam(current, userId, isAdmin)
+    if (!canManageTeam(role)) throw new ProjectError('forbidden')
+
+    if (team.ownerId !== current.ownerId) {
+      throw new ProjectError('invalid_input')
+    }
+
+    const previousRoles = new Map(
+      current.members.map((member) => [member.userId, member.role])
+    )
+    const nextMembers = new Map<string, TeamRole>()
+    for (const member of team.members) {
+      if (!member || typeof member.userId !== 'string') {
+        throw new ProjectError('invalid_input')
+      }
+      if (member.userId === current.ownerId || member.role === 'owner') {
+        throw new ProjectError('invalid_input')
+      }
+      nextMembers.set(member.userId, member.role)
+    }
+
+    for (const [memberId, nextRole] of nextMembers) {
+      const previousRole = previousRoles.get(memberId)
+      if (previousRole === nextRole) continue
+      if (!canAssignManager(role)) {
+        if (previousRole === 'manager' || nextRole === 'manager') {
+          throw new ProjectError('forbidden')
+        }
+        if (memberId === userId) throw new ProjectError('forbidden')
+      }
+    }
+    for (const [memberId, previousRole] of previousRoles) {
+      if (nextMembers.has(memberId)) continue
+      if (!canAssignManager(role)) {
+        if (previousRole === 'manager') throw new ProjectError('forbidden')
+        if (memberId === userId) throw new ProjectError('forbidden')
+      }
+    }
+
+    const normalized: ProjectTeam = {
+      ...team,
+      visibility: team.visibility === 'team' ? 'team' : 'private',
+      editPolicy: 'members',
+      members: [...nextMembers.entries()].map(([memberId, memberRole]) => ({
+        userId: memberId,
+        role: memberRole
+      }))
+    }
+    await writeTeam(project.path, normalized)
+    const saved = { ...normalized, updatedAt: new Date().toISOString() }
+    this.teams.set(id, saved)
+    return saved
+  }
+
+  async transferProject(
+    id: string,
+    targetUserId: string,
+    previousOwnerRole: 'editor' | 'manager',
+    userId: string,
+    isAdmin: boolean
+  ): Promise<ProjectTeam> {
+    const project = this.get(id)
+    if (!project) throw new ProjectError('not_found')
+    const current = await this.getTeam(id)
+    if (!current) throw new ProjectError('invalid_input')
     const role = roleForTeam(current, userId, isAdmin)
     if (role !== 'owner') throw new ProjectError('forbidden')
+    if (!targetUserId || targetUserId === current.ownerId) {
+      throw new ProjectError('invalid_input')
+    }
 
-    await writeTeam(project.path, team)
-    const saved = { ...team, updatedAt: new Date().toISOString() }
+    const members = [
+      ...current.members.filter(
+        (member) =>
+          member.userId !== targetUserId && member.userId !== current.ownerId
+      ),
+      { userId: current.ownerId, role: previousOwnerRole }
+    ]
+    const next: ProjectTeam = {
+      ...current,
+      ownerId: targetUserId,
+      editPolicy: 'members',
+      members,
+      updatedAt: new Date().toISOString()
+    }
+    await writeTeam(project.path, next)
+    const saved = { ...next, updatedAt: new Date().toISOString() }
     this.teams.set(id, saved)
     return saved
   }

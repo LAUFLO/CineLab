@@ -6,6 +6,7 @@ import {
   getUsers,
   resetUserPassword,
   rotateInvite,
+  setUserRole,
   setUserStatus
 } from '../api'
 import { useAdminResource } from '../useAdminResource'
@@ -53,6 +54,10 @@ export function MembersPage({ currentUserId }: { currentUserId: string }) {
     status: 'active' | 'disabled'
   } | null>(null)
   const [resetTarget, setResetTarget] = useState<AdminUserRow | null>(null)
+  const [roleTarget, setRoleTarget] = useState<{
+    user: AdminUserRow
+    role: 'admin' | 'member'
+  } | null>(null)
   const [password, setPassword] = useState('')
   const [passwordError, setPasswordError] = useState('')
   const [rotateOpen, setRotateOpen] = useState(false)
@@ -72,6 +77,9 @@ export function MembersPage({ currentUserId }: { currentUserId: string }) {
   const filtered = filterUsers(data.users, query)
   const safePage = clampPage(page, filtered.length, pageSize)
   const rows = paginate(filtered, safePage, pageSize)
+  const activeAdminCount = data.users.filter(
+    (user) => user.role === 'admin' && user.status === 'active'
+  ).length
 
   const changeStatus = async (): Promise<void> => {
     if (!statusTarget) return
@@ -80,6 +88,24 @@ export function MembersPage({ currentUserId }: { currentUserId: string }) {
       await setUserStatus(statusTarget.user.id, statusTarget.status)
       showToast(t('members.statusDone'), 'success')
       setStatusTarget(null)
+      reload()
+    } catch (reason) {
+      showToast(
+        reason instanceof AdminApiError ? reason.message : String(reason),
+        'error'
+      )
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const changeRole = async (): Promise<void> => {
+    if (!roleTarget) return
+    setBusy(true)
+    try {
+      await setUserRole(roleTarget.user.id, roleTarget.role)
+      showToast(t('members.roleDone'), 'success')
+      setRoleTarget(null)
       reload()
     } catch (reason) {
       showToast(
@@ -246,6 +272,30 @@ export function MembersPage({ currentUserId }: { currentUserId: string }) {
                           <Button
                             size="xs"
                             variant="ghost"
+                            disabled={
+                              user.id === currentUserId ||
+                              (user.role === 'admin' && activeAdminCount <= 1)
+                            }
+                            title={
+                              user.role === 'admin' && activeAdminCount <= 1
+                                ? t('members.lastAdmin')
+                                : undefined
+                            }
+                            onClick={() =>
+                              setRoleTarget({
+                                user,
+                                role:
+                                  user.role === 'admin' ? 'member' : 'admin'
+                              })
+                            }
+                          >
+                            {user.role === 'admin'
+                              ? t('members.removeAdmin')
+                              : t('members.makeAdmin')}
+                          </Button>
+                          <Button
+                            size="xs"
+                            variant="ghost"
                             data-testid="admin-member-reset"
                             onClick={() => {
                               setResetTarget(user)
@@ -305,6 +355,40 @@ export function MembersPage({ currentUserId }: { currentUserId: string }) {
         busy={busy}
         onConfirm={() => void changeStatus()}
         onClose={() => setStatusTarget(null)}
+      />
+
+      <ConfirmDialog
+        open={Boolean(roleTarget)}
+        title={
+          roleTarget
+            ? t('members.roleTitle', {
+                action:
+                  roleTarget.role === 'admin'
+                    ? t('members.makeAdmin')
+                    : t('members.removeAdmin')
+              })
+            : ''
+        }
+        message={
+          roleTarget
+            ? t('members.roleMessage', {
+                action:
+                  roleTarget.role === 'admin'
+                    ? t('members.makeAdmin')
+                    : t('members.removeAdmin'),
+                name: roleTarget.user.name
+              })
+            : ''
+        }
+        confirmLabel={
+          roleTarget?.role === 'admin'
+            ? t('members.makeAdmin')
+            : t('members.removeAdmin')
+        }
+        danger={roleTarget?.role === 'member'}
+        busy={busy}
+        onConfirm={() => void changeRole()}
+        onClose={() => setRoleTarget(null)}
       />
 
       <Dialog

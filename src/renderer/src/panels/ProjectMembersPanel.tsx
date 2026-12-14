@@ -3,13 +3,24 @@ import { useTranslation } from 'react-i18next'
 import type {
   AccessRequestRecord,
   ProjectAcl,
+  ProjectRole,
   ServerUser
 } from '@shared/team-schema'
-import { Button, Dialog, Field, Select, Switch } from '../components/ui'
+import {
+  Button,
+  Dialog,
+  Field,
+  Menu,
+  MenuItem,
+  MenuSeparator,
+  Select,
+  Switch
+} from '../components/ui'
 import { useProjectStore } from '../stores/project'
 import { useTeamStore } from '../stores/team'
+import { roleFromTeam } from '../stores/team/access'
 
-type MemberRole = 'editor' | 'viewer'
+type AssignableRole = 'manager' | 'editor' | 'viewer'
 
 function memberName(users: ServerUser[], userId: string): string {
   return users.find((user) => user.id === userId)?.name ?? userId
@@ -37,15 +48,24 @@ export function ProjectMembersPanel({
   const loadUsers = useTeamStore((state) => state.loadUsers)
   const getTeam = useTeamStore((state) => state.getTeam)
   const saveTeam = useTeamStore((state) => state.setTeam)
+  const transferProject = useTeamStore((state) => state.transferProject)
+  const user = useTeamStore((state) => state.user)
   const refreshAccess = useTeamStore((state) => state.refreshAccess)
   const activeServerId = useTeamStore((state) => state.activeServerId)
   const effectiveServerId = serverId ?? activeServerId ?? ''
   const [team, setTeamState] = useState<ProjectAcl | null>(null)
   const [requests, setRequests] = useState<AccessRequestRecord[]>([])
   const [newUser, setNewUser] = useState('')
-  const [newRole, setNewRole] = useState<MemberRole>('editor')
+  const [newRole, setNewRole] = useState<AssignableRole>('editor')
   const [busy, setBusy] = useState(false)
   const [concurrentPromptUserId, setConcurrentPromptUserId] = useState<string | null>(null)
+  const [transferTarget, setTransferTarget] = useState<string | null>(null)
+  const [transferRole, setTransferRole] = useState<'editor' | 'manager'>('editor')
+  const [menuTarget, setMenuTarget] = useState<{
+    userId: string
+    x: number
+    y: number
+  } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loadFailed, setLoadFailed] = useState(false)
   const rowRefs = useRef<Map<string, HTMLDivElement | null>>(new Map())
@@ -107,18 +127,31 @@ export function ProjectMembersPanel({
 
   const visibilityOptions = [
     { value: 'private', label: t('projectAcl.visibilityPrivate') },
-    { value: 'members', label: t('projectAcl.visibilityMembers') },
     { value: 'team', label: t('projectAcl.visibilityTeam') }
   ]
-  const editOptions = [
-    { value: 'owner', label: t('projectAcl.editOwner') },
-    { value: 'members', label: t('projectAcl.editMembers') },
-    { value: 'team', label: t('projectAcl.editTeam') }
-  ]
-  const roleOptions = [
-    { value: 'editor', label: t('projectAcl.editor') },
-    { value: 'viewer', label: t('projectAcl.viewer') }
-  ]
+  const visibilityValue =
+    team.visibility === 'team' ? 'team' : 'private'
+  const isServerAdmin = user?.role === 'admin'
+  const currentRole: ProjectRole = user
+    ? roleFromTeam(team, user.id, isServerAdmin)
+    : 'viewer'
+  const canManageMembers =
+    canManage &&
+    (currentRole === 'owner' ||
+      currentRole === 'manager' ||
+      isServerAdmin)
+  const canAssignManager = currentRole === 'owner' || isServerAdmin
+  const canTransfer = canAssignManager
+  const roleOptions = canAssignManager
+    ? [
+        { value: 'manager', label: t('projectAcl.manager') },
+        { value: 'editor', label: t('projectAcl.editor') },
+        { value: 'viewer', label: t('projectAcl.viewer') }
+      ]
+    : [
+        { value: 'editor', label: t('projectAcl.editor') },
+        { value: 'viewer', label: t('projectAcl.viewer') }
+      ]
 
   const pendingByUser = new Map(
     requests
@@ -146,7 +179,7 @@ export function ProjectMembersPanel({
     update({ members: team.members.filter((m) => m.userId !== userId) })
   }
 
-  const changeRole = (userId: string, role: MemberRole): void => {
+  const changeRole = (userId: string, role: AssignableRole): void => {
     if (!team) return
     update({
       members: team.members.map((member) =>
@@ -158,7 +191,15 @@ export function ProjectMembersPanel({
   const save = async (): Promise<void> => {
     setBusy(true)
     setError(null)
-    const ok = await saveTeam(projectId, team, serverId)
+    const ok = await saveTeam(
+      projectId,
+      {
+        ...team,
+        visibility: team.visibility === 'team' ? 'team' : 'private',
+        editPolicy: 'members'
+      },
+      serverId
+    )
     setBusy(false)
     if (ok) {
       onSaved?.()
@@ -177,6 +218,28 @@ export function ProjectMembersPanel({
       await refreshAccess(remote.serverId, remote.projectId)
     }
     setBusy(false)
+  }
+
+  const confirmTransfer = async (): Promise<void> => {
+    if (!transferTarget) return
+    setBusy(true)
+    setError(null)
+    const ok = await transferProject(
+      projectId,
+      {
+        targetUserId: transferTarget,
+        previousOwnerRole: transferRole
+      },
+      serverId
+    )
+    setBusy(false)
+    if (ok) {
+      setTransferTarget(null)
+      await loadAll()
+      onSaved?.()
+    } else {
+      setError(t('projectAcl.failed'))
+    }
   }
 
   // 批准入口：未开启同时编辑时先确认（避免「批了但对方仍需等关项目」的隐形落差）
@@ -244,62 +307,59 @@ export function ProjectMembersPanel({
   return (
     <>
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3">
-        <Field label={t('projectAcl.visibility')}>
+      <section className="space-y-2">
+        <div className="text-[12px] font-medium text-fg-muted">
+          {t('projectAcl.accessSection')}
+        </div>
+        <Field
+          label={t('projectAcl.visibility')}
+          hint={t('projectAcl.visibilityHint')}
+        >
           <Select
-            value={team.visibility}
+            value={visibilityValue}
             options={visibilityOptions}
-            disabled={!canManage}
+            disabled={!canManageMembers}
+            className="w-full"
             onChange={(value) =>
               update({ visibility: value as ProjectAcl['visibility'] })
             }
           />
         </Field>
-        <Field label={t('projectAcl.editPolicy')}>
-          <Select
-            value={team.editPolicy}
-            options={editOptions}
-            disabled={!canManage}
-            onChange={(value) =>
-              update({ editPolicy: value as ProjectAcl['editPolicy'] })
-            }
+
+        <div className="flex items-center justify-between gap-3 rounded-card border border-border bg-surface px-3 py-2.5">
+          <div className="min-w-0">
+            <div className="text-[12px] font-medium text-fg">
+              {t('projectAcl.concurrentTitle')}
+            </div>
+            <div className="mt-0.5 text-[11px] leading-[1.5] text-fg-subtle">
+              {t('projectAcl.concurrentDescription')}
+            </div>
+          </div>
+          <Switch
+            checked={team.concurrentEdit}
+            size="md"
+            disabled={!canManageMembers}
+            label={t('projectAcl.concurrentTitle')}
+            onChange={(checked) => update({ concurrentEdit: checked })}
           />
-        </Field>
-      </div>
-
-      <div className="flex items-center justify-between gap-3 rounded-card border border-border bg-surface px-3 py-2.5">
-        <div className="min-w-0">
-          <div className="text-[12px] font-medium text-fg">
-            {t('projectAcl.concurrentTitle')}
-          </div>
-          <div className="mt-0.5 text-[11px] leading-[1.5] text-fg-subtle">
-            {t('projectAcl.concurrentDescription')}
-          </div>
         </div>
-        <Switch
-          checked={team.concurrentEdit}
-          size="md"
-          disabled={!canManage}
-          label={t('projectAcl.concurrentTitle')}
-          onChange={(checked) => update({ concurrentEdit: checked })}
-        />
-      </div>
+      </section>
 
-      <div>
-        <div className="mb-2 text-[12px] font-medium">
+      <section className="space-y-2">
+        <div className="text-[12px] font-medium text-fg-muted">
           {t('projectAcl.members')}
         </div>
         <div className="overflow-hidden rounded-card border border-border bg-surface">
-          <div className="flex items-center gap-2 border-b border-border px-3 py-2 text-xs">
-            <span className="min-w-0 flex-1 truncate">
+          <div className="grid h-9 grid-cols-[minmax(0,1fr)_120px_64px] items-center gap-2 border-b border-border px-3 text-xs">
+            <span className="min-w-0 truncate">
               {memberName(users, team.ownerId)}
             </span>
-            <span className="text-[10.5px] text-fg-subtle">
+            <span className="col-span-2 text-right text-[10.5px] text-fg-subtle">
               {t('projectAcl.owner')}
             </span>
           </div>
           {team.members.length === 0 ? (
-            <div className="px-3 py-3 text-xs text-fg-subtle">
+            <div className="flex h-9 items-center px-3 text-xs text-fg-subtle">
               {t('projectAcl.emptyMembers')}
             </div>
           ) : (
@@ -312,56 +372,82 @@ export function ProjectMembersPanel({
                   ref={(element) => {
                     rowRefs.current.set(member.userId, element)
                   }}
-                  className={`flex items-center gap-2 border-b border-border px-3 py-2 text-xs last:border-b-0 ${
+                  className={`grid min-h-9 grid-cols-[minmax(0,1fr)_120px_64px] items-center gap-2 border-b border-border px-3 py-1 text-xs last:border-b-0 ${
                     highlighted ? 'bg-surface-hover' : ''
                   }`}
                 >
-                  <span className="min-w-0 flex-1 truncate">
+                  <span className="min-w-0 truncate">
                     {memberName(users, member.userId)}
                   </span>
                   {pending ? (
-                    <span className="shrink-0 rounded-full border border-border bg-surface-raised px-1.5 py-px text-[10px] text-fg-subtle">
-                      {t('collab.accessPending')}
-                    </span>
-                  ) : null}
-                  <Select
-                    size="sm"
-                    value={member.role}
-                    options={roleOptions}
-                    disabled={!canManage}
-                    onChange={(value) =>
-                      changeRole(member.userId, value as MemberRole)
-                    }
-                  />
-                  {pending && canManage ? (
+                    <div className="col-span-2 flex items-center justify-end gap-1">
+                      <span className="shrink-0 rounded-full border border-border bg-surface-raised px-1.5 py-px text-[10px] text-fg-subtle">
+                        {t('collab.accessPending')}
+                      </span>
+                      {canAssignManager ? (
+                        <>
+                          <Button
+                            variant="secondary"
+                            size="xs"
+                            disabled={busy}
+                            onClick={() => handleApprove(member.userId)}
+                          >
+                            {t('collab.accessApprove')}
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="xs"
+                            disabled={busy}
+                            onClick={() =>
+                              void resolveRequest(member.userId, 'deny')
+                            }
+                          >
+                            {t('collab.accessDeny')}
+                          </Button>
+                        </>
+                      ) : null}
+                    </div>
+                  ) : (
                     <>
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        disabled={busy}
-                        onClick={() => handleApprove(member.userId)}
-                      >
-                        {t('collab.accessApprove')}
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        disabled={busy}
-                        onClick={() => void resolveRequest(member.userId, 'deny')}
-                      >
-                        {t('collab.accessDeny')}
-                      </Button>
+                      {member.role === 'manager' && !canAssignManager ? (
+                        <span className="text-[11px] text-fg-muted">
+                          {t('projectAcl.manager')}
+                        </span>
+                      ) : (
+                        <Select
+                          size="sm"
+                          value={member.role}
+                          options={roleOptions}
+                          disabled={!canManageMembers}
+                          className="w-full"
+                          onChange={(value) =>
+                            changeRole(member.userId, value as AssignableRole)
+                          }
+                        />
+                      )}
+                      <div className="flex justify-end">
+                        {canManageMembers &&
+                        member.userId !== user?.id &&
+                        (canAssignManager || member.role !== 'manager') ? (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={(event) => {
+                              const rect =
+                                event.currentTarget.getBoundingClientRect()
+                              setMenuTarget({
+                                userId: member.userId,
+                                x: Math.max(8, rect.right - 180),
+                                y: rect.bottom + 4
+                              })
+                            }}
+                          >
+                            {t('projectAcl.more')}
+                          </Button>
+                        ) : null}
+                      </div>
                     </>
-                  ) : null}
-                  {canManage ? (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => removeMember(member.userId)}
-                    >
-                      {t('projectAcl.remove')}
-                    </Button>
-                  ) : null}
+                  )}
                 </div>
               )
             })
@@ -378,7 +464,7 @@ export function ProjectMembersPanel({
                 ref={(element) => {
                   rowRefs.current.set(record.userId, element)
                 }}
-                className={`flex items-center gap-2 border-t border-border px-3 py-2 text-xs ${
+                className={`flex min-h-9 items-center gap-2 border-t border-border px-3 py-1 text-xs ${
                   highlightUserId === record.userId ? 'bg-surface-hover' : ''
                 }`}
               >
@@ -388,11 +474,11 @@ export function ProjectMembersPanel({
                 <span className="shrink-0 rounded-full border border-border bg-surface-raised px-1.5 py-px text-[10px] text-fg-subtle">
                   {t('collab.accessPending')}
                 </span>
-                {canManage ? (
+                {canAssignManager ? (
                   <>
                     <Button
                       variant="secondary"
-                      size="sm"
+                      size="xs"
                       disabled={busy}
                       onClick={() => handleApprove(record.userId)}
                     >
@@ -400,7 +486,7 @@ export function ProjectMembersPanel({
                     </Button>
                     <Button
                       variant="ghost"
-                      size="sm"
+                      size="xs"
                       disabled={busy}
                       onClick={() => void resolveRequest(record.userId, 'deny')}
                     >
@@ -411,11 +497,58 @@ export function ProjectMembersPanel({
               </div>
             ))}
         </div>
-      </div>
 
-      {canManage ? (
-        <div className="flex flex-wrap items-end gap-2">
-          <Field label={t('projectAcl.addMember')} className="min-w-[180px] flex-1">
+      {menuTarget ? (
+        <Menu
+          open
+          onClose={() => setMenuTarget(null)}
+          x={menuTarget.x}
+          y={menuTarget.y}
+          width={180}
+          placement="auto"
+        >
+          {(() => {
+            const target = team.members.find(
+              (member) => member.userId === menuTarget.userId
+            )
+            if (!target) return null
+            const canRemove =
+              canManageMembers &&
+              target.userId !== user?.id &&
+              (canAssignManager || target.role !== 'manager')
+            return (
+              <>
+                {canTransfer ? (
+                  <MenuItem
+                    onSelect={() => {
+                      setTransferTarget(target.userId)
+                      setMenuTarget(null)
+                    }}
+                  >
+                    {t('projectAcl.transferTitle')}
+                  </MenuItem>
+                ) : null}
+                {canTransfer && canRemove ? <MenuSeparator /> : null}
+                {canRemove ? (
+                  <MenuItem
+                    danger
+                    onSelect={() => {
+                      removeMember(target.userId)
+                      setMenuTarget(null)
+                    }}
+                  >
+                    {t('projectAcl.remove')}
+                  </MenuItem>
+                ) : null}
+              </>
+            )
+          })()}
+        </Menu>
+      ) : null}
+
+      {canManageMembers ? (
+        <div className="grid grid-cols-[minmax(0,1fr)_120px_64px] items-end gap-2">
+          <Field label={t('projectAcl.addMember')} className="min-w-0">
             <Select
               value={newUser}
               options={[
@@ -425,19 +558,22 @@ export function ProjectMembersPanel({
                   label: user.name
                 }))
               ]}
+              className="w-full"
               onChange={setNewUser}
             />
           </Field>
-          <Field label={t('projectAcl.role')}>
+          <Field label={t('projectAcl.role')} className="min-w-0">
             <Select
               value={newRole}
               options={roleOptions}
-              onChange={(value) => setNewRole(value as MemberRole)}
+              className="w-full"
+              onChange={(value) => setNewRole(value as AssignableRole)}
             />
           </Field>
           <Button
             size="md"
             variant="secondary"
+            className="w-full !px-0"
             disabled={!newUser}
             onClick={addMember}
           >
@@ -445,10 +581,11 @@ export function ProjectMembersPanel({
           </Button>
         </div>
       ) : null}
+      </section>
 
       {error ? <div className="text-[11px] text-danger">{error}</div> : null}
 
-      <div className="flex justify-end gap-2">
+      <div className="flex justify-end gap-2 pt-1">
         <Button
           variant="secondary"
           size="sm"
@@ -457,13 +594,61 @@ export function ProjectMembersPanel({
         >
           {t('projectAcl.refresh')}
         </Button>
-        {canManage ? (
+        {canManageMembers ? (
           <Button size="sm" disabled={busy || !team} onClick={() => void save()}>
             {t('projectAcl.save')}
           </Button>
         ) : null}
       </div>
     </div>
+
+    <Dialog
+      open={transferTarget !== null}
+      onClose={() => setTransferTarget(null)}
+      title={t('projectAcl.transferTitle')}
+      size="sm"
+      closeOnOverlayClick={false}
+      footer={
+        <>
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={busy}
+            onClick={() => setTransferTarget(null)}
+          >
+            {t('actions.cancel')}
+          </Button>
+          <Button
+            variant="danger"
+            size="sm"
+            disabled={busy}
+            onClick={() => void confirmTransfer()}
+          >
+            {t('projectAcl.transfer')}
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-3 text-xs leading-relaxed text-fg-subtle">
+        <p className="m-0">
+          {t('projectAcl.transferMessage', {
+            name: transferTarget ? memberName(users, transferTarget) : ''
+          })}
+        </p>
+        <Field label={t('projectAcl.previousOwnerRole')}>
+          <Select
+            value={transferRole}
+            options={[
+              { value: 'editor', label: t('projectAcl.editor') },
+              { value: 'manager', label: t('projectAcl.manager') }
+            ]}
+            onChange={(value) =>
+              setTransferRole(value as 'editor' | 'manager')
+            }
+          />
+        </Field>
+      </div>
+    </Dialog>
 
     <Dialog
       open={concurrentPromptUserId !== null}

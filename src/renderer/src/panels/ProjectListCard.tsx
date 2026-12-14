@@ -195,15 +195,20 @@ export function ProjectListCard({
   const isTeam = item.source === 'team'
   const isCurrent = Boolean(item.current)
   const canEditCover =
-    !isTeam || item.role === 'owner' || item.role === 'editor'
+    !isTeam ||
+    item.role === 'owner' ||
+    item.role === 'manager' ||
+    item.role === 'editor'
   const roleLabel =
     item.role === 'owner'
       ? t('projectCenter.roleOwner')
-      : item.role === 'editor'
-        ? t('projectCenter.roleEditor')
-        : item.role === 'viewer'
-          ? t('projectCenter.roleViewer')
-          : null
+      : item.role === 'manager'
+        ? t('projectCenter.roleManager')
+        : item.role === 'editor'
+          ? t('projectCenter.roleEditor')
+          : item.role === 'viewer'
+            ? t('projectCenter.roleViewer')
+            : null
   const openLabel = busy
     ? t('projectCenter.switching')
     : isCurrent
@@ -308,18 +313,20 @@ export function ProjectListCard({
           ) : null}
           {isTeam ? (
             <>
-              {item.role === 'owner' && onMembers ? (
-                <Button
-                  size="xs"
-                  variant="ghost"
-                  className="w-full !justify-start"
-                  onClick={() => {
-                    setMenuOpen(false)
-                    onMembers(item)
-                  }}
-                >
-                  {t('teamProjects.members')}
-                </Button>
+              {item.role === 'owner' || item.role === 'manager' ? (
+                onMembers ? (
+                  <Button
+                    size="xs"
+                    variant="ghost"
+                    className="w-full !justify-start"
+                    onClick={() => {
+                      setMenuOpen(false)
+                      onMembers(item)
+                    }}
+                  >
+                    {t('teamProjects.members')}
+                  </Button>
+                ) : null
               ) : null}
               {onMedia ? (
                 <Button

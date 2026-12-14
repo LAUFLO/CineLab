@@ -72,7 +72,7 @@ const SECTIONS = [
   { id: 'generation', labelKey: 'sections.generation', icon: 'image', group: 'workspace' },
   { id: 'models', labelKey: 'sections.models', icon: 'robot', group: 'extensions' },
   { id: 'skills', labelKey: 'sections.skills', icon: 'sparkles', group: 'extensions' },
-  { id: 'mcp', labelKey: 'sections.mcp', icon: 'link', group: 'extensions' },
+  { id: 'mcp', labelKey: 'sections.mcp', icon: 'plug', group: 'extensions' },
   { id: 'team', labelKey: 'sections.team', icon: 'server', group: 'system' },
   { id: 'storage', labelKey: 'sections.storage', icon: 'library', group: 'system' },
   { id: 'shortcuts', labelKey: 'sections.shortcuts', icon: 'help', group: 'system' },
@@ -869,7 +869,7 @@ export function SettingsPanel() {
                       size="none"
                       className={`h-9 w-full !justify-start gap-[9px] rounded-card px-2.5 text-[13px] !font-normal ${
                         active === section.id
-                          ? 'bg-surface-raised text-fg shadow-[inset_0_0_0_1px_var(--border)]'
+                          ? 'bg-accent !text-accent-text hover:!bg-accent-hover hover:!text-accent-text'
                           : ''
                       }`}
                       onClick={() => setActive(section.id)}
@@ -881,7 +881,13 @@ export function SettingsPanel() {
                       )}
                       <span>{t(section.labelKey)}</span>
                       {section.id === 'models' && updateCount > 0 ? (
-                        <span className="ml-auto rounded-full bg-[color-mix(in_srgb,var(--accent)_18%,transparent)] px-1.5 text-[10px] leading-4 text-accent">
+                        <span
+                          className={`ml-auto rounded-full px-1.5 text-[10px] leading-4 ${
+                            active === section.id
+                              ? 'bg-[color-mix(in_srgb,var(--accent-text)_22%,transparent)] text-accent-text'
+                              : 'bg-[color-mix(in_srgb,var(--accent)_18%,transparent)] text-accent'
+                          }`}
+                        >
                           {updateCount}
                         </span>
                       ) : null}
@@ -895,9 +901,9 @@ export function SettingsPanel() {
           <div
             ref={contentRef}
             data-settings-scroll
-            className="min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-6 py-5 [scrollbar-gutter:stable]"
+            className="min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-6 pb-5 [scrollbar-gutter:stable]"
           >
-            <div className="mx-auto w-full max-w-[760px]">
+            <div className="mx-auto w-full max-w-[760px] pt-5">
             {active === 'general' ? (
               <GeneralSettingsSection part="general" />
             ) : null}

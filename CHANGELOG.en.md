@@ -6,6 +6,26 @@ and versions follow Semantic Versioning.
 > English entries are maintained alongside `CHANGELOG.md`. They may be rephrased,
 > but none may be omitted. Historical versions before 0.5.8 are kept in the Chinese file only.
 
+## [0.7.1] - 2026-12-14
+
+### Added
+
+- China update source: update checks probe CNB (cnb.cool) and GitHub in parallel and use whichever responds first, so installers download domestically without a proxy.
+- Domestic downloads: release and component assets are mirrored to CNB.
+
+### Changed
+
+- Component downloads are dual-source: manifests are fetched in parallel, downloads prefer the source that answered, and a failed checksum retries the next source.
+- Vision models, depth runtime and whisper runtime assets are mirrored to CNB; model weights keep using HuggingFace and hf-mirror.
+- Release notifications and community messages link to CNB first (Discord keeps GitHub plus a mirror link).
+- Removed the three gh-proxy third-party proxies; the update path no longer depends on external services.
+
+### Engineering
+
+- New component mirror workflow and upload scripts; app releases and component rebuilds sync automatically.
+- `pnpm install` now installs the pre-push hook automatically.
+- Added dual-source and multi-source download tests.
+
 ## [0.7.0] - 2026-12-13
 
 ### Added

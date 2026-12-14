@@ -478,6 +478,7 @@
     "copyDeploymentPrompt": "复制部署指令",
     "done": "完成",
     "openFolder": "打开所在文件夹",
+    "openAdmin": "打开管理端",
     "roleAdmin": "管理员",
     "roleMember": "成员",
     "section": "团队服务器",

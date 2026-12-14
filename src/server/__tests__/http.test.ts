@@ -1467,4 +1467,230 @@ describe('server http api', () => {
     })
     expect(rejected.status).not.toBe(200)
   })
+
+  it('enforces manager member permissions and transfers ownership', async () => {
+    const register = async (name: string) => {
+      const response = await json('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name,
+          password: 'password123',
+          inviteCode
+        })
+      })
+      expect(response.status).toBe(200)
+      return {
+        token: response.body.token as string,
+        id: response.body.user.id as string
+      }
+    }
+
+    const created = await json('/api/projects', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${adminToken}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ name: 'Ownership Test', visibility: 'team' })
+    })
+    expect(created.status).toBe(200)
+    const projectId = created.body.id as string
+
+    const manager = await register('manager1')
+    const editor = await register('editor1')
+    const viewer = await register('viewer2')
+
+    const fetched = await json(`/api/projects/${projectId}/team`, {
+      headers: { Authorization: `Bearer ${adminToken}` }
+    })
+    const baseTeam = fetched.body
+    const saved = await json(`/api/projects/${projectId}/team`, {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${adminToken}`,
+        'Content-Type': 'application/json',
+        'X-CineLab-Client-Features': 'project-manager'
+      },
+      body: JSON.stringify({
+        ...baseTeam,
+        members: [
+          { userId: manager.id, role: 'manager' },
+          { userId: editor.id, role: 'editor' },
+          { userId: viewer.id, role: 'viewer' }
+        ]
+      })
+    })
+    expect(saved.status).toBe(200)
+
+    const oldClientDropsManager = await json(
+      `/api/projects/${projectId}/team`,
+      {
+        method: 'PUT',
+        headers: {
+          Authorization: `Bearer ${adminToken}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          ...saved.body,
+          members: saved.body.members.filter(
+            (member: { userId: string }) => member.userId !== manager.id
+          )
+        })
+      }
+    )
+    expect(oldClientDropsManager.status).toBe(426)
+
+    const managerDelete = await json(`/api/projects/${projectId}/delete`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${manager.token}` }
+    })
+    expect(managerDelete.status).toBe(403)
+
+    const managerEdit = await json(`/api/projects/${projectId}/team`, {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${manager.token}`,
+        'Content-Type': 'application/json',
+        'X-CineLab-Client-Features': 'project-manager'
+      },
+      body: JSON.stringify({
+        ...saved.body,
+        members: [
+          { userId: manager.id, role: 'manager' },
+          { userId: editor.id, role: 'viewer' },
+          { userId: viewer.id, role: 'viewer' }
+        ]
+      })
+    })
+    expect(managerEdit.status).toBe(200)
+
+    const managerGrant = await json(`/api/projects/${projectId}/team`, {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${manager.token}`,
+        'Content-Type': 'application/json',
+        'X-CineLab-Client-Features': 'project-manager'
+      },
+      body: JSON.stringify({
+        ...managerEdit.body,
+        members: [
+          { userId: manager.id, role: 'manager' },
+          { userId: editor.id, role: 'viewer' },
+          { userId: viewer.id, role: 'manager' }
+        ]
+      })
+    })
+    expect(managerGrant.status).toBe(403)
+
+    const managerOwnerChange = await json(
+      `/api/projects/${projectId}/team`,
+      {
+        method: 'PUT',
+        headers: {
+          Authorization: `Bearer ${manager.token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ ...managerEdit.body, ownerId: manager.id })
+      }
+    )
+    expect(managerOwnerChange.status).toBe(400)
+
+    const managerTransfer = await json(
+      `/api/projects/${projectId}/transfer`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${manager.token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ targetUserId: editor.id })
+      }
+    )
+    expect(managerTransfer.status).toBe(403)
+
+    const transferred = await json(
+      `/api/projects/${projectId}/transfer`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${adminToken}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          targetUserId: manager.id,
+          previousOwnerRole: 'editor'
+        })
+      }
+    )
+    expect(transferred.status).toBe(200)
+    expect(transferred.body.ownerId).toBe(manager.id)
+    expect(
+      transferred.body.members.find(
+        (member: { userId: string }) => member.userId === manager.id
+      )
+    ).toBeUndefined()
+    expect(
+      transferred.body.members.find(
+        (member: { userId: string }) => member.userId === baseTeam.ownerId
+      )?.role
+    ).toBe('editor')
+
+    const fetchedAfter = await json(`/api/projects/${projectId}/team`, {
+      headers: { Authorization: `Bearer ${manager.token}` }
+    })
+    expect(fetchedAfter.status).toBe(200)
+    expect(fetchedAfter.body.ownerId).toBe(manager.id)
+  })
+
+  it('assigns server admin roles with self and last-admin guards', async () => {
+    const users = await json('/api/admin/users', {
+      headers: { Authorization: `Bearer ${adminToken}` }
+    })
+    expect(users.status).toBe(200)
+    const adminRow = users.body.users.find(
+      (user: { role: string }) => user.role === 'admin'
+    )
+    expect(adminRow).toBeTruthy()
+
+    const selfDemote = await json('/api/admin/users/role', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${adminToken}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ userId: adminRow.id, role: 'member' })
+    })
+    expect(selfDemote.status).toBe(400)
+
+    const promote = await json('/api/admin/users/role', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${adminToken}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ userId: viewerId, role: 'admin' })
+    })
+    expect(promote.status).toBe(200)
+
+    const promotedOverview = await json('/api/admin/overview', {
+      headers: { Authorization: `Bearer ${viewerToken}` }
+    })
+    expect(promotedOverview.status).toBe(200)
+
+    const demote = await json('/api/admin/users/role', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${adminToken}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ userId: viewerId, role: 'member' })
+    })
+    expect(demote.status).toBe(200)
+
+    const demotedOverview = await json('/api/admin/overview', {
+      headers: { Authorization: `Bearer ${viewerToken}` }
+    })
+    expect(demotedOverview.status).toBe(403)
+  })
 })

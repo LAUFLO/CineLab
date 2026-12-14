@@ -2,7 +2,7 @@
 
 日期：2026-11-30
 状态：现行
-适用版本：v0.7.1
+适用版本：v0.7.2
 最后核对：2026-12-14
 
 ## 这个模块负责什么
@@ -184,7 +184,7 @@ CineBot
 | `src/renderer/src/canvas/AddNodeMenu.tsx` | 253 |
 | `src/renderer/src/canvas/AlignmentGuides.tsx` | 30 |
 | `src/renderer/src/canvas/AnnotationComposer.tsx` | 256 |
-| `src/renderer/src/canvas/AnnotationDetailDialog.tsx` | 631 |
+| `src/renderer/src/canvas/AnnotationDetailDialog.tsx` | 632 |
 | `src/renderer/src/canvas/AnnotationListDialog.tsx` | 186 |
 | `src/renderer/src/canvas/AnnotationSelectionBar.tsx` | 73 |
 | `src/renderer/src/canvas/BottomBar.tsx` | 153 |
@@ -263,7 +263,7 @@ CineBot
 | `src/renderer/src/canvas/nodes/ShotplanLocatorDialog.tsx` | 55 |
 | `src/renderer/src/canvas/nodes/SphereDialog.tsx` | 410 |
 | `src/renderer/src/canvas/nodes/StageNodeView.tsx` | 124 |
-| `src/renderer/src/canvas/nodes/StudioNodeView.tsx` | 832 |
+| `src/renderer/src/canvas/nodes/StudioNodeView.tsx` | 854 |
 | `src/renderer/src/canvas/nodes/StudyNodeCard.tsx` | 670 |
 | `src/renderer/src/canvas/nodes/SubjectEditOverlay.tsx` | 929 |
 | `src/renderer/src/canvas/nodes/SubtitleDialog.tsx` | 176 |
@@ -429,7 +429,7 @@ CineBot
 | `src/renderer/src/canvas/nodes/TrimDialog.tsx` | `TrimDialog` |
 | `src/renderer/src/canvas/nodes/VideoCropDialog.tsx` | `VideoCropDialog` |
 | `src/renderer/src/canvas/nodes/VideoOpNodeView.tsx` | `VideoOpNodeView` |
-| `src/renderer/src/canvas/nodes/VideoPlayer.tsx` | `VideoPlayerHandle`、`VideoPlayer` |
+| `src/renderer/src/canvas/nodes/VideoPlayer.tsx` | `VideoPlayerHandle`、`MEDIA_BTN_CLASS`、`VideoPlayer` |
 | `src/renderer/src/canvas/nodes/VideoPreview.tsx` | `VideoPreview` |
 | `src/renderer/src/canvas/nodes/WysiwygMarkdownEditor.tsx` | `WysiwygMarkdownEditorHandle`、`WysiwygMarkdownEditor` |
 | `src/renderer/src/canvas/nodes/erase-composite.ts` | `getMaskBounds`、`eraseComposite` |

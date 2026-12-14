@@ -401,6 +401,11 @@ const api: CineApi = {
       invoke('team:get-team', serverId, projectId),
     setTeam: (serverId: string, projectId: string, team: unknown) =>
       invoke('team:set-team', serverId, projectId, team),
+    transferProject: (
+      serverId: string,
+      projectId: string,
+      input: { targetUserId: string; previousOwnerRole?: 'editor' | 'manager' }
+    ) => invoke('team:transfer-project', serverId, projectId, input),
     saveCanvas: (
       serverId: string,
       projectId: string,

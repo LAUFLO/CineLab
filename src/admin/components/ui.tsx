@@ -76,6 +76,7 @@ export function Select({
   ...rest
 }: SelectProps) {
   const [open, setOpen] = useState(false)
+  const [dropUp, setDropUp] = useState(false)
   const wrapRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const selected = options.find((option) => option.value === valueProp)
@@ -117,7 +118,14 @@ export function Select({
         disabled={disabled}
         aria-haspopup="listbox"
         aria-expanded={open}
-        onClick={() => setOpen((current) => !current)}
+        onClick={() => {
+          if (!open && triggerRef.current) {
+            const rect = triggerRef.current.getBoundingClientRect()
+            const spaceBelow = window.innerHeight - rect.bottom
+            setDropUp(spaceBelow < 300)
+          }
+          setOpen((current) => !current)
+        }}
       >
         <span className="adm-select-label">{selected?.label ?? ''}</span>
         <span className="adm-select-chevron" aria-hidden="true">
@@ -125,7 +133,10 @@ export function Select({
         </span>
       </button>
       {open ? (
-        <div className="adm-select-menu" role="listbox">
+        <div
+          className={`adm-select-menu${dropUp ? ' adm-select-menu-up' : ''}`}
+          role="listbox"
+        >
           {options.map((option) => (
             <button
               key={option.value}

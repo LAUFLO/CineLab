@@ -31,7 +31,7 @@ export function SettingsTabs<T extends string>({
           size="none"
           className={`h-9 shrink-0 !justify-start rounded-card px-3 text-[13px] !font-normal ${
             tab.id === value
-              ? 'bg-surface-raised text-fg shadow-[inset_0_0_0_1px_var(--border)]'
+              ? 'bg-accent !text-accent-text hover:!bg-accent-hover hover:!text-accent-text'
               : 'text-fg-muted hover:text-fg'
           }`}
           onClick={() => handleChange(tab.id)}

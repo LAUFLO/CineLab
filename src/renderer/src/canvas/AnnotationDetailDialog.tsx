@@ -317,6 +317,7 @@ export function AnnotationDetailDialog() {
     !remote ||
     root.authorId === teamUser?.id ||
     role === 'owner' ||
+    role === 'manager' ||
     role === 'editor' ||
     teamUser?.role === 'admin'
   const canDeleteItem = (item: CanvasAnnotation): boolean =>

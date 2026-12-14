@@ -95,6 +95,8 @@ export function ProjectCollabDialog({
   const loadComments = useTeamStore((state) => state.loadComments)
   const teamUser = useTeamStore((state) => state.user)
   const role = useTeamStore((state) => state.access?.role)
+  const canDeleteProject =
+    role === 'owner' || teamUser?.role === 'admin'
   const deleteProject = useTeamStore((state) => state.deleteProject)
   const loadNotifications = useTeamStore((state) => state.loadNotifications)
   const markNotificationsRead = useTeamStore(
@@ -274,7 +276,7 @@ export function ProjectCollabDialog({
     }
   }
 
-  const panelHeight = Math.min(640, window.innerHeight - 96)
+  const panelHeight = Math.min(760, window.innerHeight - 96)
 
   return (
     <Popover
@@ -284,8 +286,7 @@ export function ProjectCollabDialog({
       align="end"
       placement="bottom"
       width={440}
-      height={panelHeight}
-      maxHeight={640}
+      maxHeight={panelHeight}
       className="!flex !flex-col overflow-hidden !p-0"
       ariaLabel={t('collab.title')}
     >
@@ -331,7 +332,7 @@ export function ProjectCollabDialog({
         </div>
       ) : null}
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-2">
         {tab === 'comments' ? (
           <div className="mt-3">
             <div className="flex flex-wrap items-center gap-1.5">
@@ -429,42 +430,38 @@ export function ProjectCollabDialog({
         ) : null}
 
         {tab === 'project' ? (
-          <div className="mt-3 space-y-4">
-            <div className="space-y-1 text-xs">
-              <div className="flex items-center gap-2">
-                <span className="text-fg-subtle">
-                  {t('collab.projectName')}
-                </span>
-                <span className="flex-1 truncate text-fg">{projectName}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="text-fg-subtle">
-                  {t('collab.projectId')}
-                </span>
-                <code className="truncate">{projectId}</code>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="text-fg-subtle">
-                  {t('collab.currentCanvas')}
-                </span>
-                <span className="text-fg">
-                  {canvasName} · {canvases.length}
-                </span>
-              </div>
+          <div className="mt-3 space-y-5">
+            <div className="grid grid-cols-[64px_minmax(0,1fr)] items-center gap-x-3 gap-y-1 text-xs">
+              <span className="text-fg-subtle">
+                {t('collab.projectName')}
+              </span>
+              <span className="min-w-0 truncate text-fg">{projectName}</span>
+              <span className="text-fg-subtle">{t('collab.projectId')}</span>
+              <code className="min-w-0 truncate">{projectId}</code>
+              <span className="text-fg-subtle">
+                {t('collab.currentCanvas')}
+              </span>
+              <span className="min-w-0 truncate text-fg">
+                {canvasName} · {canvases.length}
+              </span>
             </div>
 
             <ProjectMembersPanel
               projectId={projectId}
               serverId={serverId}
-              canManage={role === 'owner' || teamUser?.role === 'admin'}
+              canManage={
+                role === 'owner' ||
+                role === 'manager' ||
+                teamUser?.role === 'admin'
+              }
             />
 
           </div>
         ) : null}
       </div>
 
-      {tab === 'project' ? (
-        <div className="flex shrink-0 items-center justify-between border-t border-divider px-4 py-3">
+      {tab === 'project' && canDeleteProject ? (
+        <div className="flex shrink-0 items-center justify-between px-4 pb-3 pt-4">
           <span className="text-xs text-fg-subtle">
             {t('collab.dangerZone')}
           </span>

@@ -2,7 +2,7 @@
 
 日期：2026-11-30
 状态：现行
-适用版本：v0.7.1
+适用版本：v0.7.2
 最后核对：2026-12-14
 
 ## 这个模块负责什么
@@ -93,12 +93,12 @@ IPC 模块（`main/ipc/`）：`app`、`project`、`workflow`、`settings`、`sto
 - 入口：`src/server/index.ts`，esbuild 打包为 `out/server/index.cjs`，由 `Dockerfile.server` 构建镜像。
 - 端口：默认 `8788`；数据目录 `CINELAB_DATA_DIR`，项目放 `data/projects/*.cinelab`。
 - 账号：`src/server/auth.ts`，`crypto.scrypt` 哈希，opaque token 会话；管理员由首次启动创建。
-- 权限：`src/server/acl.ts` 读写项目内 `team.json`（owner/visibility/editPolicy/members）；扫描时缺省补 Owner=管理员、团队可见只读。
+- 权限：`src/server/acl.ts` 读写项目内 `team.json`（owner/visibility/members，成员角色含 manager，`editPolicy` 兼容保留）；`canManageTeam` 覆盖 Owner/Manager，Manager 可管理 editor/viewer 与可见性、但不能任命 manager 或转移；`POST /api/projects/:id/transfer` 转移所有权并释放租约；扫描时缺省补 Owner=管理员、团队可见只读。
 - 项目：`src/server/projects.ts` 扫描 `.cinelab`，返回 `ProjectMeta` + `CanvasData` + 画布 hash；支持画布写入、乐观并发、新建与软删除；资产按 Range 读取。
 - HTTP：`src/server/http.ts` 提供 `/healthz`、登录/注册、项目列表/画布写入/新建/删除/ACL、资产、管理概览、项目/成员/存储/品牌/安全等独立管理 API 与邀请码。
 - 管理端：`src/admin/` React SPA（登录、侧边栏、7 个 hash 路由 Tab、深浅主题、中英、搜索/分页、dirty 守卫、应用内 Dialog/Toast）；服务端托管 `/admin` 与 `/admin/assets/*`，构建为 `out/admin`，缺失时回退 `src/server/admin-page.ts`。`vite.admin.config.ts` + `scripts/build-admin.mjs` 构建，`scripts/build-server.mjs` 自动构建并打包；Docker 复制 `/app/out/admin` 并设置 `CINELAB_ADMIN_DIR`。
 - 客户端：`src/main/team/`（配置与 token）、`src/main/ipc/team.ts`、`src/renderer/src/stores/team.ts`、`SettingsPanel` 的“团队服务器”、项目中心“团队项目”。
-- 角色：Owner/Editor 可编辑并保存；Viewer 只读，`useProjectStore.readOnly` 禁止保存并隐藏编辑入口。
+- 角色：Owner/Manager/Editor 可编辑并保存；Viewer 只读，`useProjectStore.readOnly` 禁止保存并隐藏编辑入口。Owner/Manager 可管理成员，Owner/admin 可任命 Manager、转移所有权、删除项目。
 
 ## 数据流
 
@@ -165,22 +165,22 @@ Renderer
 | 文件 | 行数 |
 |---|---|
 | `src/admin/App.tsx` | 376 |
-| `src/admin/api.ts` | 362 |
+| `src/admin/api.ts` | 372 |
 | `src/admin/components/Brand.tsx` | 22 |
 | `src/admin/components/Dialog.tsx` | 109 |
 | `src/admin/components/Toast.tsx` | 70 |
-| `src/admin/components/ui.tsx` | 366 |
+| `src/admin/components/ui.tsx` | 377 |
 | `src/admin/dirty.tsx` | 23 |
 | `src/admin/env.d.ts` | 2 |
-| `src/admin/i18n.tsx` | 639 |
+| `src/admin/i18n.tsx` | 653 |
 | `src/admin/main.tsx` | 20 |
 | `src/admin/model.ts` | 142 |
 | `src/admin/pages/BackupsPage.tsx` | 312 |
 | `src/admin/pages/BrandingPage.tsx` | 281 |
 | `src/admin/pages/LoginPage.tsx` | 117 |
-| `src/admin/pages/MembersPage.tsx` | 368 |
+| `src/admin/pages/MembersPage.tsx` | 452 |
 | `src/admin/pages/OverviewPage.tsx` | 210 |
-| `src/admin/pages/ProjectsPage.tsx` | 869 |
+| `src/admin/pages/ProjectsPage.tsx` | 843 |
 | `src/admin/pages/SettingsPage.tsx` | 142 |
 | `src/admin/pages/StoragePage.tsx` | 343 |
 | `src/admin/useAdminResource.ts` | 55 |
@@ -213,7 +213,7 @@ Renderer
 | `src/main/ipc/skills.ts` | 261 |
 | `src/main/ipc/stage.ts` | 186 |
 | `src/main/ipc/storage.ts` | 31 |
-| `src/main/ipc/team.ts` | 1796 |
+| `src/main/ipc/team.ts` | 1815 |
 | `src/main/ipc/timeline.ts` | 216 |
 | `src/main/ipc/update.ts` | 23 |
 | `src/main/ipc/workflow.ts` | 177 |
@@ -249,7 +249,7 @@ Renderer
 | `src/main/team/active.ts` | 25 |
 | `src/main/team/asset-landing.ts` | 60 |
 | `src/main/team/asset-sync.ts` | 357 |
-| `src/main/team/client.ts` | 1483 |
+| `src/main/team/client.ts` | 1505 |
 | `src/main/team/config-share.ts` | 340 |
 | `src/main/team/deployment-sop.ts` | 33 |
 | `src/main/team/doc-projection.ts` | 133 |
@@ -266,7 +266,7 @@ Renderer
 | `src/main/workflows/instantiate.ts` | 200 |
 | `src/main/workflows/thumbnail.ts` | 137 |
 | `src/preload/index.d.ts` | 10 |
-| `src/preload/index.ts` | 1088 |
+| `src/preload/index.ts` | 1093 |
 | `src/renderer/src/stores/__tests__/canvas-apply-latency.test.ts` | 173 |
 | `src/renderer/src/stores/__tests__/canvas-ops.test.ts` | 98 |
 | `src/renderer/src/stores/__tests__/offline-queue-storage.test.ts` | 68 |
@@ -277,23 +277,23 @@ Renderer
 | `src/renderer/src/stores/preferences.ts` | 308 |
 | `src/renderer/src/stores/project.ts` | 869 |
 | `src/renderer/src/stores/settings.ts` | 65 |
-| `src/renderer/src/stores/team.ts` | 1865 |
-| `src/renderer/src/stores/team/access.ts` | 46 |
+| `src/renderer/src/stores/team.ts` | 1894 |
+| `src/renderer/src/stores/team/access.ts` | 45 |
 | `src/renderer/src/stores/team/canvas-ops.ts` | 158 |
 | `src/renderer/src/stores/team/offline-queue-storage.ts` | 69 |
 | `src/renderer/src/stores/team/offline-queue.ts` | 38 |
 | `src/renderer/src/stores/update.ts` | 41 |
 | `src/server/access-requests.ts` | 111 |
-| `src/server/acl.ts` | 111 |
+| `src/server/acl.ts` | 119 |
 | `src/server/admin-page.ts` | 375 |
 | `src/server/alerts.ts` | 177 |
 | `src/server/audit.ts` | 84 |
-| `src/server/auth.ts` | 279 |
+| `src/server/auth.ts` | 294 |
 | `src/server/backup.ts` | 367 |
 | `src/server/collab.ts` | 299 |
 | `src/server/config.ts` | 85 |
 | `src/server/features.ts` | 39 |
-| `src/server/http.ts` | 3791 |
+| `src/server/http.ts` | 3964 |
 | `src/server/index.ts` | 105 |
 | `src/server/lease.ts` | 113 |
 | `src/server/library.ts` | 1094 |
@@ -303,7 +303,7 @@ Renderer
 | `src/server/media.ts` | 205 |
 | `src/server/notification-hub.ts` | 25 |
 | `src/server/offsite.ts` | 183 |
-| `src/server/projects.ts` | 1385 |
+| `src/server/projects.ts` | 1472 |
 | `src/server/settings.ts` | 195 |
 | `src/server/storage.ts` | 26 |
 | `src/server/timeline-render.ts` | 348 |
@@ -311,15 +311,15 @@ Renderer
 | `src/server/ws.ts` | 304 |
 | `src/shared/admin-schema.ts` | 165 |
 | `src/shared/asset-schema.ts` | 20 |
-| `src/shared/ipc-contract.ts` | 1264 |
+| `src/shared/ipc-contract.ts` | 1269 |
 | `src/shared/library-migration.ts` | 17 |
 | `src/shared/library-schema.ts` | 106 |
 | `src/shared/models-file.ts` | 72 |
 | `src/shared/preferences.ts` | 420 |
 | `src/shared/project-schema.ts` | 563 |
 | `src/shared/project-templates.ts` | 33 |
-| `src/shared/team-schema.ts` | 486 |
-| `src/shared/team-version.ts` | 45 |
+| `src/shared/team-schema.ts` | 490 |
+| `src/shared/team-version.ts` | 48 |
 | `src/shared/template-vars.ts` | 66 |
 | `src/shared/update.ts` | 44 |
 | `src/shared/workflow-schema.ts` | 88 |
@@ -329,7 +329,7 @@ Renderer
 | 文件 | 导出 |
 |---|---|
 | `src/admin/App.tsx` | `App` |
-| `src/admin/api.ts` | `AdminApiError`、`setUnauthorizedHandler`、`getToken`、`setToken`、`clearToken`、`AdminHealth`、`getHealth`、`AdminSessionUser`、`login`、`me`、`logout`、`getOverview`、`getProjects`、`getProjectDetail`、`deleteProject`、`renameProject`、`updateProjectTeam`、`forceReleaseLease`、`downloadProjectExport`、`getTrash`、`restoreTrash`、`purgeTrash`、`getUsers`、`setUserStatus` …（共 39 个） |
+| `src/admin/api.ts` | `AdminApiError`、`setUnauthorizedHandler`、`getToken`、`setToken`、`clearToken`、`AdminHealth`、`getHealth`、`AdminSessionUser`、`login`、`me`、`logout`、`getOverview`、`getProjects`、`getProjectDetail`、`deleteProject`、`renameProject`、`updateProjectTeam`、`forceReleaseLease`、`downloadProjectExport`、`getTrash`、`restoreTrash`、`purgeTrash`、`getUsers`、`setUserStatus` …（共 40 个） |
 | `src/admin/components/Brand.tsx` | `AdminWordmark` |
 | `src/admin/components/Dialog.tsx` | `Dialog`、`ConfirmDialog` |
 | `src/admin/components/Toast.tsx` | `ToastProvider`、`useToast` |
@@ -409,7 +409,7 @@ Renderer
 | `src/main/team/active.ts` | `ActiveRemoteProject`、`setActiveRemote`、`getActiveRemote`、`clearActiveRemote` |
 | `src/main/team/asset-landing.ts` | `ParsedTeamRef`、`parseTeamRef`、`landTeamAsset` |
 | `src/main/team/asset-sync.ts` | `ActiveWorkspace`、`attachWorkspace`、`detachWorkspace`、`pendingUploadPaths`、`maybeEnqueueUpload`、`retryAllUploads`、`reconcileCanvasAssets`、`remoteAssetInput`、`prefetchAssets`、`ensureAssetsLocal` |
-| `src/main/team/client.ts` | `encodedAssetPath`、`readProjectCover`、`readProjectAsset`、`uploadProjectAsset`、`downloadProjectAssetToFile`、`fetchAssetManifest`、`AccessRequestResult`、`requestProjectAccess`、`listAccessRequests`、`resolveAccessRequest`、`deleteDoc`、`setProjectCover`、`removeProjectCover`、`listProjectCoverCandidates`、`testConnection`、`login`、`register`、`logout`、`listProjects`、`listUsers`、`listComments`、`addComment`、`resolveComment`、`deleteComment` …（共 86 个） |
+| `src/main/team/client.ts` | `encodedAssetPath`、`readProjectCover`、`readProjectAsset`、`uploadProjectAsset`、`downloadProjectAssetToFile`、`fetchAssetManifest`、`AccessRequestResult`、`requestProjectAccess`、`listAccessRequests`、`resolveAccessRequest`、`deleteDoc`、`setProjectCover`、`removeProjectCover`、`listProjectCoverCandidates`、`testConnection`、`login`、`register`、`logout`、`listProjects`、`listUsers`、`listComments`、`addComment`、`resolveComment`、`deleteComment` …（共 87 个） |
 | `src/main/team/config-share.ts` | `buildSharePayload`、`importSharePayload` |
 | `src/main/team/deployment-sop.ts` | `deploymentSopPath`、`readDeploymentSop` |
 | `src/main/team/doc-projection.ts` | `materializeDoc`、`pushDoc`、`pushCreatedDoc`、`deleteRemoteDoc` |
@@ -437,7 +437,7 @@ Renderer
 | `src/renderer/src/stores/team/offline-queue.ts` | `OfflineCanvasQueue` |
 | `src/renderer/src/stores/update.ts` | `useUpdateStore` |
 | `src/server/access-requests.ts` | `AccessRequestStore` |
-| `src/server/acl.ts` | `TeamRole`、`Visibility`、`EditPolicy`、`ProjectTeam`、`defaultTeam`、`readTeam`、`writeTeam`、`canView`、`roleFor`、`canEdit` |
+| `src/server/acl.ts` | `TeamRole`、`Visibility`、`EditPolicy`、`ProjectTeam`、`defaultTeam`、`readTeam`、`writeTeam`、`canView`、`roleFor`、`canEdit`、`canManageTeam`、`canAssignManager` |
 | `src/server/admin-page.ts` | `adminPage` |
 | `src/server/alerts.ts` | `AlertContext`、`resetAlertThrottle`、`isAuditAlertAction`、`alertAuditEntry`、`storagePercent` |
 | `src/server/audit.ts` | `AuditEntry`、`AuditInput`、`AuditLog` |
@@ -470,8 +470,8 @@ Renderer
 | `src/shared/preferences.ts` | `CapabilityGroup`、`CanvasScrollMode`、`CanvasGridStyle`、`ProxyMode`、`CloseAction`、`Preferences`、`PREFERENCES_VERSION`、`AUTO_SAVE_DELAYS`、`CLOSE_ACTIONS`、`GENERATION_CONCURRENCY`、`HISTORY_LIMITS`、`AUTO_RETRY_COUNTS`、`UI_SCALES`、`CACHE_CLEAN_DAYS`、`REQUEST_TIMEOUTS`、`DEFAULT_PREFERENCES`、`normalizePreferences` |
 | `src/shared/project-schema.ts` | `nodeKindSchema`、`outputRefSchema`、`nodeStatusSchema`、`groupColorSchema`、`styleCardSchema`、`paletteCardSchema`、`cineNodeSchema`、`studioNodeSchema`、`stageNodeSchema`、`filmNodeSchema`、`videoOpNodeSchema`、`groupNodeSchema`、`canvasNodeSchema`、`cineEdgeSchema`、`canvasDataSchema`、`projectMetaSchema`、`ProjectMeta`、`CanvasData`、`PersistedCineNode`、`PersistedStudioNode`、`PersistedStageNode`、`PersistedFilmNode`、`PersistedNode`、`PersistedEdge` …（共 27 个） |
 | `src/shared/project-templates.ts` | `ProjectTemplateId`、`ProjectTemplate`、`PROJECT_TEMPLATES`、`buildTemplateCanvas` |
-| `src/shared/team-schema.ts` | `ServerRole`、`ProjectRole`、`ServerConfig`、`ServerUser`、`ServerSession`、`ServerProject`、`ProjectCoverCandidateInfo`、`ServerConnectionResult`、`ServerLoginInput`、`ServerRegisterInput`、`ServerAddInput`、`ServerProjectSnapshot`、`RemoteProject`、`AssetSyncState`、`ProjectAcl`、`LeaseInfo`、`ReadOnlyReason`、`ProjectAccessState`、`ImportCanvasFile`、`ImportDocFile`、`ImportProjectBundle`、`ImportAssetFile`、`TeamAssetKind`、`TeamAssetSection` …（共 55 个） |
-| `src/shared/team-version.ts` | `TEAM_API_VERSION`、`MIN_CLIENT_API_VERSION`、`MIN_CLIENT_VERSION`、`compareVersions`、`isClientVersionCompatible` |
+| `src/shared/team-schema.ts` | `ServerRole`、`ProjectRole`、`ProjectTransferInput`、`ServerConfig`、`ServerUser`、`ServerSession`、`ServerProject`、`ProjectCoverCandidateInfo`、`ServerConnectionResult`、`ServerLoginInput`、`ServerRegisterInput`、`ServerAddInput`、`ServerProjectSnapshot`、`RemoteProject`、`AssetSyncState`、`ProjectAcl`、`LeaseInfo`、`ReadOnlyReason`、`ProjectAccessState`、`ImportCanvasFile`、`ImportDocFile`、`ImportProjectBundle`、`ImportAssetFile`、`TeamAssetKind` …（共 56 个） |
+| `src/shared/team-version.ts` | `TEAM_API_VERSION`、`MIN_CLIENT_API_VERSION`、`MIN_CLIENT_VERSION`、`CLIENT_FEATURE_PROJECT_MANAGER`、`compareVersions`、`isClientVersionCompatible` |
 | `src/shared/template-vars.ts` | `TemplateTokenResolver`、`replaceTemplateVariables`、`createTemplateResolver` |
 | `src/shared/update.ts` | `UpdateState`、`UpdateFallbackKind`、`UpdateFallback`、`UpdateStatus`、`UpdateApi` |
 | `src/shared/workflow-schema.ts` | `WORKFLOW_VERSION`、`WORKFLOW_FOLDER`、`MAX_WORKFLOW_NODES`、`MAX_WORKFLOW_EDGES`、`MAX_WORKFLOW_BYTES`、`WorkflowSlot`、`workflowSlotSchema`、`workflowMetaSchema`、`workflowPackageSchema`、`WorkflowPackage`、`WorkflowNode`、`WorkflowEdge`、`WorkflowMeta`、`WorkflowSummary`、`WorkflowSaveInput`、`WorkflowApplyResult`、`WorkflowImportResult`、`workflowNodeSlot` |

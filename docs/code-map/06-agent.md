@@ -2,7 +2,7 @@
 
 日期：2026-11-30
 状态：现行
-适用版本：v0.7.1
+适用版本：v0.7.2
 最后核对：2026-12-14
 
 ## 这个模块负责什么
@@ -242,7 +242,7 @@ AgentPanel
 | `src/shared/pipeline-retry.ts` | 69 |
 | `src/shared/pipeline-skills.test.ts` | 51 |
 | `src/shared/pipeline-skills.ts` | 46 |
-| `src/shared/skills.ts` | 285 |
+| `src/shared/skills.ts` | 309 |
 | `src/shared/stage-snapshot.ts` | 86 |
 <!-- AUTO:files:end -->
 

@@ -23,7 +23,7 @@ import { AssetLibrary, LibraryError } from './library'
 import { AccessRequestStore } from './access-requests'
 import { CollabError, CollabStore } from './collab'
 import { AuditLog } from './audit'
-import { canEdit, type Visibility } from './acl'
+import { canEdit, canManageTeam, type Visibility } from './acl'
 import { LeaseError, LeaseStore, type Lease } from './lease'
 import { BackupStore } from './backup'
 import { alertAuditEntry, storagePercent } from './alerts'
@@ -46,6 +46,7 @@ import { pathSize } from './storage'
 import { adminPage } from './admin-page'
 import { logJson } from './log'
 import {
+  CLIENT_FEATURE_PROJECT_MANAGER,
   TEAM_API_VERSION,
   MIN_CLIENT_API_VERSION,
   MIN_CLIENT_VERSION,
@@ -277,6 +278,11 @@ function sendProjectError(res: ServerResponse, error: unknown): boolean {
       status: 400,
       code: 'invalid_bundle',
       message: '项目文件无效 / Invalid project bundle'
+    },
+    invalid_input: {
+      status: 400,
+      code: 'invalid_input',
+      message: '操作参数无效 / Invalid input'
     }
   }
   const entry = table[error.code]
@@ -641,7 +647,9 @@ async function handleAsset(
   const baseHeaders = {
     'Content-Type': mime,
     'Accept-Ranges': 'bytes',
-    'Cache-Control': 'private, max-age=3600'
+    'Cache-Control': 'private, max-age=3600',
+    // 渲染进程用 crossOrigin=anonymous 把素材绘制进 canvas；不带 CORS 头会被浏览器拒绝加载。
+    'Access-Control-Allow-Origin': '*'
   }
   const range = req.headers.range
   if (range) {
@@ -3134,6 +3142,78 @@ async function route(
     return
   }
 
+  const transferMatch = /^\/api\/projects\/([^/]+)\/transfer$/.exec(path)
+  if (method === 'POST' && transferMatch) {
+    const auth = await authenticate(req, res, ctx)
+    if (!auth) return
+    const projectId = decodeURIComponent(transferMatch[1])
+    const isAdmin = auth.user.role === 'admin'
+    if (
+      !(await ctx.projects.canViewProject(projectId, auth.user.id, isAdmin))
+    ) {
+      fail(res, 404, '项目不存在 / Project not found', 'not_found')
+      return
+    }
+    const role = await ctx.projects.roleFor(projectId, auth.user.id, isAdmin)
+    if (role !== 'owner') {
+      fail(res, 403, '需要项目所有者权限 / Owner required', 'forbidden')
+      return
+    }
+    const body = (await readBody(req)) as Record<string, unknown>
+    const targetUserId =
+      typeof body.targetUserId === 'string' ? body.targetUserId : ''
+    const previousOwnerRole: 'editor' | 'manager' =
+      body.previousOwnerRole === 'manager' ? 'manager' : 'editor'
+    if (!targetUserId) {
+      fail(res, 400, '目标用户无效 / Invalid target user', 'invalid_input')
+      return
+    }
+    const target = await ctx.users.findById(targetUserId)
+    if (!target) {
+      fail(res, 404, '用户不存在 / User not found', 'not_found')
+      return
+    }
+    if (target.status !== 'active') {
+      fail(res, 400, '目标用户已禁用 / Target user disabled', 'invalid_input')
+      return
+    }
+    const current = await ctx.projects.getTeam(projectId)
+    try {
+      const saved = await ctx.projects.transferProject(
+        projectId,
+        targetUserId,
+        previousOwnerRole,
+        auth.user.id,
+        isAdmin
+      )
+      const released = ctx.leases.forceRelease(projectId)
+      ctx.broadcastProject?.(projectId, {
+        type: 'team_updated',
+        team: saved,
+        actorName: auth.user.name
+      })
+      if (released) {
+        ctx.broadcastProject?.(projectId, {
+          type: 'lease_updated',
+          lease: null
+        })
+      }
+      await ctx.audit
+        .append({
+          userId: auth.user.id,
+          action: 'project.transfer',
+          projectId,
+          target: targetUserId,
+          detail: `${current?.ownerId ?? ''}->${targetUserId}`
+        })
+        .catch(() => undefined)
+      json(res, 200, saved)
+    } catch (error) {
+      if (!sendProjectError(res, error)) throw error
+    }
+    return
+  }
+
   const teamMatch = /^\/api\/projects\/([^/]+)\/team$/.exec(path)
   if (teamMatch && (method === 'GET' || method === 'PUT')) {
     const auth = await authenticate(req, res, ctx)
@@ -3151,13 +3231,51 @@ async function route(
       return
     }
     const role = await ctx.projects.roleFor(projectId, auth.user.id, isAdmin)
-    if (role !== 'owner') {
+    if (!canManageTeam(role)) {
       fail(res, 403, '需要项目所有者权限 / Owner required', 'forbidden')
       return
     }
     const body = (await readBody(req)) as Record<string, unknown>
     try {
       const previous = await ctx.projects.getTeam(projectId)
+      const supportsProjectManager = String(
+        req.headers['x-cinelab-client-features'] ?? ''
+      )
+        .split(',')
+        .map((item) => item.trim())
+        .includes(CLIENT_FEATURE_PROJECT_MANAGER)
+      const managerIds = (members: unknown): Set<string> => {
+        if (!Array.isArray(members)) return new Set()
+        return new Set(
+          members
+            .filter(
+              (member): member is { userId: string; role: string } =>
+                !!member &&
+                typeof member === 'object' &&
+                (member as { role?: unknown }).role === 'manager' &&
+                typeof (member as { userId?: unknown }).userId === 'string'
+            )
+            .map((member) => member.userId)
+        )
+      }
+      const previousManagers = new Set(
+        (previous?.members ?? [])
+          .filter((member) => member.role === 'manager')
+          .map((member) => member.userId)
+      )
+      const nextManagers = managerIds(body.members)
+      const managersChanged =
+        previousManagers.size !== nextManagers.size ||
+        [...nextManagers].some((memberId) => !previousManagers.has(memberId))
+      if (!supportsProjectManager && managersChanged) {
+        fail(
+          res,
+          426,
+          '客户端版本过低，请升级后管理项目成员 / Client update required',
+          'client_outdated'
+        )
+        return
+      }
       const saved = await ctx.projects.setTeam(
         projectId,
         body as never,
@@ -3644,6 +3762,61 @@ async function route(
         })
         .catch(() => undefined)
       json(res, 200, { userId: body.userId, status })
+    } catch (error) {
+      if (error instanceof Error && error.message === 'user_not_found') {
+        fail(res, 404, '用户不存在 / User not found', 'not_found')
+        return
+      }
+      throw error
+    }
+    return
+  }
+
+  if (method === 'POST' && path === '/api/admin/users/role') {
+    const auth = await authenticate(req, res, ctx)
+    if (!auth) return
+    if (auth.user.role !== 'admin') {
+      fail(res, 403, '需要管理员权限 / Admin required', 'forbidden')
+      return
+    }
+    const body = (await readBody(req)) as Record<string, unknown>
+    const role =
+      body.role === 'admin' ? 'admin' : body.role === 'member' ? 'member' : null
+    if (typeof body.userId !== 'string' || !role) {
+      fail(res, 400, '用户参数无效 / Invalid user input', 'invalid_input')
+      return
+    }
+    if (body.userId === auth.user.id) {
+      fail(res, 400, '不能修改自己的角色 / Cannot change your own role', 'invalid_input')
+      return
+    }
+    try {
+      const target = await ctx.users.findById(body.userId)
+      if (!target) {
+        fail(res, 404, '用户不存在 / User not found', 'not_found')
+        return
+      }
+      if (target.status !== 'active') {
+        fail(res, 400, '目标用户已禁用 / Target user disabled', 'invalid_input')
+        return
+      }
+      if (role === 'member' && target.role === 'admin') {
+        const admins = await ctx.users.countActiveAdmins()
+        if (admins <= 1) {
+          fail(res, 400, '至少保留一名管理员 / At least one admin required', 'invalid_input')
+          return
+        }
+      }
+      await ctx.users.setRole(body.userId, role)
+      await ctx.audit
+        .append({
+          userId: auth.user.id,
+          action: 'admin.user_role',
+          target: body.userId,
+          detail: `${target.role}->${role}`
+        })
+        .catch(() => undefined)
+      json(res, 200, { userId: body.userId, role })
     } catch (error) {
       if (error instanceof Error && error.message === 'user_not_found') {
         fail(res, 404, '用户不存在 / User not found', 'not_found')

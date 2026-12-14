@@ -47,6 +47,26 @@ description: '带引号的描述'
     expect(result?.frontmatter.name).toBe('quoted-skill')
     expect(result?.frontmatter.description).toBe('带引号的描述')
   })
+
+  it('folds multi-line yaml values', () => {
+    const folded = parseSkillMarkdown(`---
+name: folded-skill
+description: >
+  第一行描述
+  第二行描述
+version: 1.0.0
+---`)
+    expect(folded?.frontmatter.description).toBe('第一行描述 第二行描述')
+    expect(folded?.frontmatter.version).toBe('1.0.0')
+
+    const literal = parseSkillMarkdown(`---
+name: literal-skill
+description: |
+  第一行描述
+  第二行描述
+---`)
+    expect(literal?.frontmatter.description).toBe('第一行描述\n第二行描述')
+  })
 })
 
 describe('skill import validation', () => {
@@ -101,7 +121,7 @@ description: |
 ---
 
 正文`)
-    ).toMatchObject({ ok: false })
+    ).toMatchObject({ ok: true, frontmatter: { description: '多行描述' } })
   })
 })
 

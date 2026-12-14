@@ -16,7 +16,11 @@ import type { StyleCard } from './style-schema'
 import type { WorkflowMeta } from './workflow-schema'
 
 export type ServerRole = 'admin' | 'member'
-export type ProjectRole = 'owner' | 'editor' | 'viewer'
+export type ProjectRole = 'owner' | 'manager' | 'editor' | 'viewer'
+export type ProjectTransferInput = {
+  targetUserId: string
+  previousOwnerRole?: 'editor' | 'manager'
+}
 
 export interface ServerConfig {
   id: string
@@ -103,7 +107,7 @@ export interface ProjectAcl {
   visibility: 'private' | 'members' | 'team'
   editPolicy: 'owner' | 'members' | 'team'
   concurrentEdit: boolean
-  members: Array<{ userId: string; role: 'owner' | 'editor' | 'viewer' }>
+  members: Array<{ userId: string; role: ProjectRole }>
   createdAt?: string
   updatedAt?: string
 }

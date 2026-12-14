@@ -255,7 +255,7 @@ export function StudioWindow() {
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[85] flex bg-overlay p-[48px_20px_20px] backdrop-blur-[4px] [-webkit-app-region:no-drag]"
+      className="fixed inset-0 z-[480] flex bg-overlay p-[48px_20px_20px] backdrop-blur-[4px] [-webkit-app-region:no-drag]"
       role="dialog"
       aria-label={t('window.ariaLabel')}
       data-scope="studio"

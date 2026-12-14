@@ -15,7 +15,6 @@ export function roleFromTeam(
   if (team.ownerId === userId) return 'owner'
   const member = team.members.find((item) => item.userId === userId)
   if (member) return member.role
-  if (team.editPolicy === 'team') return 'editor'
   return 'viewer'
 }
 

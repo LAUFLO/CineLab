@@ -3,7 +3,7 @@
 日期：2026-12-10
 状态：现行
 适用版本：v0.6.1
-最后核对：2026-12-13
+最后核对：2026-12-14
 
 ## 这个模块负责什么
 
@@ -64,12 +64,12 @@
 
 - `StudioWindow.tsx`：剪辑室全屏窗口；
 - `TimelineCanvas.tsx` / `TimelinePane.tsx`：时间线画布与轨道；
-- `PreviewStage.tsx` / `PreviewPane.tsx`：预览与播放；
+- `PreviewStage.tsx` / `PreviewPane.tsx`：预览与播放；预览区按画幅比例自适应（比例盒），播放条按钮复用视频节点媒体按钮样式并支持静音；
 - `InspectorPane.tsx`：片段属性；
 - `MaterialPool.tsx`：素材池；
 - `BezierEditor.tsx`：贝塞尔缓动；
 - `ClipMedia.tsx`：片段媒体渲染；
-- `useTimelineAudio.ts`：音频预听；
+- `useTimelineAudio.ts`：音频预听；团队项目素材本地 probe 失败时仍尝试播放音轨，支持静音；
 - `docCache.ts` / `persist.ts` / `references.ts`：缓存、保存、上游引用。
 
 Store：`stores/timeline.ts`、`stores/studio.ts`。
@@ -105,6 +105,9 @@ StudioWindow → TimelineApi.export
 | 转录/分析 | 已实现 | `transcribe.ts`、`analysis.ts` |
 | 自动字幕模型 | 已实现 | 默认 Whisper large-v3-turbo q5_0（574 MB）；老用户识别旧 base 并提示更新，安装后清理旧权重 | `transcribe.ts`、`src/main/components/manifest.ts`、`service.ts`、`installer.ts` |
 | 全屏窗口拖动 | 已实现 | `StudioWindow` 顶部 40px `WindowDragStrip`，内容区 no-drag |
+| 预览画幅比例 | 已实现 | `PreviewPane` 比例盒（`min(100cqw, 100cqh * ratio)`），画布剪辑室节点预览同源 |
+| 团队素材加载 | 已实现 | `assetUrl` 优先本地投影缓存，未缓存走服务端 HTTP；`handleAsset` 返回 `Access-Control-Allow-Origin: *`，供 canvas 绘制 |
+| 预览静音 | 已实现 | 播放条音量按钮切换 `PreviewStage` 的 `muted`，写入 `useTimelineAudio` |
 
 ## 已知限制
 
@@ -146,7 +149,7 @@ StudioWindow → TimelineApi.export
 | `src/renderer/src/studio/ClipMedia.tsx` | 115 |
 | `src/renderer/src/studio/InspectorPane.tsx` | 1569 |
 | `src/renderer/src/studio/MaterialPool.tsx` | 351 |
-| `src/renderer/src/studio/PreviewPane.tsx` | 74 |
+| `src/renderer/src/studio/PreviewPane.tsx` | 100 |
 | `src/renderer/src/studio/PreviewStage.tsx` | 48 |
 | `src/renderer/src/studio/StudioTopBar.tsx` | 113 |
 | `src/renderer/src/studio/StudioWindow.tsx` | 297 |
@@ -161,7 +164,7 @@ StudioWindow → TimelineApi.export
 | `src/renderer/src/studio/scope.ts` | 8 |
 | `src/renderer/src/studio/timeline-plan-runner.ts` | 39 |
 | `src/renderer/src/studio/timeline-render.ts` | 31 |
-| `src/renderer/src/studio/useTimelineAudio.ts` | 148 |
+| `src/renderer/src/studio/useTimelineAudio.ts` | 155 |
 | `src/shared/audio-fx.ts` | 55 |
 | `src/shared/sound-schema.ts` | 24 |
 | `src/shared/subtitle-presets.ts` | 86 |

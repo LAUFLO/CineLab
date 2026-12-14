@@ -299,6 +299,19 @@ export function TeamSettingsSection() {
                   ? t('team.roleAdmin')
                   : t('team.roleMember')}
               </span>
+              {viewedUser.role === 'admin' ? (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() =>
+                    void window.api.app.openExternal(
+                      `${viewedServer.url.replace(/\/+$/, '')}/admin`
+                    )
+                  }
+                >
+                  {t('team.openAdmin')}
+                </Button>
+              ) : null}
               <Button
                 size="sm"
                 variant="ghost"

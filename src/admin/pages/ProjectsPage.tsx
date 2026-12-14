@@ -45,7 +45,7 @@ import {
   paginate
 } from '../model'
 
-type MemberRole = 'editor' | 'viewer'
+type MemberRole = 'manager' | 'editor' | 'viewer'
 
 export function ProjectsPage() {
   const { t, locale } = useI18n()
@@ -516,23 +516,9 @@ export function ProjectsPage() {
                       <span>{t('projects.visibility')}</span>
                       <span>
                         {t(
-                          teamDraft.visibility === 'private'
-                            ? 'projects.visibilityPrivate'
-                            : teamDraft.visibility === 'members'
-                              ? 'projects.visibilityMembers'
-                              : 'projects.visibilityTeam'
-                        )}
-                      </span>
-                    </div>
-                    <div className="adm-detail-row">
-                      <span>{t('projects.editPolicy')}</span>
-                      <span>
-                        {t(
-                          teamDraft.editPolicy === 'owner'
-                            ? 'projects.editOwner'
-                            : teamDraft.editPolicy === 'members'
-                              ? 'projects.editMembers'
-                              : 'projects.editTeam'
+                          teamDraft.visibility === 'team'
+                            ? 'projects.visibilityTeam'
+                            : 'projects.visibilityPrivate'
                         )}
                       </span>
                     </div>
@@ -554,9 +540,11 @@ export function ProjectsPage() {
                           {userName(member.userId)}
                         </span>
                         <span>
-                          {member.role === 'editor'
-                            ? t('projects.editor')
-                            : t('projects.viewer')}
+                          {member.role === 'manager'
+                            ? t('projects.manager')
+                            : member.role === 'editor'
+                              ? t('projects.editor')
+                              : t('projects.viewer')}
                         </span>
                       </div>
                     ))}
@@ -598,32 +586,17 @@ export function ProjectsPage() {
               <>
                 <Field label={t('projects.visibility')}>
                   <Select
-                    value={teamDraft.visibility}
+                    value={
+                      teamDraft.visibility === 'team' ? 'team' : 'private'
+                    }
                     options={[
                       { value: 'private', label: t('projects.visibilityPrivate') },
-                      { value: 'members', label: t('projects.visibilityMembers') },
                       { value: 'team', label: t('projects.visibilityTeam') }
                     ]}
                     onChange={(event) =>
                       setTeamDraft({
                         ...teamDraft,
                         visibility: event.target.value as ProjectAcl['visibility']
-                      })
-                    }
-                  />
-                </Field>
-                <Field label={t('projects.editPolicy')}>
-                  <Select
-                    value={teamDraft.editPolicy}
-                    options={[
-                      { value: 'owner', label: t('projects.editOwner') },
-                      { value: 'members', label: t('projects.editMembers') },
-                      { value: 'team', label: t('projects.editTeam') }
-                    ]}
-                    onChange={(event) =>
-                      setTeamDraft({
-                        ...teamDraft,
-                        editPolicy: event.target.value as ProjectAcl['editPolicy']
                       })
                     }
                   />
@@ -657,6 +630,7 @@ export function ProjectsPage() {
                         style={{ width: 140, flexShrink: 0 }}
                         value={member.role}
                         options={[
+                          { value: 'manager', label: t('projects.manager') },
                           { value: 'editor', label: t('projects.editor') },
                           { value: 'viewer', label: t('projects.viewer') }
                         ]}

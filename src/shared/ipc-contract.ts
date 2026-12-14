@@ -406,6 +406,11 @@ export interface TeamApi {
     projectId: string,
     team: unknown
   ): Promise<unknown>
+  transferProject(
+    serverId: string,
+    projectId: string,
+    input: { targetUserId: string; previousOwnerRole?: 'editor' | 'manager' }
+  ): Promise<unknown>
   saveCanvas(
     serverId: string,
     projectId: string,

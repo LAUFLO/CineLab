@@ -2,7 +2,7 @@
 
 日期：2026-12-14
 状态：现行
-适用版本：v0.7.1
+适用版本：v0.7.2
 最后核对：2026-12-14
 
 > 2026-12-13：v0.7.0 集成——团队协作服务器与资产库同构、设置页两列重做、逐帧拉片完善（VLM 提示词兜底拼装、音轨转录词级时间并入镜头台词、拉片卡完整度预检、音效峰值事件）；时间线渲染在无 drawtext 的 ffmpeg 上跳过水印降级。
@@ -183,13 +183,14 @@
 | 对话式白模预演 | stage-previs Skill、批量计划确认 Dialog、每轮精简场景快照 | `resources/skills/stage-previs/SKILL.md`、`src/shared/stage-snapshot.ts`、`stageBridge.ts` | 已实现 |
 | 生成提案 | `AgentProposal`、`.cinelab/agent/proposals` | `src/main/agent/proposals.ts` | 已实现 |
 | 会话 | `.cinelab/agent/sessions/*.jsonl` | `src/main/agent/session.ts`、`pi/session.ts` | 已实现 |
-| 技能 | 内置/全局/项目三级、启用状态过滤 | `src/main/agent/skills.ts`、`skills-config.ts` | 已实现 |
-| 技能卡片 | 全部显示、卡片启用开关、Markdown 预览 | `SkillsSection.tsx` | 已实现 |
-| 技能导入 | 文件夹/ZIP、SKILL.md 校验、同名覆盖、原子安装 | `src/main/agent/skills-import.ts`、`SkillImportDialog.tsx` | 已实现 |
+| 技能 | 内置/全局/项目三级、启用状态过滤、frontmatter 多行 description | `src/main/agent/skills.ts`、`skills-config.ts`、`src/shared/skills.ts` | 已实现 |
+| 技能卡片 | 全部显示、卡片启用开关、Markdown 预览、124px 紧凑卡片 | `SkillsSection.tsx` | 已实现 |
+| 技能导入 | 文件夹/ZIP、SKILL.md 校验（含 YAML 多行 description）、同名覆盖、原子安装 | `src/main/agent/skills-import.ts`、`SkillImportDialog.tsx` | 已实现 |
 | 快捷键自定义 | 27 动作、录制、冲突检测、恢复默认 | `src/shared/shortcuts.ts`、`ShortcutsSettingsSection.tsx` | 已实现 |
-| 设置页分区 | 9 分区、旧 library/components/objectPresets 别名 | `SettingsPanel.tsx` | 已实现 |
+| 设置页分区 | 9 分区、旧 library/components/objectPresets 别名、页签与导航选中蓝底 | `SettingsPanel.tsx`、`SettingsTabs.tsx` | 已实现 |
 | 团队项目统一中心 | 居中文字 logo、本地/团队最近项目混排、1:1 封面、当前项目作为首张卡片、顶部团队菜单、统一团队创建弹窗（空白/模板/导入 + 可见范围）、本地/团队封面更换（任意画布、未打开项目可选、移除）、CineLab 图标占位、来源/角色/当前/只读/离线徽标、画布内覆盖层、安全切换 | `ProjectCenter.tsx`、`ProjectListCard.tsx`、`ProjectCoverPickerDialog.tsx`、`TeamProjectCreateDialog.tsx`、`project-center-model.ts`、`switch-project.ts`、`TopBar.tsx` | 已实现 |
 | 团队权限实时同步 | `team_updated`/`lease_updated`/`member_removed`/`project_deleted`/`project_renamed`、只读原因、刷新权限 | `src/server/http.ts`、`src/server/ws.ts`、`stores/team.ts`、`stores/team/access.ts`、`ProjectReadOnlyBanner.tsx` | 已实现 |
+| 团队角色与所有权 | 两档可见性 + Owner/Manager/Editor/Viewer；Owner/admin 任命项目管理员、转让所有权（原 Owner 降级可选 editor/manager）；Manager 管理 editor/viewer 与可见性；管理端分配/取消服务器管理员 | `src/server/acl.ts`、`src/server/projects.ts`、`src/server/http.ts`、`src/server/auth.ts`、`ProjectMembersPanel.tsx`、`MembersPage.tsx`、`TeamSettingsSection.tsx` | 已实现 |
 | 团队服务器部署 SOP | 设置页下载 Markdown、复制 Agent 部署指令、打开所在文件夹、安装包内置文档 | `TeamSettingsSection.tsx`、`DeploymentGuideDialog.tsx`、`src/main/team/deployment-sop.ts`、`docs/server-deployment-sop.md` | 已实现 |
 | 项目存储 | `.cinelab` 目录、原子写入 | `src/main/project/manager.ts` | 已实现 |
 | IPC/preload | `CineApi` | `src/shared/ipc-contract.ts`、`src/preload/index.ts` | 已实现 |

@@ -270,6 +270,16 @@ export function setUserStatus(
   })
 }
 
+export function setUserRole(
+  userId: string,
+  role: ServerUser['role']
+): Promise<{ userId: string; role: ServerUser['role'] }> {
+  return request('/api/admin/users/role', {
+    method: 'POST',
+    body: { userId, role }
+  })
+}
+
 export function resetUserPassword(
   userId: string,
   password: string

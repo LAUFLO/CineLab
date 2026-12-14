@@ -40,7 +40,7 @@ export interface VideoPlayerHandle {
   getTime: () => number
 }
 
-const BTN_CLASS =
+export const MEDIA_BTN_CLASS =
   '!h-[26px] !w-[26px] shrink-0 !rounded-pill !bg-[color-mix(in_srgb,var(--media-control-bg)_62%,transparent)] !text-media-text opacity-[0.94] shadow-[0_1px_4px_rgba(0,0,0,0.32)] backdrop-blur-[6px] hover:!bg-[color-mix(in_srgb,var(--media-control-bg)_92%,transparent)] hover:!text-media-text hover:opacity-100 @max-[360px]:!h-[22px] @max-[360px]:!w-[22px]'
 
 const TIME_SHADOW = '[text-shadow:0_1px_3px_rgba(0,0,0,0.55)]'
@@ -327,7 +327,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
               type="button"
               variant="ghost"
               size="none"
-              className={BTN_CLASS}
+              className={MEDIA_BTN_CLASS}
               onClick={toggle}
               title={playing ? t('player.pause') : t('player.play')}
             >
@@ -337,7 +337,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
               type="button"
               variant="ghost"
               size="none"
-              className={BTN_CLASS}
+              className={MEDIA_BTN_CLASS}
               onClick={() => stepFrame(-1)}
               title={t('player.prevFrame')}
             >
@@ -347,7 +347,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
               type="button"
               variant="ghost"
               size="none"
-              className={BTN_CLASS}
+              className={MEDIA_BTN_CLASS}
               onClick={() => stepFrame(1)}
               title={t('player.nextFrame')}
             >
@@ -371,7 +371,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
               type="button"
               variant="ghost"
               size="none"
-              className={BTN_CLASS}
+              className={MEDIA_BTN_CLASS}
               onClick={toggleMute}
               title={muted ? t('player.unmute') : t('player.mute')}
             >
@@ -381,7 +381,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
               type="button"
               variant="ghost"
               size="none"
-              className={BTN_CLASS}
+              className={MEDIA_BTN_CLASS}
               onClick={toggleFullscreen}
               title={fullscreen ? t('player.exitFullscreen') : t('player.fullscreen')}
             >

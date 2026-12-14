@@ -1,5 +1,8 @@
 import { AppError } from '@shared/errors'
-import { TEAM_API_VERSION } from '@shared/team-version'
+import {
+  CLIENT_FEATURE_PROJECT_MANAGER,
+  TEAM_API_VERSION
+} from '@shared/team-version'
 import type { AnnotationRegion } from '@shared/annotation-schema'
 import { app } from 'electron'
 import * as httpModule from 'node:http'
@@ -56,6 +59,7 @@ async function request<T>(
     'Content-Type': 'application/json',
     'X-CineLab-Api-Version': String(TEAM_API_VERSION),
     'X-CineLab-Client-Version': app.getVersion(),
+    'X-CineLab-Client-Features': CLIENT_FEATURE_PROJECT_MANAGER,
     ...(init.headers as Record<string, string> | undefined)
   }
   if (token) headers.Authorization = `Bearer ${token}`
@@ -721,6 +725,23 @@ export async function setTeam(
   )
 }
 
+export async function transferProject(
+  baseUrl: string,
+  token: string,
+  projectId: string,
+  input: { targetUserId: string; previousOwnerRole?: 'editor' | 'manager' }
+): Promise<unknown> {
+  return request(
+    baseUrl,
+    `/api/projects/${encodeURIComponent(projectId)}/transfer`,
+    {
+      method: 'POST',
+      body: JSON.stringify(input)
+    },
+    token
+  )
+}
+
 function toRemoteSnapshot(
   payload: ServerProjectSnapshot,
   baseUrl: string,
@@ -1102,6 +1123,7 @@ async function requestLong<T>(
     'Content-Type': 'application/json',
     'X-CineLab-Api-Version': String(TEAM_API_VERSION),
     'X-CineLab-Client-Version': app.getVersion(),
+    'X-CineLab-Client-Features': CLIENT_FEATURE_PROJECT_MANAGER,
     ...(init.headers as Record<string, string> | undefined),
     Authorization: `Bearer ${token}`
   }

@@ -11,11 +11,14 @@ import { assetUrl } from '../lib/asset-url'
 export function useTimelineAudio(
   doc: TimelineDoc | null,
   playing: boolean,
-  getTimeMs: () => number
+  getTimeMs: () => number,
+  muted = false
 ): void {
   const probeRef = useRef(new Map<string, Promise<MediaProbe | null>>())
   const getTimeRef = useRef(getTimeMs)
   getTimeRef.current = getTimeMs
+  const mutedRef = useRef(muted)
+  mutedRef.current = muted
 
   useEffect(() => {
     if (!playing || !doc) return
@@ -50,6 +53,7 @@ export function useTimelineAudio(
     ): void => {
       const audio = new Audio(url)
       audio.preload = 'auto'
+      audio.muted = mutedRef.current
       audio.volume = Math.max(0, Math.min(1, volume))
       audio.playbackRate = Math.max(0.25, Math.min(4, rate))
       audio.preservesPitch = clip.preservePitch
@@ -105,7 +109,9 @@ export function useTimelineAudio(
       } else if (clip.kind === 'video') {
         const media = clip.media
         void probeAudio(media.path).then((probe) => {
-          if (cancelled || !probe?.hasAudio) return
+          // 团队项目素材是相对路径，主进程 probe 会失败（null）；此时仍尝试播放音轨，
+          // 只有明确探测到无音频（false）才跳过。
+          if (cancelled || probe?.hasAudio === false) return
           playElement(
             clip,
             assetUrl(media.path, media.scope),
@@ -128,6 +134,7 @@ export function useTimelineAudio(
         const volume = inside
           ? evaluateClipKeys(clip, timeMs).volume
           : clip.volume
+        audio.muted = mutedRef.current
         audio.volume = Math.max(0, Math.min(1, volume))
       }
       frame = requestAnimationFrame(updateVolumes)

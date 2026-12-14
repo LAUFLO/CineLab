@@ -155,8 +155,10 @@
     "backToStart": "Go to start",
     "emptyHint": "Drag assets from the left to start",
     "emptyTitle": "Preview",
+    "mute": "Mute preview",
     "pause": "Pause",
-    "play": "Play"
+    "play": "Play",
+    "unmute": "Unmute preview"
   },
   "timeline": {
     "addSubtitleHint": "Add a subtitle at the playhead",

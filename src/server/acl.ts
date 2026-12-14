@@ -2,7 +2,7 @@ import { promises as fs } from 'node:fs'
 import { join, dirname } from 'node:path'
 import type { ProjectRole } from '@shared/team-schema'
 
-export type TeamRole = 'owner' | 'editor' | 'viewer'
+export type TeamRole = ProjectRole
 export type Visibility = 'private' | 'members' | 'team'
 export type EditPolicy = 'owner' | 'members' | 'team'
 
@@ -24,7 +24,7 @@ export function defaultTeam(
   return {
     ownerId,
     visibility,
-    editPolicy: 'owner',
+    editPolicy: 'members',
     concurrentEdit: false,
     members: [],
     createdAt: now,
@@ -43,7 +43,7 @@ export async function readTeam(
     return {
       ownerId: raw.ownerId,
       visibility: raw.visibility ?? 'private',
-      editPolicy: raw.editPolicy ?? 'owner',
+      editPolicy: raw.editPolicy ?? 'members',
       concurrentEdit: raw.concurrentEdit === true,
       members: Array.isArray(raw.members)
         ? raw.members.filter(
@@ -51,6 +51,7 @@ export async function readTeam(
               !!member &&
               typeof member.userId === 'string' &&
               (member.role === 'owner' ||
+                member.role === 'manager' ||
                 member.role === 'editor' ||
                 member.role === 'viewer')
           )
@@ -101,10 +102,17 @@ export function roleFor(
   const member = team.members.find((item) => item.userId === userId)
   if (member) return member.role
 
-  if (team.editPolicy === 'team') return 'editor'
   return 'viewer'
 }
 
 export function canEdit(role: ProjectRole): boolean {
-  return role === 'owner' || role === 'editor'
+  return role === 'owner' || role === 'manager' || role === 'editor'
+}
+
+export function canManageTeam(role: ProjectRole): boolean {
+  return role === 'owner' || role === 'manager'
+}
+
+export function canAssignManager(role: ProjectRole): boolean {
+  return role === 'owner'
 }

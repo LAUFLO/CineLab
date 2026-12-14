@@ -42,6 +42,7 @@ export type IconName =
   | 'stop'
   | 'target'
   | 'link'
+  | 'plug'
   | 'server'
   | 'magnet'
   | 'minimap'
@@ -247,6 +248,13 @@ const paths: Record<IconName, ReactNode> = {
       <circle cx="6" cy="12" r="2.5" />
       <circle cx="18" cy="12" r="2.5" />
       <path d="M8.5 12h7" />
+    </>
+  ),
+  plug: (
+    <>
+      <path d="M9 3v4M15 3v4" />
+      <path d="M7 7h10v3.5a5 5 0 0 1-10 0z" />
+      <path d="M12 15.5V21" />
     </>
   ),
   server: (

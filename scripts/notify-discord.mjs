@@ -1,5 +1,10 @@
 import { readFileSync } from 'node:fs'
 import { groupsFromSection, sectionForVersion } from './changelog.mjs'
+import {
+  cnbLatestUrl,
+  githubLatestUrl,
+  githubReleaseUrl
+} from './release-links.mjs'
 
 const dryRun = process.argv.includes('--dry-run')
 const webhook =
@@ -24,7 +29,9 @@ if (!section) {
 }
 
 if (groups.length === 0) {
-  console.error(`[discord] CHANGELOG.en.md 的 [${version}] 段落没有可发送的条目`)
+  console.error(
+    `[discord] CHANGELOG.en.md 的 [${version}] 段落没有可发送的条目`
+  )
   process.exit(1)
 }
 
@@ -35,8 +42,8 @@ const ICON = {
   Engineering: '🛠️',
   'Known limitations': '⚠️'
 }
-const releaseUrl = `https://github.com/LAUFLO/CineLab/releases/tag/v${version}`
-const downloadUrl = 'https://github.com/LAUFLO/CineLab/releases/latest'
+const releaseUrl = githubReleaseUrl(version)
+const downloadUrl = githubLatestUrl
 const MAX_DESCRIPTION = 4096
 
 function toDiscord(text) {
@@ -55,7 +62,7 @@ for (const group of groups) {
 }
 
 const tail = [
-  `[Full changelog](${releaseUrl}) · [Download](${downloadUrl})`
+  `[Full changelog](${releaseUrl}) · [Download](${downloadUrl}) · [China mirror](${cnbLatestUrl})`
 ]
 const body = [...lines, ...tail].join('\n')
 const description =

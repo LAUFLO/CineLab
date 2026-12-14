@@ -3,12 +3,16 @@ import { autoUpdater, type UpdateInfo } from 'electron-updater'
 import type { UpdateState, UpdateStatus } from '@shared/update'
 import { getPreferences } from '../settings/preferences'
 import {
+  FEEDS,
   installerFallback,
   installerFor,
   releasesFallback,
+  resetFeedCache,
+  resolveFeed,
   resolveInstallerFallback,
+  type Feed,
   type PendingInstaller
-} from './fallback'
+} from './sources'
 
 let status: UpdateStatus = {
   state: 'idle',
@@ -19,6 +23,7 @@ let status: UpdateStatus = {
 let initialized = false
 let silentCheckTimer: NodeJS.Timeout | null = null
 let pendingInstaller: PendingInstaller | null = null
+let activeFeed: Feed | null = null
 let fallbackProbe: Promise<void> | null = null
 
 function broadcast(): void {
@@ -46,16 +51,21 @@ function releaseNotes(info: UpdateInfo): string | undefined {
   return undefined
 }
 
+const NETWORK_ERROR = /ENOTFOUND|ECONNREFUSED|ETIMEDOUT|ECONNRESET|network|404/i
+
+function isNetworkError(error: unknown): boolean {
+  const raw = error instanceof Error ? error.message : String(error)
+  return NETWORK_ERROR.test(raw)
+}
+
 function errorMessage(error: unknown, downloading: boolean): string {
   const raw = error instanceof Error ? error.message : String(error)
-  const network = /ENOTFOUND|ECONNREFUSED|ETIMEDOUT|ECONNRESET|network|404/i.test(
-    raw
-  )
+  const network = isNetworkError(error)
   const detail = raw.slice(0, 200)
 
   if (downloading) {
     return network
-      ? '下载更新失败，网络可能无法直连 GitHub'
+      ? '下载更新失败，网络可能无法访问更新源'
       : `下载更新失败：${detail}`
   }
 
@@ -69,7 +79,7 @@ function applyDownloadFallback(): void {
 
   const installer = pendingInstaller
   if (!installer) {
-    setStatus({ fallback: releasesFallback() })
+    setStatus({ fallback: releasesFallback(activeFeed) })
     return
   }
 
@@ -93,10 +103,13 @@ function handleError(error: unknown): void {
 
   const downloading = status.state === 'downloading'
 
+  // 网络失败说明当前选中的源可能已不可用，让下次重试重新探测两个源。
+  if (isNetworkError(error)) resetFeedCache()
+
   setStatus({
     state: 'error',
     error: errorMessage(error, downloading),
-    ...(downloading ? {} : { fallback: releasesFallback() })
+    ...(downloading ? {} : { fallback: releasesFallback(activeFeed) })
   })
 
   if (downloading) applyDownloadFallback()
@@ -117,6 +130,10 @@ export async function checkForUpdates(): Promise<UpdateStatus> {
 
   try {
     setStatus({ state: 'checking', error: undefined, fallback: undefined })
+    activeFeed = await resolveFeed()
+    if (activeFeed) {
+      autoUpdater.setFeedURL({ provider: 'generic', url: activeFeed.url })
+    }
     await autoUpdater.checkForUpdates()
   } catch (error) {
     handleError(error)
@@ -170,11 +187,6 @@ export function initUpdateService(): void {
   autoUpdater.autoInstallOnAppQuit = false
   autoUpdater.allowPrerelease = false
 
-  const overrideUrl = process.env.CINELAB_UPDATE_URL
-  if (overrideUrl) {
-    autoUpdater.setFeedURL({ provider: 'generic', url: overrideUrl })
-  }
-
   if (!app.isPackaged && process.env.CINELAB_UPDATE_DEV === '1') {
     autoUpdater.forceDevUpdateConfig = true
   }
@@ -184,7 +196,7 @@ export function initUpdateService(): void {
   })
 
   autoUpdater.on('update-available', (info) => {
-    pendingInstaller = installerFor(info)
+    pendingInstaller = installerFor(info, activeFeed?.url ?? FEEDS[1].url)
     setStatus({
       state: 'available',
       latestVersion: info.version,

@@ -1,5 +1,10 @@
 import { readFileSync } from 'node:fs'
 import { groupsFromSection, sectionForVersion } from './changelog.mjs'
+import {
+  cnbLatestUrl,
+  cnbReleaseUrl,
+  githubLatestUrl
+} from './release-links.mjs'
 
 const dryRun = process.argv.includes('--dry-run')
 const webhook =
@@ -16,8 +21,8 @@ const changelog = readFileSync('CHANGELOG.md', 'utf8')
 const section = sectionForVersion(changelog, version)
 const groups = groupsFromSection(section)
 
-const ICON = { 新增: '✨', 变更: '🔧', 修复: '🐛', '已知限制': '⚠️' }
-const releaseUrl = `https://github.com/LAUFLO/CineLab/releases/tag/v${version}`
+const ICON = { 新增: '✨', 变更: '🔧', 修复: '🐛', 已知限制: '⚠️' }
+const releaseUrl = cnbReleaseUrl(version)
 
 const elements = [
   {
@@ -74,9 +79,21 @@ elements.push(
         elements: [
           {
             tag: 'button',
-            text: { tag: 'plain_text', content: '下载安装包' },
+            text: { tag: 'plain_text', content: '国内下载' },
             type: 'primary',
-            behaviors: [{ type: 'open_url', default_url: releaseUrl }]
+            behaviors: [{ type: 'open_url', default_url: cnbLatestUrl }]
+          }
+        ]
+      },
+      {
+        tag: 'column',
+        width: 'auto',
+        elements: [
+          {
+            tag: 'button',
+            text: { tag: 'plain_text', content: 'GitHub' },
+            type: 'default',
+            behaviors: [{ type: 'open_url', default_url: githubLatestUrl }]
           }
         ]
       }

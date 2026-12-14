@@ -19,6 +19,8 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
+
       - name: Download old asset
         env:
           GH_TOKEN: ${{ github.token }}
@@ -54,6 +56,18 @@ jobs:
           sha256sum vision-models-v1.zip
           test "$(stat -c%s vision-models-v1.zip)" = "526828343"
           echo "asset size ok"
+
+      - name: Mirror to CNB
+        if: success()
+        env:
+          CNB_TOKEN: ${{ secrets.CNB_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          if [ -z "$CNB_TOKEN" ]; then
+            echo "CNB_TOKEN 未配置，跳过组件镜像"
+            exit 0
+          fi
+          node scripts/cnb-mirror-components.mjs --tag vision-components-v1
 
   build:
     if: ${{ !inputs.asset_only }}

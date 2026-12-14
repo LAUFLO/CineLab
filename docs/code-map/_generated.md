@@ -13,7 +13,7 @@
 | 04 | [导演台与白模预演](./04-director-stage.md) | 49 | 15407 |
 | 05 | [逐帧拉片](./05-film-study.md) | 17 | 6242 |
 | 06 | [CineBot 与 Agent](./06-agent.md) | 78 | 25549 |
-| 07 | [存储、IPC 与安全](./07-storage-ipc.md) | 159 | 42801 |
+| 07 | [存储、IPC 与安全](./07-storage-ipc.md) | 159 | 43000 |
 | 10 | [UI 组件与面板](./10-ui.md) | 86 | 20052 |
 | 12 | [i18n](./12-i18n.md) | 7 | 514 |
 
@@ -258,6 +258,7 @@
 - `src/main/agent/pi/__tests__/session.test.ts`
 - `src/main/agent/pi/__tests__/tools.test.ts`
 - `src/main/assets/__tests__/ingest.test.ts`
+- `src/main/components/__tests__/downloader.test.ts`
 - `src/main/components/__tests__/manifest.test.ts`
 - `src/main/components/__tests__/service.test.ts`
 - `src/main/components/__tests__/zip-extract.test.ts`
@@ -332,7 +333,7 @@
 - `src/main/storage/__tests__/s3.test.ts`
 - `src/main/team/__tests__/asset-sync.test.ts`
 - `src/main/timeline/__tests__/transcribe.test.ts`
-- `src/main/update/__tests__/fallback.test.ts`
+- `src/main/update/__tests__/sources.test.ts`
 - `src/main/workflows/__tests__/build.test.ts`
 - `src/main/workflows/__tests__/instantiate.test.ts`
 - `src/renderer/src/agent/__tests__/filmBridge.test.ts`

@@ -1,0 +1,74 @@
+name: Mirror components to CNB
+
+on:
+  workflow_dispatch:
+    inputs:
+      tags:
+        description: 逗号分隔的组件标签
+        required: false
+        default: depth-components-v1,vision-components-v1
+  push:
+    tags:
+      - depth-components-v1
+      - vision-components-v1
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mirror-components
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Resolve tag list
+        id: tags
+        run: |
+          if [ -n "${{ inputs.tags }}" ]; then
+            echo "list=${{ inputs.tags }}" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event_name }}" = "push" ]; then
+            echo "list=${{ github.ref_name }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "list=depth-components-v1,vision-components-v1" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Push tags to CNB
+        env:
+          CNB_TOKEN: ${{ secrets.CNB_TOKEN }}
+        run: |
+          if [ -z "$CNB_TOKEN" ]; then
+            echo "CNB_TOKEN 未配置，跳过"
+            exit 0
+          fi
+          printf 'cnb:%s' "$CNB_TOKEN" | base64 -w0 > /tmp/cnb-auth
+          IFS=',' read -ra TAGS <<< "${{ steps.tags.outputs.list }}"
+          for tag in "${TAGS[@]}"; do
+            git -c "http.https://cnb.cool/.extraheader=Authorization: Basic $(cat /tmp/cnb-auth)" \
+              push https://cnb.cool/LAUFLO/CineLab.git \
+              "refs/tags/$tag:refs/tags/$tag" --force || echo "跳过 $tag（本地无此 tag）"
+          done
+
+      - name: Mirror component assets
+        env:
+          CNB_TOKEN: ${{ secrets.CNB_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          if [ -z "$CNB_TOKEN" ]; then
+            echo "CNB_TOKEN 未配置，跳过"
+            exit 0
+          fi
+          IFS=',' read -ra TAGS <<< "${{ steps.tags.outputs.list }}"
+          args=()
+          for tag in "${TAGS[@]}"; do args+=(--tag "$tag"); done
+          node scripts/cnb-mirror-components.mjs "${args[@]}"

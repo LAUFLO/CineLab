@@ -227,12 +227,7 @@ jobs:
 
       - name: Mirror release assets to CNB
         if: success()
-        env:
-          CNB_TOKEN: ${{ secrets.CNB_TOKEN }}
-        run: |
-          if [ -z "$CNB_TOKEN" ]; then
-            echo "CNB_TOKEN 未配置，跳过 CNB 资产镜像"
-            exit 0
-          fi
-          node scripts/cnb-upload.mjs --dir release --tag "${{ github.ref_name }}" \
-            --notes .tmp/release-notes.github.md
+        uses: ./.github/workflows/mirror-release.yml
+        with:
+          tag: ${{ github.ref_name }}
+        secrets: inherit

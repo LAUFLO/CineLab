@@ -1,150 +1,106 @@
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import { createCnbClient, DEFAULT_REPO } from './cnb-assets.mjs'
 
-export const DEFAULT_API = 'https://api.cnb.cool'
-export const DEFAULT_REPO = 'LAUFLO/CineLab'
+const REPO = option('--repo') ?? DEFAULT_REPO
+const DIR = resolve(option('--dir') ?? 'release')
+const TAG = option('--tag')
+const NOTES_FILE = option('--notes')
+const KEEP = Number(option('--keep') ?? '5')
+const DRY_RUN = process.argv.includes('--dry-run')
+const TOKEN = process.env.CNB_TOKEN ?? ''
+
+function option(name) {
+  const index = process.argv.indexOf(name)
+  if (index === -1) return undefined
+  const value = process.argv[index + 1]
+  return value && !value.startsWith('--') ? value : undefined
+}
+
+function fail(message) {
+  console.error('[cnb] ' + message)
+  process.exit(1)
+}
+
+function log(message) {
+  console.log('[cnb] ' + message)
+}
 
 /**
- * CNB Release 附件的三段式上传客户端：
- * 申请上传地址 -> PUT 到预签名 URL -> 调用 verify_url 确认。
- * 应用发版与组件镜像共用这一份实现，避免两处协议漂移。
+ * 上传顺序：安装包 -> blockmap -> 校验和 -> 更新元数据。
+ * latest*.yml 必须最后上传，客户端才不会读到「有元数据但安装包缺失」的中间态。
  */
-export function createCnbClient(options = {}) {
-  const token = options.token ?? process.env.CNB_TOKEN ?? ''
-  const repo = options.repo ?? DEFAULT_REPO
-  const api = options.api ?? process.env.CNB_API_ENDPOINT ?? DEFAULT_API
+function rank(name) {
+  if (/^latest(-mac|-linux)?\.yml$/i.test(name)) return 4
+  if (/^SHA256SUMS/i.test(name)) return 3
+  if (name.endsWith('.blockmap')) return 2
+  if (/\.(exe|dmg|zip)$/i.test(name)) return 1
+  return 0
+}
 
-  async function request(path, init = {}) {
-    const res = await fetch(api + path, {
-      ...init,
-      headers: {
-        Accept: 'application/vnd.cnb.api+json',
-        Authorization: 'Bearer ' + token,
-        ...(init.body ? { 'Content-Type': 'application/json' } : {}),
-        ...(init.headers ?? {})
-      }
-    })
-    const text = await res.text()
-    if (!res.ok) {
-      const error = new Error(
-        (init.method ?? 'GET') + ' ' + path + ' -> ' + res.status + ' ' + text
-      )
-      error.status = res.status
-      throw error
-    }
-    return text ? JSON.parse(text) : null
+function collectAssets(dir) {
+  return readdirSync(dir)
+    .filter((name) => /\.(exe|dmg|zip|blockmap|yml|txt)$/i.test(name))
+    .sort((a, b) => rank(a) - rank(b) || a.localeCompare(b))
+}
+
+if (!TAG) fail('缺少 --tag（例如 --tag v0.8.0）')
+if (!/^v\d+\.\d+\.\d+/.test(TAG)) fail('--tag 必须是 vX.Y.Z 形式，收到 ' + TAG)
+if (!DRY_RUN && !TOKEN) fail('缺少 CNB_TOKEN 环境变量')
+
+const assets = collectAssets(DIR)
+if (assets.length === 0) fail('目录 ' + DIR + ' 里没有可上传的资产')
+if (!assets.some((name) => rank(name) === 4)) {
+  fail('缺少 latest.yml / latest-mac.yml，客户端无法检查更新')
+}
+
+log('仓库 ' + REPO + '，版本 ' + TAG + '，资产 ' + assets.length + ' 个：')
+for (const name of assets) {
+  log('  ' + rank(name) + ' ' + name)
+}
+
+if (DRY_RUN) {
+  log('dry-run：不发起任何请求')
+  process.exit(0)
+}
+
+const client = createCnbClient({ token: TOKEN, repo: REPO })
+const notes = NOTES_FILE ? readFileSync(NOTES_FILE, 'utf8') : undefined
+
+const existing = await client.findRelease(TAG)
+const release = existing ?? (await client.createRelease(TAG, { body: notes }))
+if (!existing) log('已创建草稿版本 ' + TAG + '（id ' + release.id + '）')
+else log('复用已存在版本 ' + TAG + '（id ' + release.id + '）')
+
+for (const name of assets) {
+  const size = await client.uploadFile(release.id, join(DIR, name), name)
+  log('已上传 ' + name + ' (' + size + ' bytes)')
+}
+
+await client.publishRelease(release.id, { makeLatest: true })
+log('已发布 ' + TAG + ' 并标记为最新版本')
+
+const removed = await pruneReleases(TAG)
+if (removed.length > 0) log('已清理旧版本：' + removed.join(', '))
+
+log('完成')
+
+async function pruneReleases(keepTag) {
+  if (!Number.isFinite(KEEP) || KEEP <= 0) return []
+  let items
+  try {
+    items = await client.listReleases()
+  } catch (error) {
+    log('跳过清理：无法读取版本列表（' + error.message + '）')
+    return []
   }
-
-  async function findRelease(tag) {
-    try {
-      return await request(
-        '/' + repo + '/-/releases/tags/' + encodeURIComponent(tag)
-      )
-    } catch (error) {
-      if (error.status === 404) return null
-      throw error
-    }
+  const stale = items
+    .filter((item) => item && item.tag_name !== keepTag)
+    .slice(KEEP)
+  const removed = []
+  for (const item of stale) {
+    await client.deleteRelease(item.id)
+    removed.push(item.tag_name)
   }
-
-  async function getRelease(releaseId) {
-    return request('/' + repo + '/-/releases/' + releaseId)
-  }
-
-  async function createRelease(tag, options = {}) {
-    return request('/' + repo + '/-/releases', {
-      method: 'POST',
-      body: JSON.stringify({
-        tag_name: tag,
-        target_commitish: options.target ?? tag,
-        name: options.name ?? 'CineLab ' + tag,
-        body: options.body ?? '',
-        draft: true,
-        prerelease: options.prerelease ?? false,
-        make_latest: options.makeLatest ? 'true' : 'false'
-      })
-    })
-  }
-
-  async function uploadBuffer(releaseId, name, buffer) {
-    // 必须以实际字节数声明 size：Windows 上 statSync 的目录元数据可能陈旧，
-    // 曾出现 statSync=4568 而 readFileSync=472，导致服务端 file size not match。
-    const size = buffer.length
-    const url = await request(
-      '/' + repo + '/-/releases/' + releaseId + '/asset-upload-url',
-      {
-        method: 'POST',
-        body: JSON.stringify({
-          asset_name: name,
-          overwrite: true,
-          size,
-          ttl: 0
-        })
-      }
-    )
-
-    const put = await fetch(url.upload_url, { method: 'PUT', body: buffer })
-    if (!put.ok) {
-      throw new Error(
-        'PUT ' + name + ' -> ' + put.status + ' ' + (await put.text())
-      )
-    }
-
-    const confirm = await fetch(url.verify_url, {
-      method: 'POST',
-      headers: {
-        Accept: 'application/vnd.cnb.api+json',
-        Authorization: 'Bearer ' + token
-      }
-    })
-    if (!confirm.ok) {
-      throw new Error(
-        'confirm ' +
-          name +
-          ' -> ' +
-          confirm.status +
-          ' ' +
-          (await confirm.text())
-      )
-    }
-    return size
-  }
-
-  async function uploadFile(releaseId, filePath, name) {
-    return uploadBuffer(releaseId, name, readFileSync(filePath))
-  }
-
-  /** makeLatest 只对应用发版传 true；组件镜像必须省略，避免抢走 latest 指针。 */
-  async function publishRelease(releaseId, options = {}) {
-    const body = { draft: false }
-    if (options.makeLatest) body.make_latest = 'true'
-    return request('/' + repo + '/-/releases/' + releaseId, {
-      method: 'PATCH',
-      body: JSON.stringify(body)
-    })
-  }
-
-  async function listReleases(pageSize = 100) {
-    const payload = await request(
-      '/' + repo + '/-/releases?page=1&page_size=' + pageSize
-    )
-    return Array.isArray(payload) ? payload : (payload?.data ?? [])
-  }
-
-  async function deleteRelease(releaseId) {
-    return request('/' + repo + '/-/releases/' + releaseId, {
-      method: 'DELETE'
-    })
-  }
-
-  return {
-    repo,
-    request,
-    findRelease,
-    getRelease,
-    createRelease,
-    uploadBuffer,
-    uploadFile,
-    publishRelease,
-    listReleases,
-    deleteRelease
-  }
+  return removed
 }

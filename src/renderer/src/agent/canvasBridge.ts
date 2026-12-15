@@ -515,7 +515,11 @@ export async function executeCanvasTool(call: AgentToolCallRequest): Promise<{
   if (directCommands) {
     const nodeId = String(call.args.nodeId ?? '')
     const node = state.nodes.find((item) => item.id === nodeId)
+    // 删除是幂等操作：节点已不存在视为已删除，避免重试/并发时误报失败
     if (!node || node.type !== 'cine') {
+      if (call.name === 'canvas_delete_node') {
+        return { ok: true, result: { nodeId, deletedEdgeIds: [], alreadyDeleted: true } }
+      }
       return { ok: false, error: at('canvas.nodeNotFound') }
     }
     if (call.name === 'canvas_update_text' && node.data.kind !== 'text') {
@@ -1084,7 +1088,7 @@ export async function executeCanvasTool(call: AgentToolCallRequest): Promise<{
         return { ok: false, error: at('canvas.nodeIdRequired') }
       }
       if (!state.nodes.some((node) => node.id === nodeId)) {
-        return { ok: false, error: at('canvas.nodeNotFound') }
+        return { ok: true, result: { nodeId, deletedEdgeIds: [], alreadyDeleted: true } }
       }
       const change = state.applyCommands(
         [{ type: 'removeNode', nodeId }],

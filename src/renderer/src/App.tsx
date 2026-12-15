@@ -46,6 +46,7 @@ import { useCanvasStore } from './stores/canvas'
 import { useGenerationStore } from './stores/generation'
 import { useGenerationHistoryStore } from './stores/generation-history'
 import { useFilmStudyStore } from './stores/film-study'
+import { initMobileBridge } from './agent/mobileBridge'
 import { usePreferencesStore } from './stores/preferences'
 import { useComponentsStore } from './stores/components'
 import { useProjectStore } from './stores/project'
@@ -183,6 +184,7 @@ export default function App() {
 
   useEffect(() => {
     const unsubscribe = subscribeFilmStudy()
+  initMobileBridge()
     return unsubscribe
   }, [subscribeFilmStudy])
 

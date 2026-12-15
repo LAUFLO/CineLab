@@ -3,7 +3,7 @@
 日期：2026-11-30
 状态：现行
 适用版本：v0.7.2
-最后核对：2026-12-14
+最后核对：2026-12-15
 
 ## 这个模块负责什么
 
@@ -123,6 +123,7 @@ AgentPanel
 
 ## 当前状态
 
+移动端 Agent 经同一会话 API 完整对话（渲染侧 mobileBridge 命令桥，与 canvasBridge 同模式），未新增工具。
 | 能力 | 状态 | 证据 |
 |---|---|---|
 | 工具注册、过滤、确认 | 已实现 | `tools/index.ts`、`tools.test.ts` |
@@ -221,6 +222,7 @@ AgentPanel
 | `src/renderer/src/agent/canvasBridge.ts` | 1487 |
 | `src/renderer/src/agent/commandHandlers.ts` | 73 |
 | `src/renderer/src/agent/filmBridge.ts` | 620 |
+| `src/renderer/src/agent/mobileBridge.ts` | 144 |
 | `src/renderer/src/agent/panel/ContextRing.tsx` | 55 |
 | `src/renderer/src/agent/panel/MessageActions.tsx` | 33 |
 | `src/renderer/src/agent/panel/MessageBubble.tsx` | 38 |
@@ -301,6 +303,7 @@ AgentPanel
 | `src/renderer/src/agent/canvasBridge.ts` | `executeCanvasTool` |
 | `src/renderer/src/agent/commandHandlers.ts` | `executeAgentTool`、`initAgentBridge` |
 | `src/renderer/src/agent/filmBridge.ts` | `FilmToolResult`、`executeFilmTool` |
+| `src/renderer/src/agent/mobileBridge.ts` | `initMobileBridge` |
 | `src/renderer/src/agent/panel/ContextRing.tsx` | `ContextRing` |
 | `src/renderer/src/agent/panel/MessageActions.tsx` | `MessageActions` |
 | `src/renderer/src/agent/panel/MessageBubble.tsx` | `MessageBubble` |

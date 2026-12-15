@@ -406,5 +406,13 @@
       "unsupportedVersion": "Unsupported stage version",
       "versionMustBe1": "{{path}} must be 1"
     }
+  },
+  "mobile": {
+    "deviceIdInvalid": "Invalid device ID",
+    "passwordMismatch": "Current password is incorrect",
+    "passwordWeak": "New password does not meet strength requirements: at least 12 characters with at least two of uppercase, lowercase and digits",
+    "runtimeNotReady": "Mobile service is not ready",
+    "tunnelNotReady": "Remote tunnel is not ready yet, please try again shortly",
+    "warningRequired": "Please confirm the remote access risk warning first"
   }
 }

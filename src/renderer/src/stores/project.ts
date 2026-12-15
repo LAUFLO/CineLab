@@ -586,6 +586,15 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
           name
         )
         set({ name: next, error: null })
+        // 服务端改名成功后同步本地克隆文件夹（失败不回滚）
+        if (path) {
+          try {
+            const localMeta = await window.api.project.rename(path, name)
+            set({ path: localMeta.path })
+          } catch {
+            // 本地迁移失败只记录，服务端改名结果不受影响
+          }
+        }
       } catch (error) {
         set({ error: String(error) })
       }
@@ -595,7 +604,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
 
     try {
       const meta = await window.api.project.rename(path, name)
-      set({ name: meta.name, canvases: meta.canvases, error: null })
+      set({ path: meta.path, name: meta.name, canvases: meta.canvases, error: null })
     } catch (error) {
       set({ error: String(error) })
     }

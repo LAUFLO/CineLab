@@ -582,17 +582,43 @@ export function bootstrapOnce(): Promise<ProjectSnapshot | null> {
 export async function renameProject(
   projectPath: string,
   name: string
-): Promise<ProjectMeta> {
-  const path = assertProjectPath(projectPath)
+): Promise<ProjectMeta & { path: string }> {
+  const oldPath = assertProjectPath(projectPath)
   const meta = projectMetaSchema.parse(
-    await readJson(join(path, 'project.json'))
+    await readJson(join(oldPath, 'project.json'))
   )
 
-  meta.name = sanitizeName(name)
+  const cleanName = sanitizeName(name)
+  const newPath = resolve(join(dirname(oldPath), `${cleanName}${PROJECT_EXT}`))
+  meta.name = cleanName
   meta.updatedAt = new Date().toISOString()
-  await writeJsonAtomic(join(path, 'project.json'), meta)
-  await addRecent(path, meta.name)
-  return meta
+
+  if (newPath === oldPath) {
+    await writeJsonAtomic(join(oldPath, 'project.json'), meta)
+    await addRecent(oldPath, meta.name)
+    return { ...meta, path: oldPath }
+  }
+
+  const conflict = await fs.stat(newPath).then(
+    () => true,
+    () => false
+  )
+  if (conflict) {
+    throw new AppError('project.renameConflict')
+  }
+
+  await fs.rename(oldPath, newPath)
+  await writeJsonAtomic(join(newPath, 'project.json'), meta)
+  const recent = await readRecent()
+  await writeJsonAtomic(
+    recentFile(),
+    recent.filter((item) => item.path !== oldPath)
+  )
+  await addRecent(newPath, meta.name)
+  if (currentProjectRoot === oldPath) {
+    setCurrentProjectRoot(newPath)
+  }
+  return { ...meta, path: newPath }
 }
 
 export async function saveCanvasCopy(

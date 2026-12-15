@@ -351,6 +351,7 @@
     "general": "General",
     "generation": "Create & Generate",
     "mcp": "MCP",
+    "mobilePairing": "Mobile Pairing",
     "models": "Models & Runtime",
     "shortcuts": "Shortcuts",
     "skills": "Skills",
@@ -522,5 +523,88 @@
     "notSupported": "This build does not support auto-update",
     "reading": "Reading update status...",
     "unknown": "Not checked yet"
+  },
+  "mobilePairing": {
+    "cards": {
+      "devices": "Paired devices",
+      "pairing": "Pairing & remote access",
+      "password": "Server password"
+    },
+    "common": {
+      "close": "Close",
+      "copy": "Copy & dismiss"
+    },
+    "devices": {
+      "empty": "No paired devices yet.",
+      "meta": "Paired {{pairedAt}} · Last active {{lastActiveAt}}",
+      "revoke": "Revoke",
+      "title": "Paired devices ({{count}})"
+    },
+    "dialog": {
+      "copyLink": "Copy link",
+      "description": "Scan the QR code on another device, or copy the link to open in a browser.",
+      "edit": "Edit",
+      "expiresIn": "Expires in {{time}}",
+      "refresh": "Refresh code",
+      "title": "Pair device"
+    },
+    "firstPasswordBanner": {
+      "hide": "Hide",
+      "show": "Show",
+      "title": "Your server password was generated (shown once)"
+    },
+    "initialPassword": {
+      "copy": "Copy & dismiss",
+      "description": "Keep it safe. If you forget it, reset the remote tunnel below (all devices must pair again).",
+      "title": "Your server password (shown once)"
+    },
+    "keepAwake": {
+      "description": "Prevent the display from sleeping while CineLab is running.",
+      "title": "Keep display awake"
+    },
+    "pairDevice": {
+      "button": "Pair device",
+      "description": "Connect a phone, tablet or other computer from anywhere over an end-to-end encrypted tunnel.",
+      "title": "Pair device"
+    },
+    "pairedToast": "Paired: {{name}}",
+    "password": {
+      "change": "Change password",
+      "hint": "At least 12 characters with at least two of uppercase, lowercase and digits. All devices must pair again after a change.",
+      "newLabel": "Server password (new)",
+      "oldLabel": "Server password (current)"
+    },
+    "remoteAccess": {
+      "description": "Paired devices reach this CineLab over the internet. Turning this off disconnects all devices until you pair again.",
+      "title": "Remote access"
+    },
+    "reset": {
+      "button": "Reset",
+      "description": "Generates a new server password and rebuilds the tunnel. All paired devices must scan again.",
+      "forgot": "Forgot your password?",
+      "title": "Reset remote tunnel"
+    },
+    "resetConfirm": {
+      "confirm": "Reset",
+      "description": "A new server password will be generated and the tunnel rebuilt. All paired devices must scan again.",
+      "title": "Reset remote tunnel?"
+    },
+    "resetNewPassword": {
+      "description": "Keep it safe.",
+      "done": "Got it",
+      "title": "New server password (shown once)"
+    },
+    "serverPasswordCard": {
+      "description": "Changing it signs out all devices immediately; resetting the remote tunnel generates a new one. Phone pairing never uses this password.",
+      "title": "Server password"
+    },
+    "serverPasswordIntro": "The QR code is a 5-minute pairing key; paired devices hold a 30-day session; the server password is only for password-change sign-out and tunnel reset — never type it on your phone.",
+    "tunnelConnecting": "Setting up the encrypted tunnel, please wait…",
+    "tunnelError": "Tunnel setup failed: {{message}}",
+    "warning": {
+      "confirm": "I understand, enable remote",
+      "description": "Traffic is end-to-end encrypted, but access still requires your server password.",
+      "title": "Expose server to the internet?"
+    }
   }
 }

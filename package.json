@@ -47,11 +47,12 @@
     "check:release": "node scripts/release-notes.mjs --check",
     "cnb:upload": "node scripts/cnb-upload.mjs",
     "models:check": "node scripts/models-check.mjs",
-    "dist": "node scripts/release-notes.mjs && electron-vite build && electron-builder",
-    "dist:win": "node scripts/release-notes.mjs && electron-vite build && electron-builder --win",
-    "dist:mac": "node scripts/release-notes.mjs && electron-vite build && electron-builder --mac --config electron-builder.mac.yml",
+    "dist": "node scripts/release-notes.mjs && node scripts/build-mobile.mjs && electron-vite build && electron-builder",
+    "dist:win": "node scripts/release-notes.mjs && node scripts/build-mobile.mjs && electron-vite build && electron-builder --win",
+    "dist:mac": "node scripts/release-notes.mjs && node scripts/build-mobile.mjs && electron-vite build && electron-builder --mac --config electron-builder.mac.yml",
     "test:e2e": "electron-vite build && playwright test",
-    "check:i18n": "node scripts/check-i18n.mjs"
+    "check:i18n": "node scripts/check-i18n.mjs",
+    "build:mobile": "node scripts/build-mobile.mjs"
   },
   "dependencies": {
     "@earendil-works/pi-ai": "1.8.0",
@@ -63,6 +64,8 @@
     "@milkdown/preset-commonmark": "7.23.1",
     "@milkdown/preset-gfm": "7.23.1",
     "@modelcontextprotocol/sdk": "^1.32.2",
+    "@opentunnel/client": "^0.7.0",
+    "@types/qrcode": "^1.5.6",
     "@xyflow/react": "13.0.3",
     "aws4": "^1.13.2",
     "dompurify": "^3.5.1",
@@ -75,6 +78,7 @@
     "immer": "^11.2.14",
     "marked": "^18.4.0",
     "proper-lockfile": "4.1.2",
+    "qrcode": "^1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-i18next": "18.0.3",

@@ -3,7 +3,7 @@
 日期：2026-11-30
 状态：现行
 适用版本：v0.7.2
-最后核对：2026-12-14
+最后核对：2026-12-15
 
 ## 这个模块负责什么
 
@@ -112,6 +112,7 @@ Renderer
 
 ## 当前状态
 
+移动端配对与隧道远程操控已落地（src/main/mobile/ 轻服务、配对层、命令桥、OpenTunnel 封装；IPC mobile 分区见 _generated 自动区），团队服务器本体保持独立部署不变。
 | 能力 | 状态 | 证据 |
 |---|---|---|
 | 项目打开/保存/最近/封面/模板 | 已实现 | `project/manager.ts`、`manager.test.ts` |
@@ -191,7 +192,7 @@ Renderer
 | `src/main/components/zip-extract.ts` | 163 |
 | `src/main/export/project-export.ts` | 182 |
 | `src/main/export/zip.ts` | 159 |
-| `src/main/index.ts` | 257 |
+| `src/main/index.ts` | 261 |
 | `src/main/ipc/agent.ts` | 466 |
 | `src/main/ipc/clipboard.ts` | 43 |
 | `src/main/ipc/components.ts` | 87 |
@@ -200,11 +201,12 @@ Renderer
 | `src/main/ipc/film-study.ts` | 264 |
 | `src/main/ipc/generate.ts` | 195 |
 | `src/main/ipc/handle.ts` | 43 |
-| `src/main/ipc/index.ts` | 178 |
+| `src/main/ipc/index.ts` | 180 |
 | `src/main/ipc/library.ts` | 381 |
 | `src/main/ipc/local-adapters.ts` | 38 |
 | `src/main/ipc/mcp.ts` | 42 |
 | `src/main/ipc/media.ts` | 307 |
+| `src/main/ipc/mobile.ts` | 47 |
 | `src/main/ipc/palette.ts` | 73 |
 | `src/main/ipc/pipeline.ts` | 28 |
 | `src/main/ipc/project.ts` | 256 |
@@ -232,9 +234,14 @@ Renderer
 | `src/main/logger.ts` | 34 |
 | `src/main/menu.ts` | 63 |
 | `src/main/migrations/model-params.ts` | 167 |
+| `src/main/mobile/bridge.ts` | 360 |
+| `src/main/mobile/pairing.ts` | 292 |
+| `src/main/mobile/runtime.ts` | 233 |
+| `src/main/mobile/server.ts` | 545 |
+| `src/main/mobile/tunnel.ts` | 204 |
 | `src/main/pipeline/__tests__/storage.test.ts` | 58 |
 | `src/main/pipeline/storage.ts` | 45 |
-| `src/main/project/manager.ts` | 823 |
+| `src/main/project/manager.ts` | 849 |
 | `src/main/protocol.ts` | 172 |
 | `src/main/security/external-url.ts` | 14 |
 | `src/main/security/navigation.ts` | 32 |
@@ -265,8 +272,15 @@ Renderer
 | `src/main/workflows/build.ts` | 363 |
 | `src/main/workflows/instantiate.ts` | 200 |
 | `src/main/workflows/thumbnail.ts` | 137 |
+| `src/mobile/App.tsx` | 319 |
+| `src/mobile/MobileAgent.tsx` | 387 |
+| `src/mobile/MobileCanvas.tsx` | 621 |
+| `src/mobile/RemotePanel.tsx` | 94 |
+| `src/mobile/api.ts` | 157 |
+| `src/mobile/main.tsx` | 20 |
+| `src/mobile/pairing.ts` | 10 |
 | `src/preload/index.d.ts` | 10 |
-| `src/preload/index.ts` | 1093 |
+| `src/preload/index.ts` | 1165 |
 | `src/renderer/src/stores/__tests__/canvas-apply-latency.test.ts` | 173 |
 | `src/renderer/src/stores/__tests__/canvas-ops.test.ts` | 98 |
 | `src/renderer/src/stores/__tests__/offline-queue-storage.test.ts` | 68 |
@@ -275,7 +289,7 @@ Renderer
 | `src/renderer/src/stores/depth-tasks.ts` | 76 |
 | `src/renderer/src/stores/library.ts` | 582 |
 | `src/renderer/src/stores/preferences.ts` | 308 |
-| `src/renderer/src/stores/project.ts` | 869 |
+| `src/renderer/src/stores/project.ts` | 878 |
 | `src/renderer/src/stores/settings.ts` | 65 |
 | `src/renderer/src/stores/team.ts` | 1894 |
 | `src/renderer/src/stores/team/access.ts` | 45 |
@@ -311,9 +325,10 @@ Renderer
 | `src/server/ws.ts` | 304 |
 | `src/shared/admin-schema.ts` | 165 |
 | `src/shared/asset-schema.ts` | 20 |
-| `src/shared/ipc-contract.ts` | 1269 |
+| `src/shared/ipc-contract.ts` | 1305 |
 | `src/shared/library-migration.ts` | 17 |
 | `src/shared/library-schema.ts` | 106 |
+| `src/shared/mobile-schema.ts` | 70 |
 | `src/shared/models-file.ts` | 72 |
 | `src/shared/preferences.ts` | 420 |
 | `src/shared/project-schema.ts` | 563 |
@@ -366,6 +381,7 @@ Renderer
 | `src/main/ipc/local-adapters.ts` | `registerLocalAdapterIpc` |
 | `src/main/ipc/mcp.ts` | `registerMcpIpc` |
 | `src/main/ipc/media.ts` | `registerMediaIpc` |
+| `src/main/ipc/mobile.ts` | `registerMobileIpc` |
 | `src/main/ipc/palette.ts` | `registerPaletteIpc` |
 | `src/main/ipc/pipeline.ts` | `registerPipelineIpc` |
 | `src/main/ipc/project.ts` | `registerProjectIpc` |
@@ -393,6 +409,11 @@ Renderer
 | `src/main/logger.ts` | `setupLogging`、`logDirectory` |
 | `src/main/menu.ts` | `installApplicationMenu` |
 | `src/main/migrations/model-params.ts` | `ModelsMigrationResult`、`migrateModelsFile`、`migrateModelsFileOnDisk` |
+| `src/main/mobile/bridge.ts` | `MobileBroadcast`、`MobileBridge`、`mainWindow` |
+| `src/main/mobile/pairing.ts` | `PairingInitResult`、`RedeemResult`、`isStrongPassword`、`MobilePairingStore`、`mobileStateFilePath` |
+| `src/main/mobile/runtime.ts` | `MobileRuntime`、`initMobileRuntime`、`shutdownMobileRuntime`、`getMobileRuntime` |
+| `src/main/mobile/server.ts` | `MobileServerDeps`、`MobileServer` |
+| `src/main/mobile/tunnel.ts` | `MobileTunnelCallbacks`、`MobileTunnel` |
 | `src/main/pipeline/storage.ts` | `pipelinePlanDirectory`、`savePipelinePlan`、`loadPipelinePlan` |
 | `src/main/project/manager.ts` | `setCurrentProjectRoot`、`getCurrentProjectRoot`、`defaultProjectsDir`、`migrateLegacyCanvas`、`readRecent`、`normalizeProjectCover`、`writeProjectCover`、`writeProjectCoverFromAsset`、`readProjectCover`、`listProjectCoverCandidates`、`removeProjectCover`、`createProject`、`openProject`、`saveCanvas`、`bootstrap`、`bootstrapOnce`、`renameProject`、`saveCanvasCopy`、`readCanvasSnapshot`、`createCanvas`、`switchCanvas`、`renameCanvas`、`deleteCanvas`、`closeProject` …（共 27 个） |
 | `src/main/protocol.ts` | `ASSET_SCHEME`、`registerAssetScheme`、`registerAssetProtocol` |
@@ -424,6 +445,12 @@ Renderer
 | `src/main/workflows/build.ts` | `buildWorkflow` |
 | `src/main/workflows/instantiate.ts` | `InstantiateOptions`、`InstantiateResult`、`instantiateWorkflow` |
 | `src/main/workflows/thumbnail.ts` | `buildWorkflowThumbnail` |
+| `src/mobile/App.tsx` | `App` |
+| `src/mobile/MobileAgent.tsx` | `MobileAgentProps`、`MobileAgent` |
+| `src/mobile/MobileCanvas.tsx` | `MobileCanvasProps`、`MobileCanvas`、`mobileNodeTitle` |
+| `src/mobile/RemotePanel.tsx` | `RemotePanelProps`、`RemotePanel` |
+| `src/mobile/api.ts` | `MobileEvent`、`MobileApi`、`mobileApi` |
+| `src/mobile/pairing.ts` | `detectPaired` |
 | `src/renderer/src/stores/components.ts` | `useComponentsStore` |
 | `src/renderer/src/stores/depth-tasks.ts` | `trackDepthTask`、`subscribeDepthTasks` |
 | `src/renderer/src/stores/library.ts` | `PendingAdd`、`useLibraryStore` |
@@ -463,9 +490,10 @@ Renderer
 | `src/server/ws.ts` | `attachCollabServer` |
 | `src/shared/admin-schema.ts` | `AdminUserStatus`、`WatermarkPosition`、`AdminProjectRow`、`AdminUserRow`、`AdminBackupInfo`、`AdminBranding`、`AdminOffsite`、`AdminSettings`、`AdminStorageInfo`、`AdminOffsiteStatus`、`AdminBrandingIntro`、`AdminOverview`、`AdminProjectsResponse`、`AdminLeaseInfo`、`AdminProjectDetail`、`AdminTrashEntry`、`AdminTrashResponse`、`AdminUsersResponse`、`AdminInviteResponse`、`AdminStorageResponse`、`AdminBrandingResponse`、`AdminBackupsResponse`、`AdminOffsiteBackupsResponse`、`AdminSecurityResponse` |
 | `src/shared/asset-schema.ts` | `AssetScope`、`ReferenceScope`、`AssetRef` |
-| `src/shared/ipc-contract.ts` | `ThemeMode`、`AppInfo`、`ImportedProjectAsset`、`ProjectApi`、`TeamApi`、`WorkflowApi`、`SettingsApi`、`StorageApi`、`GenerateApi`、`LibraryApi`、`ExportResult`、`ClipboardContent`、`ClipboardApi`、`ExportApi`、`MediaApi`、`ComponentsApi`、`TimelineExportProgress`、`TimelineExportResult`、`TimelineVideoCodec`、`TimelineExportSettings`、`TimelineTranscribeRequest`、`TimelineTranscribeSegment`、`TimelineTranscribeResult`、`TimelineTranscribeProgress` …（共 52 个） |
+| `src/shared/ipc-contract.ts` | `ThemeMode`、`AppInfo`、`ImportedProjectAsset`、`ProjectApi`、`TeamApi`、`WorkflowApi`、`SettingsApi`、`StorageApi`、`GenerateApi`、`LibraryApi`、`ExportResult`、`ClipboardContent`、`ClipboardApi`、`ExportApi`、`MediaApi`、`ComponentsApi`、`TimelineExportProgress`、`TimelineExportResult`、`TimelineVideoCodec`、`TimelineExportSettings`、`TimelineTranscribeRequest`、`TimelineTranscribeSegment`、`TimelineTranscribeResult`、`TimelineTranscribeProgress` …（共 53 个） |
 | `src/shared/library-migration.ts` | `LibraryMigrateProgress`、`LibraryMigrateResult` |
 | `src/shared/library-schema.ts` | `LibraryAssetKind`、`LibraryAsset`、`LibraryFolderNode`、`LibraryRootInfo`、`ThumbCacheInfo`、`SaveAssetInput`、`AddToLibraryInput`、`CharacterCard`、`PromptTemplate`、`TemplateInput`、`DEFAULT_LIBRARY_FOLDERS`、`CHARACTER_FOLDER`、`SCENE_FOLDER`、`AUDIO_FOLDER`、`PROMPT_FOLDER`、`STYLE_FOLDER`、`POSES_FOLDER`、`TEMPLATE_EXT` |
+| `src/shared/mobile-schema.ts` | `MobileDeviceInfo`、`MobilePairingCodeResult`、`MobileTunnelState`、`MobileRemoteStatus`、`MobileCanvasPush`、`MobileRemoteCommand`、`MobileMediaItem`、`MobileModelOption`、`MobilePasswordChangeInput` |
 | `src/shared/models-file.ts` | `ModelsFileModel`、`ModelsFileProvider`、`ModelsFile`、`ModelsConfigStatus` |
 | `src/shared/preferences.ts` | `CapabilityGroup`、`CanvasScrollMode`、`CanvasGridStyle`、`ProxyMode`、`CloseAction`、`Preferences`、`PREFERENCES_VERSION`、`AUTO_SAVE_DELAYS`、`CLOSE_ACTIONS`、`GENERATION_CONCURRENCY`、`HISTORY_LIMITS`、`AUTO_RETRY_COUNTS`、`UI_SCALES`、`CACHE_CLEAN_DAYS`、`REQUEST_TIMEOUTS`、`DEFAULT_PREFERENCES`、`normalizePreferences` |
 | `src/shared/project-schema.ts` | `nodeKindSchema`、`outputRefSchema`、`nodeStatusSchema`、`groupColorSchema`、`styleCardSchema`、`paletteCardSchema`、`cineNodeSchema`、`studioNodeSchema`、`stageNodeSchema`、`filmNodeSchema`、`videoOpNodeSchema`、`groupNodeSchema`、`canvasNodeSchema`、`cineEdgeSchema`、`canvasDataSchema`、`projectMetaSchema`、`ProjectMeta`、`CanvasData`、`PersistedCineNode`、`PersistedStudioNode`、`PersistedStageNode`、`PersistedFilmNode`、`PersistedNode`、`PersistedEdge` …（共 27 个） |

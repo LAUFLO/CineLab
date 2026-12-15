@@ -1,4 +1,12 @@
 import type { PipelinePlan } from './pipeline-schema'
+import type { CanvasCommand } from './canvas-commands'
+import type {
+  MobileDeviceInfo,
+  MobilePairingCodeResult,
+  MobilePasswordChangeInput,
+  MobileRemoteStatus,
+  MobileCanvasPush
+} from './mobile-schema'
 import type { AssetRef, AssetScope } from './asset-schema'
 import type {
   CanvasData,
@@ -234,7 +242,7 @@ export interface ProjectApi {
   pickCreate(templateId?: ProjectTemplateId): Promise<ProjectSnapshot | null>
   pickOpen(): Promise<ProjectSnapshot | null>
   reveal(path: string): Promise<void>
-  rename(path: string, name: string): Promise<ProjectMeta>
+  rename(path: string, name: string): Promise<ProjectMeta & { path: string }>
   createCanvas(path: string, name?: string): Promise<ProjectSnapshot>
   switchCanvas(path: string, canvasId: string): Promise<ProjectSnapshot>
   renameCanvas(
@@ -1265,4 +1273,32 @@ export interface CineApi {
   scene: SceneApi
   skills: SkillsApi
   pipeline: PipelineApi
+  mobile: MobileApi
+}
+
+export interface MobileApi {
+  getStatus(): Promise<
+    MobileRemoteStatus & { initialPassword: string | null }
+  >
+  createPairingCode(): Promise<MobilePairingCodeResult>
+  listDevices(): Promise<MobileDeviceInfo[]>
+  revokeDevice(deviceId: string): Promise<boolean>
+  setEnabled(
+    enabled: boolean,
+    agreedWarning?: boolean
+  ): Promise<MobileRemoteStatus>
+  setKeepAwake(keepAwake: boolean): Promise<MobileRemoteStatus>
+  agreeWarning(): Promise<boolean>
+  changePassword(input: MobilePasswordChangeInput): Promise<boolean>
+  resetRemote(): Promise<{ newPassword: string }>
+  onStatusChanged(callback: (status: MobileRemoteStatus) => void): () => void
+  onCanvasCommand(callback: (commands: CanvasCommand[]) => void): () => void
+  onRunOperation(
+    callback: (payload: { nodeId: string; operationId?: string }) => void
+  ): () => void
+  onSelectNodes(callback: (nodeIds: string[]) => void): () => void
+  sendCanvasState(state: MobileCanvasPush): void
+  onOpenProjectRequest(callback: (path: string) => void): () => void
+  onSwitchCanvasRequest(callback: (canvasId: string) => void): () => void
+  onPaired(callback: (device: MobileDeviceInfo) => void): () => void
 }

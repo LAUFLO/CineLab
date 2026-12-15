@@ -351,6 +351,7 @@
     "general": "通用",
     "generation": "创作与生成",
     "mcp": "MCP",
+    "mobilePairing": "移动端配对",
     "models": "模型与运行时",
     "shortcuts": "快捷键",
     "skills": "技能",
@@ -522,5 +523,88 @@
     "notSupported": "当前构建不支持自动更新",
     "reading": "正在读取更新状态…",
     "unknown": "尚未检查更新"
+  },
+  "mobilePairing": {
+    "cards": {
+      "devices": "已配对设备",
+      "pairing": "配对与远程访问",
+      "password": "服务器密码"
+    },
+    "common": {
+      "close": "关闭",
+      "copy": "复制并收起"
+    },
+    "devices": {
+      "empty": "暂无已配对设备。",
+      "meta": "配对于 {{pairedAt}} · 最后活跃 {{lastActiveAt}}",
+      "revoke": "撤销",
+      "title": "已配对设备（{{count}}）"
+    },
+    "dialog": {
+      "copyLink": "复制链接",
+      "description": "在另一台设备上扫描二维码，或复制链接在浏览器打开。",
+      "edit": "编辑",
+      "expiresIn": "{{time}} 后过期",
+      "refresh": "刷新代码",
+      "title": "配对设备"
+    },
+    "firstPasswordBanner": {
+      "hide": "隐藏",
+      "show": "显示",
+      "title": "你的服务器密码已生成（仅显示一次）"
+    },
+    "initialPassword": {
+      "copy": "复制并收起",
+      "description": "请妥善保存。忘记后可在下方重置远程通道（需重新配对全部设备）。",
+      "title": "你的服务器密码（仅显示一次）"
+    },
+    "keepAwake": {
+      "description": "在 CineLab 运行时，防止显示器进入睡眠。",
+      "title": "保持屏幕常亮"
+    },
+    "pairDevice": {
+      "button": "配对设备",
+      "description": "通过端到端加密隧道，从任何地方连接手机、平板或其他电脑。",
+      "title": "配对设备"
+    },
+    "pairedToast": "已配对：{{name}}",
+    "password": {
+      "change": "修改密码",
+      "hint": "至少 12 位，大小写字母与数字至少满足两类。改密后全部设备需重新配对。",
+      "newLabel": "服务器密码（新）",
+      "oldLabel": "服务器密码（旧）"
+    },
+    "remoteAccess": {
+      "description": "已配对的设备通过互联网访问本机 CineLab。关闭后断开全部设备，直到重新配对。",
+      "title": "远程访问"
+    },
+    "reset": {
+      "button": "重置",
+      "description": "生成新服务器密码并重建隧道，全部已配对设备需重新扫码配对。",
+      "forgot": "忘记密码？",
+      "title": "重置远程通道"
+    },
+    "resetConfirm": {
+      "confirm": "确认重置",
+      "description": "将生成新服务器密码并重建隧道，全部已配对设备需重新扫码配对。",
+      "title": "重置远程通道？"
+    },
+    "resetNewPassword": {
+      "description": "请妥善保存。",
+      "done": "知道了",
+      "title": "新的服务器密码（仅显示一次）"
+    },
+    "serverPasswordCard": {
+      "description": "改密后全部设备立即下线；忘记密码时重置远程通道将生成新密码。手机扫码配对不使用此密码。",
+      "title": "服务器密码"
+    },
+    "serverPasswordIntro": "二维码是 5 分钟配对钥匙；已配对设备持有 30 天会话；服务器密码只用于改密下线与重置通道，手机扫码不需要输入它。",
+    "tunnelConnecting": "正在建立加密隧道，请稍候…",
+    "tunnelError": "隧道建立失败：{{message}}",
+    "warning": {
+      "confirm": "我已了解，开启远程",
+      "description": "流量端到端加密，但访问仍需要你的服务器密码。若改走本机扫码，请关闭远程访问。",
+      "title": "将服务器暴露到互联网？"
+    }
   }
 }

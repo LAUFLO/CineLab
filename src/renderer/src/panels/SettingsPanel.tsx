@@ -20,6 +20,7 @@ import type { LibraryMigrateTarget } from './LibraryMigrateDialog'
 import { SkillsSection } from './SkillsSection'
 import { McpSettingsSection } from './McpSettingsSection'
 import { TeamSettingsSection } from './TeamSettingsSection'
+import { MobilePairingSection } from './MobilePairingSection'
 import { ShortcutsSettingsSection } from './ShortcutsSettingsSection'
 import { ModelsSettingsSection } from './ModelsSettingsSection'
 import { SettingsTabs } from './SettingsTabs'
@@ -47,6 +48,7 @@ type SectionId =
   | 'skills'
   | 'mcp'
   | 'team'
+  | 'mobilePairing'
   | 'storage'
   | 'shortcuts'
   | 'about'
@@ -74,6 +76,7 @@ const SECTIONS = [
   { id: 'skills', labelKey: 'sections.skills', icon: 'sparkles', group: 'extensions' },
   { id: 'mcp', labelKey: 'sections.mcp', icon: 'plug', group: 'extensions' },
   { id: 'team', labelKey: 'sections.team', icon: 'server', group: 'system' },
+  { id: 'mobilePairing', labelKey: 'sections.mobilePairing', icon: 'smartphone', group: 'system' },
   { id: 'storage', labelKey: 'sections.storage', icon: 'library', group: 'system' },
   { id: 'shortcuts', labelKey: 'sections.shortcuts', icon: 'help', group: 'system' },
   { id: 'about', labelKey: 'sections.about', icon: 'logo', group: 'system' }
@@ -787,7 +790,7 @@ export function SettingsPanel() {
   return (
     <div
       data-shortcut-block
-      className="fixed inset-0 z-[200] flex items-center justify-center bg-overlay backdrop-blur-[2px] [-webkit-app-region:no-drag]"
+      className="fixed inset-0 z-[900] flex items-center justify-center bg-overlay backdrop-blur-[2px] [-webkit-app-region:no-drag]"
       onPointerDown={close}
     >
       <WindowDragStrip />
@@ -915,6 +918,7 @@ export function SettingsPanel() {
             {active === 'skills' ? <SkillsSection /> : null}
             {active === 'mcp' ? <McpSettingsSection /> : null}
             {active === 'team' ? <TeamSettingsSection /> : null}
+            {active === 'mobilePairing' ? <MobilePairingSection /> : null}
             {active === 'storage' ? <StorageSettingsTabs /> : null}
             {active === 'shortcuts' ? <ShortcutsSettingsSection /> : null}
             {active === 'about' ? <AboutSection /> : null}

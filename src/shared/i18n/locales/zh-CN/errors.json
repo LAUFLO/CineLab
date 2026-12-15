@@ -406,5 +406,13 @@
       "unsupportedVersion": "不支持的场景版本",
       "versionMustBe1": "{{path}} 必须是 1"
     }
+  },
+  "mobile": {
+    "deviceIdInvalid": "设备 ID 无效",
+    "passwordMismatch": "原密码不正确",
+    "passwordWeak": "新密码不符合强度要求：至少 12 位，大小写字母与数字至少满足两类",
+    "runtimeNotReady": "移动端服务未就绪",
+    "tunnelNotReady": "远程通道尚未就绪，请稍候再试",
+    "warningRequired": "请先确认远程访问的风险提示"
   }
 }

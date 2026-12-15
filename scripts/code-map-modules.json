@@ -221,7 +221,9 @@
       "src/main/team",
       "src/preload",
       "src/server",
-      "src/admin"
+      "src/admin",
+      "src/main/mobile",
+      "src/mobile"
     ],
     "files": [
       "src/shared/admin-schema.ts",
@@ -264,7 +266,8 @@
       "src/shared/template-vars.ts",
       "src/shared/update.ts",
       "src/shared/workflow-schema.ts",
-      "src/main/migrations/model-params.ts"
+      "src/main/migrations/model-params.ts",
+      "src/shared/mobile-schema.ts"
     ]
   },
   {

@@ -44,6 +44,7 @@ export type IconName =
   | 'link'
   | 'plug'
   | 'server'
+  | 'smartphone'
   | 'magnet'
   | 'minimap'
   | 'folder-plus'
@@ -255,6 +256,12 @@ const paths: Record<IconName, ReactNode> = {
       <path d="M9 3v4M15 3v4" />
       <path d="M7 7h10v3.5a5 5 0 0 1-10 0z" />
       <path d="M12 15.5V21" />
+    </>
+  ),
+  smartphone: (
+    <>
+      <rect x="7" y="2.5" width="10" height="19" rx="2" />
+      <path d="M11 18.5h2" />
     </>
   ),
   server: (

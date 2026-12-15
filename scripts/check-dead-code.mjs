@@ -135,7 +135,7 @@ const entries = [
   join(root, 'src/main/index.ts'), join(root, 'src/preload/index.ts'), join(root, 'src/renderer/src/main.tsx'),
   join(root, 'src/main/local-adapters/host-process.ts'), join(root, 'src/main/mcp/stdio-bridge.ts'),
   join(root, 'src/renderer/src/studio/timeline-render.ts'), join(root, 'src/renderer/src/stage/stage-render.ts'),
-  join(root, 'src/server/index.ts'), join(root, 'src/admin/main.tsx')
+  join(root, 'src/server/index.ts'), join(root, 'src/admin/main.tsx'), join(root, 'src/mobile/main.tsx')
 ].map(p => p.replace(/\\/g, '/'))
 for (const h of ['src/renderer/index.html','src/renderer/timeline-render.html','src/renderer/stage-render.html']) {
   const p = join(root, h)

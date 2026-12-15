@@ -1,0 +1,13 @@
+{
+  "name": "CineLab",
+  "short_name": "CineLab",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#111318",
+  "theme_color": "#111318",
+  "description": "CineLab 移动端 — 在任何地方操控本机画布",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

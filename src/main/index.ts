@@ -1,5 +1,6 @@
 import { app, BrowserWindow } from 'electron'
 import { registerIpc } from './ipc'
+import { initMobileRuntime, shutdownMobileRuntime } from './mobile/runtime'
 import { registerAssetProtocol, registerAssetScheme } from './protocol'
 import { createMainWindow, allowAllWindowClose } from './window'
 import { installTray, destroyTray } from './tray'
@@ -188,6 +189,8 @@ if (!hasLock) {
       diagLog('registerAssetProtocol done')
       registerIpc()
       diagLog('registerIpc done')
+      initMobileRuntime()
+      diagLog('mobile runtime ready')
 
       if (startupPreferences) {
         await applyRuntimePreferences(startupPreferences)
@@ -249,6 +252,7 @@ if (!hasLock) {
     void disposeStemCache()
     stopLocalAdapterRegistry()
     void stopMcpServer()
+    void shutdownMobileRuntime().catch(() => {})
     stopModelsWatcher()
     shutdownUpdateService()
     log.info('app quitting')

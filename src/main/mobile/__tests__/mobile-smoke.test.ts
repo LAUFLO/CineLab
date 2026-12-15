@@ -18,7 +18,6 @@ describe('mobile server 本机链路冒烟', () => {
       staticDir: join(dir, 'empty-static')
     })
     const port = await server.start()
-    bridge.setBroadcast((payload) => server.broadcast(payload))
     const base = `http://127.0.0.1:${port}`
     try {
       const unauth = await fetch(`${base}/api/me`)

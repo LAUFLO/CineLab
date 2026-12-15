@@ -1,4 +1,4 @@
-import { handle } from './handle'
+import { handle, on } from './handle'
 import {
   app,
   BrowserWindow,
@@ -83,19 +83,19 @@ export function registerIpc(): void {
     win.webContents.setZoomFactor(Math.min(2, Math.max(0.5, factor)))
   })
 
-  ipcMain.on('app:confirm-close', (event) => {
+  on('app:confirm-close', (event) => {
     const win = windowFromEvent(event.sender)
     if (win) allowWindowClose(win)
   })
 
-  ipcMain.on('app:hide-to-tray', (event) => {
+  on('app:hide-to-tray', (event) => {
     const win = windowFromEvent(event.sender)
     if (!win || win.isDestroyed()) return
     win.hide()
     win.setSkipTaskbar(true)
   })
 
-  ipcMain.on('app:restore-window', (event) => {
+  on('app:restore-window', (event) => {
     const win = windowFromEvent(event.sender)
     if (!win || win.isDestroyed()) return
     if (win.isMinimized()) win.restore()
@@ -104,11 +104,11 @@ export function registerIpc(): void {
     win.focus()
   })
 
-  ipcMain.on('app:quit', () => {
+  on('app:quit', () => {
     app.quit()
   })
 
-  ipcMain.on('app:request-quit', () => {
+  on('app:request-quit', () => {
     const win = BrowserWindow.getAllWindows()[0]
     if (!win || win.isDestroyed()) return
     win.setSkipTaskbar(false)
@@ -137,7 +137,7 @@ export function registerIpc(): void {
     }
   )
 
-  ipcMain.on('app:notify', (event, title: string, body: string) => {
+  on('app:notify', (event, title: string, body: string) => {
     if (typeof title !== 'string' || typeof body !== 'string') return
 
     const senderWindow = windowFromEvent(event.sender)
@@ -162,18 +162,18 @@ export function registerIpc(): void {
     notification.show()
   })
 
-  ipcMain.on('window:minimize', (event) => {
+  on('window:minimize', (event) => {
     windowFromEvent(event.sender)?.minimize()
   })
 
-  ipcMain.on('window:maximize', (event) => {
+  on('window:maximize', (event) => {
     const win = windowFromEvent(event.sender)
     if (!win) return
     if (win.isMaximized()) win.unmaximize()
     else win.maximize()
   })
 
-  ipcMain.on('window:close', (event) => {
+  on('window:close', (event) => {
     windowFromEvent(event.sender)?.close()
   })
 }

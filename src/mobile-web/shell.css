@@ -1,0 +1,169 @@
+/* Web 壳：隐藏窗口级控件（浏览器里无意义），其余与桌面完全一致 */
+[data-mobile-web] [data-slot='window-controls'] {
+  display: none !important;
+}
+[data-mobile-web] [data-slot='window-drag-strip'],
+[data-mobile-web] [data-slot='window-drag'] {
+  display: none !important;
+}
+/* 触屏可读性：保持桌面密度，仅在窄屏放大最小点击高度 */
+@media (max-width: 720px) {
+  [data-mobile-web] button,
+  [data-mobile-web] [role='switch'] {
+    min-height: 32px;
+  }
+}
+/* 弹窗：项目命名等轻量输入 */
+.cm-ask-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--overlay);
+}
+.cm-ask-panel {
+  width: min(360px, calc(100vw - 32px));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-raised);
+  color: var(--text-1);
+  box-shadow: var(--shadow-float);
+}
+.cm-ask-title { font-size: 14px; font-weight: 600; }
+.cm-ask-input {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text-1);
+  padding: 8px 10px;
+  font: inherit;
+}
+.cm-ask-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.cm-ask-btn {
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-1);
+  border-radius: 8px;
+  padding: 6px 14px;
+  font: inherit;
+  cursor: pointer;
+}
+.cm-ask-primary { background: var(--accent); color: var(--accent-text); border-color: transparent; }
+
+/* ===== 窄屏自适应（同一套 UI，仅布局收敛） ===== */
+@media (max-width: 720px) {
+  /* 顶栏：去掉给窗口按钮预留的右侧空间，隐藏保存文案，禁止换行 */
+  [data-mobile-web] [data-slot='topbar-right'] {
+    padding-right: 0.75rem !important;
+  }
+  [data-mobile-web] [data-slot='topbar-save'] {
+    display: none;
+  }
+  [data-mobile-web] [data-slot='topbar'] .whitespace-nowrap {
+    white-space: nowrap;
+  }
+  [data-mobile-web] [data-slot='topbar-left'] {
+    min-width: 0;
+    flex: 0 1 auto;
+  }
+  /* 底部工具条上移，避免与左下资产条重叠 */
+  [data-mobile-web] [data-slot='bottombar'] {
+    bottom: 60px;
+  }
+  /* 空状态四个快捷按钮改为横向滚动，避免竖排断字 */
+  [data-mobile-web] [data-slot='canvas-empty-actions'] {
+    max-width: calc(100vw - 24px);
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    padding-bottom: 4px;
+  }
+  [data-mobile-web] [data-slot='canvas-empty-actions'] button {
+    flex: none;
+    white-space: nowrap;
+  }
+}
+/* 节点全屏预览与双击建节点菜单 */
+.cm-node-preview {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  display: flex;
+  flex-direction: column;
+  background: rgba(0, 0, 0, 0.92);
+}
+.cm-node-preview-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  color: #fff;
+  font-size: 13px;
+}
+.cm-node-preview-close {
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: transparent;
+  color: #fff;
+  border-radius: 8px;
+  padding: 6px 14px;
+  font: inherit;
+  cursor: pointer;
+}
+.cm-node-preview-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 12px 24px;
+}
+.cm-node-preview-body img,
+.cm-node-preview-body video {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.cm-node-preview-text {
+  max-width: 900px;
+  max-height: 100%;
+  overflow: auto;
+  color: #eee;
+  white-space: pre-wrap;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.cm-add-menu {
+  position: fixed;
+  z-index: 9100;
+  min-width: 180px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-float);
+}
+.cm-add-menu button {
+  text-align: left;
+  border: 0;
+  background: transparent;
+  color: var(--text-1);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.cm-add-menu button:hover,
+.cm-add-menu button:active {
+  background: var(--surface-hover);
+}

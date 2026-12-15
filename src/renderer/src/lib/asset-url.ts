@@ -11,10 +11,34 @@ import { useProjectStore } from '../stores/project'
  * - style：官方风格库根目录
  * - pose：官方动作姿势库根目录
  */
+function isMobileWeb(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    (window as unknown as { __CINELAB_MOBILE__?: boolean }).__CINELAB_MOBILE__ === true
+  )
+}
+
 export function assetUrl(
   path: string,
   scope: ReferenceScope | 'style' = 'project'
 ): string {
+  if (isMobileWeb()) {
+    const host =
+      scope === 'global'
+        ? 'global'
+        : scope === 'style'
+          ? 'style'
+          : scope === 'official'
+            ? 'pose'
+            : 'project'
+    const encoded = path
+      .split('/')
+      .filter(Boolean)
+      .map((segment) => encodeURIComponent(segment))
+      .join('/')
+    return `/api/media/${host}/${encoded}`
+  }
+
   if (scope === 'project') {
     const remote = useProjectStore.getState().remote
     // 已缓存到本地投影的资产直接走本地协议，未命中才走远程 HTTP。

@@ -1,0 +1,484 @@
+/**
+ * 浏览器端 window.api 垫片：把渲染端的 preload 调用翻译成经隧道的 RPC。
+ * 安装顺序要求：本模块必须先于渲染端入口执行。
+ */
+
+declare const __MOBILE_VERSION__: string
+
+type AnyFn = (...args: unknown[]) => unknown
+
+const NAMESPACE_PREFIX: Record<string, string> = {
+  filmStudy: 'film-study',
+  localAdapters: 'local-adapters'
+}
+
+const INVOKE_ALIASES: Record<string, string> = {
+  'export.saveText': 'export:text',
+  'settings.getOperationBindings': 'settings:operation-bindings',
+  'settings.saveOperationBindings': 'settings:save-operation-bindings'
+}
+
+const EVENT_ALIASES: Record<string, string> = {
+  'media.onStemTaskEvent': 'stem-task:event',
+  'media.onDepthCaptureEvent': 'depth-task:event',
+  'media.onVisionTaskEvent': 'vision-task:event',
+  'timeline.onTimelineChanged': 'timeline:changed'
+}
+
+const SEND_METHODS: Record<string, string> = {
+  'app.confirmClose': 'app:confirm-close',
+  'app.notify': 'app:notify',
+  'app.minimize': 'window:minimize',
+  'app.maximize': 'window:maximize',
+  'app.close': 'window:close',
+  'app.hideToTray': 'app:hide-to-tray',
+  'app.restoreWindow': 'app:restore-window',
+  'app.restoreMainWindow': 'app:tray-restore',
+  'app.quit': 'app:quit',
+  'app.quitFromTray': 'app:tray-quit',
+  'app.requestQuit': 'app:request-quit',
+  'mcp.sendResult': 'mcp:command-result',
+  'mobile.sendCanvasState': 'mobile:canvas-state'
+}
+
+function kebab(value: string): string {
+  return value.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`)
+}
+
+function prefixed(ns: string): string {
+  return NAMESPACE_PREFIX[ns] ?? ns
+}
+
+class RpcError extends Error {
+  readonly code: string
+  readonly params?: Record<string, string | number>
+
+  constructor(payload: { code?: string; message?: string; params?: Record<string, string | number> }) {
+    super(payload.message ?? 'RPC 调用失败')
+    this.name = 'IpcAppError'
+    this.code = payload.code ?? 'common.unknown'
+    this.params = payload.params
+  }
+}
+
+let channelList: Set<string> | null = null
+
+async function getChannels(): Promise<Set<string>> {
+  if (channelList) return channelList
+  const res = await fetch('/api/rpc/channels', { credentials: 'same-origin' })
+  if (!res.ok) throw new Error('无法获取 RPC 通道列表')
+  const list = (await res.json()) as string[]
+  channelList = new Set(list)
+  return channelList
+}
+
+async function resolveInvokeChannel(ns: string, method: string): Promise<string> {
+  const key = `${ns}.${method}`
+  if (INVOKE_ALIASES[key]) return INVOKE_ALIASES[key]
+  const list = await getChannels()
+  const direct = `${prefixed(ns)}:${kebab(method)}`
+  if (list.has(direct)) return direct
+  // 动词前缀回退：saveText -> text、pickImage -> image 等
+  const stripped = method.replace(
+    /^(save|open|pick|import|export|download|read|write|load|create|delete|remove|add|set|get|list|check|run|start|stop|cancel|update|apply|copy|move|rename|reveal|fetch|test|compact)/,
+    ''
+  )
+  if (stripped && stripped !== method) {
+    const alt = `${prefixed(ns)}:${kebab(stripped)}`
+    if (list.has(alt)) return alt
+  }
+  // 同命名空间内按后缀唯一匹配
+  const suffix = `:${kebab(method)}`
+  const candidates = [...list].filter(
+    (channel) => channel.startsWith(`${prefixed(ns)}:`) && channel.endsWith(suffix)
+  )
+  if (candidates.length === 1) return candidates[0]
+  throw new Error(`[mobile-shim] 未找到通道：${key}（尝试 ${direct}）`)
+}
+
+async function rpcInvoke(ns: string, method: string, args: unknown[]): Promise<unknown> {
+  const channel = await resolveInvokeChannel(ns, method)
+  const res = await fetch('/rpc', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ channel, args })
+  })
+  if (res.status === 401) {
+    throw new RpcError({ code: 'mobile.sessionExpired', message: '配对会话已失效，请重新扫码' })
+  }
+  const envelope = (await res.json()) as
+    | { ok: true; data: unknown }
+    | { ok: false; error: { code?: string; message?: string; params?: Record<string, string | number> } }
+  if (!('ok' in envelope)) throw new Error('[mobile-shim] 非法的 RPC 响应')
+  if (!envelope.ok) throw new RpcError(envelope.error ?? {})
+  return envelope.data
+}
+
+async function rpcSend(channel: string, args: unknown[]): Promise<void> {
+  await fetch('/api/rpc/send', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ channel, args })
+  }).catch(() => undefined)
+}
+
+// ---------------- 事件订阅 ----------------
+
+type Listener = (...args: unknown[]) => void
+const listeners = new Map<string, Set<Listener>>()
+let socket: WebSocket | null = null
+let reconnectAttempt = 0
+let closed = false
+
+function eventChannel(ns: string, method: string): string {
+  const key = `${ns}.${method}`
+  if (EVENT_ALIASES[key]) return EVENT_ALIASES[key]
+  const name = method.startsWith('on') ? method.slice(2) : method
+  return `${prefixed(ns)}:${kebab(name)}`
+}
+
+function ensureSocket(): void {
+  if (socket || closed) return
+  const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'
+  const ws = new WebSocket(`${protocol}//${location.host}/ws`)
+  socket = ws
+  ws.onmessage = (message) => {
+    try {
+      const frame = JSON.parse(String(message.data)) as {
+        type?: string
+        channel?: string
+        args?: unknown[]
+      }
+      if (frame.type !== 'rpc-event' || !frame.channel) return
+      const set = listeners.get(frame.channel)
+      if (!set) return
+      for (const fn of set) {
+        try {
+          fn(...(frame.args ?? []))
+        } catch {
+          // 单个订阅者异常不影响其他订阅
+        }
+      }
+    } catch {
+      // 非 JSON 帧忽略
+    }
+  }
+  ws.onclose = () => {
+    socket = null
+    if (closed) return
+    const delay = Math.min(1000 * 2 ** reconnectAttempt, 30_000)
+    reconnectAttempt += 1
+    setTimeout(ensureSocket, delay)
+  }
+  ws.onopen = () => {
+    reconnectAttempt = 0
+  }
+}
+
+function subscribe(channel: string, callback: Listener): () => void {
+  const set = listeners.get(channel) ?? new Set<Listener>()
+  set.add(callback)
+  listeners.set(channel, set)
+  ensureSocket()
+  return () => {
+    set.delete(callback)
+    if (set.size === 0) listeners.delete(channel)
+  }
+}
+
+// ---------------- Web 适配器 ----------------
+
+function pickFiles(accept: string, multiple: boolean): Promise<File[]> {
+  return new Promise((resolve) => {
+    const input = document.createElement('input')
+    input.type = 'file'
+    input.accept = accept
+    input.multiple = multiple
+    input.style.display = 'none'
+    document.body.appendChild(input)
+    const cleanup = (): void => {
+      input.remove()
+    }
+    input.onchange = () => {
+      const files = [...(input.files ?? [])]
+      cleanup()
+      resolve(files)
+    }
+    input.oncancel = () => {
+      cleanup()
+      resolve([])
+    }
+    input.click()
+  })
+}
+
+function readDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result ?? ''))
+    reader.onerror = () => reject(reader.error ?? new Error('读取文件失败'))
+    reader.readAsDataURL(file)
+  })
+}
+
+async function uploadFile(endpoint: string, file: File): Promise<unknown> {
+  const res = await fetch(endpoint, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: {
+      'Content-Type': 'application/octet-stream',
+      'x-cinelab-name': encodeURIComponent(file.name)
+    },
+    body: file
+  })
+  const text = await res.text()
+  const payload = text ? JSON.parse(text) : null
+  if (!res.ok) {
+    throw new RpcError({
+      code: 'mobile.uploadFailed',
+      message: payload?.error ?? `上传失败（${res.status}）`
+    })
+  }
+  const data = payload as { name?: string } | null
+  if (data?.name && data.name.includes('%')) {
+    data.name = decodeURIComponent(data.name)
+  }
+  return data
+}
+
+function askText(title: string, placeholder: string): Promise<string | null> {
+  return new Promise((resolve) => {
+    const overlay = document.createElement('div')
+    overlay.className = 'cm-ask-overlay'
+    const panel = document.createElement('div')
+    panel.className = 'cm-ask-panel'
+    const heading = document.createElement('div')
+    heading.className = 'cm-ask-title'
+    heading.textContent = title
+    const input = document.createElement('input')
+    input.className = 'cm-ask-input'
+    input.placeholder = placeholder
+    const actions = document.createElement('div')
+    actions.className = 'cm-ask-actions'
+    const cancel = document.createElement('button')
+    cancel.type = 'button'
+    cancel.className = 'cm-ask-btn'
+    cancel.textContent = '取消'
+    const ok = document.createElement('button')
+    ok.type = 'button'
+    ok.className = 'cm-ask-btn cm-ask-primary'
+    ok.textContent = '确定'
+    actions.append(cancel, ok)
+    panel.append(heading, input, actions)
+    overlay.append(panel)
+    document.body.append(overlay)
+
+    const finish = (value: string | null): void => {
+      overlay.remove()
+      resolve(value)
+    }
+    cancel.onclick = () => finish(null)
+    ok.onclick = () => finish(input.value.trim() || null)
+    overlay.onclick = (event) => {
+      if (event.target === overlay) finish(null)
+    }
+    input.onkeydown = (event) => {
+      if (event.key === 'Enter') finish(input.value.trim() || null)
+      if (event.key === 'Escape') finish(null)
+    }
+    input.focus()
+  })
+}
+
+async function downloadAsset(relPath: unknown, fileName: unknown, scope: unknown): Promise<unknown> {
+  const host = scope === 'global' ? 'global' : 'project'
+  const encoded = String(relPath ?? '')
+    .split('/')
+    .filter(Boolean)
+    .map((segment) => encodeURIComponent(segment))
+    .join('/')
+  const res = await fetch(`/api/media/${host}/${encoded}`, { credentials: 'same-origin' })
+  if (!res.ok) return { ok: false, error: `下载失败（${res.status}）` }
+  const blob = await res.blob()
+  const name = String(fileName || 'asset')
+  downloadBlob(name, blob)
+  return { ok: true, path: name }
+}
+
+function downloadBlob(name: string, blob: Blob): void {
+  const url = URL.createObjectURL(blob)
+  const anchor = document.createElement('a')
+  anchor.href = url
+  anchor.download = name
+  anchor.click()
+  setTimeout(() => URL.revokeObjectURL(url), 10_000)
+}
+
+const ADAPTERS: Record<string, AnyFn> = {
+  'app.getInfo': () => ({
+    version: __MOBILE_VERSION__,
+    platform: 'web',
+    dataDir: ''
+  }),
+  'app.log': () => undefined,
+  'app.openLogs': () => undefined,
+  'app.openExternal': (url: unknown) => {
+    const target = String(url ?? '')
+    if (!/^https?:\/\//i.test(target)) return false
+    window.open(target, '_blank', 'noopener,noreferrer')
+    return true
+  },
+  'app.setTheme': (theme: unknown) => {
+    if (theme === 'light' || theme === 'dark') {
+      document.documentElement.dataset.theme = theme
+    }
+  },
+  'app.setZoom': () => undefined,
+  'clipboard.read': async () => {
+    try {
+      return await navigator.clipboard.readText()
+    } catch {
+      return ''
+    }
+  },
+  'clipboard.write': async (text: unknown) => {
+    await navigator.clipboard.writeText(String(text ?? ''))
+  },
+  'app.confirmClose': () => undefined,
+  'app.notify': (title: unknown, body: unknown) => {
+    if (typeof Notification === 'undefined') return
+    if (Notification.permission === 'granted') {
+      new Notification(String(title ?? ''), { body: String(body ?? '') })
+    }
+  },
+  'project.importAssets': async () => {
+    const files = await pickFiles('image/*,video/*,audio/*', true)
+    const imported: unknown[] = []
+    for (const file of files) {
+      imported.push(await uploadFile('/api/upload/project', file))
+    }
+    return imported
+  },
+  'project.pickOpen': async () => null,
+  'project.pickCreate': async () => {
+    const name = await askText('新建项目', '项目名称')
+    if (!name) return null
+    return rpcInvoke('project', 'create', [name])
+  },
+  'export.asset': (relPath: unknown, fileName: unknown, scope: unknown) =>
+    downloadAsset(relPath, fileName, scope),
+  'export.pickFile': async () => {
+    const [file] = await pickFiles('', false)
+    if (!file) return null
+    const uploaded = (await uploadFile('/api/upload/temp', file)) as { path?: string } | null
+    return uploaded?.path ?? null
+  },
+  'library.pickImageDataUrl': async () => {
+    const [file] = await pickFiles('image/*', false)
+    if (!file) return null
+    return { path: file.name, dataUrl: await readDataUrl(file) }
+  },
+  'library.pickStyleCover': async () => {
+    const [file] = await pickFiles('image/*', false)
+    if (!file) return null
+    return { path: file.name, dataUrl: await readDataUrl(file) }
+  },
+  'library.pickPoseImage': async () => {
+    const [file] = await pickFiles('image/*', false)
+    if (!file) return null
+    return { path: file.name, dataUrl: await readDataUrl(file) }
+  },
+  'library.pickPaletteSource': async () => {
+    const [file] = await pickFiles('image/*', false)
+    if (!file) return null
+    return { path: file.name, dataUrl: await readDataUrl(file) }
+  },
+  'library.pickRoot': async () => null,
+  'library.chooseRoot': async () => null,
+  'export.saveText': (title: unknown, text: unknown) => {
+    const name = String(title || 'export.txt')
+    downloadBlob(name, new Blob([String(text ?? '')], { type: 'text/plain;charset=utf-8' }))
+    return { ok: true, path: name }
+  }
+}
+
+// ---------------- window.api 构建 ----------------
+
+function makeNamespace(ns: string): Record<string, AnyFn> {
+  const cache = new Map<string, AnyFn>()
+  return new Proxy({} as Record<string, AnyFn>, {
+    get(_target, prop) {
+      if (typeof prop !== 'string' || prop === 'then' || prop === 'toJSON') return undefined
+      const key = `${ns}.${prop}`
+      const cached = cache.get(key)
+      if (cached) return cached
+      const fn = (...args: unknown[]): unknown => {
+        if (key.startsWith('mobile.') && key !== 'mobile.sendCanvasState') {
+          // 旧轻量 UI 的订阅在完整渲染端里不是必须的；返回空取消函数
+          if (/^mobile\.on/.test(key)) return () => undefined
+        }
+        const sendChannel = SEND_METHODS[key]
+        if (sendChannel) {
+          void rpcSend(sendChannel, args)
+          return undefined
+        }
+        if (/^on[A-Z]/.test(prop)) {
+          return subscribe(eventChannel(ns, prop), (args[0] as Listener) ?? (() => undefined))
+        }
+        const adapter = ADAPTERS[key]
+        if (adapter) {
+          // 渲染端把大多数 API 当 Promise 用（例如 .catch），同步适配器也要包一层
+          return Promise.resolve(adapter(...args))
+        }
+        return rpcInvoke(ns, prop, args)
+      }
+      cache.set(key, fn)
+      return fn
+    }
+  })
+}
+
+const API_NAMESPACES = [
+  'app',
+  'project',
+  'team',
+  'workflow',
+  'settings',
+  'storage',
+  'localAdapters',
+  'mcp',
+  'generate',
+  'library',
+  'clipboard',
+  'media',
+  'timeline',
+  'filmStudy',
+  'components',
+  'export',
+  'update',
+  'agent',
+  'scene',
+  'pipeline',
+  'skills',
+  'stage',
+  'mobile'
+]
+
+function buildApi(): Record<string, Record<string, AnyFn>> {
+  const api: Record<string, Record<string, AnyFn>> = {}
+  for (const ns of API_NAMESPACES) api[ns] = makeNamespace(ns)
+  return api
+}
+
+export function installApiShim(): void {
+  if ((window as unknown as { __CINELAB_MOBILE__?: boolean }).__CINELAB_MOBILE__) return
+  ;(window as unknown as { __CINELAB_MOBILE__: boolean }).__CINELAB_MOBILE__ = true
+  document.documentElement.dataset.mobileWeb = '1'
+  ;(window as unknown as { api: unknown }).api = buildApi()
+  window.addEventListener('beforeunload', () => {
+    closed = true
+    socket?.close()
+  })
+}

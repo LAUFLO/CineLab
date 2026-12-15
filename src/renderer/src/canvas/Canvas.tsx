@@ -91,7 +91,7 @@ function EmptyState({ onCreate }: { onCreate: (kind: NodeKind) => void }) {
         <Icon name="cursor" size={14} />
         {t('canvas.emptyHint')}
       </div>
-      <div className="pointer-events-auto flex gap-2.5">
+      <div data-slot="canvas-empty-actions" className="pointer-events-auto flex gap-2.5">
         <Button
           type="button"
           variant="secondary"

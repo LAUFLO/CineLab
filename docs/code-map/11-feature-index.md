@@ -41,7 +41,7 @@
 | 画布批注 | 单击节点不显示批注；框选/多选显示统一选区工具栏；460px 就地时间线卡片、任意评论/回复可回复、回复通知父级作者、每条顶部回复按钮、引用摘要与「回复 @」同行并可点击定位、单条回复可删除且确认条内嵌卡片、回复与删除按钮右对齐、打开详情收起节点工具栏与提示词输入框、新建批注期间同样隐藏工具栏但保留选区、输入框按需出现、线程区约 3 条评论滚动、底部操作常驻、列表含头像/回复摘要；节点框外扩 8px、区域固定、节点编号在虚线框外靠上/区域编号右上角、越界回退、编号/虚线层、视口裁剪、重叠偏移、作者配色；本地列表定位/解决/删除 | `src/shared/annotation-schema.ts`、`src/renderer/src/canvas/annotation-model.ts`、`CanvasAnnotationLayer.tsx`、`MultiSelectBar.tsx`、`Canvas.tsx`、`CineNodeView.tsx`、`AnnotationComposer.tsx`、`AnnotationDetailDialog.tsx`、`AnnotationListDialog.tsx`、`src/renderer/src/stores/annotations.ts`、`src/main/project/manager.ts` | 已实现 |
 | 团队批注/区域评论 | 评论中心全部/当前画布/未解决/@我；`Canvas 1 · 区域` 与「定位区域」；回复线程、正文编辑；`comment-created/updated/resolved/deleted` 实时；通知点击定位；Viewer 可批注 | `src/shared/team-schema.ts`、`src/server/collab.ts`、`src/server/http.ts`、`src/renderer/src/stores/team.ts`、`ProjectCollabDialog.tsx`、`annotate-locate.ts` | 已实现 |
 | Server 管理端 SPA | 侧边栏 7 Tab、hash 深链、独立加载、搜索/分页、深浅主题、中英、dirty 守卫、应用内确认、静态资源托管、旧页 fallback | `src/admin/`、`src/shared/admin-schema.ts`、`vite.admin.config.ts`、`src/server/http.ts`、`e2e/server-admin.spec.ts` | 已实现 |
-| 移动端配对/远程操控 | 设置「移动端配对」分区生成一次性二维码（5 分钟、用一次失效），手机浏览器扫码经 OpenTunnel 隧道（盲 TLS + 服务器密码层，隧道凭证 safeStorage 加密）在任何地方操控本机：完整编辑画布、Agent 完整对话（含节点附件）、导演台/剪辑室只看结果（转码预览流）；远程总开关一键断开全部设备，设备上限 5 台可逐个撤销 | `src/main/mobile/`、`src/mobile/`、`MobilePairingSection.tsx` | 已实现 |
+| 移动端远程操控（完整渲染端） | 浏览器加载与桌面同一套渲染端；配对后经 RPC 全量直通主进程，事件全量转发；媒体 range/缩略图、上传、下载；窄屏自适应与触控手势（双击建节点/双击全屏/长按菜单）；`check:mobile-rpc` 门禁覆盖全部 preload 通道 | `src/mobile-web/`、`src/main/mobile/rpc*.ts`、`event-tap.ts`、`uploads.ts`、`media-scope.ts` | 已实现 |
 
 ## 生成与模型
 

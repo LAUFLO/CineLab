@@ -1,11 +1,9 @@
 import type { PipelinePlan } from './pipeline-schema'
-import type { CanvasCommand } from './canvas-commands'
 import type {
   MobileDeviceInfo,
   MobilePairingCodeResult,
   MobilePasswordChangeInput,
-  MobileRemoteStatus,
-  MobileCanvasPush
+  MobileRemoteStatus
 } from './mobile-schema'
 import type { AssetRef, AssetScope } from './asset-schema'
 import type {
@@ -1292,13 +1290,5 @@ export interface MobileApi {
   changePassword(input: MobilePasswordChangeInput): Promise<boolean>
   resetRemote(): Promise<{ newPassword: string }>
   onStatusChanged(callback: (status: MobileRemoteStatus) => void): () => void
-  onCanvasCommand(callback: (commands: CanvasCommand[]) => void): () => void
-  onRunOperation(
-    callback: (payload: { nodeId: string; operationId?: string }) => void
-  ): () => void
-  onSelectNodes(callback: (nodeIds: string[]) => void): () => void
-  sendCanvasState(state: MobileCanvasPush): void
-  onOpenProjectRequest(callback: (path: string) => void): () => void
-  onSwitchCanvasRequest(callback: (canvasId: string) => void): () => void
   onPaired(callback: (device: MobileDeviceInfo) => void): () => void
 }

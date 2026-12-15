@@ -411,8 +411,14 @@
     "deviceIdInvalid": "设备 ID 无效",
     "passwordMismatch": "原密码不正确",
     "passwordWeak": "新密码不符合强度要求：至少 12 位，大小写字母与数字至少满足两类",
+    "rpcChannelMissing": "未知的远程接口：{{channel}}",
     "runtimeNotReady": "移动端服务未就绪",
+    "sessionExpired": "配对会话已失效，请重新扫码",
     "tunnelNotReady": "远程通道尚未就绪，请稍候再试",
-    "warningRequired": "请先确认远程访问的风险提示"
+    "uploadFailed": "上传失败",
+    "uploadTooLarge": "上传文件超过 {{maxMb}}MB",
+    "warningRequired": "请先确认远程访问的风险提示",
+    "webAdapterOnly": "该能力由浏览器端适配层实现",
+    "windowMissing": "桌面窗口不可用，请先打开 CineLab"
   }
 }

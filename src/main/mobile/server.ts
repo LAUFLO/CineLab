@@ -6,6 +6,10 @@ import { log } from '../logger'
 import { MobilePairingStore } from './pairing'
 import type { MobileBridge } from './bridge'
 import type { MobileDeviceInfo } from '../../shared/mobile-schema'
+import { dispatchRpc, dispatchRpcSend } from './rpc'
+import { listRpcChannels } from './rpc-registry'
+import { resolveScopedMedia, type MediaScope } from './media-scope'
+import { ingestIntoProject, keepTempForPath, saveRequestToTemp } from './uploads'
 
 const COOKIE_NAME = 'cinelab_mobile'
 const SESSION_COOKIE_MAX_AGE = 30 * 24 * 60 * 60
@@ -179,46 +183,62 @@ export class MobileServer {
       if (device) this.sendJson(res, 200, device)
       return
     }
-    if (path.startsWith('/api/agent/')) {
-      await this.handleAgentApi(req, res, path.slice('/api/agent/'.length), method)
+    if (path === '/api/rpc/channels' && method === 'GET') {
+      if (!this.requireDevice(req, res)) return
+      this.sendJson(res, 200, listRpcChannels())
       return
     }
-    if (path === '/api/canvas' && method === 'GET') {
-      if (!this.requireDevice(req, res)) return
-      this.sendJson(res, 200, this.deps.bridge.getCanvasState())
-      return
-    }
-    if (path === '/api/canvas/command' && method === 'POST') {
-      if (!this.requireDevice(req, res)) return
-      const body = await this.readJson<{ commands?: unknown }>(req)
-      const commands = Array.isArray(body.commands) ? body.commands : []
-      const result = this.deps.bridge.applyCommand({ type: 'canvas', commands: commands as never })
-      this.sendJson(res, result.ok ? 200 : 409, result)
-      return
-    }
-    if (path === '/api/canvas/run' && method === 'POST') {
-      if (!this.requireDevice(req, res)) return
-      const body = await this.readJson<{ nodeId?: string; operationId?: string }>(req)
-      if (!body.nodeId) {
-        this.sendJson(res, 400, { error: '缺少 nodeId' })
+    if (path === '/rpc' && method === 'POST') {
+      const device = this.requireDevice(req, res)
+      if (!device) return
+      const body = await this.readJson<{ channel?: string; args?: unknown[] }>(req)
+      if (typeof body.channel !== 'string' || !body.channel) {
+        this.sendJson(res, 400, { error: '缺少 channel' })
         return
       }
-      const result = this.deps.bridge.applyCommand({
-        type: 'runOperation',
-        nodeId: body.nodeId,
-        operationId: body.operationId
+      const args = Array.isArray(body.args) ? body.args : []
+      const result = await dispatchRpc(body.channel, args, {
+        deviceId: device.id,
+        deviceName: device.name
       })
-      this.sendJson(res, result.ok ? 200 : 409, result)
+      this.sendJson(res, 200, result)
       return
     }
-    if (path === '/api/canvas/select' && method === 'POST') {
+    if (path === '/api/rpc/send' && method === 'POST') {
+      const device = this.requireDevice(req, res)
+      if (!device) return
+      const body = await this.readJson<{ channel?: string; args?: unknown[] }>(req)
+      if (typeof body.channel !== 'string' || !body.channel) {
+        this.sendJson(res, 400, { error: '缺少 channel' })
+        return
+      }
+      const ok = dispatchRpcSend(
+        body.channel,
+        Array.isArray(body.args) ? body.args : [],
+        { deviceId: device.id, deviceName: device.name }
+      )
+      this.sendJson(res, 200, ok)
+      return
+    }
+    if (path === '/api/upload/project' && method === 'POST') {
       if (!this.requireDevice(req, res)) return
-      const body = await this.readJson<{ nodeIds?: unknown }>(req)
-      const nodeIds = Array.isArray(body.nodeIds)
-        ? body.nodeIds.filter((id): id is string => typeof id === 'string')
-        : []
-      const result = this.deps.bridge.applyCommand({ type: 'selectNodes', nodeIds })
-      this.sendJson(res, result.ok ? 200 : 409, result)
+      const name = req.headers['x-cinelab-name']
+      const temp = await saveRequestToTemp(
+        req,
+        typeof name === 'string' && name ? name : 'upload.bin'
+      )
+      const imported = await ingestIntoProject(temp)
+      this.sendJson(res, 200, imported)
+      return
+    }
+    if (path === '/api/upload/temp' && method === 'POST') {
+      if (!this.requireDevice(req, res)) return
+      const name = req.headers['x-cinelab-name']
+      const temp = await saveRequestToTemp(
+        req,
+        typeof name === 'string' && name ? name : 'upload.bin'
+      )
+      this.sendJson(res, 200, await keepTempForPath(temp))
       return
     }
     if (path === '/api/projects' && method === 'GET') {
@@ -239,11 +259,6 @@ export class MobileServer {
       this.sendJson(res, 200, this.deps.bridge.listCanvases())
       return
     }
-    if (path === '/api/media-models' && method === 'GET') {
-      if (!this.requireDevice(req, res)) return
-      this.sendJson(res, 200, this.deps.bridge.listMediaModels())
-      return
-    }
     if (path === '/api/canvases/switch' && method === 'POST') {
       if (!this.requireDevice(req, res)) return
       const body = await this.readJson<{ canvasId?: string }>(req)
@@ -252,13 +267,43 @@ export class MobileServer {
       this.sendJson(res, ok ? 200 : 409, { ok })
       return
     }
-    if (path === '/api/media' && method === 'GET') {
-      if (!this.requireDevice(req, res)) return
-      this.sendJson(res, 200, this.deps.bridge.listMediaItems())
-      return
-    }
     if (path.startsWith('/api/media/')) {
-      await this.handleMedia(req, res, path, url)
+      const scoped = /^\/api\/media\/(project|global|style|pose)\/(.+)$/.exec(path)
+      if (scoped && (req.method ?? 'GET') === 'GET') {
+        if (!this.requireDevice(req, res)) return
+        const scope = scoped[1] as MediaScope
+        const rel = decodeURIComponent(scoped[2])
+        const resolved = await resolveScopedMedia(scope, rel)
+        if (!resolved) {
+          this.sendJson(res, 404, { error: '媒体不存在' })
+          return
+        }
+        if (url.searchParams.get('thumb') === '1' && resolved.isVideo) {
+          const proc = this.deps.bridge.spawnThumbnailProcess(resolved.path)
+          if (!proc || !proc.stdout) {
+            this.sendJson(res, 500, { error: '缩略图生成不可用' })
+            return
+          }
+          res.writeHead(200, {
+            'Content-Type': 'image/jpeg',
+            'Cache-Control': 'public, max-age=3600',
+            'X-Content-Type-Options': 'nosniff'
+          })
+          proc.stdout.pipe(res)
+          proc.on('error', () => res.destroy())
+          res.on('close', () => {
+            try {
+              proc.kill()
+            } catch {
+              // 已结束
+            }
+          })
+          return
+        }
+        this.serveFile(res, resolved.path, req.headers.range)
+        return
+      }
+      this.sendJson(res, 404, { error: '媒体不存在' })
       return
     }
     if (path.startsWith('/api/')) {
@@ -284,146 +329,6 @@ export class MobileServer {
     )
     res.writeHead(302, { Location: '/' })
     res.end()
-  }
-
-  private async handleAgentApi(
-    req: IncomingMessage,
-    res: ServerResponse,
-    rest: string,
-    method: string
-  ): Promise<void> {
-    const device = this.requireDevice(req, res)
-    if (!device) return
-    const bridge = this.deps.bridge
-    try {
-      if (rest === 'sessions' && method === 'GET') {
-        this.sendJson(res, 200, await bridge.listSessions())
-        return
-      }
-      if (rest === 'sessions' && method === 'POST') {
-        const body = await this.readJson<{ title?: string }>(req)
-        this.sendJson(res, 200, await bridge.createSession(body.title ?? '新对话'))
-        return
-      }
-      const sessionMatch = /^sessions\/([^/]+)(?:\/(rename|delete|compact))?$/.exec(rest)
-      if (sessionMatch) {
-        const sessionId = decodeURIComponent(sessionMatch[1])
-        const action = sessionMatch[2]
-        if (!action && method === 'GET') {
-          this.sendJson(res, 200, await bridge.loadSession(sessionId))
-          return
-        }
-        if (action === 'rename' && method === 'POST') {
-          const body = await this.readJson<{ title?: string }>(req)
-          this.sendJson(res, 200, await bridge.renameSession(sessionId, body.title ?? sessionId))
-          return
-        }
-        if (action === 'delete' && method === 'POST') {
-          await bridge.deleteSession(sessionId)
-          this.sendJson(res, 200, { ok: true })
-          return
-        }
-        if (action === 'compact' && method === 'POST') {
-          const body = await this.readJson<{ modelKey?: string }>(req)
-          this.sendJson(res, 200, await bridge.compactSession(sessionId, body.modelKey))
-          return
-        }
-      }
-      if (rest === 'chat' && method === 'POST') {
-        const body = await this.readJson<never>(req)
-        const result = await bridge.chat(body, device.id)
-        this.sendJson(res, 200, result ?? { ok: true })
-        return
-      }
-      if (rest === 'cancel' && method === 'POST') {
-        const body = await this.readJson<{ turnId?: string }>(req)
-        if (body.turnId) bridge.cancelTurn(body.turnId, device.id)
-        this.sendJson(res, 200, { ok: true })
-        return
-      }
-      if (rest === 'confirm' && method === 'POST') {
-        const body = await this.readJson<never>(req)
-        bridge.confirm(body, device.id)
-        this.sendJson(res, 200, { ok: true })
-        return
-      }
-      if (rest === 'tool-result' && method === 'POST') {
-        const body = await this.readJson<never>(req)
-        bridge.toolResult(body, device.id)
-        this.sendJson(res, 200, { ok: true })
-        return
-      }
-      this.sendJson(res, 404, { error: '接口不存在' })
-    } catch (error) {
-      const message = error instanceof Error ? error.message : '请求失败'
-      this.sendJson(res, 400, { error: message })
-    }
-  }
-
-  private async handleMedia(
-    req: IncomingMessage,
-    res: ServerResponse,
-    path: string,
-    url: URL
-  ): Promise<void> {
-    if (!this.requireDevice(req, res)) return
-    const match = /^\/api\/media\/(.+)\/(preview|file|thumb)$/.exec(path)
-    if (!match) {
-      this.sendJson(res, 404, { error: '媒体不存在' })
-      return
-    }
-    const id = decodeURIComponent(match[1])
-    const mode = match[2]
-    const filePath = this.deps.bridge.resolveMediaPath(id)
-    if (!filePath) {
-      this.sendJson(res, 404, { error: '媒体不存在' })
-      return
-    }
-    if (mode === 'thumb' && (req.method ?? 'GET') === 'GET') {
-      const proc = this.deps.bridge.spawnThumbnailProcess(filePath)
-      if (!proc || !proc.stdout) {
-        this.sendJson(res, 500, { error: '缩略图生成不可用' })
-        return
-      }
-      res.writeHead(200, {
-        'Content-Type': 'image/jpeg',
-        'Cache-Control': 'public, max-age=3600',
-        'X-Content-Type-Options': 'nosniff'
-      })
-      proc.stdout.pipe(res)
-      proc.on('error', () => res.destroy())
-      res.on('close', () => {
-        try {
-          proc.kill()
-        } catch {
-          // 已结束
-        }
-      })
-      return
-    }
-    if (mode === 'preview' && (req.method ?? 'GET') === 'GET' && url.searchParams.get('transcode') === '1') {
-      const proc = this.deps.bridge.spawnPreviewProcess(filePath)
-      if (!proc || !proc.stdout) {
-        this.sendJson(res, 500, { error: '预览转码不可用' })
-        return
-      }
-      res.writeHead(200, {
-        'Content-Type': 'video/mp4',
-        'Cache-Control': 'no-store',
-        'X-Content-Type-Options': 'nosniff'
-      })
-      proc.stdout.pipe(res)
-      proc.on('error', () => res.destroy())
-      res.on('close', () => {
-        try {
-          proc.kill()
-        } catch {
-          // 已结束
-        }
-      })
-      return
-    }
-    this.serveFile(res, filePath, req.headers.range)
   }
 
   private serveFile(res: ServerResponse, filePath: string, rangeHeader?: string): void {

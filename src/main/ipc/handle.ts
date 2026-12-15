@@ -5,6 +5,12 @@ import {
   type IpcResult
 } from '@shared/errors'
 import { currentMainLanguage, translateErrorCode } from '../i18n'
+import {
+  registerRpcHandler,
+  registerRpcListener,
+  type RpcHandler,
+  type RpcListener
+} from '../mobile/rpc-registry'
 
 /**
  * `ipcMain.handle` 的统一包装。
@@ -24,10 +30,20 @@ function localize(payload: AppErrorPayload): AppErrorPayload {
   return translated ? { ...payload, message: translated } : payload
 }
 
+/** ipcMain.on 的统一入口：桌面行为不变，同时登记给远程 RPC 的 fire-and-forget 通道 */
+export function on(
+  channel: string,
+  listener: Parameters<typeof ipcMain.on>[1]
+): void {
+  registerRpcListener(channel, listener as RpcListener)
+  ipcMain.on(channel, listener)
+}
+
 export function handle(
   channel: string,
   listener: Parameters<typeof ipcMain.handle>[1]
 ): void {
+  registerRpcHandler(channel, listener as RpcHandler)
   ipcMain.handle(
     channel,
     async (event, ...args): Promise<IpcResult<unknown>> => {

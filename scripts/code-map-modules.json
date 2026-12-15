@@ -223,7 +223,7 @@
       "src/server",
       "src/admin",
       "src/main/mobile",
-      "src/mobile"
+      "src/mobile-web"
     ],
     "files": [
       "src/shared/admin-schema.ts",

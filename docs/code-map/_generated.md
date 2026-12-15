@@ -7,14 +7,14 @@
 
 | 编号 | 模块 | 文件 | 行数 |
 |---|---|---|---|
-| 01 | [画布](./01-canvas.md) | 155 | 49151 |
+| 01 | [画布](./01-canvas.md) | 155 | 49157 |
 | 02 | [生成与模型](./02-generation.md) | 118 | 33523 |
 | 03 | [剪辑室](./03-clip-studio.md) | 43 | 9350 |
 | 04 | [导演台与白模预演](./04-director-stage.md) | 49 | 15407 |
 | 05 | [逐帧拉片](./05-film-study.md) | 17 | 6242 |
-| 06 | [CineBot 与 Agent](./06-agent.md) | 79 | 25717 |
-| 07 | [存储、IPC 与安全](./07-storage-ipc.md) | 173 | 46970 |
-| 10 | [UI 组件与面板](./10-ui.md) | 87 | 20749 |
+| 06 | [CineBot 与 Agent](./06-agent.md) | 78 | 25573 |
+| 07 | [存储、IPC 与安全](./07-storage-ipc.md) | 176 | 46091 |
+| 10 | [UI 组件与面板](./10-ui.md) | 87 | 20771 |
 | 12 | [i18n](./12-i18n.md) | 7 | 514 |
 
 > 只统计互斥归属的目录/文件；renderer 的节点组件统一归 01，其他模块在正文中引用。
@@ -42,7 +42,7 @@
 | `SceneApi` | `analyze`、`uploadImage`、`uploadAsset`、`pickImage`、`pickModel` |
 | `LocalAdapterApi` | `list`、`reload`、`repairPrompt`、`openDir`、`onChanged` |
 | `McpApi` | `onCommand`、`sendResult`、`status`、`config`、`resetToken`、`revealConfig`、`copy` |
-| `MobileApi` | `getStatus`、`createPairingCode`、`listDevices`、`revokeDevice`、`setEnabled`、`setKeepAwake`、`agreeWarning`、`changePassword`、`resetRemote`、`onStatusChanged`、`onCanvasCommand`、`onRunOperation`、`onSelectNodes`、`sendCanvasState`、`onOpenProjectRequest`、`onSwitchCanvasRequest`、`onPaired` |
+| `MobileApi` | `getStatus`、`createPairingCode`、`listDevices`、`revokeDevice`、`setEnabled`、`setKeepAwake`、`agreeWarning`、`changePassword`、`resetRemote`、`onStatusChanged`、`onPaired` |
 
 ## Agent 工具
 
@@ -304,6 +304,8 @@
 - `src/main/migrations/__tests__/model-params.test.ts`
 - `src/main/mobile/__tests__/mobile-smoke.test.ts`
 - `src/main/mobile/__tests__/pairing.test.ts`
+- `src/main/mobile/__tests__/rpc-policy.test.ts`
+- `src/main/mobile/__tests__/rpc.test.ts`
 - `src/main/pipeline/__tests__/storage.test.ts`
 - `src/main/project/__tests__/manager.test.ts`
 - `src/main/project/__tests__/rename-project.test.ts`

@@ -1,0 +1,7 @@
+/* 复用桌面样式与 tokens，并让 Tailwind 扫描渲染端源码 */
+@import '../renderer/src/styles/tailwind.css';
+@import '../renderer/src/styles/infrastructure.css';
+@import './shell.css';
+
+@source '../renderer/src';
+@source '../shared';

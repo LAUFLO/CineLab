@@ -3,7 +3,7 @@
 日期：2026-11-30
 状态：现行
 适用版本：v0.7.2
-最后核对：2026-12-14
+最后核对：2026-12-15
 
 ## 这个模块负责什么
 
@@ -135,6 +135,7 @@ CineBot
 ```
 
 ## 当前状态
+移动端 Web 壳复用同一画布与节点组件（`src/mobile-web` 加载渲染端）；画布与空状态增加了 `data-slot` 标记，仅用于窄屏自适应布局，桌面行为不变。
 
 | 能力 | 状态 | 证据 |
 |---|---|---|
@@ -207,7 +208,7 @@ CineBot
 | `src/renderer/src/canvas/StatusBar.tsx` | 103 |
 | `src/renderer/src/canvas/StoryboardToolbar.tsx` | 362 |
 | `src/renderer/src/canvas/StyleLibraryDialog.tsx` | 494 |
-| `src/renderer/src/canvas/TopBar.tsx` | 712 |
+| `src/renderer/src/canvas/TopBar.tsx` | 718 |
 | `src/renderer/src/canvas/UpstreamWatcher.tsx` | 33 |
 | `src/renderer/src/canvas/WorkflowSaveDialog.tsx` | 287 |
 | `src/renderer/src/canvas/alignment.ts` | 114 |

@@ -28,8 +28,7 @@ import type { CloudStorageInput } from '../shared/cloud-storage'
 import type { LocalAdapterStatus } from '../shared/local-adapter'
 import type { McpWriteCommand, McpWriteResult } from '../shared/mcp-command'
 import type { TimelineDoc } from '../shared/timeline-schema'
-import type { CanvasCommand } from '../shared/canvas-commands'
-import type { MobileCanvasPush, MobileDeviceInfo, MobileRemoteStatus } from '../shared/mobile-schema'
+import type { MobileDeviceInfo, MobileRemoteStatus } from '../shared/mobile-schema'
 import type { DirectorStageDoc } from '../shared/stage-schema'
 import type { StageExportProgress } from '../shared/ipc-contract'
 import type {
@@ -1101,47 +1100,6 @@ const api: CineApi = {
     agreeWarning: () => invoke('mobile:agree-warning'),
     changePassword: (input: unknown) => invoke('mobile:change-password', input),
     resetRemote: () => invoke('mobile:reset-remote'),
-    onCanvasCommand: (callback: (commands: CanvasCommand[]) => void) => {
-      const listener = (_event: Electron.IpcRendererEvent, payload: unknown): void =>
-        callback(payload as CanvasCommand[])
-      ipcRenderer.on('mobile:canvas-command', listener)
-      return () => {
-        ipcRenderer.removeListener('mobile:canvas-command', listener)
-      }
-    },
-    onRunOperation: (callback: (payload: { nodeId: string; operationId?: string }) => void) => {
-      const listener = (_event: Electron.IpcRendererEvent, payload: unknown): void =>
-        callback(payload as { nodeId: string; operationId?: string })
-      ipcRenderer.on('mobile:run-operation', listener)
-      return () => {
-        ipcRenderer.removeListener('mobile:run-operation', listener)
-      }
-    },
-    onSelectNodes: (callback: (nodeIds: string[]) => void) => {
-      const listener = (_event: Electron.IpcRendererEvent, payload: unknown): void =>
-        callback(payload as string[])
-      ipcRenderer.on('mobile:select-nodes', listener)
-      return () => {
-        ipcRenderer.removeListener('mobile:select-nodes', listener)
-      }
-    },
-    sendCanvasState: (state: MobileCanvasPush) => ipcRenderer.send('mobile:canvas-state', state),
-    onOpenProjectRequest: (callback: (path: string) => void) => {
-      const listener = (_event: Electron.IpcRendererEvent, payload: unknown): void =>
-        callback(payload as string)
-      ipcRenderer.on('mobile:open-project', listener)
-      return () => {
-        ipcRenderer.removeListener('mobile:open-project', listener)
-      }
-    },
-    onSwitchCanvasRequest: (callback: (canvasId: string) => void) => {
-      const listener = (_event: Electron.IpcRendererEvent, payload: unknown): void =>
-        callback(payload as string)
-      ipcRenderer.on('mobile:switch-canvas', listener)
-      return () => {
-        ipcRenderer.removeListener('mobile:switch-canvas', listener)
-      }
-    },
     onPaired: (callback: (device: MobileDeviceInfo) => void) => {
       const listener = (_event: Electron.IpcRendererEvent, payload: unknown): void =>
         callback(payload as MobileDeviceInfo)

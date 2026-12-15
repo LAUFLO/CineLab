@@ -11,6 +11,7 @@ import { MobilePairingStore, mobileStateFilePath, isStrongPassword } from './pai
 import { MobileBridge, mainWindow } from './bridge'
 import { MobileServer } from './server'
 import { MobileTunnel } from './tunnel'
+import { installEventTap } from './event-tap'
 
 const STATUS_CHANNEL = 'mobile:status-changed'
 
@@ -33,7 +34,7 @@ export class MobileRuntime {
     this.server = new MobileServer({
       pairing: this.pairing,
       bridge: this.bridge,
-      staticDir: join(app.getAppPath(), 'out', 'mobile')
+      staticDir: join(app.getAppPath(), 'out', 'mobile-web')
     })
     this.tunnel = new MobileTunnel(userDataDir, {
       onState: (state, url, error) => {
@@ -43,14 +44,15 @@ export class MobileRuntime {
         this.pushStatus()
       }
     })
-    this.bridge.setBroadcast((payload) => this.server.broadcast(payload))
   }
 
   init(): void {
     try {
       const { initialPassword } = this.pairing.init()
       this.pendingInitialPassword = initialPassword
-      this.bridge.listen()
+      installEventTap((channel, args) => {
+        this.server.broadcast({ type: 'rpc-event', channel, args })
+      })
       this.pairing.onPaired = (device) => {
         for (const win of BrowserWindow.getAllWindows()) {
           if (!win.isDestroyed()) win.webContents.send('mobile:paired', device)

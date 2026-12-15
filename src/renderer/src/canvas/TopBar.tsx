@@ -236,6 +236,7 @@ export function TopBar() {
     <>
       <header data-slot="topbar" className="pointer-events-none absolute inset-x-0 top-0 z-[300] flex h-14 items-start justify-between px-3">
         <div
+          data-slot="topbar-left"
           className="pointer-events-auto ml-1 flex items-center gap-1 pt-4 [-webkit-app-region:drag] [[data-platform='darwin']_&]:pl-[68px]"
         >
           <div
@@ -479,8 +480,13 @@ export function TopBar() {
           </div>
         </div>
 
-        <div className="pointer-events-auto flex items-center gap-1 pr-48 pt-1.5 [-webkit-app-region:drag] [[data-platform='darwin']_&]:pr-3">
-          <span className="whitespace-nowrap px-1 text-[11px] text-fg-subtle">{saveLabel}</span>
+        <div
+          data-slot="topbar-right"
+          className="pointer-events-auto flex items-center gap-1 pr-48 pt-1.5 [-webkit-app-region:drag] [[data-platform='darwin']_&]:pr-3"
+        >
+          <span data-slot="topbar-save" className="whitespace-nowrap px-1 text-[11px] text-fg-subtle">
+            {saveLabel}
+          </span>
           {updateStatus?.state === 'available' ||
           updateStatus?.state === 'downloaded' ? (
             <Button

@@ -411,8 +411,14 @@
     "deviceIdInvalid": "Invalid device ID",
     "passwordMismatch": "Current password is incorrect",
     "passwordWeak": "New password does not meet strength requirements: at least 12 characters with at least two of uppercase, lowercase and digits",
+    "rpcChannelMissing": "Unknown remote channel: {{channel}}",
     "runtimeNotReady": "Mobile service is not ready",
+    "sessionExpired": "Pairing session expired; scan the QR code again",
     "tunnelNotReady": "Remote tunnel is not ready yet, please try again shortly",
-    "warningRequired": "Please confirm the remote access risk warning first"
+    "uploadFailed": "Upload failed",
+    "uploadTooLarge": "Upload exceeds {{maxMb}}MB",
+    "warningRequired": "Please confirm the remote access risk warning first",
+    "webAdapterOnly": "This capability is implemented by the browser adapter",
+    "windowMissing": "Desktop window is not available; open CineLab first"
   }
 }

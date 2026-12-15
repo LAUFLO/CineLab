@@ -4,6 +4,7 @@
 状态：现行
 适用版本：v0.7.2
 最后核对：2026-12-15
+远端发起的 Agent 回合使用固定窗口 id（-1001）：事件与工具调用只回到远端会话，工具在该会话的渲染端执行，确认/拒绝同样走 RPC；桌面窗口不参与远端回合。项目/画布切换改由渲染端自身 RPC（`project:open` / `project:switch-canvas`）完成，旧的 mobile 专用 `/api/projects`、`/api/canvases` 路由与 bridge 方法已删除。
 
 ## 这个模块负责什么
 
@@ -193,7 +194,7 @@ Renderer
 | `src/main/export/project-export.ts` | 182 |
 | `src/main/export/zip.ts` | 159 |
 | `src/main/index.ts` | 261 |
-| `src/main/ipc/agent.ts` | 466 |
+| `src/main/ipc/agent.ts` | 488 |
 | `src/main/ipc/clipboard.ts` | 43 |
 | `src/main/ipc/components.ts` | 87 |
 | `src/main/ipc/dialog.ts` | 7 |
@@ -234,15 +235,15 @@ Renderer
 | `src/main/logger.ts` | 34 |
 | `src/main/menu.ts` | 63 |
 | `src/main/migrations/model-params.ts` | 167 |
-| `src/main/mobile/bridge.ts` | 96 |
-| `src/main/mobile/event-tap.ts` | 51 |
+| `src/main/mobile/bridge.ts` | 51 |
+| `src/main/mobile/event-tap.ts` | 60 |
 | `src/main/mobile/media-scope.ts` | 55 |
 | `src/main/mobile/pairing.ts` | 292 |
 | `src/main/mobile/rpc-policy.ts` | 61 |
 | `src/main/mobile/rpc-registry.ts` | 36 |
-| `src/main/mobile/rpc.ts` | 130 |
+| `src/main/mobile/rpc.ts` | 135 |
 | `src/main/mobile/runtime.ts` | 235 |
-| `src/main/mobile/server.ts` | 450 |
+| `src/main/mobile/server.ts` | 424 |
 | `src/main/mobile/tunnel.ts` | 204 |
 | `src/main/mobile/uploads.ts` | 100 |
 | `src/main/pipeline/__tests__/storage.test.ts` | 58 |
@@ -413,7 +414,7 @@ Renderer
 | `src/main/menu.ts` | `installApplicationMenu` |
 | `src/main/migrations/model-params.ts` | `ModelsMigrationResult`、`migrateModelsFile`、`migrateModelsFileOnDisk` |
 | `src/main/mobile/bridge.ts` | `MobileBridge`、`mainWindow` |
-| `src/main/mobile/event-tap.ts` | `RpcEventBroadcast`、`installEventTap` |
+| `src/main/mobile/event-tap.ts` | `RpcEventBroadcast`、`forwardToRemotes`、`installEventTap` |
 | `src/main/mobile/media-scope.ts` | `MediaScope`、`ResolvedMedia`、`resolveScopedMedia` |
 | `src/main/mobile/pairing.ts` | `PairingInitResult`、`RedeemResult`、`isStrongPassword`、`MobilePairingStore`、`mobileStateFilePath` |
 | `src/main/mobile/rpc-policy.ts` | `ChannelKind`、`channelKind` |

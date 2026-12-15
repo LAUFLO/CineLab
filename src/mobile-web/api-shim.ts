@@ -135,7 +135,8 @@ let closed = false
 function eventChannel(ns: string, method: string): string {
   const key = `${ns}.${method}`
   if (EVENT_ALIASES[key]) return EVENT_ALIASES[key]
-  const name = method.startsWith('on') ? method.slice(2) : method
+  const raw = method.startsWith('on') ? method.slice(2) : method
+  const name = raw ? raw.charAt(0).toLowerCase() + raw.slice(1) : raw
   return `${prefixed(ns)}:${kebab(name)}`
 }
 

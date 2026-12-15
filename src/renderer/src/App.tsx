@@ -182,6 +182,13 @@ export default function App() {
   }, [subscribeGeneration])
 
   useEffect(() => {
+    const off = window.api.project.onCanvasChanged((payload) => {
+      void useProjectStore.getState().applyRemoteCanvas(payload)
+    })
+    return off
+  }, [])
+
+  useEffect(() => {
     const unsubscribe = subscribeFilmStudy()
     return unsubscribe
   }, [subscribeFilmStudy])

@@ -10,6 +10,7 @@ import type {
   CanvasData,
   ProjectMeta,
   ProjectSnapshot,
+  CanvasChangedPayload,
   RecentProject,
   SaveCanvasResult
 } from './project-schema'
@@ -232,6 +233,7 @@ export interface ProjectApi {
   saveCanvasCopy(path: string, canvas: CanvasData): Promise<ProjectSnapshot>
   importAssets(): Promise<ImportedProjectAsset[]>
   recent(): Promise<RecentProject[]>
+  onCanvasChanged(callback: (payload: CanvasChangedPayload) => void): () => void
   readCover(path: string): Promise<string | null>
   coverCandidates(path: string): Promise<ProjectCoverCandidate[]>
   setCoverFromLocal(path: string): Promise<{ ok: boolean; canceled?: boolean }>

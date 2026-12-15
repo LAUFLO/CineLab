@@ -38,6 +38,15 @@ import {
   renamePiSession
 } from '../agent/pi/session'
 import { requireProjectRoot } from '../agent/session'
+import { forwardToRemotes } from '../mobile/event-tap'
+
+/** 远端（浏览器/手机）发起的回合使用固定窗口 id，事件只回给远端会话 */
+const REMOTE_WINDOW_ID = -1001
+
+function isRemoteEvent(event: { sender: Electron.WebContents }): boolean {
+  return Boolean((event as unknown as { __cinelabRemote?: boolean }).__cinelabRemote)
+}
+
 
 function broadcastProposal(proposal: AgentProposal): void {
   const event: AgentEvent = { type: 'proposal', proposal }
@@ -285,24 +294,37 @@ export function registerAgentIpc(): void {
 
   handle('agent:chat', async (event, input: unknown) => {
     const request = assertChatRequest(input)
-    const win = BrowserWindow.fromWebContents(event.sender)
+    const remote = isRemoteEvent(event)
+    const win = remote ? null : BrowserWindow.fromWebContents(event.sender)
 
     const sendEvent = (payload: AgentEvent): void => {
+      if (remote) {
+        forwardToRemotes('agent:event', [payload])
+        return
+      }
       if (!win || win.isDestroyed()) return
       win.webContents.send('agent:event', payload)
     }
 
     const sendToolCall = (call: AgentToolCallRequest): void => {
+      if (remote) {
+        forwardToRemotes('agent:tool-call', [call])
+        return
+      }
       if (!win || win.isDestroyed()) return
       win.webContents.send('agent:tool-call', call)
     }
 
-    return startTurn(request, { sendEvent, sendToolCall }, event.sender.id)
+    return startTurn(
+      request,
+      { sendEvent, sendToolCall },
+      remote ? REMOTE_WINDOW_ID : event.sender.id
+    )
   })
 
   handle('agent:cancel', (event, turnId: unknown) => {
     if (typeof turnId !== 'string') return
-    cancelTurn(turnId, event.sender.id)
+    cancelTurn(turnId, isRemoteEvent(event) ? REMOTE_WINDOW_ID : event.sender.id)
   })
 
   handle('agent:tool-result', (event, input: unknown) => {
@@ -315,7 +337,7 @@ export function registerAgentIpc(): void {
     ) {
       return
     }
-    resolveToolResult(result, event.sender.id)
+    resolveToolResult(result, isRemoteEvent(event) ? REMOTE_WINDOW_ID : event.sender.id)
   })
 
   handle('agent:confirm', (event, input: unknown) => {
@@ -334,7 +356,7 @@ export function registerAgentIpc(): void {
         callId: value.callId,
         approved: value.approved
       },
-      event.sender.id
+      isRemoteEvent(event) ? REMOTE_WINDOW_ID : event.sender.id
     )
   })
 

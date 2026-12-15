@@ -241,32 +241,6 @@ export class MobileServer {
       this.sendJson(res, 200, await keepTempForPath(temp))
       return
     }
-    if (path === '/api/projects' && method === 'GET') {
-      if (!this.requireDevice(req, res)) return
-      this.sendJson(res, 200, await this.deps.bridge.listRecentProjects())
-      return
-    }
-    if (path === '/api/projects/open' && method === 'POST') {
-      if (!this.requireDevice(req, res)) return
-      const body = await this.readJson<{ path?: string }>(req)
-      if (!body.path) { this.sendJson(res, 400, { error: '缺少 path' }); return }
-      const ok = this.deps.bridge.openProject(body.path)
-      this.sendJson(res, ok ? 200 : 409, { ok })
-      return
-    }
-    if (path === '/api/canvases' && method === 'GET') {
-      if (!this.requireDevice(req, res)) return
-      this.sendJson(res, 200, this.deps.bridge.listCanvases())
-      return
-    }
-    if (path === '/api/canvases/switch' && method === 'POST') {
-      if (!this.requireDevice(req, res)) return
-      const body = await this.readJson<{ canvasId?: string }>(req)
-      if (!body.canvasId) { this.sendJson(res, 400, { error: '缺少 canvasId' }); return }
-      const ok = this.deps.bridge.switchCanvas(body.canvasId)
-      this.sendJson(res, ok ? 200 : 409, { ok })
-      return
-    }
     if (path.startsWith('/api/media/')) {
       const scoped = /^\/api\/media\/(project|global|style|pose)\/(.+)$/.exec(path)
       if (scoped && (req.method ?? 'GET') === 'GET') {

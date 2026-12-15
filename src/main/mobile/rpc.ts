@@ -82,6 +82,10 @@ export async function dispatchRpc(
     }
   }
   const event = syntheticInvokeEvent()
+  if (event) {
+    ;(event as unknown as Record<string, unknown>).__cinelabRemote = true
+    ;(event as unknown as Record<string, unknown>).__cinelabDeviceId = context.deviceId
+  }
   if (!event) {
     audit(false, 'window-missing')
     return {
@@ -119,6 +123,7 @@ export function dispatchRpcSend(
   }
   const event = syntheticMainEvent()
   if (!event) return { ok: false }
+  ;(event as unknown as Record<string, unknown>).__cinelabRemote = true
   for (const listener of listeners) {
     try {
       listener(event, ...args)

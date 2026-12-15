@@ -40,6 +40,15 @@ function wrap(contents: Sendable): void {
 
 let broadcastRef: RpcEventBroadcast | null = null
 
+/** 供主进程主动向远端会话推送事件（不经过任何桌面窗口） */
+export function forwardToRemotes(channel: string, args: unknown[]): void {
+  try {
+    broadcastRef?.(channel, args)
+  } catch (error) {
+    log.warn(`[mobile-event] forward ${channel} failed: ${String(error)}`)
+  }
+}
+
 export function installEventTap(broadcast: RpcEventBroadcast): void {
   if (installed) return
   installed = true

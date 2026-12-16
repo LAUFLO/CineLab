@@ -15,7 +15,10 @@ import {
   useCanvasStore
 } from '../../stores/canvas'
 import { useGenerationStore } from '../../stores/generation'
-import { useToolbarStore } from '../../stores/toolbar'
+import {
+  TOOLBAR_MAX_PRIMARY,
+  useToolbarStore
+} from '../../stores/toolbar'
 import { useUIStore } from '../../stores/ui'
 import { useSettingsStore } from '../../stores/settings'
 import { useStudioStore } from '../../stores/studio'
@@ -74,7 +77,7 @@ interface NodeToolbarProps {
 }
 
 const SECTION_ORDER: OperationSection[] = ['generate', 'edit', 'video', 'audio']
-const MAX_PRIMARY = 7
+const MAX_PRIMARY = TOOLBAR_MAX_PRIMARY
 const TOOLBAR_BTN = '!h-7 gap-[3px] !rounded-md !px-[5px] !text-xs !font-normal'
 const TOOLBAR_MENU_ITEM =
   '!min-h-8 !rounded-md !px-2 !py-0 !text-xs !text-fg-muted hover:!text-fg'

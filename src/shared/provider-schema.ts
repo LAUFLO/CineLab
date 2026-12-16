@@ -1422,10 +1422,128 @@ const RAW_MODEL_PRESETS: ModelDef[] = [
     ]
   },
   {
+    id: 'doubao-seedance-2-6',
+    name: 'Seedance 2.6',
+    capability: 'video.t2v',
+    remoteModel: 'doubao-seedance-2-6',
+    inputs: ['text', 'image'],
+    params: [
+      {
+        key: 'resolution',
+        label: '分辨率',
+        type: 'select',
+        role: 'resolution',
+        options: [
+          { value: '480p', label: '480P' },
+          { value: '720p', label: '720P' },
+          { value: '1080p', label: '1080P' },
+          { value: '4k', label: '4K' }
+        ],
+        defaultValue: '720p'
+      },
+      {
+        key: 'ratio',
+        label: '比例',
+        type: 'select',
+        role: 'ratio',
+        options: [
+          { value: 'adaptive', label: '自适应' },
+          { value: '16:9', label: '16:9' },
+          { value: '9:16', label: '9:16' },
+          { value: '1:1', label: '1:1' },
+          { value: '4:3', label: '4:3' },
+          { value: '3:4', label: '3:4' },
+          { value: '21:9', label: '21:9' }
+        ],
+        defaultValue: '16:9'
+      },
+      {
+        key: 'duration',
+        label: '时长',
+        type: 'number',
+        role: 'duration',
+        defaultValue: 5,
+        min: 4,
+        max: 30
+      },
+      {
+        key: 'generate_audio',
+        label: '生成音频',
+        type: 'boolean',
+        defaultValue: true
+      },
+      {
+        key: 'watermark',
+        label: '水印',
+        type: 'boolean',
+        defaultValue: false
+      }
+    ]
+  },
+  {
     id: 'doubao-seedance-2-5-flash',
     name: 'Seedance 2.5 Flash',
     capability: 'video.t2v',
     remoteModel: 'doubao-seedance-2-5-flash-260628',
+    inputs: ['text', 'image'],
+    maxImages: 4,
+    params: [
+      {
+        key: 'resolution',
+        label: '分辨率',
+        type: 'select',
+        role: 'resolution',
+        options: [
+          { value: '480p', label: '480P' },
+          { value: '720p', label: '720P' },
+          { value: '1080p', label: '1080P' }
+        ],
+        defaultValue: '720p'
+      },
+      {
+        key: 'ratio',
+        label: '比例',
+        type: 'select',
+        role: 'ratio',
+        options: [
+          { value: 'adaptive', label: '自适应' },
+          { value: '16:9', label: '16:9' },
+          { value: '9:16', label: '9:16' },
+          { value: '1:1', label: '1:1' },
+          { value: '4:3', label: '4:3' },
+          { value: '3:4', label: '3:4' },
+          { value: '21:9', label: '21:9' }
+        ],
+        defaultValue: '16:9'
+      },
+      {
+        key: 'duration',
+        label: '时长',
+        type: 'number',
+        role: 'duration',
+        defaultValue: 5,
+        min: 4,
+        max: 12
+      },
+      {
+        key: 'generate_audio',
+        label: '生成音频',
+        type: 'boolean',
+        defaultValue: true
+      },
+      {
+        key: 'watermark',
+        label: '水印',
+        type: 'boolean',
+        defaultValue: false
+      }
+    ]
+  },
+  {
+    id: 'doubao-seedance-2-6-flash',
+    name: 'Seedance 2.6 Flash',
+    capability: 'video.t2v',
+    remoteModel: 'doubao-seedance-2-6-flash',
     inputs: ['text', 'image'],
     maxImages: 4,
     params: [

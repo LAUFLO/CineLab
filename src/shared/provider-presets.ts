@@ -31,6 +31,8 @@ const RECOMMENDED_MODELS: Record<string, string[]> = {
     'tts-1'
   ],
   volcengine: [
+    'doubao-seedance-2-6',
+    'doubao-seedance-2-6-flash',
     'doubao-seedream-5-5',
     'doubao-seedream-5',
     'doubao-seedream-5-flash',

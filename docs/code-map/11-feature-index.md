@@ -50,7 +50,7 @@
 
 | 关键词 | 已有实现 | 入口 | 状态 |
 |---|---|---|---|
-| 模型供应商 | OpenAI 兼容、Kling、MiniMax、Sora、火山（含 Seedance 2.5/2.6）、Agnes、PixVerse、HTTP 模板 | `src/main/providers/` | 已实现 |
+| 模型供应商 | OpenAI 兼容、Kling、MiniMax、Sora、火山（含 Seedance 2.5/2.6）、Agnes、PixVerse、HTTP 模板（预设核对至 2026-12-16 发布） | `src/main/providers/` | 已实现 |
 | 生成模式 | 9 种归一化模式 | `src/shared/model-modes.ts` | 已实现 |
 | 参数预设/约束 | `ParamDef` 条件（when/force/deny） | `src/shared/param-presets.ts` | 已实现 |
 | 参数直传/字段名 | 参数 key 即发送路径、legacyKey 归一化、wirePath 覆盖、transport 传输位置、路径校验、旧配置迁移 | `src/shared/param-path.ts`、`src/shared/param-wire-paths.ts`、`src/shared/model-param-defaults.json`、`src/main/migrations/model-params.ts` | 已实现 |

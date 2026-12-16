@@ -297,7 +297,9 @@ export default function App() {
           height={22}
           className="text-[20px] font-bold tracking-[0.02em]"
         />
-        <div className="text-[13px] text-fg-muted">{t('app.openingProject')}</div>
+        <div className="text-[13px] text-fg-muted">
+          {t('app.openingProject')}
+        </div>
       </div>
     )
   } else if (phase === 'welcome') {
@@ -309,7 +311,9 @@ export default function App() {
           height={22}
           className="text-[20px] font-bold tracking-[0.02em]"
         />
-        <div className="text-[13px] text-fg-muted">{t('app.projectOpenFailed')}</div>
+        <div className="text-[13px] text-fg-muted">
+          {t('app.projectOpenFailed')}
+        </div>
         <div className="max-w-[520px] break-all text-center text-xs text-danger">
           {translateError(error, t)}
         </div>
@@ -338,7 +342,11 @@ export default function App() {
         {projectCenterOpen ? (
           <ProjectCenter overlay onClose={closeProjectCenter} />
         ) : null}
-        {error ? <ToastView tone="error">{error}</ToastView> : null}
+        {error ? (
+          <ToastView tone="error" className="animate-[toast-in_150ms_ease-out]">
+            {error}
+          </ToastView>
+        ) : null}
       </div>
     )
   }

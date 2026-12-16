@@ -103,8 +103,7 @@ export function Popover({
           )
         : Math.max(120, window.innerHeight - rect.bottom - gap - MARGIN)
     const limit = Math.max(120, Math.min(maxHeight, available))
-    const nextHeight =
-      height === undefined ? null : Math.min(height, limit)
+    const nextHeight = height === undefined ? null : Math.min(height, limit)
     const effectiveHeight = nextHeight ?? Math.min(panelHeight, limit)
     const top =
       placement === 'bottom'
@@ -131,7 +130,16 @@ export function Popover({
         ? current
         : next
     })
-  }, [align, anchorRef, avoidRef, width, preferredPlacement, height, maxHeight, gap])
+  }, [
+    align,
+    anchorRef,
+    avoidRef,
+    width,
+    preferredPlacement,
+    height,
+    maxHeight,
+    gap
+  ])
 
   useLayoutEffect(() => {
     if (!open) return
@@ -195,7 +203,7 @@ export function Popover({
       aria-label={ariaLabel}
       onPointerDown={(event) => event.stopPropagation()}
       className={cn(
-        'fixed z-[1000] rounded-card border border-border bg-surface-raised shadow-menu',
+        'fixed z-[1000] rounded-card border border-border bg-surface-raised shadow-menu animate-[menu-in_120ms_ease-out]',
         bare ? '' : 'overflow-y-auto p-1',
         className
       )}

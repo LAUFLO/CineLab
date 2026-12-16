@@ -18,6 +18,7 @@ import { VIDEO_OPERATIONS } from '@shared/operation-schema'
 import { applyCanvasBatch } from '@shared/canvas-commands'
 import { isResultOutputOp } from '@shared/node-operation-specs'
 import { clearEdgeReferences } from '../../edge-references'
+import { markNodeJustCreated, pulseNodeCard } from '../../../canvas/node-motion'
 import {
   composeLayerGroup,
   resolveLayerGroup,
@@ -53,16 +54,11 @@ const ft = i18n.getFixedT(null, 'common') as unknown as (
 ) => string
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
-  return (
-    typeof value === 'object' && value !== null && !Array.isArray(value)
-  )
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
 /** 远端删除与本地聚焦编辑同节点时的宽限定时器（到期真正移除）。 */
-const pendingRemoteRemovals = new Map<
-  string,
-  ReturnType<typeof setTimeout>
->()
+const pendingRemoteRemovals = new Map<string, ReturnType<typeof setTimeout>>()
 
 /** 深合并补丁：普通对象递归合并，数组整值替换，null 表示删除该键。 */
 function mergeDataPatch(
@@ -76,10 +72,7 @@ function mergeDataPatch(
       continue
     }
     if (isPlainRecord(value) && isPlainRecord(out[key])) {
-      out[key] = mergeDataPatch(
-        out[key] as Record<string, unknown>,
-        value
-      )
+      out[key] = mergeDataPatch(out[key] as Record<string, unknown>, value)
       continue
     }
     out[key] = value
@@ -453,6 +446,7 @@ export const createGraphSlice: StateCreator<CanvasStore, [], [], GraphSlice> = (
         get().edges
       )
     })
+    pulseNodeCard(connection.target)
   },
   addNode: (kind, position) => {
     get().pushHistory()
@@ -462,6 +456,7 @@ export const createGraphSlice: StateCreator<CanvasStore, [], [], GraphSlice> = (
       (node) => node.data.kind === kind
     ).length
     const id = nextId(kind)
+    markNodeJustCreated(id)
 
     const node: CineNode = {
       id,
@@ -474,12 +469,7 @@ export const createGraphSlice: StateCreator<CanvasStore, [], [], GraphSlice> = (
           'canvas',
           'titles.node',
           {
-            kind: sharedT(
-              'canvas-menu',
-              meta.labelKey,
-              undefined,
-              meta.label
-            ),
+            kind: sharedT('canvas-menu', meta.labelKey, undefined, meta.label),
             index: sameKind + 1
           },
           `${meta.label}节点 ${sameKind + 1}`
@@ -514,8 +504,13 @@ export const createGraphSlice: StateCreator<CanvasStore, [], [], GraphSlice> = (
       data: {
         kind: 'studio',
         title:
-      title ??
-      sharedT('canvas', 'titles.studio', { index: count + 1 }, `剪辑室 ${count + 1}`),
+          title ??
+          sharedT(
+            'canvas',
+            'titles.studio',
+            { index: count + 1 },
+            `剪辑室 ${count + 1}`
+          ),
         status: 'idle',
         timelineId: nextId('timeline'),
         filmStatus: 'pending',

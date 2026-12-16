@@ -29,7 +29,12 @@ import {
   type NodeKind
 } from '@shared/canvas-schema'
 import { Icon } from '../components/Icon'
-import { isGroupNode, nodeSize, useCanvasStore, type CanvasNode } from '../stores/canvas'
+import {
+  isGroupNode,
+  nodeSize,
+  useCanvasStore,
+  type CanvasNode
+} from '../stores/canvas'
 import { activeStageNodeId } from '../stage/stage-active'
 import type { PoseRef } from '@shared/pose-schema'
 import { useUIStore } from '../stores/ui'
@@ -91,7 +96,10 @@ function EmptyState({ onCreate }: { onCreate: (kind: NodeKind) => void }) {
         <Icon name="cursor" size={14} />
         {t('canvas.emptyHint')}
       </div>
-      <div data-slot="canvas-empty-actions" className="pointer-events-auto flex gap-2.5">
+      <div
+        data-slot="canvas-empty-actions"
+        className="pointer-events-auto flex gap-2.5"
+      >
         <Button
           type="button"
           variant="secondary"
@@ -229,6 +237,8 @@ function CanvasInner({ theme }: { theme: Theme }) {
   const lastPointerFlow = useRef<{ x: number; y: number } | null>(null)
   const [guides, setGuides] = useState<AlignmentGuide[]>([])
   const [spaceHeld, setSpaceHeld] = useState(false)
+  const [fileDragActive, setFileDragActive] = useState(false)
+  const fileDragCounterRef = useRef(0)
 
   const handMode = tool === 'hand' || spaceHeld
   const selectedNodes = nodes.filter((node) => node.selected)
@@ -355,15 +365,11 @@ function CanvasInner({ theme }: { theme: Theme }) {
       y += parent.position.y
       parentId = parent.parentId
     }
-    const width =
-      target.measured?.width ?? Number(target.style?.width ?? 260)
+    const width = target.measured?.width ?? Number(target.style?.width ?? 260)
     const height =
       target.measured?.height ?? Number(target.style?.height ?? 220)
     // 场组较大时自动退远，单镜保持 2 倍聚焦
-    const zoom = Math.min(
-      2,
-      Math.max(0.5, 1400 / Math.max(width, height))
-    )
+    const zoom = Math.min(2, Math.max(0.5, 1400 / Math.max(width, height)))
     void setCenter(x + width / 2, y + height / 2, {
       zoom,
       duration: 300
@@ -555,10 +561,12 @@ function CanvasInner({ theme }: { theme: Theme }) {
             store.onConnect({ source: id, target: stageNodeId })
           }
         } catch (error) {
-          useUIStore.getState().showToast(
-            error instanceof Error ? error.message : String(error),
-            'error'
-          )
+          useUIStore
+            .getState()
+            .showToast(
+              error instanceof Error ? error.message : String(error),
+              'error'
+            )
         }
       }
     },
@@ -627,27 +635,32 @@ function CanvasInner({ theme }: { theme: Theme }) {
     setGuides([])
   }, [])
 
-  const findAttachTarget = useCallback((node: CanvasNode): CanvasNode | null => {
-    if (node.type !== 'cine') return null
-    const output = (node.data.outputs ?? []).find((entry) => entry.detachedFrom)
-    if (!output?.detachedFrom) return null
-    const source = useCanvasStore
-      .getState()
-      .nodes.find((entry) => entry.id === output.detachedFrom?.nodeId)
-    if (!source || source.type !== 'cine') return null
-    const sourceSize = nodeSize(source)
-    const draggedSize = nodeSize(node)
-    const center = {
-      x: node.position.x + draggedSize.width / 2,
-      y: node.position.y + draggedSize.height / 2
-    }
-    const inside =
-      center.x >= source.position.x &&
-      center.x <= source.position.x + sourceSize.width &&
-      center.y >= source.position.y &&
-      center.y <= source.position.y + sourceSize.height
-    return inside ? source : null
-  }, [])
+  const findAttachTarget = useCallback(
+    (node: CanvasNode): CanvasNode | null => {
+      if (node.type !== 'cine') return null
+      const output = (node.data.outputs ?? []).find(
+        (entry) => entry.detachedFrom
+      )
+      if (!output?.detachedFrom) return null
+      const source = useCanvasStore
+        .getState()
+        .nodes.find((entry) => entry.id === output.detachedFrom?.nodeId)
+      if (!source || source.type !== 'cine') return null
+      const sourceSize = nodeSize(source)
+      const draggedSize = nodeSize(node)
+      const center = {
+        x: node.position.x + draggedSize.width / 2,
+        y: node.position.y + draggedSize.height / 2
+      }
+      const inside =
+        center.x >= source.position.x &&
+        center.x <= source.position.x + sourceSize.width &&
+        center.y >= source.position.y &&
+        center.y <= source.position.y + sourceSize.height
+      return inside ? source : null
+    },
+    []
+  )
 
   const alignmentContext = useCallback(
     (draggedNodes: CanvasNode[]) => {
@@ -738,7 +751,13 @@ function CanvasInner({ theme }: { theme: Theme }) {
           : nextGuides
       )
     },
-    [alignmentContext, findAttachTarget, flowToScreenPosition, getZoom, snapToGrid]
+    [
+      alignmentContext,
+      findAttachTarget,
+      flowToScreenPosition,
+      getZoom,
+      snapToGrid
+    ]
   )
 
   const handleNodeDragStop = useCallback(
@@ -809,7 +828,14 @@ function CanvasInner({ theme }: { theme: Theme }) {
         })
       )
     },
-    [alignmentContext, findAttachTarget, getNodes, setNodes, getZoom, snapToGrid]
+    [
+      alignmentContext,
+      findAttachTarget,
+      getNodes,
+      setNodes,
+      getZoom,
+      snapToGrid
+    ]
   )
 
   const handleMove = useCallback(
@@ -896,6 +922,16 @@ function CanvasInner({ theme }: { theme: Theme }) {
         } as CSSProperties
       }
     >
+      {fileDragActive ? (
+        <div className="pointer-events-none absolute inset-0 z-[120]">
+          <div className="absolute inset-4 rounded-panel border-2 border-dashed border-accent bg-accent/5" />
+          <div className="absolute inset-0 flex items-center justify-center">
+            <span className="rounded-card border border-border bg-surface-raised px-4 py-2 text-sm text-fg shadow-float">
+              {t('canvas.dropFilesHint')}
+            </span>
+          </div>
+        </div>
+      ) : null}
       <ReactFlow
         nodes={nodes}
         edges={displayEdges}
@@ -905,15 +941,39 @@ function CanvasInner({ theme }: { theme: Theme }) {
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         onConnect={readOnly ? undefined : onConnect}
-        onDrop={readOnly ? undefined : (event) => void handleDrop(event)}
-        onDragOver={(event) => event.preventDefault()}
+        onDrop={
+          readOnly
+            ? undefined
+            : (event) => {
+                fileDragCounterRef.current = 0
+                setFileDragActive(false)
+                void handleDrop(event)
+              }
+        }
+        onDragEnter={(event) => {
+          if (readOnly || !event.dataTransfer?.types.includes('Files')) return
+          fileDragCounterRef.current += 1
+          setFileDragActive(true)
+        }}
+        onDragLeave={(event) => {
+          if (!event.dataTransfer?.types.includes('Files')) return
+          fileDragCounterRef.current = Math.max(
+            0,
+            fileDragCounterRef.current - 1
+          )
+          if (fileDragCounterRef.current === 0) setFileDragActive(false)
+        }}
+        onDragOver={(event) => {
+          event.preventDefault()
+          if (!readOnly && event.dataTransfer?.types.includes('Files')) {
+            setFileDragActive(true)
+          }
+        }}
         onConnectStart={handleConnectStart}
         onConnectEnd={handleConnectEnd}
         onPaneClick={() => {
           closeMenu()
-          if (
-            useCanvasStore.getState().nodes.every((node) => !node.selected)
-          ) {
+          if (useCanvasStore.getState().nodes.every((node) => !node.selected)) {
             setSelectionSource(null)
           }
         }}

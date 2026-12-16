@@ -158,7 +158,10 @@ export function Dialog({
   if (bare) {
     return createPortal(
       <div
-        className={overlayClassName}
+        className={cn(
+          overlayClassName,
+          'animate-[dialog-overlay-in_150ms_ease-out]'
+        )}
         data-shortcut-block
         onPointerDown={handleOverlayPointerDown}
       >
@@ -168,7 +171,7 @@ export function Dialog({
           role="dialog"
           aria-modal="true"
           aria-label={ariaLabel}
-          className={panelClassName}
+          className={cn(panelClassName, 'animate-[dialog-in_180ms_ease-out]')}
           onPointerDown={(event) => event.stopPropagation()}
         >
           {children}
@@ -181,7 +184,7 @@ export function Dialog({
   return createPortal(
     <div
       className={cn(
-        'fixed inset-0 z-[900] flex items-center justify-center bg-overlay p-4',
+        'fixed inset-0 z-[900] flex items-center justify-center bg-overlay p-4 animate-[dialog-overlay-in_150ms_ease-out]',
         overlayClassName
       )}
       data-shortcut-block
@@ -195,7 +198,7 @@ export function Dialog({
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
         className={cn(
-          'flex max-h-[calc(100dvh-32px)] w-full flex-col',
+          'flex max-h-[calc(100dvh-32px)] w-full flex-col animate-[dialog-in_180ms_ease-out]',
           DIALOG_PANEL,
           SIZES[size],
           className

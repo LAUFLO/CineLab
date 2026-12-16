@@ -17,7 +17,7 @@
 
 | 模块 | 能力 | 证据 |
 |---|---|---|
-| 01 | 无限画布、节点、连线、分组、节点工具栏（默认主区按节点类型优化，上限 6 可自定义） | `src/shared/canvas-commands.ts`、`canvas-commands.test.ts` |
+| 01 | 无限画布、节点、连线、分组、节点工具栏（默认主区按节点类型优化上限 6 可自定义；浮层入场、加号悬停放大、连线/生成完成脉冲、拖放提示，均服从减少动效开关） | `src/shared/canvas-commands.ts`、`canvas-commands.test.ts` |
 | 01 | 项目画布打开/保存/多画布 | `src/main/project/`、`src/shared/project-schema.ts` |
 | 01 | 文本节点引用槽位与 @ 提及，文本内容拼入提示词 | `PromptBar.tsx`、`promptbar-model.tsx`、`MentionMenu.tsx` |
 | 01 | 文本节点 Markdown 所见即所得：Milkdown、输入规则、无预览切换和格式工具栏 | `WysiwygMarkdownEditor.tsx`、`TextEditorDialog.tsx`、`text-markdown.ts` |

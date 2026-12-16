@@ -293,7 +293,10 @@ function resolveTemplateValue(
 ): unknown {
   if (isMapValue(value)) return resolveMapValue(value, context)
   if (Array.isArray(value)) {
-    return value.map((item) => resolveTemplateValue(item, context))
+    return value.flatMap((item) => {
+      const resolved = resolveTemplateValue(item, context)
+      return isMapValue(item) && Array.isArray(resolved) ? resolved : [resolved]
+    })
   }
   if (value && typeof value === 'object') {
     return Object.fromEntries(

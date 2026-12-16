@@ -209,6 +209,12 @@ export const ADAPTER_CAPABILITIES: Record<string, AdapterCapability> = {
     inputFeatures: [],
     outputFeatures: ['audio'],
   },
+  'pixverse-video': {
+    media: ['text', 'image'],
+    modes: ['t2v', 'first-frame'],
+    inputFeatures: [],
+    outputFeatures: ['audio']
+  },
   'gemini-omni': {
     media: ['text', 'image'],
     modes: ['t2v', 'first-frame', 'reference'],

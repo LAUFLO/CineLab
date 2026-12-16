@@ -375,3 +375,40 @@ export function searchNodeEntries(
   return limit > 0 ? matches.slice(0, limit) : matches
 }
 
+export interface NodeSearchDefaultEntry {
+  entry: NodeSearchEntry
+  recent: boolean
+}
+
+export interface NodeSearchDefaultOptions {
+  recentIds: string[]
+  kinds?: NodeSearchKind[] | 'all'
+  limit?: number
+}
+
+/** Empty-query default list: recent picks first, then canvas order. */
+export function listDefaultEntries(
+  entries: NodeSearchEntry[],
+  options: NodeSearchDefaultOptions
+): NodeSearchDefaultEntry[] {
+  const { recentIds, kinds = 'all', limit = 50 } = options
+  const filtered =
+    kinds === 'all'
+      ? [...entries]
+      : entries.filter((entry) => kinds.includes(entry.kind))
+  const recentRank = new Map(recentIds.map((id, index) => [id, index]))
+  const recent = filtered
+    .filter((entry) => recentRank.has(entry.node.id))
+    .sort(
+      (a, b) =>
+        (recentRank.get(a.node.id) ?? 0) - (recentRank.get(b.node.id) ?? 0)
+    )
+  const rest = filtered
+    .filter((entry) => !recentRank.has(entry.node.id))
+    .sort((a, b) => a.order - b.order)
+  const merged = [
+    ...recent.map((entry) => ({ entry, recent: true })),
+    ...rest.map((entry) => ({ entry, recent: false }))
+  ]
+  return limit > 0 ? merged.slice(0, limit) : merged
+}

@@ -78,10 +78,12 @@
   },
   "nodeSearch": {
     "allKinds": "All types",
+    "allTitle": "All nodes on canvas",
     "canvasSummary": "Current canvas · {{count}} nodes",
     "childCount": "{{count}} nodes",
     "closeLabel": "Close search",
     "closeTitle": "Close search (Esc)",
+    "emptyCanvas": "No nodes on this canvas yet — add something to the canvas, then search",
     "fieldSeparator": ": ",
     "filterLabel": "Filter node types",
     "kind": {
@@ -98,6 +100,7 @@
     },
     "noResults": "No matching nodes",
     "placeholder": "Search node titles, types, text, prompts, or output files",
+    "recentTitle": "Recently located",
     "resultCount": "{{count}} results",
     "topResults": "First {{count}} results"
   },

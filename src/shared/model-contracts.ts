@@ -481,11 +481,36 @@ export const FLUX_VIDEO_CONTRACT: ModelContract = {
   },
   modes: ['t2v', 'first-frame', 'first-last'],
   source: {
-    url: 'https://docs.bfl.ai/flux_3/flux3_video',
-    retrievedAt: '2026-12-06',
+    url: 'https://bfl.ai/blog/flux-3-1-video',
+    retrievedAt: '2026-12-16',
+    confidence: 'high',
+    notes: 'FLUX 3.1 Video /v1/flux-3.1-video; i2v via keyframes first/last.'
+  }
+}
+
+export const PIXVERSE_VIDEO_CONTRACT: ModelContract = {
+  adapter: 'pixverse-video',
+  provider: 'official',
+  apiVersion: 'v2',
+  fields: {
+    firstFrame: 'img_id'
+  },
+  transports: {
+    keyframe: 'binary'
+  },
+  roles: {
+    firstFrame: 'first_frame'
+  },
+  limits: {
+    maxImageBytes: 20 * 1024 * 1024
+  },
+  modes: ['t2v', 'first-frame'],
+  source: {
+    url: 'https://docs.platform.pixverse.ai/text-to-video-generation-13016634e0',
+    retrievedAt: '2026-12-16',
     confidence: 'high',
     notes:
-      'BFL 没有 FLUX 3.1 Video；当前视频模型是 FLUX 3 Video /v1/flux-3-video，i2v 用 keyframes 表达首尾帧。'
+      'Upload via /openapi/v2/image/upload (multipart image) -> Resp.img_id; poll /openapi/v2/video/result/{id} Resp.status 1 done, 5 pending, 7/8 fail, Resp.url result.'
   }
 }
 
@@ -734,6 +759,7 @@ export const OFFICIAL_CONTRACTS: Record<string, ModelContract> = {
   'recraft-image': RECRAFT_IMAGE_CONTRACT,
   'flux-image': FLUX_IMAGE_CONTRACT,
   'flux-video': FLUX_VIDEO_CONTRACT,
+  'pixverse-video': PIXVERSE_VIDEO_CONTRACT,
   'gemini-omni': GEMINI_OMNI_CONTRACT,
   elevenlabs: ELEVENLABS_CONTRACT,
   'gemini-tts': GEMINI_TTS_CONTRACT,

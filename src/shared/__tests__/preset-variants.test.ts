@@ -220,7 +220,13 @@ describe('P1 preset variants', () => {
     expect(ids('moss')).toEqual(['moss-image', 'moss-image-sft'])
     expect(ids('agnes')).toContain('agnes-image-2.5')
     expect(ids('volcengine')).toContain('doubao-seedance-2-0')
-    expect(ids('wan')).toEqual(['wan-3', 'wan-2-5-t2v', 'wan-2-5-i2v'])
+    expect(ids('wan')).toEqual([
+      'wan-3',
+      'wan-2-5-t2v',
+      'wan-2-5-i2v',
+      'happywan',
+      'happywan-prime'
+    ])
   })
 
   it('adds Wan 2.5 T2V/I2V with fixed size and resolution', () => {

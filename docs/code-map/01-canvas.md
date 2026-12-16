@@ -3,7 +3,7 @@
 日期：2026-11-30
 状态：现行
 适用版本：v0.7.2
-最后核对：2026-12-15
+最后核对：2026-12-16
 
 ## 这个模块负责什么
 
@@ -228,8 +228,10 @@ CineBot
 | `src/renderer/src/canvas/emotion/face-detection.ts` | 146 |
 | `src/renderer/src/canvas/emotion/face-detector.worker.ts` | 86 |
 | `src/renderer/src/canvas/media-size.ts` | 83 |
-| `src/renderer/src/canvas/node-search.test.ts` | 101 |
-| `src/renderer/src/canvas/node-search.ts` | 378 |
+| `src/renderer/src/canvas/node-search-history.test.ts` | 53 |
+| `src/renderer/src/canvas/node-search-history.ts` | 35 |
+| `src/renderer/src/canvas/node-search.test.ts` | 165 |
+| `src/renderer/src/canvas/node-search.ts` | 415 |
 | `src/renderer/src/canvas/nodes/AiOperationDialog.tsx` | 352 |
 | `src/renderer/src/canvas/nodes/AudioActionBar.tsx` | 227 |
 | `src/renderer/src/canvas/nodes/AudioPlayer.tsx` | 419 |
@@ -386,7 +388,7 @@ CineBot
 | `src/renderer/src/canvas/emotion/face-detection.ts` | `CanvasFaceBox`、`CanvasFaceDetectionResult`、`detectCanvasFaces` |
 | `src/renderer/src/canvas/emotion/face-detector.worker.ts` | `DetectedFace` |
 | `src/renderer/src/canvas/media-size.ts` | `MediaSize`、`probeMediaSize`、`fitNodeToMedia`、`syncNodeSizeToMedia` |
-| `src/renderer/src/canvas/node-search.ts` | `NodeSearchKind`、`NodeSearchField`、`NodeSearchFieldValue`、`NodeSearchEntry`、`NodeSearchRange`、`NodeSearchMatch`、`CanvasNodeSearchOptions`、`buildNodeSearchIndex`、`searchNodeEntries` |
+| `src/renderer/src/canvas/node-search.ts` | `NodeSearchKind`、`NodeSearchField`、`NodeSearchFieldValue`、`NodeSearchEntry`、`NodeSearchRange`、`NodeSearchMatch`、`CanvasNodeSearchOptions`、`buildNodeSearchIndex`、`searchNodeEntries`、`NodeSearchDefaultEntry`、`NodeSearchDefaultOptions`、`listDefaultEntries` |
 | `src/renderer/src/canvas/nodes/AiOperationDialog.tsx` | `AiOperationDialog` |
 | `src/renderer/src/canvas/nodes/AudioActionBar.tsx` | `AudioActionMode`、`AudioActionBarProps`、`AudioActionBar` |
 | `src/renderer/src/canvas/nodes/AudioPlayer.tsx` | `timeLabel`、`AudioPlayer` |

@@ -31,6 +31,8 @@ const RECOMMENDED_MODELS: Record<string, string[]> = {
     'tts-1'
   ],
   volcengine: [
+    'doubao-seedance-2-6',
+    'doubao-seedance-2-6-flash',
     'doubao-seedream-5-5',
     'doubao-seedream-5',
     'doubao-seedream-5-flash',
@@ -44,9 +46,10 @@ const RECOMMENDED_MODELS: Record<string, string[]> = {
   ],
   'doubao-voice': ['seed-tts-3-0'],
   'doubao-music': ['gen-song-v5', 'gen-bgm-v5'],
-  dashscope: ['qwen-image-3-0', 'qwen-image-3-0-pro', 'qwen-image-2-5'],
-  wan: ['wan-3', 'wan-2-5-t2v', 'wan-2-5-i2v'],
+  dashscope: ['qwen-image-3-0', 'qwen-image-3-0-pro', 'qwen-image-2-5', 'vidu-i2-5-fos', 'vidu-i2-5-solis', 'kling-long-image'],
+  wan: ['wan-3', 'wan-2-5-t2v', 'wan-2-5-i2v', 'happywan', 'happywan-prime'],
   kling: [
+    'kling-4-5-preview',
     'kling-4-0',
     'kling-4-0-flash',
     'kling-image-4-0',
@@ -68,6 +71,7 @@ const RECOMMENDED_MODELS: Record<string, string[]> = {
     'tts-1'
   ],
   gemini: [
+    'gemini-nano-banana-3',
     'gemini-nano-banana-2-1',
     'gemini-3-pro-image',
     'gemini-3-1-flash-image',
@@ -111,11 +115,11 @@ const RECOMMENDED_MODELS: Record<string, string[]> = {
     'agnes-video-2.5-flash'
   ],
   runway: ['runway-gen4-5', 'runway-gen4-turbo'],
-  pika: ['pika-2-5'],
+  pika: ['pika-2-5', 'pika-h3-flex'],
   luma: ['luma-ray3-2', 'luma-ray2'],
   zhipu: ['glm-image', 'cogview-4', 'cogview-3-flash', 'cogvideox-3'],
   qianfan: ['baidu-air-image'],
-  bfl: ['flux-3-1-image', 'flux-3-image', 'flux-2-pro', 'flux-3-video'],
+  bfl: ['flux-3-1-image', 'flux-3-image-klein', 'flux-3-image', 'flux-2-pro', 'flux-3-1-video', 'flux-3-video'],
   ideogram: ['ideogram-4-6', 'ideogram-4-5', 'ideogram-4-0'],
   recraft: [
     'recraft-v4-1',
@@ -126,9 +130,11 @@ const RECOMMENDED_MODELS: Record<string, string[]> = {
   ],
   leonardo: ['leonardo-phoenix'],
   firefly: ['firefly-image-5'],
-  fal: [],
+  fal: ['krea-3'],
   replicate: [],
-  hunyuan: ['hy-image-3-5-preview', 'hy-video-v1-5']
+  hunyuan: ['hy-image-3-5-preview', 'hy-video-v1-5'],
+  'azure-mai': ['mai-image-2-6'],
+  pixverse: ['pixverse-v7']
 }
 
 /** 首屏热门供应商；其余收进「更多」 */
@@ -482,6 +488,25 @@ export const PROVIDER_PRESETS: ProviderPreset[] = [
     protocol: 'hunyuan-image',
     keyHelpUrl: 'https://console.cloud.tencent.com/tokenhub',
     recommendedModelIds: RECOMMENDED_MODELS.hunyuan
+  },
+  {
+    id: 'pixverse',
+    name: 'PixVerse',
+    description: 'PixVerse V7 视频',
+    type: 'openai-compat',
+    baseUrl: 'https://app-api.pixverse.ai',
+    keyHelpUrl: 'https://platform.pixverse.ai/',
+    recommendedModelIds: RECOMMENDED_MODELS.pixverse
+  },
+  {
+    id: 'azure-mai',
+    name: 'Azure MAI',
+    description: 'Microsoft MAI Image 2.6（Azure 部署，填资源与部署名）',
+    type: 'openai-compat',
+    baseUrl: 'https://{your-resource}.openai.azure.com/openai/deployments/{your-deployment}',
+    protocol: 'azure-image',
+    keyHelpUrl: 'https://ai.azure.com/',
+    recommendedModelIds: RECOMMENDED_MODELS['azure-mai']
   }
 ]
 

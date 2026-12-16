@@ -2,7 +2,7 @@
 name: cinelab-model-config
 description: 帮用户在 CineLab 中配置模型供应商和模型能力。当用户说「配置 CineLab 模型」「接入 Seedream / Seedance / 可灵 / Vidu / MiniMax / Veo / 万相」「models.json 怎么写」「这个模型支持什么」「补充模型能力」时使用。根据官方文档或模型名称，生成 CineLab 的 models.pending.json，标注来源与置信度；CineLab 会自动校验并应用。
 version: 2.3.0
-model-config-fingerprint: sha256:ba56014d286178c8919ce26623428096d53cf1c3e05f139d4925f355689642ff
+model-config-fingerprint: sha256:b2bb41e3671be78d51c17644f5bb80863e4b08537024b36d6cead69b909c2abe
 ---
 
 # CineLab 模型配置
@@ -92,7 +92,7 @@ model-config-fingerprint: sha256:ba56014d286178c8919ce26623428096d53cf1c3e05f139
 
 **capability（7）**：`image.t2i`、`image.i2i`、`text.chat`、`video.t2v`、`audio.tts`、`audio.music`、`audio.scene`
 
-**协议模板（34）**：`openai-image`、`ark-image`、`ark-video`、`kling-video`、`minimax-video`、`vidu-video`、`agnes-video`、`veo-video`、`gemini-image`、`wan-video`、`wan25-video`、`dashscope-image`、`runway-video`、`pika-video`、`luma-video`、`luma-legacy-video`、`bfl-image`、`ideogram-image`、`ideogram-image-4-5`、`ideogram-image-4-0`、`firefly-image`、`leonardo-image`、`recraft-image`、`zhipu-video`、`zhipu-image`、`zhipu-image-async`、`hunyuan-video`、`hunyuan-image`、`baidu-video`、`kling-image`、`minimax-image`、`baidu-image`、`stability-image`、`moss-image`
+**协议模板（41）**：`openai-image`、`fal-krea-image`、`azure-image`、`ark-image`、`ark-video`、`kling-video`、`minimax-video`、`vidu-video`、`agnes-video`、`veo-video`、`gemini-image`、`wan-video`、`happywan-video`、`pika-media-video`、`kling45-video`、`bailian-vidu-image`、`bailian-kling-long`、`wan25-video`、`dashscope-image`、`runway-video`、`pika-video`、`luma-video`、`luma-legacy-video`、`bfl-image`、`ideogram-image`、`ideogram-image-4-5`、`ideogram-image-4-0`、`firefly-image`、`leonardo-image`、`recraft-image`、`zhipu-video`、`zhipu-image`、`zhipu-image-async`、`hunyuan-video`、`hunyuan-image`、`baidu-video`、`kling-image`、`minimax-image`、`baidu-image`、`stability-image`、`moss-image`
 
 ### 官方契约
 
@@ -117,6 +117,7 @@ model-config-fingerprint: sha256:ba56014d286178c8919ce26623428096d53cf1c3e05f139
 | `recraft-image` | `t2i` |
 | `flux-image` | `t2i`、`i2i` |
 | `flux-video` | `t2v`、`first-frame`、`first-last` |
+| `pixverse-video` | `t2v`、`first-frame` |
 | `gemini-omni` | `t2v`、`first-frame`、`reference` |
 | `gemini-tts` |  |
 | `fish-audio` |  |

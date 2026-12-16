@@ -7,14 +7,14 @@
 
 | 编号 | 模块 | 文件 | 行数 |
 |---|---|---|---|
-| 01 | [画布](./01-canvas.md) | 155 | 49157 |
-| 02 | [生成与模型](./02-generation.md) | 118 | 33523 |
+| 01 | [画布](./01-canvas.md) | 157 | 49346 |
+| 02 | [生成与模型](./02-generation.md) | 119 | 35379 |
 | 03 | [剪辑室](./03-clip-studio.md) | 43 | 9350 |
 | 04 | [导演台与白模预演](./04-director-stage.md) | 49 | 15407 |
 | 05 | [逐帧拉片](./05-film-study.md) | 17 | 6242 |
-| 06 | [CineBot 与 Agent](./06-agent.md) | 78 | 25577 |
+| 06 | [CineBot 与 Agent](./06-agent.md) | 78 | 25583 |
 | 07 | [存储、IPC 与安全](./07-storage-ipc.md) | 177 | 46217 |
-| 10 | [UI 组件与面板](./10-ui.md) | 87 | 20779 |
+| 10 | [UI 组件与面板](./10-ui.md) | 87 | 20876 |
 | 12 | [i18n](./12-i18n.md) | 7 | 514 |
 
 > 只统计互斥归属的目录/文件；renderer 的节点组件统一归 01，其他模块在正文中引用。
@@ -324,6 +324,7 @@
 - `src/main/providers/__tests__/media.test.ts`
 - `src/main/providers/__tests__/minimax.test.ts`
 - `src/main/providers/__tests__/model-body.test.ts`
+- `src/main/providers/__tests__/pixverse.test.ts`
 - `src/main/providers/__tests__/recraft-flux.test.ts`
 - `src/main/providers/__tests__/request-capture.test.ts`
 - `src/main/providers/__tests__/sora.test.ts`
@@ -352,6 +353,7 @@
 - `src/renderer/src/canvas/__tests__/promptbar-mention.test.ts`
 - `src/renderer/src/canvas/__tests__/promptbar-model.test.ts`
 - `src/renderer/src/canvas/emotion/emotion-presets.test.ts`
+- `src/renderer/src/canvas/node-search-history.test.ts`
 - `src/renderer/src/canvas/node-search.test.ts`
 - `src/renderer/src/canvas/nodes/__tests__/layer-compose.test.ts`
 - `src/renderer/src/canvas/nodes/__tests__/layer-split-prompt.test.ts`

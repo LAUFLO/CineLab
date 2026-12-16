@@ -17,7 +17,7 @@
 
 | 模块 | 能力 | 证据 |
 |---|---|---|
-| 01 | 无限画布、节点、连线、分组、节点工具栏 | `src/shared/canvas-commands.ts`、`canvas-commands.test.ts` |
+| 01 | 无限画布、节点、连线、分组、节点工具栏（默认主区按节点类型优化，上限 6 可自定义） | `src/shared/canvas-commands.ts`、`canvas-commands.test.ts` |
 | 01 | 项目画布打开/保存/多画布 | `src/main/project/`、`src/shared/project-schema.ts` |
 | 01 | 文本节点引用槽位与 @ 提及，文本内容拼入提示词 | `PromptBar.tsx`、`promptbar-model.tsx`、`MentionMenu.tsx` |
 | 01 | 文本节点 Markdown 所见即所得：Milkdown、输入规则、无预览切换和格式工具栏 | `WysiwygMarkdownEditor.tsx`、`TextEditorDialog.tsx`、`text-markdown.ts` |
@@ -141,7 +141,7 @@
 | 10 | 官方社群：关于与更新页展示 QQ 群（群号可复制）、飞书交流群与 Discord 社区（可打开/复制链接） | `SettingsPanel.tsx`、`src/shared/community.ts`、`src/main/ipc/index.ts` |
 | 02 | 模型配置引导：无模型时优先引导下载 model-config Skill，交给外部 Agent 生成 models.json；手动配置保留 | `SettingsPanel.tsx`、`src/main/settings/model-skill.ts`、`resources/model-config-skill/SKILL.md` |
 | 02 | 工作流模板：保存画布子图为资产库 `工作流/` 目录包；本地上传/生成节点转 `workflowSlot` 占位；导演台文档打包，拉片/剪辑室占位；支持重命名、删除、更新、导入导出 zip；`modelKey`/`params` 按节点持久化 | `src/main/workflows/`、`src/main/library/workflows.ts`、`src/shared/workflow-schema.ts`、`WorkflowSaveDialog.tsx`、`WorkflowGrid.tsx`、`PromptBar.tsx` |
-| 07 | 关闭确认（后台运行/退出）、系统托盘品牌 logo 与 Electron 原生右键菜单；保存失败拦截、「不再提示」仅记忆后台运行 | `src/main/tray/`、`src/renderer/src/App.tsx`、`CloseConfirmDialog.tsx`、`preferences.ts` |
+| 07 | 关闭确认（后台运行/退出）、系统托盘品牌 logo 与 Electron 原生右键菜单；任务栏/桌面图标再次点击统一唤醒最近活跃窗口（允许多开时同进程新建窗口）；保存失败拦截、「不再提示」仅记忆后台运行 | `src/main/tray/`、`src/renderer/src/App.tsx`、`CloseConfirmDialog.tsx`、`preferences.ts` |
 | 04 | GLB 导入与真实模型渲染（视口 + 导出等待加载），失败回退 wireframe | `src/main/ipc/scene.ts`、`src/renderer/src/stage/stage-scene.ts`、`stage-render.ts` |
 | 04 | 预演导出回画布：单镜标题为镜头名、整片为「<导演台名> · 成片」，不自动成组，不生成结构 JSON/提示词节点 | `src/renderer/src/stage/preview-runner.ts`、`src/main/stage/export.ts` |
 | 02 | model 资产入库到 `assets/model/`，支持 `.glb` / `.gltf` | `src/main/assets/ingest.ts`、`src/main/ipc/scene.ts` |

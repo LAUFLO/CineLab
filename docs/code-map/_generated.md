@@ -7,13 +7,13 @@
 
 | 编号 | 模块 | 文件 | 行数 |
 |---|---|---|---|
-| 01 | [画布](./01-canvas.md) | 157 | 49346 |
+| 01 | [画布](./01-canvas.md) | 157 | 49348 |
 | 02 | [生成与模型](./02-generation.md) | 119 | 35379 |
 | 03 | [剪辑室](./03-clip-studio.md) | 43 | 9350 |
 | 04 | [导演台与白模预演](./04-director-stage.md) | 49 | 15407 |
 | 05 | [逐帧拉片](./05-film-study.md) | 17 | 6242 |
 | 06 | [CineBot 与 Agent](./06-agent.md) | 78 | 25583 |
-| 07 | [存储、IPC 与安全](./07-storage-ipc.md) | 177 | 46217 |
+| 07 | [存储、IPC 与安全](./07-storage-ipc.md) | 178 | 46270 |
 | 10 | [UI 组件与面板](./10-ui.md) | 87 | 20875 |
 | 12 | [i18n](./12-i18n.md) | 7 | 514 |
 
@@ -243,6 +243,7 @@
 - `src/main/__tests__/official-poses.test.ts`
 - `src/main/__tests__/official-styles.test.ts`
 - `src/main/__tests__/protocol.test.ts`
+- `src/main/__tests__/second-instance-action.test.ts`
 - `src/main/__tests__/server-deployment-sop.test.ts`
 - `src/main/agent/__tests__/capabilities.test.ts`
 - `src/main/agent/__tests__/model.test.ts`

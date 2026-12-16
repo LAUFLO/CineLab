@@ -3,7 +3,7 @@
 日期：2026-11-30
 状态：现行
 适用版本：v0.7.2
-最后核对：2026-12-15
+最后核对：2026-12-16
 跨端画布同步：`project:save-canvas` 成功后向窗口发送 `project:canvas-changed`（含 path/canvasId/hash/at/sourceDeviceId），事件转发覆盖所有已配对会话；渲染端 `applyRemoteCanvas` 在非脏、非保存中且非本端刚保存时重载，抑制窗口内不自动保存，避免回环。
 远端发起的 Agent 回合使用固定窗口 id（-1001）：事件与工具调用只回到远端会话，工具在该会话的渲染端执行，确认/拒绝同样走 RPC；桌面窗口不参与远端回合。项目/画布切换改由渲染端自身 RPC（`project:open` / `project:switch-canvas`）完成，旧的 mobile 专用 `/api/projects`、`/api/canvases` 路由与 bridge 方法已删除。
 
@@ -194,7 +194,7 @@ Renderer
 | `src/main/components/zip-extract.ts` | 163 |
 | `src/main/export/project-export.ts` | 182 |
 | `src/main/export/zip.ts` | 159 |
-| `src/main/index.ts` | 261 |
+| `src/main/index.ts` | 269 |
 | `src/main/ipc/agent.ts` | 488 |
 | `src/main/ipc/clipboard.ts` | 43 |
 | `src/main/ipc/components.ts` | 87 |
@@ -272,7 +272,8 @@ Renderer
 | `src/main/team/store.ts` | 159 |
 | `src/main/team/workflow-transfer.ts` | 348 |
 | `src/main/team/workspace.ts` | 129 |
-| `src/main/tray/index.ts` | 103 |
+| `src/main/tray/index.ts` | 132 |
+| `src/main/tray/second-instance-action.ts` | 16 |
 | `src/main/types/ffprobe-static.d.ts` | 11 |
 | `src/main/update/service.ts` | 275 |
 | `src/main/update/sources.ts` | 207 |
@@ -450,7 +451,8 @@ Renderer
 | `src/main/team/store.ts` | `listServers`、`addServer`、`removeServer`、`getServer`、`touchServer`、`saveSession`、`getSession`、`clearSession` |
 | `src/main/team/workflow-transfer.ts` | `saveWorkflowToTeam`、`shareWorkflowToTeam`、`sharePoseToTeam`、`TeamWorkflowInstantiateResult`、`instantiateTeamWorkflow` |
 | `src/main/team/workspace.ts` | `PROJECTION_MARKER`、`PENDING_UPLOADS_FILE`、`workspaceRootFor`、`ensureWorkspace`、`isProjectionRoot`、`listLocalAssets`、`localAssetExists`、`collectAssetPaths`、`localAssetAbsolute` |
-| `src/main/tray/index.ts` | `requestQuitFromTray`、`restoreMainWindow`、`rebuildTrayMenu`、`installTray`、`destroyTray` |
+| `src/main/tray/index.ts` | `registerTrayWindow`、`requestQuitFromTray`、`restoreMainWindow`、`rebuildTrayMenu`、`installTray`、`destroyTray` |
+| `src/main/tray/second-instance-action.ts` | `SecondInstanceAction`、`decideSecondInstanceAction` |
 | `src/main/update/service.ts` | `getUpdateStatus`、`checkForUpdates`、`downloadUpdate`、`installUpdate`、`openFallbackDownload`、`initUpdateService`、`shutdownUpdateService` |
 | `src/main/update/sources.ts` | `CNB_RELEASES_URL`、`GITHUB_RELEASES_URL`、`FEED_TIMEOUT`、`FEED_CACHE_TTL`、`Feed`、`FEEDS`、`PendingInstaller`、`UpdateFileLike`、`UpdateInfoLike`、`hostOf`、`overrideFeed`、`probeFeed`、`resetFeedCache`、`resolveFeed`、`installerFor`、`releasesFallback`、`installerFallback`、`resolveInstallerFallback` |
 | `src/main/window.ts` | `brandIconPath`、`allowWindowClose`、`allowAllWindowClose`、`createMainWindow` |

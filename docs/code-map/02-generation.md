@@ -281,8 +281,8 @@ Prompt Bar / 节点操作
 | `src/shared/pose-schema.ts` | 164 |
 | `src/shared/prompt-preset.ts` | 95 |
 | `src/shared/protocol-templates.ts` | 3479 |
-| `src/shared/provider-presets.ts` | 557 |
-| `src/shared/provider-schema.ts` | 6775 |
+| `src/shared/provider-presets.ts` | 559 |
+| `src/shared/provider-schema.ts` | 6893 |
 | `src/shared/reference-inputs.ts` | 166 |
 | `src/shared/style-prompt.ts` | 20 |
 | `src/shared/style-schema.ts` | 76 |

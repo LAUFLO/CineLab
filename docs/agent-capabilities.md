@@ -5,7 +5,7 @@
 适用版本：v0.7.2
 > 移动端同步：手机经隧道配对后可与桌面端完整对话（同一会话服务、同一历史记录），经既有通道工作，未新增 Agent 工具。
 最后核对：2026-12-16
-> 2026-12-16：新增 Nano Banana 3、FLUX Klein/3.1 Video、HappyWan、Kling 4.5、Pika H3、Vidu i2.5、Krea 3（经 fal）、PixVerse V7 等模型预设，模型配置技能自动枚举同步；未新增 Agent 工具。
+> 2026-12-16：新增 Nano Banana 3、FLUX Klein/3.1 Video、HappyWan、Kling 4.5、Pika H3、Vidu i2.5、Krea 3（经 fal）、PixVerse V7、Seedance 2.6/Flash 等模型预设，模型配置技能自动枚举同步；未新增 Agent 工具。
 > 2026-12-15：远端（手机）发起的 Agent 回合工具在手机渲染端执行，确认/拒绝走 RPC；桌面窗口不参与。
 > 2026-12-15：移动端事件通道修复后，Agent 流式事件与工具确认在移动端实时可见（未新增工具）。
 > 2026-12-15：`canvas_delete_node` 对已不存在的节点幂等返回成功（`alreadyDeleted: true`），避免重试/并发时误报失败；未新增工具。

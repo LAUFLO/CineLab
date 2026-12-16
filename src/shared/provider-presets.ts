@@ -68,6 +68,7 @@ const RECOMMENDED_MODELS: Record<string, string[]> = {
     'tts-1'
   ],
   gemini: [
+    'gemini-nano-banana-3',
     'gemini-nano-banana-2-1',
     'gemini-3-pro-image',
     'gemini-3-1-flash-image',
@@ -115,7 +116,7 @@ const RECOMMENDED_MODELS: Record<string, string[]> = {
   luma: ['luma-ray3-2', 'luma-ray2'],
   zhipu: ['glm-image', 'cogview-4', 'cogview-3-flash', 'cogvideox-3'],
   qianfan: ['baidu-air-image'],
-  bfl: ['flux-3-1-image', 'flux-3-image', 'flux-2-pro', 'flux-3-video'],
+  bfl: ['flux-3-1-image', 'flux-3-image-klein', 'flux-3-image', 'flux-2-pro', 'flux-3-1-video', 'flux-3-video'],
   ideogram: ['ideogram-4-6', 'ideogram-4-5', 'ideogram-4-0'],
   recraft: [
     'recraft-v4-1',

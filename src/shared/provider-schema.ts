@@ -3871,6 +3871,53 @@ const RAW_MODEL_PRESETS: ModelDef[] = [
     ]
   },
   {
+    id: 'gemini-nano-banana-3',
+    name: 'Nano Banana 3',
+    capability: 'image.t2i',
+    remoteModel: 'gemini-nano-banana-3',
+    adapter: 'gemini-image',
+    protocol: 'gemini-image',
+    inputs: ['text', 'image'],
+    params: [
+      {
+        key: 'aspect_ratio',
+        label: '比例',
+        type: 'select',
+        role: 'ratio',
+        options: [
+          { value: '1:1', label: '1:1' },
+          { value: '1:4', label: '1:4' },
+          { value: '1:8', label: '1:8' },
+          { value: '2:3', label: '2:3' },
+          { value: '3:2', label: '3:2' },
+          { value: '3:4', label: '3:4' },
+          { value: '4:1', label: '4:1' },
+          { value: '4:3', label: '4:3' },
+          { value: '4:5', label: '4:5' },
+          { value: '5:4', label: '5:4' },
+          { value: '8:1', label: '8:1' },
+          { value: '9:16', label: '9:16' },
+          { value: '16:9', label: '16:9' },
+          { value: '21:9', label: '21:9' }
+        ],
+        defaultValue: '16:9'
+      },
+      {
+        key: 'image_size',
+        label: '分辨率',
+        type: 'select',
+        role: 'resolution',
+        options: [
+          { value: '1K', label: '1K' },
+          { value: '2K', label: '2K' },
+          { value: '4K', label: '4K' },
+          { value: '8K', label: '8K' }
+        ],
+        defaultValue: '2K'
+      }
+    ]
+  },
+  {
     id: 'gemini-3-pro-image',
     name: 'Gemini 3 Pro Image',
     capability: 'image.t2i',
@@ -4739,6 +4786,62 @@ const RAW_MODEL_PRESETS: ModelDef[] = [
     ]
   },
   {
+    id: 'flux-3-image-klein',
+    name: 'FLUX 3 Image Klein',
+    capability: 'image.t2i',
+    remoteModel: 'flux-3-image-klein',
+    adapter: 'flux-image',
+    inputs: ['text', 'image'],
+    maxImages: 10,
+    params: [
+      {
+        key: 'aspect_ratio',
+        label: '比例',
+        type: 'select',
+        role: 'ratio',
+        options: [
+          { value: 'auto', label: '自适应' },
+          { value: '21:9', label: '21:9' },
+          { value: '2:1', label: '2:1' },
+          { value: '16:9', label: '16:9' },
+          { value: '3:2', label: '3:2' },
+          { value: '7:5', label: '7:5' },
+          { value: '4:3', label: '4:3' },
+          { value: '5:4', label: '5:4' },
+          { value: '1:1', label: '1:1' },
+          { value: '4:5', label: '4:5' },
+          { value: '3:4', label: '3:4' },
+          { value: '5:7', label: '5:7' },
+          { value: '2:3', label: '2:3' },
+          { value: '9:16', label: '9:16' },
+          { value: '1:2', label: '1:2' },
+          { value: '9:21', label: '9:21' }
+        ],
+        defaultValue: '1:1'
+      },
+      {
+        key: 'resolution',
+        label: '分辨率',
+        type: 'select',
+        role: 'resolution',
+        options: [
+          { value: '768sq', label: '768' },
+          { value: '1k', label: '1K' },
+          { value: '1.5k', label: '1.5K' },
+          { value: '2k', label: '2K' },
+          { value: '4k', label: '4K' }
+        ],
+        defaultValue: '1k'
+      },
+      {
+        key: 'grounding',
+        label: '联网增强',
+        type: 'boolean',
+        defaultValue: true
+      }
+    ]
+  },
+  {
     id: 'flux-3-1-image',
     name: 'FLUX 3.1 Image',
     capability: 'image.t2i',
@@ -4823,6 +4926,70 @@ const RAW_MODEL_PRESETS: ModelDef[] = [
     name: 'FLUX 3 Video',
     capability: 'video.t2v',
     remoteModel: 'flux-3-video',
+    adapter: 'flux-video',
+    inputs: ['text', 'image'],
+    params: [
+      {
+        key: 'duration',
+        label: '时长',
+        type: 'number',
+        role: 'duration',
+        defaultValue: 10,
+        min: 5,
+        max: 20
+      },
+      {
+        key: 'ratio',
+        label: '比例',
+        type: 'select',
+        role: 'ratio',
+        options: [
+          { value: 'auto', label: '自动' },
+          { value: '21:9', label: '21:9' },
+          { value: '2:1', label: '2:1' },
+          { value: '16:9', label: '16:9' },
+          { value: '4:3', label: '4:3' },
+          { value: '1:1', label: '1:1' },
+          { value: '3:4', label: '3:4' },
+          { value: '9:16', label: '9:16' },
+          { value: '9:21', label: '9:21' }
+        ],
+        defaultValue: '16:9'
+      },
+      {
+        key: 'resolution',
+        label: '分辨率',
+        type: 'select',
+        role: 'resolution',
+        options: [
+          { value: 'hd', label: 'HD' },
+          { value: 'fhd', label: 'FHD' },
+          { value: 'qhd', label: 'QHD' },
+          { value: 'uhd', label: 'UHD' }
+        ],
+        defaultValue: 'hd'
+      },
+      {
+        key: 'generate_audio',
+        label: '生成音频',
+        type: 'boolean',
+        defaultValue: true
+      },
+      {
+        key: 'safety_tolerance',
+        label: '安全阈值',
+        type: 'number',
+        defaultValue: 2,
+        min: 0,
+        max: 7
+      }
+    ]
+  },
+  {
+    id: 'flux-3-1-video',
+    name: 'FLUX 3.1 Video',
+    capability: 'video.t2v',
+    remoteModel: 'flux-3.1-video',
     adapter: 'flux-video',
     inputs: ['text', 'image'],
     params: [

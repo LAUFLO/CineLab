@@ -481,11 +481,10 @@ export const FLUX_VIDEO_CONTRACT: ModelContract = {
   },
   modes: ['t2v', 'first-frame', 'first-last'],
   source: {
-    url: 'https://docs.bfl.ai/flux_3/flux3_video',
-    retrievedAt: '2026-12-06',
+    url: 'https://bfl.ai/blog/flux-3-1-video',
+    retrievedAt: '2026-12-16',
     confidence: 'high',
-    notes:
-      'BFL 没有 FLUX 3.1 Video；当前视频模型是 FLUX 3 Video /v1/flux-3-video，i2v 用 keyframes 表达首尾帧。'
+    notes: 'FLUX 3.1 Video /v1/flux-3.1-video; i2v via keyframes first/last.'
   }
 }
 

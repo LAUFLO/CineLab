@@ -8,7 +8,7 @@ import type {
   TeamAssetCategory,
   TeamRealtimeEvent
 } from '../shared/team-schema'
-import type { CanvasData } from '../shared/project-schema'
+import type { CanvasChangedPayload, CanvasData } from '../shared/project-schema'
 import type { LocalAnnotationsFile } from '../shared/annotation-schema'
 import type { ProjectTemplateId } from '../shared/project-templates'
 import type {
@@ -137,6 +137,14 @@ const api: CineApi = {
   },
   project: {
     bootstrap: () => invoke('project:bootstrap'),
+    onCanvasChanged: (callback: (payload: CanvasChangedPayload) => void) => {
+      const listener = (_event: Electron.IpcRendererEvent, payload: unknown): void =>
+        callback(payload as CanvasChangedPayload)
+      ipcRenderer.on('project:canvas-changed', listener)
+      return () => {
+        ipcRenderer.removeListener('project:canvas-changed', listener)
+      }
+    },
     create: (
       name: string,
       parentDir?: string,

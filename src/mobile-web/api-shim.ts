@@ -135,7 +135,8 @@ let closed = false
 function eventChannel(ns: string, method: string): string {
   const key = `${ns}.${method}`
   if (EVENT_ALIASES[key]) return EVENT_ALIASES[key]
-  const name = method.startsWith('on') ? method.slice(2) : method
+  const raw = method.startsWith('on') ? method.slice(2) : method
+  const name = raw ? raw.charAt(0).toLowerCase() + raw.slice(1) : raw
   return `${prefixed(ns)}:${kebab(name)}`
 }
 
@@ -248,46 +249,138 @@ async function uploadFile(endpoint: string, file: File): Promise<unknown> {
   return data
 }
 
-function askText(title: string, placeholder: string): Promise<string | null> {
+function buildPanel(title: string): {
+  overlay: HTMLDivElement
+  panel: HTMLDivElement
+  body: HTMLDivElement
+  actions: HTMLDivElement
+  close: () => void
+} {
+  const overlay = document.createElement('div')
+  overlay.className = 'cm-ask-overlay'
+  const panel = document.createElement('div')
+  panel.className = 'cm-ask-panel'
+  const heading = document.createElement('div')
+  heading.className = 'cm-ask-title'
+  heading.textContent = title
+  const body = document.createElement('div')
+  body.style.display = 'flex'
+  body.style.flexDirection = 'column'
+  body.style.gap = '10px'
+  const actions = document.createElement('div')
+  actions.className = 'cm-ask-actions'
+  panel.append(heading, body, actions)
+  overlay.append(panel)
+  document.body.append(overlay)
+  const close = (): void => overlay.remove()
+  overlay.onclick = (event) => {
+    if (event.target === overlay) close()
+  }
+  return { overlay, panel, body, actions, close }
+}
+
+function makeButton(label: string, primary: boolean): HTMLButtonElement {
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.className = primary ? 'cm-ask-btn cm-ask-primary' : 'cm-ask-btn'
+  button.textContent = label
+  return button
+}
+
+interface RecentProjectItem {
+  path: string
+  name: string
+  lastOpenedAt?: string
+}
+
+/** 打开已有项目：浏览器没有系统文件框，改为最近项目选择器 */
+async function openRecentProject(): Promise<unknown> {
+  let recent: RecentProjectItem[] = []
+  try {
+    recent = (await rpcInvoke('project', 'recent', [])) as RecentProjectItem[]
+  } catch {
+    recent = []
+  }
   return new Promise((resolve) => {
-    const overlay = document.createElement('div')
-    overlay.className = 'cm-ask-overlay'
-    const panel = document.createElement('div')
-    panel.className = 'cm-ask-panel'
-    const heading = document.createElement('div')
-    heading.className = 'cm-ask-title'
-    heading.textContent = title
+    const { body, actions, close } = buildPanel('打开已有项目')
+    const list = document.createElement('div')
+    list.className = 'cm-picker-list'
+    if (!Array.isArray(recent) || recent.length === 0) {
+      const empty = document.createElement('div')
+      empty.className = 'cm-form-note'
+      empty.textContent = '暂无最近项目。请先在客户端电脑打开一次项目，或新建项目。'
+      body.append(empty)
+    } else {
+      for (const item of recent) {
+        const button = document.createElement('button')
+        button.type = 'button'
+        button.className = 'cm-picker-item'
+        const name = document.createElement('span')
+        name.textContent = item.name
+        const path = document.createElement('small')
+        path.textContent = item.path
+        button.append(name, path)
+        button.onclick = () => {
+          close()
+          void rpcInvoke('project', 'open', [item.path])
+            .then((snapshot) => resolve(snapshot))
+            .catch(() => resolve(null))
+        }
+        list.append(button)
+      }
+      body.append(list)
+    }
+    const cancel = makeButton('取消', false)
+    cancel.onclick = () => {
+      close()
+      resolve(null)
+    }
+    actions.append(cancel)
+  })
+}
+
+/** 新建项目：移动端表单（项目创建在客户端电脑） */
+function createProjectForm(): Promise<unknown> {
+  return new Promise((resolve) => {
+    const { body, actions, close } = buildPanel('新建项目')
     const input = document.createElement('input')
     input.className = 'cm-ask-input'
-    input.placeholder = placeholder
-    const actions = document.createElement('div')
-    actions.className = 'cm-ask-actions'
-    const cancel = document.createElement('button')
-    cancel.type = 'button'
-    cancel.className = 'cm-ask-btn'
-    cancel.textContent = '取消'
-    const ok = document.createElement('button')
-    ok.type = 'button'
-    ok.className = 'cm-ask-btn cm-ask-primary'
-    ok.textContent = '确定'
-    actions.append(cancel, ok)
-    panel.append(heading, input, actions)
-    overlay.append(panel)
-    document.body.append(overlay)
+    input.placeholder = '项目名称'
+    const note = document.createElement('div')
+    note.className = 'cm-form-note'
+    note.textContent = '项目将创建在客户端电脑的文档目录（Documents/CineLab），手机只负责远程操作。'
+    body.append(input, note)
 
-    const finish = (value: string | null): void => {
-      overlay.remove()
-      resolve(value)
+    const cancel = makeButton('取消', false)
+    const create = makeButton('创建', true)
+    cancel.onclick = () => {
+      close()
+      resolve(null)
     }
-    cancel.onclick = () => finish(null)
-    ok.onclick = () => finish(input.value.trim() || null)
-    overlay.onclick = (event) => {
-      if (event.target === overlay) finish(null)
+    const submit = (): void => {
+      const name = input.value.trim()
+      if (!name) return
+      create.disabled = true
+      note.textContent = '正在创建…'
+      void rpcInvoke('project', 'create', [name])
+        .then((snapshot) => {
+          close()
+          resolve(snapshot)
+        })
+        .catch((error: unknown) => {
+          create.disabled = false
+          note.textContent = error instanceof Error ? error.message : '创建失败'
+        })
     }
+    create.onclick = submit
     input.onkeydown = (event) => {
-      if (event.key === 'Enter') finish(input.value.trim() || null)
-      if (event.key === 'Escape') finish(null)
+      if (event.key === 'Enter') submit()
+      if (event.key === 'Escape') {
+        close()
+        resolve(null)
+      }
     }
+    actions.append(cancel, create)
     input.focus()
   })
 }
@@ -361,12 +454,8 @@ const ADAPTERS: Record<string, AnyFn> = {
     }
     return imported
   },
-  'project.pickOpen': async () => null,
-  'project.pickCreate': async () => {
-    const name = await askText('新建项目', '项目名称')
-    if (!name) return null
-    return rpcInvoke('project', 'create', [name])
-  },
+  'project.pickOpen': () => openRecentProject(),
+  'project.pickCreate': () => createProjectForm(),
   'export.asset': (relPath: unknown, fileName: unknown, scope: unknown) =>
     downloadAsset(relPath, fileName, scope),
   'export.pickFile': async () => {

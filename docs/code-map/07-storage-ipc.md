@@ -4,6 +4,8 @@
 状态：现行
 适用版本：v0.7.2
 最后核对：2026-12-15
+跨端画布同步：`project:save-canvas` 成功后向窗口发送 `project:canvas-changed`（含 path/canvasId/hash/at/sourceDeviceId），事件转发覆盖所有已配对会话；渲染端 `applyRemoteCanvas` 在非脏、非保存中且非本端刚保存时重载，抑制窗口内不自动保存，避免回环。
+远端发起的 Agent 回合使用固定窗口 id（-1001）：事件与工具调用只回到远端会话，工具在该会话的渲染端执行，确认/拒绝同样走 RPC；桌面窗口不参与远端回合。项目/画布切换改由渲染端自身 RPC（`project:open` / `project:switch-canvas`）完成，旧的 mobile 专用 `/api/projects`、`/api/canvases` 路由与 bridge 方法已删除。
 
 ## 这个模块负责什么
 
@@ -193,7 +195,7 @@ Renderer
 | `src/main/export/project-export.ts` | 182 |
 | `src/main/export/zip.ts` | 159 |
 | `src/main/index.ts` | 261 |
-| `src/main/ipc/agent.ts` | 466 |
+| `src/main/ipc/agent.ts` | 488 |
 | `src/main/ipc/clipboard.ts` | 43 |
 | `src/main/ipc/components.ts` | 87 |
 | `src/main/ipc/dialog.ts` | 7 |
@@ -209,7 +211,7 @@ Renderer
 | `src/main/ipc/mobile.ts` | 47 |
 | `src/main/ipc/palette.ts` | 73 |
 | `src/main/ipc/pipeline.ts` | 28 |
-| `src/main/ipc/project.ts` | 256 |
+| `src/main/ipc/project.ts` | 274 |
 | `src/main/ipc/scene.ts` | 142 |
 | `src/main/ipc/settings.ts` | 159 |
 | `src/main/ipc/skills.ts` | 261 |
@@ -234,15 +236,15 @@ Renderer
 | `src/main/logger.ts` | 34 |
 | `src/main/menu.ts` | 63 |
 | `src/main/migrations/model-params.ts` | 167 |
-| `src/main/mobile/bridge.ts` | 96 |
-| `src/main/mobile/event-tap.ts` | 51 |
+| `src/main/mobile/bridge.ts` | 51 |
+| `src/main/mobile/event-tap.ts` | 60 |
 | `src/main/mobile/media-scope.ts` | 55 |
 | `src/main/mobile/pairing.ts` | 292 |
 | `src/main/mobile/rpc-policy.ts` | 61 |
 | `src/main/mobile/rpc-registry.ts` | 36 |
-| `src/main/mobile/rpc.ts` | 130 |
+| `src/main/mobile/rpc.ts` | 135 |
 | `src/main/mobile/runtime.ts` | 235 |
-| `src/main/mobile/server.ts` | 450 |
+| `src/main/mobile/server.ts` | 424 |
 | `src/main/mobile/tunnel.ts` | 204 |
 | `src/main/mobile/uploads.ts` | 100 |
 | `src/main/pipeline/__tests__/storage.test.ts` | 58 |
@@ -278,12 +280,13 @@ Renderer
 | `src/main/workflows/build.ts` | 363 |
 | `src/main/workflows/instantiate.ts` | 200 |
 | `src/main/workflows/thumbnail.ts` | 137 |
-| `src/mobile-web/api-shim.ts` | 484 |
-| `src/mobile-web/bootstrap.ts` | 11 |
+| `src/mobile-web/api-shim.ts` | 573 |
+| `src/mobile-web/bootstrap.ts` | 12 |
+| `src/mobile-web/chrome.ts` | 39 |
 | `src/mobile-web/env.d.ts` | 6 |
-| `src/mobile-web/gestures.ts` | 225 |
+| `src/mobile-web/gestures.ts` | 167 |
 | `src/preload/index.d.ts` | 10 |
-| `src/preload/index.ts` | 1123 |
+| `src/preload/index.ts` | 1131 |
 | `src/renderer/src/stores/__tests__/canvas-apply-latency.test.ts` | 173 |
 | `src/renderer/src/stores/__tests__/canvas-ops.test.ts` | 98 |
 | `src/renderer/src/stores/__tests__/offline-queue-storage.test.ts` | 68 |
@@ -292,7 +295,7 @@ Renderer
 | `src/renderer/src/stores/depth-tasks.ts` | 76 |
 | `src/renderer/src/stores/library.ts` | 582 |
 | `src/renderer/src/stores/preferences.ts` | 308 |
-| `src/renderer/src/stores/project.ts` | 878 |
+| `src/renderer/src/stores/project.ts` | 931 |
 | `src/renderer/src/stores/settings.ts` | 65 |
 | `src/renderer/src/stores/team.ts` | 1894 |
 | `src/renderer/src/stores/team/access.ts` | 45 |
@@ -328,13 +331,13 @@ Renderer
 | `src/server/ws.ts` | 304 |
 | `src/shared/admin-schema.ts` | 165 |
 | `src/shared/asset-schema.ts` | 20 |
-| `src/shared/ipc-contract.ts` | 1295 |
+| `src/shared/ipc-contract.ts` | 1297 |
 | `src/shared/library-migration.ts` | 17 |
 | `src/shared/library-schema.ts` | 106 |
 | `src/shared/mobile-schema.ts` | 33 |
 | `src/shared/models-file.ts` | 72 |
 | `src/shared/preferences.ts` | 420 |
-| `src/shared/project-schema.ts` | 563 |
+| `src/shared/project-schema.ts` | 572 |
 | `src/shared/project-templates.ts` | 33 |
 | `src/shared/team-schema.ts` | 490 |
 | `src/shared/team-version.ts` | 48 |
@@ -413,7 +416,7 @@ Renderer
 | `src/main/menu.ts` | `installApplicationMenu` |
 | `src/main/migrations/model-params.ts` | `ModelsMigrationResult`、`migrateModelsFile`、`migrateModelsFileOnDisk` |
 | `src/main/mobile/bridge.ts` | `MobileBridge`、`mainWindow` |
-| `src/main/mobile/event-tap.ts` | `RpcEventBroadcast`、`installEventTap` |
+| `src/main/mobile/event-tap.ts` | `RpcEventBroadcast`、`forwardToRemotes`、`installEventTap` |
 | `src/main/mobile/media-scope.ts` | `MediaScope`、`ResolvedMedia`、`resolveScopedMedia` |
 | `src/main/mobile/pairing.ts` | `PairingInitResult`、`RedeemResult`、`isStrongPassword`、`MobilePairingStore`、`mobileStateFilePath` |
 | `src/main/mobile/rpc-policy.ts` | `ChannelKind`、`channelKind` |
@@ -455,6 +458,7 @@ Renderer
 | `src/main/workflows/instantiate.ts` | `InstantiateOptions`、`InstantiateResult`、`instantiateWorkflow` |
 | `src/main/workflows/thumbnail.ts` | `buildWorkflowThumbnail` |
 | `src/mobile-web/api-shim.ts` | `installApiShim` |
+| `src/mobile-web/chrome.ts` | `installChrome` |
 | `src/mobile-web/gestures.ts` | `installGestures` |
 | `src/renderer/src/stores/components.ts` | `useComponentsStore` |
 | `src/renderer/src/stores/depth-tasks.ts` | `trackDepthTask`、`subscribeDepthTasks` |
@@ -501,7 +505,7 @@ Renderer
 | `src/shared/mobile-schema.ts` | `MobileDeviceInfo`、`MobilePairingCodeResult`、`MobileTunnelState`、`MobileRemoteStatus`、`MobilePasswordChangeInput` |
 | `src/shared/models-file.ts` | `ModelsFileModel`、`ModelsFileProvider`、`ModelsFile`、`ModelsConfigStatus` |
 | `src/shared/preferences.ts` | `CapabilityGroup`、`CanvasScrollMode`、`CanvasGridStyle`、`ProxyMode`、`CloseAction`、`Preferences`、`PREFERENCES_VERSION`、`AUTO_SAVE_DELAYS`、`CLOSE_ACTIONS`、`GENERATION_CONCURRENCY`、`HISTORY_LIMITS`、`AUTO_RETRY_COUNTS`、`UI_SCALES`、`CACHE_CLEAN_DAYS`、`REQUEST_TIMEOUTS`、`DEFAULT_PREFERENCES`、`normalizePreferences` |
-| `src/shared/project-schema.ts` | `nodeKindSchema`、`outputRefSchema`、`nodeStatusSchema`、`groupColorSchema`、`styleCardSchema`、`paletteCardSchema`、`cineNodeSchema`、`studioNodeSchema`、`stageNodeSchema`、`filmNodeSchema`、`videoOpNodeSchema`、`groupNodeSchema`、`canvasNodeSchema`、`cineEdgeSchema`、`canvasDataSchema`、`projectMetaSchema`、`ProjectMeta`、`CanvasData`、`PersistedCineNode`、`PersistedStudioNode`、`PersistedStageNode`、`PersistedFilmNode`、`PersistedNode`、`PersistedEdge` …（共 27 个） |
+| `src/shared/project-schema.ts` | `nodeKindSchema`、`outputRefSchema`、`nodeStatusSchema`、`groupColorSchema`、`styleCardSchema`、`paletteCardSchema`、`cineNodeSchema`、`studioNodeSchema`、`stageNodeSchema`、`filmNodeSchema`、`videoOpNodeSchema`、`groupNodeSchema`、`canvasNodeSchema`、`cineEdgeSchema`、`canvasDataSchema`、`projectMetaSchema`、`ProjectMeta`、`CanvasData`、`PersistedCineNode`、`PersistedStudioNode`、`PersistedStageNode`、`PersistedFilmNode`、`PersistedNode`、`PersistedEdge` …（共 28 个） |
 | `src/shared/project-templates.ts` | `ProjectTemplateId`、`ProjectTemplate`、`PROJECT_TEMPLATES`、`buildTemplateCanvas` |
 | `src/shared/team-schema.ts` | `ServerRole`、`ProjectRole`、`ProjectTransferInput`、`ServerConfig`、`ServerUser`、`ServerSession`、`ServerProject`、`ProjectCoverCandidateInfo`、`ServerConnectionResult`、`ServerLoginInput`、`ServerRegisterInput`、`ServerAddInput`、`ServerProjectSnapshot`、`RemoteProject`、`AssetSyncState`、`ProjectAcl`、`LeaseInfo`、`ReadOnlyReason`、`ProjectAccessState`、`ImportCanvasFile`、`ImportDocFile`、`ImportProjectBundle`、`ImportAssetFile`、`TeamAssetKind` …（共 56 个） |
 | `src/shared/team-version.ts` | `TEAM_API_VERSION`、`MIN_CLIENT_API_VERSION`、`MIN_CLIENT_VERSION`、`CLIENT_FEATURE_PROJECT_MANAGER`、`compareVersions`、`isClientVersionCompatible` |

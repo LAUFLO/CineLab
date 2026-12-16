@@ -2,6 +2,7 @@ import { dialogText } from './dialog'
 import { AppError } from '@shared/errors'
 import { translate } from '../i18n'
 import { handle } from './handle'
+import type { CanvasChangedPayload } from '@shared/project-schema'
 import {
   BrowserWindow,
   dialog,
@@ -71,8 +72,25 @@ export function registerProjectIpc(): void {
 
   handle(
     'project:save-canvas',
-    (_event, path: string, canvas: CanvasData, baseHash?: string) =>
-      saveCanvas(path, canvas, baseHash)
+    async (event, path: string, canvas: CanvasData, baseHash?: string) => {
+      const result = await saveCanvas(path, canvas, baseHash)
+      const payload: CanvasChangedPayload = {
+        path,
+        canvasId: canvas.id,
+        ...(result.hash ? { hash: result.hash } : {}),
+        at: Date.now(),
+        ...((event as unknown as { __cinelabDeviceId?: string }).__cinelabDeviceId
+          ? {
+              sourceDeviceId: (event as unknown as { __cinelabDeviceId?: string })
+                .__cinelabDeviceId
+            }
+          : {})
+      }
+      for (const win of BrowserWindow.getAllWindows()) {
+        if (!win.isDestroyed()) win.webContents.send('project:canvas-changed', payload)
+      }
+      return result
+    }
   )
 
   handle(

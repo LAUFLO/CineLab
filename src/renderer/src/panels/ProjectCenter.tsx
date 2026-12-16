@@ -403,6 +403,7 @@ export function ProjectCenter({
     >
       <WindowDragStrip />
       <div
+        data-slot="project-center"
         className={`my-auto rounded-panel border border-border bg-surface p-[34px_38px] text-left shadow-float animate-[welcome-in_220ms_ease-out] max-[720px]:p-[24px_20px] ${
           overlay
             ? 'h-[min(840px,100%)] w-[min(1320px,100%)] overflow-y-auto'

@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import type {
+  CanvasChangedPayload,
   CanvasData,
   PersistedEdge,
   PersistedNode,
@@ -77,6 +78,8 @@ interface ProjectState {
     silentRetries?: number
   }) => Promise<void>
   reloadFromDisk: () => Promise<void>
+  /** 另一端保存画布后同步到本地（防回环、脏数据时不覆盖） */
+  applyRemoteCanvas: (payload: CanvasChangedPayload) => Promise<void>
   keepLocal: () => void
   saveConflictCopy: () => Promise<void>
   closeProject: () => Promise<void>
@@ -91,6 +94,12 @@ interface ProjectState {
 }
 
 let saveTimer: ReturnType<typeof setTimeout> | null = null
+/** 应用远端画布期间抑制自动保存，避免广播回环 */
+let suppressSave = false
+/** 本端最近一次成功保存的时间戳，用于忽略自己的广播 */
+let lastLocalSaveMs = 0
+/** 最近一次应用远端更新的时间戳：窗口内抑制自动保存，避免回环 */
+let lastRemoteApplyMs = 0
 
 /**
  * 把合并结果增量应用到当前画布：算 localNow→merged 的 ops 后走远端应用通道，
@@ -281,6 +290,9 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   },
 
   scheduleSave: () => {
+    if (suppressSave) return
+    // 远端刚更新的短时间内，React Flow 的尺寸/视口变更不应触发回写
+    if (Date.now() - lastRemoteApplyMs < 1500) return
     if (get().conflict || get().readOnly) return
     if (saveTimer) clearTimeout(saveTimer)
     set({ dirty: true })
@@ -293,6 +305,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   },
 
   saveNow: async (options) => {
+    if (suppressSave) return
     const {
       path,
       canvasId,
@@ -338,6 +351,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
             canvasHash ?? undefined
           )
 
+      lastLocalSaveMs = Date.now()
       set({
         saving: false,
         dirty: false,
@@ -458,6 +472,45 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       } catch (mergeError) {
         set({ conflict: true, error: String(mergeError) })
       }
+    }
+  },
+
+  applyRemoteCanvas: async (payload) => {
+    const { path, canvasId, remote, dirty, saving, canvasHash } = get()
+    if (remote || !path || path !== payload.path || !canvasId) return
+    if (canvasId !== payload.canvasId) return
+    if (payload.hash && canvasHash && payload.hash === canvasHash) return
+    // 自己的保存刚完成（事件先于 Promise 收尾）或本端有未保存改动时不覆盖
+    if (Date.now() - lastLocalSaveMs < 1200) return
+    if (dirty || saving) return
+    suppressSave = true
+    try {
+      const { canvas, hash } = await window.api.project.readCanvas(
+        path,
+        canvasId
+      )
+      useCanvasStore
+        .getState()
+        .loadCanvas(
+          canvas.nodes as unknown as CineNode[],
+          canvas.edges as unknown as CineEdge[],
+          canvas.viewport
+        )
+      if (saveTimer) {
+        clearTimeout(saveTimer)
+        saveTimer = null
+      }
+      set({
+        canvasHash: hash,
+        baseCanvas: canvas,
+        dirty: false,
+        error: null
+      })
+      lastRemoteApplyMs = Date.now()
+    } catch {
+      // 读取失败保持当前画面，下一次保存事件会重试
+    } finally {
+      suppressSave = false
     }
   },
 

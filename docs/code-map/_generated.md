@@ -12,9 +12,9 @@
 | 03 | [剪辑室](./03-clip-studio.md) | 43 | 9350 |
 | 04 | [导演台与白模预演](./04-director-stage.md) | 49 | 15407 |
 | 05 | [逐帧拉片](./05-film-study.md) | 17 | 6242 |
-| 06 | [CineBot 与 Agent](./06-agent.md) | 78 | 25573 |
-| 07 | [存储、IPC 与安全](./07-storage-ipc.md) | 176 | 46091 |
-| 10 | [UI 组件与面板](./10-ui.md) | 87 | 20771 |
+| 06 | [CineBot 与 Agent](./06-agent.md) | 78 | 25577 |
+| 07 | [存储、IPC 与安全](./07-storage-ipc.md) | 177 | 46217 |
+| 10 | [UI 组件与面板](./10-ui.md) | 87 | 20779 |
 | 12 | [i18n](./12-i18n.md) | 7 | 514 |
 
 > 只统计互斥归属的目录/文件；renderer 的节点组件统一归 01，其他模块在正文中引用。
@@ -23,7 +23,7 @@
 
 | 接口 | 方法 |
 |---|---|
-| `ProjectApi` | `bootstrap`、`create`、`open`、`saveCanvas`、`readCanvas`、`saveCanvasCopy`、`importAssets`、`recent`、`readCover`、`coverCandidates`、`setCoverFromLocal`、`setCoverFromAsset`、`removeCover`、`pickCreate`、`pickOpen`、`reveal`、`rename`、`createCanvas`、`switchCanvas`、`renameCanvas`、`deleteCanvas`、`readAnnotations`、`writeAnnotations`、`delete`、`close` |
+| `ProjectApi` | `bootstrap`、`create`、`open`、`saveCanvas`、`readCanvas`、`saveCanvasCopy`、`importAssets`、`recent`、`onCanvasChanged`、`readCover`、`coverCandidates`、`setCoverFromLocal`、`setCoverFromAsset`、`removeCover`、`pickCreate`、`pickOpen`、`reveal`、`rename`、`createCanvas`、`switchCanvas`、`renameCanvas`、`deleteCanvas`、`readAnnotations`、`writeAnnotations`、`delete`、`close` |
 | `TeamApi` | `listServers`、`addServer`、`removeServer`、`testConnection`、`login`、`register`、`logout`、`session`、`listProjects`、`listUsers`、`listLibrary`、`uploadLibrary`、`listFolders`、`createFolder`、`renameFolder`、`deleteFolder`、`shareLibraryConfig`、`importLibraryConfig`、`shareProjectTemplate`、`createProjectFromTemplate`、`deleteLibrary`、`restoreLibrary`、`updateLibraryAsset`、`libraryFileUrl`、`listTeamPoses`、`saveTeamPose`、`deleteTeamPose`、`listTeamPoseCategories`、`saveTeamPoseCategory`、`renameTeamPoseCategory`、`deleteTeamPoseCategory`、`listTeamStyles`、`saveTeamStyle`、`deleteTeamStyle`、`listTeamTemplates`、`saveTeamTemplate`、`deleteTeamTemplate`、`listTeamPalettes`、`saveTeamPalette`、`deleteTeamPalette`、`listTeamWorkflows`、`createTeamWorkflow`、`updateTeamWorkflow`、`deleteTeamWorkflow`、`downloadTeamWorkflowPackage`、`saveTeamWorkflow`、`instantiateTeamWorkflow`、`shareTeamWorkflow`、`shareTeamPose`、`downloadLibraryAsset`、`exportLibraryAsset`、`getLease`、`acquireLease`、`renewLease`、`releaseLease`、`acquireGenerationLock`、`releaseGenerationLock`、`getTeam`、`setTeam`、`transferProject`、`saveCanvas`、`createProject`、`readProjectCover`、`coverCandidates`、`setProjectCoverFromLocal`、`setProjectCoverFromAsset`、`removeProjectCover`、`importProject`、`renameProject`、`deleteProject`、`exportProject`、`extractRemoteFrame`、`transcodeRemoteVideo`、`createMediaTask`、`getMediaTask`、`cancelMediaTask`、`downloadMediaTask`、`openProject`、`fetchSnapshot`、`createCanvas`、`renameCanvas`、`deleteCanvas`、`downloadDeploymentSop`、`revealDeploymentSop`、`listComments`、`addComment`、`resolveComment`、`deleteComment`、`updateComment`、`listNotifications`、`markNotificationsRead`、`listAudit`、`requestProjectAccess`、`listAccessRequests`、`resolveAccessRequest`、`sendPresence`、`sendOp`、`disconnectRealtime`、`onRealtime`、`retryAssetUploads`、`onAssetSyncState` |
 | `WorkflowApi` | `list`、`read`、`save`、`rename`、`delete`、`export`、`import`、`apply` |
 | `SettingsApi` | `listProviders`、`saveProvider`、`deleteProvider`、`testConnection`、`fetchModels`、`modelsConfig`、`pendingModels`、`applyPendingModels`、`discardPendingModels`、`onModelsPending`、`openModelsFile`、`downloadModelSkill`、`copyText`、`getOperationBindings`、`saveOperationBindings`、`getPreferences`、`resolvedLanguage`、`savePreferences`、`resetPreferences`、`exportPreferences`、`importPreferences`、`chooseProjectDir`、`openDataDir`、`onModelsChanged`、`onLanguageChanged` |
@@ -342,6 +342,7 @@
 - `src/main/update/__tests__/sources.test.ts`
 - `src/main/workflows/__tests__/build.test.ts`
 - `src/main/workflows/__tests__/instantiate.test.ts`
+- `src/renderer/src/agent/__tests__/canvas-delete.test.ts`
 - `src/renderer/src/agent/__tests__/filmBridge.test.ts`
 - `src/renderer/src/agent/__tests__/thought-group.test.ts`
 - `src/renderer/src/agent/__tests__/timelineBridge.test.ts`

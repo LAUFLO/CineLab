@@ -553,6 +553,15 @@ export interface SaveCanvasResult {
   hash: string
 }
 
+export interface CanvasChangedPayload {
+  path: string
+  canvasId: string
+  hash?: string
+  at: number
+  /** 远端设备发起时带上，桌面发起为 undefined */
+  sourceDeviceId?: string
+}
+
 export interface RecentProject {
   path: string
   name: string

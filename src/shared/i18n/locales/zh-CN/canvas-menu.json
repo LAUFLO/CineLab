@@ -25,6 +25,7 @@
     "upload": "上传素材"
   },
   "canvas": {
+    "dropFilesHint": "松开以添加图片到画布",
     "emptyHint": "双击画布 自由生成节点",
     "generateAudio": "音频生成",
     "generateImage": "图片生成",

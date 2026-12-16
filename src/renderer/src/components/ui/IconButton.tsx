@@ -45,7 +45,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
           unstyled
             ? className
             : cn(
-                'inline-flex shrink-0 items-center justify-center rounded-md transition-colors',
+                'inline-flex shrink-0 items-center justify-center rounded-md transition-[color,background-color,border-color,transform] duration-100 active:scale-[0.97]',
                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60',
                 'disabled:pointer-events-none disabled:opacity-50',
                 VARIANTS[variant],

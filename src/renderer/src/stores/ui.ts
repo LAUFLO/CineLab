@@ -51,6 +51,7 @@ export interface ConfirmState {
 export interface ToastState {
   message: string
   tone: 'info' | 'error'
+  nonce: number
   action?: { label: string; onClick: () => void }
 }
 
@@ -320,7 +321,9 @@ export const useUIStore = create<UIStore>((set) => ({
   openWorkflowSave: (request) => set({ workflowSaveRequest: request ?? {} }),
   closeWorkflowSave: () => set({ workflowSaveRequest: null }),
   showToast: (message, tone = 'info', action) =>
-    set({ toast: { message, tone, ...(action ? { action } : {}) } }),
+    set({
+      toast: { message, tone, nonce: Date.now(), ...(action ? { action } : {}) }
+    }),
   clearToast: () => set({ toast: null }),
   requestFitView: () =>
     set((state) => ({ fitViewToken: state.fitViewToken + 1 })),

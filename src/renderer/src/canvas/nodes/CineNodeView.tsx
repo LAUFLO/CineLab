@@ -37,6 +37,7 @@ import {
 import { useGenerationStore } from '../../stores/generation'
 import { useGenerationHistoryStore } from '../../stores/generation-history'
 import { syncNodeSizeToMedia } from '../media-size'
+import { consumeNodeJustCreated } from '../node-motion'
 import { useStageStore } from '../../stage/stageStore'
 import { cancelStemTaskFromNode, retryStemTask } from '../../stores/stem-tasks'
 import { cancelVisionTaskFromNode } from '../../stores/vision-tasks'
@@ -46,10 +47,7 @@ import { useTeamStore } from '../../stores/team'
 import { useLibraryStore } from '../../stores/library'
 import { useStudioStore } from '../../stores/studio'
 import { useSettingsStore } from '../../stores/settings'
-import {
-  classifyCapabilityError,
-  mergeProfileOverride
-} from '@shared/output'
+import { classifyCapabilityError, mergeProfileOverride } from '@shared/output'
 import { TextEditorDialog } from './TextEditorDialog'
 import { ShotplanLocatorDialog } from './ShotplanLocatorDialog'
 import { parseShotPlanMarkdown } from '@shared/shotplan-schema'
@@ -177,6 +175,7 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
     return siblings.findIndex((node) => node.id === id) + 1
   })
   const cancelGeneration = useGenerationStore((state) => state.cancel)
+  const [enterAnimation] = useState(() => consumeNodeJustCreated(id))
   const runningRunId = useGenerationStore((state) => state.running[id])
   const openLibraryPicker = useLibraryStore((state) => state.openPicker)
   const nodeWidth = currentNode ? nodeSize(currentNode).width : meta.width
@@ -202,8 +201,7 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
   const shotplanRows = useMemo(() => {
     if (data.doc?.kind !== 'shotplan') return []
     const structured = data.doc.structured as
-      | { rows?: ShotPlanRow[] }
-      | undefined
+      { rows?: ShotPlanRow[] } | undefined
     if (structured?.rows) return structured.rows
     return parseShotPlanMarkdown(data.text ?? '').plan.rows
   }, [data.doc, data.text])
@@ -243,7 +241,6 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
     locateShot(shot.id)
   }
 
-
   const closeTextEditor = useUIStore((state) => state.closeTextEditor)
   const [previewRatio, setPreviewRatio] = useState<number | null>(null)
   const [audioMode, setAudioMode] = useState<AudioActionMode | null>(null)
@@ -268,11 +265,13 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
 
   const saveText = (text: string, docKind: CanvasDocKind): void => {
     const nextKind = docKind ?? data.doc?.kind ?? 'note'
-    useCanvasStore.getState().applyCommands([
-      nextKind !== (data.doc?.kind ?? 'note')
-        ? { type: 'updateDocKind', nodeId: id, docKind: nextKind, text }
-        : { type: 'updateText', nodeId: id, text }
-    ])
+    useCanvasStore
+      .getState()
+      .applyCommands([
+        nextKind !== (data.doc?.kind ?? 'note')
+          ? { type: 'updateDocKind', nodeId: id, docKind: nextKind, text }
+          : { type: 'updateText', nodeId: id, text }
+      ])
     patchNodeData(id, { status: 'done' })
     closeTextEditor()
   }
@@ -435,7 +434,8 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
     }
     return [...map.entries()].map(([groupId, base], index) => ({
       id: groupId,
-      label: base.layer?.name?.trim() || t('node.layerGroup', { index: index + 1 })
+      label:
+        base.layer?.name?.trim() || t('node.layerGroup', { index: index + 1 })
     }))
   })()
   const activeLayer =
@@ -463,7 +463,9 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
     const slash = key.indexOf('/')
     if (slash <= 0) return null
     const provider = providers.find((item) => item.id === key.slice(0, slash))
-    const model = provider?.models.find((item) => item.id === key.slice(slash + 1))
+    const model = provider?.models.find(
+      (item) => item.id === key.slice(slash + 1)
+    )
     return provider && model ? { provider, model } : null
   }, [providers, data.modelKey])
 
@@ -506,7 +508,9 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
     Boolean(capabilitySuggestion?.override) &&
     !stemMode &&
     !localTask &&
-    !/^(local|sidecar|declarative):/.test(activeProviderModel?.provider.id ?? '')
+    !/^(local|sidecar|declarative):/.test(
+      activeProviderModel?.provider.id ?? ''
+    )
 
   const applyCapabilitySuggestion = async (): Promise<void> => {
     const target = activeProviderModel
@@ -551,6 +555,26 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
   // 运行中的节点一律显示「生成中」；只有真正的 error 才显示「失败」。
   // 本地任务（抠像/去字幕/分离/拉片）不走 runId，不能据此判中断。
   const isBusy = statusBusy && (Boolean(runningRunId) || localTaskBusy)
+  const prevStatusBusyRef = useRef(statusBusy)
+  const busyBaselineRef = useRef(current)
+  useEffect(() => {
+    const wasBusy = prevStatusBusyRef.current
+    prevStatusBusyRef.current = statusBusy
+    if (statusBusy) {
+      busyBaselineRef.current = current
+      return
+    }
+    if (!wasBusy || data.status !== 'idle') return
+    if (!current || current === busyBaselineRef.current) return
+    const el = cardRef.current
+    if (!el) return
+    el.classList.add('node-connect-pulse')
+    const timer = window.setTimeout(
+      () => el.classList.remove('node-connect-pulse'),
+      380
+    )
+    return () => window.clearTimeout(timer)
+  }, [statusBusy, data.status, current])
   const openErrorCheck = (): void => {
     useSettingsStore
       .getState()
@@ -685,8 +709,8 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
 
     const label =
       audioMode === 'trim'
-          ? t('node.trim')
-          : t('node.speed', { rate: audioRate.toFixed(2) })
+        ? t('node.trim')
+        : t('node.speed', { rate: audioRate.toFixed(2) })
     const targetId = useCanvasStore
       .getState()
       .addPendingNodes(
@@ -710,8 +734,8 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
         applyOutput(targetId, asset, 'audio-trim')
         showToast(
           t('node.trimmed', {
-        duration: timeLabel(audioSelection.end - audioSelection.start)
-      })
+            duration: timeLabel(audioSelection.end - audioSelection.start)
+          })
         )
       } else {
         const { asset } = await window.api.media.audioSpeed({
@@ -818,9 +842,10 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
             libraryAction={
               current.kind !== 'text'
                 ? {
-                    label: current.scope === 'global'
-        ? t('node.inLibrary')
-        : t('node.addToLibrary'),
+                    label:
+                      current.scope === 'global'
+                        ? t('node.inLibrary')
+                        : t('node.addToLibrary'),
                     title:
                       current.scope === 'global'
                         ? t('node.alreadyInLibrary')
@@ -1088,7 +1113,7 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
             selected && !nodeEditorActive
               ? 'border-[1.5px] border-border-selected'
               : 'border border-border group-hover:border-border-strong'
-          } ${attachTargetNodeId === id ? 'ring-2 ring-accent ring-offset-2 ring-offset-canvas' : ''}`}
+          } ${attachTargetNodeId === id ? 'ring-2 ring-accent ring-offset-2 ring-offset-canvas' : ''}${enterAnimation ? ' node-enter' : ''}`}
         >
           <div
             className={`relative flex min-h-0 flex-1 ${
@@ -1187,7 +1212,9 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
                     className={MARKDOWN_CLASS}
                     onDoubleClick={handleShotplanRowDoubleClick}
                     dangerouslySetInnerHTML={{
-                      __html: renderMarkdown(data.text ?? t('node.textGenerated'))
+                      __html: renderMarkdown(
+                        data.text ?? t('node.textGenerated')
+                      )
                     }}
                   />
                 ) : assetSrc &&
@@ -1510,12 +1537,16 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
                 }}
               >
                 <Icon name="layers" size={12} />
-                <span className="ml-1">{t('node.layerCount', { count: visibleLayerCount })}</span>
+                <span className="ml-1">
+                  {t('node.layerCount', { count: visibleLayerCount })}
+                </span>
               </Button>
               {activeLayer ? (
                 <span className="max-w-[180px] min-w-0 truncate text-[10px] text-fg-subtle">
                   {activeLayer.layer?.name?.trim() ||
-                    t('node.layerIndex', { index: activeLayer.layer?.zIndex ?? '' })}
+                    t('node.layerIndex', {
+                      index: activeLayer.layer?.zIndex ?? ''
+                    })}
                 </span>
               ) : (
                 <span className="max-w-[180px] min-w-0 truncate text-[10px] text-fg-subtle">
@@ -1685,7 +1716,9 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
             ? () => {
                 const state = useStageStore.getState()
                 if (!state.doc) {
-                  useUIStore.getState().showToast(t('node.openStageFirst'), 'error')
+                  useUIStore
+                    .getState()
+                    .showToast(t('node.openStageFirst'), 'error')
                   return
                 }
                 state.applyCommands([

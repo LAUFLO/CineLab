@@ -25,6 +25,7 @@
     "upload": "Upload assets"
   },
   "canvas": {
+    "dropFilesHint": "Release to add images to the canvas",
     "emptyHint": "Double-click the canvas to create a node",
     "generateAudio": "Generate audio",
     "generateImage": "Generate image",

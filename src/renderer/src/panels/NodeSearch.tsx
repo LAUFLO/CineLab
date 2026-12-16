@@ -205,7 +205,7 @@ export function NodeSearch() {
     >
       <WindowDragStrip />
       <div
-        className="flex max-h-[520px] w-[640px] max-w-[calc(100vw-48px)] flex-col overflow-hidden rounded-panel border border-border bg-surface-raised shadow-float"
+        className="flex max-h-[520px] w-[640px] max-w-[calc(100vw-48px)] flex-col overflow-hidden rounded-panel border border-border bg-surface-raised shadow-float animate-[promptbar-in_180ms_ease-out]"
         onPointerDown={(event) => event.stopPropagation()}
       >
         <div className="flex h-12 items-center gap-2 border-b border-divider px-3.5 text-fg-subtle">

@@ -2,7 +2,7 @@
 name: cinelab-model-config
 description: 帮用户在 CineLab 中配置模型供应商和模型能力。当用户说「配置 CineLab 模型」「接入 Seedream / Seedance / 可灵 / Vidu / MiniMax / Veo / 万相」「models.json 怎么写」「这个模型支持什么」「补充模型能力」时使用。根据官方文档或模型名称，生成 CineLab 的 models.pending.json，标注来源与置信度；CineLab 会自动校验并应用。
 version: 2.3.0
-model-config-fingerprint: sha256:5f205a3d4c025fac563b10024d73bea2a6b00a7ae0d206f6a45eb10bc4e02d8d
+model-config-fingerprint: sha256:c4b55e29deae57d466d6d1a61d88dc55d0983c90fcb8d57b453154448c9a4094
 ---
 
 # CineLab 模型配置
@@ -92,7 +92,7 @@ model-config-fingerprint: sha256:5f205a3d4c025fac563b10024d73bea2a6b00a7ae0d206f
 
 **capability（7）**：`image.t2i`、`image.i2i`、`text.chat`、`video.t2v`、`audio.tts`、`audio.music`、`audio.scene`
 
-**协议模板（36）**：`openai-image`、`fal-krea-image`、`azure-image`、`ark-image`、`ark-video`、`kling-video`、`minimax-video`、`vidu-video`、`agnes-video`、`veo-video`、`gemini-image`、`wan-video`、`wan25-video`、`dashscope-image`、`runway-video`、`pika-video`、`luma-video`、`luma-legacy-video`、`bfl-image`、`ideogram-image`、`ideogram-image-4-5`、`ideogram-image-4-0`、`firefly-image`、`leonardo-image`、`recraft-image`、`zhipu-video`、`zhipu-image`、`zhipu-image-async`、`hunyuan-video`、`hunyuan-image`、`baidu-video`、`kling-image`、`minimax-image`、`baidu-image`、`stability-image`、`moss-image`
+**协议模板（41）**：`openai-image`、`fal-krea-image`、`azure-image`、`ark-image`、`ark-video`、`kling-video`、`minimax-video`、`vidu-video`、`agnes-video`、`veo-video`、`gemini-image`、`wan-video`、`happywan-video`、`pika-media-video`、`kling45-video`、`bailian-vidu-image`、`bailian-kling-long`、`wan25-video`、`dashscope-image`、`runway-video`、`pika-video`、`luma-video`、`luma-legacy-video`、`bfl-image`、`ideogram-image`、`ideogram-image-4-5`、`ideogram-image-4-0`、`firefly-image`、`leonardo-image`、`recraft-image`、`zhipu-video`、`zhipu-image`、`zhipu-image-async`、`hunyuan-video`、`hunyuan-image`、`baidu-video`、`kling-image`、`minimax-image`、`baidu-image`、`stability-image`、`moss-image`
 
 ### 官方契约
 

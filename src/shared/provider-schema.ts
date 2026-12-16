@@ -1923,6 +1923,98 @@ const RAW_MODEL_PRESETS: ModelDef[] = [
     ]
   },
   {
+    id: 'vidu-i2-5-solis',
+    name: 'Vidu i2.5 Solis',
+    capability: 'image.t2i',
+    remoteModel: 'vidu/vidu-i2.5-solis_reference2image',
+    adapter: 'http-template',
+    protocol: 'bailian-vidu-image',
+    inputs: ['text', 'image'],
+    params: [
+      {
+        key: 'size',
+        label: '尺寸',
+        labelKey: 'param.label.size',
+        type: 'text',
+        role: 'size',
+        defaultValue: '1024*1024'
+      },
+      {
+        key: 'n',
+        label: '数量',
+        labelKey: 'param.label.count',
+        type: 'number',
+        role: 'count',
+        defaultValue: 1,
+        min: 1,
+        max: 10
+      },
+      {
+        key: 'quality',
+        label: '质量',
+        type: 'text',
+        defaultValue: 'Std'
+      },
+      {
+        key: 'output_format',
+        label: '输出格式',
+        type: 'select',
+        options: [
+          { value: 'png', label: 'PNG' },
+          { value: 'jpeg', label: 'JPEG' },
+          { value: 'webp', label: 'WebP' }
+        ],
+        defaultValue: 'png'
+      }
+    ]
+  },
+  {
+    id: 'vidu-i2-5-fos',
+    name: 'Vidu i2.5 FOS',
+    capability: 'image.t2i',
+    remoteModel: 'vidu/vidu-i2.5-fos_reference2image',
+    adapter: 'http-template',
+    protocol: 'bailian-vidu-image',
+    inputs: ['text', 'image'],
+    params: [
+      {
+        key: 'size',
+        label: '尺寸',
+        labelKey: 'param.label.size',
+        type: 'text',
+        role: 'size',
+        defaultValue: '1024*1024'
+      },
+      {
+        key: 'n',
+        label: '数量',
+        labelKey: 'param.label.count',
+        type: 'number',
+        role: 'count',
+        defaultValue: 1,
+        min: 1,
+        max: 10
+      },
+      {
+        key: 'quality',
+        label: '质量',
+        type: 'text',
+        defaultValue: 'Std'
+      },
+      {
+        key: 'output_format',
+        label: '输出格式',
+        type: 'select',
+        options: [
+          { value: 'png', label: 'PNG' },
+          { value: 'jpeg', label: 'JPEG' },
+          { value: 'webp', label: 'WebP' }
+        ],
+        defaultValue: 'png'
+      }
+    ]
+  },
+  {
     id: 'minimax-h3',
     name: 'MiniMax H3',
     capability: 'video.t2v',
@@ -2579,6 +2671,96 @@ const RAW_MODEL_PRESETS: ModelDef[] = [
     ]
   },
   {
+    id: 'kling-long-image',
+    name: 'Kling 长图生成',
+    capability: 'image.t2i',
+    remoteModel: 'kling/kling-v4-long-image-generation',
+    adapter: 'http-template',
+    protocol: 'bailian-kling-long',
+    inputs: ['text', 'image'],
+    params: [
+      {
+        key: 'skill',
+        label: '场景',
+        type: 'select',
+        options: [
+          { value: 'ecommerce', label: '电商详情页' },
+          { value: 'webpage', label: '网页设计' }
+        ],
+        defaultValue: 'ecommerce'
+      },
+      {
+        key: 'length',
+        label: '长度',
+        type: 'select',
+        options: [
+          { value: 'short', label: '短' },
+          { value: 'medium', label: '中' },
+          { value: 'long', label: '长' }
+        ],
+        defaultValue: 'medium'
+      },
+      {
+        key: 'resolution',
+        label: '分辨率',
+        labelKey: 'param.label.resolution',
+        type: 'select',
+        role: 'resolution',
+        options: [
+          { value: '1k', label: '1K' },
+          { value: '2k', label: '2K' }
+        ],
+        defaultValue: '1k'
+      }
+    ]
+  },
+  {
+    id: 'kling-4-5-preview',
+    name: 'Kling 4.5 Preview',
+    capability: 'video.t2v',
+    remoteModel: 'kling-4.5-preview',
+    adapter: 'http-template',
+    protocol: 'kling45-video',
+    providerType: 'kling',
+    inputs: ['text', 'image'],
+    params: [
+      {
+        key: 'duration',
+        label: '时长',
+        type: 'number',
+        role: 'duration',
+        defaultValue: 5,
+        min: 5,
+        max: 45
+      },
+      {
+        key: 'resolution',
+        label: '分辨率',
+        labelKey: 'param.label.resolution',
+        type: 'select',
+        role: 'resolution',
+        options: [
+          { value: '480p', label: '480P' },
+          { value: '1080p', label: '1080P' }
+        ],
+        defaultValue: '1080p'
+      },
+      {
+        key: 'aspect_ratio',
+        label: '画面比例',
+        type: 'select',
+        role: 'ratio',
+        options: [
+          { value: 'adaptive', label: '自适应' },
+          { value: '16:9', label: '16:9' },
+          { value: '9:16', label: '9:16' },
+          { value: '1:1', label: '1:1' }
+        ],
+        defaultValue: '16:9'
+      }
+    ]
+  },
+  {
     id: 'kling-4-0-flash',
     name: '可灵 4.0 Flash',
     capability: 'video.t2v',
@@ -2837,6 +3019,114 @@ const RAW_MODEL_PRESETS: ModelDef[] = [
     ]
   },
   {
+    id: 'happywan-prime',
+    name: 'HappyWan Prime',
+    capability: 'video.t2v',
+    remoteModel: 'happywan-prime',
+    adapter: 'http-template',
+    protocol: 'happywan-video',
+    inputs: ['text', 'image', 'audio'],
+    params: [
+      {
+        key: 'resolution',
+        label: '分辨率',
+        type: 'select',
+        role: 'resolution',
+        options: [
+          { value: '480P', label: '480P' },
+          { value: '720P', label: '720P' },
+          { value: '1080P', label: '1080P' }
+        ],
+        defaultValue: '1080P'
+      },
+      {
+        key: 'ratio',
+        label: '比例',
+        type: 'select',
+        role: 'ratio',
+        options: [
+          { value: 'adaptive', label: '自适应' },
+          { value: '16:9', label: '16:9' },
+          { value: '9:16', label: '9:16' },
+          { value: '1:1', label: '1:1' },
+          { value: '4:3', label: '4:3' },
+          { value: '3:4', label: '3:4' },
+          { value: '21:9', label: '21:9' }
+        ],
+        defaultValue: '16:9'
+      },
+      {
+        key: 'duration',
+        label: '时长',
+        type: 'number',
+        role: 'duration',
+        defaultValue: 5,
+        min: 2,
+        max: 45
+      },
+      {
+        key: 'generate_audio',
+        label: '生成音频',
+        type: 'boolean',
+        defaultValue: true
+      }
+    ]
+  },
+  {
+    id: 'happywan',
+    name: 'HappyWan',
+    capability: 'video.t2v',
+    remoteModel: 'happywan',
+    adapter: 'http-template',
+    protocol: 'happywan-video',
+    inputs: ['text', 'image', 'audio'],
+    params: [
+      {
+        key: 'resolution',
+        label: '分辨率',
+        type: 'select',
+        role: 'resolution',
+        options: [
+          { value: '480P', label: '480P' },
+          { value: '720P', label: '720P' },
+          { value: '1080P', label: '1080P' }
+        ],
+        defaultValue: '1080P'
+      },
+      {
+        key: 'ratio',
+        label: '比例',
+        type: 'select',
+        role: 'ratio',
+        options: [
+          { value: 'adaptive', label: '自适应' },
+          { value: '16:9', label: '16:9' },
+          { value: '9:16', label: '9:16' },
+          { value: '1:1', label: '1:1' },
+          { value: '4:3', label: '4:3' },
+          { value: '3:4', label: '3:4' },
+          { value: '21:9', label: '21:9' }
+        ],
+        defaultValue: '16:9'
+      },
+      {
+        key: 'duration',
+        label: '时长',
+        type: 'number',
+        role: 'duration',
+        defaultValue: 5,
+        min: 2,
+        max: 45
+      },
+      {
+        key: 'generate_audio',
+        label: '生成音频',
+        type: 'boolean',
+        defaultValue: true
+      }
+    ]
+  },
+  {
     id: 'luma-ray2',
     name: 'Luma Ray 2',
     capability: 'video.t2v',
@@ -2931,6 +3221,62 @@ const RAW_MODEL_PRESETS: ModelDef[] = [
           { value: '1:1', label: '1:1' },
           { value: '4:5', label: '4:5' },
           { value: '9:16', label: '9:16' }
+        ],
+        defaultValue: '16:9'
+      }
+    ]
+  },
+  {
+    id: 'pika-h3-flex',
+    name: 'Pika H3 Flex',
+    capability: 'video.t2v',
+    remoteModel: 'pika-h3-flex',
+    adapter: 'http-template',
+    protocol: 'pika-media-video',
+    inputs: ['text', 'image'],
+    params: [
+      {
+        key: 'duration',
+        label: '时长',
+        type: 'number',
+        role: 'duration',
+        defaultValue: 5,
+        min: 3,
+        max: 15
+      },
+      {
+        key: 'resolution',
+        label: '分辨率',
+        labelKey: 'param.label.resolution',
+        type: 'select',
+        role: 'resolution',
+        options: [
+          { value: '480p', label: '480P' },
+          { value: '768p', label: '768P' },
+          { value: '1080p', label: '1080P' },
+          { value: '2k', label: '2K' },
+          { value: '4k', label: '4K' }
+        ],
+        defaultValue: '768p'
+      },
+      {
+        key: 'aspect_ratio',
+        label: '画面比例',
+        type: 'select',
+        role: 'ratio',
+        options: [
+          { value: 'auto', label: '自动' },
+          { value: '21:9', label: '21:9' },
+          { value: '16:9', label: '16:9' },
+          { value: '3:2', label: '3:2' },
+          { value: '4:3', label: '4:3' },
+          { value: '5:4', label: '5:4' },
+          { value: '1:1', label: '1:1' },
+          { value: '4:5', label: '4:5' },
+          { value: '3:4', label: '3:4' },
+          { value: '2:3', label: '2:3' },
+          { value: '9:16', label: '9:16' },
+          { value: '9:21', label: '9:21' }
         ],
         defaultValue: '16:9'
       }

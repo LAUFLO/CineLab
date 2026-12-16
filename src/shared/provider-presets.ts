@@ -44,9 +44,10 @@ const RECOMMENDED_MODELS: Record<string, string[]> = {
   ],
   'doubao-voice': ['seed-tts-3-0'],
   'doubao-music': ['gen-song-v5', 'gen-bgm-v5'],
-  dashscope: ['qwen-image-3-0', 'qwen-image-3-0-pro', 'qwen-image-2-5'],
-  wan: ['wan-3', 'wan-2-5-t2v', 'wan-2-5-i2v'],
+  dashscope: ['qwen-image-3-0', 'qwen-image-3-0-pro', 'qwen-image-2-5', 'vidu-i2-5-fos', 'vidu-i2-5-solis', 'kling-long-image'],
+  wan: ['wan-3', 'wan-2-5-t2v', 'wan-2-5-i2v', 'happywan', 'happywan-prime'],
   kling: [
+    'kling-4-5-preview',
     'kling-4-0',
     'kling-4-0-flash',
     'kling-image-4-0',
@@ -112,7 +113,7 @@ const RECOMMENDED_MODELS: Record<string, string[]> = {
     'agnes-video-2.5-flash'
   ],
   runway: ['runway-gen4-5', 'runway-gen4-turbo'],
-  pika: ['pika-2-5'],
+  pika: ['pika-2-5', 'pika-h3-flex'],
   luma: ['luma-ray3-2', 'luma-ray2'],
   zhipu: ['glm-image', 'cogview-4', 'cogview-3-flash', 'cogvideox-3'],
   qianfan: ['baidu-air-image'],

@@ -875,6 +875,522 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
     }
   },
   {
+    id: 'happywan-video',
+    label: 'HappyWan 视频',
+    labelKey: 'protocol.happywanVideo',
+    adapter: 'http-template',
+    modes: [
+      { id: 't2v' },
+      { id: 'first-frame' },
+      { id: 'first-last' },
+      { id: 'reference' }
+    ],
+    features: ['audio'],
+    params: [
+      {
+        key: 'resolution',
+        label: '分辨率',
+        labelKey: 'param.label.resolution',
+        type: 'select',
+        role: 'resolution',
+        options: [
+          { value: '480P', label: '480P' },
+          { value: '720P', label: '720P' },
+          { value: '1080P', label: '1080P' }
+        ],
+        defaultValue: '1080P'
+      },
+      VIDEO_DURATION(2, 45, 5),
+      VIDEO_RATIO('adaptive'),
+      {
+        key: 'generate_audio',
+        label: '生成音频',
+        labelKey: 'param.label.generateAudio',
+        type: 'boolean',
+        defaultValue: true
+      }
+    ],
+    template: {
+      auth: {
+        header: 'Authorization',
+        prefix: 'Bearer ',
+        headers: { 'X-DashScope-Async': 'enable' }
+      },
+      submit: {
+        path: '/api/v1/services/aigc/video-generation/video-synthesis',
+        bodyByMode: {
+          text: {
+            model: '{{model}}',
+            input: { prompt: '{{prompt}}' },
+            parameters: {
+              reference_task_type: 'auto',
+              resolution: '{{params.resolution}}',
+              ratio: '{{params.ratio}}',
+              duration: '{{params.duration}}',
+              audio: '{{params.generate_audio}}',
+              prompt_extend: true,
+              watermark: false
+            }
+          },
+          image: {
+            model: '{{model}}',
+            input: {
+              prompt: '{{prompt}}',
+              media: {
+                $map: 'refs.images',
+                $as: { type: 'first_frame', url: '{{item.dataUrl}}' }
+              }
+            },
+            parameters: {
+              reference_task_type: 'auto',
+              resolution: '{{params.resolution}}',
+              ratio: 'adaptive',
+              duration: '{{params.duration}}',
+              audio: '{{params.generate_audio}}',
+              prompt_extend: true,
+              watermark: false
+            }
+          },
+          keyframe: {
+            model: '{{model}}',
+            input: {
+              prompt: '{{prompt}}',
+              media: {
+                $map: 'refs.frames',
+                $as: { type: '{{item.snakeRole}}', url: '{{item.dataUrl}}' }
+              }
+            },
+            parameters: {
+              reference_task_type: 'auto',
+              resolution: '{{params.resolution}}',
+              ratio: 'adaptive',
+              duration: '{{params.duration}}',
+              audio: '{{params.generate_audio}}',
+              prompt_extend: true,
+              watermark: false
+            }
+          },
+          reference: {
+            model: '{{model}}',
+            input: {
+              prompt: '{{prompt}}',
+              media: {
+                $map: ['refs.images', 'refs.videos', 'refs.audios'],
+                $as: { type: '{{item.mediaType}}', url: '{{item.dataUrl}}' }
+              }
+            },
+            parameters: {
+              reference_task_type: 'reference',
+              resolution: '{{params.resolution}}',
+              ratio: '{{params.ratio}}',
+              duration: '{{params.duration}}',
+              audio: '{{params.generate_audio}}',
+              prompt_extend: true,
+              watermark: false
+            }
+          }
+        },
+        omitEmpty: true
+      },
+      poll: {
+        path: '/api/v1/tasks/{{taskId}}',
+        taskIdPath: 'output.task_id',
+        statusPath: 'output.task_status',
+        successValues: ['SUCCEEDED'],
+        failValues: ['FAILED', 'CANCELED', 'UNKNOWN'],
+        resultPath: 'output.video_url'
+      }
+    }
+  },
+  {
+    id: 'pika-media-video',
+    label: 'Pika 新版视频',
+    labelKey: 'protocol.pikaMediaVideo',
+    adapter: 'http-template',
+    modes: [{ id: 't2v' }, { id: 'first-frame' }],
+    params: [
+      {
+        key: 'duration',
+        label: '时长',
+        type: 'number',
+        role: 'duration',
+        defaultValue: 5,
+        min: 3,
+        max: 15
+      },
+      {
+        key: 'resolution',
+        label: '分辨率',
+        labelKey: 'param.label.resolution',
+        type: 'select',
+        role: 'resolution',
+        options: [
+          { value: '480p', label: '480P' },
+          { value: '768p', label: '768P' },
+          { value: '1080p', label: '1080P' },
+          { value: '2k', label: '2K' },
+          { value: '4k', label: '4K' }
+        ],
+        defaultValue: '768p'
+      },
+      {
+        key: 'aspect_ratio',
+        label: '画面比例',
+        type: 'select',
+        role: 'ratio',
+        options: [
+          { value: 'auto', label: '自动' },
+          { value: '21:9', label: '21:9' },
+          { value: '16:9', label: '16:9' },
+          { value: '3:2', label: '3:2' },
+          { value: '4:3', label: '4:3' },
+          { value: '5:4', label: '5:4' },
+          { value: '1:1', label: '1:1' },
+          { value: '4:5', label: '4:5' },
+          { value: '3:4', label: '3:4' },
+          { value: '2:3', label: '2:3' },
+          { value: '9:16', label: '9:16' },
+          { value: '9:21', label: '9:21' }
+        ],
+        defaultValue: '16:9'
+      }
+    ],
+    template: {
+      auth: { header: 'X-API-Key', prefix: '' },
+      submit: {
+        path: {
+          text: '/v1/media/pika/pika-h3-flex/text-to-video',
+          image: '/v1/media/pika/pika-h3-flex/image-to-video'
+        },
+        bodyByMode: {
+          text: {
+            prompt: '{{prompt}}',
+            duration: '{{params.duration}}',
+            resolution: '{{params.resolution}}',
+            aspect_ratio: '{{params.aspect_ratio}}'
+          },
+          image: {
+            prompt: '{{prompt}}',
+            image_url: '{{refs.image}}',
+            duration: '{{params.duration}}',
+            resolution: '{{params.resolution}}',
+            aspect_ratio: '{{params.aspect_ratio}}'
+          }
+        },
+        omitEmpty: true
+      },
+      poll: {
+        path: '/v1/media/jobs/{{taskId}}',
+        taskIdPath: 'id',
+        statusPath: 'status',
+        successValues: ['completed'],
+        failValues: ['failed', 'cancelled'],
+        errorPath: 'error',
+        errorMessagePath: 'error.message',
+        resultPaths: ['result.url', 'outputs[0].url', 'output.url', 'url']
+      }
+    }
+  },
+  {
+    id: 'kling45-video',
+    label: 'Kling 4.5 视频',
+    labelKey: 'protocol.kling45Video',
+    adapter: 'http-template',
+    modes: [{ id: 't2v' }, { id: 'first-frame' }],
+    params: [
+      {
+        key: 'duration',
+        label: '时长',
+        type: 'number',
+        role: 'duration',
+        defaultValue: 5,
+        min: 5,
+        max: 45
+      },
+      {
+        key: 'resolution',
+        label: '分辨率',
+        labelKey: 'param.label.resolution',
+        type: 'select',
+        role: 'resolution',
+        options: [
+          { value: '480p', label: '480P' },
+          { value: '1080p', label: '1080P' }
+        ],
+        defaultValue: '1080p'
+      },
+      {
+        key: 'aspect_ratio',
+        label: '画面比例',
+        type: 'select',
+        role: 'ratio',
+        options: [
+          { value: 'adaptive', label: '自适应' },
+          { value: '16:9', label: '16:9' },
+          { value: '9:16', label: '9:16' },
+          { value: '1:1', label: '1:1' }
+        ],
+        defaultValue: '16:9'
+      }
+    ],
+    template: {
+      auth: { header: 'Authorization', prefix: 'Bearer ' },
+      submit: {
+        path: {
+          text: '/text-to-video/kling-4.5-preview',
+          image: '/image-to-video/kling-4.5-preview'
+        },
+        bodyByMode: {
+          text: {
+            prompt: '{{prompt}}',
+            settings: {
+              duration: '{{params.duration}}',
+              resolution: '{{params.resolution}}',
+              aspect_ratio: '{{params.aspect_ratio}}'
+            },
+            options: { watermark_info: { enabled: false } }
+          },
+          image: {
+            prompt: '{{prompt}}',
+            image: '{{refs.image}}',
+            settings: {
+              duration: '{{params.duration}}',
+              resolution: '{{params.resolution}}',
+              aspect_ratio: '{{params.aspect_ratio}}'
+            },
+            options: { watermark_info: { enabled: false } }
+          }
+        },
+        omitEmpty: true
+      },
+      poll: {
+        path: '/tasks/{{taskId}}',
+        taskIdPath: 'data.id',
+        statusPath: 'data.status',
+        statusMap: {
+          submitted: 'pending',
+          processing: 'pending',
+          succeeded: 'success',
+          failed: 'fail'
+        },
+        errorMessagePath: 'data.message',
+        resultPaths: ['data.outputs[0].url', 'data.output.url', 'data.url']
+      }
+    }
+  },
+  {
+    id: 'bailian-vidu-image',
+    label: '百炼 Vidu 图像',
+    labelKey: 'protocol.bailianViduImage',
+    adapter: 'http-template',
+    modes: [{ id: 't2i' }, { id: 'i2i' }],
+    params: [
+      {
+        key: 'size',
+        label: '尺寸',
+        labelKey: 'param.label.size',
+        type: 'text',
+        role: 'size',
+        defaultValue: '1024*1024'
+      },
+      {
+        key: 'n',
+        label: '数量',
+        labelKey: 'param.label.count',
+        type: 'number',
+        role: 'count',
+        defaultValue: 1,
+        min: 1,
+        max: 10
+      },
+      {
+        key: 'quality',
+        label: '质量',
+        type: 'text',
+        defaultValue: 'Std'
+      },
+      {
+        key: 'output_format',
+        label: '输出格式',
+        type: 'select',
+        options: [
+          { value: 'png', label: 'PNG' },
+          { value: 'jpeg', label: 'JPEG' },
+          { value: 'webp', label: 'WebP' }
+        ],
+        defaultValue: 'png'
+      }
+    ],
+    template: {
+      auth: {
+        header: 'Authorization',
+        prefix: 'Bearer ',
+        headers: { 'X-DashScope-Async': 'enable' }
+      },
+      submit: {
+        path: '/api/v1/services/aigc/image-generation/generation',
+        bodyByMode: {
+          text: {
+            model: '{{model}}',
+            input: {
+              messages: [
+                { role: 'user', content: [{ text: '{{prompt}}' }] }
+              ]
+            },
+            parameters: {
+              size: '{{params.size}}',
+              n: '{{params.n}}',
+              quality: '{{params.quality}}',
+              output_format: '{{params.output_format}}',
+              watermark: false
+            }
+          },
+          image: {
+            model: '{{model}}',
+            input: {
+              messages: [
+                {
+                  role: 'user',
+                  content: [
+                    { text: '{{prompt}}' },
+                    {
+                      $map: 'refs.images',
+                      $as: { image: '{{item.dataUrl}}' }
+                    }
+                  ]
+                }
+              ]
+            },
+            parameters: {
+              size: '{{params.size}}',
+              n: '{{params.n}}',
+              quality: '{{params.quality}}',
+              output_format: '{{params.output_format}}',
+              watermark: false
+            }
+          }
+        },
+        omitEmpty: true
+      },
+      poll: {
+        path: '/api/v1/tasks/{{taskId}}',
+        taskIdPath: 'output.task_id',
+        statusPath: 'output.task_status',
+        successValues: ['SUCCEEDED'],
+        failValues: ['FAILED', 'CANCELED', 'UNKNOWN'],
+        resultPaths: [
+          'output.choices[0].message.content[0].image',
+          'output.results[0].url',
+          'output.url'
+        ]
+      }
+    }
+  },
+  {
+    id: 'bailian-kling-long',
+    label: '百炼可灵长图',
+    labelKey: 'protocol.bailianKlingLong',
+    adapter: 'http-template',
+    modes: [{ id: 't2i' }, { id: 'i2i' }],
+    params: [
+      {
+        key: 'skill',
+        label: '场景',
+        type: 'select',
+        options: [
+          { value: 'ecommerce', label: '电商详情页' },
+          { value: 'webpage', label: '网页设计' }
+        ],
+        defaultValue: 'ecommerce'
+      },
+      {
+        key: 'length',
+        label: '长度',
+        type: 'select',
+        options: [
+          { value: 'short', label: '短' },
+          { value: 'medium', label: '中' },
+          { value: 'long', label: '长' }
+        ],
+        defaultValue: 'medium'
+      },
+      {
+        key: 'resolution',
+        label: '分辨率',
+        labelKey: 'param.label.resolution',
+        type: 'select',
+        role: 'resolution',
+        options: [
+          { value: '1k', label: '1K' },
+          { value: '2k', label: '2K' }
+        ],
+        defaultValue: '1k'
+      }
+    ],
+    template: {
+      auth: {
+        header: 'Authorization',
+        prefix: 'Bearer ',
+        headers: { 'X-DashScope-Async': 'enable' }
+      },
+      submit: {
+        path: '/api/v1/services/aigc/image-generation/generation',
+        bodyByMode: {
+          text: {
+            model: '{{model}}',
+            input: {
+              messages: [
+                { role: 'user', content: [{ text: '{{prompt}}' }] }
+              ]
+            },
+            parameters: {
+              skill: '{{params.skill}}',
+              length: '{{params.length}}',
+              resolution: '{{params.resolution}}',
+              watermark: false
+            }
+          },
+          image: {
+            model: '{{model}}',
+            input: {
+              messages: [
+                {
+                  role: 'user',
+                  content: [
+                    { text: '{{prompt}}' },
+                    {
+                      $map: 'refs.images',
+                      $as: { image: '{{item.dataUrl}}', type: 'image' }
+                    }
+                  ]
+                }
+              ]
+            },
+            parameters: {
+              skill: '{{params.skill}}',
+              length: '{{params.length}}',
+              resolution: '{{params.resolution}}',
+              watermark: false
+            }
+          }
+        },
+        omitEmpty: true
+      },
+      poll: {
+        path: '/api/v1/tasks/{{taskId}}',
+        taskIdPath: 'output.task_id',
+        statusPath: 'output.task_status',
+        successValues: ['SUCCEEDED'],
+        failValues: ['FAILED', 'CANCELED', 'UNKNOWN'],
+        resultPaths: [
+          'output.choices[0].message.content[0].image',
+          'output.results[0].url',
+          'output.url'
+        ]
+      }
+    }
+  },
+  {
     id: 'wan25-video',
     label: '万相 2.5',
     labelKey: 'protocol.wan25Video',

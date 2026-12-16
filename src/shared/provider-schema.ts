@@ -2461,6 +2461,57 @@ const RAW_MODEL_PRESETS: ModelDef[] = [
   },
 
   {
+    id: 'pixverse-v7',
+    name: 'PixVerse V7',
+    capability: 'video.t2v',
+    remoteModel: 'v7',
+    adapter: 'pixverse-video',
+    inputs: ['text', 'image'],
+    params: [
+      {
+        key: 'duration',
+        label: '时长',
+        type: 'number',
+        role: 'duration',
+        defaultValue: 5,
+        min: 5,
+        max: 15
+      },
+      {
+        key: 'quality',
+        label: '分辨率',
+        type: 'select',
+        role: 'resolution',
+        options: [
+          { value: '720p', label: '720P' },
+          { value: '1080p', label: '1080P' },
+          { value: '2k', label: '2K' }
+        ],
+        defaultValue: '720p'
+      },
+      {
+        key: 'aspect_ratio',
+        label: '画面比例',
+        type: 'select',
+        role: 'ratio',
+        options: [
+          { value: '16:9', label: '16:9' },
+          { value: '9:16', label: '9:16' },
+          { value: '1:1', label: '1:1' },
+          { value: '4:3', label: '4:3' },
+          { value: '3:4', label: '3:4' }
+        ],
+        defaultValue: '16:9'
+      },
+      {
+        key: 'generate_audio',
+        label: '生成音频',
+        type: 'boolean',
+        defaultValue: true
+      }
+    ]
+  },
+  {
     id: 'agnes-video-2.5',
     name: 'Agnes 2.5 视频',
     capability: 'video.t2v',

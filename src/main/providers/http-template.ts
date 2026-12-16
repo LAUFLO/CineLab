@@ -243,7 +243,6 @@ function refObjectsFor(path: string, refs: ImageRef[]): ImageRef[] {
         (ref.role === 'firstFrame' || ref.role === 'lastFrame')
     )
   }
-  if (path === 'refs.videos') return refs.filter((ref) => ref.media === 'video')
   if (path === 'refs.audios') return refs.filter((ref) => ref.media === 'audio')
   if (path === 'refs.subjects') {
     return refs.filter((ref) => ref.role === 'subject')
@@ -285,7 +284,6 @@ function snakeCase(value: string): string {
 /** 参考素材在通用 media 数组中的类型名；供应商模板可覆盖 */
 function mediaTypeOf(item: ImageRef): string {
   if (item.media === 'audio') return 'reference_audio'
-  if (item.media === 'video') return 'reference_video'
   return 'reference_image'
 }
 

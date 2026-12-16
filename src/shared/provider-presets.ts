@@ -131,7 +131,8 @@ const RECOMMENDED_MODELS: Record<string, string[]> = {
   fal: ['krea-3'],
   replicate: [],
   hunyuan: ['hy-image-3-5-preview', 'hy-video-v1-5'],
-  'azure-mai': ['mai-image-2-6']
+  'azure-mai': ['mai-image-2-6'],
+  pixverse: ['pixverse-v7']
 }
 
 /** 首屏热门供应商；其余收进「更多」 */
@@ -485,6 +486,15 @@ export const PROVIDER_PRESETS: ProviderPreset[] = [
     protocol: 'hunyuan-image',
     keyHelpUrl: 'https://console.cloud.tencent.com/tokenhub',
     recommendedModelIds: RECOMMENDED_MODELS.hunyuan
+  },
+  {
+    id: 'pixverse',
+    name: 'PixVerse',
+    description: 'PixVerse V7 视频',
+    type: 'openai-compat',
+    baseUrl: 'https://app-api.pixverse.ai',
+    keyHelpUrl: 'https://platform.pixverse.ai/',
+    recommendedModelIds: RECOMMENDED_MODELS.pixverse
   },
   {
     id: 'azure-mai',

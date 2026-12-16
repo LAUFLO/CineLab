@@ -975,7 +975,7 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
             input: {
               prompt: '{{prompt}}',
               media: {
-                $map: ['refs.images', 'refs.videos', 'refs.audios'],
+                $map: ['refs.images', 'refs.audios'],
                 $as: { type: '{{item.mediaType}}', url: '{{item.dataUrl}}' }
               }
             },
@@ -1087,6 +1087,7 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
         failValues: ['failed', 'cancelled'],
         errorPath: 'error',
         errorMessagePath: 'error.message',
+        resultPath: 'result.url',
         resultPaths: ['result.url', 'outputs[0].url', 'output.url', 'url']
       }
     }
@@ -1174,6 +1175,7 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
           failed: 'fail'
         },
         errorMessagePath: 'data.message',
+        resultPath: 'data.outputs[0].url',
         resultPaths: ['data.outputs[0].url', 'data.output.url', 'data.url']
       }
     }
@@ -1278,6 +1280,7 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
         statusPath: 'output.task_status',
         successValues: ['SUCCEEDED'],
         failValues: ['FAILED', 'CANCELED', 'UNKNOWN'],
+        resultPath: 'output.choices[0].message.content[0].image',
         resultPaths: [
           'output.choices[0].message.content[0].image',
           'output.results[0].url',
@@ -1382,6 +1385,7 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
         statusPath: 'output.task_status',
         successValues: ['SUCCEEDED'],
         failValues: ['FAILED', 'CANCELED', 'UNKNOWN'],
+        resultPath: 'output.choices[0].message.content[0].image',
         resultPaths: [
           'output.choices[0].message.content[0].image',
           'output.results[0].url',

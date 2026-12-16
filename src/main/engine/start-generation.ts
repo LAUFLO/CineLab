@@ -28,6 +28,7 @@ import {
   type ProviderRuntime
 } from '../providers/openai-compat'
 import { generateVideoAgnes } from '../providers/agnes'
+import { generateVideoPixVerse } from '../providers/pixverse'
 import { generateImageGemini, generateMusicLyria, generateSpeechGemini, generateVideoGeminiOmni, generateVideoVeo } from '../providers/google'
 import { generateVideoHttpTemplate } from '../providers/http-template'
 import { generateVideoKling, generateImageKling } from '../providers/kling'
@@ -534,6 +535,16 @@ export async function startGeneration(
               refs,
               context,
               video
+            )
+          }
+          if (adapter === 'pixverse-video') {
+            return generateVideoPixVerse(
+              model,
+              runtime,
+              resolvedPrompt,
+              resolvedParams,
+              refs,
+              context
             )
           }
           if (adapter === 'sora-video') {

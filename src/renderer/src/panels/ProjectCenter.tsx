@@ -446,13 +446,15 @@ export function ProjectCenter({
             >
               {t('projectCenter.openProject')}
             </Button>
-            <IconButton
-              label={t('projectCenter.refresh')}
+            <Button
               size="sm"
+              variant="ghost"
+              disabled={loading}
               onClick={() => void loadAll()}
             >
               <Icon name="refresh" size={14} />
-            </IconButton>
+              {t('projectCenter.refresh')}
+            </Button>
           </div>
         </header>
 

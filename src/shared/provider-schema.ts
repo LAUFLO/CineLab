@@ -1063,6 +1063,21 @@ const RAW_MODEL_PRESETS: ModelDef[] = [
     inputs: ['text', 'image'],
     params: [
       {
+        key: 'image_size',
+        label: '尺寸',
+        labelKey: 'param.label.size',
+        type: 'select',
+        role: 'size',
+        options: [
+          { value: 'square_hd', label: '方形 HD' },
+          { value: 'landscape_16_9', label: '横向 16:9' },
+          { value: 'portrait_16_9', label: '纵向 16:9' },
+          { value: 'landscape_4_3', label: '横向 4:3' },
+          { value: 'portrait_4_3', label: '纵向 4:3' }
+        ],
+        defaultValue: 'square_hd'
+      },
+      {
         key: 'seed',
         label: '随机种子',
         type: 'number',
@@ -1935,8 +1950,15 @@ const RAW_MODEL_PRESETS: ModelDef[] = [
         key: 'size',
         label: '尺寸',
         labelKey: 'param.label.size',
-        type: 'text',
+        type: 'select',
         role: 'size',
+        options: [
+          { value: '1024*1024', label: '1024x1024' },
+          { value: '1536*1024', label: '1536x1024' },
+          { value: '1024*1536', label: '1024x1536' },
+          { value: '2048*2048', label: '2048x2048' }
+        ],
+        allowCustom: true,
         defaultValue: '1024*1024'
       },
       {
@@ -1981,8 +2003,15 @@ const RAW_MODEL_PRESETS: ModelDef[] = [
         key: 'size',
         label: '尺寸',
         labelKey: 'param.label.size',
-        type: 'text',
+        type: 'select',
         role: 'size',
+        options: [
+          { value: '1024*1024', label: '1024x1024' },
+          { value: '1536*1024', label: '1536x1024' },
+          { value: '1024*1536', label: '1024x1536' },
+          { value: '2048*2048', label: '2048x2048' }
+        ],
+        allowCustom: true,
         defaultValue: '1024*1024'
       },
       {
@@ -2763,7 +2792,14 @@ const RAW_MODEL_PRESETS: ModelDef[] = [
         ],
         defaultValue: '1k'
       }
-    ]
+    ],
+    output: {
+      strategy: 'tier+prompt',
+      wire: { size: 'resolution' },
+      resolutions: ['1k', '2k'],
+      confidence: 'inferred',
+      fallback: 'prompt'
+    }
   },
   {
     id: 'kling-4-5-preview',

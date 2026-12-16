@@ -170,6 +170,21 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
     modes: [{ id: 't2i' }, { id: 'i2i' }],
     params: [
       {
+        key: 'image_size',
+        label: '尺寸',
+        labelKey: 'param.label.size',
+        type: 'select',
+        role: 'size',
+        options: [
+          { value: 'square_hd', label: '方形 HD' },
+          { value: 'landscape_16_9', label: '横向 16:9' },
+          { value: 'portrait_16_9', label: '纵向 16:9' },
+          { value: 'landscape_4_3', label: '横向 4:3' },
+          { value: 'portrait_4_3', label: '纵向 4:3' }
+        ],
+        defaultValue: 'square_hd'
+      },
+      {
         key: 'seed',
         label: '随机种子',
         type: 'number',
@@ -188,12 +203,14 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
         bodyByMode: {
           text: {
             prompt: '{{prompt}}',
-            seed: '{{params.seed}}'
+            seed: '{{params.seed}}',
+            image_size: '{{params.image_size}}'
           },
           image: {
             prompt: '{{prompt}}',
             image_urls: { $map: 'refs.images', $as: '{{item.dataUrl}}' },
-            seed: '{{params.seed}}'
+            seed: '{{params.seed}}',
+            image_size: '{{params.image_size}}'
           }
         },
         omitEmpty: true
@@ -1191,8 +1208,15 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
         key: 'size',
         label: '尺寸',
         labelKey: 'param.label.size',
-        type: 'text',
+        type: 'select',
         role: 'size',
+        options: [
+          { value: '1024*1024', label: '1024x1024' },
+          { value: '1536*1024', label: '1536x1024' },
+          { value: '1024*1536', label: '1024x1536' },
+          { value: '2048*2048', label: '2048x2048' }
+        ],
+        allowCustom: true,
         defaultValue: '1024*1024'
       },
       {
@@ -1296,6 +1320,18 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
     adapter: 'http-template',
     modes: [{ id: 't2i' }, { id: 'i2i' }],
     params: [
+      {
+        key: 'size',
+        label: '尺寸',
+        labelKey: 'param.label.size',
+        type: 'select',
+        role: 'size',
+        options: [
+          { value: '1k', label: '1K' },
+          { value: '2k', label: '2K' }
+        ],
+        defaultValue: '1k'
+      },
       {
         key: 'skill',
         label: '场景',

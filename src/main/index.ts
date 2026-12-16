@@ -3,7 +3,13 @@ import { registerIpc } from './ipc'
 import { initMobileRuntime, shutdownMobileRuntime } from './mobile/runtime'
 import { registerAssetProtocol, registerAssetScheme } from './protocol'
 import { createMainWindow, allowAllWindowClose } from './window'
-import { installTray, destroyTray } from './tray'
+import {
+  installTray,
+  destroyTray,
+  registerTrayWindow,
+  restoreMainWindow
+} from './tray'
+import { decideSecondInstanceAction } from './tray/second-instance-action'
 import { installApplicationMenu } from './menu'
 import { initMainI18n } from './i18n'
 import { ensureLibrary } from './library/config'
@@ -90,21 +96,31 @@ if (!app.isPackaged || process.env.CINELAB_DEBUG_PORT) {
 
 registerAssetScheme()
 
+const isIsolatedInstance = process.env.CINELAB_ISOLATED === '1'
 const allowMultipleInstances =
-  process.env.CINELAB_ISOLATED === '1' ||
+  isIsolatedInstance ||
   process.env.CINELAB_ALLOW_MULTIPLE === '1' ||
   getPreferencesSync().project.allowMultipleInstances
 
-const hasLock = allowMultipleInstances ? true : app.requestSingleInstanceLock()
+const hasLock = isIsolatedInstance
+  ? true
+  : app.requestSingleInstanceLock()
 
 if (!hasLock) {
   app.quit()
 } else {
   app.on('second-instance', () => {
-    const win = BrowserWindow.getAllWindows()[0]
-    if (!win) return
-    if (win.isMinimized()) win.restore()
-    win.focus()
+    const action = decideSecondInstanceAction({
+      allowMultipleInstances,
+      windowCount: BrowserWindow.getAllWindows().length
+    })
+    if (action === 'create') {
+      const win = createMainWindow()
+      registerTrayWindow(win)
+      win.focus()
+      return
+    }
+    if (action === 'restore') restoreMainWindow()
   })
 
   app
@@ -205,15 +221,7 @@ if (!hasLock) {
       installTray(mainWindow)
 
       app.on('activate', () => {
-        const win = BrowserWindow.getAllWindows()[0]
-        if (!win) {
-          createMainWindow()
-          return
-        }
-        if (win.isMinimized()) win.restore()
-        win.setSkipTaskbar(false)
-        win.show()
-        win.focus()
+        restoreMainWindow()
       })
     })
     .catch((error) => {

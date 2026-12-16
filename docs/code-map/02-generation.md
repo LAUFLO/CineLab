@@ -171,7 +171,7 @@ Prompt Bar / 节点操作
 | `src/main/assets/ingest.ts` | 293 |
 | `src/main/engine/generation-error.ts` | 66 |
 | `src/main/engine/queue.ts` | 100 |
-| `src/main/engine/start-generation.ts` | 913 |
+| `src/main/engine/start-generation.ts` | 924 |
 | `src/main/generation/plan.ts` | 114 |
 | `src/main/local-adapters/build.ts` | 64 |
 | `src/main/local-adapters/declarative.ts` | 24 |
@@ -220,7 +220,7 @@ Prompt Bar / 节点操作
 | `src/main/providers/flux.ts` | 331 |
 | `src/main/providers/google.ts` | 813 |
 | `src/main/providers/headers.ts` | 30 |
-| `src/main/providers/http-template.ts` | 927 |
+| `src/main/providers/http-template.ts` | 930 |
 | `src/main/providers/http.ts` | 65 |
 | `src/main/providers/kling-auth.ts` | 30 |
 | `src/main/providers/kling.ts` | 572 |
@@ -228,6 +228,7 @@ Prompt Bar / 节点操作
 | `src/main/providers/minimax.ts` | 345 |
 | `src/main/providers/model-body.ts` | 70 |
 | `src/main/providers/openai-compat.ts` | 841 |
+| `src/main/providers/pixverse.ts` | 313 |
 | `src/main/providers/recraft.ts` | 100 |
 | `src/main/providers/request-capture.ts` | 119 |
 | `src/main/providers/retry.ts` | 57 |
@@ -252,9 +253,9 @@ Prompt Bar / 节点操作
 | `src/shared/http-template.ts` | 112 |
 | `src/shared/local-adapter.ts` | 28 |
 | `src/shared/media.ts` | 386 |
-| `src/shared/model-contracts.ts` | 818 |
+| `src/shared/model-contracts.ts` | 844 |
 | `src/shared/model-modes.ts` | 308 |
-| `src/shared/model-param-defaults.json` | 254 |
+| `src/shared/model-param-defaults.json` | 266 |
 | `src/shared/model-presets.ts` | 58 |
 | `src/shared/operation-model-guard.ts` | 57 |
 | `src/shared/operation-model-presets.ts` | 25 |
@@ -279,9 +280,9 @@ Prompt Bar / 节点操作
 | `src/shared/pose-mention.ts` | 63 |
 | `src/shared/pose-schema.ts` | 164 |
 | `src/shared/prompt-preset.ts` | 95 |
-| `src/shared/protocol-templates.ts` | 2812 |
-| `src/shared/provider-presets.ts` | 534 |
-| `src/shared/provider-schema.ts` | 6094 |
+| `src/shared/protocol-templates.ts` | 3479 |
+| `src/shared/provider-presets.ts` | 557 |
+| `src/shared/provider-schema.ts` | 6775 |
 | `src/shared/reference-inputs.ts` | 166 |
 | `src/shared/style-prompt.ts` | 20 |
 | `src/shared/style-schema.ts` | 76 |
@@ -350,6 +351,7 @@ Prompt Bar / 节点操作
 | `src/main/providers/minimax.ts` | `generateVideoMinimax` |
 | `src/main/providers/model-body.ts` | `ModelBodyRef`、`ModelBodyContext`、`applyModelRequestBody`、`applyModelRequestForm` |
 | `src/main/providers/openai-compat.ts` | `ProviderRuntime`、`AdapterContext`、`ProviderOutput`、`ImageOutput`、`ReferenceImage`、`generateImage`、`generateSpeech`、`generateText`、`generateMusic` |
+| `src/main/providers/pixverse.ts` | `buildPixVerseBody`、`generateVideoPixVerse` |
 | `src/main/providers/recraft.ts` | `buildRecraftBody`、`generateImageRecraft` |
 | `src/main/providers/request-capture.ts` | `RequestCaptureSink`、`withRequestCapture`、`currentRequestCapture`、`redactHeaders`、`serializeRequestBody`、`describeFetchRequest`、`recordRequestLog`、`captureResponse` |
 | `src/main/providers/retry.ts` | `isRetryable`、`sleep`、`withRetry` |
@@ -373,7 +375,7 @@ Prompt Bar / 节点操作
 | `src/shared/http-template.ts` | `HttpTemplateMode`、`HttpTemplateSignType`、`HttpTemplateSign`、`HttpTemplateAuth`、`HttpTemplateMultipartFile`、`HttpTemplateMultipart`、`HttpTemplateSubmit`、`HttpTemplateCondition`、`HttpTemplateConditionalField`、`HttpTemplatePoll`、`HttpTemplate`、`LEGACY_KEYFRAME_VARIABLE_WARNING`、`hasLegacyKeyframeVariables` |
 | `src/shared/local-adapter.ts` | `LocalAdapterStatusKind`、`LocalAdapterCaptureAudit`、`LocalAdapterStatus`、`LocalAdapterRepairPrompt` |
 | `src/shared/media.ts` | `AspectRatioValue`、`parseAspectRatio`、`CenterCropRect`、`centerCropRect`、`AudioPeaksRequest`、`GridSplitRequest`、`GridSplitResult`、`StitchRequest`、`StitchResult`、`FrameMode`、`ExtractFrameRequest`、`ExtractFrameResult`、`StemMode`、`SplitAvMode`、`SplitAvRequest`、`SplitAvResult`、`StemTaskRequest`、`StemTaskResult`、`StemTaskStatus`、`StemTaskEvent`、`StemTaskStartResult`、`CropVideoRequest`、`CropVideoResult`、`AudioTrimRequest` …（共 55 个） |
-| `src/shared/model-contracts.ts` | `ContractTransport`、`ModelContractFields`、`ModelContractTransports`、`ModelContractRoles`、`ModelContractLimits`、`ModelContractSource`、`ModelContract`、`ContractGap`、`AGNES_VIDEO_CONTRACT`、`KLING_VIDEO_CONTRACT`、`FIREFLY_IMAGE_CONTRACT`、`KLING_IMAGE_CONTRACT`、`MINIMAX_VIDEO_CONTRACT`、`MINIMAX_LEGACY_CONTRACT`、`VOLCENGINE_VIDEO_CONTRACT`、`SORA_VIDEO_CONTRACT`、`OPENAI_COMPAT_CONTRACT`、`GEMINI_IMAGE_CONTRACT`、`VEO_VIDEO_CONTRACT`、`GROK_IMAGE_CONTRACT`、`GROK_VIDEO_CONTRACT`、`RECRAFT_IMAGE_CONTRACT`、`FLUX_IMAGE_CONTRACT`、`FLUX_VIDEO_CONTRACT` …（共 40 个） |
+| `src/shared/model-contracts.ts` | `ContractTransport`、`ModelContractFields`、`ModelContractTransports`、`ModelContractRoles`、`ModelContractLimits`、`ModelContractSource`、`ModelContract`、`ContractGap`、`AGNES_VIDEO_CONTRACT`、`KLING_VIDEO_CONTRACT`、`FIREFLY_IMAGE_CONTRACT`、`KLING_IMAGE_CONTRACT`、`MINIMAX_VIDEO_CONTRACT`、`MINIMAX_LEGACY_CONTRACT`、`VOLCENGINE_VIDEO_CONTRACT`、`SORA_VIDEO_CONTRACT`、`OPENAI_COMPAT_CONTRACT`、`GEMINI_IMAGE_CONTRACT`、`VEO_VIDEO_CONTRACT`、`GROK_IMAGE_CONTRACT`、`GROK_VIDEO_CONTRACT`、`RECRAFT_IMAGE_CONTRACT`、`FLUX_IMAGE_CONTRACT`、`FLUX_VIDEO_CONTRACT` …（共 41 个） |
 | `src/shared/model-modes.ts` | `ModelModeId`、`MediaKind`、`SlotRole`、`InputSlot`、`OperationSupport`、`ModelModeConfig`、`ModelModeDefinition`、`MODEL_MODE_DEFINITIONS`、`MODEL_MODE_LABEL`、`modelModeLabel`、`slotLabelText`、`isModelModeId`、`getModelModeDefinition`、`normalizeModeConfig`、`normalizeModelModes`、`modeMediaKinds`、`modeSupportsOperation`、`modeOperationIds`、`highestOperationSupport` |
 | `src/shared/model-presets.ts` | `sanitizeProviderForShare`、`mergeModelPreset` |
 | `src/shared/operation-model-guard.ts` | `isModelAllowed`、`modelNotAllowedReason` |

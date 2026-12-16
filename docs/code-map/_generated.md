@@ -8,11 +8,11 @@
 | 编号 | 模块 | 文件 | 行数 |
 |---|---|---|---|
 | 01 | [画布](./01-canvas.md) | 157 | 49346 |
-| 02 | [生成与模型](./02-generation.md) | 118 | 33523 |
+| 02 | [生成与模型](./02-generation.md) | 119 | 35259 |
 | 03 | [剪辑室](./03-clip-studio.md) | 43 | 9350 |
 | 04 | [导演台与白模预演](./04-director-stage.md) | 49 | 15407 |
 | 05 | [逐帧拉片](./05-film-study.md) | 17 | 6242 |
-| 06 | [CineBot 与 Agent](./06-agent.md) | 78 | 25577 |
+| 06 | [CineBot 与 Agent](./06-agent.md) | 78 | 25583 |
 | 07 | [存储、IPC 与安全](./07-storage-ipc.md) | 177 | 46217 |
 | 10 | [UI 组件与面板](./10-ui.md) | 87 | 20876 |
 | 12 | [i18n](./12-i18n.md) | 7 | 514 |
@@ -324,6 +324,7 @@
 - `src/main/providers/__tests__/media.test.ts`
 - `src/main/providers/__tests__/minimax.test.ts`
 - `src/main/providers/__tests__/model-body.test.ts`
+- `src/main/providers/__tests__/pixverse.test.ts`
 - `src/main/providers/__tests__/recraft-flux.test.ts`
 - `src/main/providers/__tests__/request-capture.test.ts`
 - `src/main/providers/__tests__/sora.test.ts`

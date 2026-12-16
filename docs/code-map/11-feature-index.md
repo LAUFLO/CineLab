@@ -203,7 +203,7 @@
 | 国内更新源 | CNB 与 GitHub 双源并行探测 `latest.yml`、先到者胜、10 分钟缓存、网络错误后失效重探 | `src/main/update/sources.ts`、`src/main/update/service.ts`、`.github/workflows/mirror-cnb.yml` | 已实现 |
 | UI 组件库 | Button/Select/Menu/Popover/Dialog 等 | `src/renderer/src/components/ui/` | 已实现 |
 | 主题 | `tokens.css` | `src/renderer/src/styles/tokens.css` | 已实现 |
-| 关闭确认与后台运行 | 每次关闭弹「后台运行/退出程序」，自动保存且失败拦截；「不再提示」仅记忆后台运行；托盘 logo + Electron 原生右键菜单（显示主窗口/退出） | `src/main/tray/`、`App.tsx`、`CloseConfirmDialog.tsx`、`GeneralSettingsSection.tsx` | 已实现 |
+| 关闭确认与后台运行 | 每次关闭弹「后台运行/退出程序」，自动保存且失败拦截；「不再提示」仅记忆后台运行；托盘 logo + Electron 原生右键菜单（显示主窗口/退出）；图标点击统一唤醒最近活跃窗口（允许多开时同进程新建） | `src/main/tray/`、`App.tsx`、`CloseConfirmDialog.tsx`、`GeneralSettingsSection.tsx` | 已实现 |
 
 ## 界面与语言
 

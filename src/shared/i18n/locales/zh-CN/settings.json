@@ -399,7 +399,7 @@
   },
   "startup": {
     "allowMultipleInstances": {
-      "hint": "开启后可同时启动多个 CineLab 实例；重启应用后生效。",
+      "hint": "开启后再次点击任务栏或桌面图标将新建窗口，关闭则唤醒已有窗口；重启应用后生效。",
       "title": "允许多开同一项目"
     },
     "autoSaveDelay": {

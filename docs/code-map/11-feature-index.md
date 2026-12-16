@@ -28,7 +28,7 @@
 |---|---|---|---|
 | 节点类型 | text/image/video/audio/study/studio/film/video-op/stage | `src/shared/canvas-schema.ts` | 已实现 |
 | 连线、分组、框选 | `CanvasCommand` 8 种命令 | `src/shared/canvas-commands.ts` | 已实现 |
-| 节点工具栏操作 | 操作数以 `node-operation-specs.ts` 为准；动效反馈见画布模块（浮层入场/加号放大/节点脉冲/拖放提示） | `src/shared/node-operation-specs.ts` | 已实现 |
+| 节点工具栏操作 | 操作数以 `node-operation-specs.ts` 为准；默认主区图片/视频各 6 项（生成与编辑高频项），上限 6 可在工具栏设置自定义；动效反馈见画布模块（浮层入场/加号放大/节点脉冲/拖放提示） | `src/shared/node-operation-specs.ts` | 已实现 |
 | 视频画面裁切 | 6 档预设 + 自定义宽高比，居中裁切 | `src/shared/media.ts`、`src/renderer/src/canvas/nodes/VideoCropDialog.tsx`、`src/main/media/video.ts` | 已实现 |
 | 文本节点所见即所得 | Milkdown 核心、Markdown 输入规则、无预览切换和格式工具栏 | `src/renderer/src/canvas/nodes/WysiwygMarkdownEditor.tsx`、`TextEditorDialog.tsx` | 已实现 |
 | 文本节点结构化文档 | 剧本/分镜/锚定/备注四种 `doc`；剧本按 `【场景X】` 解析、分镜按九列表格解析（含生成方式/提示词列）；解析错误行号、类型徽标、编辑器内类型选择 | `src/shared/story-schema.ts`、`src/shared/shotplan-schema.ts`、`src/shared/canvas-commands.ts`、`CineNodeView.tsx`、`TextEditorDialog.tsx` | 已实现 |
@@ -192,7 +192,7 @@
 | 技能导入 | 文件夹/ZIP、SKILL.md 校验（含 YAML 多行 description）、同名覆盖、原子安装 | `src/main/agent/skills-import.ts`、`SkillImportDialog.tsx` | 已实现 |
 | 快捷键自定义 | 27 动作、录制、冲突检测、恢复默认 | `src/shared/shortcuts.ts`、`ShortcutsSettingsSection.tsx` | 已实现 |
 | 设置页分区 | 9 分区、旧 library/components/objectPresets 别名、页签与导航选中蓝底 | `SettingsPanel.tsx`、`SettingsTabs.tsx` | 已实现 |
-| 团队项目统一中心 | 居中文字 logo、本地/团队最近项目混排、1:1 封面、当前项目作为首张卡片、顶部团队菜单、统一团队创建弹窗（空白/模板/导入 + 可见范围）、本地/团队封面更换（任意画布、未打开项目可选、移除）、CineLab 图标占位、来源/角色/当前/只读/离线徽标、画布内覆盖层、安全切换 | `ProjectCenter.tsx`、`ProjectListCard.tsx`、`ProjectCoverPickerDialog.tsx`、`TeamProjectCreateDialog.tsx`、`project-center-model.ts`、`switch-project.ts`、`TopBar.tsx` | 已实现 |
+| 团队项目统一中心 | 居中文字 logo、本地/团队最近项目混排、1:1 封面、当前项目作为首张卡片、顶部团队菜单、页头单行左品牌右动作（新建/打开/刷新幽灵按钮，无横向分隔线）、统一团队创建弹窗（空白/模板/导入 + 可见范围）、本地/团队封面更换（任意画布、未打开项目可选、移除）、CineLab 图标占位、来源/角色/当前/只读/离线徽标、画布内覆盖层、安全切换 | `ProjectCenter.tsx`、`ProjectListCard.tsx`、`ProjectCoverPickerDialog.tsx`、`TeamProjectCreateDialog.tsx`、`project-center-model.ts`、`switch-project.ts`、`TopBar.tsx` | 已实现 |
 | 团队权限实时同步 | `team_updated`/`lease_updated`/`member_removed`/`project_deleted`/`project_renamed`、只读原因、刷新权限 | `src/server/http.ts`、`src/server/ws.ts`、`stores/team.ts`、`stores/team/access.ts`、`ProjectReadOnlyBanner.tsx` | 已实现 |
 | 团队角色与所有权 | 两档可见性 + Owner/Manager/Editor/Viewer；Owner/admin 任命项目管理员、转让所有权（原 Owner 降级可选 editor/manager）；Manager 管理 editor/viewer 与可见性；管理端分配/取消服务器管理员 | `src/server/acl.ts`、`src/server/projects.ts`、`src/server/http.ts`、`src/server/auth.ts`、`ProjectMembersPanel.tsx`、`MembersPage.tsx`、`TeamSettingsSection.tsx` | 已实现 |
 | 团队服务器部署 SOP | 设置页下载 Markdown、复制 Agent 部署指令、打开所在文件夹、安装包内置文档 | `TeamSettingsSection.tsx`、`DeploymentGuideDialog.tsx`、`src/main/team/deployment-sop.ts`、`docs/server-deployment-sop.md` | 已实现 |
@@ -203,7 +203,7 @@
 | 国内更新源 | CNB 与 GitHub 双源并行探测 `latest.yml`、先到者胜、10 分钟缓存、网络错误后失效重探 | `src/main/update/sources.ts`、`src/main/update/service.ts`、`.github/workflows/mirror-cnb.yml` | 已实现 |
 | UI 组件库 | Button/Select/Menu/Popover/Dialog 等 | `src/renderer/src/components/ui/` | 已实现 |
 | 主题 | `tokens.css` | `src/renderer/src/styles/tokens.css` | 已实现 |
-| 关闭确认与后台运行 | 每次关闭弹「后台运行/退出程序」，自动保存且失败拦截；「不再提示」仅记忆后台运行；托盘 logo + Electron 原生右键菜单（显示主窗口/退出） | `src/main/tray/`、`App.tsx`、`CloseConfirmDialog.tsx`、`GeneralSettingsSection.tsx` | 已实现 |
+| 关闭确认与后台运行 | 每次关闭弹「后台运行/退出程序」，自动保存且失败拦截；「不再提示」仅记忆后台运行；托盘 logo + Electron 原生右键菜单（显示主窗口/退出）；图标点击统一唤醒最近活跃窗口（允许多开时同进程新建） | `src/main/tray/`、`App.tsx`、`CloseConfirmDialog.tsx`、`GeneralSettingsSection.tsx` | 已实现 |
 
 ## 界面与语言
 

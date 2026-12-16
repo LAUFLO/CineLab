@@ -399,7 +399,7 @@
   },
   "startup": {
     "allowMultipleInstances": {
-      "hint": "Open several CineLab instances at once. Takes effect after restart.",
+      "hint": "When on, clicking the taskbar or desktop icon opens a new window; when off, it wakes the existing window. Takes effect after restart.",
       "title": "Allow multiple instances"
     },
     "autoSaveDelay": {

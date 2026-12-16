@@ -410,21 +410,9 @@ export function ProjectCenter({
             : 'h-[min(840px,100%)] w-[min(1180px,100%)] overflow-y-auto'
         }`}
       >
-        <header className="flex flex-col items-center gap-4">
-          <div className="relative flex w-full items-center justify-center">
-            <BrandWordmark height={40} />
-            {overlay ? (
-              <IconButton
-                label={t('projectCenter.close')}
-                size="sm"
-                className="absolute right-0 top-0"
-                onClick={() => onClose?.()}
-              >
-                <Icon name="close" size={14} />
-              </IconButton>
-            ) : null}
-          </div>
-          <div className="flex flex-wrap items-center justify-center gap-2">
+        <header className="flex flex-wrap items-center justify-between gap-3">
+          <BrandWordmark height={20} />
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               size="sm"
               onClick={() => {
@@ -446,13 +434,24 @@ export function ProjectCenter({
             >
               {t('projectCenter.openProject')}
             </Button>
-            <IconButton
-              label={t('projectCenter.refresh')}
+            <Button
               size="sm"
+              variant="ghost"
+              disabled={loading}
               onClick={() => void loadAll()}
             >
               <Icon name="refresh" size={14} />
-            </IconButton>
+              {t('projectCenter.refresh')}
+            </Button>
+            {overlay ? (
+              <IconButton
+                label={t('projectCenter.close')}
+                size="sm"
+                onClick={() => onClose?.()}
+              >
+                <Icon name="close" size={14} />
+              </IconButton>
+            ) : null}
           </div>
         </header>
 

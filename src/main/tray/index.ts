@@ -11,11 +11,39 @@ import { brandIconPath, createMainWindow } from '../window'
 
 let tray: Tray | null = null
 let trayMenu: Menu | null = null
-let mainWindowRef: BrowserWindow | null = null
+const trayWindows = new Set<BrowserWindow>()
+let activeWindowRef: BrowserWindow | null = null
+
+function trackWindow(win: BrowserWindow): void {
+  if (trayWindows.has(win)) return
+  trayWindows.add(win)
+  activeWindowRef = win
+  win.on('focus', () => {
+    activeWindowRef = win
+  })
+  win.on('closed', () => {
+    trayWindows.delete(win)
+    if (activeWindowRef === win) {
+      activeWindowRef = [...trayWindows].at(-1) ?? null
+    }
+  })
+}
+
+/** 注册后续新建的窗口，使托盘恢复始终指向最近活跃窗口 */
+export function registerTrayWindow(window: BrowserWindow): void {
+  trackWindow(window)
+}
+
+function pickWindow(): BrowserWindow | null {
+  if (activeWindowRef && !activeWindowRef.isDestroyed()) return activeWindowRef
+  for (const win of trayWindows) {
+    if (!win.isDestroyed()) return win
+  }
+  return null
+}
 
 function mainWindow(): BrowserWindow | null {
-  if (mainWindowRef && !mainWindowRef.isDestroyed()) return mainWindowRef
-  return null
+  return pickWindow()
 }
 
 /** 从托盘恢复主窗口，并交给渲染进程走应用内退出确认。 */
@@ -32,10 +60,10 @@ export function requestQuitFromTray(): void {
 }
 
 export function restoreMainWindow(): void {
-  let win = mainWindow()
+  let win = pickWindow()
   if (!win) {
     win = createMainWindow()
-    mainWindowRef = win
+    trackWindow(win)
   }
   if (win.isMinimized()) win.restore()
   win.setSkipTaskbar(false)
@@ -70,7 +98,7 @@ export function rebuildTrayMenu(): void {
 
 /** 创建托盘图标（复用品牌 logo）；左键恢复窗口，右键使用系统原生菜单。 */
 export function installTray(window: BrowserWindow): void {
-  mainWindowRef = window
+  trackWindow(window)
   if (tray) return
   const source = nativeImage.createFromPath(brandIconPath('window'))
   const icon =
@@ -98,5 +126,6 @@ export function destroyTray(): void {
   tray?.destroy()
   tray = null
   trayMenu = null
-  mainWindowRef = null
+  trayWindows.clear()
+  activeWindowRef = null
 }

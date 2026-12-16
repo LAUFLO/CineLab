@@ -28,7 +28,7 @@
 |---|---|---|---|
 | 节点类型 | text/image/video/audio/study/studio/film/video-op/stage | `src/shared/canvas-schema.ts` | 已实现 |
 | 连线、分组、框选 | `CanvasCommand` 8 种命令 | `src/shared/canvas-commands.ts` | 已实现 |
-| 节点工具栏操作 | 操作数以 `node-operation-specs.ts` 为准 | `src/shared/node-operation-specs.ts` | 已实现 |
+| 节点工具栏操作 | 操作数以 `node-operation-specs.ts` 为准；默认主区图片/视频各 6 项（生成与编辑高频项），上限 6 可在工具栏设置自定义 | `src/shared/node-operation-specs.ts` | 已实现 |
 | 视频画面裁切 | 6 档预设 + 自定义宽高比，居中裁切 | `src/shared/media.ts`、`src/renderer/src/canvas/nodes/VideoCropDialog.tsx`、`src/main/media/video.ts` | 已实现 |
 | 文本节点所见即所得 | Milkdown 核心、Markdown 输入规则、无预览切换和格式工具栏 | `src/renderer/src/canvas/nodes/WysiwygMarkdownEditor.tsx`、`TextEditorDialog.tsx` | 已实现 |
 | 文本节点结构化文档 | 剧本/分镜/锚定/备注四种 `doc`；剧本按 `【场景X】` 解析、分镜按九列表格解析（含生成方式/提示词列）；解析错误行号、类型徽标、编辑器内类型选择 | `src/shared/story-schema.ts`、`src/shared/shotplan-schema.ts`、`src/shared/canvas-commands.ts`、`CineNodeView.tsx`、`TextEditorDialog.tsx` | 已实现 |

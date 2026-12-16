@@ -163,6 +163,117 @@ export const PROTOCOL_TEMPLATES: ProtocolTemplate[] = [
     ]
   },
   {
+    id: 'fal-krea-image',
+    label: 'Fal Krea 3',
+    labelKey: 'protocol.falKreaImage',
+    adapter: 'http-template',
+    modes: [{ id: 't2i' }, { id: 'i2i' }],
+    params: [
+      {
+        key: 'seed',
+        label: '随机种子',
+        type: 'number',
+        min: 0
+      }
+    ],
+    template: {
+      sync: true,
+      syncResultPath: 'images',
+      auth: { header: 'Authorization', prefix: 'Key ' },
+      submit: {
+        path: {
+          text: '/krea/v3/text-to-image',
+          image: '/krea/v3/edit'
+        },
+        bodyByMode: {
+          text: {
+            prompt: '{{prompt}}',
+            seed: '{{params.seed}}'
+          },
+          image: {
+            prompt: '{{prompt}}',
+            image_urls: { $map: 'refs.images', $as: '{{item.dataUrl}}' },
+            seed: '{{params.seed}}'
+          }
+        },
+        omitEmpty: true
+      },
+      poll: {
+        path: '',
+        taskIdPath: 'request_id',
+        resultPath: 'images',
+        download: true
+      }
+    }
+  },
+  {
+    id: 'azure-image',
+    label: 'Azure 图像',
+    labelKey: 'protocol.azureImage',
+    adapter: 'http-template',
+    modes: [{ id: 't2i' }],
+    params: [
+      {
+        key: 'size',
+        label: '尺寸',
+        labelKey: 'param.label.size',
+        type: 'select',
+        role: 'size',
+        options: [
+          { value: '1024x1024', label: '1024x1024' },
+          { value: '1536x1024', label: '1536x1024' },
+          { value: '1024x1536', label: '1024x1536' }
+        ],
+        defaultValue: '1024x1024'
+      },
+      {
+        key: 'quality',
+        label: '质量',
+        labelKey: 'param.label.quality',
+        type: 'select',
+        role: 'quality',
+        options: [
+          { value: 'auto', label: '自动', labelKey: 'param.option.auto' },
+          { value: 'low', label: '低', labelKey: 'param.option.low' },
+          { value: 'medium', label: '中', labelKey: 'param.option.medium' },
+          { value: 'high', label: '高', labelKey: 'param.option.high' }
+        ],
+        defaultValue: 'auto'
+      },
+      {
+        key: 'n',
+        label: '数量',
+        labelKey: 'param.label.count',
+        type: 'number',
+        role: 'count',
+        defaultValue: 1,
+        min: 1,
+        max: 10
+      }
+    ],
+    template: {
+      sync: true,
+      syncResultPath: 'data',
+      auth: { header: 'api-key', prefix: '' },
+      submit: {
+        path: '/images/generations?api-version=2025-04-01',
+        body: {
+          prompt: '{{prompt}}',
+          size: '{{params.size}}',
+          quality: '{{params.quality}}',
+          n: '{{params.n}}'
+        },
+        omitEmpty: true
+      },
+      poll: {
+        path: '',
+        taskIdPath: 'id',
+        resultPath: 'data',
+        download: true
+      }
+    }
+  },
+  {
     id: 'ark-image',
     label: '火山方舟图像',
     labelKey: 'protocol.arkImage',

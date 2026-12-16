@@ -783,6 +783,70 @@ const RAW_MODEL_PRESETS: ModelDef[] = [
     ]
   },
   {
+    id: 'mai-image-2-6',
+    name: 'MAI Image 2.6',
+    capability: 'image.t2i',
+    remoteModel: 'MAI-Image-2.6',
+    inputs: ['text'],
+    params: [
+      {
+        key: 'size',
+        label: '尺寸',
+        type: 'select',
+        role: 'size',
+        options: [
+          { value: '1024x1024', label: '1:1' },
+          { value: '1536x1024', label: '3:2' },
+          { value: '1024x1536', label: '2:3' },
+          { value: '2048x1152', label: '16:9' },
+          { value: '1152x2048', label: '9:16' }
+        ],
+        defaultValue: '1024x1024',
+        allowCustom: true
+      },
+      {
+        key: 'ratio',
+        label: '比例',
+        type: 'select',
+        role: 'ratio',
+        options: [
+          { value: '1:1', label: '1:1' },
+          { value: '16:9', label: '16:9' },
+          { value: '9:16', label: '9:16' },
+          { value: '3:2', label: '3:2' },
+          { value: '2:3', label: '2:3' },
+          { value: '4:3', label: '4:3' },
+          { value: '3:4', label: '3:4' }
+        ],
+        defaultValue: '1:1'
+      },
+      {
+        key: 'quality',
+        label: '画质',
+        type: 'select',
+        role: 'quality',
+        options: [
+          { value: 'auto', label: '自动' },
+          { value: 'low', label: '低' },
+          { value: 'medium', label: '中' },
+          { value: 'high', label: '高' },
+          { value: 'xhigh', label: '极高' },
+          { value: 'max', label: '最高' }
+        ],
+        defaultValue: 'auto'
+      },
+      {
+        key: 'n',
+        label: '数量',
+        type: 'number',
+        role: 'count',
+        defaultValue: 1,
+        min: 1,
+        max: 10
+      }
+    ]
+  },
+  {
     id: 'gpt-image-2-5-sunburst',
     name: 'GPT Image 2.5 Sunburst',
     capability: 'image.t2i',
@@ -988,6 +1052,23 @@ const RAW_MODEL_PRESETS: ModelDef[] = [
       },
       fallback: 'nearest'
     }
+  },
+  {
+    id: 'krea-3',
+    name: 'Krea 3',
+    capability: 'image.t2i',
+    remoteModel: 'krea/v3',
+    adapter: 'http-template',
+    protocol: 'fal-krea-image',
+    inputs: ['text', 'image'],
+    params: [
+      {
+        key: 'seed',
+        label: '随机种子',
+        type: 'number',
+        min: 0
+      }
+    ],
   },
   {
     id: 'qwen-image-3-0-pro',

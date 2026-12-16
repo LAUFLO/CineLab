@@ -127,9 +127,10 @@ const RECOMMENDED_MODELS: Record<string, string[]> = {
   ],
   leonardo: ['leonardo-phoenix'],
   firefly: ['firefly-image-5'],
-  fal: [],
+  fal: ['krea-3'],
   replicate: [],
-  hunyuan: ['hy-image-3-5-preview', 'hy-video-v1-5']
+  hunyuan: ['hy-image-3-5-preview', 'hy-video-v1-5'],
+  'azure-mai': ['mai-image-2-6']
 }
 
 /** 首屏热门供应商；其余收进「更多」 */
@@ -483,6 +484,16 @@ export const PROVIDER_PRESETS: ProviderPreset[] = [
     protocol: 'hunyuan-image',
     keyHelpUrl: 'https://console.cloud.tencent.com/tokenhub',
     recommendedModelIds: RECOMMENDED_MODELS.hunyuan
+  },
+  {
+    id: 'azure-mai',
+    name: 'Azure MAI',
+    description: 'Microsoft MAI Image 2.6（Azure 部署，填资源与部署名）',
+    type: 'openai-compat',
+    baseUrl: 'https://{your-resource}.openai.azure.com/openai/deployments/{your-deployment}',
+    protocol: 'azure-image',
+    keyHelpUrl: 'https://ai.azure.com/',
+    recommendedModelIds: RECOMMENDED_MODELS['azure-mai']
   }
 ]
 

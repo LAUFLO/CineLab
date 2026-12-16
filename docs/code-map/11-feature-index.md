@@ -32,7 +32,7 @@
 | 视频画面裁切 | 6 档预设 + 自定义宽高比，居中裁切 | `src/shared/media.ts`、`src/renderer/src/canvas/nodes/VideoCropDialog.tsx`、`src/main/media/video.ts` | 已实现 |
 | 文本节点所见即所得 | Milkdown 核心、Markdown 输入规则、无预览切换和格式工具栏 | `src/renderer/src/canvas/nodes/WysiwygMarkdownEditor.tsx`、`TextEditorDialog.tsx` | 已实现 |
 | 文本节点结构化文档 | 剧本/分镜/锚定/备注四种 `doc`；剧本按 `【场景X】` 解析、分镜按九列表格解析（含生成方式/提示词列）；解析错误行号、类型徽标、编辑器内类型选择 | `src/shared/story-schema.ts`、`src/shared/shotplan-schema.ts`、`src/shared/canvas-commands.ts`、`CineNodeView.tsx`、`TextEditorDialog.tsx` | 已实现 |
-| 节点搜索 | 当前画布全部节点/分组、标题/类型/正文/提示词/模型/来源素材/输出文件、类型筛选、选中居中 | `src/renderer/src/panels/NodeSearch.tsx`、`src/renderer/src/canvas/node-search.ts` | 已实现 |
+| 节点搜索 | 当前画布全部节点/分组、标题/类型/正文/提示词/模型/来源素材/输出文件、空输入默认列表（最近定位分区 + 全部节点分区）、类型筛选、选中居中 | `src/renderer/src/panels/NodeSearch.tsx`、`src/renderer/src/canvas/node-search.ts`、`src/renderer/src/canvas/node-search-history.ts` | 已实现 |
 | 整理画布 / 自动布局 | 分层 + 重心排序 + 居中；孤立节点网格、多分量按行；全画布 / 选中 / 分组入口；超 1500 节点降级；异常时保持原位并提示 | `src/shared/canvas-layout.ts`、`src/renderer/src/stores/canvas/slices/history.ts`、`GroupToolbar.tsx`、`MultiSelectBar.tsx` | 已实现 |
 | 版本栈、上游引用 | `OutputRef` + `clearEdgeReferences` | `src/renderer/src/stores/canvas-model.ts` | 已实现 |
 | 项目画布、多画布 | `.cinelab` 项目 | `src/main/project/manager.ts` | 已实现 |

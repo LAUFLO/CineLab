@@ -8,7 +8,11 @@ import type {
 import type { CanvasNode } from '../stores/canvas-model'
 import { resources } from '@shared/i18n/resources'
 import i18n from '../i18n'
-import { buildNodeSearchIndex } from './node-search'
+import {
+  buildNodeSearchIndex,
+  listDefaultEntries,
+  searchNodeEntries
+} from './node-search'
 
 // 索引里的字段名走 canvas-menu 文案，需要先初始化 i18n
 beforeAll(async () => {
@@ -96,5 +100,65 @@ describe('buildNodeSearchIndex', () => {
     expect(entries[0].kind).toBe('group')
     expect(entries[0].kindLabel).toBe('分组')
     expect(entries[0].childCount).toBe(1)
+  })
+})
+
+describe('searchNodeEntries', () => {
+  it('returns empty for an empty query', () => {
+    const entries = buildNodeSearchIndex([cine('node-1', 'Alpha')])
+    expect(searchNodeEntries(entries, { query: '' })).toEqual([])
+    expect(searchNodeEntries(entries, { query: '   ' })).toEqual([])
+  })
+})
+
+describe('listDefaultEntries', () => {
+  function build() {
+    return buildNodeSearchIndex([
+      cine('node-1', 'Alpha'),
+      cine('node-2', 'Beta'),
+      group('group-1', 'Group')
+    ])
+  }
+
+  it('falls back to canvas order without history', () => {
+    const listed = listDefaultEntries(build(), { recentIds: [] })
+    expect(listed.map((item) => item.entry.node.id)).toEqual([
+      'node-1',
+      'node-2',
+      'group-1'
+    ])
+    expect(listed.every((item) => !item.recent)).toBe(true)
+  })
+
+  it('puts recent picks first in history order and skips missing ids', () => {
+    const listed = listDefaultEntries(build(), {
+      recentIds: ['node-2', 'missing', 'node-1']
+    })
+    expect(listed.map((item) => item.entry.node.id)).toEqual([
+      'node-2',
+      'node-1',
+      'group-1'
+    ])
+    expect(listed.map((item) => item.recent)).toEqual([true, true, false])
+  })
+
+  it('filters by kind', () => {
+    const listed = listDefaultEntries(build(), {
+      recentIds: ['node-1'],
+      kinds: ['group']
+    })
+    expect(listed.map((item) => item.entry.node.id)).toEqual(['group-1'])
+    expect(listed[0]?.recent).toBe(false)
+  })
+
+  it('truncates to limit', () => {
+    const listed = listDefaultEntries(build(), {
+      recentIds: ['node-2'],
+      limit: 2
+    })
+    expect(listed.map((item) => item.entry.node.id)).toEqual([
+      'node-2',
+      'node-1'
+    ])
   })
 })

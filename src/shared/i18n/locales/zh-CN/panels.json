@@ -78,10 +78,12 @@
   },
   "nodeSearch": {
     "allKinds": "全部类型",
+    "allTitle": "画布中的全部节点",
     "canvasSummary": "当前画布 · 共 {{count}} 个节点",
     "childCount": "{{count}} 个节点",
     "closeLabel": "关闭搜索",
     "closeTitle": "关闭搜索 (Esc)",
+    "emptyCanvas": "画布还没有节点，先在画布上添加内容后再搜索",
     "fieldSeparator": "：",
     "filterLabel": "筛选节点类型",
     "kind": {
@@ -98,6 +100,7 @@
     },
     "noResults": "没有匹配的节点",
     "placeholder": "搜索节点标题、类型、正文、提示词或输出文件",
+    "recentTitle": "最近定位过的节点",
     "resultCount": "{{count}} 个结果",
     "topResults": "前 {{count}} 个结果"
   },

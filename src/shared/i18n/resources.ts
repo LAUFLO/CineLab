@@ -5,6 +5,7 @@ import canvasEn from './locales/en-US/canvas.json'
 import canvasDocEn from './locales/en-US/canvas-doc.json'
 import canvasModelConfigEn from './locales/en-US/canvas-model-config.json'
 import canvasMenuEn from './locales/en-US/canvas-menu.json'
+import canvasModel3dEn from './locales/en-US/canvas-model3d.json'
 import canvasNodeRunnerEn from './locales/en-US/canvas-node-runner.json'
 import canvasOverlaysEn from './locales/en-US/canvas-overlays.json'
 import canvasVideoOpEn from './locales/en-US/canvas-video-op.json'
@@ -29,6 +30,7 @@ import canvasZh from './locales/zh-CN/canvas.json'
 import canvasDocZh from './locales/zh-CN/canvas-doc.json'
 import canvasModelConfigZh from './locales/zh-CN/canvas-model-config.json'
 import canvasMenuZh from './locales/zh-CN/canvas-menu.json'
+import canvasModel3dZh from './locales/zh-CN/canvas-model3d.json'
 import canvasNodeRunnerZh from './locales/zh-CN/canvas-node-runner.json'
 import canvasOverlaysZh from './locales/zh-CN/canvas-overlays.json'
 import canvasVideoOpZh from './locales/zh-CN/canvas-video-op.json'
@@ -55,6 +57,7 @@ export const NAMESPACES = [
   'canvas-doc',
   'canvas-model-config',
   'canvas-menu',
+  'canvas-model3d',
   'canvas-node-runner',
   'canvas-overlays',
   'canvas-video-op',
@@ -83,6 +86,7 @@ export const resources = {
     'canvas-doc': canvasDocZh,
     'canvas-model-config': canvasModelConfigZh,
     'canvas-menu': canvasMenuZh,
+    'canvas-model3d': canvasModel3dZh,
     'canvas-node-runner': canvasNodeRunnerZh,
     'canvas-overlays': canvasOverlaysZh,
     'canvas-video-op': canvasVideoOpZh,
@@ -109,6 +113,7 @@ export const resources = {
     'canvas-doc': canvasDocEn,
     'canvas-model-config': canvasModelConfigEn,
     'canvas-menu': canvasMenuEn,
+    'canvas-model3d': canvasModel3dEn,
     'canvas-node-runner': canvasNodeRunnerEn,
     'canvas-overlays': canvasOverlaysEn,
     'canvas-video-op': canvasVideoOpEn,

@@ -19,6 +19,8 @@ export interface ModelsFileModel {
   capability?: Capability
   remoteModel?: string
   inputs?: MediaInput[]
+  maxImages?: number
+  retexture?: boolean
   operations?: VideoOperationId[]
   /** v2 能力模式；可以是模式 ID 或带槽位覆盖的对象 */
   modes?: Array<ModelModeId | ModelModeConfig>

@@ -133,6 +133,24 @@ export const ADAPTER_CAPABILITIES: Record<string, AdapterCapability> = {
     inputFeatures: ['last-frame'],
     outputFeatures: ['audio'],
   },
+  'volcengine-3d': {
+    media: ['text', 'image'],
+    modes: ['text-to-3d', 'image-to-3d'],
+    inputFeatures: [],
+    outputFeatures: []
+  },
+  'tripo-3d': {
+    media: ['text', 'image'],
+    modes: ['text-to-3d', 'image-to-3d'],
+    inputFeatures: [],
+    outputFeatures: []
+  },
+  'meshy-3d': {
+    media: ['text', 'image'],
+    modes: ['text-to-3d', 'image-to-3d'],
+    inputFeatures: [],
+    outputFeatures: []
+  },
   'http-template': {
     media: ['text', 'image', 'video', 'audio'],
     modes: [
@@ -299,7 +317,9 @@ export function resolveAdapter(model: ModelDef): string {
   if (/^firefly_image/i.test(model.remoteModel)) return 'firefly-image'
   if (/^stable-audio/i.test(model.remoteModel)) return 'stability-audio'
   if (/^chirp-v6/i.test(model.remoteModel)) return 'suno-experimental'
+  if (/^doubao-seed3d|^hyper3d|^hitem3d/i.test(model.remoteModel)) return 'volcengine-3d'
   if (model.capability === 'video.t2v') return 'volcengine-video'
+  if (model.capability === 'model3d.generate') return 'volcengine-3d'
   return 'openai-compat'
 }
 

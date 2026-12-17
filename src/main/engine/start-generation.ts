@@ -36,6 +36,9 @@ import { generateVideoMinimax } from '../providers/minimax'
 import { withRetry } from '../providers/retry'
 import { generateVideoSora } from '../providers/sora'
 import { generateVideoArk } from '../providers/volcengine'
+import { generate3dArk } from '../providers/volcengine-3d'
+import { generateTripo3d, retextureTripo3d } from '../providers/tripo'
+import { generateMeshy3d, retextureMeshy3d } from '../providers/meshy'
 import { generateImageGrok, generateVideoGrok } from '../providers/xai'
 import { generateImageRecraft } from '../providers/recraft'
 import { generateImageFlux, generateVideoFlux } from '../providers/flux'
@@ -198,7 +201,8 @@ export async function loadRefs(
             dataUrl: `data:${mime};base64,${data.toString('base64')}`,
             role: ref.role,
             media: imageMime ? 'image' : 'audio',
-            mime
+            mime,
+            ...(ref.viewRole ? { viewRole: ref.viewRole } : {})
           })
         )
       } catch {
@@ -210,7 +214,15 @@ export async function loadRefs(
     if (ref.path.startsWith('data:image/')) {
       const semi = ref.path.indexOf(';')
       const mime = semi > 5 ? ref.path.slice(5, semi) : 'image/png'
-      loaded.push(toLoadedRef({ dataUrl: ref.path, mime, role: ref.role, media: 'image' }))
+      loaded.push(
+        toLoadedRef({
+          dataUrl: ref.path,
+          mime,
+          role: ref.role,
+          media: 'image',
+          ...(ref.viewRole ? { viewRole: ref.viewRole } : {})
+        })
+      )
       continue
     }
     const root =
@@ -238,7 +250,8 @@ export async function loadRefs(
           dataUrl: `data:${mime};base64,${data.toString('base64')}`,
           role: ref.role,
           media: imageMime ? 'image' : 'audio',
-          mime
+          mime,
+          ...(ref.viewRole ? { viewRole: ref.viewRole } : {})
         })
       )
     } catch {
@@ -327,31 +340,43 @@ export async function startGeneration(
     model.capability === 'audio.scene'
   const isMusic = model.capability === 'audio.music'
   const isText = model.capability === 'text.chat'
+  const isModel3d = model.capability === 'model3d.generate'
   const adapter =
     model.adapter ??
     (/^agnes-video/i.test(model.remoteModel)
       ? 'agnes-video'
-      : isVideo
-        ? 'volcengine-video'
-        : 'openai-compat')
+      : isModel3d
+        ? 'volcengine-3d'
+        : isVideo
+          ? 'volcengine-video'
+          : 'openai-compat')
 
   if (provider.authRequired !== false && !provider.apiKey) {
     throw new AppError('generation.providerApiKeyMissing')
   }
 
-  if (!isImage && !isVideo && !isAudio && !isText) {
+  if (!isImage && !isVideo && !isAudio && !isText && !isModel3d) {
     throw new AppError('generation.capabilityUnsupported')
   }
   if (
     !request.prompt.trim() &&
     (request.refs?.length ?? 0) === 0 &&
-    !request.video
+    !request.video &&
+    !request.retexture
   ) {
     throw new AppError('generation.promptEmpty')
   }
 
   const runId = randomUUID()
-  const kind = isAudio ? 'audio' : isVideo ? 'video' : isText ? 'text' : 'image'
+  const kind = isModel3d
+    ? 'model'
+    : isAudio
+      ? 'audio'
+      : isVideo
+        ? 'video'
+        : isText
+          ? 'text'
+          : 'image'
 
   const job: QueueJob = {
     id: runId,
@@ -645,6 +670,61 @@ export async function startGeneration(
           )
         }
 
+        if (isModel3d) {
+          if (request.retexture) {
+            const modelPath = resolve(projectRoot, request.retexture.path)
+            if (adapter === 'tripo-3d') {
+              return retextureTripo3d(
+                model,
+                runtime,
+                resolvedPrompt,
+                resolvedParams,
+                modelPath,
+                context
+              )
+            }
+            if (adapter === 'meshy-3d') {
+              return retextureMeshy3d(
+                model,
+                runtime,
+                resolvedPrompt,
+                resolvedParams,
+                modelPath,
+                context
+              )
+            }
+            throw new AppError('generation.capabilityUnsupported')
+          }
+          if (adapter === 'tripo-3d') {
+            return generateTripo3d(
+              model,
+              runtime,
+              resolvedPrompt,
+              resolvedParams,
+              refs,
+              context
+            )
+          }
+          if (adapter === 'meshy-3d') {
+            return generateMeshy3d(
+              model,
+              runtime,
+              resolvedPrompt,
+              resolvedParams,
+              refs,
+              context
+            )
+          }
+          return generate3dArk(
+            model,
+            runtime,
+            resolvedPrompt,
+            resolvedParams,
+            refs,
+            context
+          )
+        }
+
         if (isAudio) {
           if (adapter === 'ark-audio') {
             return generateAudioArk(
@@ -906,7 +986,8 @@ export async function startGeneration(
             width: videoSize?.[0],
             height: videoSize?.[1],
             layer: output.layer,
-            textRecognition: output.textRecognition
+            textRecognition: output.textRecognition,
+            filename: output.filename
           })
           assets.push(request.op ? { ...asset, op: request.op } : asset)
         }

@@ -12,7 +12,7 @@ import { extname } from 'node:path'
 import type { SceneAnalyzeInput } from '@shared/scene-analyze'
 import { getCurrentProjectRoot } from '../project/manager'
 import { analyzeScene } from '../scene/analyze'
-import { ingestAsset } from '../assets/ingest'
+import { ingestAsset, saveModelThumbnail } from '../assets/ingest'
 
 export function registerSceneIpc(): void {
   handle(
@@ -111,6 +111,18 @@ export function registerSceneIpc(): void {
                 : 'model/gltf-binary'),
         model: '本地上传'
       })
+    }
+  )
+
+  handle(
+    'scene:save-model-thumb',
+    async (_event, input: { path: string; data: ArrayBuffer }) => {
+      const root = getCurrentProjectRoot()
+      if (!root) throw new AppError('project.notOpenCurrent')
+      if (!input || typeof input.path !== 'string' || !input.data) {
+        throw new AppError('library.unsupportedAssetKind')
+      }
+      return saveModelThumbnail(root, input.path, Buffer.from(input.data))
     }
   )
 

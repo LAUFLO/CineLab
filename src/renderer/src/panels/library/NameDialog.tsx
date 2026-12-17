@@ -39,7 +39,7 @@ export function NameDialog({
       onClose={onCancel}
       bare
       ariaLabel={title}
-      overlayClassName="fixed inset-0 z-[260] flex items-center justify-center bg-overlay"
+      overlayClassName="fixed inset-0 flex items-center justify-center bg-overlay"
       panelClassName={`w-[420px] ${DIALOG_PANEL}`}
     >
       <div className="mb-[14px] text-sm text-fg">{title}</div>

@@ -47,6 +47,8 @@
     "mattingStarted": "Video matting started; the result is written to the node when done",
     "mattingTitle": "Video matting",
     "missingPrompt": "\"{{label}}\" is missing a prompt config",
+    "model3dBgChanged": "Capture background switched to: {{bg}}",
+    "needImageOutput": "Generate an image on this node before converting to 3D",
     "needRatio": "Canvas crop requires a ratio",
     "needUi": "{{label}} needs UI interaction",
     "needsModel": "{{label}} needs a generation model; use generation_propose",

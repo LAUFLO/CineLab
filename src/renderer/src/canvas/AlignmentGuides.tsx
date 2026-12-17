@@ -1,3 +1,5 @@
+import { LAYER } from '../components/ui/layer-stack'
+
 export interface AlignmentGuide {
   orientation: 'vertical' | 'horizontal'
   position: number
@@ -9,7 +11,8 @@ export function AlignmentGuides({ guides }: { guides: AlignmentGuide[] }) {
   return (
     <svg
       data-alignment-guides
-      className="pointer-events-none fixed inset-0 z-[80] h-full w-full"
+      className="pointer-events-none fixed inset-0 h-full w-full"
+      style={{ zIndex: LAYER.alignmentGuides }}
     >
       {guides.map((guide, index) => (
         <line

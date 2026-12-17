@@ -2,7 +2,7 @@ import { useLayoutEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useViewport } from '@xyflow/react'
 import { Icon } from '../components/Icon'
-import { Button } from '../components/ui'
+import { Button, LAYER } from '../components/ui'
 import { useCanvasStore } from '../stores/canvas'
 import { useAnnotationStore } from '../stores/annotations'
 import {
@@ -134,7 +134,8 @@ export function CanvasAnnotationLayer() {
     <div
       data-annotation-layer
       data-testid="canvas-annotation-layer"
-      className="pointer-events-none absolute inset-0 z-[50] overflow-hidden"
+      className="pointer-events-none absolute inset-0 overflow-hidden"
+      style={{ zIndex: LAYER.annotationLayer }}
     >
       {entries.map((entry) => {
         const active =

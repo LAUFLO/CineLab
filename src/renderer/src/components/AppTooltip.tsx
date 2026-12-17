@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { LAYER } from './ui/layer-stack'
 
 interface TipState {
   text: string
@@ -112,10 +113,10 @@ export function AppTooltip() {
   return (
     <div
       data-placement={tip.placement}
-      className={`fixed z-[500] max-w-[min(360px,calc(100vw-16px))] -translate-x-1/2 whitespace-normal break-words rounded-card border border-border bg-surface-raised px-2.5 py-1.5 text-xs leading-[1.4] text-fg shadow-float ${
+      className={`pointer-events-none fixed w-max max-w-[min(360px,calc(100vw-16px))] -translate-x-1/2 whitespace-normal break-words rounded-card border border-border bg-surface-raised px-2.5 py-1.5 text-xs leading-[1.4] text-fg shadow-float ${
         tip.placement === 'bottom' ? '' : '-translate-y-full'
       }`}
-      style={{ left: tip.x, top: tip.y }}
+      style={{ zIndex: LAYER.tooltip, left: tip.x, top: tip.y }}
     >
       {tip.text}
     </div>

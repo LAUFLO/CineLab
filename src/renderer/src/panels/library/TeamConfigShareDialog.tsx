@@ -126,7 +126,7 @@ export function TeamConfigShareDialog({
       onClose={onClose}
       bare
       ariaLabel={t(`window.teamShareTitle_${category}`)}
-      overlayClassName="fixed inset-0 z-[260] flex items-center justify-center bg-overlay"
+      overlayClassName="fixed inset-0 flex items-center justify-center bg-overlay"
       panelClassName={`w-[460px] ${DIALOG_PANEL}`}
     >
       <div className="mb-1 text-sm text-fg">

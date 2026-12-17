@@ -47,6 +47,8 @@
     "mattingStarted": "已开始视频抠像，完成后自动写入节点",
     "mattingTitle": "视频抠像",
     "missingPrompt": "《{{label}}》缺少提示词配置",
+    "model3dBgChanged": "截图背景已切换为：{{bg}}",
+    "needImageOutput": "图片节点需先生成图片再转 3D",
     "needRatio": "画面裁切需要选择比例",
     "needUi": "{{label}}需要界面交互",
     "needsModel": "{{label}}需要选择生成模型，请用 generation_propose",

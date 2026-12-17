@@ -4,7 +4,7 @@ import { useCanvasStore } from '../stores/canvas'
 import { useLibraryStore } from '../stores/library'
 import { usePreferencesStore } from '../stores/preferences'
 import { useUIStore } from '../stores/ui'
-import { Button } from '../components/ui'
+import { Button, LAYER } from '../components/ui'
 import { CHARACTER_FOLDER } from '@shared/library-schema'
 
 export function StatusBar() {
@@ -21,7 +21,11 @@ export function StatusBar() {
   const requestArrange = useUIStore((state) => state.requestArrange)
 
   return (
-    <div data-slot="statusbar" className="absolute bottom-4 left-4 z-[300] flex h-10 items-center gap-0.5 rounded-card border border-border bg-surface px-1.5 py-1 text-xs text-fg-muted shadow-float">
+    <div
+      data-slot="statusbar"
+      className="absolute bottom-4 left-4 flex h-10 items-center gap-0.5 rounded-card border border-border bg-surface px-1.5 py-1 text-xs text-fg-muted shadow-float"
+      style={{ zIndex: LAYER.statusBar }}
+    >
       <Button
         type="button"
         variant="ghost"

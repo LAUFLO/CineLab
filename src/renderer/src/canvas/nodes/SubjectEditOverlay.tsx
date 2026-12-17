@@ -858,7 +858,6 @@ export function SubjectEditOverlay({
         onClose={() => setPickerMarkId(null)}
         title={t('subjectEdit.pickImage')}
         size="lg"
-        overlayClassName="!z-[1200]"
       >
         <div className="flex flex-col gap-3">
           <div className="flex items-center gap-1.5">

@@ -16,6 +16,7 @@ import { NODE_META, TITLE_HEIGHT, type NodeKind } from '@shared/canvas-schema'
 import {
   inferActiveMode,
   mediaInputText,
+  modelSupportsMode,
   type Capability,
   type MediaInput,
   type ModeContext,
@@ -32,11 +33,12 @@ import {
   slotLabelText,
   type ModelModeId
 } from '@shared/model-modes'
-import type { ReferenceInput, ReferenceRole } from '@shared/generation'
+import type { Model3dViewRole, ReferenceInput, ReferenceRole } from '@shared/generation'
 import { Icon } from '../components/Icon'
 import { fitNodeToMedia, probeMediaSize } from './media-size'
 import {
   IconButton,
+  LAYER,
   Popover,
   Select,
   Switch,
@@ -58,11 +60,18 @@ import { useSettingsStore } from '../stores/settings'
 import { useTeamStore } from '../stores/team'
 import { useUIStore } from '../stores/ui'
 import { assetUrl } from '../lib/asset-url'
+import appI18n from '../i18n'
+import {
+  effectiveModel3dViewRole,
+  normalizeModel3dRefViews,
+  supportsModel3dViewRoles
+} from './nodes/model3d-roles'
 import { isTeamPoseGroup } from '../lib/team-library-map'
 import { studioOpen } from '../studio/scope'
 import { MentionMenu } from './promptbar/MentionMenu'
 import { ModelMenu } from './promptbar/ModelMenu'
 import { ParamPanel } from './promptbar/ParamPanel'
+import { SlotViewRole } from './promptbar/SlotViewRole'
 import { UploadMenu } from './promptbar/UploadMenu'
 import { readableAssetName } from './promptbar/asset-name'
 import { StyleLibraryDialog } from './StyleLibraryDialog'
@@ -186,6 +195,11 @@ const SEND_STOP_CLASS =
   'bg-danger !text-media-text hover:!bg-danger hover:!text-media-text'
 const PICK_ACTION_CLASS =
   '!h-[26px] gap-1 !rounded-md !border-current !px-2.5 !py-0 text-xs !font-normal !text-inherit opacity-[0.85] hover:!border-current hover:!text-inherit hover:opacity-100'
+
+const m3 = appI18n.getFixedT(null, 'canvas-model3d') as unknown as (
+  key: string,
+  options?: Record<string, unknown>
+) => string
 
 export function PromptBar() {
   const { t, i18n } = useTranslation('canvas')
@@ -711,8 +725,31 @@ export function PromptBar() {
   }, [picking, nodes, node?.id, kind, onConnect])
 
   const models = useMemo<ModelOption[]>(() => {
+    const model3dHasImage = (() => {
+      if (kind !== 'model3d' || !node) return false
+      if (
+        pickedRefs.some((ref) => ref.kind === 'image' && ref.role !== 'mask')
+      ) {
+        return true
+      }
+      if (selectedPoses.length > 0) return true
+      for (const edge of edges) {
+        if (edge.target !== node.id) continue
+        const source = nodes.find((item) => item.id === edge.source)
+        if (!source) continue
+        const entries = isGroupNode(source)
+          ? nodes.filter((item) => item.parentId === source.id)
+          : [source]
+        for (const entry of entries) {
+          if (isGroupNode(entry)) continue
+          if (selectedNodeOutput(entry)?.kind === 'image') return true
+        }
+      }
+      return false
+    })()
     const matches = (capability: Capability): boolean => {
       if (kind === 'study') return false
+      if (kind === 'model3d') return capability === 'model3d.generate'
       if (kind === 'video') return capability === 'video.t2v'
       if (kind === 'image')
         return capability === 'image.t2i' || capability === 'image.i2i'
@@ -735,7 +772,15 @@ export function PromptBar() {
         }))
       )
       .filter((item) => matches(item.model.capability))
-  }, [providers, kind])
+      .filter(
+        (item) =>
+          kind !== 'model3d' ||
+          modelSupportsMode(
+            item.model,
+            model3dHasImage ? 'image-to-3d' : 'text-to-3d'
+          )
+      )
+  }, [providers, kind, edges, nodes, node?.id, pickedRefs, selectedPoses])
 
   const capabilityGroup = kind === 'study' ? 'image' : kind
   const active =
@@ -769,7 +814,7 @@ export function PromptBar() {
     }
 
     return {
-      kind: kind === 'image' || kind === 'video' ? kind : null,
+      kind: kind === 'image' || kind === 'video' ? kind : kind === 'model3d' ? 'model3d' : null,
       imageCount,
       videoCount,
       hasFirstFrame: imageCount >= 1,
@@ -778,7 +823,11 @@ export function PromptBar() {
   })()
 
   const effectiveInputMode: ModelModeId | null =
-    inputMode === 'layer' ? 'i2i' : inputMode
+    kind === 'model3d'
+      ? null
+      : inputMode === 'layer'
+        ? 'i2i'
+        : inputMode
 
   const activeMode =
     effectiveInputMode ??
@@ -1307,11 +1356,13 @@ export function PromptBar() {
         if (output.kind !== 'image') continue
 
         const role: ReferenceRole =
-          imageIndex === 0
-            ? 'firstFrame'
-            : imageIndex === 1
-              ? 'lastFrame'
-              : 'reference'
+          kind === 'model3d'
+            ? 'reference'
+            : imageIndex === 0
+              ? 'firstFrame'
+              : imageIndex === 1
+                ? 'lastFrame'
+                : 'reference'
         images.push({
           path: output.path,
           role,
@@ -1495,7 +1546,7 @@ export function PromptBar() {
   const rawVideoCount = rawRefs.filter((ref) => ref.kind === 'video').length
 
   const inferModeContext: ModeContext = {
-    kind: kind === 'image' || kind === 'video' ? kind : null,
+    kind: kind === 'image' || kind === 'video' ? kind : kind === 'model3d' ? 'model3d' : null,
     imageCount: rawImageCount,
     videoCount: rawVideoCount,
     hasFirstFrame: rawImageCount >= 1,
@@ -1506,8 +1557,17 @@ export function PromptBar() {
     effectiveInputMode ??
     (active ? inferActiveMode(active.model, inferModeContext) : undefined)
 
+  const model3dAllowsImage = Boolean(
+    active && effectiveCapabilities(active.model).media.includes('image')
+  )
   const poseAvailable =
-    kind === 'image' || (kind === 'video' && slotMode === 'reference')
+    kind === 'image' ||
+    (kind === 'model3d' && model3dAllowsImage) ||
+    (kind === 'video' && slotMode === 'reference')
+  const poseDisabledReason =
+    kind === 'model3d'
+      ? t('promptBar.poseModel3dUnsupported')
+      : t('promptBar.poseFirstLastDisabled')
   const paletteAvailable = kind === 'image' || kind === 'video'
 
   const togglePoseDialog = (): void => {
@@ -1516,7 +1576,7 @@ export function PromptBar() {
       return
     }
     if (!poseAvailable) {
-      showToast(t('promptBar.poseFirstLastDisabled'), 'error')
+      showToast(poseDisabledReason, 'error')
       return
     }
     setStyleOpen(false)
@@ -1713,6 +1773,12 @@ export function PromptBar() {
   )
 
   const requiredInputs = (() => {
+    if (kind === 'model3d') {
+      const inputs: MediaInput[] = []
+      if (mergedRefs.some((ref) => ref.kind === 'image')) inputs.push('image')
+      else inputs.push('text')
+      return inputs
+    }
     const inputs: MediaInput[] = ['text']
     if (mergedRefs.some((ref) => ref.kind === 'image')) inputs.push('image')
     if (mergedRefs.some((ref) => ref.kind === 'video')) inputs.push('video')
@@ -1776,7 +1842,7 @@ export function PromptBar() {
   })()
 
   const modeContext: ModeContext = {
-    kind: kind === 'image' || kind === 'video' ? kind : null,
+    kind: kind === 'image' || kind === 'video' ? kind : kind === 'model3d' ? 'model3d' : null,
     imageCount: mergedRefs.filter((ref) => ref.kind === 'image').length,
     videoCount: mergedRefs.filter((ref) => ref.kind === 'video').length,
     hasFirstFrame: mergedRefs.some(
@@ -1927,6 +1993,18 @@ export function PromptBar() {
 
   const refKey = (ref: Pick<ReferenceInput, 'path' | 'scope'>): string =>
     `${ref.scope ?? 'project'}:${ref.path}`
+
+  const model3dImageRefs = mergedRefs.filter(
+    (ref) => ref.kind === 'image' && ref.role !== 'mask'
+  )
+  const showModel3dViewRoles =
+    kind === 'model3d' &&
+    Boolean(active) &&
+    model3dImageRefs.length > 1 &&
+    supportsModel3dViewRoles(active.model)
+  const model3dImageIndex = new Map(
+    model3dImageRefs.map((ref, index) => [refKey(ref), index])
+  )
 
   const mentionItems = (() => {
     if (!node) return [] as MentionItem[]
@@ -2222,7 +2300,10 @@ export function PromptBar() {
   const isRunning = Boolean(runningRunId)
   const canSend =
     Boolean(active) &&
-    (promptText.trim().length > 0 || textContexts.length > 0) &&
+    (promptText.trim().length > 0 ||
+      textContexts.length > 0 ||
+      (kind === 'model3d' &&
+        mergedRefs.some((ref) => ref.kind === 'image'))) &&
     !isRunning
 
   const handleSend = async (): Promise<void> => {
@@ -2259,17 +2340,49 @@ export function PromptBar() {
       return
     }
 
+    const storedModel3dViewMap: Record<string, Model3dViewRole> =
+      node.data.model3dRefViews ?? {}
+    const model3dRefs = mergedRefs.filter(
+      (ref) => ref.kind === 'image' && ref.role !== 'mask'
+    )
+    const model3dViewMap: Record<string, Model3dViewRole> =
+      kind === 'model3d'
+        ? normalizeModel3dRefViews(
+            active.model,
+            model3dRefs.map((ref) => ref.path),
+            storedModel3dViewMap
+          )
+        : storedModel3dViewMap
+    let model3dImageIndex = 0
     const mediaRefs: ReferenceInput[] = mergedRefs
       .filter(
         (ref) =>
-          (ref.kind === 'image' || ref.kind === 'audio') && ref.role !== 'mask'
+          (kind !== 'model3d' || ref.kind === 'image') &&
+          (ref.kind === 'image' || ref.kind === 'audio') &&
+          ref.role !== 'mask'
       )
-      .map((ref) => ({
-        path: ref.path,
-        role: ref.role,
-        scope: ref.scope,
-        media: ref.kind
-      }))
+      .map((ref) => {
+        const base: ReferenceInput = {
+          path: ref.path,
+          role: ref.role,
+          scope: ref.scope,
+          media: ref.kind
+        }
+        if (kind !== 'model3d') return base
+        const index = model3dImageIndex
+        model3dImageIndex += 1
+        return {
+          ...base,
+          viewRole:
+            model3dViewMap[ref.path] ??
+            effectiveModel3dViewRole(
+              active.model,
+              ref.path,
+              index,
+              storedModel3dViewMap
+            )
+        }
+      })
 
     void runGeneration({
       nodeId: node.id,
@@ -2285,7 +2398,7 @@ export function PromptBar() {
         ),
         selectedPoses
       ),
-      params: { ...values, watermark },
+      params: kind === 'model3d' ? { ...values } : { ...values, watermark },
       ...(mediaRefs.length > 0 ? { refs: mediaRefs } : {}),
       ...(selectedPalette && paletteAvailable
         ? { palette: selectedPalette }
@@ -2327,7 +2440,7 @@ export function PromptBar() {
   return (
     <>
       {picking ? (
-        <div className="canvas-pick-bar fixed left-1/2 top-16 z-[120] flex h-10 -translate-x-1/2 items-center gap-2.5 whitespace-nowrap rounded-card bg-accent px-2 pl-3.5 text-[13px] text-accent-text shadow-float [-webkit-app-region:no-drag]">
+        <div style={{ zIndex: LAYER.promptBarPickBar }} className="canvas-pick-bar fixed left-1/2 top-16 flex h-10 -translate-x-1/2 items-center gap-2.5 whitespace-nowrap rounded-card bg-accent px-2 pl-3.5 text-[13px] text-accent-text shadow-float [-webkit-app-region:no-drag]">
           <Icon name="frame" size={14} />
           <span>{t('promptBar.pickFromCanvas')}</span>
           <Button
@@ -2364,13 +2477,18 @@ export function PromptBar() {
         data-node-chrome
         className={`flex flex-col rounded-panel border border-border bg-surface shadow-float ${
           expanded
-            ? 'fixed left-1/2 top-1/2 z-[240] h-auto min-h-[320px] max-h-[calc(100vh-120px)] w-[min(920px,calc(100vw-96px))] -translate-x-1/2 -translate-y-1/2 px-3 pb-3 pt-2'
-            : 'absolute z-50 h-[196px] animate-[promptbar-in_180ms_ease-out] px-2.5 pb-2 pt-1'
+            ? 'fixed left-1/2 top-1/2 h-auto min-h-[320px] max-h-[calc(100vh-120px)] w-[min(920px,calc(100vw-96px))] -translate-x-1/2 -translate-y-1/2 px-3 pb-3 pt-2'
+            : 'absolute h-[196px] animate-[promptbar-in_180ms_ease-out] px-2.5 pb-2 pt-1'
         }`}
         style={
           expanded
-            ? undefined
-            : { left: layout.left, top: layout.top, width: WIDTH }
+            ? { zIndex: LAYER.promptBarExpanded }
+            : {
+                zIndex: LAYER.promptBar,
+                left: layout.left,
+                top: layout.top,
+                width: WIDTH
+              }
         }
         onPointerDown={(event) => event.stopPropagation()}
       >
@@ -2457,9 +2575,7 @@ export function PromptBar() {
               selectedPoses.length > 0 ? TOOL_ACTIVE_CLASS : ''
             }`}
             disabled={!poseAvailable}
-            title={
-              poseAvailable ? undefined : t('promptBar.poseFirstLastDisabled')
-            }
+            title={poseAvailable ? undefined : poseDisabledReason}
             onClick={togglePoseDialog}
           >
             <Icon name="pose" size={13} />
@@ -2550,21 +2666,55 @@ export function PromptBar() {
                 </Button>
               </div>
             ))}
-            {modeSlots.map((slot) => (
+            {modeSlots.map((slot) => {
+              const slotRef = slot.ref
+              const roleActive =
+                showModel3dViewRoles &&
+                slotRef?.kind === 'image' &&
+                slotRef.role !== 'mask' &&
+                Boolean(active)
+              const roleIndex =
+                roleActive && slotRef
+                  ? (model3dImageIndex.get(refKey(slotRef)) ?? 0)
+                  : 0
+              const currentRole =
+                roleActive && slotRef && active
+                  ? effectiveModel3dViewRole(
+                      active.model,
+                      slotRef.path,
+                      roleIndex,
+                      node?.data.model3dRefViews
+                    )
+                  : null
+              return (
               <div
                 className="relative h-10 w-10 shrink-0"
                 key={slot.id}
                 data-slot-kind={slot.ref?.kind ?? 'empty'}
               >
-                <span
-                  className={`pointer-events-none absolute left-0.5 top-0.5 z-[1] truncate rounded-[2px] bg-[color-mix(in_srgb,var(--surface)_82%,transparent)] px-[3px] text-[8px] leading-3 text-fg ${
-                    slot.ref
-                      ? 'max-w-[calc(100%-16px)]'
-                      : 'max-w-[calc(100%-4px)]'
-                  }`}
-                >
-                  {slot.label}
-                </span>
+                  {roleActive && currentRole && active ? (
+                    <SlotViewRole
+                      role={currentRole}
+                      model={active.model}
+                      onSelect={(nextRole) => {
+                        if (!node?.id || !slotRef) return
+                        const viewMap = node.data.model3dRefViews ?? {}
+                        useCanvasStore.getState().patchNodeData(node.id, {
+                          model3dRefViews: { ...viewMap, [slotRef.path]: nextRole }
+                        })
+                      }}
+                    />
+                  ) : (
+                                        <span
+                      className={`pointer-events-none absolute left-0.5 top-0.5 z-[1] truncate rounded-[2px] bg-[color-mix(in_srgb,var(--surface)_82%,transparent)] px-[3px] text-[8px] leading-3 text-fg ${
+                        slot.ref
+                          ? 'max-w-[calc(100%-16px)]'
+                          : 'max-w-[calc(100%-4px)]'
+                      }`}
+                    >
+                      {slot.label}
+                    </span>
+                  )}
                 {slot.ref ? (
                   <>
                     <Button
@@ -2649,7 +2799,9 @@ export function PromptBar() {
                   <div className={SLOT_EMPTY_CLASS}>{t('promptBar.empty')}</div>
                 )}
               </div>
-            ))}
+              )
+            })}
+
             {paletteAvailable && selectedPalette ? (
               <div
                 className="relative h-10 w-[120px] shrink-0"
@@ -3017,6 +3169,7 @@ export function PromptBar() {
                     groups={paramGroups}
                     values={values}
                     watermark={watermark}
+                    showWatermark={kind !== 'model3d'}
                     isCustom={isParamCustom}
                     allowsCustom={paramAllowsCustom}
                     onSelectPreset={selectPreset}
@@ -3116,8 +3269,12 @@ export function PromptBar() {
         ? createPortal(
             <div
               data-ref-preview
-              className="pointer-events-none fixed z-[400] -translate-x-1/2 -translate-y-full rounded-card border border-border bg-surface-raised p-1 shadow-float"
-              style={{ left: refPreview.x, top: refPreview.y }}
+              className="pointer-events-none fixed -translate-x-1/2 -translate-y-full rounded-card border border-border bg-surface-raised p-1 shadow-float"
+              style={{
+                zIndex: LAYER.promptBarRefPreview,
+                left: refPreview.x,
+                top: refPreview.y
+              }}
             >
               {refPreview.kind === 'video' ? (
                 <video

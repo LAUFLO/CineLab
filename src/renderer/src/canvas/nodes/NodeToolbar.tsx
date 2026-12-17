@@ -6,7 +6,12 @@ import type { ModelDef } from '@shared/provider-schema'
 import { outpaintRatioOf, planOutpaint } from '@shared/outpaint'
 import { OPERATION_MODEL_PRESETS } from '@shared/operation-model-presets'
 import { Icon } from '../../components/Icon'
-import { Button, MenuItem } from '../../components/ui'
+import {
+  Button,
+  LAYER,
+  MenuItem,
+  useLayerStackZ
+} from '../../components/ui'
 import i18n from '../../i18n'
 import { assetUrl } from '../../lib/asset-url'
 import {
@@ -34,6 +39,7 @@ import { TrimDialog } from './TrimDialog'
 import { VideoCropDialog } from './VideoCropDialog'
 import { DepthCaptureDialog } from './DepthCaptureDialog'
 import { LayerSplitOverlay } from './LayerSplitOverlay'
+import { normalizeModel3dCaptureBg } from '@shared/model3d-capture'
 import { NodeInlineEditorHost } from './NodeInlineEditorHost'
 import { PortraitOverlay } from '../portrait/PortraitOverlay'
 import { EmotionOverlay } from '../emotion/EmotionOverlay'
@@ -76,7 +82,7 @@ interface NodeToolbarProps {
   }
 }
 
-const SECTION_ORDER: OperationSection[] = ['generate', 'edit', 'video', 'audio']
+const SECTION_ORDER: OperationSection[] = ['generate', 'stage', 'edit', 'video', 'audio']
 const MAX_PRIMARY = TOOLBAR_MAX_PRIMARY
 const TOOLBAR_BTN = '!h-7 gap-[3px] !rounded-md !px-[5px] !text-xs !font-normal'
 const TOOLBAR_MENU_ITEM =
@@ -131,6 +137,7 @@ export function NodeToolbar({
     left: number
   } | null>(null)
   const moreSubCloseTimer = useRef<number | null>(null)
+  const submenuZ = useLayerStackZ(Boolean(moreSub && openId === 'more'))
   const lastCommandRef = useRef(0)
   const [running, setRunning] = useState(false)
   const [trimOpen, setTrimOpen] = useState(false)
@@ -212,6 +219,10 @@ export function NodeToolbar({
     return op.disabledReasonKey ? nt(op.disabledReasonKey) : reason
   }
 
+  const model3dCaptureBg = useCanvasStore((state) => {
+    const found = state.nodes.find((entry) => entry.id === nodeId)
+    return found && found.type === 'cine' ? found.data.model3dCaptureBg : undefined
+  })
   const ops = operationsForKind(kind)
   const visibleOps = ops.filter((op) => !op.uiHidden)
   const defaultIds = defaultPrimaryForKind(kind)
@@ -1008,6 +1019,15 @@ export function NodeToolbar({
 
     closeMenus()
 
+    if (op.id === 'model3d-retexture') {
+      useUIStore.getState().openInlineEditor({
+        nodeId,
+        operationId: 'model3d-retexture',
+        mode: 'retexture'
+      })
+      return
+    }
+
     if (op.id === 'crop') {
       useUIStore.getState().openInlineEditor({
         nodeId,
@@ -1278,6 +1298,14 @@ export function NodeToolbar({
         {primaryOps.map((op) => {
           const reason = disabledReasonOf(op)
           const hasMenu = Boolean(op.menu)
+          const isCapture = op.id === 'model3d-capture'
+          const currentBg = normalizeModel3dCaptureBg(model3dCaptureBg)
+          const currentBgLabel = nt('op.model3dBg.menu.' + currentBg)
+          const title = reason
+            ? reason
+            : isCapture
+              ? nt('op.model3dCapture.withBg', { bg: currentBgLabel })
+              : opLabel(op)
 
           return (
             <div
@@ -1296,8 +1324,10 @@ export function NodeToolbar({
                     ? '!text-fg-subtle cursor-not-allowed hover:!bg-transparent hover:!text-fg-subtle'
                     : ''
                 }`}
-                title={reason ?? opLabel(op)}
+                title={title}
                 aria-disabled={Boolean(reason)}
+                aria-haspopup={hasMenu ? 'menu' : undefined}
+                aria-expanded={hasMenu ? openId === op.id : undefined}
                 onClick={(event) => {
                   event.stopPropagation()
                   if (hasMenu) togglePrimaryMenu(op)
@@ -1310,23 +1340,53 @@ export function NodeToolbar({
               </Button>
 
               {openId === op.id && op.menu ? (
-                <div className="absolute top-[calc(100%+8px)] bottom-auto left-0 z-[80] max-h-[min(360px,55vh)] min-w-[196px] overflow-y-auto rounded-card border border-border bg-surface-raised p-1 whitespace-normal shadow-float">
-                  {op.menu.map((item) => (
-                    <MenuItem
-                      key={item.id}
-                      className={TOOLBAR_MENU_ITEM}
-                      onSelect={() => activate(op, item)}
-                      trailing={
-                        itemHint(item) ? (
-                          <span className="block max-w-[118px] truncate text-[11px]">
-                            {itemHint(item)}
+                <div style={{ zIndex: LAYER.nodeToolbarMenu }} className="absolute top-[calc(100%+8px)] bottom-auto left-0 max-h-[min(360px,55vh)] min-w-[220px] overflow-y-auto rounded-card border border-border bg-surface-raised p-1 whitespace-normal shadow-float">
+                  {isCapture ? (
+                    <div className="px-2 pt-1 pb-1 text-[11px] text-fg-subtle">
+                      {nt('op.model3dCapture.menuTitle')}
+                    </div>
+                  ) : null}
+                  {op.menu.map((item) => {
+                    const active = isCapture && item.id === currentBg
+                    const swatchClass =
+                      item.id === 'transparent'
+                        ? 'transparent-checker border border-border'
+                        : 'border border-border'
+                    const swatchStyle =
+                      isCapture && item.id === 'dark'
+                        ? { backgroundColor: 'var(--capture-bg-dark)' }
+                        : isCapture && item.id === 'white'
+                          ? { backgroundColor: 'var(--capture-bg-white)' }
+                          : undefined
+                    return (
+                      <MenuItem
+                        key={item.id}
+                        active={active}
+                        className={TOOLBAR_MENU_ITEM}
+                        onSelect={() => activate(op, item)}
+                        icon={
+                          isCapture ? (
+                            <span
+                              className={`inline-block h-3 w-3 shrink-0 rounded-[3px] ${swatchClass}`}
+                              style={swatchStyle}
+                            />
+                          ) : undefined
+                        }
+                        trailing={
+                          <span className="flex items-center gap-1.5">
+                            {itemHint(item) ? (
+                              <span className="block max-w-[118px] truncate text-[11px]">
+                                {itemHint(item)}
+                              </span>
+                            ) : null}
+                            {active ? <Icon name="check" size={12} /> : null}
                           </span>
-                        ) : undefined
-                      }
-                    >
-                      {itemLabel(item)}
-                    </MenuItem>
-                  ))}
+                        }
+                      >
+                        {itemLabel(item)}
+                      </MenuItem>
+                    )
+                  })}
                 </div>
               ) : null}
             </div>
@@ -1354,7 +1414,7 @@ export function NodeToolbar({
             </Button>
 
             {openId === 'more' ? (
-              <div className="absolute top-[calc(100%+8px)] bottom-auto right-0 left-auto z-[80] max-h-[min(360px,55vh)] min-w-[232px] overflow-y-auto rounded-card border border-border bg-surface-raised p-1 whitespace-normal shadow-float">
+              <div style={{ zIndex: LAYER.nodeToolbarMenu }} className="absolute top-[calc(100%+8px)] bottom-auto right-0 left-auto max-h-[min(360px,55vh)] min-w-[232px] overflow-y-auto rounded-card border border-border bg-surface-raised p-1 whitespace-normal shadow-float">
                 {moreGroups.map((group) => (
                   <div key={group.section}>
                     <div className="px-2 pt-1.5 pb-1 text-[11px] text-fg-subtle">
@@ -1564,8 +1624,8 @@ export function NodeToolbar({
         ? createPortal(
             <div
               data-toolbar-submenu
-              className="fixed z-[320] max-h-[60vh] min-w-[176px] overflow-y-auto rounded-card border border-border bg-surface-raised p-1 whitespace-normal shadow-float"
-              style={{ top: moreSub.top, left: moreSub.left }}
+              className="fixed max-h-[60vh] min-w-[176px] overflow-y-auto rounded-card border border-border bg-surface-raised p-1 whitespace-normal shadow-float"
+              style={{ zIndex: submenuZ, top: moreSub.top, left: moreSub.left }}
               onMouseEnter={cancelSubClose}
               onMouseLeave={scheduleSubClose}
             >

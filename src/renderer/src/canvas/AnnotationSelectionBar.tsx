@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Icon } from '../components/Icon'
-import { Button } from '../components/ui'
+import { Button, LAYER } from '../components/ui'
 import { useAnnotationStore } from '../stores/annotations'
 import { useCanvasStore } from '../stores/canvas'
 import { useProjectStore } from '../stores/project'
@@ -53,8 +53,12 @@ export function AnnotationSelectionBar() {
   return (
     <div
       data-node-chrome
-      className="fixed z-[90] flex h-[38px] -translate-x-1/2 items-center rounded-card border border-border bg-surface px-1.5 shadow-float animate-[menu-in_120ms_ease-out] nodrag nopan"
-      style={{ left: position.left, top: position.top }}
+      className="fixed flex h-[38px] -translate-x-1/2 items-center rounded-card border border-border bg-surface px-1.5 shadow-float animate-[menu-in_120ms_ease-out] nodrag nopan"
+      style={{
+        zIndex: LAYER.annotationSelectionBar,
+        left: position.left,
+        top: position.top
+      }}
       onPointerDown={(event) => event.stopPropagation()}
     >
       <Button

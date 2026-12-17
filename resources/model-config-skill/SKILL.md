@@ -2,7 +2,7 @@
 name: cinelab-model-config
 description: 帮用户在 CineLab 中配置模型供应商和模型能力。当用户说「配置 CineLab 模型」「接入 Seedream / Seedance / 可灵 / Vidu / MiniMax / Veo / 万相」「models.json 怎么写」「这个模型支持什么」「补充模型能力」时使用。根据官方文档或模型名称，生成 CineLab 的 models.pending.json，标注来源与置信度；CineLab 会自动校验并应用。
 version: 2.3.0
-model-config-fingerprint: sha256:b2bb41e3671be78d51c17644f5bb80863e4b08537024b36d6cead69b909c2abe
+model-config-fingerprint: sha256:c7c52fe0caceeef7b484896b90be5103b4303d244f99495be2e617d867292830
 ---
 
 # CineLab 模型配置
@@ -87,10 +87,12 @@ model-config-fingerprint: sha256:b2bb41e3671be78d51c17644f5bb80863e4b08537024b36
 | `video-edit` | 视频编辑 | `video` |
 | `video-extend` | 视频延长 | `video` |
 | `layer` | 图层拆分 | `image` |
+| `text-to-3d` | 文生3D | `model` |
+| `image-to-3d` | 图生3D | `model` |
 
 **features（8）**：`sequential`、`layer`、`ocr`、`rgba`、`audio`、`last-frame`、`multi-shot`、`mask`
 
-**capability（7）**：`image.t2i`、`image.i2i`、`text.chat`、`video.t2v`、`audio.tts`、`audio.music`、`audio.scene`
+**capability（8）**：`image.t2i`、`image.i2i`、`text.chat`、`video.t2v`、`audio.tts`、`audio.music`、`audio.scene`、`model3d.generate`
 
 **协议模板（41）**：`openai-image`、`fal-krea-image`、`azure-image`、`ark-image`、`ark-video`、`kling-video`、`minimax-video`、`vidu-video`、`agnes-video`、`veo-video`、`gemini-image`、`wan-video`、`happywan-video`、`pika-media-video`、`kling45-video`、`bailian-vidu-image`、`bailian-kling-long`、`wan25-video`、`dashscope-image`、`runway-video`、`pika-video`、`luma-video`、`luma-legacy-video`、`bfl-image`、`ideogram-image`、`ideogram-image-4-5`、`ideogram-image-4-0`、`firefly-image`、`leonardo-image`、`recraft-image`、`zhipu-video`、`zhipu-image`、`zhipu-image-async`、`hunyuan-video`、`hunyuan-image`、`baidu-video`、`kling-image`、`minimax-image`、`baidu-image`、`stability-image`、`moss-image`
 
@@ -107,6 +109,9 @@ model-config-fingerprint: sha256:b2bb41e3671be78d51c17644f5bb80863e4b08537024b36
 | `kling-image` | `t2i`、`i2i` |
 | `firefly-image` | `t2i` |
 | `volcengine-video` | `t2v`、`first-frame`、`first-last`、`reference`、`video-edit`、`video-extend` |
+| `volcengine-3d` | `text-to-3d`、`image-to-3d` |
+| `tripo-3d` | `text-to-3d`、`image-to-3d` |
+| `meshy-3d` | `text-to-3d`、`image-to-3d` |
 | `ark-audio` |  |
 | `volcengine-tts` |  |
 | `volcengine-music` |  |

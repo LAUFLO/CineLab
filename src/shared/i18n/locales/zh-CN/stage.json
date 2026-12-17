@@ -58,6 +58,10 @@
     "typeSphere": "球体",
     "visible": "可见"
   },
+  "modelSync": {
+    "modelFallback": "3D 模型",
+    "onlyGlb": "仅 GLB / glTF 模型可加入导演台"
+  },
   "path": {
     "addTail": "+ 末尾",
     "boundObject": "绑定对象",
@@ -231,6 +235,7 @@
     "emptyScene": "场景还是空的；可以在左侧添加对象和机位，或让 CineBot 帮你搭景。",
     "emptyShots": "还没有镜头",
     "errorCaptureViewport": "当前视口还没有准备好",
+    "errorModelLoadFallback": "模型「{{name}}」加载失败，已用占位人形代替",
     "errorNoProgramShots": "成片还没有镜头",
     "errorNoShot": "请先选择一个镜头",
     "errorNoStageNode": "找不到导演台节点",

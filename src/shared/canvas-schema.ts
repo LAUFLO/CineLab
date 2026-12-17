@@ -1,12 +1,12 @@
 import type { AssetScope } from './asset-schema'
-import type { AssetLayer, OutputKind, TextRecognition } from './generation'
+import type { AssetLayer, Model3dViewRole, OutputKind, TextRecognition } from './generation'
 import type { ModelModeId } from './model-modes'
 import type { VideoOperationId } from './operation-schema'
 import type { StyleCard } from './style-schema'
 import type { PoseRef } from './pose-schema'
 import type { PaletteCard } from './palette-schema'
 
-export type NodeKind = 'text' | 'image' | 'video' | 'audio' | 'study'
+export type NodeKind = 'text' | 'image' | 'video' | 'audio' | 'study' | 'model3d'
 
 export type CanvasNodeKind = NodeKind | 'studio' | 'film' | 'video-op' | 'stage'
 
@@ -215,6 +215,21 @@ export interface CineNodeData extends Record<string, unknown> {
   templates: string[]
   /** 纯素材节点：由上传创建，不显示提示词输入框 */
   assetOnly?: boolean
+  /** 3D 模型节点生成来源：text=提示词、image=参考图、file=本地上传 */
+  model3dSource?: 'text' | 'image' | 'file'
+  /** 图生3D 来源快照：项目内相对路径，断开连线后仍可重生成 */
+  model3dSourcePath?: string
+  model3dSourceNodeId?: string
+  /** 3D 模型节点查看器记忆的相机姿态；path 记录对应产物，换模型时失效回自动取景 */
+  model3dView?: {
+    path?: string
+    position: [number, number, number]
+    target: [number, number, number]
+  }
+  /** 截图背景：transparent=透明 PNG、white=纯白底、dark=深色底；surface 为旧项目遗留值，读取时按 dark 处理 */
+  model3dCaptureBg?: 'transparent' | 'white' | 'dark' | 'surface'
+  /** 多视图参考图视角分配：图片路径 → 视角角色 */
+  model3dRefViews?: Record<string, Model3dViewRole>
   /** 本地长任务占位：应用重启后任务已中断，可回到源节点重新执行 */
   localTask?: LocalTaskRef
 }
@@ -375,6 +390,7 @@ export type NodeLabelKey =
   | 'addNode.kindVideoOp'
   | 'addNode.kindStage'
   | 'addNode.kindStudy'
+  | 'addNode.kindModel3d'
 
 export interface NodeMeta {
   label: string
@@ -448,10 +464,17 @@ export const NODE_META: Record<CanvasNodeKind, NodeMeta> = {
     width: 400,
     height: 250,
     templates: []
+  },
+  model3d: {
+    label: '3D 模型',
+    labelKey: 'addNode.kindModel3d',
+    width: 400,
+    height: 360,
+    templates: []
   }
 }
 
-export const NODE_KINDS: NodeKind[] = ['text', 'image', 'video', 'audio']
+export const NODE_KINDS: NodeKind[] = ['text', 'image', 'video', 'audio', 'model3d']
 
 export const TITLE_HEIGHT = 28
 /** 媒体节点边框宽度；节点尺寸按媒体显示尺寸 + 两侧边框计算 */

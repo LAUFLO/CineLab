@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useViewport } from '@xyflow/react'
 import type { CanvasAnnotation } from '@shared/annotation-schema'
-import { Button, IconButton, Popover, Textarea } from '../components/ui'
+import { Button, IconButton, LAYER, Popover, Textarea } from '../components/ui'
 import { useAnnotationStore } from '../stores/annotations'
 import { useCanvasStore } from '../stores/canvas'
 import { useProjectStore } from '../stores/project'
@@ -379,8 +379,12 @@ export function AnnotationDetailDialog() {
     <>
       <div
         ref={anchorRef}
-        className="pointer-events-none absolute z-[91] h-px w-px"
-        style={{ left: anchorPoint.left, top: anchorPoint.top }}
+        className="pointer-events-none absolute h-px w-px"
+        style={{
+          zIndex: LAYER.annotationMarker,
+          left: anchorPoint.left,
+          top: anchorPoint.top
+        }}
       />
 
       <Popover

@@ -5,6 +5,8 @@ import { Icon } from '../Icon'
 import { IconButton } from './IconButton'
 import { WindowDragStrip } from './WindowDragStrip'
 import { cn } from './cn'
+import { LAYER } from './layer-stack'
+import { useLayerStackZ } from './layers'
 
 export interface DialogProps {
   open: boolean
@@ -23,6 +25,8 @@ export interface DialogProps {
   ariaLabel?: string
   /** 点击遮罩是否关闭；表单类弹窗可传 false 防止误关，默认 true。 */
   closeOnOverlayClick?: boolean
+  /** confirm：全局确认框，固定位于所有组栈与 Toast 之上。 */
+  priority?: 'confirm'
 }
 
 const SIZES = {
@@ -56,7 +60,8 @@ export function Dialog({
   overlayClassName,
   panelClassName,
   ariaLabel,
-  closeOnOverlayClick = true
+  closeOnOverlayClick = true,
+  priority
 }: DialogProps) {
   const { t } = useTranslation('common')
   const titleId = useId()
@@ -65,6 +70,9 @@ export function Dialog({
   const previousFocus = useRef<HTMLElement | null>(null)
   const onCloseRef = useRef(onClose)
   onCloseRef.current = onClose
+  const isConfirm = priority === 'confirm'
+  const stackedZ = useLayerStackZ(open && !isConfirm)
+  const overlayZ = isConfirm ? LAYER.confirm : stackedZ
 
   useEffect(() => {
     if (!open) return
@@ -162,6 +170,7 @@ export function Dialog({
           overlayClassName,
           'animate-[dialog-overlay-in_150ms_ease-out]'
         )}
+        style={{ zIndex: overlayZ }}
         data-shortcut-block
         onPointerDown={handleOverlayPointerDown}
       >
@@ -184,9 +193,10 @@ export function Dialog({
   return createPortal(
     <div
       className={cn(
-        'fixed inset-0 z-[900] flex items-center justify-center bg-overlay p-4 animate-[dialog-overlay-in_150ms_ease-out]',
+        'fixed inset-0 flex items-center justify-center bg-overlay p-4 animate-[dialog-overlay-in_150ms_ease-out]',
         overlayClassName
       )}
+      style={{ zIndex: overlayZ }}
       data-shortcut-block
       onPointerDown={handleOverlayPointerDown}
     >

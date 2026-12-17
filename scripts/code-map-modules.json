@@ -32,7 +32,8 @@
       "src/shared/shotplan-types.ts",
       "src/shared/story-schema.test.ts",
       "src/shared/story-schema.ts",
-      "src/shared/story-types.ts"
+      "src/shared/story-types.ts",
+      "src/shared/model3d-capture.ts"
     ]
   },
   {

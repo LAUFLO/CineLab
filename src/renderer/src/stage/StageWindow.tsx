@@ -14,6 +14,7 @@ import { StageInspector } from './StageInspector'
 import { StageBeginnerGuide } from './StageBeginnerGuide'
 import { StageTimeline } from './StageTimeline'
 import { StageViewport } from './StageViewport'
+import { useStageModelEdgeSync } from './stage-model-edge-sync'
 import { buildProgramTimeline } from '@shared/stage-program'
 import { useStageStore, type StageDrawMode } from './stageStore'
 import { projectStagePathPoint } from './stage-path-bridge'
@@ -21,6 +22,7 @@ import { exportStagePreviewToCanvas } from './preview-runner'
 import {
   Button,
   Dialog,
+  LAYER,
   Menu,
   MenuItem,
   MenuSeparator,
@@ -97,6 +99,7 @@ export function StageWindow() {
   const addObject = useStageStore((state) => state.addObject)
   const addCamera = useStageStore((state) => state.addCamera)
   const setTransformMode = useStageStore((state) => state.setTransformMode)
+  useStageModelEdgeSync()
 
   const [capturing, setCapturing] = useState(false)
   const exporting = useStageStore((state) => state.exporting)
@@ -726,7 +729,8 @@ export function StageWindow() {
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[480] flex bg-overlay px-4 pt-12 pb-4 backdrop-blur-[4px] [-webkit-app-region:no-drag] max-[720px]:px-2 max-[720px]:pt-11 max-[720px]:pb-2"
+      className="fixed inset-0 flex bg-overlay px-4 pt-12 pb-4 backdrop-blur-[4px] [-webkit-app-region:no-drag] max-[720px]:px-2 max-[720px]:pt-11 max-[720px]:pb-2"
+      style={{ zIndex: LAYER.workbenchWindow }}
       role="dialog"
       aria-label={t('window.title')}
       data-scope="stage"

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import type { ExportResult } from '@shared/ipc-contract'
 import { BrandWordmark } from '../components/Brand'
 import { Icon } from '../components/Icon'
-import { Toast, Button, Input, Popover } from '../components/ui'
+import { Toast, Button, Input, LAYER, Popover } from '../components/ui'
 import { useProjectStore } from '../stores/project'
 import { useCanvasStore } from '../stores/canvas'
 import { useUIStore } from '../stores/ui'
@@ -234,7 +234,11 @@ export function TopBar() {
 
   return (
     <>
-      <header data-slot="topbar" className="pointer-events-none absolute inset-x-0 top-0 z-[300] flex h-14 items-start justify-between px-3">
+      <header
+        data-slot="topbar"
+        className="pointer-events-none absolute inset-x-0 top-0 flex h-14 items-start justify-between px-3"
+        style={{ zIndex: LAYER.topBar }}
+      >
         <div
           data-slot="topbar-left"
           className="pointer-events-auto ml-1 flex items-center gap-1 pt-4 [-webkit-app-region:drag] [[data-platform='darwin']_&]:pl-[68px]"
@@ -697,7 +701,7 @@ export function TopBar() {
       </header>
 
       {exportNotice ? (
-        <Toast className="!bottom-[72px] !z-[320] max-w-[560px] !rounded-card border-border !bg-surface !px-3.5 !py-2 !text-xs text-fg">
+        <Toast className="!bottom-[72px] max-w-[560px] !rounded-card border-border !bg-surface !px-3.5 !py-2 !text-xs text-fg">
           {exportNotice}
         </Toast>
       ) : null}

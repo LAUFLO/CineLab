@@ -69,6 +69,7 @@ export type InlineEditorMode =
   | 'subject'
   | 'image-subject'
   | 'matting'
+  | 'retexture'
 
 export interface InlineEditorRect {
   x: number
@@ -133,6 +134,7 @@ interface UIStore {
     | 'box'
     | 'prompt'
     | 'subject'
+    | 'retexture'
     | null
   inlineEditor: InlineEditorState | null
   setActiveNodeEditor: (
@@ -151,6 +153,7 @@ interface UIStore {
       | 'box'
       | 'prompt'
       | 'subject'
+      | 'retexture'
       | null
   ) => void
   openInlineEditor: (state: InlineEditorState) => void

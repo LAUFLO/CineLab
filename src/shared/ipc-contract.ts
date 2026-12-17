@@ -1130,6 +1130,7 @@ export interface SceneApi {
   }): Promise<import('./generation').GeneratedAsset>
   pickImage(): Promise<import('./generation').GeneratedAsset | null>
   pickModel(): Promise<import('./generation').GeneratedAsset | null>
+  saveModelThumb(input: { path: string; data: ArrayBuffer }): Promise<string>
 }
 
 export interface LocalAdapterApi {

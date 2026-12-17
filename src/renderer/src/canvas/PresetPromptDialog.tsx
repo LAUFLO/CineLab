@@ -300,7 +300,7 @@ export function PresetPromptDialog({
           onClose={() => setPreviewing(null)}
           bare
           ariaLabel={t('preset.previewTitle')}
-          overlayClassName="fixed inset-0 z-[1100] flex items-center justify-center bg-overlay p-4"
+          overlayClassName="fixed inset-0 flex items-center justify-center bg-overlay p-4"
           panelClassName={`w-[min(560px,100%)] ${DIALOG_PANEL}`}
         >
           <div className="mb-2 flex items-start justify-between gap-4">
@@ -334,7 +334,7 @@ export function PresetPromptDialog({
           }
           onCancel={() => setEditing(null)}
           onSave={handleSave}
-          overlayClassName="fixed inset-0 z-[1100] flex items-center justify-center bg-overlay"
+          overlayClassName="fixed inset-0 flex items-center justify-center bg-overlay"
         />
       ) : null}
     </>

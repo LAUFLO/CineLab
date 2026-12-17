@@ -3,7 +3,7 @@ import { probeMedia } from '../media/ffmpeg'
 import { maybeEnqueueUpload } from '../team/asset-sync'
 import { createHash, randomUUID } from 'node:crypto'
 import { createReadStream, promises as fs } from 'node:fs'
-import { dirname, extname, join } from 'node:path'
+import { basename, dirname, extname, join } from 'node:path'
 import { AppError } from '@shared/errors'
 import type {
   AssetLayer,
@@ -24,10 +24,15 @@ const EXT_BY_MIME: Record<string, string> = {
   'audio/x-m4a': 'm4a',
   'audio/wav': 'wav',
   'model/gltf-binary': 'glb',
-  'model/gltf+json': 'gltf'
+  'model/gltf+json': 'gltf',
+  'model/obj': 'obj',
+  'model/usd': 'usd',
+  'model/usdz': 'usdz',
+  'model/fbx': 'fbx',
+  'model/stl': 'stl'
 }
 
-const KIND_BY_EXT: Record<string, 'image' | 'video' | 'audio'> = {
+const KIND_BY_EXT: Record<string, 'image' | 'video' | 'audio' | 'model'> = {
   '.png': 'image',
   '.jpg': 'image',
   '.jpeg': 'image',
@@ -42,13 +47,17 @@ const KIND_BY_EXT: Record<string, 'image' | 'video' | 'audio'> = {
   '.wav': 'audio',
   '.m4a': 'audio',
   '.ogg': 'audio',
-  '.flac': 'audio'
+  '.flac': 'audio',
+  '.glb': 'model',
+  '.gltf': 'model',
+  '.obj': 'model'
 }
 
-const FOLDER_BY_KIND: Record<'image' | 'video' | 'audio', string> = {
+const FOLDER_BY_KIND: Record<'image' | 'video' | 'audio' | 'model', string> = {
   image: 'img',
   video: 'vid',
-  audio: 'aud'
+  audio: 'aud',
+  model: 'model'
 }
 
 function extFromMime(mime: string, fallback: string): string {
@@ -87,6 +96,8 @@ export interface IngestInput {
   height?: number
   layer?: AssetLayer
   textRecognition?: TextRecognition
+  /** 产物文件名（含扩展名）；模型产物优先用其扩展名落盘 */
+  filename?: string
 }
 
 export async function ingestAsset(input: IngestInput): Promise<GeneratedAsset> {
@@ -99,7 +110,10 @@ export async function ingestAsset(input: IngestInput): Promise<GeneratedAsset> {
         : input.kind === 'audio'
           ? extFromMime(input.mime, 'mp3')
           : input.kind === 'model'
-            ? extFromMime(input.mime, 'glb')
+            ? (input.filename
+                ? extname(input.filename).slice(1).toLowerCase() ||
+                  extFromMime(input.mime, 'glb')
+                : extFromMime(input.mime, 'glb'))
             : 'txt'
 
   const folder =
@@ -220,7 +234,7 @@ export async function ingestAssetFile(
     } catch (error) {
       console.warn('[assets] image probe failed', error)
     }
-  } else {
+  } else if (kind !== 'model') {
     try {
       const probe = await probeMedia(absolutePath)
       if (kind === 'video') {
@@ -249,6 +263,23 @@ export async function ingestAssetFile(
     fps,
     hasAudio,
     ...(thumbPath ? { thumbPath } : {})
+  }
+}
+
+/** 保存 3D 模型产物缩略图（assets/thumb/<hash>.png）；模型路径非法或图片为空时返回空串。 */
+export async function saveModelThumbnail(
+  projectPath: string,
+  modelPath: string,
+  png: Buffer
+): Promise<string> {
+  const base = basename(modelPath, extname(modelPath))
+  if (!/^[a-z0-9_-]{6,80}$/i.test(base)) return ''
+  try {
+    const image = nativeImage.createFromBuffer(png)
+    if (image.isEmpty()) return ''
+    return (await writeThumbnailImage(projectPath, base, image)) ?? ''
+  } catch {
+    return ''
   }
 }
 

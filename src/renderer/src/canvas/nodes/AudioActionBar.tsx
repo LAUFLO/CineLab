@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { createPortal } from 'react-dom'
 import { Icon } from '../../components/Icon'
-import { Button, Input } from '../../components/ui'
+import { Button, Input, LAYER } from '../../components/ui'
 
 export type AudioActionMode = 'trim' | 'speed'
 
@@ -115,8 +115,9 @@ export function AudioActionBar({
 
   return createPortal(
     <div
-      className="nodrag nopan fixed z-[60] flex min-w-[430px] -translate-x-1/2 items-center gap-2.5 rounded-card border border-border-strong bg-[color-mix(in_srgb,var(--surface-raised)_94%,transparent)] px-2.5 py-2 text-xs text-fg shadow-float"
+      className="nodrag nopan fixed flex min-w-[430px] -translate-x-1/2 items-center gap-2.5 rounded-card border border-border-strong bg-[color-mix(in_srgb,var(--surface-raised)_94%,transparent)] px-2.5 py-2 text-xs text-fg shadow-float"
       style={{
+        zIndex: LAYER.audioActionBar,
         left: anchor.left + anchor.width / 2,
         top
       }}

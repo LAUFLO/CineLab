@@ -13,7 +13,12 @@ import {
 } from '../stores/generation-history'
 import { useLibraryStore } from '../stores/library'
 import { useUIStore } from '../stores/ui'
-import { Button, IconButton, WindowDragStrip } from '../components/ui'
+import {
+  Button,
+  IconButton,
+  WindowDragStrip,
+  useLayerStackZ
+} from '../components/ui'
 import i18n from '../i18n'
 
 interface HistoryItem {
@@ -62,6 +67,7 @@ function toAsset(output: OutputRef): GeneratedAsset {
 export function HistoryPanel() {
   const { t } = useTranslation('panels')
   const open = useUIStore((state) => state.historyOpen)
+  const layerZ = useLayerStackZ(open)
   const close = useUIStore((state) => state.closeHistory)
   const showToast = useUIStore((state) => state.showToast)
   const nodes = useCanvasStore((state) => state.nodes)
@@ -165,7 +171,8 @@ export function HistoryPanel() {
 
   return (
     <div
-      className="fixed inset-0 z-[90] flex items-center justify-center bg-overlay backdrop-blur-[2px] [-webkit-app-region:no-drag]"
+      className="fixed inset-0 flex items-center justify-center bg-overlay backdrop-blur-[2px] [-webkit-app-region:no-drag]"
+      style={{ zIndex: layerZ }}
       onPointerDown={close}
     >
       <WindowDragStrip />

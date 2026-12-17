@@ -3,10 +3,11 @@
 日期：2026-12-08
 状态：现行
 适用版本：v0.7.2
-最后核对：2026-12-14
+最后核对：2026-12-17
 > 2026-12-15：跨端画布保存广播与自动重载（双向 300ms 实测）；移动端工具栏抽屉、重复双击菜单移除、空状态两行、最近项目选择器与新建项目表单。
 > 2026-12-15：远端 Agent 回合绑定手机会话（事件/工具只在远端执行），旧移动端专用项目/画布路由删除。
 > 2026-12-15：移动端事件订阅通道推导修复（首字母大写导致多余横杠），Agent 流式与进度事件在移动端实时可见。
+> 2026-12-17：3D 模型节点（双击建节点/本地上传/图转3D 新建并连线，节点内旋转·缩放·全屏，连线导演台自动加入 gltf）；3D 生成接入 Seed3D 2.0 / Hyper3D Gen2 / Hitem3D 2.0 / Tripo H3.5·H3.1 / Meshy 7.5·6 Lite 共 7 个预设。
 
 > 只写用户能感知的能力，三档状态：**已实现 / 部分实现 / 仅文档**。
 > 2026-12-08：复核拉片结果布局、文本节点 Markdown 下载与视觉模型前置；文档新鲜度门禁忽略合并提交，避免合并后误报。
@@ -25,6 +26,10 @@
 | 01 | 当前画布节点搜索：全部节点与分组、标题/类型/正文/提示词/模型/来源素材/输出文件、空输入默认列表（最近定位分区 + 全部节点分区）、类型筛选、关键词高亮、选中居中 | `panels/NodeSearch.tsx`、`canvas/node-search.ts`、`canvas/node-search-history.ts` |
 | 01 | 结果/素材节点隐藏 PromptBar，保留 NodeToolbar；旧项目按输出 op/model 兜底 | `PromptBar.tsx`、`node-operation-specs.ts`、`stores/canvas/slices/assets.ts` |
 | 02 | 多供应商模型配置、生成任务、参数预设（含 PixVerse V7、Nano Banana 3、FLUX 3.1、HappyWan、Kling 4.5、Seedance 2.6、Krea 3 经 fal、百炼托管图像；预设已核对至 2026-12-16 发布批次） | `src/main/providers/`、`src/main/engine/` |
+| 02 | 3D 模型生成：7 个预设（Seed3D 2.0 图生、Hyper3D Gen2 文/图生、Hitem3D 2.0 图生多视图、Tripo H3.5/H3.1 文/图生、Meshy 7.5/6 Lite 文/图生）；输入本地预检、Hitem3D 参考图自动转存公网 URL、zip 解包按格式落盘 | `src/main/providers/volcengine-3d.ts`、`tripo.ts`、`meshy.ts`、`src/shared/provider-schema.ts`、`src/main/engine/start-generation.ts`、`volcengine-3d.test.ts` |
+| 01 | 3D 模型节点：卡片只显示 three 查看器（glb/gltf/obj，Meshopt/KTX2/Draco 解码，旋转·缩放·平移、视角记忆 `model3dView`、自动缩略图）；上方 NodeToolbar：「截图当前视角」菜单按钮展开背景二级菜单（透明 PNG/纯白底 #ffffff/深色底 #161618，默认纯白底，旧 surface 按深色，菜单选中态/色块，选择即截图并写 `model3dCaptureBg`）→图片节点并连线、环拍 6 视角分组组图（共用截图背景）、更多·生成：重贴图（节点原位内联编辑器 `InlineModel3dRetextureEditor`，复用 `NodeEditOverlayShell`）、更多·导演台：添加导演台机位（建立 `model3d → 导演台` 连线并把 glb/gltf 加入舞台对象，按对象位置添加当前视角机位，不自动打开导演台）、更多·编辑：重置视角（已删除「设为导演台参考图」）；下方全局 PromptBar：模型/参数/提示词、动作姿势库对 3D 开放（姿势角度图作为图片/多视图参考，超限由上游报错）、参考图不设客户端数量上限（连线图片+姿势图全部原样传给模型 API）、多图参考槽位视角角标分配（`model3dRefViews`）、参数逐项标题无 AI 水印，assetOnly 节点隐藏 | `src/renderer/src/canvas/nodes/Model3dViewer.tsx`、`Model3dNodeBody.tsx`、`model3d-actions.ts`、`model3d-roles.ts`、`InlineModel3dRetextureEditor.tsx`、`model3d-stage.ts`、`stage/stage-model-objects.ts`、`node-operations.ts`、`node-operation-runner.ts`、`PromptBar.tsx`、`promptbar/SlotViewRole.tsx`、`lib/gltf-loader.ts`、`Canvas.tsx`、`context-actions.ts`、`src/main/providers/volcengine-3d.ts`、`tripo.ts`、`meshy.ts` |
+| 04 | 3D 模型节点连线导演台：glb/gltf 连上自动加入 gltf 对象，断线移除，非 glb 提示；舞台视口与导出均传 WebGLRenderer 给 robust glTF 加载器支持 KTX2/Basis/Meshopt，加载失败回退占位并提示一次；导演台/剪辑室内 CineBot 悬浮按钮与面板 z-[495] 可打开 | `src/renderer/src/stage/stage-model-edge-sync.ts`、`stage-scene.ts`、`StageViewport.tsx`、`stage-render.ts`、`StageWindow.tsx`、`AgentPanel.tsx` |
+| 06 | 图片转3D Agent 提案（generation_propose operationId image-to-3d 新建节点并连线） | `src/renderer/src/agent/canvasBridge.ts`、`src/shared/node-operation-specs.ts` |
 | 02 | 参数直传：key 即发送路径、legacyKey 归一化、wirePath 覆盖、transport 传输位置、路径校验、旧配置迁移 | `src/shared/param-path.ts`、`src/shared/param-wire-paths.ts`、`src/shared/model-param-defaults.json`、`src/main/migrations/model-params.ts` |
 | 02 | 生成失败详情：保留上游原始响应，节点内直接展示与复制；音频节点紧凑错误面板 | `src/renderer/src/canvas/nodes/NodeErrorPanel.tsx`、`src/main/ipc/generate.ts` |
 | 02 | 视频操作开放配置：显式 operations 优先，勾选时自动补模式；未声明模式的模型仍可尝试，失败返回上游错误 | `src/shared/provider-schema.ts`、`ModelConfigDialog.tsx`、`VideoOpNodeView.tsx` |
@@ -132,10 +137,10 @@
 | 07 | 模型配置弹窗保存直接写入 models.json；Agent pending 自动应用 | `SettingsPanel.tsx`、`src/main/settings/models-watch.ts` |
 | 07 | 资产库根目录迁移：预检、复制、校验、切换，旧目录移入回收站，进度与取消 | `src/main/library/migrate-root.ts`、`LibraryMigrateDialog.tsx` |
 | 07 | 生成完成系统通知（主进程 Notification + 品牌图标，点击聚焦窗口） | `src/main/ipc/index.ts`、`src/renderer/src/stores/generation.ts` |
-| 10 | 通用 UI 组件库、设置/素材库面板、主题 | `src/renderer/src/components/ui/`、`panels/` |
+| 10 | 通用 UI 组件库、浮层层级归属分组与运行时打开顺序栈、设置/素材库面板、主题 | `src/renderer/src/components/ui/`、`components/ui/layer-stack.ts`、`layers.tsx`、`scripts/check-ui.mjs`、`panels/` |
 | 10 | 设置页两列布局（导航分组+搜索定位、页内页签分段）、旧深链接别名、快捷键自定义（含搜索）、技能全部显示、导入与卡片启用开关 | `SettingsPanel.tsx`、`ShortcutsSettingsSection.tsx`、`SkillsSection.tsx`、`SkillImportDialog.tsx` |
 | 02 | 官方/自定义风格库（官方风格（数量以 `styles.json` 为准，当前 75 个））：按输入框居中的 620×480 浮窗、一行 8 列小封面、分类浏览、单击即应用并关闭、单选胶囊（内联提示词首行、× 角标）；资产库“风格”与风格库同源展示；已补齐 40 种 AI 画风中的 32 个新增风格 | `src/main/library/styles.ts`、`docs/style-library/styles.json`、`src/shared/style-schema.ts`、`style-prompt.ts`、`StyleLibraryDialog.tsx`、`PromptBar.tsx`、`LibraryWindow.tsx`、`StyleFolderGrid.tsx`、`style-prompt.test.ts` |
-| 02 | 动作姿势库：Shisei 线稿（CC0，std+upper+sexy，231 组 / 1,011 视角，不含 duo）、动作姿势库浮窗、多选 @ 引用、参考图槽位、生成前移除 @ 标记、用户多视角组 CRUD、official/global 引用、视频全能参考、Agent pose_*、导出可选打包姿势图、卡片式网格与二级分类筛选、胶囊背景外扩、视角点加大、名称与视角分隔符统一为全角、新建表单三列、官方分类只读与自定义分类 CRUD（分类元数据不映射物理目录）、分类弹窗控件统一 28px 高、自定义分类横向排列且关闭在最右、资产库特殊库只展示一级入口、目录计数固定列对齐 | `docs/pose-library/poses.json`、`src/shared/pose-schema.ts`、`pose-mention.ts`、`src/main/library/poses.ts`、`PoseLibraryDialog.tsx`、`PoseForm.tsx`、`PoseFolderGrid.tsx`、`PoseCategoryDialog.tsx`、`PromptBar.tsx`、`agent/tools/library.ts`、`official-poses.test.ts` |
+| 02 | 动作姿势库：Shisei 线稿（CC0，std+upper+sexy，231 组 / 1,011 视角，不含 duo）、动作姿势库浮窗、多选 @ 引用、参考图槽位、生成前移除 @ 标记、用户多视角组 CRUD、official/global 引用、图片/视频全能参考与 3D 模型节点图片参考（姿势图作为图片/多视图参考，不设客户端数量上限全部原样发给模型 API）、Agent pose_*、导出可选打包姿势图、卡片式网格与二级分类筛选、胶囊背景外扩、视角点加大、名称与视角分隔符统一为全角、新建表单三列、官方分类只读与自定义分类 CRUD（分类元数据不映射物理目录）、分类弹窗控件统一 28px 高、自定义分类横向排列且关闭在最右、资产库特殊库只展示一级入口、目录计数固定列对齐 | `docs/pose-library/poses.json`、`src/shared/pose-schema.ts`、`pose-mention.ts`、`src/main/library/poses.ts`、`PoseLibraryDialog.tsx`、`PoseForm.tsx`、`PoseFolderGrid.tsx`、`PoseCategoryDialog.tsx`、`PromptBar.tsx`、`agent/tools/library.ts`、`official-poses.test.ts` |
 | 02 | 预设提示词：按输入框居中的 620×480 浮窗、三列卡片（标题行操作 + 全文预览）、名称胶囊任意位置插入、发送原位展开、风格置顶；胶囊宽度对齐占位、绿色无图标、连续插入不重叠；资产库“使用”插入正文；官方预设「画面去脏」只读，不可修改删除 | `docs/prompt-library/presets.json`、`src/main/library/templates.ts`、`src/shared/prompt-preset.ts`、`PresetPromptDialog.tsx`、`PromptBar.tsx`、`promptbar-model.tsx`、`LibraryWindow.tsx`、`prompt-preset.test.ts` |
 | 02 | 资产库提示词卡片：按钮行统一 28px、卡片等高、新建入口位于面包屑右侧；官方项隐藏编辑/删除并显示「官方」徽标 | `TemplateGrid.tsx`、`LibraryWindow.tsx` |
 | 10 | 官方社群：关于与更新页展示 QQ 群（群号可复制）、飞书交流群与 Discord 社区（可打开/复制链接） | `SettingsPanel.tsx`、`src/shared/community.ts`、`src/main/ipc/index.ts` |

@@ -73,6 +73,10 @@ export type IconName =
   | 'paperclip'
   | 'face'
   | 'pose'
+  | 'model3d'
+  | 'orbit'
+  | 'texture'
+  | 'camera-plus'
 const paths: Record<IconName, ReactNode> = {
   logo: (
     <>
@@ -87,6 +91,13 @@ const paths: Record<IconName, ReactNode> = {
     <>
       <circle cx="12" cy="5" r="2" />
       <path d="M12 7v6M12 9l-4 2M12 9l4 2M12 13l-3 6M12 13l3 6" />
+    </>
+  ),
+  model3d: (
+    <>
+      <path d="M12 2.8 20.5 7.3v9.4L12 21.2 3.5 16.7V7.3z" />
+      <path d="M3.5 7.3 12 11.8l8.5-4.5" />
+      <path d="M12 11.8v9.4" />
     </>
   ),
   face: (
@@ -419,6 +430,31 @@ const paths: Record<IconName, ReactNode> = {
   ),
   paperclip: (
     <path d="M8.5 12.5l6.2-6.2a3 3 0 1 1 4.2 4.2l-7.5 7.5a5 5 0 0 1-7.1-7.1l7.8-7.8" />
+  ),
+  orbit: (
+    <>
+      <path d="M12 8.6 14.6 10.1v3.8L12 15.4 9.4 13.9v-3.8z" />
+      <path d="M9.4 10.1 12 11.6l2.6-1.5M12 11.6v3.8" />
+      <path d="M4.3 8.41A8.5 8.5 0 0 1 19.7 8.41" />
+      <path d="M19.79 5.06 19.7 8.41 17.07 6.32" />
+      <path d="M19.7 15.59A8.5 8.5 0 0 1 4.3 15.59" />
+      <path d="M6.93 17.68 4.3 15.59 4.21 18.94" />
+    </>
+  ),
+  texture: (
+    <>
+      <rect x="4" y="4" width="16" height="16" rx="3" />
+      <path d="M12 4v16M4 12h16" />
+      <path d="M4 7a3 3 0 0 1 3-3h5v8H4z" fill="currentColor" stroke="none" />
+      <path d="M12 12h8v5a3 3 0 0 1-3 3h-5z" fill="currentColor" stroke="none" />
+    </>
+  ),
+  'camera-plus': (
+    <>
+      <rect x="3.5" y="10" width="12.5" height="8.5" rx="2" />
+      <path d="m16 13.2 4.8-2.5v7.6L16 15.8z" />
+      <path d="M8 3.5v5M5.5 6h5" />
+    </>
   )
 }
 

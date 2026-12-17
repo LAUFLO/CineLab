@@ -25,6 +25,7 @@ export type Capability =
   | 'audio.tts'
   | 'audio.music'
   | 'audio.scene'
+  | 'model3d.generate'
 
 /** 模型实际可接收的输入媒体类型 */
 export type MediaInput = 'text' | 'image' | 'video' | 'audio'
@@ -222,6 +223,8 @@ export interface ModelDef {
   inputs?: MediaInput[]
   /** 最多可接收的参考图片数量；缺省表示未声明，不做数量限制 */
   maxImages?: number
+  /** 支持以已有模型产物做重贴图（保留几何，仅重绘贴图） */
+  retexture?: boolean
   /** 该模型支持的视频专用操作；缺省按 http-template 模板推断 */
   operations?: VideoOperationId[]
   /** v2 能力模式；缺省从 capability / inputs / operations 推断 */
@@ -430,7 +433,7 @@ export function modelOperationSupport(
 }
 
 export interface ModeContext {
-  kind: 'image' | 'video' | null
+  kind: 'image' | 'video' | 'model3d' | null
   imageCount: number
   videoCount: number
   hasFirstFrame: boolean
@@ -450,6 +453,19 @@ export function modelModeCompatibility(
   if (!context.kind) return { ok: true }
 
   const modes = modelModeIds(model)
+
+  if (context.kind === 'model3d') {
+    const mode = context.imageCount > 0 ? 'image-to-3d' : 'text-to-3d'
+    return modes.includes(mode)
+      ? { ok: true }
+      : {
+          ok: false,
+          reason:
+            context.imageCount > 0
+              ? sharedT('errors', 'validation.provider.noImageInput')
+              : sharedT('errors', 'validation.provider.noTextToImage')
+        }
+  }
 
   if (context.kind === 'image') {
     if (context.imageCount === 0) {
@@ -519,6 +535,13 @@ export function inferActiveMode(
   if (!context.kind) return undefined
 
   const modes = modelModeIds(model)
+
+  if (context.kind === 'model3d') {
+    if (context.imageCount > 0) {
+      return modes.includes('image-to-3d') ? 'image-to-3d' : undefined
+    }
+    return modes.includes('text-to-3d') ? 'text-to-3d' : undefined
+  }
 
   if (context.kind === 'image') {
     if (context.imageCount === 0) {
@@ -693,7 +716,8 @@ export const CAPABILITY_LABEL: Record<Capability, string> = {
   'video.t2v': '文生视频',
   'audio.tts': '语音合成',
   'audio.music': '音乐生成',
-  'audio.scene': '场景音频'
+  'audio.scene': '场景音频',
+  'model3d.generate': '3D 模型生成'
 }
 
 /** 能力显示名的 content key */
@@ -704,7 +728,8 @@ export const CAPABILITY_LABEL_KEY: Record<Capability, string> = {
   'video.t2v': 'capability.videoT2v',
   'audio.tts': 'capability.audioTts',
   'audio.music': 'capability.audioMusic',
-  'audio.scene': 'capability.audioScene'
+  'audio.scene': 'capability.audioScene',
+  'model3d.generate': 'capability.model3dGenerate'
 }
 
 /** 能力显示名；界面优先用翻译，未注册 i18n 时回退中文 */
@@ -1419,6 +1444,129 @@ const RAW_MODEL_PRESETS: ModelDef[] = [
         type: 'boolean',
         defaultValue: false
       }
+    ]
+  },
+  {
+    id: 'hyper3d-gen2',
+    name: 'Hyper3D Gen2（影眸）',
+    capability: 'model3d.generate',
+    remoteModel: 'hyper3d-gen2-260112',
+    adapter: 'volcengine-3d',
+    inputs: ['text', 'image'],
+    maxImages: 5,
+    modes: ['text-to-3d', 'image-to-3d'],
+    params: [
+      { key: 'subdivisionlevel', label: '面数档位', type: 'select', options: [{ value: 'low', label: '低' }, { value: 'medium', label: '中' }, { value: 'high', label: '高' }], defaultValue: 'low', description: '面数档位随网格形状而定，默认低档' },
+      { key: 'fileformat', label: '输出格式', type: 'select', options: [{ value: 'glb', label: 'GLB' }, { value: 'obj', label: 'OBJ' }, { value: 'usdz', label: 'USDZ' }, { value: 'fbx', label: 'FBX' }, { value: 'stl', label: 'STL' }], defaultValue: 'glb' },
+      { key: 'material', label: '材质', type: 'select', options: [{ value: 'PBR', label: 'PBR' }, { value: 'Shaded', label: '风格化' }, { value: 'All', label: '全部' }, { value: 'None', label: '白模' }], defaultValue: 'PBR' },
+      { key: 'mesh_mode', label: '网格形状', type: 'select', options: [{ value: 'Quad', label: '四边面' }, { value: 'Raw', label: '三角面' }], defaultValue: 'Quad' },
+      { key: 'hd_texture', label: '高清纹理', type: 'boolean', defaultValue: false },
+      { key: 'addons', label: '纹理增强', type: 'select', options: [{ value: '', label: '默认 2K' }, { value: 'HighPack', label: '4K' }], defaultValue: '' },
+      { key: 'TAPose', label: 'T/A 姿势', type: 'boolean', defaultValue: false, description: '类人模型强制标准绑定姿势' },
+      { key: 'use_original_alpha', label: '保留透明区域', type: 'boolean', defaultValue: false },
+      { key: 'seed', label: '随机种子', type: 'number', min: 0, max: 65535 }
+    ]
+  },
+  {
+    id: 'doubao-seed3d-2-0',
+    name: 'Seed3D 2.0 图生3D',
+    capability: 'model3d.generate',
+    remoteModel: 'doubao-seed3d-2-0-260328',
+    adapter: 'volcengine-3d',
+    inputs: ['image'],
+    maxImages: 1,
+    modes: ['image-to-3d'],
+    params: [
+      { key: 'subdivisionlevel', label: '面数档位', type: 'select', options: [{ value: 'low', label: '低（约10万面）' }, { value: 'medium', label: '中（约50万面）' }, { value: 'high', label: '高（约100万面）' }], defaultValue: 'low' },
+      { key: 'fileformat', label: '输出格式', type: 'select', options: [{ value: 'glb', label: 'GLB' }, { value: 'obj', label: 'OBJ' }, { value: 'usd', label: 'USD' }, { value: 'usdz', label: 'USDZ' }], defaultValue: 'glb' }
+    ]
+  },
+  {
+    id: 'hitem3d-2-0',
+    name: 'Hitem3D 2.0（数美）',
+    capability: 'model3d.generate',
+    remoteModel: 'hitem3d-2-0-251223',
+    adapter: 'volcengine-3d',
+    inputs: ['image'],
+    maxImages: 4,
+    modes: ['image-to-3d'],
+    params: [
+      { key: 'resolution', label: '分辨率', type: 'select', options: [{ value: '1536', label: '标准 1536' }, { value: '1536pro', label: '高精 1536pro' }], defaultValue: '1536' },
+      { key: 'request_type', label: '生成类型', type: 'select', options: [{ value: '3', label: '纹理模型' }, { value: '1', label: '白模' }], defaultValue: '3' },
+      { key: 'ff', label: '输出格式', type: 'select', options: [{ value: '2', label: 'GLB' }, { value: '1', label: 'OBJ' }, { value: '5', label: 'USDZ' }, { value: '4', label: 'FBX' }, { value: '3', label: 'STL' }], defaultValue: '2' },
+      { key: 'face', label: '目标面数', type: 'number', min: 100000, max: 2000000, description: '100000–2000000，不填为默认' }
+    ]
+  },
+  {
+    id: 'tripo-h3-5',
+    name: 'Tripo H3.5',
+    capability: 'model3d.generate',
+    remoteModel: 'v3.5-20261108',
+    adapter: 'tripo-3d',
+    inputs: ['text', 'image'],
+    maxImages: 4,
+    retexture: true,
+    modes: ['text-to-3d', 'image-to-3d'],
+    params: [
+      { key: 'texture', label: '带纹理', type: 'boolean', defaultValue: true },
+      { key: 'pbr', label: 'PBR 材质', type: 'boolean', defaultValue: true },
+      { key: 'texture_quality', label: '纹理质量', type: 'select', options: [{ value: 'standard', label: '标准' }, { value: 'detailed', label: '高清' }], defaultValue: 'standard' },
+      { key: 'face_limit', label: '面数上限', type: 'number', min: 500, max: 5000000, description: '不填为自适应' },
+      { key: 'negative_prompt', label: '反向提示词', type: 'text' }
+    ]
+  },
+  {
+    id: 'tripo-h3-1',
+    name: 'Tripo H3.1',
+    capability: 'model3d.generate',
+    remoteModel: 'v3.1-20260211',
+    adapter: 'tripo-3d',
+    inputs: ['text', 'image'],
+    maxImages: 4,
+    retexture: true,
+    modes: ['text-to-3d', 'image-to-3d'],
+    params: [
+      { key: 'texture', label: '带纹理', type: 'boolean', defaultValue: true },
+      { key: 'pbr', label: 'PBR 材质', type: 'boolean', defaultValue: true },
+      { key: 'texture_quality', label: '纹理质量', type: 'select', options: [{ value: 'standard', label: '标准' }, { value: 'detailed', label: '高清' }], defaultValue: 'standard' },
+      { key: 'face_limit', label: '面数上限', type: 'number', min: 500, max: 2000000, description: '不填为自适应' },
+      { key: 'quad', label: '四边面网格', type: 'boolean', defaultValue: false, description: '开启后输出 FBX' },
+      { key: 'smart_low_poly', label: '智能低模', type: 'boolean', defaultValue: false },
+      { key: 'negative_prompt', label: '反向提示词', type: 'text' }
+    ]
+  },
+  {
+    id: 'meshy-7-5',
+    name: 'Meshy 7.5',
+    capability: 'model3d.generate',
+    remoteModel: 'meshy-7.5',
+    adapter: 'meshy-3d',
+    inputs: ['text', 'image'],
+    maxImages: 4,
+    retexture: true,
+    modes: ['text-to-3d', 'image-to-3d'],
+    params: [
+      { key: 'should_texture', label: '带纹理', type: 'boolean', defaultValue: true },
+      { key: 'enable_pbr', label: 'PBR 材质', type: 'boolean', defaultValue: true },
+      { key: 'target_format', label: '输出格式', type: 'select', options: [{ value: 'glb', label: 'GLB' }, { value: 'fbx', label: 'FBX' }, { value: 'obj', label: 'OBJ' }, { value: 'usdz', label: 'USDZ' }], defaultValue: 'glb' },
+      { key: 'geometry_resolution', label: '几何精度', type: 'select', options: [{ value: 'standard', label: '标准' }, { value: '2k', label: '超精 2K' }, { value: '4k', label: '超精 4K' }], defaultValue: 'standard' },
+      { key: 'add_low_poly', label: '低多边形', type: 'boolean', defaultValue: false }
+    ]
+  },
+  {
+    id: 'meshy-6-lite',
+    name: 'Meshy 6 Lite',
+    capability: 'model3d.generate',
+    remoteModel: 'meshy-6-lite',
+    adapter: 'meshy-3d',
+    inputs: ['text', 'image'],
+    maxImages: 4,
+    retexture: true,
+    modes: ['text-to-3d', 'image-to-3d'],
+    params: [
+      { key: 'should_texture', label: '带纹理', type: 'boolean', defaultValue: true },
+      { key: 'enable_pbr', label: 'PBR 材质', type: 'boolean', defaultValue: true },
+      { key: 'target_format', label: '输出格式', type: 'select', options: [{ value: 'glb', label: 'GLB' }, { value: 'fbx', label: 'FBX' }, { value: 'obj', label: 'OBJ' }, { value: 'usdz', label: 'USDZ' }], defaultValue: 'glb' }
     ]
   },
   {

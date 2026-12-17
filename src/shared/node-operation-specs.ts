@@ -78,7 +78,8 @@ const NEW_NODE_OPERATION_IDS = new Set([
   'inpaint',
   'erase',
   'element-edit',
-  'image-element-edit'
+  'image-element-edit',
+  'image-to-3d'
 ])
 
 /**
@@ -400,6 +401,37 @@ export const NODE_OPERATION_AGENT_SPECS: Record<
     generationProposable: true,
     requiredMode: 'i2i',
     reason: '需要蒙版交互和生成模型，请用 generation_propose 并传入 prompt 或 rect'
+  },
+  'image-to-3d': {
+    executable: false,
+    generationProposable: true,
+    requiredMode: 'image-to-3d',
+    reason: '转3D 需新建 3D 模型节点，请用 generation_propose 并传入 modelKey'
+  },
+  'model3d-capture': {
+    executable: false,
+    generationProposable: false,
+    reason: '需要在画布界面 3D 节点上操作查看器'
+  },
+  'model3d-orbit': {
+    executable: false,
+    generationProposable: false,
+    reason: '需要在画布界面 3D 节点上操作查看器'
+  },
+  'model3d-stage-camera': {
+    executable: false,
+    generationProposable: false,
+    reason: '需要基于 3D 查看器当前视角操作'
+  },
+  'model3d-reset-view': {
+    executable: false,
+    generationProposable: false,
+    reason: '需要在画布界面操作 3D 查看器'
+  },
+  'model3d-retexture': {
+    executable: false,
+    generationProposable: false,
+    reason: '重贴图需要在界面选择模型与填写纹理提示词'
   }
 }
 

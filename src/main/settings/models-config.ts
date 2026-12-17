@@ -84,6 +84,9 @@ const ADAPTERS = [
   'openai-compat',
   'agnes-video',
   'volcengine-video',
+  'volcengine-3d',
+  'tripo-3d',
+  'meshy-3d',
   'ark-audio',
   'volcengine-tts',
   'volcengine-music',
@@ -568,6 +571,10 @@ function validateModel(
       ? { remoteModel: readString(item.remoteModel) }
       : {}),
     ...(inputs ? { inputs } : {}),
+    ...(typeof item.maxImages === 'number' && item.maxImages > 0
+      ? { maxImages: Math.floor(item.maxImages) }
+      : {}),
+    ...(typeof item.retexture === 'boolean' ? { retexture: item.retexture } : {}),
     ...(operations ? { operations } : {}),
     ...(modes ? { modes } : {}),
     ...(features ? { features } : {}),
@@ -967,6 +974,7 @@ function inferAdapter(remoteModel: string): string {
   if (/^stable-audio/i.test(remoteModel)) return 'stability-audio'
   if (/^chirp-v6/i.test(remoteModel)) return 'suno-experimental'
   if (/seedance/i.test(remoteModel)) return 'volcengine-video'
+  if (/seed3d|hyper3d|hitem3d/i.test(remoteModel)) return 'volcengine-3d'
   return 'openai-compat'
 }
 
@@ -1088,6 +1096,12 @@ export function resolveModels(provider: ModelsFileProvider): ModelDef[] {
       capability,
       remoteModel,
       inputs,
+      ...((item.maxImages ?? preset?.maxImages)
+        ? { maxImages: item.maxImages ?? preset?.maxImages }
+        : {}),
+      ...((item.retexture ?? preset?.retexture) !== undefined
+        ? { retexture: item.retexture ?? preset?.retexture }
+        : {}),
       operations,
       ...(modes ? { modes } : {}),
       ...(features ? { features } : {}),

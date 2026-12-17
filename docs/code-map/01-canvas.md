@@ -3,7 +3,7 @@
 日期：2026-11-30
 状态：现行
 适用版本：v0.7.2
-最后核对：2026-12-16
+最后核对：2026-12-17
 
 ## 这个模块负责什么
 
@@ -19,17 +19,17 @@
 
 | 层 | 取值 |
 |---|---|
-| `NodeKind`（媒体节点） | `text`、`image`、`video`、`audio`、`study` |
+| `NodeKind`（媒体节点） | `text`、`image`、`video`、`audio`、`study`、`model3d` |
 | `CanvasNodeKind`（画布节点） | 以上 + `studio`、`film`、`video-op`、`stage` |
 | 节点组件 | `CineNodeView`、`StudioNodeView`、`StageNodeView`、`FilmNodeView`、`VideoOpNodeView`、`GroupNodeView` |
 
-`NODE_META` 定义每类节点的默认尺寸与快捷模板：文本 348×348、图片 400×225、视频 400×225、音频 200×127、剪辑室 480×340、成片 480×320、视频操作 420×200、导演台 420×280、拉片 400×250。图片/视频实际卡片尺寸由 `mediaFrame` 和素材画幅决定。
+`NODE_META` 定义每类节点的默认尺寸与快捷模板：文本 348×348、图片 400×225、视频 400×225、音频 200×127、剪辑室 480×340、成片 480×320、视频操作 420×200、导演台 420×280、拉片 400×250、3D 模型 400×360。图片/视频实际卡片尺寸由 `mediaFrame` 和素材画幅决定。
 
 ## 数据模型
 
 ### 媒体节点 `CineNodeData`
 
-关键字段：`kind`、`title`、`status`（idle/queued/running/done/error）、`text`、`doc`、`prompt`、`inputMode`、`style`、`poseRefs`、`outputs: OutputRef[]`、`selectedOutputId`、`progress`、`error`、`errorDetail`、`templates`、`assetOnly`、`mediaFrame`。`prompt`、`inputMode`、`style`、`poseRefs` 按节点保存；`style` 是 Prompt Bar 选择的风格快照，只影响生成提示词拼接，新建节点不继承；`poseRefs` 保存动作姿势引用快照，生成时作为参考图并移除提示词中的 @ 标记。`assetOnly` 表示素材/派生结果节点，隐藏 PromptBar，只保留 NodeToolbar；`mediaFrame` 为 `standard`（400 内容框）或 `compact`（240 内容框）。
+关键字段：`kind`、`title`、`status`（idle/queued/running/done/error）、`text`、`doc`、`prompt`、`inputMode`、`style`、`poseRefs`、`outputs: OutputRef[]`、`selectedOutputId`、`progress`、`error`、`errorDetail`、`templates`、`assetOnly`、`mediaFrame`。`prompt`、`inputMode`、`style`、`poseRefs` 按节点保存；`style` 是 Prompt Bar 选择的风格快照，只影响生成提示词拼接，新建节点不继承；`poseRefs` 保存动作姿势引用快照，生成时作为参考图并移除提示词中的 @ 标记。`assetOnly` 表示素材/派生结果节点，隐藏 PromptBar，只保留 NodeToolbar；`mediaFrame` 为 `standard`（400 内容框）或 `compact`（240 内容框）。3D 模型节点（`kind: 'model3d'`）同样复用 `CineNodeData`，额外记录 `model3dSource`（text/image/file）、`model3dSourcePath` 与 `model3dSourceNodeId`（图生来源快照，断线后仍可重生成）、`model3dView`（相机姿态记忆：`path`/`position`/`target`，路径不匹配时回自动取景）、`model3dCaptureBg`（`surface`/`transparent`/`white` 截图背景）、`model3dRefViews`（多视图参考图路径 → 视角角色 `front/back/left/right/top/bottom`）。
 
 图片/视频节点统一用 `mediaFrameNodeSize`：单节点 400×225 内容框，分组/批量 240×135 内容框；节点尺寸 = 媒体显示尺寸 + 2px 外描边 + 标题栏 28px，显示尺寸保留 2 位小数，生成完成后按输出真实宽高校准，保证边框内沿贴合画面。21:9 对应约 400×171。旧项目在 `loadCanvas` 中按分组、拉片/剪辑室来源和旧宽度推断档位并归一化；选中态用外环高亮，不挤占媒体区域。
 
@@ -58,6 +58,15 @@
 | 导演台 `StageNodeData` | `stageId`、`activeCameraId`、`objectCount/cameraCount/shotCount` |
 | 视频操作 `VideoOpNodeData` | `operation`、`sourceNodeId`、`resultNodeId`、`range`（仅片段重拍）、`modelKey`；旧元素替换节点会在加载时移除，结果节点保留 |
 | 分组 `GroupNodeData` | `color`、`mode`（normal/storyboard）、`ratio`、`gridCols/gridRows`、`showIndex` |
+
+### 3D 模型节点
+
+`model3d` 节点卡片只显示 `Model3dViewer`（或空态提示），配置与操作完全复用现有画布 UI：上方 NodeToolbar + 下方全局 PromptBar，不再在节点内嵌面板。画布缩放低于 30% 时其他节点走简化渲染，但**选中的 3D 模型节点保持完整查看器**，确保工具栏的截图/环拍/导演台机位能拿到相机姿态；查看器未就绪（模型加载中或文件异常）时提示「3D 查看器尚未就绪，请稍候或放大画布后重试」。
+
+- **查看器（Model3dViewer.tsx）**：three：`createRobustGltfLoader(renderer)`（GLTFLoader + Meshopt 解码 + KTX2/Basis 转码 + Draco，静态资源在 `src/renderer/public/three/{basis,draco}`）读 glb/gltf、OBJLoader 读 obj；OrbitControls 旋转/缩放/平移，按包围盒自动取景、深色查看器背景默认灯光；`preserveDrawingBuffer` 开启。OrbitControls 结束/重置视角时把相机姿态写入 `model3dView`（含产物 path，换模型失效回自动取景）。首次加载且产物无 `thumbPath` 时截自动取景 PNG（`onThumbnail` → `scene:save-model-thumb` 写 `assets/thumb/<hash>.png` 并回填 `OutputRef.thumbPath`）。查看器能力经 `Model3dNodeBody` 注册到 `model3d-viewer-registry`（capture/orbit/stagePose/resetView）供工具栏调用。
+- **NodeToolbar（node-operations.ts 的 `kinds:['model3d']` 操作）**：主区「截图当前视角」是菜单按钮，点击展开背景二级菜单（透明 PNG / 纯白底 / 深色底 #161618，带色块、hint 与当前项勾选）；选择背景后写 `model3dCaptureBg` 并以该背景截图（默认纯白底，旧值 `surface` 读取时兼容为深色；`Model3dViewer.makePng` 固定三态取色，`capture(bg)` 支持本次覆盖，不再随主题取色）→ `scene:uploadImage` → `addAssetNodes` 新建 `assetOnly` 图片节点「3D 截图 N」并自动连线；「环拍 6 视角」（绕 Y 轴 0°/±45°/±90°/180° 逐张截图 → 3 列分组 + `connectGroup`，子图标题「3D 环拍 · 正面…」，共用同一截图背景）；「更多」按 生成 / 导演台 / 编辑 分组：重贴图（节点原位内联编辑器 `InlineModel3dRetextureEditor`，复用 `NodeEditOverlayShell` 的顶部工具栏 + 原位查看器 + 下方参数面板，仅列 `retexture: true` 的 Tripo/Meshy 模型，Meshy 必填纹理提示词）、添加导演台机位（`model3d-stage.ts` + `stage/stage-model-objects.ts`：确保 `model3d → 导演台` 连线，按 `sourceNodeId` 幂等把 glb/gltf 作为 gltf 对象加入舞台并错开摆放，再以模型在舞台中的实际位置为基准把查看器当前视角按模型高度归一化（2 单位高、落地 y=0）映射为 `StageCamera` 并设为激活机位；目标导演台优先级 已连线 > 打开中 > 现有 > 新建；不自动打开导演台窗口）、重置视角。已删除 3D 节点的「设为导演台参考图」操作（导演台窗口内仍保留导入参考图/从参考图生成场景）。操作经 `node-operation-runner.ts` 的 `executeModel3dOperation` 执行；Agent 不可直接执行（specs 标 executable:false）。
+- **全局 PromptBar**：单选中的 `model3d` 节点正常显示：模型列表按能力 `model3d.generate` + 当前输入自动推导的模式过滤（连线有图片、已选参考图或动作姿势图 → `image-to-3d`，否则 `text-to-3d`；`inferActiveMode`/`modelModeCompatibility` 支持 `kind:'model3d'`）；文本模式输提示词，图生模式可空提示词；参数浮窗逐项显示参数标题（3D 预设不带 group，与生图/生视频一致；4 选项一行；3D 隐藏「AI 水印」）；**动作姿势库对 3D 节点开放**：当前 3D 模型支持图片输入时可选择姿势角度图，作为图片参考进入槽位（写 `poseRefs`、prompt 插入 `@姿势名·角度` 并在提交前 strip；模型不支持图片输入时禁用并提示 3D 专属文案）；**参考图不设客户端数量上限**：连线图片+姿势图全部按顺序/原 scope 作为 `ReferenceInput` 发给模型 API，超出模型 `maxImages` 或视图限制由上游报错并展示（本地不再用 `validateModel3dRefs`/模型预检拦截）；多张图片且模型支持多视图时槽位左上角角标显示视角（点击弹 `SlotViewRole` 标准菜单切换并写 `model3dRefViews`，`effectiveModel3dViewRole` 生成默认映射；单张或非多视图模型不显示）；`assetOnly` 本地上传/截图结果节点仍隐藏 PromptBar。
+- **入口**：AddNodeMenu 双击建节点（`NODE_KINDS` 含 `model3d`）、画布拖放或导入 glb/gltf/obj 建 `assetOnly` 模型节点（`Canvas.tsx` 的 `handleDrop`、`context-actions.ts` 的 `uploadMaterialsAt`，其余模型格式拒绝并提示）、图片节点工具栏「转 3D 模型」（`node-operations.ts` 的 `image-to-3d`，新建节点并连线，不直接提交生成）。
 
 ### 结构化文档节点
 
@@ -182,40 +191,40 @@ CineBot
 <!-- AUTO:files:start -->
 | 文件 | 行数 |
 |---|---|
-| `src/renderer/src/canvas/AddNodeMenu.tsx` | 253 |
-| `src/renderer/src/canvas/AlignmentGuides.tsx` | 30 |
-| `src/renderer/src/canvas/AnnotationComposer.tsx` | 256 |
-| `src/renderer/src/canvas/AnnotationDetailDialog.tsx` | 632 |
+| `src/renderer/src/canvas/AddNodeMenu.tsx` | 255 |
+| `src/renderer/src/canvas/AlignmentGuides.tsx` | 33 |
+| `src/renderer/src/canvas/AnnotationComposer.tsx` | 260 |
+| `src/renderer/src/canvas/AnnotationDetailDialog.tsx` | 636 |
 | `src/renderer/src/canvas/AnnotationListDialog.tsx` | 186 |
-| `src/renderer/src/canvas/AnnotationSelectionBar.tsx` | 73 |
-| `src/renderer/src/canvas/BottomBar.tsx` | 153 |
-| `src/renderer/src/canvas/Canvas.tsx` | 1099 |
-| `src/renderer/src/canvas/CanvasAnnotationLayer.tsx` | 218 |
+| `src/renderer/src/canvas/AnnotationSelectionBar.tsx` | 77 |
+| `src/renderer/src/canvas/BottomBar.tsx` | 157 |
+| `src/renderer/src/canvas/Canvas.tsx` | 1154 |
+| `src/renderer/src/canvas/CanvasAnnotationLayer.tsx` | 219 |
 | `src/renderer/src/canvas/CanvasContextMenu.tsx` | 259 |
 | `src/renderer/src/canvas/EdgeContextMenu.tsx` | 43 |
-| `src/renderer/src/canvas/GroupToolbar.tsx` | 268 |
+| `src/renderer/src/canvas/GroupToolbar.tsx` | 272 |
 | `src/renderer/src/canvas/MentionPicker.tsx` | 105 |
 | `src/renderer/src/canvas/ModelAdvancedOverrides.tsx` | 247 |
-| `src/renderer/src/canvas/MultiSelectBar.tsx` | 427 |
-| `src/renderer/src/canvas/NodeContextMenu.tsx` | 590 |
+| `src/renderer/src/canvas/MultiSelectBar.tsx` | 435 |
+| `src/renderer/src/canvas/NodeContextMenu.tsx` | 592 |
 | `src/renderer/src/canvas/PaletteLibraryDialog.tsx` | 908 |
 | `src/renderer/src/canvas/PaletteRing.tsx` | 123 |
 | `src/renderer/src/canvas/PoseForm.tsx` | 289 |
 | `src/renderer/src/canvas/PoseLibraryDialog.tsx` | 482 |
 | `src/renderer/src/canvas/PresetPromptDialog.tsx` | 343 |
-| `src/renderer/src/canvas/PromptBar.tsx` | 3190 |
+| `src/renderer/src/canvas/PromptBar.tsx` | 3347 |
 | `src/renderer/src/canvas/RemotePresenceOverlay.tsx` | 205 |
-| `src/renderer/src/canvas/StatusBar.tsx` | 103 |
-| `src/renderer/src/canvas/StoryboardToolbar.tsx` | 362 |
+| `src/renderer/src/canvas/StatusBar.tsx` | 107 |
+| `src/renderer/src/canvas/StoryboardToolbar.tsx` | 366 |
 | `src/renderer/src/canvas/StyleLibraryDialog.tsx` | 494 |
-| `src/renderer/src/canvas/TopBar.tsx` | 718 |
+| `src/renderer/src/canvas/TopBar.tsx` | 722 |
 | `src/renderer/src/canvas/UpstreamWatcher.tsx` | 33 |
 | `src/renderer/src/canvas/WorkflowSaveDialog.tsx` | 287 |
 | `src/renderer/src/canvas/alignment.ts` | 114 |
 | `src/renderer/src/canvas/annotate-locate.ts` | 88 |
 | `src/renderer/src/canvas/annotation-model.ts` | 287 |
 | `src/renderer/src/canvas/annotation-style.ts` | 3 |
-| `src/renderer/src/canvas/context-actions.ts` | 321 |
+| `src/renderer/src/canvas/context-actions.ts` | 327 |
 | `src/renderer/src/canvas/delete-actions.ts` | 145 |
 | `src/renderer/src/canvas/edges/FlowEdge.tsx` | 84 |
 | `src/renderer/src/canvas/emotion/EmotionHeadPreview.tsx` | 241 |
@@ -235,18 +244,19 @@ CineBot
 | `src/renderer/src/canvas/node-search.test.ts` | 165 |
 | `src/renderer/src/canvas/node-search.ts` | 415 |
 | `src/renderer/src/canvas/nodes/AiOperationDialog.tsx` | 352 |
-| `src/renderer/src/canvas/nodes/AudioActionBar.tsx` | 227 |
+| `src/renderer/src/canvas/nodes/AudioActionBar.tsx` | 228 |
 | `src/renderer/src/canvas/nodes/AudioPlayer.tsx` | 419 |
 | `src/renderer/src/canvas/nodes/BoxHandles.tsx` | 48 |
-| `src/renderer/src/canvas/nodes/CineNodeView.tsx` | 1750 |
+| `src/renderer/src/canvas/nodes/CineNodeView.tsx` | 1761 |
 | `src/renderer/src/canvas/nodes/CropDialog.tsx` | 159 |
 | `src/renderer/src/canvas/nodes/DepthCaptureDialog.tsx` | 147 |
 | `src/renderer/src/canvas/nodes/FilmNodeView.tsx` | 60 |
 | `src/renderer/src/canvas/nodes/GroupNodeView.tsx` | 133 |
-| `src/renderer/src/canvas/nodes/ImageSubjectEditor.tsx` | 521 |
+| `src/renderer/src/canvas/nodes/ImageSubjectEditor.tsx` | 520 |
 | `src/renderer/src/canvas/nodes/InlineGridEditor.tsx` | 170 |
 | `src/renderer/src/canvas/nodes/InlineMaskEditor.tsx` | 695 |
 | `src/renderer/src/canvas/nodes/InlineMattingEditor.tsx` | 217 |
+| `src/renderer/src/canvas/nodes/InlineModel3dRetextureEditor.tsx` | 164 |
 | `src/renderer/src/canvas/nodes/InlineModelField.tsx` | 68 |
 | `src/renderer/src/canvas/nodes/InlineMotionEditor.tsx` | 236 |
 | `src/renderer/src/canvas/nodes/InlineOutpaintEditor.tsx` | 236 |
@@ -259,21 +269,23 @@ CineBot
 | `src/renderer/src/canvas/nodes/LayerSplitOverlay.tsx` | 845 |
 | `src/renderer/src/canvas/nodes/LayerStackPreview.tsx` | 66 |
 | `src/renderer/src/canvas/nodes/MaskEditorDialog.tsx` | 426 |
+| `src/renderer/src/canvas/nodes/Model3dNodeBody.tsx` | 114 |
+| `src/renderer/src/canvas/nodes/Model3dViewer.tsx` | 319 |
 | `src/renderer/src/canvas/nodes/ModelConfigDialog.tsx` | 1747 |
-| `src/renderer/src/canvas/nodes/NodeEditOverlayShell.tsx` | 256 |
+| `src/renderer/src/canvas/nodes/NodeEditOverlayShell.tsx` | 262 |
 | `src/renderer/src/canvas/nodes/NodeErrorPanel.tsx` | 275 |
-| `src/renderer/src/canvas/nodes/NodeInlineEditorHost.tsx` | 504 |
-| `src/renderer/src/canvas/nodes/NodeToolbar.tsx` | 1769 |
-| `src/renderer/src/canvas/nodes/PanoramaViewer.tsx` | 216 |
+| `src/renderer/src/canvas/nodes/NodeInlineEditorHost.tsx` | 515 |
+| `src/renderer/src/canvas/nodes/NodeToolbar.tsx` | 1829 |
+| `src/renderer/src/canvas/nodes/PanoramaViewer.tsx` | 217 |
 | `src/renderer/src/canvas/nodes/ShotplanLocatorDialog.tsx` | 55 |
 | `src/renderer/src/canvas/nodes/SphereDialog.tsx` | 410 |
 | `src/renderer/src/canvas/nodes/StageNodeView.tsx` | 124 |
-| `src/renderer/src/canvas/nodes/StudioNodeView.tsx` | 854 |
+| `src/renderer/src/canvas/nodes/StudioNodeView.tsx` | 856 |
 | `src/renderer/src/canvas/nodes/StudyNodeCard.tsx` | 670 |
-| `src/renderer/src/canvas/nodes/SubjectEditOverlay.tsx` | 929 |
+| `src/renderer/src/canvas/nodes/SubjectEditOverlay.tsx` | 928 |
 | `src/renderer/src/canvas/nodes/SubtitleDialog.tsx` | 176 |
 | `src/renderer/src/canvas/nodes/TextEditorDialog.tsx` | 174 |
-| `src/renderer/src/canvas/nodes/ToolbarSettings.tsx` | 158 |
+| `src/renderer/src/canvas/nodes/ToolbarSettings.tsx` | 160 |
 | `src/renderer/src/canvas/nodes/TrimDialog.tsx` | 121 |
 | `src/renderer/src/canvas/nodes/VideoCropDialog.tsx` | 122 |
 | `src/renderer/src/canvas/nodes/VideoOpNodeView.tsx` | 673 |
@@ -290,8 +302,12 @@ CineBot
 | `src/renderer/src/canvas/nodes/model-config-save.ts` | 64 |
 | `src/renderer/src/canvas/nodes/model-profile-form.test.ts` | 84 |
 | `src/renderer/src/canvas/nodes/model-profile-form.ts` | 134 |
-| `src/renderer/src/canvas/nodes/node-operation-runner.ts` | 1606 |
-| `src/renderer/src/canvas/nodes/node-operations.ts` | 859 |
+| `src/renderer/src/canvas/nodes/model3d-actions.ts` | 159 |
+| `src/renderer/src/canvas/nodes/model3d-roles.ts` | 82 |
+| `src/renderer/src/canvas/nodes/model3d-stage.ts` | 143 |
+| `src/renderer/src/canvas/nodes/model3d-viewer-registry.ts` | 28 |
+| `src/renderer/src/canvas/nodes/node-operation-runner.ts` | 1680 |
+| `src/renderer/src/canvas/nodes/node-operations.ts` | 934 |
 | `src/renderer/src/canvas/nodes/playbackBudget.ts` | 95 |
 | `src/renderer/src/canvas/nodes/preset-diff.test.ts` | 102 |
 | `src/renderer/src/canvas/nodes/preset-diff.ts` | 121 |
@@ -305,10 +321,11 @@ CineBot
 | `src/renderer/src/canvas/portrait/PortraitPanel.tsx` | 128 |
 | `src/renderer/src/canvas/portrait/portrait-texture.test.ts` | 59 |
 | `src/renderer/src/canvas/portrait/portrait-texture.ts` | 189 |
-| `src/renderer/src/canvas/promptbar-model.tsx` | 379 |
+| `src/renderer/src/canvas/promptbar-model.tsx` | 380 |
 | `src/renderer/src/canvas/promptbar/MentionMenu.tsx` | 186 |
 | `src/renderer/src/canvas/promptbar/ModelMenu.tsx` | 106 |
-| `src/renderer/src/canvas/promptbar/ParamPanel.tsx` | 262 |
+| `src/renderer/src/canvas/promptbar/ParamPanel.tsx` | 284 |
+| `src/renderer/src/canvas/promptbar/SlotViewRole.tsx` | 105 |
 | `src/renderer/src/canvas/promptbar/UploadMenu.tsx` | 48 |
 | `src/renderer/src/canvas/promptbar/VoiceList.tsx` | 81 |
 | `src/renderer/src/canvas/promptbar/asset-name.ts` | 31 |
@@ -329,11 +346,12 @@ CineBot
 | `src/shared/canvas-commands.ts` | 433 |
 | `src/shared/canvas-layout.ts` | 748 |
 | `src/shared/canvas-merge.ts` | 385 |
-| `src/shared/canvas-schema.ts` | 505 |
+| `src/shared/canvas-schema.ts` | 528 |
 | `src/shared/components.ts` | 62 |
 | `src/shared/image-edit-prompt.test.ts` | 105 |
 | `src/shared/image-edit-prompt.ts` | 195 |
-| `src/shared/node-operation-specs.ts` | 504 |
+| `src/shared/model3d-capture.ts` | 23 |
+| `src/shared/node-operation-specs.ts` | 536 |
 | `src/shared/operation-schema.ts` | 93 |
 | `src/shared/shotplan-schema.test.ts` | 132 |
 | `src/shared/shotplan-schema.ts` | 392 |
@@ -405,6 +423,7 @@ CineBot
 | `src/renderer/src/canvas/nodes/InlineGridEditor.tsx` | `InlineGridEditor` |
 | `src/renderer/src/canvas/nodes/InlineMaskEditor.tsx` | `InlineMaskEditor` |
 | `src/renderer/src/canvas/nodes/InlineMattingEditor.tsx` | `InlineMattingEditor` |
+| `src/renderer/src/canvas/nodes/InlineModel3dRetextureEditor.tsx` | `InlineModel3dRetextureEditor` |
 | `src/renderer/src/canvas/nodes/InlineModelField.tsx` | `InlineModelField` |
 | `src/renderer/src/canvas/nodes/InlineMotionEditor.tsx` | `InlineMotionEditor` |
 | `src/renderer/src/canvas/nodes/InlineOutpaintEditor.tsx` | `InlineOutpaintEditor` |
@@ -417,6 +436,8 @@ CineBot
 | `src/renderer/src/canvas/nodes/LayerSplitOverlay.tsx` | `LayerSplitOverlay` |
 | `src/renderer/src/canvas/nodes/LayerStackPreview.tsx` | `LayerStackPreview` |
 | `src/renderer/src/canvas/nodes/MaskEditorDialog.tsx` | `MaskEditorDialog` |
+| `src/renderer/src/canvas/nodes/Model3dNodeBody.tsx` | `Model3dNodeBody` |
+| `src/renderer/src/canvas/nodes/Model3dViewer.tsx` | `Model3dView`、`Model3dStageCameraPose`、`Model3dViewerApi`、`Model3dViewerProps`、`Model3dViewer` |
 | `src/renderer/src/canvas/nodes/ModelConfigDialog.tsx` | `ModelConfigDialog` |
 | `src/renderer/src/canvas/nodes/NodeEditOverlayShell.tsx` | `NodeEditOverlayRect`、`NodeEditorMode`、`NodeEditOverlayShell` |
 | `src/renderer/src/canvas/nodes/NodeErrorPanel.tsx` | `NodeErrorPanelProps`、`NodeErrorPanel` |
@@ -446,6 +467,10 @@ CineBot
 | `src/renderer/src/canvas/nodes/model-advanced-form.ts` | `ExtraBodyValueType`、`ExtraBodyRow`、`EXTRA_BODY_TYPE_LABEL`、`toExtraBodyRows`、`fromExtraBodyRows` |
 | `src/renderer/src/canvas/nodes/model-config-save.ts` | `ModelConfigValue`、`applyModelConfigValue` |
 | `src/renderer/src/canvas/nodes/model-profile-form.ts` | `deriveProfileOverride` |
+| `src/renderer/src/canvas/nodes/model3d-actions.ts` | `Model3dActionResult`、`captureModel3dToImage`、`orbitModel3dToGroup`、`addModel3dStageCamera` |
+| `src/renderer/src/canvas/nodes/model3d-roles.ts` | `MODEL3D_VIEW_ROLES`、`MODEL3D_DEFAULT_VIEW_ORDER`、`MODEL3D_VIEW_LABEL_KEY`、`defaultModel3dViewRole`、`supportsModel3dViewRoles`、`allowedModel3dViewRoles`、`effectiveModel3dViewRole`、`normalizeModel3dRefViews` |
+| `src/renderer/src/canvas/nodes/model3d-stage.ts` | `ensureStageTarget`、`addStageCameraFromPose` |
+| `src/renderer/src/canvas/nodes/model3d-viewer-registry.ts` | `Model3dViewerHandle`、`registerModel3dViewer`、`getModel3dViewerHandle` |
 | `src/renderer/src/canvas/nodes/node-operation-runner.ts` | `NodeOperationUiEffect`、`NodeOperationUiHost`、`NodeOperationRequest`、`NodeOperationResult`、`NodeOperationSummary`、`NodeOperationsSummary`、`listNodeOperations`、`startVideoMatting`、`executeNodeOperation` |
 | `src/renderer/src/canvas/nodes/node-operations.ts` | `OperationContext`、`OperationMenuItem`、`OperationRequirementType`、`OperationRequires`、`OperationSection`、`NodeOutputTarget`、`NodeOperation`、`OPERATION_SECTION_KEYS`、`NODE_OPERATIONS`、`buildOperationPrompt`、`operationsForKind`、`defaultPrimaryForKind` |
 | `src/renderer/src/canvas/nodes/playbackBudget.ts` | `acquireVideoPlayback`、`releaseVideoPlayback`、`acquireAudioPlayback`、`releaseAudioPlayback`、`pauseAllPlayback` |
@@ -463,6 +488,7 @@ CineBot
 | `src/renderer/src/canvas/promptbar/MentionMenu.tsx` | `MentionMenu` |
 | `src/renderer/src/canvas/promptbar/ModelMenu.tsx` | `ModelMenu` |
 | `src/renderer/src/canvas/promptbar/ParamPanel.tsx` | `ParamPanel` |
+| `src/renderer/src/canvas/promptbar/SlotViewRole.tsx` | `SlotViewRole` |
 | `src/renderer/src/canvas/promptbar/UploadMenu.tsx` | `UploadMenu` |
 | `src/renderer/src/canvas/promptbar/VoiceList.tsx` | `VoiceList` |
 | `src/renderer/src/canvas/promptbar/asset-name.ts` | `isOpaqueAssetName`、`readableAssetName` |
@@ -485,6 +511,7 @@ CineBot
 | `src/shared/canvas-schema.ts` | `NodeKind`、`CanvasNodeKind`、`FilmStatus`、`NodeStatus`、`LayerTransform`、`DetachedLayerRef`、`OutputRef`、`LocalTaskRef`、`CanvasDocKind`、`CanvasDocIssue`、`CanvasDocMeta`、`CineNodeData`、`StudioNodeData`、`FilmNodeData`、`StageNodeData`、`VideoOpNodeData`、`GroupColor`、`GROUP_COLORS`、`GROUP_LABELS`、`GroupMode`、`GroupRatio`、`GROUP_RATIOS`、`GROUP_RATIO_LABEL`、`GROUP_RATIO_VALUE` …（共 44 个） |
 | `src/shared/components.ts` | `ComponentKind`、`ComponentState`、`ComponentManifest`、`ComponentStatus`、`ComponentUpdateInfo`、`ComponentEvent` |
 | `src/shared/image-edit-prompt.ts` | `ImageEditAction`、`SelectionKind`、`SelectionDescriptor`、`EditReference`、`ImageEditPlan`、`ERASE_INSTRUCTION`、`MOVE_INSTRUCTION`、`PANORAMA_PROMPT`、`TIME_PROMPTS`、`compileImageEditPrompt`、`buildRepaintPrompt`、`buildErasePrompt`、`buildElementEditPrompt` |
+| `src/shared/model3d-capture.ts` | `Model3dCaptureBg`、`MODEL3D_CAPTURE_BG_DEFAULT`、`MODEL3D_CAPTURE_BG_COLORS`、`normalizeModel3dCaptureBg`、`isModel3dCaptureBg` |
 | `src/shared/node-operation-specs.ts` | `NodeOperationAgentSpec`、`NodeOperationParamType`、`NodeOperationParamSpec`、`NodeOperationOutputTarget`、`isResultOutputOp`、`isResultOutput`、`nodeOperationOutputTarget`、`NODE_OPERATION_AGENT_SPECS`、`nodeOperationAgentSpec`、`validateNodeOperationParams` |
 | `src/shared/operation-schema.ts` | `VideoOperationId`、`VideoOperationDef`、`VIDEO_OPERATIONS`、`OperationBindings`、`isVideoOperation` |
 | `src/shared/shotplan-schema.ts` | `ShotPlanIssue`、`ShotPlanParseResult`、`parseShotPlanMarkdown` |

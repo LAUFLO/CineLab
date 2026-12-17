@@ -5,7 +5,8 @@ export const nodeKindSchema = z.enum([
   'image',
   'video',
   'audio',
-  'study'
+  'study',
+  'model3d'
 ])
 
 const layerBoundsSchema = z.tuple([
@@ -73,7 +74,7 @@ export const outputRefSchema = z.object({
   id: z.string(),
   path: z.string().max(500),
   scope: z.enum(['project', 'global']).optional(),
-  kind: z.enum(['image', 'video', 'audio', 'text']),
+  kind: z.enum(['image', 'video', 'audio', 'text', 'model']),
   createdAt: z.string(),
   model: z.string().max(200),
   width: z.number().optional(),
@@ -179,7 +180,9 @@ export const cineNodeSchema = z.object({
         'reference',
         'video-edit',
         'video-extend',
-        'layer'
+        'layer',
+        'text-to-3d',
+        'image-to-3d'
       ])
       .optional(),
     mediaFrame: z.enum(['standard', 'compact']).optional(),
@@ -189,6 +192,23 @@ export const cineNodeSchema = z.object({
     sourcePath: z.string().max(500).optional(),
     sourceScope: z.enum(['project', 'global']).optional(),
     sourceName: z.string().max(200).optional(),
+    model3dSource: z.enum(['text', 'image', 'file']).optional(),
+    model3dSourcePath: z.string().max(500).optional(),
+    model3dSourceNodeId: z.string().max(120).optional(),
+    model3dView: z
+      .object({
+        path: z.string().max(500).optional(),
+        position: z.tuple([z.number(), z.number(), z.number()]),
+        target: z.tuple([z.number(), z.number(), z.number()])
+      })
+      .optional(),
+    model3dCaptureBg: z.enum(['surface', 'transparent', 'white', 'dark']).optional(),
+    model3dRefViews: z
+      .record(
+        z.string().max(500),
+        z.enum(['front', 'back', 'left', 'right', 'top', 'bottom'])
+      )
+      .optional(),
     studyInterval: z.number().optional(),
     studyModelKey: z.string().max(200).optional(),
     studyOutputs: z

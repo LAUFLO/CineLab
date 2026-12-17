@@ -74,7 +74,7 @@ export function DepthCaptureDialog({
       onClose={checking ? () => {} : onClose}
       bare
       ariaLabel={t('depth.aria')}
-      overlayClassName="fixed inset-0 z-[240] flex items-center justify-center bg-overlay px-6 py-12"
+      overlayClassName="fixed inset-0 flex items-center justify-center bg-overlay px-6 py-12"
       panelClassName={`w-[380px] ${DIALOG_PANEL}`}
     >
       <div className="flex items-start justify-between gap-3">

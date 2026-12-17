@@ -73,15 +73,17 @@ import { StudyNodeCard } from './StudyNodeCard'
 import { NodeErrorPanel } from './NodeErrorPanel'
 import { LayerEditorOverlay } from './LayerEditorOverlay'
 import { LayerEditorPanel } from './LayerEditorPanel'
+import { Model3dNodeBody } from './Model3dNodeBody'
 import { resolveLayerGroup } from './layer-compose'
-import { Button, Dialog, Input } from '../../components/ui'
+import { Button, Dialog, Input, useLayerStackZ } from '../../components/ui'
 
 const NODE_ICON: Record<NodeKind, IconName> = {
   text: 'text',
   image: 'image',
   video: 'video',
   audio: 'audio',
-  study: 'film'
+  study: 'film',
+  model3d: 'model3d'
 }
 
 const VERSION_BTN_CLASS =
@@ -158,8 +160,9 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
   const multiSelected = useUIStore((state) => state.selectedCount > 1)
   const selectionSource = useCanvasStore((state) => state.selectionSource)
   // 低于 30% 缩放时简化节点内容与合成效果；图片/视频仍保留缩略图或首帧预览。
+  // 选中的 3D 模型节点保持完整查看器，否则低缩放时工具栏的截图/环拍/导演台机位拿不到相机姿态。
   const zoom = useViewportStore((state) => state.transform[2])
-  const lowDetail = zoom < 0.3
+  const lowDetail = zoom < 0.3 && !(data.kind === 'model3d' && selected)
   const storyboardIndex = useCanvasStore((state) => {
     if (
       !parentNode ||
@@ -192,6 +195,7 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
   const [editingTitle, setEditingTitle] = useState(false)
   const [titleDraft, setTitleDraft] = useState(data.title)
   const [previewOpen, setPreviewOpen] = useState(false)
+  const previewZ = useLayerStackZ(previewOpen)
   const [panoramaOpen, setPanoramaOpen] = useState(false)
   const [ocrOpen, setOcrOpen] = useState(false)
   const textEditorOpen = useUIStore((state) => state.textEditorNodeId === id)
@@ -1142,6 +1146,10 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
                 <div className="flex h-full w-full items-center justify-center text-[11px] tabular-nums text-fg-subtle">
                   {timeLabel(current?.duration ?? 0, false)}
                 </div>
+              ) : data.kind === 'model3d' ? (
+                <div className="flex h-full w-full items-center justify-center text-fg-subtle">
+                  <Icon name="model3d" size={20} />
+                </div>
               ) : current?.kind === 'video' || data.kind === 'video' ? (
                 <VideoPreview
                   src={assetSrc ?? null}
@@ -1192,6 +1200,8 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
               />
             ) : data.kind === 'study' ? (
               <StudyNodeCard nodeId={id} data={data} />
+            ) : data.kind === 'model3d' ? (
+              <Model3dNodeBody nodeId={id} data={data} current={current} />
             ) : (
               <>
                 {data.kind === 'audio' ? (
@@ -1647,7 +1657,8 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
       (current.kind === 'image' || current.kind === 'video')
         ? createPortal(
             <div
-              className="fixed inset-0 z-[250] flex items-center justify-center bg-overlay p-12 [&_img]:max-h-full [&_img]:max-w-full [&_img]:object-contain [&_img]:shadow-float [&_video]:max-h-full [&_video]:max-w-full [&_video]:object-contain [&_video]:shadow-float"
+              className="fixed inset-0 flex items-center justify-center bg-overlay p-12 [&_img]:max-h-full [&_img]:max-w-full [&_img]:object-contain [&_img]:shadow-float [&_video]:max-h-full [&_video]:max-w-full [&_video]:object-contain [&_video]:shadow-float"
+              style={{ zIndex: previewZ }}
               onPointerDown={() => setPreviewOpen(false)}
             >
               {canPanorama ? (

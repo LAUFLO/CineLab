@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  isModel3dCaptureBg,
-  normalizeModel3dCaptureBg
-} from '../model3d-capture'
+import { normalizeModel3dCaptureBg } from '../model3d-capture'
 
 describe('model3d capture background', () => {
   it('defaults to solid white for new/unset nodes', () => {
@@ -21,10 +18,4 @@ describe('model3d capture background', () => {
     expect(normalizeModel3dCaptureBg('surface')).toBe('dark')
   })
 
-  it('guards selectable values', () => {
-    expect(isModel3dCaptureBg('transparent')).toBe(true)
-    expect(isModel3dCaptureBg('white')).toBe(true)
-    expect(isModel3dCaptureBg('dark')).toBe(true)
-    expect(isModel3dCaptureBg('surface')).toBe(false)
-  })
 })

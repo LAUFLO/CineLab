@@ -1083,6 +1083,3 @@ export function validateStageDoc(value: unknown): string[] {
   return errors
 }
 
-export function isStageDoc(value: unknown): value is DirectorStageDoc {
-  return validateStageDoc(value).length === 0
-}

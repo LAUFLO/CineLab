@@ -17,6 +17,3 @@ export function normalizeModel3dCaptureBg(value: unknown): Model3dCaptureBg {
   return MODEL3D_CAPTURE_BG_DEFAULT
 }
 
-export function isModel3dCaptureBg(value: unknown): value is Model3dCaptureBg {
-  return value === 'transparent' || value === 'white' || value === 'dark'
-}

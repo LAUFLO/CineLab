@@ -3,7 +3,7 @@
 日期：2026-11-30
 状态：现行
 适用版本：v0.7.2
-最后核对：2026-12-16
+最后核对：2026-12-17
 跨端画布同步：`project:save-canvas` 成功后向窗口发送 `project:canvas-changed`（含 path/canvasId/hash/at/sourceDeviceId），事件转发覆盖所有已配对会话；渲染端 `applyRemoteCanvas` 在非脏、非保存中且非本端刚保存时重载，抑制窗口内不自动保存，避免回环。
 远端发起的 Agent 回合使用固定窗口 id（-1001）：事件与工具调用只回到远端会话，工具在该会话的渲染端执行，确认/拒绝同样走 RPC；桌面窗口不参与远端回合。项目/画布切换改由渲染端自身 RPC（`project:open` / `project:switch-canvas`）完成，旧的 mobile 专用 `/api/projects`、`/api/canvases` 路由与 bridge 方法已删除。
 

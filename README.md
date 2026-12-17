@@ -13,6 +13,7 @@
   <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT-black.svg"></a>
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS-1f1f1f.svg">
   <a href="https://github.com/LAUFLO/CineLab/releases/latest"><img alt="Version" src="https://img.shields.io/github/v/release/LAUFLO/CineLab?label=version&color=1f1f1f"></a>
+  <a href="https://atomgit.com/LAUFLO/CineLab"><img alt="AtomGit" src="https://atomgit.com/LAUFLO/CineLab/star/new_badge.svg"></a>
 </p>
 
 <p align="center">

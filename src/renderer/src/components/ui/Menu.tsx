@@ -8,6 +8,7 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 import { cn } from './cn'
+import { useLayerStackZ } from './layers'
 
 export interface MenuProps {
   open: boolean
@@ -45,6 +46,7 @@ export function Menu({
     maxHeight?: number
     scroll: boolean
   } | null>(null)
+  const zIndex = useLayerStackZ(open)
 
   useEffect(() => {
     if (!open) return
@@ -168,10 +170,11 @@ export function Menu({
       onPointerDown={(event) => event.stopPropagation()}
       onContextMenu={onContextMenu}
       className={cn(
-        'fixed z-[1000] rounded-card border border-border bg-surface-raised p-1 shadow-menu',
+        'fixed rounded-card border border-border bg-surface-raised p-1 shadow-menu',
         className
       )}
       style={{
+        zIndex,
         left: Math.max(8, Math.min(x, window.innerWidth - width - 8)),
         top: layout?.top ?? Math.max(8, Math.min(y, window.innerHeight - 8)),
         width,

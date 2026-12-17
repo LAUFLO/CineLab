@@ -1208,7 +1208,8 @@ export async function executeCanvasTool(call: AgentToolCallRequest): Promise<{
           }
         }
         operationPrompt = buildOperationPrompt(operation, item)
-        if (!operationPrompt) {
+        if (operationId === 'image-to-3d') operationPrompt = ''
+        if (!operationPrompt && operationId !== 'image-to-3d') {
           return {
             ok: false,
             error: at('canvas.operationNeedsItemOrPrompt', { operationId })
@@ -1217,7 +1218,7 @@ export async function executeCanvasTool(call: AgentToolCallRequest): Promise<{
       }
 
       const prompt = customPrompt || operationPrompt
-      if (!prompt) {
+      if (!prompt && operationId !== 'image-to-3d') {
         return { ok: false, error: at('canvas.promptRequired') }
       }
 
@@ -1232,7 +1233,8 @@ export async function executeCanvasTool(call: AgentToolCallRequest): Promise<{
       const selectedModel = targetOutput
         ? call.scope.generationModels?.[targetOutput]
         : undefined
-      const effectiveModelKey = selectedModel ?? modelKey
+      const effectiveModelKey =
+        operationId === 'image-to-3d' ? modelKey : (selectedModel ?? modelKey)
 
       const explicitRefs = Array.isArray(call.args.refNodeIds)
         ? call.args.refNodeIds.filter(
@@ -1377,6 +1379,41 @@ export async function executeCanvasTool(call: AgentToolCallRequest): Promise<{
         }
       }
 
+      let model3dNodeId: string | undefined
+      let model3dNodeCommand: CanvasCommand | undefined
+      if (operationId === 'image-to-3d') {
+        const self = selectedNodeOutput(target)
+        if (!self || self.kind !== 'image') {
+          return {
+            ok: false,
+            error: at('canvas.operationNeedsItemOrPrompt', { operationId })
+          }
+        }
+        model3dNodeId = 'model3d-' + crypto.randomUUID().slice(0, 8)
+        const targetWidth = target.measured?.width ?? target.width ?? 400
+        model3dNodeCommand = {
+          type: 'addNode',
+          node: {
+            id: model3dNodeId,
+            type: 'cine',
+            position: {
+              x: target.position.x + targetWidth + 48,
+              y: target.position.y
+            },
+            data: {
+              kind: 'model3d',
+              title: target.data.title + ' · 3D',
+              status: 'idle',
+              model3dSource: 'image',
+              model3dSourcePath: self.path,
+              model3dSourceNodeId: target.id,
+              inputMode: 'image-to-3d',
+              templates: []
+            }
+          }
+        } as unknown as CanvasCommand
+      }
+
       const count =
         typeof call.args.count === 'number' ? call.args.count : undefined
 
@@ -1384,7 +1421,7 @@ export async function executeCanvasTool(call: AgentToolCallRequest): Promise<{
         const proposal = await window.api.agent.proposalCreate({
           turnId: call.turnId,
           request: {
-            nodeId,
+            nodeId: model3dNodeId ?? nodeId,
             modelKey: effectiveModelKey,
             prompt: finalPrompt,
             params: finalParams,
@@ -1401,6 +1438,19 @@ export async function executeCanvasTool(call: AgentToolCallRequest): Promise<{
           type: 'addNode',
           node
         }))
+        if (model3dNodeCommand && model3dNodeId) {
+          commands.push(model3dNodeCommand)
+          commands.push({
+            type: 'connect',
+            edge: {
+              id: 'edge-' + crypto.randomUUID().slice(0, 8),
+              source: nodeId,
+              target: model3dNodeId,
+              type: 'flow',
+              data: { role: 'auto' }
+            }
+          } as unknown as CanvasCommand)
+        }
         const existingSources = new Set(
           state.edges
             .filter((edge) => edge.target === nodeId)
@@ -1433,7 +1483,11 @@ export async function executeCanvasTool(call: AgentToolCallRequest): Promise<{
           })
         }
 
-        commands.push({ type: 'updatePrompt', nodeId, prompt })
+        commands.push({
+          type: 'updatePrompt',
+          nodeId: model3dNodeId ?? nodeId,
+          prompt
+        })
 
         const change = useCanvasStore
           .getState()

@@ -5,7 +5,14 @@ import type { ServerProject } from '@shared/team-schema'
 import type { WorkflowSummary } from '@shared/workflow-schema'
 import { BrandWordmark } from '../components/Brand'
 import { Icon } from '../components/Icon'
-import { Button, IconButton, Input, WindowDragStrip } from '../components/ui'
+import {
+  Button,
+  IconButton,
+  Input,
+  LAYER,
+  WindowDragStrip,
+  useLayerStackZ
+} from '../components/ui'
 import { useProjectStore } from '../stores/project'
 import { useSettingsStore } from '../stores/settings'
 import { useTeamStore } from '../stores/team'
@@ -39,6 +46,7 @@ export function ProjectCenter({
   onClose?: () => void
 }) {
   const { t } = useTranslation()
+  const overlayZ = useLayerStackZ(Boolean(overlay))
   const startNew = useProjectStore((state) => state.startNew)
   const openExisting = useProjectStore((state) => state.openExisting)
   const closeProject = useProjectStore((state) => state.closeProject)
@@ -397,9 +405,10 @@ export function ProjectCenter({
       data-testid="project-center"
       className={
         overlay
-          ? 'fixed inset-0 z-[140] flex items-start justify-center overflow-y-auto bg-overlay p-8 [-webkit-app-region:no-drag]'
+          ? 'fixed inset-0 flex items-start justify-center overflow-y-auto bg-overlay p-8 [-webkit-app-region:no-drag]'
           : 'absolute inset-0 flex items-start justify-center overflow-y-auto bg-canvas bg-[radial-gradient(var(--border)_1px,transparent_1px)] p-8 [background-size:20px_20px]'
       }
+      style={overlay ? { zIndex: overlayZ } : undefined}
     >
       <WindowDragStrip />
       <div
@@ -562,7 +571,8 @@ export function ProjectCenter({
 
       {templateOpen ? (
         <div
-          className="fixed inset-0 z-[150] flex items-center justify-center bg-overlay p-4 backdrop-blur-[2px] [-webkit-app-region:no-drag]"
+          className="fixed inset-0 flex items-center justify-center bg-overlay p-4 backdrop-blur-[2px] [-webkit-app-region:no-drag]"
+          style={{ zIndex: LAYER.projectCenterInnerModal }}
           onPointerDown={() => setTemplateOpen(false)}
         >
           <WindowDragStrip />

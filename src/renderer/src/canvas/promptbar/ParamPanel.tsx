@@ -13,6 +13,7 @@ interface ParamPanelProps {
   groups: Array<{ name: string; params: ParamDef[] }>
   values: Record<string, unknown>
   watermark: boolean
+  showWatermark?: boolean
   isCustom: (param: ParamDef) => boolean
   allowsCustom: (param: ParamDef) => boolean
   onSelectPreset: (param: ParamDef, value: string) => void
@@ -52,6 +53,7 @@ export function ParamPanel({
   groups,
   values,
   watermark,
+  showWatermark = true,
   isCustom,
   allowsCustom,
   onSelectPreset,
@@ -78,6 +80,7 @@ export function ParamPanel({
           <div className={SECTION_TITLE}>{group.name}</div>
 
           {group.params.map((param) => {
+            const control = (() => {
             if (param.role === 'voice') {
               return (
                 <div key={param.key} className="mb-2">
@@ -108,7 +111,9 @@ export function ParamPanel({
               return (
                 <div
                   key={param.key}
-                  className={`${GRID} ${ratioGrid ? 'grid-cols-4' : 'grid-cols-3'}`}
+                  className={`${GRID} ${ratioGrid || (!allowCustom && param.options.length === 4)
+                    ? 'grid-cols-4'
+                    : 'grid-cols-3'}`}
                 >
                   {param.options.map((option) => {
                     const ratio = ratioOf(option.label)
@@ -224,7 +229,6 @@ export function ParamPanel({
 
             return (
               <div key={param.key} className={INPUT_ROW}>
-                <span>{paramLabelText(param)}</span>
                 <Input
                   className={ROW_INPUT}
                   type={param.type === 'number' ? 'number' : 'text'}
@@ -243,19 +247,37 @@ export function ParamPanel({
                 />
               </div>
             )
+            })()
+            const paramTitle = paramLabelText(param)
+            if (
+              param.role === 'voice' ||
+              (group.params.length <= 1 && group.name.trim() === paramTitle.trim())
+            ) {
+              return control
+            }
+            return (
+              <div key={param.key} className="[&+&]:mt-3">
+                <div className="mb-1.5 text-[11px] text-fg-muted">
+                  {paramLabelText(param)}
+                </div>
+                {control}
+              </div>
+            )
           })}
         </div>
       ))}
 
-      <div className={SWITCH_ROW}>
-        <span>{t('paramPanel.watermark')}</span>
-        <Switch
-          label={t('paramPanel.watermark')}
-          size="sm"
-          checked={watermark}
-          onChange={onWatermarkChange}
-        />
-      </div>
+      {showWatermark ? (
+        <div className={SWITCH_ROW}>
+          <span>{t('paramPanel.watermark')}</span>
+          <Switch
+            label={t('paramPanel.watermark')}
+            size="sm"
+            checked={watermark}
+            onChange={onWatermarkChange}
+          />
+        </div>
+      ) : null}
     </Popover>
   )
 }

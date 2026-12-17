@@ -89,6 +89,10 @@
         "replaceHint": "Replace the subject with a reference image"
       }
     },
+    "imageTo3d": {
+      "hint": "Creates a 3D model node and connects it",
+      "label": "Convert to 3D"
+    },
     "inpaint": {
       "hint": "Paint to change content",
       "label": "Inpaint"
@@ -98,6 +102,37 @@
     },
     "matting": {
       "label": "Smart matting"
+    },
+    "model3dBg": {
+      "menu": {
+        "dark": "Dark",
+        "darkHint": "Solid dark gray background",
+        "transparent": "Transparent PNG",
+        "transparentHint": "Transparent cutout asset",
+        "white": "Solid white",
+        "whiteHint": "Solid white background"
+      }
+    },
+    "model3dCapture": {
+      "hint": "Choose a background, then create and connect an image node",
+      "label": "Capture current view",
+      "menuTitle": "Choose background and capture",
+      "withBg": "Capture current view ({{bg}})"
+    },
+    "model3dOrbit": {
+      "hint": "Creates a grouped multi-view image set",
+      "label": "Orbit 6 views"
+    },
+    "model3dResetView": {
+      "label": "Reset view"
+    },
+    "model3dRetexture": {
+      "hint": "Keep geometry, repaint textures only",
+      "label": "Retexture"
+    },
+    "model3dStageCamera": {
+      "hint": "Connect model, add it to Director Stage, and add a camera from this view",
+      "label": "Add stage camera"
     },
     "motionCapture": {
       "label": "Depth motion capture"
@@ -248,6 +283,7 @@
     "audio": "Audio",
     "edit": "Edit",
     "generate": "Generate",
+    "stage": "Director Stage",
     "video": "Video"
   }
 }

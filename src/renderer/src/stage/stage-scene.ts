@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { createRobustGltfLoader } from '../lib/gltf-loader'
 import type { StageObject } from '@shared/stage-schema'
 import { assetUrl } from '../lib/asset-url'
 import {
@@ -11,6 +11,11 @@ import { createStageFigure } from './stage-figure'
 const OBJECT_COLOR = '#9ca3af'
 
 const pendingModelLoads = new Set<Promise<void>>()
+
+export interface StageObjectLoadOptions {
+  renderer?: THREE.WebGLRenderer
+  onError?: (object: StageObject, error: unknown) => void
+}
 
 /** 等待已发起的 glTF 加载结束；导出渲染用它保证第一帧就有模型。 */
 export async function waitForStageModels(timeoutMs = 10000): Promise<void> {
@@ -37,15 +42,17 @@ function addModelFallback(group: THREE.Group, color: string): void {
 function loadStageModel(
   object: StageObject,
   group: THREE.Group,
-  color: string
+  color: string,
+  options?: StageObjectLoadOptions
 ): void {
   const assetPath = object.assetPath
   if (!assetPath) {
+    options?.onError?.(object, new Error('missing assetPath'))
     addModelFallback(group, color)
     return
   }
   const task = new Promise<void>((resolve) => {
-    new GLTFLoader().load(
+    createRobustGltfLoader(options?.renderer).load(
       assetUrl(assetPath, 'project'),
       (gltf) => {
         const model = gltf.scene
@@ -67,8 +74,9 @@ function loadStageModel(
         resolve()
       },
       undefined,
-      () => {
-        console.warn('[stage] glTF 加载失败，回退占位人形：', assetPath)
+      (error) => {
+        console.warn('[stage] glTF 加载失败，回退占位人形：', assetPath, error)
+        options?.onError?.(object, error)
         addModelFallback(group, color)
         resolve()
       }
@@ -78,7 +86,10 @@ function loadStageModel(
   void task.finally(() => pendingModelLoads.delete(task))
 }
 
-export function createStageObject(object: StageObject): THREE.Object3D {
+export function createStageObject(
+  object: StageObject,
+  options?: StageObjectLoadOptions
+): THREE.Object3D {
   const group = new THREE.Group()
   group.userData.stageObjectId = object.id
   group.position.fromArray(object.transform.position)
@@ -102,7 +113,7 @@ export function createStageObject(object: StageObject): THREE.Object3D {
   }
 
   if (object.type === 'gltf') {
-    loadStageModel(object, group, color)
+    loadStageModel(object, group, color, options)
     return group
   }
 

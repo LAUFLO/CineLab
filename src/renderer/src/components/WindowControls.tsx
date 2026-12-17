@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Icon } from './Icon'
 import { useSettingsStore } from '../stores/settings'
 import { Button } from './ui'
+import { LAYER } from './ui/layer-stack'
 
 interface WindowControlsProps {
   theme: 'light' | 'dark'
@@ -57,7 +58,8 @@ export function WindowControls({ theme, onToggleTheme }: WindowControlsProps) {
   return (
     <div
       data-slot="window-controls"
-      className="fixed right-3 top-1.5 z-[2000] flex items-center gap-1 [-webkit-app-region:no-drag]"
+      className="fixed right-3 top-1.5 flex items-center gap-1 [-webkit-app-region:no-drag]"
+      style={{ zIndex: LAYER.windowControls }}
     >
       <WindowControlButton
         label={t('window.toggleTheme')}

@@ -7,6 +7,15 @@ export type OutputKind = 'image' | 'video' | 'audio' | 'text' | 'model'
 
 export type ReferenceMedia = 'image' | 'video' | 'audio'
 
+/** 3D 多视图参考图的视角角色 */
+export type Model3dViewRole =
+  | 'front'
+  | 'back'
+  | 'left'
+  | 'right'
+  | 'top'
+  | 'bottom'
+
 export type ReferenceRole =
   | 'firstFrame'
   | 'lastFrame'
@@ -70,6 +79,8 @@ export interface VideoOperationOptions {
 export interface ReferenceInput {
   path: string
   role: ReferenceRole
+  /** 多视图 3D 参考图视角角色（image-to-3d 多图） */
+  viewRole?: Model3dViewRole
   /** 省略时按项目内相对路径解析 */
   scope?: ReferenceScope
   /** 参考媒体类型；省略时主进程按扩展名推断，兼容旧数据和 Agent 请求 */
@@ -168,6 +179,8 @@ export interface GenerateRequest {
   editPlan?: ImageEditPlan
   /** 操作标识，随生成结果写回 OutputRef.op */
   op?: string
+  /** 3D 重贴图：以已有模型产物为几何输入，仅重绘贴图 */
+  retexture?: { path: string }
 }
 
 export type GenerationEvent =

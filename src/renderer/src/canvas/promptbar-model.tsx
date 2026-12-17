@@ -30,7 +30,8 @@ const PLACEHOLDER_KEYS: Record<NodeKind, string> = {
   image: 'promptModel.placeholderImage',
   video: 'promptModel.placeholderVideo',
   audio: 'promptModel.placeholderAudio',
-  study: 'promptModel.placeholderStudy'
+  study: 'promptModel.placeholderStudy',
+  model3d: 'promptModel.placeholderModel3d'
 }
 
 export function placeholderFor(kind: NodeKind): string {

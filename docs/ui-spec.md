@@ -219,6 +219,10 @@
 - `Dialog` 的 `bare` 模式用导出的 `DIALOG_PANEL`（含 18px 内边距）或 `DIALOG_SURFACE`（全出血），不要手写面板表面。
 - 模态遮罩统一 `bg-overlay`，不再写 `bg-black/*` 或自定义透明度。
 - 业务代码不自行搭下拉/菜单/浮层；没有合适控件时先扩展 `components/ui`。
+- 浮层层级按归属分组集中管理：画布工具栏组（400–890）、工作台组（900/905 + 910–1190）、设置组（1200 + 1210–1490）；同组内 `Popover` / `Menu` / `Select` / `Dialog` 与自定义 portal 面板按打开顺序栈排布，后打开的浮层永远在当前最上层之上。
+- 顶层固定顺序：Toast 1500 < 确认框（`Dialog priority="confirm"`）1600 < `AppTooltip` 1700 < `WindowControls` 2000。
+- 应用内悬浮提示统一由 `AppTooltip` 渲染（`title` 自动转 `data-tip`）：气泡 `w-max` 按内容展开、上限 `min(360px, calc(100vw - 16px))`，短提示保持单行不折行，仅超宽文案内部换行；气泡 `pointer-events-none`。
+- 禁止业务代码硬编码 `z-[≥20]`；统一使用 `components/ui/layer-stack.ts` 的 `LAYER` / `useLayerStackZ`，同一局部 stacking context 内 ≤15 的装饰微层可保留；提交前由 `check:ui` 校验。
 - 需要看图的节点操作（选区域、选人脸、调图层、调人像参数）优先使用节点原位编辑覆盖层：节点上方工具栏 + 图片原位 + 节点下方面板 + 视口避让；能这样做就不用 Dialog/Popover 浮窗，只有纯轻量、无需看图的参数选择才用 Popover。
 - 阴影只用两档：`shadow-menu` 仅用于菜单/浮层（`Popover`、`Menu`、`Select`），`shadow-float` 用于面板、Dialog、窗口和悬浮条。
 - 提交前运行 `corepack pnpm check:ui`；它会拦截原生控件、异形圆角、自建 `shadow-menu` 和硬编码色值，没有白名单。

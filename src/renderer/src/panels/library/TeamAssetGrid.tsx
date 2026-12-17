@@ -605,7 +605,7 @@ export function TeamAssetGrid({
           onClose={() => setMoveTargets([])}
           bare
           ariaLabel={t('window.moveTitle')}
-          overlayClassName="fixed inset-0 z-[260] flex items-center justify-center bg-overlay"
+          overlayClassName="fixed inset-0 flex items-center justify-center bg-overlay"
           panelClassName={`w-[420px] ${DIALOG_PANEL}`}
         >
           <div className="mb-[14px] text-sm text-fg">
@@ -642,7 +642,7 @@ export function TeamAssetGrid({
           onClose={() => setTagTarget(null)}
           bare
           ariaLabel={t('window.tagDialogTitle', { name: tagTarget.name })}
-          overlayClassName="fixed inset-0 z-[260] flex items-center justify-center bg-overlay"
+          overlayClassName="fixed inset-0 flex items-center justify-center bg-overlay"
           panelClassName={`w-[420px] ${DIALOG_PANEL}`}
         >
           <div className="mb-[14px] text-sm text-fg">

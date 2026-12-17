@@ -91,6 +91,7 @@
       "film": "成片",
       "group": "分组",
       "image": "图片",
+      "model3d": "3D 模型",
       "stage": "导演台",
       "studio": "剪辑室",
       "study": "拉片",
@@ -162,7 +163,8 @@
     "toastHistoryCleared": "已清空生成历史",
     "toastPreferencesExported": "通用设置已导出",
     "toastPreferencesImported": "通用设置已导入",
-    "toastThumbCacheCleared": "已清理缩略图缓存 {{size}}"
+    "toastThumbCacheCleared": "已清理缩略图缓存 {{size}}",
+    "modelGroupModel3d": "3D 模型"
   },
   "shortcut": {
     "actions": {

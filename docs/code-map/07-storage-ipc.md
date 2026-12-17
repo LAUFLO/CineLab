@@ -3,7 +3,7 @@
 日期：2026-11-30
 状态：现行
 适用版本：v0.7.2
-最后核对：2026-12-16
+最后核对：2026-12-17
 跨端画布同步：`project:save-canvas` 成功后向窗口发送 `project:canvas-changed`（含 path/canvasId/hash/at/sourceDeviceId），事件转发覆盖所有已配对会话；渲染端 `applyRemoteCanvas` 在非脏、非保存中且非本端刚保存时重载，抑制窗口内不自动保存，避免回环。
 远端发起的 Agent 回合使用固定窗口 id（-1001）：事件与工具调用只回到远端会话，工具在该会话的渲染端执行，确认/拒绝同样走 RPC；桌面窗口不参与远端回合。项目/画布切换改由渲染端自身 RPC（`project:open` / `project:switch-canvas`）完成，旧的 mobile 专用 `/api/projects`、`/api/canvases` 路由与 bridge 方法已删除。
 
@@ -211,8 +211,8 @@ Renderer
 | `src/main/ipc/mobile.ts` | 47 |
 | `src/main/ipc/palette.ts` | 73 |
 | `src/main/ipc/pipeline.ts` | 28 |
-| `src/main/ipc/project.ts` | 274 |
-| `src/main/ipc/scene.ts` | 142 |
+| `src/main/ipc/project.ts` | 280 |
+| `src/main/ipc/scene.ts` | 154 |
 | `src/main/ipc/settings.ts` | 159 |
 | `src/main/ipc/skills.ts` | 261 |
 | `src/main/ipc/stage.ts` | 186 |
@@ -257,7 +257,7 @@ Renderer
 | `src/main/settings/capability-report.ts` | 31 |
 | `src/main/settings/model-migration.ts` | 185 |
 | `src/main/settings/model-skill.ts` | 20 |
-| `src/main/settings/models-config.ts` | 1175 |
+| `src/main/settings/models-config.ts` | 1189 |
 | `src/main/settings/models-watch.ts` | 94 |
 | `src/main/settings/preferences.ts` | 91 |
 | `src/main/settings/store.ts` | 707 |
@@ -287,7 +287,7 @@ Renderer
 | `src/mobile-web/env.d.ts` | 6 |
 | `src/mobile-web/gestures.ts` | 167 |
 | `src/preload/index.d.ts` | 10 |
-| `src/preload/index.ts` | 1131 |
+| `src/preload/index.ts` | 1133 |
 | `src/renderer/src/stores/__tests__/canvas-apply-latency.test.ts` | 173 |
 | `src/renderer/src/stores/__tests__/canvas-ops.test.ts` | 98 |
 | `src/renderer/src/stores/__tests__/offline-queue-storage.test.ts` | 68 |
@@ -332,13 +332,13 @@ Renderer
 | `src/server/ws.ts` | 304 |
 | `src/shared/admin-schema.ts` | 165 |
 | `src/shared/asset-schema.ts` | 20 |
-| `src/shared/ipc-contract.ts` | 1297 |
+| `src/shared/ipc-contract.ts` | 1298 |
 | `src/shared/library-migration.ts` | 17 |
 | `src/shared/library-schema.ts` | 106 |
 | `src/shared/mobile-schema.ts` | 33 |
-| `src/shared/models-file.ts` | 72 |
-| `src/shared/preferences.ts` | 420 |
-| `src/shared/project-schema.ts` | 572 |
+| `src/shared/models-file.ts` | 74 |
+| `src/shared/preferences.ts` | 422 |
+| `src/shared/project-schema.ts` | 592 |
 | `src/shared/project-templates.ts` | 33 |
 | `src/shared/team-schema.ts` | 490 |
 | `src/shared/team-version.ts` | 48 |

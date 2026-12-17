@@ -240,7 +240,7 @@ export function MaskEditorDialog({
       onClose={busy ? () => {} : onClose}
       bare
       ariaLabel={title}
-      overlayClassName="fixed inset-0 z-[250] flex items-center justify-center bg-overlay px-6 py-10"
+      overlayClassName="fixed inset-0 flex items-center justify-center bg-overlay px-6 py-10"
       panelClassName={`flex w-[min(760px,calc(100vw-48px))] max-h-[calc(100vh-80px)] flex-col gap-3 ${DIALOG_PANEL}`}
     >
       <div className="flex items-start justify-between gap-3">

@@ -1042,7 +1042,9 @@ const api: CineApi = {
       mime: string
       data: ArrayBuffer
     }) => invoke('scene:upload-asset', input),
-    pickModel: () => invoke('scene:pick-model')
+    pickModel: () => invoke('scene:pick-model'),
+    saveModelThumb: (input: { path: string; data: ArrayBuffer }) =>
+      invoke('scene:save-model-thumb', input)
   },
   pipeline: {
     savePlan: (plan) => invoke('pipeline:save-plan', plan),

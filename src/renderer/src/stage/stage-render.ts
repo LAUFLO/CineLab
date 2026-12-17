@@ -203,7 +203,7 @@ function buildScene(input: StageRenderInput): void {
 
   disposeCurrent()
   for (const object of doc.objects) {
-    objectsGroup.add(createStageObject(object))
+    objectsGroup.add(createStageObject(object, { renderer }))
   }
   objectsGroup.traverse((child) => {
     if (child instanceof THREE.Mesh) {

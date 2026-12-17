@@ -18,6 +18,8 @@ export type ModelModeId =
   | 'video-edit'
   | 'video-extend'
   | 'layer'
+  | 'text-to-3d'
+  | 'image-to-3d'
 
 export type MediaKind = 'text' | 'image' | 'video' | 'audio'
 
@@ -64,7 +66,7 @@ export interface ModelModeDefinition {
   labelKey: string
   description: string
   descriptionKey: string
-  output: 'image' | 'video'
+  output: 'image' | 'video' | 'model'
   slots: InputSlot[]
   /** 该模式默认支持的操作 */
   operations?: VideoOperationId[]
@@ -190,6 +192,24 @@ export const MODEL_MODE_DEFINITIONS: ModelModeDefinition[] = [
     descriptionKey: 'mode.layer.description',
     output: 'image',
     slots: [slot('source', 'image', 'source', '源图', 'slot.sourceImage', true)]
+  },
+  {
+    id: 'text-to-3d',
+    label: '文生3D',
+    labelKey: 'mode.textTo3d.label',
+    description: '只给提示词，生成 3D 模型。',
+    descriptionKey: 'mode.textTo3d.description',
+    output: 'model',
+    slots: [PROMPT]
+  },
+  {
+    id: 'image-to-3d',
+    label: '图生3D',
+    labelKey: 'mode.imageTo3d.label',
+    description: '给参考图，生成 3D 模型；可附提示词。',
+    descriptionKey: 'mode.imageTo3d.description',
+    output: 'model',
+    slots: [slot('reference', 'image', 'reference', '参考图', 'slot.reference', true)]
   }
 ]
 

@@ -45,7 +45,7 @@ export interface OperationRequires {
   panel?: 'models' | 'components'
 }
 
-export type OperationSection = 'generate' | 'edit' | 'video' | 'audio'
+export type OperationSection = 'generate' | 'stage' | 'edit' | 'video' | 'audio'
 
 /** 生成结果写回当前节点版本栈，还是新建节点并连线 */
 export type NodeOutputTarget = NodeOperationOutputTarget
@@ -97,6 +97,7 @@ function currentProviders(): ProviderConfig[] {
 
 export const OPERATION_SECTION_KEYS: Record<OperationSection, string> = {
   generate: 'section.generate',
+  stage: 'section.stage',
   edit: 'section.edit',
   video: 'section.video',
   audio: 'section.audio'
@@ -490,6 +491,80 @@ export const NODE_OPERATIONS: NodeOperation[] = [
       isModelAllowed('panorama', ctx.modelKey, currentProviders())
         ? null
         : modelNotAllowedReason('panorama')
+  },
+  {
+    id: 'image-to-3d',
+    label: '转 3D 模型',
+    labelKey: 'op.imageTo3d.label',
+    icon: 'model3d',
+    kinds: ['image'],
+    implemented: true,
+    section: 'generate',
+    hint: '新建 3D 模型节点并连线',
+    hintKey: 'op.imageTo3d.hint',
+    outputTarget: 'new-node'
+  },
+  {
+    id: 'model3d-capture',
+    label: '截图当前视角',
+    labelKey: 'op.model3dCapture.label',
+    icon: 'image',
+    kinds: ['model3d'],
+    defaultPrimary: true,
+    implemented: true,
+    section: 'generate',
+    hint: '选择背景并生成图片节点',
+    hintKey: 'op.model3dCapture.hint',
+    outputTarget: 'new-node',
+    menu: [
+      { id: 'transparent', label: '透明 PNG', labelKey: 'op.model3dBg.menu.transparent', hint: '透明背景素材', hintKey: 'op.model3dBg.menu.transparentHint' },
+      { id: 'white', label: '纯白底', labelKey: 'op.model3dBg.menu.white', hint: '纯白背景', hintKey: 'op.model3dBg.menu.whiteHint' },
+      { id: 'dark', label: '深色底', labelKey: 'op.model3dBg.menu.dark', hint: '深灰纯色背景', hintKey: 'op.model3dBg.menu.darkHint' }
+    ]
+  },
+  {
+    id: 'model3d-orbit',
+    label: '环拍 6 视角',
+    labelKey: 'op.model3dOrbit.label',
+    icon: 'orbit',
+    kinds: ['model3d'],
+    defaultPrimary: true,
+    implemented: true,
+    section: 'generate',
+    hint: '生成多视角分组组图',
+    hintKey: 'op.model3dOrbit.hint',
+    outputTarget: 'new-node'
+  },
+  {
+    id: 'model3d-retexture',
+    label: '重贴图',
+    labelKey: 'op.model3dRetexture.label',
+    icon: 'texture',
+    kinds: ['model3d'],
+    implemented: true,
+    section: 'generate',
+    hint: '保留几何只重绘贴图',
+    hintKey: 'op.model3dRetexture.hint'
+  },
+  {
+    id: 'model3d-stage-camera',
+    label: '添加导演台机位',
+    labelKey: 'op.model3dStageCamera.label',
+    icon: 'camera-plus',
+    kinds: ['model3d'],
+    implemented: true,
+    section: 'stage',
+    hint: '连线模型并加入导演台 + 当前视角建机位',
+    hintKey: 'op.model3dStageCamera.hint'
+  },
+  {
+    id: 'model3d-reset-view',
+    label: '重置视角',
+    labelKey: 'op.model3dResetView.label',
+    icon: 'refresh',
+    kinds: ['model3d'],
+    implemented: true,
+    section: 'edit'
   },
   {
     id: 'color-grade',

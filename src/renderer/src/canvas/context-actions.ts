@@ -64,7 +64,8 @@ export async function uploadMaterialsAt(flow: XYPosition): Promise<number> {
     if (
       asset.kind !== 'image' &&
       asset.kind !== 'video' &&
-      asset.kind !== 'audio'
+      asset.kind !== 'audio' &&
+      asset.kind !== 'model'
     ) {
       continue
     }
@@ -73,13 +74,17 @@ export async function uploadMaterialsAt(flow: XYPosition): Promise<number> {
         ? 'video'
         : asset.kind === 'audio'
           ? 'audio'
-          : 'image'
+          : asset.kind === 'model'
+            ? 'model3d'
+            : 'image'
     const meta = NODE_META[kind]
     const output = projectOutput(asset)
     const size =
-      asset.width && asset.height
-        ? { width: asset.width, height: asset.height }
-        : await probeMediaSize(asset.path)
+      kind === 'model3d'
+        ? undefined
+        : asset.width && asset.height
+          ? { width: asset.width, height: asset.height }
+          : await probeMediaSize(asset.path)
     const id = store.addNode(kind, {
       x: flow.x,
       y: flow.y + offsetY
@@ -89,11 +94,12 @@ export async function uploadMaterialsAt(flow: XYPosition): Promise<number> {
       title: name,
       status: 'done',
       assetOnly: true,
+      ...(kind === 'model3d' ? { model3dSource: 'file' as const } : {}),
       outputs: [{ ...output, width: size?.width, height: size?.height }],
       selectedOutputId: output.id
     })
 
-    const applied = fitNodeToMedia(id, size)
+    const applied = fitNodeToMedia(id, size ?? null)
     offsetY += (applied ?? meta.height + TITLE_HEIGHT) + 24
     count += 1
   }

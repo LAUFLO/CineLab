@@ -12,6 +12,8 @@ export interface LoadedRef {
   mime: string
   role: string
   media: 'image' | 'audio'
+  /** 多视图 3D 参考图视角角色 */
+  viewRole?: string
 }
 
 export interface LoadedRefInput {
@@ -19,6 +21,7 @@ export interface LoadedRefInput {
   mime: string
   role: string
   media: 'image' | 'audio'
+  viewRole?: string
 }
 
 const MIME_ALIASES: Record<string, string> = {
@@ -43,6 +46,7 @@ export function toLoadedRef(input: LoadedRefInput): LoadedRef {
     base64: dataUrlToBase64(input.dataUrl),
     mime: normalizeMime(input.mime),
     role: input.role,
-    media: input.media
+    media: input.media,
+    ...(input.viewRole ? { viewRole: input.viewRole } : {})
   }
 }

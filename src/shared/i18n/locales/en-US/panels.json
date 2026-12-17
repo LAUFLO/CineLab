@@ -91,6 +91,7 @@
       "film": "Final cut",
       "group": "Group",
       "image": "Image",
+      "model3d": "3D Model",
       "stage": "Stage",
       "studio": "Studio",
       "study": "Film study",
@@ -162,7 +163,8 @@
     "toastHistoryCleared": "Generation history cleared",
     "toastPreferencesExported": "General settings exported",
     "toastPreferencesImported": "General settings imported",
-    "toastThumbCacheCleared": "Cleared thumbnail cache ({{size}})"
+    "toastThumbCacheCleared": "Cleared thumbnail cache ({{size}})",
+    "modelGroupModel3d": "3D Models"
   },
   "shortcut": {
     "actions": {

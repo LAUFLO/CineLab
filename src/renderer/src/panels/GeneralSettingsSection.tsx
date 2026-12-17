@@ -25,7 +25,8 @@ const MODEL_GROUPS = [
   { key: 'image', labelKey: 'settings.modelGroupImage' },
   { key: 'video', labelKey: 'settings.modelGroupVideo' },
   { key: 'text', labelKey: 'settings.modelGroupText' },
-  { key: 'audio', labelKey: 'settings.modelGroupAudio' }
+  { key: 'audio', labelKey: 'settings.modelGroupAudio' },
+  { key: 'model3d', labelKey: 'settings.modelGroupModel3d' }
 ] as const satisfies Array<{ key: CapabilityGroup; labelKey: string }>
 
 function groupForCapability(
@@ -34,6 +35,7 @@ function groupForCapability(
   if (capability === 'image.t2i' || capability === 'image.i2i') return 'image'
   if (capability === 'video.t2v') return 'video'
   if (capability === 'text.chat') return 'text'
+  if (capability === 'model3d.generate') return 'model3d'
   if (
     capability === 'audio.tts' ||
     capability === 'audio.music' ||
@@ -110,7 +112,8 @@ export function GeneralSettingsSection({
       image: [],
       video: [],
       text: [],
-      audio: []
+      audio: [],
+      model3d: []
     }
 
     for (const provider of providers) {

@@ -81,6 +81,15 @@ describe('paramGroupName', () => {
     )
   })
 
+  it('falls back to the parameter label for ungrouped params', () => {
+    expect(paramGroupName(param({ key: 'should_texture', label: '带纹理' }))).toBe(
+      '带纹理'
+    )
+    expect(
+      paramGroupName(param({ key: 'target_format', label: '输出格式', type: 'select' }))
+    ).toBe('输出格式')
+  })
+
   it('keeps explicit groups', () => {
     expect(paramGroupName(param({ key: 'quality', group: '画质' }))).toBe('画质')
   })

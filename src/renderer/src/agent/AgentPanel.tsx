@@ -21,7 +21,14 @@ import {
   useAgentStore,
 } from './agentStore'
 import agentIcon from '../assets/agent-icon.svg'
-import { Button, Input, Popover, Textarea } from '../components/ui'
+import {
+  Button,
+  Input,
+  LAYER,
+  LayerGroupProvider,
+  Popover,
+  Textarea
+} from '../components/ui'
 import { useShortcutLabel } from '../shortcuts/useShortcut'
 
 import { ContextRing } from './panel/ContextRing'
@@ -92,6 +99,7 @@ export function AgentPanel() {
 
   const clipMode = useStudioStore((state) => state.open)
   const stageMode = useStageStore((state) => state.open)
+  const overlayMode = stageMode || clipMode
   const openSettings = useSettingsStore((state) => state.openPanel)
   const requestConfirm = useUIStore((state) => state.requestConfirm)
   const showToast = useUIStore((state) => state.showToast)
@@ -436,11 +444,18 @@ export function AgentPanel() {
     modelGroups.find((group) => group.key === modelTab) ?? modelGroups[0]
 
   const panel = createPortal(
-    <>
+    <LayerGroupProvider group={overlayMode ? 'workbench' : 'canvas'}>
       {visible ? (
         <section
           data-testid="agent-panel"
-          className="fixed bottom-4 right-3 top-12 z-[95] flex w-[420px] max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-panel border border-border-strong bg-surface-raised text-[13px] text-fg shadow-float max-[560px]:inset-x-2 max-[560px]:bottom-4 max-[560px]:top-[44px] max-[560px]:w-auto"
+          className={`fixed bottom-4 right-3 ${
+            overlayMode
+              ? "top-[100px] max-[560px]:top-[100px]"
+              : "top-12 max-[560px]:top-[44px]"
+          } flex w-[420px] max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-panel border border-border-strong bg-surface-raised text-[13px] text-fg shadow-float max-[560px]:inset-x-2 max-[560px]:bottom-4 max-[560px]:w-auto`}
+          style={{
+            zIndex: overlayMode ? LAYER.agentPanelOverlay : LAYER.agentPanel
+          }}
           aria-label="CineBot"
         >
           <header className="flex shrink-0 items-center justify-between gap-2.5 border-b border-border px-3 py-2.5">
@@ -1306,7 +1321,10 @@ export function AgentPanel() {
       ) : (
         <Button
           type="button"
-          className="fixed bottom-[26px] right-[26px] z-[95] size-11 !rounded-full !border-0 !bg-transparent p-0 shadow-float hover:-translate-y-px hover:!bg-transparent hover:shadow-float"
+          className={`fixed bottom-[26px] right-[26px] size-11 !rounded-full !border-0 !bg-transparent p-0 shadow-float hover:-translate-y-px hover:!bg-transparent hover:shadow-float`}
+          style={{
+            zIndex: overlayMode ? LAYER.agentPanelOverlay : LAYER.agentPanel
+          }}
           onClick={toggle}
           aria-label={t('panel.open')}
           title={t('panel.openShortcut', { shortcut: agentShortcut })}
@@ -1320,7 +1338,7 @@ export function AgentPanel() {
           />
         </Button>
       )}
-    </>,
+    </LayerGroupProvider>,
     document.body
   )
 

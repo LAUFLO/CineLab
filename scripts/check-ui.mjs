@@ -33,7 +33,7 @@ const CONTROL_HEIGHT_EXEMPT = new Set([
 ]);
 
 for (const file of walk(root)) {
-  if (file.startsWith(uiDirectory)) continue
+  const isUiPrimitive = file.startsWith(uiDirectory)
   const relative = file.slice(root.length + 1).replace(/\\/g, "/")
   const lines = fs.readFileSync(file, "utf8").split(/\r?\n/)
 
@@ -42,6 +42,17 @@ for (const file of walk(root)) {
     const report = (rule, message) => {
       violations.push({ file: relative, line: lineNumber, rule, message })
     }
+
+    for (const match of line.matchAll(/(^|[^\w-])!?z-\[(\d+)\]/g)) {
+      if (Number(match[2]) >= 20) {
+        report(
+          "layer-z-index",
+          "浮层层级禁止硬编码 z-[≥20]；请用 components/ui 的 LAYER / useLayerStackZ（同 stacking context 内 ≤15 的局部微层可保留）"
+        )
+      }
+    }
+
+    if (isUiPrimitive) return
 
     if (/<(select|button|input|textarea)\b/.test(line)) {
       report(

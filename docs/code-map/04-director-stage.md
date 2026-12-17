@@ -222,7 +222,7 @@ StageWindow → scene.analyze
 | `src/shared/stage-preview.ts` | 49 |
 | `src/shared/stage-previs-reference.ts` | 14 |
 | `src/shared/stage-program.ts` | 92 |
-| `src/shared/stage-schema.ts` | 1089 |
+| `src/shared/stage-schema.ts` | 1086 |
 | `src/shared/stage-shot-intent.ts` | 450 |
 | `src/shared/stage-shot-list.ts` | 187 |
 | `src/shared/stage-timeline.ts` | 209 |
@@ -273,7 +273,7 @@ StageWindow → scene.analyze
 | `src/shared/stage-preview.ts` | `StagePreviewResolution`、`StagePreviewSize`、`stagePreviewSize`、`stagePreviewFrameCount`、`previewSizeForShot` |
 | `src/shared/stage-previs-reference.ts` | `STAGE_PREVIS_REFERENCE_PROMPT` |
 | `src/shared/stage-program.ts` | `ProgramSegment`、`ProgramTimeline`、`buildProgramTimeline`、`programAt`、`formatTimecode` |
-| `src/shared/stage-schema.ts` | `StageVec3`、`StageAspect`、`StageEasing`、`CameraTrackSmoothing`、`StageObjectType`、`StageBackgroundKind`、`StageTransform`、`StageObject`、`StageCamera`、`CameraKeyframe`、`STAGE_PATH_KINDS`、`StagePathKind`、`STAGE_PATH_TARGET_MODES`、`StagePathTargetMode`、`StagePathPoint`、`StagePathTimeKey`、`StagePath`、`ActionKeyframe`、`ActionTrack`、`StageCameraRelation`、`StageCameraDistance`、`StageCameraHeight`、`StageCameraAim`、`StageShotFraming` …（共 45 个） |
+| `src/shared/stage-schema.ts` | `StageVec3`、`StageAspect`、`StageEasing`、`CameraTrackSmoothing`、`StageObjectType`、`StageBackgroundKind`、`StageTransform`、`StageObject`、`StageCamera`、`CameraKeyframe`、`STAGE_PATH_KINDS`、`StagePathKind`、`STAGE_PATH_TARGET_MODES`、`StagePathTargetMode`、`StagePathPoint`、`StagePathTimeKey`、`StagePath`、`ActionKeyframe`、`ActionTrack`、`StageCameraRelation`、`StageCameraDistance`、`StageCameraHeight`、`StageCameraAim`、`StageShotFraming` …（共 44 个） |
 | `src/shared/stage-shot-intent.ts` | `StageShotSolveResult`、`solveStageShotIntent` |
 | `src/shared/stage-shot-list.ts` | `StageShotRow`、`buildShotList`、`shotListToCsv`、`shotListToMarkdown` |
 | `src/shared/stage-timeline.ts` | `SampledCamera`、`easingProgress`、`sampleCameraTrack` |

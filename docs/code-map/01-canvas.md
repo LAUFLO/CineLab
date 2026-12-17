@@ -350,7 +350,7 @@ CineBot
 | `src/shared/components.ts` | 62 |
 | `src/shared/image-edit-prompt.test.ts` | 105 |
 | `src/shared/image-edit-prompt.ts` | 195 |
-| `src/shared/model3d-capture.ts` | 23 |
+| `src/shared/model3d-capture.ts` | 20 |
 | `src/shared/node-operation-specs.ts` | 536 |
 | `src/shared/operation-schema.ts` | 93 |
 | `src/shared/shotplan-schema.test.ts` | 132 |
@@ -511,7 +511,7 @@ CineBot
 | `src/shared/canvas-schema.ts` | `NodeKind`、`CanvasNodeKind`、`FilmStatus`、`NodeStatus`、`LayerTransform`、`DetachedLayerRef`、`OutputRef`、`LocalTaskRef`、`CanvasDocKind`、`CanvasDocIssue`、`CanvasDocMeta`、`CineNodeData`、`StudioNodeData`、`FilmNodeData`、`StageNodeData`、`VideoOpNodeData`、`GroupColor`、`GROUP_COLORS`、`GROUP_LABELS`、`GroupMode`、`GroupRatio`、`GROUP_RATIOS`、`GROUP_RATIO_LABEL`、`GROUP_RATIO_VALUE` …（共 44 个） |
 | `src/shared/components.ts` | `ComponentKind`、`ComponentState`、`ComponentManifest`、`ComponentStatus`、`ComponentUpdateInfo`、`ComponentEvent` |
 | `src/shared/image-edit-prompt.ts` | `ImageEditAction`、`SelectionKind`、`SelectionDescriptor`、`EditReference`、`ImageEditPlan`、`ERASE_INSTRUCTION`、`MOVE_INSTRUCTION`、`PANORAMA_PROMPT`、`TIME_PROMPTS`、`compileImageEditPrompt`、`buildRepaintPrompt`、`buildErasePrompt`、`buildElementEditPrompt` |
-| `src/shared/model3d-capture.ts` | `Model3dCaptureBg`、`MODEL3D_CAPTURE_BG_DEFAULT`、`MODEL3D_CAPTURE_BG_COLORS`、`normalizeModel3dCaptureBg`、`isModel3dCaptureBg` |
+| `src/shared/model3d-capture.ts` | `Model3dCaptureBg`、`MODEL3D_CAPTURE_BG_DEFAULT`、`MODEL3D_CAPTURE_BG_COLORS`、`normalizeModel3dCaptureBg` |
 | `src/shared/node-operation-specs.ts` | `NodeOperationAgentSpec`、`NodeOperationParamType`、`NodeOperationParamSpec`、`NodeOperationOutputTarget`、`isResultOutputOp`、`isResultOutput`、`nodeOperationOutputTarget`、`NODE_OPERATION_AGENT_SPECS`、`nodeOperationAgentSpec`、`validateNodeOperationParams` |
 | `src/shared/operation-schema.ts` | `VideoOperationId`、`VideoOperationDef`、`VIDEO_OPERATIONS`、`OperationBindings`、`isVideoOperation` |
 | `src/shared/shotplan-schema.ts` | `ShotPlanIssue`、`ShotPlanParseResult`、`parseShotPlanMarkdown` |

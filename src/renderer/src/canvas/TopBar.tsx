@@ -5,7 +5,7 @@ import { isMobileWeb } from '../lib/mobile-web'
 import { BrandWordmark } from '../components/Brand'
 import { Icon } from '../components/Icon'
 import { MobileWebActions } from '../components/MobileWebActions'
-import { Toast, Button, IconButton, Input, LAYER, Popover } from '../components/ui'
+import { Toast, Button, IconButton, Input, LAYER, MenuSeparator, Popover } from '../components/ui'
 import { useProjectStore } from '../stores/project'
 import { useCanvasStore } from '../stores/canvas'
 import { useUIStore } from '../stores/ui'
@@ -354,7 +354,7 @@ export function TopBar() {
                   <Icon name="plus" size={16} />
                   <span>{t('topBar.createProject')}</span>
                 </Button>
-                <div className="mx-1.5 my-1 h-px bg-divider" />
+                <MenuSeparator />
                 <Button
                   type="button"
                   variant="ghost"
@@ -382,7 +382,7 @@ export function TopBar() {
                   <Icon name="folder-plus" size={16} />
                   <span>{t('topBar.saveWorkflow')}</span>
                 </Button>
-                <div className="mx-1.5 my-1 h-px bg-divider" />
+                <MenuSeparator />
                 <Button
                   type="button"
                   variant="ghost"
@@ -482,7 +482,7 @@ export function TopBar() {
                     </div>
                   ))}
 
-                  <div className="mx-1.5 my-1 h-px bg-divider" />
+                  <MenuSeparator />
                   <Button
                     type="button"
                     variant="ghost"

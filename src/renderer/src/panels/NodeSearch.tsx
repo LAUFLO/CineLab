@@ -220,7 +220,7 @@ export function NodeSearch() {
         }`}
         onPointerDown={(event) => event.stopPropagation()}
       >
-        <div className="flex h-12 items-center gap-2 border-b border-divider px-3.5 text-fg-subtle">
+        <div className="flex h-12 items-center gap-2 px-3.5 text-fg-subtle">
           <Icon name="search" size={15} />
           <Input
             unstyled
@@ -266,7 +266,7 @@ export function NodeSearch() {
         </div>
 
         <>
-          <div className="flex items-center gap-2 border-b border-divider px-3.5 py-2">
+          <div className="mx-2.5 mt-0.5 flex items-center gap-2 rounded-md bg-surface-hover/45 px-2 py-1.5">
             <Select
               size="xs"
               value={kind}

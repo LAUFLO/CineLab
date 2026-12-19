@@ -404,7 +404,7 @@ export function MultiSelectBar() {
           type="button"
           variant="ghost"
           size="none"
-          className={`${BTN_CLASS} cm-desktop-only`}
+          className={BTN_CLASS}
           onClick={makeStudio}
         >
           <Icon name="film" size={14} />

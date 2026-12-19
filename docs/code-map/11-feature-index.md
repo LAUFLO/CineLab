@@ -4,6 +4,7 @@
 状态：现行
 适用版本：v0.7.2
 最后核对：2026-12-19
+> 2026-12-19：移动端剪辑室（对齐桌面全功能，导演台仍拦截）——`StudioWindow` 在移动 Web 下渲染竖屏布局（`studio/mobile/`）：顶栏（返回/标题/已保存/更多：画幅比、导出编码、导出字幕 VTT）、预览卡片（surface 卡片内按画幅比居中比例盒，9:16/16:9 等真实缩放留白；空态同比例虚线框；`renderer.ts` `ensureVideo` 改用 `getAttribute('src')` 比较修复移动 Web 相对 URL 视频预览黑屏）+ 播放条、底部 dock 复用画布 `.cm-mobile-dock`（40px/32px/14px）、时间线（工具行横滑：选择/切割/播放头分割/字幕/自动字幕/导入字幕/撤销/重做/吸附/磁性/缩放；左侧固定列每条轨道一枚着色「＋」添加按钮且横滑不动；右侧横滑标尺/轨道/片段/播放头/标记，奇偶底色交替、无横向分隔线；触控点选、选中片段大裁剪把手、长按拖动、切刀点按分割、纵向多轨）、工作面板（`flex-1` 填满、与 dock 8px 间距：素材四来源点击添加到目标轨道/主轨/音频轨；属性嵌入 `InspectorPane` 全量内容可展开/收起）、底部 dock（素材/属性/字幕/分割/导出 + CineBot）；导出成片复用 `StudioNodeView` 同链路（进度/取消/成片回写），支持导出 VTT；移除 `openStudio` 移动端拦截并恢复新增菜单、长按空白菜单、多选/分镜、剪辑室节点按钮与移动节点工具栏「剪辑室」入口；移除 `mobileWeb.studioDesktopOnly`。
 > 2026-12-19：双击预览重做与空白双击菜单修复——图片/视频双击预览统一走 React 预览（媒体占满中部舞台、顶部标题+关闭、下方节点工具 dock：下载/主操作/入画布库/更多，操作经 `runNodeCommand` 复用 NodeToolbar，带菜单操作移动端转既有工具表，桌面端走 activate 默认流程），移动手势层双击节点改经 `requestNodePreview` 触发（音频/文本等仍走原生预览）；空白双击松开由 touchend 未移动分支显式打开建节点菜单（120ms 延迟避合成 click 关闭、菜单已开不重复，第二下按住拖动仍框选）。
 > 2026-12-19：移动端选中已创建分组/分镜组时，分组工具栏统一迁入底部 dock 行（重命名/排列/颜色/解组/批注/复制/删除，分镜组同步补批注/复制/删除，图标+文字 40px 卡片可横滑），节点上方浮动的批注按钮并入底部 dock 不再显示，不再浮在画布节点上方造成偏移裁切。
 > 2026-12-19：项目中心打开首屏加速——本地最近项目先渲染，服务器列表与团队项目列表后台异步加载，不可达团队服务器的 5 秒超时不再阻塞项目卡片（`loadServers({ refreshProjects: false })`）。
@@ -105,8 +106,10 @@
 | 字幕 | 字幕轨 + VTT 导出 | `src/shared/subtitles.ts`、`src/main/timeline/vtt.ts` | 已实现 |
 | 自动字幕模型 | 默认 Whisper large-v3-turbo q5_0（574 MB），替换原 base（148 MB）；老用户识别旧版并提示更新，安装后清理旧权重 | `src/main/components/manifest.ts`、`src/main/components/installer.ts`、`src/main/components/service.ts`、`src/main/timeline/transcribe.ts` | 已实现（待真实转写验收） |
 | 音频 | 音量/淡入淡出/变速/音效 | `src/shared/audio-fx.ts`、`src/main/timeline/audio-mix.ts` | 已实现 |
+| 轨道显示/静音/锁定 | 轨道头按钮换为 `eye/eye-off`（隐藏轨道预览跳过+片段降透明）、音频轨 `volume/volume-mute`（`muted` 生效于预览与导出）、`lock/unlock`（锁定轨 UI 禁拖动/裁剪/切刀/拖入且命令层 `updateClip/setClipSpeed/setClipTransform/detachAudio/addClipsInSequence` 校验 locked）；顶栏移除素材池/检查器切换按钮，左右面板固定显示 | `TimelinePane.tsx`、`timeline-commands.ts`、`Icon.tsx`、`StudioTopBar.tsx`、`StudioWindow.tsx`、`stores/studio.ts`、`studio/persist.ts`、`MobileStudioTimeline.tsx` | 已实现 |
 | 成片导出 | fast-path、stream-copy、滤镜 | `src/main/timeline/export.ts` | 已实现 |
 | 转录、静音、节拍 | 时间线分析 | `src/main/timeline/transcribe.ts`、`analysis.ts` | 已实现 |
+| 移动端剪辑室 | 竖屏布局（顶栏/预览+播放条/时间线/工作面板/底部 dock）；左侧固定列按轨道类型着色「＋」添加按钮（横滑不动）；右侧横滑标尺/轨道/片段/播放头/标记（奇偶底色交替无横线、触控点选/裁剪把手/长按拖动/切刀分割/纵向多轨）；工具行横滑（选择/切割/分割/字幕/自动字幕/导入字幕/撤销/重做/吸附/磁性/缩放）；素材四来源点击添加到目标轨道（主轨/音频轨兜底）；属性嵌入 `InspectorPane`（展开/收起）；导出成片（进度/取消/成片回写）与 VTT；画幅比/导出编码；适配 `--app-top`/`--app-height` 与安全区；导演台仍移动端拦截 | `src/renderer/src/studio/mobile/MobileStudioLayout.tsx`、`MobileStudioTimeline.tsx`、`MobileStudioPanel.tsx`、`useMobileStudioExport.ts`、`mobile-studio-utils.ts`、`StudioWindow.tsx`、`InspectorPane.tsx`、`stores/studio.ts` | 已实现 |
 
 ## 导演台与白模预演
 

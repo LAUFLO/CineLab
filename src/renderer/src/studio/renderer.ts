@@ -56,7 +56,9 @@ function ensureVideo(pools: RendererPools, clip: TimelineClip): HTMLVideoElement
   if (!url) return null
   let video = pools.videos.get(clip.id)
   if (video) {
-    if (video.src !== url) {
+    // 用 src 属性原始字符串比较：移动 Web 的媒体地址是相对路径，video.src 会被解析成绝对 URL，
+    // 直接比较会导致每次渲染都重设 src/load()，视频一直停在 readyState 0（预览黑屏）。
+    if (video.getAttribute('src') !== url) {
       video.src = url
       video.load()
     }

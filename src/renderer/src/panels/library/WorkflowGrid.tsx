@@ -288,11 +288,11 @@ export function WorkflowGrid({
             })}
           </div>
 
-          <div className="mb-4 max-h-[170px] overflow-y-auto rounded-md border border-border">
+          <div className="mb-4 flex max-h-[170px] flex-col gap-0.5 overflow-y-auto rounded-md border border-border p-1">
             {preview.canvas.nodes.slice(0, 100).map((node) => (
               <div
                 key={node.id}
-                className="flex items-center justify-between gap-2 border-b border-divider px-2.5 py-1 text-[11px] last:border-b-0"
+                className="flex items-center justify-between gap-2 rounded-md px-2 py-1 text-[11px] transition-colors hover:bg-surface-hover/45"
               >
                 <span className="min-w-0 truncate text-fg-muted">
                   {String(

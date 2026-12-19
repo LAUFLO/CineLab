@@ -24,7 +24,7 @@ import {
   pasteAt
 } from './context-actions'
 import { requestDeleteSelection } from './delete-actions'
-import { Button, Menu, useLayerStackZ } from '../components/ui'
+import { Button, Menu, MenuSeparator, useLayerStackZ } from '../components/ui'
 import { Icon } from '../components/Icon'
 import { useShortcutLabel } from '../shortcuts/useShortcut'
 import { motionDuration } from './node-motion'
@@ -272,7 +272,7 @@ export function NodeContextMenu() {
     >
       {sections.map((section, index) => (
         <div key={`${section.title ?? 'section'}-${index}`}>
-          {index > 0 ? <div className="mx-2 my-[5px] h-px bg-divider" /> : null}
+          {index > 0 ? <MenuSeparator /> : null}
           {section.title ? (
             <div className="px-2.5 pt-1.5 pb-[3px] text-[10.5px] text-fg-subtle">
               {section.title}

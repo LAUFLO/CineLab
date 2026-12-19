@@ -3,7 +3,11 @@
 日期：2026-12-10
 状态：现行
 适用版本：v0.6.1
-最后核对：2026-12-17
+最后核对：2026-12-19
+
+> 2026-12-19：剪辑室界面一致性与页签规范——`StudioTopBar` 顶栏信息去重：移除时长、画幅比 Select、fps，中间只保留「已保存」（画幅比/分辨率/帧率由右侧属性面板承载）；`InspectorPane` 页签容器由 `h-[38px] items-stretch` 改 `flex items-center gap-1.5 px-2 py-1`，页签统一 `Button size="xs"`（28px 桌面 / 32px 移动、8px 圆角），选中态 `--ctl-selected-bg` 淡蓝底 + `text-accent` 主题蓝字（原 38px 拉伸背景过高）；同步清理 `MaterialPool` 页签固定 `h-[26px]` 为同款 `size="xs"` + 相同选中态；移动端 `MobileStudioLayout` 播放条移入预览卡片底部，复用 `PreviewPane` 结构（`gap-1.5`、`h-[38px]` 行、`MEDIA_BTN_CLASS` 26px 圆形媒体按钮：回到开头/播放/时间码/静音）并移除卡片外独立播放行与蓝色 primary 播放钮，卡片高度 `calc(min(calc((100vw - 20px) * 0.5625), 24dvh) + 44px)`，与客户端一致。真实双端验证：桌面顶栏文本仅 `…已保存…`，Inspector/MaterialPool 页签高度均 28px；移动卡片 372×247、媒体按钮 26×26 且 `outsidePlayerButtons: 0`，9:16 视频预览非黑 49/49；`ERRORS []`。
+> 2026-12-19：客户端剪辑室顶栏精简与轨道控制生效——`StudioTopBar` 移除素材池/属性面板两个切换按钮，`StudioWindow` 固定渲染素材池与属性面板，`stores/studio.ts` 与 `studio/persist.ts` 移除 `leftOpen/rightOpen/toggleLeft/toggleRight`（仅保留 `timelineRatio`）；轨道头两个文本符号按钮替换为 `Icon` 并绑定 `setTrackFlag`：视频/字幕轨 `eye`/`eye-off` 切换显示隐藏（隐藏时预览跳过该轨、片段降透明度），音频轨 `volume`/`volume-mute` 切换 `muted`（预览与导出音频混音均生效），所有轨 `unlock`/`lock` 切换 `locked`（warning 色高亮）；锁定轨在 `TimelinePane`/`MobileStudioTimeline` 禁止拖动/裁剪/切刀/拖入（仅可选中、不渲染裁剪把手），`timeline-commands.ts` 的 `updateClip/setClipSpeed/setClipTransform/detachAudio/addClipsInSequence` 增加 locked 校验；新增 `timeline-track-flags.test.ts`。真实桌面 Electron 验证：隐藏 V1 预览采样 `avg 125→0`、显示恢复 `avg 125`；锁定 V1 拖动片段 `left 0px` 不变且把手 `0`，解锁后拖动 `0→56.794px`、把手恢复 `2`；A1 静音/取消静音标签切换正常；顶栏仅剩返回/画幅比/关闭等功能，`ERRORS []`。
+> 2026-12-19：移动端剪辑室（对齐桌面全功能）——`StudioWindow` 按 `isMobileWeb()` 渲染 `src/renderer/src/studio/mobile/` 竖屏布局：顶栏（返回/标题/已保存/更多：画幅比、导出编码、导出 VTT、时长与帧率）、预览卡片（`bg-surface` 卡片 + 居中比例盒，切画幅时比例盒真实缩放；空时间线同比例虚线框；右上角玻璃画幅 chip）+ 播放条、底部 dock 复用画布 `.cm-mobile-dock`（40px 高 / 32px 按钮 / 14px 圆角）、`renderer.ts` `ensureVideo` 改用 `getAttribute('src')` 比较修复移动 Web 相对 URL 每帧重设 `video.src` 导致的预览黑屏、时间线（工具行横滑：选择/切割/播放头分割/字幕/自动字幕/导入字幕/撤销/重做/吸附/磁性/缩放；左侧固定列每条轨道一枚按轨道类型着色「＋」添加按钮，横向滑动轨道时不动；右侧横滑标尺/轨道/片段/播放头/标记，轨道奇偶底色交替无横向分隔线；触控点选切属性、选中片段 14px 裁剪把手、长按 380ms 移动、切刀点按分割、点空白跳播放头、纵向多轨滚动）、播放条（回到开头/播放/时间码/静音，不显示额外片段名 chip）；工作面板（`flex-1` 填满剩余高度、与 dock 间距 8px：素材卡横向顶部对齐、按内容高度显示（96px 宽 3:2 缩略图），画布素材/资产库/音效/上传点击添加到目标轨道或主轨/音频轨，目标轨道 chip 可取消；属性面板嵌入 `InspectorPane`（新增 `embedded`）全量属性/画面/音频并可展开/收起）、底部 dock（素材/属性/字幕/分割/导出[进度/可取消] + `MobileAgentButton`）。导出成片复用 `StudioNodeView` 同链路；`openStudio` 移除移动端拦截并恢复画布入口（`AddNodeMenu`、`CanvasContextMenu`、`MultiSelectBar`、`StoryboardToolbar`、`StudioNodeView`、`MobileNodeToolsBar`），导演台仍拦截。
 
 ## 这个模块负责什么
 
@@ -108,6 +112,13 @@ StudioWindow → TimelineApi.export
 | 预览画幅比例 | 已实现 | `PreviewPane` 比例盒（`min(100cqw, 100cqh * ratio)`），画布剪辑室节点预览同源 |
 | 团队素材加载 | 已实现 | `assetUrl` 优先本地投影缓存，未缓存走服务端 HTTP；`handleAsset` 返回 `Access-Control-Allow-Origin: *`，供 canvas 绘制 |
 | 预览静音 | 已实现 | 播放条音量按钮切换 `PreviewStage` 的 `muted`，写入 `useTimelineAudio` |
+| 轨道头显示/静音/锁定开关 | 已实现 | `TimelinePane.tsx`（`eye/eye-off`、`volume/volume-mute`、`lock/unlock` + `setTrackFlag`，锁定轨禁止拖动/裁剪/切刀）、`timeline-commands.ts`（锁定校验）、`renderer.ts`、`Icon.tsx`（新增 `eye-off`）、`timeline-track-flags.test.ts` |
+| 顶栏精简 | 已实现 | `StudioTopBar.tsx`（移除素材池/检查器切换按钮）、`StudioWindow.tsx`、`stores/studio.ts`、`studio/persist.ts`（固定显示左右面板） |
+| 移动端剪辑室布局 | 已实现 | `src/renderer/src/studio/mobile/MobileStudioLayout.tsx`、`StudioWindow.tsx`、`stores/studio.ts`（移动端放行） |
+| 移动端时间线 | 已实现 | `src/renderer/src/studio/mobile/MobileStudioTimeline.tsx`、`mobile-studio-utils.ts`（固定添加列、横滑轨道、触控手势、工具行） |
+| 移动端素材/属性面板 | 已实现 | `src/renderer/src/studio/mobile/MobileStudioPanel.tsx`、`InspectorPane.tsx`（`embedded`） |
+| 移动端导出 | 已实现 | `src/renderer/src/studio/mobile/useMobileStudioExport.ts`（成片导出进度/取消/成片回写、VTT 字幕） |
+| 移动端预览与画幅比例 | 已实现 | `MobileStudioLayout.tsx`（surface 卡片内比例盒居中缩放、空态虚线比例框）、`renderer.ts`（`ensureVideo` 用 `getAttribute('src')` 比较，修复移动 Web 预览黑屏） |
 
 ## 已知限制
 
@@ -128,6 +139,7 @@ StudioWindow → TimelineApi.export
 | 音频 | `audio-fx.ts`、`sound-schema.ts`、`main/timeline/audio-mix.ts` |
 | 导出 | `main/timeline/export.ts`、`fast-path.ts`、`stream-copy.ts` |
 | 时间线 UI | `src/renderer/src/studio/` |
+| 移动端剪辑室 | `src/renderer/src/studio/mobile/`、`StudioWindow.tsx`、`stores/studio.ts` |
 | Store | `src/renderer/src/stores/timeline.ts`、`studio.ts` |
 
 ## 文件与导出（自动生成）
@@ -143,24 +155,29 @@ StudioWindow → TimelineApi.export
 | `src/main/timeline/stream-copy.ts` | 136 |
 | `src/main/timeline/transcribe.ts` | 423 |
 | `src/main/timeline/vtt.ts` | 62 |
-| `src/renderer/src/stores/studio.ts` | 71 |
+| `src/renderer/src/stores/studio.ts` | 45 |
 | `src/renderer/src/stores/timeline.ts` | 132 |
 | `src/renderer/src/studio/BezierEditor.tsx` | 122 |
 | `src/renderer/src/studio/ClipMedia.tsx` | 115 |
-| `src/renderer/src/studio/InspectorPane.tsx` | 1569 |
-| `src/renderer/src/studio/MaterialPool.tsx` | 351 |
+| `src/renderer/src/studio/InspectorPane.tsx` | 1578 |
+| `src/renderer/src/studio/MaterialPool.tsx` | 353 |
 | `src/renderer/src/studio/PreviewPane.tsx` | 100 |
 | `src/renderer/src/studio/PreviewStage.tsx` | 48 |
-| `src/renderer/src/studio/StudioTopBar.tsx` | 113 |
-| `src/renderer/src/studio/StudioWindow.tsx` | 298 |
+| `src/renderer/src/studio/StudioTopBar.tsx` | 49 |
+| `src/renderer/src/studio/StudioWindow.tsx` | 316 |
 | `src/renderer/src/studio/TimelineCanvas.tsx` | 105 |
-| `src/renderer/src/studio/TimelinePane.tsx` | 1270 |
+| `src/renderer/src/studio/TimelinePane.tsx` | 1362 |
 | `src/renderer/src/studio/assets.ts` | 99 |
 | `src/renderer/src/studio/docCache.ts` | 28 |
+| `src/renderer/src/studio/mobile/MobileStudioLayout.tsx` | 486 |
+| `src/renderer/src/studio/mobile/MobileStudioPanel.tsx` | 512 |
+| `src/renderer/src/studio/mobile/MobileStudioTimeline.tsx` | 1182 |
+| `src/renderer/src/studio/mobile/mobile-studio-utils.ts` | 114 |
+| `src/renderer/src/studio/mobile/useMobileStudioExport.ts` | 166 |
 | `src/renderer/src/studio/nodes.ts` | 272 |
-| `src/renderer/src/studio/persist.ts` | 59 |
+| `src/renderer/src/studio/persist.ts` | 55 |
 | `src/renderer/src/studio/references.ts` | 103 |
-| `src/renderer/src/studio/renderer.ts` | 515 |
+| `src/renderer/src/studio/renderer.ts` | 517 |
 | `src/renderer/src/studio/scope.ts` | 8 |
 | `src/renderer/src/studio/timeline-plan-runner.ts` | 39 |
 | `src/renderer/src/studio/timeline-render.ts` | 31 |
@@ -169,7 +186,7 @@ StudioWindow → TimelineApi.export
 | `src/shared/sound-schema.ts` | 24 |
 | `src/shared/subtitle-presets.ts` | 86 |
 | `src/shared/subtitles.ts` | 68 |
-| `src/shared/timeline-commands.ts` | 367 |
+| `src/shared/timeline-commands.ts` | 369 |
 | `src/shared/timeline-edit.ts` | 368 |
 | `src/shared/timeline-history.ts` | 76 |
 | `src/shared/timeline-keyframes.ts` | 194 |
@@ -205,6 +222,11 @@ StudioWindow → TimelineApi.export
 | `src/renderer/src/studio/TimelinePane.tsx` | `TimelinePane` |
 | `src/renderer/src/studio/assets.ts` | `PoolAsset`、`poolFromNodes`、`poolFromLibrary`、`assetToClip`、`formatDuration` |
 | `src/renderer/src/studio/docCache.ts` | `getCachedTimeline`、`setCachedTimeline`、`invalidateTimelineCache` |
+| `src/renderer/src/studio/mobile/MobileStudioLayout.tsx` | `MobileStudioLayout` |
+| `src/renderer/src/studio/mobile/MobileStudioPanel.tsx` | `MobileStudioPanelProps`、`MobileStudioPanel` |
+| `src/renderer/src/studio/mobile/MobileStudioTimeline.tsx` | `MobileStudioTimelineProps`、`MobileStudioTimeline` |
+| `src/renderer/src/studio/mobile/mobile-studio-utils.ts` | `TRACK_LANE_HEIGHT`、`TRACK_GAP`、`RATIO_OPTIONS`、`TRACK_LETTER`、`TrackTone`、`TRACK_TONE`、`ADD_BUTTON_ACTIVE_CLASS`、`clipToneClass`、`trackKindOfAssetCompatible`、`resolveAssetTrack`、`trackEndMs`、`subtitleTextStyle` |
+| `src/renderer/src/studio/mobile/useMobileStudioExport.ts` | `useMobileStudioExport` |
 | `src/renderer/src/studio/nodes.ts` | `createStudioAt`、`createStudioAtViewportCenter`、`createStudioFromNode`、`createStudioFromNodes`、`uploadAssetsToStudio`、`uploadToStudio`、`syncStudioAfterSave` |
 | `src/renderer/src/studio/persist.ts` | `StudioLayout`、`loadTimeline`、`clearLegacyTimeline`、`loadLayout`、`saveLayout` |
 | `src/renderer/src/studio/references.ts` | `ClipReferenceIssues`、`analyzeClipReferences`、`referencesFromDoc`、`upstreamSignature` |

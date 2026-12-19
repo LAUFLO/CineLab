@@ -493,7 +493,7 @@ html[data-mobile-web]:has([data-testid='library-window']) .cm-mobile-node-tools,
 html[data-mobile-web]:has([data-testid='library-window']) .cm-mobile-agent-trigger {
   display: none !important;
 }
-/* CineBot：移动端 framed 浮窗（四周留白 + 圆角 + 模糊遮罩），不再铺满全屏 */
+/* CineBot：移动端只占下方约六成高度，上方留空可直接看到画布（无遮罩变暗/模糊） */
 html[data-mobile-web] .cm-mobile-agent-layer {
   position: fixed;
   left: 0;
@@ -501,27 +501,30 @@ html[data-mobile-web] .cm-mobile-agent-layer {
   top: var(--app-top, 0px);
   height: var(--app-height, 100%);
   z-index: 939;
-  background: var(--overlay);
-  -webkit-backdrop-filter: blur(6px) saturate(1.05);
-  backdrop-filter: blur(6px) saturate(1.05);
-  animation: cm-mobile-fade-in 140ms ease-out;
+  background: transparent;
+  pointer-events: auto;
 }
 html[data-mobile-web] [data-testid='agent-panel'] {
+  --cm-agent-panel-h: clamp(
+    330px,
+    calc(var(--app-height, 100dvh) * 0.62),
+    620px
+  );
   position: fixed !important;
   left: calc(16px + env(safe-area-inset-left, 0px)) !important;
   right: calc(16px + env(safe-area-inset-right, 0px)) !important;
-  top: calc(var(--app-top, 0px) + 40px + env(safe-area-inset-top, 0px)) !important;
+  top: calc(
+    var(--app-top, 0px) + var(--app-height, 100dvh) - var(--cm-agent-panel-h) -
+      24px - env(safe-area-inset-bottom, 0px)
+  ) !important;
   bottom: auto !important;
   width: auto !important;
   max-width: none !important;
-  height: calc(
-    var(--app-height, 100%) - 64px - env(safe-area-inset-top, 0px) -
-      env(safe-area-inset-bottom, 0px)
-  ) !important;
-  max-height: none !important;
-  border: 1px solid var(--border) !important;
+  height: var(--cm-agent-panel-h) !important;
+  max-height: calc(var(--app-height, 100dvh) - 72px) !important;
+  border: 1px solid var(--ctl-secondary-border, var(--border)) !important;
   border-radius: var(--radius-panel, 16px) !important;
-  box-shadow: var(--shadow-float) !important;
+  box-shadow: var(--ctl-secondary-shadow, none), var(--shadow-float) !important;
   z-index: 940 !important;
   overflow: hidden;
 }
@@ -1088,8 +1091,7 @@ html[data-mobile-web] [data-context-submenu] {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 14px;
-  border-bottom: 1px solid var(--border);
+  padding: 12px 14px 6px;
   color: var(--text-1);
   font-size: 13px;
   font-weight: 600;

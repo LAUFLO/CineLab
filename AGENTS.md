@@ -77,7 +77,7 @@ corepack pnpm dist:mac     # 打包 macOS 安装包（需在 macOS 上运行）
 - 新增 UI 前先查 `src/renderer/src/components/ui/index.ts` 与 `docs/ui-kit.md`：下拉用 `Select`/`NativeSelect`，菜单/浮层用 `Menu`/`Popover`/`Dialog`，按钮/图标按钮用 `Button`/`IconButton`（含 `shape="circle"`），输入用 `Input`/`Textarea`，输入框加按钮用 `InputGroup`。禁止业务代码自建浮层或原生控件；提交前运行 `corepack pnpm check:ui`。
 - UI 高度与样式硬约束：桌面控件统一 28px、移动 Web 32px，使用组件 `size` 属性；禁止业务代码在控件上写高度类（`h-*` / `!h-*` / `h-[..]` / `size-*`），禁止用父级选择器（如 `[&_button...]:h-*`）强制控件高度。颜色只用 `tokens.css` 语义 token 与 `--ctl-*` 控件 token，禁止 `#hex`、`rgb()/hsl()` 与 Tailwind 原生色名（`text-white` / `bg-black/55` 等）；圆角只用 `rounded-md`（8px）/`rounded-card`（12px）/`rounded-panel`（16px）。管理端 `.adm-*`、移动端 `shell.css` 自定义样式同样复用 token。`check:ui` 以 `scripts/ui-baseline.json` 管历史存量，新文件零容忍；不得将新违规写入基线或新增豁免绕过。
 - 全局间距规则：浮层距锚点至少 12px，卡片内边距 12–16px，同一行控件间距 8–12px，输入框与内嵌按钮间距 6–8px；按钮、浮层、输入框不得贴边或互相贴合。优先用 flex/grid `gap` 和统一 padding，不用绝对定位硬贴。图标与同行文字必须保留间距（gap 不小于 6px，菜单项 8px），不得贴合。
-- 尽量避免横向分割线；优先用间距、分组和层级表达结构。只有表格、长列表等确有必要时，才使用低对比度分隔线。
+- 禁止用横向分隔线分组：不得用 `border-b` / `border-t` / `border-y` / `divide-y` / 手写 `h-px bg-divider` 或 CSS `border-top` / `border-bottom`（`check:ui` 的 `horizontal-divider` 规则拦截）。分组一律用间距、圆角分组容器、底色层次、悬停/选中填充表达；菜单分组用 `MenuSeparator`（仅不可见间距），表格用表头浅底色与行悬停/偶数行淡底，时间线轨道用奇偶底色交替。仅网格/刻度/滑杆/波形/选框/加载器等功能线保留（优先内联样式或 SVG，必要时加 `ui-allow: horizontal-divider` 注释说明）。
 - 需要看图的节点操作（选区域、选人脸、调图层、调人像参数）优先复用「图层分离」的节点原位覆盖层：节点上方工具栏 + 图片原位 + 节点下方面板 + 视口避让；能这样做就不用 Dialog/Popover 浮窗，只有纯轻量、无需看图的参数选择才用 Popover。
 - 节点与画布的数据结构放在 `src/shared/`，前后端共用。
 - 所有文件读写、模型请求走主进程，渲染进程禁止直接访问文件系统或外部 API。

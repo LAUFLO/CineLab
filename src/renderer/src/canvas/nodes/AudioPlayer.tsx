@@ -382,7 +382,7 @@ export function AudioPlayer({
         </div>
       ) : null}
 
-      <div className="flex h-[34px] shrink-0 items-center justify-between border-t border-divider px-3">
+      <div className="flex h-[34px] shrink-0 items-center justify-between px-3">
         <span className="min-w-[42px] text-[11px] tabular-nums text-fg-muted">
           {timeLabel(currentTime)}
         </span>

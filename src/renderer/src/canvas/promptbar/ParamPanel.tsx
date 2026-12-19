@@ -47,7 +47,7 @@ const INPUT_ROW = 'flex items-center gap-2.5 text-xs text-fg-muted'
 const ROW_INPUT =
   'nodrag nopan flex-1 !rounded-md !border-border-strong !bg-surface-hover !px-2 !text-xs focus:!border-border-selected'
 const SWITCH_ROW =
-  'mt-[18px] flex items-center justify-between border-t border-divider pt-3.5 text-xs text-fg-muted'
+  'mt-4 flex items-center justify-between text-xs text-fg-muted'
 
 export function ParamPanel({
   groups,

@@ -208,7 +208,7 @@ function ObjectInspector({ object }: { object: StageObject }) {
 
   return (
     <section className="flex flex-col gap-1">
-      <header className="mb-1 flex flex-col gap-0.5 border-b border-border pb-2">
+      <header className="mb-1 flex flex-col gap-0.5 pb-1">
         <span className="text-[10px] text-fg-subtle">
           {t('inspector.object')}
         </span>
@@ -326,7 +326,7 @@ function CameraInspector({ camera }: { camera: StageCamera }) {
 
   return (
     <section className="flex flex-col gap-1">
-      <header className="mb-1 flex flex-col gap-0.5 border-b border-border pb-2">
+      <header className="mb-1 flex flex-col gap-0.5 pb-1">
         <span className="text-[10px] text-fg-subtle">
           {t('inspector.camera')}
         </span>
@@ -418,7 +418,7 @@ export function StageInspector() {
     <ShotInspector />
   ) : (
     <section className="flex flex-col gap-1">
-      <header className="mb-1 flex flex-col gap-0.5 border-b border-border pb-2">
+      <header className="mb-1 flex flex-col gap-0.5 pb-1">
         <span className="text-[10px] text-fg-subtle">
           {t('inspector.scene')}
         </span>

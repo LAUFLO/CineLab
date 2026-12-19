@@ -201,15 +201,17 @@ export function MaterialPool() {
 
   return (
     <aside className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-card border border-border bg-surface [grid-area:left]">
-      <div className="flex shrink-0 gap-0.5 border-b border-divider p-2">
+      <div className="flex shrink-0 gap-1 p-2">
         {TABS.map((item) => (
           <Button
             key={item.id}
             type="button"
             variant="ghost"
-            size="none"
-            className={`h-[26px] min-w-0 flex-1 !rounded-md !font-normal text-xs ${
-              tab === item.id ? '!bg-surface-hover !text-fg' : ''
+            size="xs"
+            className={`min-w-0 flex-1 !justify-center !font-normal ${
+              tab === item.id
+                ? '!bg-[var(--ctl-selected-bg)] !font-semibold !text-accent'
+                : '!text-fg-subtle'
             }`}
             onClick={() => setTab(item.id)}
           >
@@ -332,7 +334,7 @@ export function MaterialPool() {
         </div>
       )}
 
-      <div className="shrink-0 border-t border-divider p-2">
+      <div className="shrink-0 p-2">
         <Button
           type="button"
           variant="ghost"

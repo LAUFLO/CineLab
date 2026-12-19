@@ -243,11 +243,11 @@ export function SkillImportDialog({
               <div className="text-[11px] font-semibold text-fg-muted">
                 {t('skillImport.files')}
               </div>
-              <div className="max-h-[180px] overflow-y-auto rounded-card border border-border bg-surface-raised">
+              <div className="flex max-h-[180px] flex-col gap-0.5 overflow-y-auto rounded-card border border-border bg-surface-raised p-1">
                 {preview.files.map((file) => (
                   <div
                     key={file.path}
-                    className="flex items-center gap-2 border-b border-border px-2.5 py-1.5 text-[11px] last:border-b-0"
+                    className="flex items-center gap-2 rounded-md px-2 py-1.5 text-[11px] transition-colors hover:bg-surface-hover/45"
                   >
                     <span className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap font-mono text-fg-muted">
                       {file.path}

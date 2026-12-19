@@ -349,8 +349,8 @@ export function ProjectMembersPanel({
         <div className="text-[12px] font-medium text-fg-muted">
           {t('projectAcl.members')}
         </div>
-        <div className="overflow-hidden rounded-card border border-border bg-surface">
-          <div className="grid h-9 grid-cols-[minmax(0,1fr)_120px_64px] items-center gap-2 border-b border-border px-3 text-xs">
+        <div className="flex flex-col gap-0.5 rounded-card border border-border bg-surface p-1">
+          <div className="grid h-9 grid-cols-[minmax(0,1fr)_120px_64px] items-center gap-2 rounded-md bg-surface-hover/45 px-3 text-xs">
             <span className="min-w-0 truncate">
               {memberName(users, team.ownerId)}
             </span>
@@ -372,7 +372,7 @@ export function ProjectMembersPanel({
                   ref={(element) => {
                     rowRefs.current.set(member.userId, element)
                   }}
-                  className={`grid min-h-9 grid-cols-[minmax(0,1fr)_120px_64px] items-center gap-2 border-b border-border px-3 py-1 text-xs last:border-b-0 ${
+                  className={`grid min-h-9 grid-cols-[minmax(0,1fr)_120px_64px] items-center gap-2 rounded-md px-3 py-1 text-xs transition-colors hover:bg-surface-hover/45 ${
                     highlighted ? 'bg-surface-hover' : ''
                   }`}
                 >
@@ -464,7 +464,7 @@ export function ProjectMembersPanel({
                 ref={(element) => {
                   rowRefs.current.set(record.userId, element)
                 }}
-                className={`flex min-h-9 items-center gap-2 border-t border-border px-3 py-1 text-xs ${
+                className={`flex min-h-9 items-center gap-2 rounded-md px-3 py-1 text-xs transition-colors hover:bg-surface-hover/45 ${
                   highlightUserId === record.userId ? 'bg-surface-hover' : ''
                 }`}
               >

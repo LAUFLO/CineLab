@@ -47,6 +47,12 @@
 - 列表行：32px 行高、8px 圆角；选中项淡蓝底 + 蓝描边 + 图标转主题蓝；计数使用胶囊 `count-pill`（18px 高）。
 - 浮层层级：禁止硬编码 `z-[≥20]`，统一用 `LAYER` / `useLayerStackZ`；弹窗必须与 topbar 平级，不能渲染在 topbar 内部。
 - 图标与文字间距：同行 ≥6px，菜单项 8px；控件之间 8–12px；浮层距锚点 ≥12px。
+- **禁止分组横线**：不得用 `border-b` / `border-t` / `border-y` / `divide-y` / 手写 `h-px bg-divider`，也不得在 CSS 里用 `border-bottom` / `border-top` 画分组线。结构一律用留白（8–16px）、圆角分组容器（`rounded-card` + 底色层）、悬停/选中填充、内嵌浅底色条表达。
+  - 面板头尾：去掉线，用固定高度 + 内边距 + 内容区间距；滚动边界靠底色层或渐隐遮罩。
+  - 菜单分组：`MenuSeparator` 现在只渲染不可见分组间距；需要标题时用分组小标题，危险项独立靠后。
+  - 列表/表格/设置行：行间距 2–6px + `rounded-md` 圆角行；悬停显示 `--ctl-ghost-hover` / `bg-surface-hover/45`；表格用表头浅底色与偶数行淡底/悬停区分，不画行线。
+  - 时间线轨道：奇偶轨底色交替区分，标尺与表头同用浅底色条；左右两侧底色保持一致。
+  - 只有功能性线条可保留：网格参考线、时间线刻度、滑杆/进度条、波形、选框、加载器颜色、滚动条与竖向结构线；功能线优先用内联样式/SVG，确需 CSS/工具类时加 `ui-allow: horizontal-divider` 注释说明。
 
 ## 5. 资产库 / 卡片约定
 
@@ -75,6 +81,7 @@
 | `rounding` | 圆角只用 `rounded-md` / `rounded-card` / `rounded-panel` |
 | `popover-surface` / `self-made-popover` | 浮层表面 / 禁止自建 `shadow-menu` |
 | `overlay` | 遮罩只用 `bg-overlay` |
+| `horizontal-divider` | 禁止 `border-b` / `border-t` / `border-y` / `divide-y` / `h-px bg-divider` 分组横线与 CSS `border-top` / `border-bottom`（跨渲染端、管理端、移动端；功能线可加 `ui-allow: horizontal-divider` 注释显式豁免） |
 
 - 历史存量登记在 `scripts/ui-baseline.json`（按「文件 + 规则」计数）：基线之外的任何新增违规都会失败，**新文件为 0 容忍**。
 - 修复存量后可运行 `node scripts/check-ui.mjs --write-baseline` 收紧基线；禁止为绕过检查把新违规写入基线，禁止通过新增豁免名单跳过规则（如需新豁免必须在评审中说明并更新本规范）。
@@ -86,4 +93,5 @@
 - [ ] 无硬编码颜色与 Tailwind 原生色名；浅色/深色主题均已确认。
 - [ ] 圆角只用 8/12/16 三档；焦点光圈、悬停、按压、禁用态完整。
 - [ ] 浮层只用 Dialog/Popover/Menu/Select，层级走 `LAYER` / `useLayerStackZ`。
+- [ ] 无分组横线：分组靠间距、圆角容器、底色层次与悬停/选中填充；菜单分组用 `MenuSeparator`（仅间距）。
 - [ ] 运行 `corepack pnpm check:ui` 与 `corepack pnpm typecheck` 通过。

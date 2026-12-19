@@ -72,11 +72,78 @@ function collectControlHeightViolations(file, content) {
   }
 }
 
+const H_DIVIDER_TOKEN =
+  /(?:^|[\s"'`])(!?(?:[^:\s"'`]+:)*!?(?:border-[bt](?:-[^\s"'`]+)?|divide-y(?:-[^\s"'`]+)?))(?=[\s"'`]|$)/g;
+
+function scanHorizontalDividersInLines(lines, relative, skipComments) {
+  lines.forEach((line, index) => {
+    const trimmed = line.trim();
+    if (
+      skipComments &&
+      (trimmed.startsWith("//") ||
+        trimmed.startsWith("/*") ||
+        trimmed.startsWith("*"))
+    ) {
+      return;
+    }
+    const allowed =
+      line.includes("ui-allow: horizontal-divider") ||
+      (index > 0 && lines[index - 1].includes("ui-allow: horizontal-divider"));
+    if (allowed) return;
+    const offending = [];
+    for (const match of line.matchAll(H_DIVIDER_TOKEN)) {
+      const token = match[1];
+      // border-b-0 / border-t-0 / divide-y-0 是显式清零重置，不画线
+      if (/-0$/.test(token)) continue;
+      offending.push(token);
+    }
+    const manualDivider =
+      /\bh-px\b/.test(line) && /\bbg-(?:divider|border)\b/.test(line);
+    if (offending.length === 0 && !manualDivider) return;
+    violations.push({
+      file: relative,
+      line: index + 1,
+      rule: "horizontal-divider",
+      message:
+        "禁止用 border-b / border-t / divide-y / 手写 h-px bg-divider 画分组横线；请改用留白、圆角分组、底色层次或悬停填充（网格/刻度等功能线请用内联样式或 SVG，并用 ui-allow: horizontal-divider 注释说明）"
+    });
+  });
+}
+
+function scanCssHorizontalDividers(file, relative) {
+  const content = fs.readFileSync(file, "utf8");
+  const lines = content.split(/\r?\n/);
+  lines.forEach((line, index) => {
+    const trimmed = line.trim();
+    if (
+      trimmed.startsWith("/*") ||
+      trimmed.startsWith("*") ||
+      trimmed.startsWith("//")
+    ) {
+      return;
+    }
+    const allowed =
+      line.includes("ui-allow: horizontal-divider") ||
+      (index > 0 && lines[index - 1].includes("ui-allow: horizontal-divider"));
+    if (allowed) return;
+    if (/border-(?:top|bottom)\s*:(?!\s*0(?:\D|$))/.test(line)) {
+      violations.push({
+        file: relative,
+        line: index + 1,
+        rule: "horizontal-divider",
+        message:
+          "禁止用 border-top / border-bottom 画分组横线；请改用留白、圆角分组、底色层次或悬停填充（功能线用内联样式/SVG，并可用 ui-allow: horizontal-divider 注释说明）"
+      });
+    }
+  });
+}
+
 function scanTsx(file, relative, isUiPrimitive) {
   const content = fs.readFileSync(file, "utf8");
   const lines = content.split(/\r?\n/);
 
   if (!isUiPrimitive) collectControlHeightViolations(relative, content);
+  scanHorizontalDividersInLines(lines, relative, true);
 
   lines.forEach((line, index) => {
     const lineNumber = index + 1;
@@ -187,9 +254,13 @@ for (const extraDir of ["src/admin", "src/mobile-web", "src/server"]) {
   for (const file of walk(extraDir, [".ts", ".tsx", ".css"])) {
     const relative = file.replace(/\\/g, "/");
     scanColors(file, relative);
+    if (file.endsWith(".css") || file.endsWith(".ts")) {
+      scanCssHorizontalDividers(file, relative);
+    }
     if (file.endsWith(".tsx")) {
       const content = fs.readFileSync(file, "utf8");
       const lines = content.split(/\r?\n/);
+      scanHorizontalDividersInLines(lines, relative, true);
       lines.forEach((line, index) => {
         if (FORCED_CONTROL_HEIGHT_RE.test(line)) {
           violations.push({
@@ -208,6 +279,7 @@ for (const file of walk(root, [".css"])) {
   const relative = file.slice(root.length + 1).replace(/\\/g, "/");
   if (relative.startsWith("styles/")) continue; // tokens.css / infrastructure.css 是主题与基础设施层
   scanColors(file, relative);
+  scanCssHorizontalDividers(file, relative);
 }
 
 const grouped = new Map();

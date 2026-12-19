@@ -558,7 +558,7 @@ export function MobilePairingSection() {
             >
               {t('mobilePairing.password.change')}
             </Button>
-          <div className="mt-1 flex flex-col gap-2 border-t border-border pt-3">
+          <div className="mt-3 flex flex-col gap-2">
           <p className="text-[13px] font-medium text-fg">{t('mobilePairing.reset.forgot')}</p>
           <p className="text-xs leading-relaxed text-fg-muted">
             {t('mobilePairing.reset.description')}

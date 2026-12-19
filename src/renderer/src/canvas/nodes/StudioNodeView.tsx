@@ -624,7 +624,7 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
             ) : null}
           </div>
 
-          <div className="flex h-7 shrink-0 items-center justify-between gap-2 border-t border-divider px-3 text-[11px] text-fg-subtle">
+          <div className="flex h-7 shrink-0 items-center justify-between gap-2 px-3 text-[11px] text-fg-subtle">
             <span className="flex min-w-0 items-center gap-1.5 overflow-hidden truncate whitespace-nowrap">
               {clipCount > 0
                 ? t('studioNode.clipCount', { count: clipCount })
@@ -696,7 +696,7 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
               type="button"
               variant="ghost"
               size="none"
-              className={`${BTN_CLASS} cm-desktop-only`}
+              className={BTN_CLASS}
               title={t('studioNode.openStudio')}
               onClick={open}
             >

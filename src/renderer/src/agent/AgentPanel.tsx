@@ -482,7 +482,7 @@ export function AgentPanel() {
             }}
             aria-label="CineBot"
           >
-          <header className="flex shrink-0 items-center justify-between gap-2.5 border-b border-border px-3 py-2.5">
+          <header className="flex shrink-0 items-center justify-between gap-2.5 px-3 py-2.5">
             <Button
               ref={sessionButtonRef}
               type="button"
@@ -963,22 +963,22 @@ export function AgentPanel() {
               }}
             />
             <div className="mt-1 flex items-center justify-between gap-2">
-              <div className="flex min-w-0 flex-nowrap gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <div className="flex min-w-0 flex-nowrap items-center gap-0.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 <Button
                   type="button"
-                  className="max-w-[150px] shrink-0 truncate !justify-start gap-1 !rounded-md px-[7px] py-1 text-[10px] !font-normal !text-fg hover:!bg-surface-hover disabled:!opacity-45"
+                  className="shrink-0 !justify-start gap-1 !rounded-md px-[5px] py-1 text-[10px] !font-normal !text-fg hover:!bg-surface-hover disabled:!opacity-45"
                   onClick={() => void attachLocalAssets()}
                   disabled={running}
                   title={t('panel.uploadTitle')}
                   variant="ghost"
                   size="none"
                 >
-                  <Icon name="paperclip" size={12} />
+                  <Icon name="paperclip" size={12} className="shrink-0" />
                   {t('panel.upload')}
                 </Button>
                 <Button
                   type="button"
-                  className="min-w-0 max-w-[150px] truncate !justify-start gap-1 !rounded-md px-[7px] py-1 text-[10px] !font-normal !text-fg hover:!bg-surface-hover disabled:!opacity-45"
+                  className="shrink-0 !justify-start gap-1 !rounded-md px-[5px] py-1 text-[10px] !font-normal !text-fg hover:!bg-surface-hover disabled:!opacity-45"
                   onClick={() => {
                     setModelTab('text')
                     setModelPickerOpen(true)
@@ -987,20 +987,22 @@ export function AgentPanel() {
                   variant="ghost"
                   size="none"
                 >
-                  <Icon name="robot" size={12} />
-                  {modelNameOf(modelInfo, t)}
+                  <Icon name="robot" size={12} className="shrink-0" />
+                  <span className="max-w-[112px] truncate">
+                    {modelNameOf(modelInfo, t)}
+                  </span>
                 </Button>
                 <span className="relative inline-flex shrink-0">
                   <Button
                     ref={permissionButtonRef}
                     type="button"
-                    className="max-w-[150px] truncate !justify-start gap-1 !rounded-md px-[7px] py-1 text-[10px] !font-normal !text-fg hover:!bg-surface-hover disabled:!opacity-45"
+                    className="shrink-0 !justify-start gap-1 !rounded-md px-[5px] py-1 text-[10px] !font-normal !text-fg hover:!bg-surface-hover disabled:!opacity-45"
                     onClick={() => setPermissionMenuOpen((open) => !open)}
                     title={t('panel.permissionScope')}
                     variant="ghost"
                     size="none"
                   >
-                    <Icon name="target" size={12} />
+                    <Icon name="target" size={12} className="shrink-0" />
                     {permissionMode === 'read-only'
                       ? t('panel.permissionReadOnly')
                       : t('panel.permissionCurrent')}
@@ -1062,13 +1064,13 @@ export function AgentPanel() {
                   <Button
                     ref={skillButtonRef}
                     type="button"
-                    className="max-w-[150px] truncate !justify-start gap-1 !rounded-md px-[7px] py-1 text-[10px] !font-normal !text-fg hover:!bg-surface-hover disabled:!opacity-45"
+                    className="shrink-0 !justify-start gap-1 !rounded-md px-[5px] py-1 text-[10px] !font-normal !text-fg hover:!bg-surface-hover disabled:!opacity-45"
                     onClick={openSkillPicker}
                     title={t('panel.selectSkill')}
                     variant="ghost"
                     size="none"
                   >
-                    <Icon name="sparkles" size={12} />
+                    <Icon name="sparkles" size={12} className="shrink-0" />
                     {t('panel.skillButton')}
                   </Button>
                   {skillPickerOpen ? (
@@ -1218,7 +1220,7 @@ export function AgentPanel() {
                 className="flex max-h-full w-full flex-col overflow-hidden rounded-panel border border-border-strong bg-surface-raised shadow-float"
                 onPointerDown={(event) => event.stopPropagation()}
               >
-                <header className="flex items-start justify-between gap-2.5 border-b border-border p-3">
+                <header className="flex items-start justify-between gap-2.5 p-3 pb-1.5">
                   <div>
                     <div className="text-sm font-semibold">
                       {t('panel.selectModel')}
@@ -1238,7 +1240,7 @@ export function AgentPanel() {
                   </Button>
                 </header>
                 <div
-                  className="flex shrink-0 gap-1 border-b border-border px-2 pt-2"
+                  className="flex shrink-0 gap-1 px-2 pt-2"
                   role="tablist"
                 >
                   {modelGroups.map((group) => (
@@ -1247,7 +1249,7 @@ export function AgentPanel() {
                       type="button"
                       role="tab"
                       aria-selected={modelTab === group.key}
-                      className={`h-[30px] flex-1 !justify-center gap-[5px] !rounded-b-none !rounded-t-[7px] text-xs !font-normal ${
+                      className={`h-[30px] flex-1 !justify-center gap-[5px] !rounded-md text-xs !font-normal ${
                         modelTab === group.key
                           ? '!bg-surface-hover !font-semibold !text-fg'
                           : '!text-fg-subtle'
@@ -1264,7 +1266,7 @@ export function AgentPanel() {
                   ))}
                 </div>
                 <div className="flex min-h-0 flex-col gap-[3px] overflow-y-auto p-2">
-                  <section className="mb-1 flex flex-col gap-0.5 border-b border-border pb-2 last:mb-0 last:border-b-0">
+                  <section className="mb-2 flex flex-col gap-0.5 pb-1 last:mb-0 last:pb-0">
                     <header className="flex flex-col gap-0.5 px-2 pb-1 pt-1.5">
                       <span className="text-xs font-semibold text-fg">
                         {activeModelGroup.label}

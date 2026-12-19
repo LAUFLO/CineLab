@@ -9,7 +9,7 @@ const ADMIN_PAGE = `<!doctype html>
 :root { color-scheme: dark; --bg:#111315; --panel:#191c1f; --border:#2a2f35; --fg:#e6e8ea; --muted:#8b929a; --accent:#4c8dff; --danger:#ef4444; --ok:#22c55e; }
 * { box-sizing: border-box; }
 body { margin:0; font:13px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; background:var(--bg); color:var(--fg); }
-header { display:flex; align-items:center; justify-content:space-between; padding:14px 20px; border-bottom:1px solid var(--border); }
+header { display:flex; align-items:center; justify-content:space-between; padding:14px 20px; }
 h1 { margin:0; font-size:15px; }
 main { max-width:1080px; margin:0 auto; padding:24px 20px 48px; }
 .panel { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:16px; margin-bottom:16px; }
@@ -24,7 +24,7 @@ button.secondary { background:#2a2f35; }
 button.danger { background:var(--danger); }
 button.small { margin:0; padding:3px 8px; font-size:12px; }
 table { width:100%; border-collapse:collapse; }
-th,td { text-align:left; padding:8px 6px; border-bottom:1px solid var(--border); font-size:12px; vertical-align:middle; }
+th,td { text-align:left; padding:8px 6px; font-size:12px; vertical-align:middle; }
 th { color:var(--muted); font-weight:500; }
 .muted { color:var(--muted); }
 .error { color:var(--danger); margin-top:10px; }

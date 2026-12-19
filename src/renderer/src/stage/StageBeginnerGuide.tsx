@@ -63,7 +63,7 @@ export function StageBeginnerGuide({
   return (
     <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
       <section className="pointer-events-auto w-[420px] rounded-card border border-border bg-surface p-3.5 shadow-float">
-        <header className="mb-2.5 flex items-start justify-between border-b border-border pb-2">
+        <header className="mb-2.5 flex items-start justify-between pb-0.5">
           <div className="flex flex-col gap-0.5">
             <span className="text-[10px] text-fg-subtle">
               {t('guide.eyebrow')}

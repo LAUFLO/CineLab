@@ -28,7 +28,7 @@ interface MentionMenuProps {
 const MENU =
   'mention-menu !p-0 flex !max-h-[340px] flex-col !overflow-hidden animate-[menu-in_120ms_ease-out]'
 const HEAD =
-  'flex h-9 shrink-0 items-center gap-[7px] border-b border-divider px-3 text-xs text-fg-subtle'
+  'mx-1.5 mt-1.5 flex h-8 shrink-0 items-center gap-[7px] rounded-md bg-surface-hover/45 px-2.5 text-xs text-fg-subtle'
 const SEARCH =
   '!h-7 !min-w-0 !flex-1 !rounded-md !border-0 !bg-transparent !px-0 !text-xs !text-fg placeholder:!text-fg-subtle focus:!border-0'
 const LIST = 'flex-1 overflow-y-auto p-[5px]'

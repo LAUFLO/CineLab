@@ -587,7 +587,7 @@ export function PoseLibraryDialog({
             </div>
 
             {error ? (
-              <div className="shrink-0 border-t border-border px-3 py-2 text-xs text-danger">
+              <div className="mx-2 mb-2 shrink-0 rounded-md bg-surface-hover/45 px-2.5 py-1.5 text-xs text-danger">
                 {error}
               </div>
             ) : null}

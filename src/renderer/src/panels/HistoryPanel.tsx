@@ -194,7 +194,7 @@ export function HistoryPanel() {
         }`}
         onPointerDown={(event) => event.stopPropagation()}
       >
-        <header className="flex h-[54px] shrink-0 items-center gap-2.5 border-b border-divider pl-5 pr-3.5 text-[15px] font-semibold">
+        <header className="flex h-[54px] shrink-0 items-center gap-2.5 pl-5 pr-3.5 text-[15px] font-semibold">
           <span>{t('history.title')}</span>
           <span className="mr-auto text-xs font-normal text-fg-subtle">
             {t('history.count', { count: items.length + failures.length })}

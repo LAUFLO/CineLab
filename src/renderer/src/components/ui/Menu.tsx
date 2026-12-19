@@ -292,5 +292,11 @@ export function MenuItem({
 }
 
 export function MenuSeparator() {
-  return <div className="my-1 h-px bg-divider" />
+  return (
+    <div
+      role="separator"
+      aria-orientation="horizontal"
+      className="my-0.5 h-1.5 shrink-0"
+    />
+  )
 }

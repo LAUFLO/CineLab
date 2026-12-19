@@ -72,12 +72,16 @@ function clipClass(
   clip: TimelineClip,
   selected: boolean,
   issue?: { missing?: boolean; updateAvailable?: boolean },
-  dragging?: boolean
+  dragging?: boolean,
+  locked = false,
+  dimmed = false
 ): string {
   return cn(
-    'studio-clip absolute top-0.5 bottom-0.5 flex cursor-pointer touch-none select-none items-center overflow-hidden rounded-md border px-1.5',
+    'studio-clip absolute top-0.5 bottom-0.5 flex touch-none select-none items-center overflow-hidden rounded-md border px-1.5',
+    locked ? 'cursor-default' : 'cursor-pointer',
     selected ? 'border-border-selected' : 'border-border',
     clipTone(clip),
+    dimmed ? 'opacity-50' : '',
     selected ? 'z-[2] shadow-[0_0_0_1px_var(--border-selected)]' : '',
     dragging ? 'pointer-events-none opacity-55' : '',
     issue?.missing
@@ -495,6 +499,13 @@ export function TimelinePane() {
   ): void => {
     event.stopPropagation()
     event.preventDefault()
+    const track = useTimelineStore
+      .getState()
+      .doc?.tracks.find((item) => item.id === clip.trackId)
+    if (track?.locked) {
+      select([clip.id])
+      return
+    }
     select([clip.id])
     setDrag({
       mode,
@@ -517,6 +528,12 @@ export function TimelinePane() {
     event: ReactPointerEvent<HTMLDivElement>,
     clip: TimelineClip
   ): void => {
+    const track = doc?.tracks.find((item) => item.id === clip.trackId)
+    if (track?.locked) {
+      event.stopPropagation()
+      select([clip.id])
+      return
+    }
     if (tool === 'cut') {
       event.stopPropagation()
       const rect = event.currentTarget.getBoundingClientRect()
@@ -853,7 +870,7 @@ export function TimelinePane() {
 
   return (
     <section className={PANEL_ROOT}>
-      <div className="flex h-10 shrink-0 items-center gap-0.5 border-b border-divider px-2">
+      <div className="flex h-10 shrink-0 items-center gap-0.5 px-2">
         <Button
           type="button"
           variant="ghost"
@@ -988,54 +1005,118 @@ export function TimelinePane() {
           className="w-[140px] shrink-0 overflow-hidden border-r border-divider"
           ref={headsRef}
         >
-          <div className="h-7 border-b border-divider bg-surface" />
-          {doc.tracks.map((track) => (
-            <div
-              key={track.id}
-              className={`flex items-center justify-between gap-1 border-b border-divider bg-surface px-2 ${
-                track.id === mainId
-                  ? 'shadow-[inset_2px_0_0_var(--pick-bar)]'
-                  : ''
-              }`}
-              style={{ height: trackHeight(track) }}
-            >
-              <div className="flex min-w-0 items-center gap-1.5">
-                <span
-                  className={`inline-flex h-4 w-4 items-center justify-center rounded-md bg-surface-hover text-[9px] font-bold ${KIND_TONE[track.kind]}`}
-                >
-                  {KIND_LETTER[track.kind]}
-                </span>
-                <span className="truncate text-[11px] text-fg-muted">
-                  {track.name}
-                </span>
-                {track.id === mainId ? (
-                  <span className="whitespace-nowrap rounded-[3px] bg-surface-hover px-1 py-px text-[9px] text-fg-subtle">
-                    {t('timeline.mainTrack')}
+          <div className="h-7 bg-surface-hover/35" />
+          {doc.tracks.map((track, index) => {
+            const isAudio = track.kind === 'audio'
+            const toggleActive = isAudio ? track.muted : track.visible
+            const toggleTitle = isAudio
+              ? toggleActive
+                ? t('timeline.unmuteTrack')
+                : t('timeline.muteTrack')
+              : toggleActive
+                ? t('timeline.hideTrack')
+                : t('timeline.showTrack')
+            const dimmed = isAudio ? track.muted : !track.visible
+            return (
+              <div
+                key={track.id}
+                className={`flex items-center justify-between gap-1 px-2 ${
+                  index % 2 === 1 ? 'bg-surface-hover/45' : 'bg-surface'
+                } ${
+                  track.id === mainId
+                    ? 'shadow-[inset_2px_0_0_var(--pick-bar)]'
+                    : ''
+                }`}
+                style={{ height: trackHeight(track) }}
+              >
+                <div className="flex min-w-0 items-center gap-1.5">
+                  <span
+                    className={`inline-flex h-4 w-4 items-center justify-center rounded-md bg-surface-hover text-[9px] font-bold ${KIND_TONE[track.kind]}`}
+                  >
+                    {KIND_LETTER[track.kind]}
                   </span>
-                ) : null}
+                  <span
+                    className={`truncate text-[11px] ${
+                      dimmed ? 'text-fg-subtle opacity-70' : 'text-fg-muted'
+                    }`}
+                  >
+                    {track.name}
+                  </span>
+                  {track.id === mainId ? (
+                    <span className="whitespace-nowrap rounded-[3px] bg-surface-hover px-1 py-px text-[9px] text-fg-subtle">
+                      {t('timeline.mainTrack')}
+                    </span>
+                  ) : null}
+                </div>
+                <div className="flex shrink-0 gap-0.5">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="none"
+                    className={`h-[18px] w-[18px] !rounded-md text-[9px] !font-normal hover:!text-fg ${
+                      toggleActive ? '!text-fg-muted' : '!text-fg-subtle'
+                    }`}
+                    title={toggleTitle}
+                    aria-label={toggleTitle}
+                    onClick={() =>
+                      dispatch({
+                        op: 'setTrackFlag',
+                        trackId: track.id,
+                        flag: isAudio ? 'muted' : 'visible',
+                        value: !toggleActive
+                      })
+                    }
+                  >
+                    <Icon
+                      name={
+                        isAudio
+                          ? toggleActive
+                            ? 'volume-mute'
+                            : 'volume'
+                          : toggleActive
+                            ? 'eye'
+                            : 'eye-off'
+                      }
+                      size={12}
+                    />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="none"
+                    className={`h-[18px] w-[18px] !rounded-md text-[9px] !font-normal ${
+                      track.locked
+                        ? '!text-warning hover:!text-warning'
+                        : '!text-fg-subtle hover:!text-fg'
+                    }`}
+                    title={
+                      track.locked
+                        ? t('timeline.unlockTrack')
+                        : t('timeline.lockTrack')
+                    }
+                    aria-label={
+                      track.locked
+                        ? t('timeline.unlockTrack')
+                        : t('timeline.lockTrack')
+                    }
+                    onClick={() =>
+                      dispatch({
+                        op: 'setTrackFlag',
+                        trackId: track.id,
+                        flag: 'locked',
+                        value: !track.locked
+                      })
+                    }
+                  >
+                    <Icon
+                      name={track.locked ? 'lock' : 'unlock'}
+                      size={12}
+                    />
+                  </Button>
+                </div>
               </div>
-              <div className="flex shrink-0 gap-0.5">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="none"
-                  className="h-[18px] w-[18px] !rounded-md text-[9px] !font-normal !text-fg-subtle hover:!text-fg"
-                  title={t('timeline.visible')}
-                >
-                  ◉
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="none"
-                  className="h-[18px] w-[18px] !rounded-md text-[9px] !font-normal !text-fg-subtle hover:!text-fg"
-                  title={t('timeline.locked')}
-                >
-                  ▣
-                </Button>
-              </div>
-            </div>
-          ))}
+            )
+          })}
         </div>
 
         <div
@@ -1053,7 +1134,7 @@ export function TimelinePane() {
             style={{ width: Math.max(width, totalMs * pxPerMs) }}
           >
             <div
-              className="relative h-7 cursor-ew-resize border-b border-divider"
+              className="relative h-7 cursor-ew-resize bg-surface-hover/35"
               onPointerDown={seekRuler}
             >
               {ticks.map((tick) => (
@@ -1105,7 +1186,9 @@ export function TimelinePane() {
             </div>
 
             <div className="relative" ref={lanesRef} onPointerDown={seekLanes}>
-              {doc.tracks.map((track) => {
+              {doc.tracks.map((track, index) => {
+                const dimmed =
+                  track.kind === 'audio' ? track.muted : !track.visible
                 const ghost =
                   dragClip &&
                   preview &&
@@ -1116,7 +1199,9 @@ export function TimelinePane() {
                 return (
                   <div
                     key={track.id}
-                    className="relative border-b border-divider"
+                    className={`relative ${
+                      index % 2 === 1 ? 'bg-surface-hover/45' : ''
+                    }`}
                     style={{ height: trackHeight(track) }}
                     onDragOver={(event) => {
                       event.preventDefault()
@@ -1133,7 +1218,7 @@ export function TimelinePane() {
                       } catch {
                         asset = null
                       }
-                      if (!asset?.path) return
+                      if (!asset?.path || track.locked) return
                       const rect = event.currentTarget.getBoundingClientRect()
                       const atMs = Math.max(
                         0,
@@ -1163,7 +1248,10 @@ export function TimelinePane() {
                           className={clipClass(
                             clip,
                             isSelected(clip.id),
-                            issue
+                            issue,
+                            undefined,
+                            track.locked,
+                            dimmed
                           )}
                           style={{
                             left: startMs * pxPerMs,
@@ -1216,26 +1304,30 @@ export function TimelinePane() {
                             clip={clip}
                             widthPx={Math.max(2, durationMs * pxPerMs)}
                           />
-                          <div
-                            className={`absolute inset-y-0 left-0 z-[3] w-1.5 cursor-ew-resize ${
-                              isSelected(clip.id)
-                                ? 'bg-border-selected opacity-30'
-                                : ''
-                            }`}
-                            onPointerDown={(event) =>
-                              beginDrag(event, clip, 'trim-start')
-                            }
-                          />
-                          <div
-                            className={`absolute inset-y-0 right-0 z-[3] w-1.5 cursor-ew-resize ${
-                              isSelected(clip.id)
-                                ? 'bg-border-selected opacity-30'
-                                : ''
-                            }`}
-                            onPointerDown={(event) =>
-                              beginDrag(event, clip, 'trim-end')
-                            }
-                          />
+                          {!track.locked ? (
+                            <>
+                              <div
+                                className={`absolute inset-y-0 left-0 z-[3] w-1.5 cursor-ew-resize ${
+                                  isSelected(clip.id)
+                                    ? 'bg-border-selected opacity-30'
+                                    : ''
+                                }`}
+                                onPointerDown={(event) =>
+                                  beginDrag(event, clip, 'trim-start')
+                                }
+                              />
+                              <div
+                                className={`absolute inset-y-0 right-0 z-[3] w-1.5 cursor-ew-resize ${
+                                  isSelected(clip.id)
+                                    ? 'bg-border-selected opacity-30'
+                                    : ''
+                                }`}
+                                onPointerDown={(event) =>
+                                  beginDrag(event, clip, 'trim-end')
+                                }
+                              />
+                            </>
+                          ) : null}
                         </div>
                       )
                     })}

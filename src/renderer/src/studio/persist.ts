@@ -4,8 +4,6 @@ const TIMELINE_PREFIX = 'cinelab.studio.timeline.'
 const LAYOUT_KEY = 'cinelab.studio.layout'
 
 export interface StudioLayout {
-  leftOpen: boolean
-  rightOpen: boolean
   timelineRatio: number
 }
 
@@ -37,8 +35,6 @@ export function loadLayout(): StudioLayout | null {
     if (!raw) return null
     const parsed = JSON.parse(raw) as Partial<StudioLayout>
     return {
-      leftOpen: parsed.leftOpen ?? true,
-      rightOpen: parsed.rightOpen ?? true,
       timelineRatio:
         typeof parsed.timelineRatio === 'number'
           ? Math.min(0.6, Math.max(0.25, parsed.timelineRatio))

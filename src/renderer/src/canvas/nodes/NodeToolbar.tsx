@@ -1303,6 +1303,7 @@ export function NodeToolbar({
           open={mobileToolsOpen}
           onClose={closeMobileSheet}
           kind={kind}
+          onStudio={openStudioFromNode}
           ops={[...primaryOps, ...moreOps]}
           opLabel={opLabel}
           itemLabel={itemLabel}
@@ -1541,7 +1542,7 @@ export function NodeToolbar({
                   </div>
                 ))}
 
-                <div className="mt-1 border-t border-divider pt-1">
+                <div className="mt-1.5 pt-0.5">
                   <MenuItem
                     className={TOOLBAR_MENU_ITEM}
                     icon={<Icon name="settings" size={14} />}

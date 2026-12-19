@@ -21,6 +21,8 @@ import { PreviewPane } from './PreviewPane'
 import { StudioTopBar } from './StudioTopBar'
 import { TimelinePane } from './TimelinePane'
 import { LAYER, WindowDragStrip } from '../components/ui'
+import { isMobileWeb } from '../lib/mobile-web'
+import { MobileStudioLayout } from './mobile/MobileStudioLayout'
 
 export function StudioWindow() {
   const { t } = useTranslation('studio')
@@ -28,8 +30,6 @@ export function StudioWindow() {
   const nodeId = useStudioStore((state) => state.nodeId)
   const close = useStudioStore((state) => state.closeStudio)
   const openStudio = useStudioStore((state) => state.openStudio)
-  const leftOpen = useStudioStore((state) => state.leftOpen)
-  const rightOpen = useStudioStore((state) => state.rightOpen)
   const timelineRatio = useStudioStore((state) => state.timelineRatio)
   const setTimelineRatio = useStudioStore((state) => state.setTimelineRatio)
   const projectPath = useProjectStore((state) => state.path)
@@ -253,6 +253,26 @@ export function StudioWindow() {
 
   if (!open) return null
 
+  if (isMobileWeb()) {
+    return createPortal(
+      <div
+        data-window="studio"
+        className="fixed inset-x-0 flex flex-col overflow-hidden bg-canvas [-webkit-app-region:no-drag]"
+        style={{
+          top: 'var(--app-top, 0px)',
+          height: 'var(--app-height, 100dvh)',
+          zIndex: LAYER.workbenchWindow
+        }}
+        role="dialog"
+        aria-label={t('window.ariaLabel')}
+        data-scope="studio"
+      >
+        <MobileStudioLayout />
+      </div>,
+      document.body
+    )
+  }
+
   return createPortal(
     <div
       className="fixed inset-0 flex animate-[workspace-in_220ms_ease-out] bg-overlay p-[48px_20px_20px] backdrop-blur-[4px] [-webkit-app-region:no-drag]"
@@ -264,17 +284,15 @@ export function StudioWindow() {
       <WindowDragStrip />
       <div
         data-window="studio"
-        className="grid min-h-0 min-w-0 flex-1 gap-1.5 overflow-hidden rounded-panel border border-border bg-canvas p-1.5 text-fg shadow-float [grid-template-areas:'top_top_top'_'left_preview_right'_'divider_divider_divider'_'timeline_timeline_timeline'] [grid-template-columns:var(--studio-left,360px)_minmax(0,1fr)_var(--studio-right,300px)] data-[left-open=false]:![--studio-left:0px] data-[right-open=false]:![--studio-right:0px] max-[1400px]:[--studio-left:300px] max-[1400px]:[--studio-right:260px] max-[1100px]:[--studio-left:260px] max-[1100px]:[--studio-right:240px]"
-        data-left-open={leftOpen}
-        data-right-open={rightOpen}
+        className="grid min-h-0 min-w-0 flex-1 gap-1.5 overflow-hidden rounded-panel border border-border bg-canvas p-1.5 text-fg shadow-float [grid-template-areas:'top_top_top'_'left_preview_right'_'divider_divider_divider'_'timeline_timeline_timeline'] [grid-template-columns:var(--studio-left,360px)_minmax(0,1fr)_var(--studio-right,300px)] max-[1400px]:[--studio-left:300px] max-[1400px]:[--studio-right:260px] max-[1100px]:[--studio-left:260px] max-[1100px]:[--studio-right:240px]"
         style={{
           gridTemplateRows: '48px minmax(0, 1fr) 6px ' + Math.round(timelineRatio * 100) + '%'
         }}
       >
         <StudioTopBar />
-        {leftOpen ? <MaterialPool /> : null}
+        <MaterialPool />
         <PreviewPane />
-        {rightOpen ? <InspectorPane /> : null}
+        <InspectorPane />
         <div
           data-window="studio-divider"
           className="cursor-row-resize rounded-md bg-border/40 hover:bg-border"

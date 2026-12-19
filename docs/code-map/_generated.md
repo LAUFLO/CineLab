@@ -7,14 +7,14 @@
 
 | 编号 | 模块 | 文件 | 行数 |
 |---|---|---|---|
-| 01 | [画布](./01-canvas.md) | 174 | 53490 |
+| 01 | [画布](./01-canvas.md) | 174 | 53513 |
 | 02 | [生成与模型](./02-generation.md) | 122 | 36663 |
-| 03 | [剪辑室](./03-clip-studio.md) | 43 | 9359 |
+| 03 | [剪辑室](./03-clip-studio.md) | 48 | 11850 |
 | 04 | [导演台与白模预演](./04-director-stage.md) | 51 | 15629 |
 | 05 | [逐帧拉片](./05-film-study.md) | 17 | 6242 |
-| 06 | [CineBot 与 Agent](./06-agent.md) | 78 | 25702 |
+| 06 | [CineBot 与 Agent](./06-agent.md) | 78 | 25704 |
 | 07 | [存储、IPC 与安全](./07-storage-ipc.md) | 180 | 47652 |
-| 10 | [UI 组件与面板](./10-ui.md) | 96 | 23303 |
+| 10 | [UI 组件与面板](./10-ui.md) | 96 | 23317 |
 | 12 | [i18n](./12-i18n.md) | 7 | 519 |
 
 > 只统计互斥归属的目录/文件；renderer 的节点组件统一归 01，其他模块在正文中引用。
@@ -396,6 +396,7 @@
 - `src/renderer/src/stores/__tests__/presence-dedupe.test.ts`
 - `src/renderer/src/stores/__tests__/text-defer.test.ts`
 - `src/renderer/src/stores/team/__tests__/access.test.ts`
+- `src/renderer/src/studio/mobile/__tests__/mobile-studio-utils.test.ts`
 - `src/server/__tests__/admin.test.ts`
 - `src/server/__tests__/alerts.test.ts`
 - `src/server/__tests__/audit.test.ts`
@@ -477,6 +478,7 @@
 - `src/shared/__tests__/timeline-schema.test.ts`
 - `src/shared/__tests__/timeline-snap.test.ts`
 - `src/shared/__tests__/timeline-tools.test.ts`
+- `src/shared/__tests__/timeline-track-flags.test.ts`
 - `src/shared/__tests__/timeline-transition.test.ts`
 - `src/shared/canvas-commands.doc.test.ts`
 - `src/shared/film-study-v2.test.ts`

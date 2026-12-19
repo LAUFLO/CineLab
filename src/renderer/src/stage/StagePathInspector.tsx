@@ -189,7 +189,7 @@ function PathEditor({ shot, path }: { shot: StageShot; path: StagePath }) {
   }
 
   return (
-    <div className="mt-2 flex flex-col gap-1 border-t border-border pt-2">
+    <div className="mt-3 flex flex-col gap-1">
       <TextField
         label={t('path.name')}
         value={path.name ?? t(KIND_LABEL_KEYS[path.kind])}
@@ -491,7 +491,7 @@ export function StagePathInspector() {
   const selected = paths.find((path) => path.id === selectedPathId)
 
   return (
-    <section className="flex flex-col gap-1 border-t border-border pt-2">
+    <section className="mt-2 flex flex-col gap-1">
       <header className="flex items-center justify-between text-[10px] text-fg-subtle">
         <span>{t('path.title')}</span>
         <span>{paths.length}</span>

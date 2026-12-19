@@ -8,7 +8,7 @@ import { useStudioStore } from '../stores/studio'
 import { createStudioAt } from '../studio/nodes'
 import { uploadMaterialsAt } from './context-actions'
 import { isMobileWeb } from '../lib/mobile-web'
-import { Input, Button, LAYER, Menu } from '../components/ui'
+import { Input, Button, LAYER, Menu, MenuSeparator } from '../components/ui'
 
 const ICONS: Record<NodeKind, IconName> = {
   text: 'text',
@@ -194,7 +194,7 @@ export function AddNodeMenu() {
 
         {!menu.source && stageMatches ? (
           <>
-            <div className="mx-1.5 my-1 h-px bg-divider" />
+            <MenuSeparator />
             <div className="px-2 pt-1.5 pb-1 text-[11px] text-fg-subtle">
               {t('addNode.scene')}
             </div>
@@ -216,7 +216,7 @@ export function AddNodeMenu() {
 
         {!menu.source && query.trim() === '' ? (
           <>
-            <div className="mx-1.5 my-1 h-px bg-divider" />
+            <MenuSeparator />
             <div className="px-2 pt-1.5 pb-1 text-[11px] text-fg-subtle">
               {t('addNode.assets')}
             </div>
@@ -224,7 +224,7 @@ export function AddNodeMenu() {
               type="button"
               variant="ghost"
               size="none"
-              className="!flex h-8 w-full items-center gap-2 !justify-start !rounded-md px-2 text-[13px] !font-normal !text-fg-muted hover:!text-fg disabled:!opacity-40 cm-desktop-only"
+              className="!flex h-8 w-full items-center gap-2 !justify-start !rounded-md px-2 text-[13px] !font-normal !text-fg-muted hover:!text-fg disabled:!opacity-40"
               onClick={() => {
                 closeMenu()
                 const studioId = createStudioAt(menu.flow)

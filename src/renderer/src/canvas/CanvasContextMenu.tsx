@@ -10,7 +10,7 @@ import {
   saveSelectionToLibrary,
   uploadMaterialsAt
 } from './context-actions'
-import { Button, Menu } from '../components/ui'
+import { Button, Menu, MenuSeparator } from '../components/ui'
 import { nodesIntersectingRegion } from './annotation-model'
 import { useShortcutLabel } from '../shortcuts/useShortcut'
 
@@ -145,7 +145,7 @@ export function CanvasContextMenu() {
         type="button"
         variant="ghost"
         size="none"
-        className="!flex h-[38px] w-full items-center !justify-between gap-3 rounded-md px-3 text-[13px] !font-normal !text-fg disabled:!text-fg-subtle disabled:!opacity-100 cm-desktop-only"
+        className="!flex h-[38px] w-full items-center !justify-between gap-3 rounded-md px-3 text-[13px] !font-normal !text-fg disabled:!text-fg-subtle disabled:!opacity-100"
         onClick={() => {
           close()
           const studioId = createStudioAt(menu.flow)
@@ -185,7 +185,7 @@ export function CanvasContextMenu() {
         <span>{t('canvasMenu.stage')}</span>
       </Button>
 
-      <div className="mx-2 my-[5px] h-px bg-divider" />
+      <MenuSeparator />
 
       <Button
         type="button"
@@ -217,7 +217,7 @@ export function CanvasContextMenu() {
         <span className="text-xs text-fg-subtle">{redoLabel}</span>
       </Button>
 
-      <div className="mx-2 my-[5px] h-px bg-divider" />
+      <MenuSeparator />
 
       <Button
         type="button"
@@ -233,7 +233,7 @@ export function CanvasContextMenu() {
         <span className="text-xs text-fg-subtle">{pasteLabel}</span>
       </Button>
 
-      <div className="mx-2 my-[5px] h-px bg-divider" />
+      <MenuSeparator />
 
       <Button
         type="button"

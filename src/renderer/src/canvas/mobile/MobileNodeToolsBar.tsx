@@ -27,6 +27,8 @@ interface MobileNodeToolsBarProps {
   onEdit?: () => void
   onAudioTrim?: () => void
   onAudioSpeed?: () => void
+  /** 从当前节点创建并打开剪辑室（移动端节点工具栏入口） */
+  onStudio?: () => void
   libraryAction?: { label: string; title: string; onClick: () => void }
   /** 内嵌渲染：不走底部固定行 portal，供双击预览底部 dock 直接复用 */
   inline?: boolean
@@ -63,6 +65,7 @@ export function MobileNodeToolsBar({
   onEdit,
   onAudioTrim,
   onAudioSpeed,
+  onStudio,
   libraryAction,
   inline = false,
   hideExpand = false,
@@ -154,6 +157,25 @@ export function MobileNodeToolsBar({
           </>
         ) : null}
         <div className="cm-mobile-toolbar-scroll">
+        {onStudio ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="none"
+            className="cm-mobile-toolbar-item"
+            title={t('nodeToolbar.studioTitle')}
+            aria-label={t('nodeToolbar.studio')}
+            onClick={() => {
+              onClose()
+              onStudio()
+            }}
+          >
+            <Icon name="film" size={16} />
+            <span className="cm-mobile-toolbar-label">
+              {t('nodeToolbar.studio')}
+            </span>
+          </Button>
+        ) : null}
         {ops.map((op) => {
           const reason = disabledReasonOf(op)
           const disabled = Boolean(reason) || Boolean(running)

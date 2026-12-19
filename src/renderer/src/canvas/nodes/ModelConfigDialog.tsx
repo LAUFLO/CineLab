@@ -1381,7 +1381,7 @@ export function ModelConfigDialog({
                 </div>
 
                 {expanded ? (
-                  <div className="flex flex-col gap-2 border-t border-divider pt-2">
+                  <div className="flex flex-col gap-2 pt-2">
                     <div className="flex items-center gap-2">
                       <Input
                         className="min-w-0 flex-1 !rounded-md border-border-strong bg-surface !px-[9px] !text-[13px] font-medium focus:!border-border-selected"
@@ -1649,7 +1649,7 @@ export function ModelConfigDialog({
       ) : null}
       </div>
 
-      <footer className="flex shrink-0 items-center gap-2 border-t border-divider pt-3">
+      <footer className="flex shrink-0 items-center gap-2 pt-3">
         {!preset || capabilitiesOpen ? (
           <Button type="button" variant="secondary" onClick={addCustom}>
             {t('modelConfig.customParam')}

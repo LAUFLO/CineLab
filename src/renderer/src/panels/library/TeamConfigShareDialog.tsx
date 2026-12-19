@@ -140,11 +140,11 @@ export function TeamConfigShareDialog({
           {t('window.teamShareEmpty')}
         </div>
       ) : (
-        <div className="max-h-[320px] overflow-y-auto rounded-md border border-border">
+        <div className="flex max-h-[320px] flex-col gap-0.5 overflow-y-auto rounded-md border border-border p-1">
           {items.map((item) => (
             <div
               key={item.id}
-              className="flex items-center gap-2 border-b border-divider px-3 py-2 last:border-b-0"
+              className="flex items-center gap-2 rounded-md px-2 py-2 transition-colors hover:bg-surface-hover/50"
             >
               <span className="min-w-0 flex-1 truncate text-xs text-fg">
                 {item.name}

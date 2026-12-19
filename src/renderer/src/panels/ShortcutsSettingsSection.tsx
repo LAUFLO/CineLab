@@ -227,7 +227,7 @@ export function ShortcutsSettingsSection() {
         ) : null}
       </div>
 
-      <div className="flex items-center justify-between gap-3 border-t border-divider pt-3">
+      <div className="mt-1 flex items-center justify-between gap-3">
         <div className="text-[11px] leading-[1.6] text-fg-subtle">
           {t('shortcuts.fixedHint')}
           <div className="mt-1 flex flex-col gap-0.5">

@@ -824,7 +824,7 @@ export function SettingsPanel() {
         </header>
 
         <div className="flex min-h-0 flex-1 max-[720px]:flex-col">
-          <nav className="flex w-[228px] shrink-0 flex-col overflow-y-auto border-r border-divider bg-[color-mix(in_srgb,var(--surface-raised)_60%,transparent)] px-2 py-3 max-[720px]:w-full max-[720px]:flex-row max-[720px]:items-center max-[720px]:gap-1 max-[720px]:overflow-x-auto max-[720px]:overflow-y-hidden max-[720px]:border-r-0 max-[720px]:border-b max-[720px]:px-2 max-[720px]:py-2 max-[720px]:[scrollbar-width:none] max-[720px]:[&::-webkit-scrollbar]:hidden">
+          <nav className="flex w-[228px] shrink-0 flex-col overflow-y-auto border-r border-divider bg-[color-mix(in_srgb,var(--surface-raised)_60%,transparent)] px-2 py-3 max-[720px]:w-full max-[720px]:flex-row max-[720px]:items-center max-[720px]:gap-1 max-[720px]:overflow-x-auto max-[720px]:overflow-y-hidden max-[720px]:border-r-0 max-[720px]:px-2 max-[720px]:py-2 max-[720px]:[scrollbar-width:none] max-[720px]:[&::-webkit-scrollbar]:hidden">
             <div className="px-1 pb-2 max-[720px]:hidden">
               <Input
                 value={query}

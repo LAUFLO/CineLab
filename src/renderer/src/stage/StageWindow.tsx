@@ -1251,7 +1251,7 @@ export function StageWindow() {
             </div>
           </div>
 
-          <div className="[&+&]:mt-2 flex min-h-0 flex-1 flex-col [&+&]:border-t [&+&]:border-border [&+&]:pt-2">
+          <div className="[&+&]:mt-2 flex min-h-0 flex-1 flex-col">
             <div className="flex items-center justify-between px-1 pb-1.5 text-[11px] font-semibold text-fg-muted">
               <span>{t('window.cameras')}</span>
               <div className="flex items-center gap-1.5">
@@ -1304,7 +1304,7 @@ export function StageWindow() {
             </div>
           </div>
 
-          <div className="[&+&]:mt-2 flex min-h-0 flex-1 flex-col [&+&]:border-t [&+&]:border-border [&+&]:pt-2">
+          <div className="[&+&]:mt-2 flex min-h-0 flex-1 flex-col">
             <div className="flex items-center justify-between px-1 pb-1.5 text-[11px] font-semibold text-fg-muted">
               <span>{t('window.shots')}</span>
               <small className="font-normal text-fg-subtle">

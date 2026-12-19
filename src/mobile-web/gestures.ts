@@ -16,6 +16,7 @@ let marqueeFrame = 0
 let marqueePendingRect: { left: number; top: number; right: number; bottom: number } | null =
   null
 let lastBlankTap: { time: number; x: number; y: number } | null = null
+let pendingAddMenuTimer = 0
 
 const MARQUEE_ARM_MS = 3000
 const TAP_MAX_MS = 450
@@ -43,6 +44,24 @@ function disarmMarquee(): void {
     marqueeArmTimer = 0
   }
   document.documentElement.removeAttribute('data-mobile-marquee-armed')
+}
+
+/** 双击空白松开后显式打开建节点菜单（与桌面 openMenu 同一状态） */
+function openAddNodeMenuAt(clientX: number, clientY: number): void {
+  const flowEl = attachedFlow ?? document.querySelector('.react-flow')
+  const rect = flowEl?.getBoundingClientRect()
+  const viewport = useCanvasStore.getState().viewport
+  const zoom = viewport.zoom || 1
+  const flow = rect
+    ? {
+        x: (clientX - rect.left - viewport.x) / zoom,
+        y: (clientY - rect.top - viewport.y) / zoom
+      }
+    : { x: clientX, y: clientY }
+  useUIStore.getState().openMenu({
+    screen: { x: clientX, y: clientY },
+    flow
+  })
 }
 
 function armMarquee(): void {
@@ -170,27 +189,39 @@ function onMarqueeTouchMove(event: TouchEvent): void {
 function onMarqueeTouchEnd(event: TouchEvent): void {
   if (!marqueeActive) return
   if (event.type === 'touchend' && event.touches.length > 0) return
-  event.preventDefault()
-  event.stopPropagation()
-  if (marqueePendingRect && marqueeMoved) {
-    const pending = marqueePendingRect
-    marqueePendingRect = null
-    applyMarqueeSelection(pending)
-  }
   const store = useCanvasStore.getState()
   if (!marqueeMoved) {
-    // 双击后的第二下只是轻点：保持框选待命，方便松开后再单指拖动框选
+    // 第二下只是轻点未拖动 = 双击空白：打开建节点菜单。touchstart 已
+    // preventDefault 抑制兼容鼠标事件，合成 dblclick 不可靠，故显式打开；
+    // 延迟一帧窗口等合成 click 落定，且菜单已被打开时不重复开。
+    const touch = event.changedTouches?.[0]
+    const menuX = touch?.clientX ?? marqueeStart?.x
+    const menuY = touch?.clientY ?? marqueeStart?.y
     store.clearSelection()
     store.setSelectionSource(null)
     store.setBoxSelecting(false)
     removeMarqueeOverlay()
-    if (marqueeArmed) {
-      if (marqueeArmTimer) window.clearTimeout(marqueeArmTimer)
-      marqueeArmTimer = window.setTimeout(() => {
-        if (!marqueeActive) disarmMarquee()
-      }, MARQUEE_ARM_MS)
-    }
+    disarmMarquee()
+    lastBlankTap = null
+    if (pendingAddMenuTimer) window.clearTimeout(pendingAddMenuTimer)
+    pendingAddMenuTimer = window.setTimeout(() => {
+      pendingAddMenuTimer = 0
+      if (
+        !useUIStore.getState().menu &&
+        menuX !== undefined &&
+        menuY !== undefined
+      ) {
+        openAddNodeMenuAt(menuX, menuY)
+      }
+    }, 120)
     return
+  }
+  event.preventDefault()
+  event.stopPropagation()
+  if (marqueePendingRect) {
+    const pending = marqueePendingRect
+    marqueePendingRect = null
+    applyMarqueeSelection(pending)
   }
   store.setSelectionSource(
     store.nodes.some((node) => node.selected) ? 'box' : null
@@ -301,31 +332,34 @@ function openPreview(node: CanvasNode): void {
 
 /**
  * 触控语义：只补桌面没有等价操作的映射。
- * 双击空白建节点由桌面 AddNodeMenu 处理（不要重复实现）；
+ * 双击空白 → 放行给桌面 AddNodeMenu（建节点菜单）；
+ * 双击第二下按住拖动 → 框选（由 pointerdown 预 arm + touch 接管）；
  * 双击节点 → 全屏验收；长按节点 → 右键上下文菜单。
  */
 function onDoubleClick(event: MouseEvent): void {
   const target = event.target as HTMLElement
   if (target.closest('input, textarea, [contenteditable="true"]')) return
   const nodeEl = target.closest('.react-flow__node') as HTMLElement | null
-  if (!nodeEl) {
-    if (isBlankFlowTarget(target)) {
-      event.preventDefault()
-      event.stopPropagation()
-      armMarquee()
-    }
-    return
-  }
+  if (!nodeEl) return
   const id = nodeEl.dataset.id
   const node = useCanvasStore.getState().nodes.find((entry) => entry.id === id)
   if (!node) return
   if (nodeKind(node) === 'text') return
   event.preventDefault()
   event.stopPropagation()
+  if (nodeKind(node) === 'image' || nodeKind(node) === 'video') {
+    // 图片/视频走 React 预览（媒体铺满 + 底部节点工具栏）
+    useUIStore.getState().requestNodePreview(node.id)
+    return
+  }
   openPreview(node)
 }
 
 function onPointerDown(event: PointerEvent): void {
+  if (pendingAddMenuTimer) {
+    window.clearTimeout(pendingAddMenuTimer)
+    pendingAddMenuTimer = 0
+  }
   const target = event.target as HTMLElement
   const nodeEl = target.closest('.react-flow__node') as HTMLElement | null
   if (!nodeEl) return
@@ -357,7 +391,8 @@ function onPointerDown(event: PointerEvent): void {
 
 /**
  * 长按画布空白处 → 打开画布右键菜单（粘贴/上传/标注/撤销重做等）；
- * 轻点空白 → 取消选中并关闭菜单；双击空白进入框选待命（随后在空白处拖动即框选节点）。
+ * 轻点空白 → 取消选中并关闭菜单；双击空白松开 → 建节点菜单；
+ * 双击第二下按住拖动 → 框选节点。
  */
 function onPanePointerDown(event: PointerEvent): void {
   if (event.pointerType === 'mouse' && event.button !== 0) return
@@ -365,6 +400,10 @@ function onPanePointerDown(event: PointerEvent): void {
   if (!(target instanceof Element)) return
   if (!isBlankFlowTarget(target)) return
   if (!target.closest('.react-flow')) return
+  if (pendingAddMenuTimer) {
+    window.clearTimeout(pendingAddMenuTimer)
+    pendingAddMenuTimer = 0
+  }
   if (marqueeArmed) {
     // 触摸框选由捕获阶段的 touchstart 接管；鼠标仍走桌面选择逻辑
     return
@@ -430,7 +469,7 @@ function onPanePointerDown(event: PointerEvent): void {
       Math.hypot(startX - lastBlankTap.x, startY - lastBlankTap.y) <= 32
     lastBlankTap = null
     if (isDoubleTap) {
-      armMarquee()
+      // 双击松开不进框选待命：随后合成的 dblclick 打开桌面建节点菜单
       return
     }
     lastBlankTap = { time: now, x: startX, y: startY }

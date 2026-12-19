@@ -484,7 +484,7 @@ export function MobilePairingSection() {
           devices.map((device) => (
             <SettingRow
               key={device.id}
-              className="[&_button[aria-haspopup=listbox]]:!h-8 [&_button[aria-haspopup=listbox]]:!w-[108px] [&_button[aria-haspopup=listbox]]:!text-xs"
+              className="[&_button[aria-haspopup=listbox]]:!w-[108px] [&_button[aria-haspopup=listbox]]:!text-xs"
               title={device.name}
               hint={`${t('mobilePairing.devices.meta', {
                 pairedAt: formatTime(device.pairedAt),
@@ -596,17 +596,19 @@ export function MobilePairingSection() {
         title={t('mobilePairing.dialog.title')}
         description={t('mobilePairing.dialog.description')}
         size="md"
-        className="!max-w-[520px]"
+        className="!max-w-[400px]"
         footer={
-          <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <span className="text-[13px] text-fg-muted">
+          <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <span className="shrink-0 whitespace-nowrap text-[13px] text-fg-muted">
               {t('mobilePairing.dialog.expiresIn', { time: countdown })}
             </span>
             {editingBase ? (
-              <div className="flex flex-wrap items-center justify-end gap-1">
+              <div className="flex flex-wrap items-center justify-end gap-0.5">
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="secondary"
+                  size="sm"
+                  className="!px-2"
                   onClick={handleCancelEditBase}
                 >
                   {t('mobilePairing.dialog.cancel')}
@@ -614,6 +616,8 @@ export function MobilePairingSection() {
                 <Button
                   type="button"
                   variant="primary"
+                  size="sm"
+                  className="!px-2"
                   disabled={busy}
                   onClick={() => void handleSaveBase()}
                 >
@@ -621,10 +625,10 @@ export function MobilePairingSection() {
                 </Button>
               </div>
             ) : (
-              <div className="flex flex-wrap items-center justify-end gap-1">
+              <div className="flex flex-wrap items-center justify-end gap-0.5">
                 <Select<MobileSessionTtl>
                   size="xs"
-                  className="!w-[96px] shrink-0"
+                  className="!w-[84px] shrink-0"
                   value={pairTtl}
                   disabled={busy}
                   title={t('mobilePairing.dialog.deviceTtlLabel')}
@@ -638,7 +642,9 @@ export function MobilePairingSection() {
                 />
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="secondary"
+                  size="sm"
+                  className="!px-2"
                   disabled={!pairUrl}
                   onClick={handleStartEditBase}
                 >
@@ -646,13 +652,21 @@ export function MobilePairingSection() {
                 </Button>
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="secondary"
+                  size="sm"
+                  className="!px-2"
                   disabled={busy || !tunnelReady}
                   onClick={() => void handleCreateCode(pairTtl)}
                 >
                   {t('mobilePairing.dialog.refresh')}
                 </Button>
-                <Button type="button" variant="secondary" onClick={() => void handleCopyLink()}>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  className="!px-2"
+                  onClick={() => void handleCopyLink()}
+                >
                   {t('mobilePairing.dialog.copyLink')}
                 </Button>
               </div>
@@ -662,7 +676,7 @@ export function MobilePairingSection() {
       >
         {qrDataUrl ? (
           <div className="flex flex-col items-center gap-3">
-            <img src={qrDataUrl} alt={t('mobilePairing.dialog.title')} className="h-[300px] w-[300px]" />
+            <img src={qrDataUrl} alt={t('mobilePairing.dialog.title')} className="h-[240px] w-[240px]" />
             {editingBase && pairCode ? (
               <div className="flex w-full flex-col gap-1">
                 <Input

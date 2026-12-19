@@ -21,6 +21,7 @@ import {
 } from '../components/ui'
 import { isMobileWeb } from '../lib/mobile-web'
 import i18n from '../i18n'
+import { isReduceMotion, motionDuration } from '../canvas/node-motion'
 
 interface HistoryItem {
   key: string
@@ -50,7 +51,7 @@ const THUMB =
   'flex h-11 w-16 shrink-0 items-center justify-center overflow-hidden rounded-card'
 const THUMB_ERROR =
   'bg-[color-mix(in_srgb,var(--danger)_12%,transparent)] text-danger'
-const ROW_SUB = 'mt-[3px] flex gap-2.5 text-[11px]'
+const ROW_SUB = 'mt-[3px] flex items-center gap-2.5 text-[11px] whitespace-nowrap'
 
 function toAsset(output: OutputRef): GeneratedAsset {
   return {
@@ -118,7 +119,12 @@ export function HistoryPanel() {
   const locate = (item: HistoryItem): void => {
     const node = nodes.find((entry) => entry.id === item.nodeId)
     if (!node) return
-    void fitView({ nodes: [node], padding: '22%', duration: 300, maxZoom: 1.5 })
+    void fitView({
+      nodes: [node],
+      padding: '22%',
+      duration: motionDuration(300),
+      maxZoom: 1.5
+    })
     close()
   }
 
@@ -214,10 +220,15 @@ export function HistoryPanel() {
             </div>
           ) : (
             <>
-              {failures.map((entry) => (
+              {failures.map((entry, index) => (
                 <div
                   key={`fail:${entry.nodeId}:${entry.createdAt}`}
-                  className="flex w-full min-w-0 items-center gap-3 rounded-card px-2.5 py-2 hover:bg-surface-hover"
+                  style={
+                    index < 12 && !isReduceMotion()
+                      ? { animationDelay: `${index * 30}ms` }
+                      : undefined
+                  }
+                  className={`flex w-full min-w-0 items-center gap-3 rounded-card px-2.5 py-2 hover:bg-surface-hover${index < 12 && !isReduceMotion() ? ' animate-[list-item-in_220ms_ease-out] [animation-fill-mode:backwards]' : ''}`}
                 >
                   <div className={`${THUMB} ${THUMB_ERROR}`}>
                     <Icon
@@ -230,16 +241,16 @@ export function HistoryPanel() {
                       {entry.title}
                     </div>
                     <div className={`${ROW_SUB} overflow-hidden text-danger`}>
-                      <span className="truncate">
+                      <span className="min-w-0 truncate">
                         {entry.status === 'cancelled'
                           ? t('history.cancelled')
                           : (entry.error ?? t('history.failed'))}
                       </span>
                     </div>
                     <div className={`${ROW_SUB} overflow-hidden text-fg-subtle`}>
-                      <span>{formatTime(entry.createdAt)}</span>
+                      <span className="shrink-0">{formatTime(entry.createdAt)}</span>
                       {entry.retryable ? (
-                        <span>{t('history.retryable')}</span>
+                        <span className="shrink-0">{t('history.retryable')}</span>
                       ) : null}
                     </div>
                   </div>
@@ -269,10 +280,15 @@ export function HistoryPanel() {
                   </div>
                 </div>
               ))}
-              {items.map((item) => (
+              {items.map((item, index) => (
                 <div
                   key={item.key}
-                  className="group flex w-full min-w-0 items-center gap-3 rounded-card px-2.5 py-2 hover:bg-surface-hover"
+                  style={
+                    index < 12 && !isReduceMotion()
+                      ? { animationDelay: `${index * 30}ms` }
+                      : undefined
+                  }
+                  className={`group flex w-full min-w-0 items-center gap-3 rounded-card px-2.5 py-2 hover:bg-surface-hover${index < 12 && !isReduceMotion() ? ' animate-[list-item-in_220ms_ease-out] [animation-fill-mode:backwards]' : ''}`}
                 >
                   <div className={`${THUMB} bg-surface-hover text-fg-subtle`}>
                     {item.output.kind === 'image' ? (
@@ -301,9 +317,9 @@ export function HistoryPanel() {
                       {item.title}
                     </div>
                     <div className={`${ROW_SUB} overflow-hidden text-fg-subtle`}>
-                      <span>{item.output.kind}</span>
-                      <span>{item.output.model}</span>
-                      <span>{formatTime(item.output.createdAt)}</span>
+                      <span className="shrink-0">{item.output.kind}</span>
+                      <span className="min-w-0 truncate" title={item.output.model}>{item.output.model}</span>
+                      <span className="shrink-0">{formatTime(item.output.createdAt)}</span>
                     </div>
                   </div>
 

@@ -77,7 +77,7 @@ export function VideoCropDialog({
             step="0.01"
             value={ratioWidth}
             onChange={(event) => setRatioWidth(event.target.value)}
-            className="!h-8 !rounded-md !border-border-strong !bg-surface-hover !px-2 !text-xs focus:!border-border-selected"
+            className="!rounded-md !border-border-strong !bg-surface-hover !px-2 !text-xs focus:!border-border-selected"
           />
         </label>
         <span className="pb-2 text-sm text-fg-subtle">:</span>
@@ -89,7 +89,7 @@ export function VideoCropDialog({
             step="0.01"
             value={ratioHeight}
             onChange={(event) => setRatioHeight(event.target.value)}
-            className="!h-8 !rounded-md !border-border-strong !bg-surface-hover !px-2 !text-xs focus:!border-border-selected"
+            className="!rounded-md !border-border-strong !bg-surface-hover !px-2 !text-xs focus:!border-border-selected"
           />
         </label>
       </div>

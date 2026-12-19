@@ -78,7 +78,7 @@
       "title": "Mute video playback"
     },
     "reduceMotion": {
-      "hint": "Disable transition animations for menus, panels, and toasts",
+      "hint": "Turn off decorative animation; also applies when your system reduces motion. Status animations (generating, connecting) only slow down",
       "title": "Reduce motion"
     },
     "scrollMode": {

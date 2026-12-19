@@ -56,3 +56,16 @@ export function pulseNodeCard(nodeId: string): void {
   }
   tryPulse()
 }
+
+/** 当前是否处于减少动效（应用开关或系统偏好，合并后写在 html dataset 上） */
+export function isReduceMotion(): boolean {
+  return (
+    typeof document !== 'undefined' &&
+    document.documentElement.dataset.reduceMotion === 'true'
+  )
+}
+
+/** 画布飞行/定位时长：减少动效开启时为 0（瞬时定位） */
+export function motionDuration(ms: number): number {
+  return isReduceMotion() ? 0 : ms
+}

@@ -958,7 +958,7 @@ export function TeamAssetGrid({
             {t('window.tagDialogTitle', { name: tagTarget.name })}
           </div>
           <Input
-            className="!mt-[14px] !h-[38px] !rounded-card !border-border-strong !bg-surface-hover !px-2.5 !text-[13px] focus:!border-border-selected"
+            className="!mt-[14px] !rounded-card !border-border-strong !bg-surface-hover !px-2.5 !text-[13px] focus:!border-border-selected"
             value={tagDraft}
             placeholder={t('window.tagPlaceholder')}
             autoFocus

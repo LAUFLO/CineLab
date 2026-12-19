@@ -10,6 +10,7 @@ import { useSettingsStore } from '../../stores/settings'
 import { useTranslation } from 'react-i18next'
 import { useUIStore } from '../../stores/ui'
 import { Button, Select, cn } from '../../components/ui'
+import { motionDuration } from '../node-motion'
 
 interface StudyNodeCardProps {
   nodeId: string
@@ -133,7 +134,7 @@ export function StudyNodeCard({ nodeId, data }: StudyNodeCardProps) {
       return belongs && filter(node)
     })
     if (matched.length === 0) return false
-    void fitView({ nodes: matched, padding: '20%', duration: 300 })
+    void fitView({ nodes: matched, padding: '20%', duration: motionDuration(300) })
     return true
   }
 

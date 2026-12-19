@@ -61,7 +61,7 @@ const FIELD_LABEL = 'w-16 shrink-0 text-[11px] text-fg-subtle'
 const FIELD_INPUT =
   '!h-7 min-w-0 flex-1 !rounded-md !bg-surface-raised !px-2 !py-0 !text-xs'
 const FIELD_SELECT =
-  '!h-[30px] !w-auto min-w-0 !rounded-md !bg-surface-raised !px-1.5 !py-0 !text-xs'
+  '!h-7 !w-auto min-w-0 !rounded-md !bg-surface-raised !px-1.5 !py-0 !text-xs'
 const FIELD_ROW = 'flex items-center gap-3.5 pb-2 pt-1'
 const FIELD_HINT = '-mt-0.5 mb-2 block text-[10px] text-fg-subtle'
 const CHECK_ROW = 'inline-flex items-center gap-[5px] text-xs text-fg-muted'

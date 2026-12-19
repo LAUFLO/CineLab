@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>视频节点预览（优化稿）</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    width: 390px; height: 844px; margin: 0 auto; overflow: hidden;
+    background: #101214; color: #eceef2;
+    font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    display: flex; flex-direction: column;
+  }
+  .topbar {
+    height: 54px; flex: none; display: flex; align-items: center;
+    justify-content: space-between; padding: 0 14px 0 18px;
+  }
+  .title { font-size: 15px; font-weight: 600; letter-spacing: .02em; }
+  .close {
+    width: 34px; height: 34px; border-radius: 999px; flex: none;
+    background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12);
+    display: flex; align-items: center; justify-content: center; color: #dfe3e8;
+  }
+  .stage { flex: 1; display: flex; align-items: center; justify-content: center; padding: 6px 12px; }
+  .media {
+    position: relative; width: 100%; aspect-ratio: 4 / 3; border-radius: 14px; overflow: hidden;
+    box-shadow: 0 10px 34px rgba(0,0,0,.55); background: #000;
+  }
+  .media > svg.scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .playbtn {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%);
+    width: 64px; height: 64px; border-radius: 999px;
+    background: rgba(16,18,20,.55); border: 1px solid rgba(255,255,255,.35);
+    display: flex; align-items: center; justify-content: center;
+    backdrop-filter: blur(2px);
+  }
+  .controls {
+    position: absolute; left: 0; right: 0; bottom: 0; padding: 26px 14px 10px;
+    background: linear-gradient(transparent, rgba(0,0,0,.55));
+  }
+  .scrub { height: 4px; border-radius: 999px; background: rgba(255,255,255,.28); position: relative; }
+  .scrub .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 33%; border-radius: 999px; background: #fff; }
+  .scrub .knob { position: absolute; left: 33%; top: 50%; width: 12px; height: 12px; border-radius: 999px; background: #fff; transform: translate(-50%,-50%); box-shadow: 0 1px 6px rgba(0,0,0,.5); }
+  .timecode { margin-top: 8px; font-size: 11px; color: rgba(255,255,255,.85); font-variant-numeric: tabular-nums; }
+  .dockwrap { flex: none; padding: 10px 12px 18px; }
+  .dock {
+    display: flex; align-items: stretch; gap: 2px;
+    background: rgba(30,32,37,.88); border: 1px solid rgba(255,255,255,.09);
+    border-radius: 18px; padding: 8px 6px;
+    box-shadow: 0 12px 32px rgba(0,0,0,.5);
+  }
+  .item {
+    flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px;
+    padding: 6px 0 4px; color: #c9ced6;
+  }
+  .item .ic { width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; }
+  .item span { font-size: 10px; color: #9aa1ab; line-height: 1; }
+  .item.accent { color: #6ea8ff; }
+  .item.accent span { color: #6ea8ff; }
+  .item svg { width: 21px; height: 21px; }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="title">视频节点 6 · 镜 11</div>
+    <div class="close" aria-label="关闭">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div class="media">
+      <svg class="scene" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice" aria-label="视频画面示意">
+        <defs>
+          <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#a9c79b"/><stop offset="1" stop-color="#5c7f4c"/>
+          </linearGradient>
+        </defs>
+        <rect width="800" height="600" fill="url(#sky)"/>
+        <g stroke="#46683a" stroke-width="5" opacity=".65">
+          <path d="M120 600 V120"/><path d="M210 600 V80"/><path d="M320 600 V150"/><path d="M430 600 V90"/><path d="M540 600 V140"/><path d="M650 600 V80"/><path d="M740 600 V160"/>
+        </g>
+        <g stroke="#7fa36a" stroke-width="3" opacity=".8">
+          <path d="M165 600 V200"/><path d="M375 600 V220"/><path d="M485 600 V190"/><path d="M595 600 V230"/><path d="M695 600 V210"/>
+        </g>
+        <rect x="0" y="150" width="800" height="46" fill="#7a5c3e"/>
+        <rect x="0" y="196" width="800" height="12" fill="#5d452c"/>
+        <rect x="60" y="196" width="46" height="404" fill="#8a6a48"/>
+        <g fill="#e8e0c8" opacity=".9">
+          <path d="M300 470 q-46 -120 -18 -200 q26 90 44 200 Z"/>
+          <path d="M340 480 q-30 -110 -2 -186 q20 84 30 186 Z"/>
+        </g>
+        <g stroke="#a98a5f" stroke-width="6" fill="none">
+          <path d="M250 196 q0 70 -34 108"/><path d="M250 196 q0 70 34 108"/>
+          <path d="M470 196 q0 90 -40 142"/><path d="M470 196 q0 90 40 142"/>
+          <path d="M640 196 q0 80 -36 128"/><path d="M640 196 q0 80 36 128"/>
+        </g>
+        <g fill="#b08c5a">
+          <path d="M216 304 h68 l-10 74 h-48 Z"/>
+          <path d="M430 338 h80 l-12 88 h-56 Z"/>
+          <path d="M604 324 h72 l-10 78 h-52 Z"/>
+        </g>
+        <g fill="#8a6a3f"><path d="M214 318 h72 M428 352 h84 M602 338 h76" stroke="#6e532e" stroke-width="4"/></g>
+        <g>
+          <ellipse cx="470" cy="470" rx="58" ry="98" fill="#20242a"/>
+          <circle cx="470" cy="356" r="34" fill="#1b1f24"/>
+          <path d="M438 356 q-14 92 4 132 l56 0 q26 -66 8 -132 q-34 -16 -68 0Z" fill="#262b33"/>
+          <path d="M412 470 q58 26 116 0 l-14 44 h-88 Z" fill="#a97e4e"/>
+        </g>
+      </svg>
+      <div class="playbtn" aria-label="播放">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="#fff"><path d="M8.5 5.5v13l11-6.5Z"/></svg>
+      </div>
+      <div class="controls">
+        <div class="scrub"><div class="fill"></div><div class="knob"></div></div>
+        <div class="timecode">00:04 / 00:12</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="dockwrap">
+    <div class="dock">
+      <div class="item accent">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M6.5 10.5 12 16l5.5-5.5"/><path d="M4 20h16"/></svg></div>
+        <span>下载</span>
+      </div>
+      <div class="item">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5v-3a2.5 2.5 0 0 0-2.5-2.5H6A2.5 2.5 0 0 0 3.5 5.5v7A2.5 2.5 0 0 0 6 15h2.5"/></svg></div>
+        <span>复制</span>
+      </div>
+      <div class="item">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.6"/><circle cx="6" cy="18" r="2.6"/><path d="M8.2 7.6 20 19M8.2 16.4 20 5"/></svg></div>
+        <span>编辑</span>
+      </div>
+      <div class="item">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5v14M20 5v14M4 12h16"/><path d="M8 5v14M16 5v14" opacity=".45"/><path d="M9.5 9.5v5l4.5-2.5Z" fill="currentColor" stroke="none"/></svg></div>
+        <span>尾帧</span>
+      </div>
+      <div class="item">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M10 9.3v5.4l4.8-2.7Z" fill="currentColor" stroke="none"/></svg></div>
+        <span>视频编辑</span>
+      </div>
+      <div class="item">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg></div>
+        <span>更多</span>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

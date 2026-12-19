@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import agentIcon from '../../assets/agent-icon.svg'
+import { CineBotIcon } from '../../components/CineBotIcon'
 import { Button } from '../../components/ui'
 import { isMobileWeb } from '../../lib/mobile-web'
 import { useAgentStore } from '../../agent/agentStore'
@@ -27,7 +27,7 @@ export function MobileAgentButton() {
       variant="secondary"
       size="none"
     >
-      <img className="block h-full w-full rounded-full" src={agentIcon} alt="" />
+      <CineBotIcon variant="glyph" size={24} />
     </Button>
   )
 }

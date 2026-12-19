@@ -12,12 +12,18 @@ const CONTENT_CLASS: Record<string, string> = {
   assistant: 'rounded-md border-transparent bg-transparent px-[2px] py-0'
 }
 
-export function MessageBubble({ message }: { message: AgentMessage }) {
+export function MessageBubble({
+  message,
+  animateIn = false
+}: {
+  message: AgentMessage
+  animateIn?: boolean
+}) {
   return (
     <div
       className={`group flex max-w-[92%] shrink-0 flex-col gap-1 ${
         ROLE_CLASS[message.role] ?? ''
-      }`}
+      }${animateIn ? ' animate-[panel-in_180ms_ease-out]' : ''}`}
     >
       <div
         className={`border leading-[1.65] whitespace-pre-wrap break-words [&_code]:rounded-md [&_code]:bg-surface-hover [&_code]:px-1 [&_code]:py-px [&_code]:font-mono [&_code]:text-[0.92em] [&_code]:text-fg [&_strong]:font-semibold [&_strong]:text-fg ${

@@ -4,6 +4,13 @@ export { IconButton } from './IconButton'
 export type { IconButtonProps } from './IconButton'
 export { Input, Textarea } from './Input'
 export type { ControlSize, InputProps, TextareaProps } from './Input'
+export {
+  InputGroup,
+  InputGroupButton,
+  InputGroupInput,
+  InputGroupSeparator
+} from './InputGroup'
+export type { InputGroupButtonProps, InputGroupInputProps } from './InputGroup'
 export { NativeSelect } from './NativeSelect'
 export type { NativeSelectProps } from './NativeSelect'
 export { Switch } from './Switch'
@@ -26,3 +33,5 @@ export type { ClassValue } from './cn'
 export { LAYER, LAYER_GROUPS, layerZForRank } from './layer-stack'
 export type { LayerGroup } from './layer-stack'
 export { LayerGroupProvider, useLayerStackZ } from './layers'
+export { useExitAnimation } from './use-exit-animation'
+export type { ExitAnimation } from './use-exit-animation'

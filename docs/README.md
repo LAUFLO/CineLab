@@ -16,6 +16,7 @@
 | [README](../README.md) | 产品介绍、功能、技术栈、快速开始 | 2026-11-16 |
 | [architecture.md](architecture.md) | 主进程架构、项目文件格式、Provider、IPC、存储 | 2026-11-14 |
 | [ui-spec.md](ui-spec.md) | 布局、节点、Prompt Bar、工具栏、主题、CineBot/剪辑/导演台/拉片、项目中心与团队项目 | 2026-12-10 |
+| [ui-kit.md](ui-kit.md) | UI 规范：控件选型、高度基准、token/圆角、浮层与列表、资产库、移动端/管理端与强制校验 | 2026-12-19 |
 | [models.md](models.md) | `models.json` 格式与 Provider 配置 | 2026-11-15 |
 | [backlog.md](backlog.md) | 剩余待办（当前能力见 code-map/08-capabilities.md） | 2026-11-30 |
 | [branch-policy.md](branch-policy.md) | 分支类型、main 保护、PR 与清理流程 | 2026-11-13 |

@@ -451,6 +451,7 @@ export function ProjectCenter({
           <div className="flex flex-wrap items-center gap-2 max-[720px]:ml-auto max-[720px]:flex-nowrap max-[720px]:justify-end max-[720px]:gap-1">
             <Button
               size="sm"
+              variant="primary"
               className="shrink-0 whitespace-nowrap max-[720px]:!px-1 max-[720px]:!text-[11px]"
               onClick={() => {
                 setCreateSource('local')
@@ -519,12 +520,20 @@ export function ProjectCenter({
                 skeleton
               ) : items.length > 0 ? (
                 <div className="grid grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-4 max-[720px]:grid-cols-2 max-[720px]:gap-3">
-                  {items.map((item) => (
+                  {items.map((item, index) => (
                     <ProjectListCard
                       key={item.key}
                       item={item}
                       busy={busyKey === item.key}
                       {...cardHandlers}
+                      {...(index < 8 &&
+                      document.documentElement.dataset.reduceMotion !== 'true'
+                        ? {
+                            className:
+                              'animate-[list-item-in_220ms_ease-out] [animation-fill-mode:backwards]',
+                            style: { animationDelay: `${index * 40}ms` }
+                          }
+                        : {})}
                     />
                   ))}
                 </div>

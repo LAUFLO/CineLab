@@ -1189,3 +1189,191 @@ a {
     padding: 22px;
   }
 }
+
+/* ===== 2026-12-19 控件与浮窗语言统一（复用 renderer tokens） ===== */
+.adm-nav-item {
+  height: 32px;
+  border-radius: 8px;
+  padding: 0 9px;
+  font-size: 12.5px;
+}
+.adm-nav-item:hover {
+  background: var(--ctl-ghost-hover);
+  color: var(--text-1);
+}
+.adm-nav-active,
+.adm-nav-active:hover {
+  background: var(--ctl-selected-bg);
+  color: var(--text-1);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--ctl-selected-border);
+}
+.adm-card,
+.adm-stat,
+.adm-table-wrap {
+  border-color: var(--border);
+  border-radius: 12px;
+  background: var(--surface-raised);
+  box-shadow: var(--ctl-card-shadow, none);
+}
+.adm-btn {
+  border-radius: 8px;
+  font-weight: 500;
+  transition: background-color 140ms ease, border-color 140ms ease,
+    box-shadow 140ms ease, color 140ms ease, transform 70ms ease;
+}
+.adm-btn:focus-visible {
+  outline: none;
+  border-color: var(--ctl-ring-border);
+  box-shadow: 0 0 0 3px var(--ctl-ring-color);
+}
+.adm-btn:active:not(:disabled) {
+  transform: translateY(0.5px) scale(0.985);
+}
+.adm-btn-md,
+.adm-btn-sm {
+  height: 28px;
+  padding: 0 12px;
+  font-size: 12.5px;
+}
+.adm-btn-xs {
+  height: 28px;
+  padding: 0 8px;
+  font-size: 11px;
+}
+.adm-btn-primary {
+  background: var(--ctl-primary-bg);
+  border-color: var(--ctl-primary-border);
+  color: var(--accent-text);
+  box-shadow: var(--ctl-primary-shadow);
+}
+.adm-btn-primary:hover:not(:disabled) {
+  background: var(--ctl-primary-bg-hover);
+  box-shadow: var(--ctl-primary-shadow-hover);
+}
+.adm-btn-secondary {
+  background: var(--ctl-secondary-bg);
+  border-color: var(--ctl-secondary-border);
+  color: var(--text-1);
+  box-shadow: var(--ctl-secondary-shadow);
+}
+.adm-btn-secondary:hover:not(:disabled) {
+  background: var(--ctl-secondary-bg-hover);
+  border-color: var(--ctl-secondary-border-hover);
+  color: var(--text-1);
+  box-shadow: var(--ctl-secondary-shadow-hover);
+}
+.adm-btn-ghost {
+  color: var(--text-2);
+}
+.adm-btn-ghost:hover:not(:disabled) {
+  background: var(--ctl-ghost-hover);
+  color: var(--text-1);
+}
+.adm-btn-danger {
+  background: var(--ctl-danger-bg);
+  border-color: var(--ctl-danger-border);
+  box-shadow: var(--ctl-danger-shadow);
+}
+.adm-btn-danger:hover:not(:disabled) {
+  background: var(--ctl-danger-bg-hover);
+  opacity: 1;
+}
+.adm-input,
+.adm-select {
+  height: 28px;
+  padding: 0 10px;
+  border-color: var(--ctl-input-border);
+  border-radius: 8px;
+  background: var(--ctl-input-bg);
+  font-size: 12.5px;
+  transition: background-color 140ms ease, border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+.adm-input:hover,
+.adm-select:hover {
+  background: var(--ctl-input-bg-hover);
+  border-color: var(--ctl-input-border-hover);
+}
+.adm-input:focus,
+.adm-select:focus {
+  background: var(--surface);
+  border-color: var(--ctl-ring-border);
+  box-shadow: 0 0 0 3px var(--ctl-input-ring);
+}
+.adm-select {
+  padding-right: 28px;
+}
+.adm-select-trigger {
+  background: var(--ctl-secondary-bg);
+  border-color: var(--ctl-secondary-border);
+  box-shadow: var(--ctl-secondary-shadow);
+  color: var(--text-1);
+}
+.adm-select-trigger:hover:not(:disabled) {
+  background: var(--ctl-secondary-bg-hover);
+  border-color: var(--ctl-secondary-border-hover);
+}
+.adm-select-menu {
+  padding: 5px;
+  border-color: var(--border-strong);
+  border-radius: 12px;
+  box-shadow: var(--shadow-menu);
+}
+.adm-select-option {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  color: var(--text-2);
+  font-size: 13px;
+}
+.adm-select-option:hover {
+  background: var(--ctl-menu-item-hover);
+  color: var(--text-1);
+}
+.adm-select-option-selected {
+  background: var(--ctl-selected-bg);
+  color: var(--text-1);
+  font-weight: 550;
+  box-shadow: inset 0 0 0 1px var(--ctl-selected-border);
+}
+.adm-table thead {
+  background: color-mix(in srgb, var(--surface-hover) 55%, transparent);
+}
+.adm-table th {
+  color: var(--text-3);
+  font-size: 10.5px;
+  font-weight: 550;
+}
+.adm-table td {
+  border-bottom-color: color-mix(in srgb, var(--divider) 70%, transparent);
+}
+.adm-table tbody tr:hover {
+  background: color-mix(in srgb, var(--surface-hover) 52%, transparent);
+}
+.adm-dialog {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-float);
+}
+.adm-dialog-header {
+  border-bottom: 0;
+  padding: 18px 18px 6px;
+}
+.adm-dialog-header h2 {
+  font-size: 15px;
+  font-weight: 650;
+}
+.adm-dialog-body {
+  padding: 10px 18px 12px;
+}
+.adm-dialog-footer {
+  gap: 6px;
+  border-top: 0;
+  padding: 10px 18px 18px;
+}
+.adm-toast {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-float);
+}

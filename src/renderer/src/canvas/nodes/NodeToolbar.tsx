@@ -1313,14 +1313,6 @@ export function NodeToolbar({
             activate(op, item)
           }}
           running={running}
-          onDownload={() => {
-            closeMobileSheet()
-            onDownload()
-          }}
-          onExpand={() => {
-            closeMobileSheet()
-            onExpand()
-          }}
           onEdit={
             onEdit
               ? () => {
@@ -1342,18 +1334,6 @@ export function NodeToolbar({
               ? () => {
                   closeMobileSheet()
                   onAudioSpeed()
-                }
-              : undefined
-          }
-          libraryAction={
-            libraryAction
-              ? {
-                  label: libraryAction.label,
-                  title: libraryAction.title,
-                  onClick: () => {
-                    closeMobileSheet()
-                    libraryAction.onClick()
-                  }
                 }
               : undefined
           }

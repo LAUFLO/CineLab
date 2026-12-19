@@ -729,7 +729,7 @@ export function StageWindow() {
 
   return createPortal(
     <div
-      className="fixed inset-0 flex bg-overlay px-4 pt-12 pb-4 backdrop-blur-[4px] [-webkit-app-region:no-drag] max-[720px]:px-2 max-[720px]:pt-11 max-[720px]:pb-2"
+      className="fixed inset-0 flex animate-[workspace-in_220ms_ease-out] bg-overlay px-4 pt-12 pb-4 backdrop-blur-[4px] [-webkit-app-region:no-drag] max-[720px]:px-2 max-[720px]:pt-11 max-[720px]:pb-2"
       style={{ zIndex: LAYER.workbenchWindow }}
       role="dialog"
       aria-label={t('window.title')}

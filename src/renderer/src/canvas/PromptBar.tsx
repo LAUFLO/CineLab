@@ -7,6 +7,7 @@ import {
   useState,
   type ChangeEvent,
   type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
   type ReactNode
 } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -36,6 +37,7 @@ import {
 import type { Model3dViewRole, ReferenceInput, ReferenceRole } from '@shared/generation'
 import { Icon } from '../components/Icon'
 import { fitNodeToMedia, probeMediaSize } from './media-size'
+import { motionDuration } from './node-motion'
 import {
   IconButton,
   LAYER,
@@ -297,6 +299,66 @@ export function PromptBar() {
   const [advancedOpen, setAdvancedOpen] = useState(false)
   const [watermark, setWatermark] = useState(watermarkPreference)
   const [expanded, setExpanded] = useState(false)
+  // 移动端面板跟手拖拽关闭（仅头部 grab 区；键盘弹起时禁用）
+  const [sheetDrag, setSheetDrag] = useState(0)
+  const [sheetDragAnim, setSheetDragAnim] = useState(false)
+  const sheetDragStart = useRef<{ y: number; t: number } | null>(null)
+  const sheetDragDy = useRef(0)
+  const sheetFlickTimer = useRef<number | null>(null)
+  useEffect(
+    () => () => {
+      if (sheetFlickTimer.current !== null) {
+        window.clearTimeout(sheetFlickTimer.current)
+      }
+    },
+    []
+  )
+  const onSheetHeadPointerDown = (
+    event: ReactPointerEvent<HTMLDivElement>
+  ): void => {
+    if (event.button !== 0) return
+    if ((event.target as HTMLElement).closest('button')) return
+    const inset = Number.parseFloat(
+      getComputedStyle(document.documentElement).getPropertyValue(
+        '--keyboard-inset'
+      )
+    )
+    if (Number.isFinite(inset) && inset > 0) return
+    sheetDragStart.current = { y: event.clientY, t: performance.now() }
+    sheetDragDy.current = 0
+    setSheetDragAnim(false)
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId)
+    } catch {
+      // 指针已释放时忽略，move 仍在头区时可继续跟随
+    }
+  }
+  const onSheetHeadPointerMove = (
+    event: ReactPointerEvent<HTMLDivElement>
+  ): void => {
+    const start = sheetDragStart.current
+    if (!start) return
+    const dy = Math.max(0, event.clientY - start.y)
+    sheetDragDy.current = dy
+    setSheetDrag(dy)
+  }
+  const finishSheetDrag = (): void => {
+    const start = sheetDragStart.current
+    if (!start) return
+    sheetDragStart.current = null
+    const dy = sheetDragDy.current
+    const velocity = dy / Math.max(1, performance.now() - start.t)
+    setSheetDragAnim(true)
+    if (dy > 90 || (dy > 36 && velocity > 0.45)) {
+      setSheetDrag(window.innerHeight)
+      sheetFlickTimer.current = window.setTimeout(() => {
+        sheetFlickTimer.current = null
+        closeMobileSheet()
+      }, 170)
+    } else {
+      setSheetDrag(0)
+    }
+  }
   const [viewportSize, setViewportSize] = useState(() => readViewportSize())
   const [uploadMenuOpen, setUploadMenuOpen] = useState(false)
   const [styleOpen, setStyleOpen] = useState(false)
@@ -1201,7 +1263,7 @@ export function PromptBar() {
     const offsetY = (window.innerHeight * 0.08) / viewport.zoom
     void setCenter(absolute.x + width / 2, absolute.y + height / 2 - offsetY, {
       zoom: viewport.zoom,
-      duration: 180
+      duration: motionDuration(180)
     })
   }
 
@@ -1377,7 +1439,7 @@ export function PromptBar() {
     void fitView({
       nodes: [target],
       padding: '22%',
-      duration: 300,
+      duration: motionDuration(300),
       maxZoom: 1.5
     })
   }
@@ -2584,7 +2646,14 @@ export function PromptBar() {
         }
         style={
           mobile
-            ? undefined
+            ? {
+                ...(sheetDrag > 0
+                  ? { transform: `translateY(${sheetDrag}px)` }
+                  : {}),
+                ...(sheetDragAnim
+                  ? { transition: 'transform 180ms ease-out' }
+                  : {})
+              }
             : expanded
               ? { zIndex: LAYER.promptBarExpanded }
               : {
@@ -2597,7 +2666,14 @@ export function PromptBar() {
         onPointerDown={(event) => event.stopPropagation()}
       >
         {mobile ? (
-          <div className="cm-mobile-prompt-head">
+          <div
+            className="cm-mobile-prompt-head"
+            style={{ touchAction: 'none' }}
+            onPointerDown={onSheetHeadPointerDown}
+            onPointerMove={onSheetHeadPointerMove}
+            onPointerUp={finishSheetDrag}
+            onPointerCancel={finishSheetDrag}
+          >
             <div className="cm-mobile-sheet-grabber" aria-hidden />
             <div className="cm-mobile-prompt-head-row">
               <span className="cm-mobile-prompt-title">
@@ -2780,7 +2856,7 @@ export function PromptBar() {
                     void fitView({
                       nodes: [{ id: slot.nodeId }],
                       padding: '19%',
-                      duration: 300,
+                      duration: motionDuration(300),
                       maxZoom: 2
                     })
                   }}
@@ -3205,7 +3281,7 @@ export function PromptBar() {
           {availableModes.length > 0 && slotMode ? (
             <div className="flex shrink-0">
               <Select
-                className="!h-[26px] !w-28 !min-w-0 !rounded-md !border-0 !bg-surface-hover !px-2 !text-xs !text-fg-muted hover:!text-fg"
+                className="!w-28 !min-w-0 !rounded-md !border-0 !bg-surface-hover !px-2 !text-xs !text-fg-muted hover:!text-fg"
                 value={slotMode}
                 options={availableModes.map((option) => ({
                   value: option.id,

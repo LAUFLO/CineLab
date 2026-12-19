@@ -27,6 +27,7 @@ import { requestDeleteSelection } from './delete-actions'
 import { Button, Menu, useLayerStackZ } from '../components/ui'
 import { Icon } from '../components/Icon'
 import { useShortcutLabel } from '../shortcuts/useShortcut'
+import { motionDuration } from './node-motion'
 
 interface MenuAction {
   label: string
@@ -238,7 +239,7 @@ export function NodeContextMenu() {
       showToast(ct('contextMenu.noShotList'), 'error')
       return
     }
-    void fitView({ nodes, padding: '20%', duration: 300 })
+    void fitView({ nodes, padding: '20%', duration: motionDuration(300) })
   }
 
   const sections = buildSections(node, {

@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>CineBot 图标方案探索</title>
+<link rel="stylesheet" href="./ui-redesign.css">
+<style>
+  body { padding: 30px 40px 40px; }
+  .concept { margin-top: 24px; background: var(--surface-raised); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow-card); padding: 20px 22px; display: grid; grid-template-columns: 246px minmax(0, 1fr); gap: 22px; align-items: start; }
+  .concept-tag { display: inline-flex; align-items: center; gap: 6px; font-size: 10.5px; font-weight: 600; letter-spacing: .08em; color: var(--accent); background: var(--ctl-selected-bg); border: 1px solid var(--ctl-selected-border); padding: 4px 8px; border-radius: 999px; }
+  .concept-tag.is-neutral { color: var(--text-2); background: var(--ctl-ghost-hover); border-color: var(--border); }
+  .concept h2 { margin-top: 10px; font-size: 18px; font-weight: 650; color: var(--text-1); letter-spacing: -.01em; }
+  .concept .desc { margin-top: 7px; font-size: 12px; line-height: 1.7; color: var(--text-2); }
+  .concept ul { margin-top: 10px; padding-left: 16px; display: flex; flex-direction: column; gap: 5px; font-size: 11.5px; line-height: 1.65; color: var(--text-2); }
+  .concept li::marker { color: var(--text-3); }
+  .demos { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .tile { border-radius: 14px; padding: 14px 16px; border: 1px solid var(--t-border); background: var(--t-bg); color: var(--t-text); min-width: 0; }
+  .tile--light {
+    --t-bg: #ffffff; --t-surface: #f5f6f8; --t-border: rgba(24,24,27,.09); --t-text: #18181b; --t-muted: #71717a; --t-subtle: #a1a1aa;
+    --cb-line: #2d3f6b; --cb-face-hi: #9ee5ff; --cb-face: #74ceff; --cb-disc-a: #f2f4ff; --cb-disc-b: #dee6ff; --cb-disc-edge: rgba(72,82,150,.28); --cb-shine: rgba(255,255,255,.65);
+    --cb-b-ring-a: #5a6bff; --cb-b-ring-b: #3fb8ff; --cb-b-face: #1e2842; --cb-b-eye: #8fe3ff; --cb-b-disc-a: #eef1ff; --cb-b-disc-b: #e1f2ff; --cb-b-disc-edge: rgba(76,110,200,.24);
+    --cb-c-outer: #6e6e96; --cb-c-ring: #f0f0ff; --cb-c-shade: #d5d5e0; --cb-c-white: #ffffff;
+    color-scheme: light;
+  }
+  .tile--dark {
+    --t-bg: #151518; --t-surface: #1f1f23; --t-border: rgba(255,255,255,.09); --t-text: #eceef2; --t-muted: #9a9ba3; --t-subtle: #676871;
+    --cb-line: #22345f; --cb-face-hi: #9ee5ff; --cb-face: #74ceff; --cb-disc-a: #2b2f52; --cb-disc-b: #181b30; --cb-disc-edge: rgba(165,180,255,.36); --cb-shine: rgba(255,255,255,.55);
+    --cb-b-ring-a: #8f9dff; --cb-b-ring-b: #68d4ff; --cb-b-face: #19233d; --cb-b-eye: #95e6ff; --cb-b-disc-a: #252a48; --cb-b-disc-b: #151a2c; --cb-b-disc-edge: rgba(150,170,255,.32);
+    --cb-c-outer: #aeb4e6; --cb-c-ring: #25273c; --cb-c-shade: #8d94c6; --cb-c-white: #d5d9ff;
+    color-scheme: dark;
+  }
+  .tile-label { display: flex; align-items: center; justify-content: space-between; font-size: 10.5px; color: var(--t-muted); margin-bottom: 10px; }
+  .tile-label b { font-weight: 550; color: var(--t-text); font-size: 11px; letter-spacing: .02em; }
+  .tile-label em { font-style: normal; color: var(--t-subtle); }
+
+  .hero-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .hero-main { display: flex; align-items: center; gap: 11px; }
+  .avatar-lg { width: 76px; height: 76px; filter: drop-shadow(0 8px 16px rgba(24,24,27,.14)); }
+  .avatar-md { width: 52px; height: 52px; filter: drop-shadow(0 4px 10px rgba(24,24,27,.12)); }
+  .glyph-lg { width: 60px; height: 60px; }
+  .size-col { display: flex; align-items: flex-end; gap: 12px; margin-left: auto; }
+  .size-item { display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 9.5px; color: var(--t-subtle); font-variant-numeric: tabular-nums; }
+  .size-item svg { display: block; }
+
+  .ctx-row { display: grid; grid-template-columns: 1.25fr .82fr .93fr; gap: 10px; margin-top: 12px; }
+  .ctx { border-radius: 10px; background: var(--t-surface); border: 1px solid var(--t-border); padding: 10px; min-width: 0; }
+  .ctx-cap { font-size: 9.5px; color: var(--t-subtle); margin-bottom: 8px; letter-spacing: .03em; }
+  .pane-mock { border-radius: 8px; background: var(--t-bg); border: 1px solid var(--t-border); overflow: hidden; }
+  .pane-head { display: flex; align-items: center; gap: 7px; padding: 8px 9px; font-size: 11px; font-weight: 600; color: var(--t-text); }
+  .pane-head > svg { width: 18px; height: 18px; flex: none; }
+  .pane-head .dot { width: 3px; height: 3px; border-radius: 999px; background: var(--t-subtle); }
+  .pane-head small { font-weight: 400; color: var(--t-muted); font-size: 10px; }
+  .pane-head .spacer { flex: 1; }
+  .pane-head .mini-ic { width: 16px; height: 16px; color: var(--t-subtle); }
+  .pane-body { padding: 8px 9px 10px; border-top: 1px solid color-mix(in srgb, var(--t-border) 70%, transparent); display: flex; align-items: center; gap: 9px; }
+  .pane-body .txt { min-width: 0; }
+  .pane-body .txt b { display: block; font-size: 11.5px; font-weight: 600; color: var(--t-text); }
+  .pane-body .txt span { display: block; margin-top: 2px; font-size: 9.5px; line-height: 1.5; color: var(--t-muted); }
+  .trigger-demo { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 6px 0 4px; }
+  .trigger-circle { width: 44px; height: 44px; border-radius: 999px; background: var(--t-bg); border: 1px solid var(--t-border); box-shadow: 0 6px 16px rgba(24,24,27,.14); display: inline-flex; align-items: center; justify-content: center; position: relative; }
+  .trigger-circle::after { content: ''; position: absolute; inset: -4px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--t-border) 70%, transparent); opacity: .6; }
+  .trigger-circle svg { width: 31px; height: 31px; }
+  .trigger-dock { display: inline-flex; align-items: center; gap: 2px; height: 44px; padding: 4px; border-radius: 14px; background: var(--t-bg); border: 1px solid var(--t-border); box-shadow: 0 6px 16px rgba(24,24,27,.1); }
+  .trigger-dock span { width: 32px; height: 32px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; color: var(--t-muted); }
+  .trigger-dock span.on { background: color-mix(in srgb, var(--t-text) 7%, transparent); color: var(--t-text); }
+  .trigger-dock span.accent { border-radius: 999px; background: linear-gradient(180deg,#5a78ff,#4867f7); color: #fff; box-shadow: 0 1px 2px rgba(35,55,180,.3); }
+  .trigger-dock svg.ic { width: 15px; height: 15px; }
+  .btn-demo { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  .btn-line { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 9px 0 6px; border-radius: 8px; background: var(--t-bg); border: 1px solid var(--t-border); box-shadow: 0 1px 2px rgba(24,24,27,.06); font-size: 11px; font-weight: 500; color: var(--t-text); }
+  .btn-line svg { width: 18px; height: 18px; }
+  .btn-icon-square { width: 28px; height: 28px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; background: var(--t-bg); border: 1px solid var(--t-border); box-shadow: 0 1px 2px rgba(24,24,27,.06); }
+  .btn-icon-square svg { width: 19px; height: 19px; }
+
+  svg.cb-symbol-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+  .summary { margin-top: 18px; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-raised); font-size: 11.5px; line-height: 1.75; color: var(--text-2); }
+  .summary b { color: var(--text-1); font-weight: 600; }
+</style>
+</head>
+<body>
+<!-- gradients + symbols -->
+<svg class="cb-symbol-defs" aria-hidden="true">
+  <defs>
+    <linearGradient id="cbFaceGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" style="stop-color:var(--cb-face-hi)"/>
+      <stop offset="1" style="stop-color:var(--cb-face)"/>
+    </linearGradient>
+    <linearGradient id="cbDiscGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" style="stop-color:var(--cb-disc-a)"/>
+      <stop offset="1" style="stop-color:var(--cb-disc-b)"/>
+    </linearGradient>
+    <linearGradient id="cbRingGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" style="stop-color:var(--cb-b-ring-a)"/>
+      <stop offset="1" style="stop-color:var(--cb-b-ring-b)"/>
+    </linearGradient>
+    <linearGradient id="cbBDiscGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" style="stop-color:var(--cb-b-disc-a)"/>
+      <stop offset="1" style="stop-color:var(--cb-b-disc-b)"/>
+    </linearGradient>
+
+    <!-- A 原形轻修：胶囊脸（小尺寸纯脸） -->
+    <symbol id="a-glyph" viewBox="0 0 24 24">
+      <rect x="3.2" y="5.5" width="17.6" height="13" rx="5.4" fill="var(--cb-face)" stroke="var(--cb-line)" stroke-width="1.8"/>
+      <path d="M8.2 12h2.6M13.2 12h2.6" fill="none" stroke="var(--cb-line)" stroke-width="2.3" stroke-linecap="round"/>
+    </symbol>
+    <!-- A 原形轻修：头像圆盘版 -->
+    <symbol id="a-avatar" viewBox="0 0 64 64">
+      <circle cx="32" cy="32" r="30.6" fill="var(--cb-disc-a)" stroke="var(--cb-disc-edge)" stroke-width="1.5"/>
+      <rect x="13.6" y="20.2" width="36.8" height="25.2" rx="10.4" fill="var(--cb-face)" stroke="var(--cb-line)" stroke-width="2.8"/>
+      <path d="M22.1 24.6c4-2 11.4-2.4 17.2-1.7" fill="none" stroke="var(--cb-shine)" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M23.2 32.4h5.4M35.4 32.4h5.4" fill="none" stroke="var(--cb-line)" stroke-width="3.8" stroke-linecap="round"/>
+    </symbol>
+
+    <!-- B 镜头机器人：小尺寸纯环脸 -->
+    <symbol id="b-glyph" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="9.1" fill="none" stroke="var(--cb-b-ring-a)" stroke-width="2.3"/>
+      <rect x="6.3" y="8.2" width="11.4" height="7.6" rx="3.3" fill="var(--cb-b-face)"/>
+      <path d="M9.2 12h2M12.8 12h2" fill="none" stroke="var(--cb-b-eye)" stroke-width="1.9" stroke-linecap="round"/>
+    </symbol>
+    <!-- B 镜头机器人：头像圆盘版 -->
+    <symbol id="b-avatar" viewBox="0 0 64 64">
+      <circle cx="32" cy="32" r="30.6" fill="var(--cb-b-disc-a)" stroke="var(--cb-b-disc-edge)" stroke-width="1.5"/>
+      <!-- 镜头环 -->
+      <circle cx="32" cy="32" r="19.2" fill="none" stroke="var(--cb-b-ring-a)" stroke-width="4"/>
+      <!-- 四角光圈刻度 -->
+      <g stroke="var(--cb-b-ring-a)" stroke-width="2" stroke-linecap="round" opacity=".75">
+        <path d="M32 6.8v4.2M32 53v4.2M6.8 32H11M53 32h4.2"/>
+      </g>
+      <!-- 屏幕脸 -->
+      <rect x="21.2" y="24" width="21.6" height="16" rx="6.2" fill="var(--cb-b-face)"/>
+      <path d="M26.6 32h4.2M33.2 32h4.2" fill="none" stroke="var(--cb-b-eye)" stroke-width="3.1" stroke-linecap="round"/>
+      <path d="M24.2 27.3c2-1.3 6-1.7 9.4-1.2" fill="none" stroke="var(--cb-shine)" stroke-width="1.4" stroke-linecap="round" opacity=".55"/>
+    </symbol>
+
+    <!-- C 当前图标主题适配：原始路径，仅将硬编码色替换为 CSS 变量 -->
+    <symbol id="c-current" viewBox="0 0 1024 1024">
+      <path d="M60 510.968a455.796 451.968 0 1 0 911.592 0 455.796 451.968 0 1 0-911.592 0Z" fill="var(--cb-c-ring)"/>
+      <path d="M837.032 512c0 99-81 180-180 180H373.38c-99 0-180-81-180-180v-12c0-99 81-180 180-180h283.652c99 0 180 81 180 180v12z" fill="var(--cb-face)"/>
+      <path d="M657.624 689.608H373.972c-90.448 0-165.832-67.624-178.188-154.804a179.312 179.312 0 0 0-1.812 25.196v12c0 99 81 180 180 180h283.652c99 0 180-81 180-180v-12c0-8.556-0.644-16.956-1.812-25.196-12.36 87.18-87.74 154.804-178.188 154.804z" fill="var(--cb-c-white)"/>
+      <path d="M657.032 710H373.38c-109.176 0-198-88.824-198-198v-12c0-109.176 88.824-198 198-198h283.652c109.176 0 198 88.824 198 198v12c0 109.176-88.824 198-198 198z m-283.652-372c-89.328 0-162 72.672-162 162v12c0 89.328 72.672 162 162 162h283.652c89.328 0 162-72.672 162-162v-12c0-89.328-72.672-162-162-162H373.38z" fill="var(--cb-c-outer)"/>
+      <path d="M318.12 488.968h120.8v36h-120.8zM605.868 488.968h120.8v36h-120.8z" fill="var(--cb-c-outer)"/>
+      <path d="M858.332 212.036c39.396 66.86 61.996 144.64 61.996 227.664 0 249.612-204.064 451.968-455.796 451.968-132.224 0-251.276-55.852-334.536-145.036a456.296 456.296 0 0 0 393.8 224.296c251.736 0 455.796-202.352 455.796-451.964 0-118.496-46.012-226.324-121.26-306.928z" fill="var(--cb-c-shade)"/>
+      <path d="M118 551.584C118 311.576 314.22 117 556.264 117c108.892 0 208.492 39.392 285.14 104.568-80.396-94.512-200.68-154.568-335.14-154.568C264.22 67.004 68 261.576 68 501.588c0 132.04 59.4 250.32 153.136 330.02C156.796 755.972 118 658.28 118 551.584z" fill="var(--cb-c-white)"/>
+      <path d="M515.796 980.936c-261.252 0-473.796-210.828-473.796-469.968S254.544 41.004 515.796 41.004c261.248 0 473.796 210.828 473.796 469.964 0 259.14-212.536 469.968-473.796 469.968z m0-903.932C274.396 77.004 78 271.68 78 510.968s196.396 433.968 437.796 433.968 437.796-194.68 437.796-433.968S757.2 77.004 515.796 77.004z" fill="var(--cb-c-outer)"/>
+      <path d="M657.032 306.572H373.38c-99 0-180 81-180 180v12c0 12.84 1.392 25.372 3.98 37.468 17.364-81.172 89.864-142.532 176.02-142.532h283.652c86.16 0 158.656 61.36 176.024 142.532 2.584-12.1 3.976-24.628 3.976-37.468v-12c0-99-81-180-180-180z" fill="var(--cb-c-outer)" opacity=".2"/>
+    </symbol>
+  </defs>
+</svg>
+
+<header class="board-head">
+  <div>
+    <div class="eyebrow">CineLab · CineBot Icon Study 01</div>
+    <h1>CineBot 图标方案探索</h1>
+    <div class="sub">同一套场景下对比三方向：头像圆盘 / 小尺寸纯脸 / 移动端圆形入口 / 工具条 · 每个方案均含浅色与深色</div>
+  </div>
+  <div class="theme-chip"><i></i><span>浅色 + 深色场景对照</span></div>
+</header>
+
+<!-- 方案 A -->
+<section class="concept">
+  <div>
+    <span class="concept-tag">方案 A · 推荐</span>
+    <h2>原形轻修</h2>
+    <div class="desc">保留蓝色胶囊脸和两道横线眼睛的既有识别，把旧版的双环描边、紫色硬编码圆盘和高光收敛成单层干净轮廓。</div>
+    <ul>
+      <li>小尺寸只保留胶囊脸与加粗眼线，16px 下仍清晰</li>
+      <li>大尺寸头像用柔和圆盘承载，浅色淡紫蓝 / 深色深蓝玻璃底</li>
+      <li>描边与眼睛统一深海军蓝，跨主题一致</li>
+      <li>改动最小，老用户仍能一眼认出是 CineBot</li>
+    </ul>
+  </div>
+  <div class="demos">
+    <div class="tiles">
+      <div class="tile tile--light">
+        <div class="tile-label"><b>浅色主题</b><em>头像 76 / 52 · 纯脸 60</em></div>
+        <div class="hero-row">
+          <div class="hero-main">
+            <svg class="avatar-lg"><use href="#a-avatar"/></svg>
+            <svg class="avatar-md"><use href="#a-avatar"/></svg>
+            <svg class="glyph-lg"><use href="#a-glyph"/></svg>
+          </div>
+          <div class="size-col">
+            <span class="size-item"><svg width="44" height="44"><use href="#a-avatar"/></svg>44</span>
+            <span class="size-item"><svg width="36" height="36"><use href="#a-avatar"/></svg>36</span>
+            <span class="size-item"><svg width="28" height="28"><use href="#a-avatar"/></svg>28</span>
+            <span class="size-item"><svg width="24" height="24"><use href="#a-glyph"/></svg>24</span>
+            <span class="size-item"><svg width="20" height="20"><use href="#a-glyph"/></svg>20</span>
+            <span class="size-item"><svg width="16" height="16"><use href="#a-glyph"/></svg>16</span>
+          </div>
+        </div>
+      </div>
+      <div class="tile tile--dark">
+        <div class="tile-label"><b>深色主题</b><em>头像 76 / 52 · 纯脸 60</em></div>
+        <div class="hero-row">
+          <div class="hero-main">
+            <svg class="avatar-lg"><use href="#a-avatar"/></svg>
+            <svg class="avatar-md"><use href="#a-avatar"/></svg>
+            <svg class="glyph-lg"><use href="#a-glyph"/></svg>
+          </div>
+          <div class="size-col">
+            <span class="size-item"><svg width="44" height="44"><use href="#a-avatar"/></svg>44</span>
+            <span class="size-item"><svg width="36" height="36"><use href="#a-avatar"/></svg>36</span>
+            <span class="size-item"><svg width="28" height="28"><use href="#a-avatar"/></svg>28</span>
+            <span class="size-item"><svg width="24" height="24"><use href="#a-glyph"/></svg>24</span>
+            <span class="size-item"><svg width="20" height="20"><use href="#a-glyph"/></svg>20</span>
+            <span class="size-item"><svg width="16" height="16"><use href="#a-glyph"/></svg>16</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="ctx-row">
+      <div class="tile tile--light ctx">
+        <div class="ctx-cap">CineBot 面板 · 头部 + 欢迎区</div>
+        <div class="pane-mock">
+          <div class="pane-head"><svg><use href="#a-avatar"/></svg>CineBot <span class="dot"></span><small>画布对话</small><span class="spacer"></span><span style="color:var(--t-subtle);font-weight:400">＋　⌄</span></div>
+          <div class="pane-body"><svg style="width:40px;height:40px;flex:none"><use href="#a-avatar"/></svg><div class="txt"><b>我是 CineBot</b><span>整理画布、引用素材、登记生成提案</span></div></div>
+        </div>
+      </div>
+      <div class="tile tile--light ctx">
+        <div class="ctx-cap">移动端 · 圆形入口 / 底部 dock</div>
+        <div class="trigger-demo">
+          <span class="trigger-circle"><svg><use href="#a-glyph"/></svg></span>
+          <span class="trigger-dock"><span class="accent"><svg class="ic"><use href="#i-plus"/></svg></span><span class="on"><svg class="ic"><use href="#a-glyph"/></svg></span><span><svg class="ic"><use href="#i-folder"/></svg></span></span>
+        </div>
+      </div>
+      <div class="tile tile--dark ctx">
+        <div class="ctx-cap">深色 · 消息头像 / 按钮</div>
+        <div class="btn-demo">
+          <span class="btn-line"><svg><use href="#a-glyph"/></svg>问问 CineBot</span>
+          <span style="display:inline-flex;align-items:center;gap:5px;font-size:10px;color:var(--t-muted)"><svg style="width:18px;height:18px"><use href="#a-avatar"/></svg>CineBot · 画布对话</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 方案 B -->
+<section class="concept">
+  <div>
+    <span class="concept-tag is-neutral">方案 B · 新概念</span>
+    <h2>镜头机器人</h2>
+    <div class="desc">用「镜头环 + 屏幕脸 + 四向光圈刻度」表达 AI 与影像创作，轮廓更几何、更像一个影视工具产物。</div>
+    <ul>
+      <li>圆环使用蓝紫到青色渐变，代表镜头与光圈</li>
+      <li>深色屏幕脸 + 青色眼睛，小尺寸也能读出「脸」</li>
+      <li>视觉更贴近影像/摄影机主题，与旧图标区分明显</li>
+      <li>需要一定用户认知重建，适合品牌升级窗口期</li>
+    </ul>
+  </div>
+  <div class="demos">
+    <div class="tiles">
+      <div class="tile tile--light">
+        <div class="tile-label"><b>浅色主题</b><em>头像 76 / 52 · 纯环脸 60</em></div>
+        <div class="hero-row">
+          <div class="hero-main">
+            <svg class="avatar-lg"><use href="#b-avatar"/></svg>
+            <svg class="avatar-md"><use href="#b-avatar"/></svg>
+            <svg class="glyph-lg"><use href="#b-glyph"/></svg>
+          </div>
+          <div class="size-col">
+            <span class="size-item"><svg width="44" height="44"><use href="#b-avatar"/></svg>44</span>
+            <span class="size-item"><svg width="36" height="36"><use href="#b-avatar"/></svg>36</span>
+            <span class="size-item"><svg width="28" height="28"><use href="#b-avatar"/></svg>28</span>
+            <span class="size-item"><svg width="24" height="24"><use href="#b-glyph"/></svg>24</span>
+            <span class="size-item"><svg width="20" height="20"><use href="#b-glyph"/></svg>20</span>
+            <span class="size-item"><svg width="16" height="16"><use href="#b-glyph"/></svg>16</span>
+          </div>
+        </div>
+      </div>
+      <div class="tile tile--dark">
+        <div class="tile-label"><b>深色主题</b><em>头像 76 / 52 · 纯环脸 60</em></div>
+        <div class="hero-row">
+          <div class="hero-main">
+            <svg class="avatar-lg"><use href="#b-avatar"/></svg>
+            <svg class="avatar-md"><use href="#b-avatar"/></svg>
+            <svg class="glyph-lg"><use href="#b-glyph"/></svg>
+          </div>
+          <div class="size-col">
+            <span class="size-item"><svg width="44" height="44"><use href="#b-avatar"/></svg>44</span>
+            <span class="size-item"><svg width="36" height="36"><use href="#b-avatar"/></svg>36</span>
+            <span class="size-item"><svg width="28" height="28"><use href="#b-avatar"/></svg>28</span>
+            <span class="size-item"><svg width="24" height="24"><use href="#b-glyph"/></svg>24</span>
+            <span class="size-item"><svg width="20" height="20"><use href="#b-glyph"/></svg>20</span>
+            <span class="size-item"><svg width="16" height="16"><use href="#b-glyph"/></svg>16</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="ctx-row">
+      <div class="tile tile--light ctx">
+        <div class="ctx-cap">CineBot 面板 · 头部 + 欢迎区</div>
+        <div class="pane-mock">
+          <div class="pane-head"><svg><use href="#b-avatar"/></svg>CineBot <span class="dot"></span><small>画布对话</small><span class="spacer"></span><span style="color:var(--t-subtle);font-weight:400">＋　⌄</span></div>
+          <div class="pane-body"><svg style="width:40px;height:40px;flex:none"><use href="#b-avatar"/></svg><div class="txt"><b>我是 CineBot</b><span>整理画布、引用素材、登记生成提案</span></div></div>
+        </div>
+      </div>
+      <div class="tile tile--dark ctx">
+        <div class="ctx-cap">移动端 · 圆形入口 / 底部 dock</div>
+        <div class="trigger-demo">
+          <span class="trigger-circle"><svg><use href="#b-glyph"/></svg></span>
+          <span class="trigger-dock"><span class="accent"><svg class="ic"><use href="#i-plus"/></svg></span><span class="on"><svg class="ic"><use href="#b-glyph"/></svg></span><span><svg class="ic"><use href="#i-folder"/></svg></span></span>
+        </div>
+      </div>
+      <div class="tile tile--light ctx">
+        <div class="ctx-cap">浅色 · 消息头像 / 按钮</div>
+        <div class="btn-demo">
+          <span class="btn-line"><svg><use href="#b-glyph"/></svg>问问 CineBot</span>
+          <span style="display:inline-flex;align-items:center;gap:5px;font-size:10px;color:var(--t-muted)"><svg style="width:18px;height:18px"><use href="#b-avatar"/></svg>CineBot · 画布对话</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 方案 C -->
+<section class="concept">
+  <div>
+    <span class="concept-tag is-neutral">方案 C · 最小改动</span>
+    <h2>当前图标主题适配</h2>
+    <div class="desc">不改任何形状：只把现有 SVG 的硬编码色替换为 CSS 变量，让深色下的浅紫圆盘换成深色圆盘。</div>
+    <ul>
+      <li>保留当前双环、渐变与高光的全部细节</li>
+      <li>深色主题不再是发白圆盘，对比度正常</li>
+      <li>改动成本最低，但小尺寸仍偏糊、形体仍偏旧</li>
+      <li>适合临时过渡，不建议作为长期最终形态</li>
+    </ul>
+  </div>
+  <div class="demos">
+    <div class="tiles">
+      <div class="tile tile--light">
+        <div class="tile-label"><b>浅色主题</b><em>当前矢量 · 主题变量化</em></div>
+        <div class="hero-row">
+          <div class="hero-main">
+            <svg class="avatar-lg"><use href="#c-current"/></svg>
+            <svg class="avatar-md"><use href="#c-current"/></svg>
+            <svg class="glyph-lg"><use href="#c-current"/></svg>
+          </div>
+          <div class="size-col">
+            <span class="size-item"><svg width="44" height="44"><use href="#c-current"/></svg>44</span>
+            <span class="size-item"><svg width="36" height="36"><use href="#c-current"/></svg>36</span>
+            <span class="size-item"><svg width="28" height="28"><use href="#c-current"/></svg>28</span>
+            <span class="size-item"><svg width="24" height="24"><use href="#c-current"/></svg>24</span>
+            <span class="size-item"><svg width="20" height="20"><use href="#c-current"/></svg>20</span>
+            <span class="size-item"><svg width="16" height="16"><use href="#c-current"/></svg>16</span>
+          </div>
+        </div>
+      </div>
+      <div class="tile tile--dark">
+        <div class="tile-label"><b>深色主题</b><em>圆盘转深色 · 描边提亮</em></div>
+        <div class="hero-row">
+          <div class="hero-main">
+            <svg class="avatar-lg"><use href="#c-current"/></svg>
+            <svg class="avatar-md"><use href="#c-current"/></svg>
+            <svg class="glyph-lg"><use href="#c-current"/></svg>
+          </div>
+          <div class="size-col">
+            <span class="size-item"><svg width="44" height="44"><use href="#c-current"/></svg>44</span>
+            <span class="size-item"><svg width="36" height="36"><use href="#c-current"/></svg>36</span>
+            <span class="size-item"><svg width="28" height="28"><use href="#c-current"/></svg>28</span>
+            <span class="size-item"><svg width="24" height="24"><use href="#c-current"/></svg>24</span>
+            <span class="size-item"><svg width="20" height="20"><use href="#c-current"/></svg>20</span>
+            <span class="size-item"><svg width="16" height="16"><use href="#c-current"/></svg>16</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="ctx-row">
+      <div class="tile tile--light ctx">
+        <div class="ctx-cap">CineBot 面板 · 头部 + 欢迎区</div>
+        <div class="pane-mock">
+          <div class="pane-head"><svg><use href="#c-current"/></svg>CineBot <span class="dot"></span><small>画布对话</small><span class="spacer"></span><span style="color:var(--t-subtle);font-weight:400">＋　⌄</span></div>
+          <div class="pane-body"><svg style="width:40px;height:40px;flex:none"><use href="#c-current"/></svg><div class="txt"><b>我是 CineBot</b><span>整理画布、引用素材、登记生成提案</span></div></div>
+        </div>
+      </div>
+      <div class="tile tile--dark ctx">
+        <div class="ctx-cap">深色 · 移动端圆形入口</div>
+        <div class="trigger-demo">
+          <span class="trigger-circle"><svg><use href="#c-current"/></svg></span>
+          <span class="trigger-dock"><span class="accent"><svg class="ic"><use href="#i-plus"/></svg></span><span class="on"><svg class="ic"><use href="#c-current"/></svg></span><span><svg class="ic"><use href="#i-folder"/></svg></span></span>
+        </div>
+      </div>
+      <div class="tile tile--light ctx">
+        <div class="ctx-cap">浅色 · 消息头像 / 按钮</div>
+        <div class="btn-demo">
+          <span class="btn-line"><svg><use href="#c-current"/></svg>问问 CineBot</span>
+          <span style="display:inline-flex;align-items:center;gap:5px;font-size:10px;color:var(--t-muted)"><svg style="width:18px;height:18px"><use href="#c-current"/></svg>CineBot · 画布对话</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="summary">
+  <b>我的建议：选方案 A。</b>保留 CineBot 的蓝色胶囊脸与横线眼睛记忆点，同时去掉旧图标的双环、紫色硬编码圆盘与高光叠层；小尺寸用纯脸版，大尺寸用圆盘头像版，颜色全部接入主题 token（浅色淡蓝紫圆盘 / 深色深蓝玻璃圆盘）。方案 B 更「影视工具化」，辨识度更独立但需要用户重新认识；方案 C 只适合当过渡补丁。
+</div>
+
+<!-- 仅补充此设计稿所需的外部图标（与 ui-redesign.css 中的共享类配合） -->
+<svg class="cb-symbol-defs" aria-hidden="true"><defs>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</defs></svg>
+</body>
+</html>

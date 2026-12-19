@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ProjectCoverCandidate } from '@shared/ipc-contract'
-import { Button, Popover } from '../components/ui'
+import { Button, Popover, cn } from '../components/ui'
 import { BrandIcon } from '../components/Brand'
 import { useUIStore } from '../stores/ui'
 import { ProjectCoverPickerDialog } from './ProjectCoverPickerDialog'
@@ -10,6 +10,8 @@ import type { ProjectListItem } from './project-center-model'
 export interface ProjectListCardProps {
   item: ProjectListItem
   busy: boolean
+  style?: CSSProperties
+  className?: string
   onOpen: (item: ProjectListItem) => void
   onReveal?: (item: ProjectListItem) => void
   onMembers?: (item: ProjectListItem) => void
@@ -27,6 +29,8 @@ function formatTime(value: string): string {
 export function ProjectListCard({
   item,
   busy,
+  style,
+  className,
   onOpen,
   onReveal,
   onMembers,
@@ -377,7 +381,8 @@ export function ProjectListCard({
   return (
     <div
       data-testid="unified-project-card"
-      className="group flex min-w-0 flex-col"
+      style={style}
+      className={cn('group flex min-w-0 flex-col', className)}
     >
       <Button
         type="button"

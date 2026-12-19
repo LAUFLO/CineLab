@@ -10,6 +10,7 @@ import { createPortal } from 'react-dom'
 import { isMobileWeb } from '../../lib/mobile-web'
 import { cn } from './cn'
 import { useLayerStackZ } from './layers'
+import { useExitAnimation } from './use-exit-animation'
 
 export interface MenuProps {
   open: boolean
@@ -48,7 +49,8 @@ export function Menu({
     maxHeight?: number
     scroll: boolean
   } | null>(null)
-  const zIndex = useLayerStackZ(open)
+  const { rendered, closing } = useExitAnimation(open, 120)
+  const zIndex = useLayerStackZ(rendered)
 
   useEffect(() => {
     if (!open) return
@@ -101,7 +103,7 @@ export function Menu({
   }, [open, onClose, keepOpenSelector])
 
   useLayoutEffect(() => {
-    if (!open) {
+    if (!rendered) {
       setLayout(null)
       return
     }
@@ -163,9 +165,9 @@ export function Menu({
       observer.disconnect()
       window.removeEventListener('resize', measure)
     }
-  }, [mobile, open, y, placement, maxHeight])
+  }, [mobile, open, rendered, y, placement, maxHeight])
 
-  if (!open) return null
+  if (!rendered) return null
 
   if (mobile) {
     return createPortal(
@@ -175,7 +177,7 @@ export function Menu({
         onPointerDown={(event) => event.stopPropagation()}
         onContextMenu={onContextMenu}
         className={cn(
-          'fixed rounded-card border border-border bg-surface-raised p-1 shadow-menu',
+          'fixed rounded-card border border-border-strong bg-surface-raised p-[5px] shadow-menu',
           'cm-mobile-anchored-menu',
           className
         )}
@@ -186,7 +188,13 @@ export function Menu({
           width,
           maxHeight: layout?.maxHeight,
           overflowY: layout?.scroll ? 'auto' : undefined,
-          visibility: layout ? 'visible' : 'hidden'
+          visibility: layout ? 'visible' : 'hidden',
+          ...(closing
+            ? {
+                animation: 'dialog-out 120ms ease-in forwards',
+                pointerEvents: 'none' as const
+              }
+            : {})
         }}
       >
         {children}
@@ -202,7 +210,7 @@ export function Menu({
       onPointerDown={(event) => event.stopPropagation()}
       onContextMenu={onContextMenu}
       className={cn(
-        'fixed rounded-card border border-border bg-surface-raised p-1 shadow-menu',
+        'fixed rounded-card border border-border-strong bg-surface-raised p-[5px] shadow-menu',
         className
       )}
       style={{
@@ -264,9 +272,9 @@ export function MenuItem({
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
       className={cn(
-        'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors',
-        'hover:bg-surface-hover focus-visible:bg-surface-hover focus-visible:outline-none',
-        active ? 'is-active bg-surface-hover text-fg' : '',
+        'flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-[13px] transition-colors',
+        'hover:bg-[var(--ctl-menu-item-hover)] focus-visible:bg-[var(--ctl-menu-item-hover)] focus-visible:outline-none',
+        active ? 'is-active bg-[var(--ctl-selected-bg)] text-fg' : '',
         danger ? 'text-danger' : 'text-fg',
         'disabled:pointer-events-none disabled:opacity-40',
         className

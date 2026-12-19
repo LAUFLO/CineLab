@@ -20,14 +20,16 @@ import {
   agentTurnChangeCount,
   useAgentStore,
 } from './agentStore'
-import agentIcon from '../assets/agent-icon.svg'
+import { CineBotIcon } from '../components/CineBotIcon'
 import {
   Button,
+  IconButton,
   Input,
   LAYER,
   LayerGroupProvider,
   Popover,
-  Textarea
+  Textarea,
+  useExitAnimation
 } from '../components/ui'
 import { useShortcutLabel } from '../shortcuts/useShortcut'
 import { isMobileWeb } from '../lib/mobile-web'
@@ -47,6 +49,8 @@ import {
 export function AgentPanel() {
   const { t } = useTranslation('agent')
   const visible = useAgentStore((state) => state.visible)
+  const { rendered: agentRendered, closing: agentClosing } =
+    useExitAnimation(visible, 140)
   const agentShortcut = useShortcutLabel('app.agent.toggle')
   const sessionId = useAgentStore((state) => state.sessionId)
   const sessionTitle = useAgentStore((state) => state.sessionTitle)
@@ -447,24 +451,34 @@ export function AgentPanel() {
   const mobile = isMobileWeb()
   const panel = createPortal(
     <LayerGroupProvider group={overlayMode ? 'workbench' : 'canvas'}>
-      {visible ? (
+      {agentRendered ? (
         <>
           {mobile ? (
             <div
               className="cm-mobile-agent-layer"
               aria-hidden
+              style={
+                agentClosing
+                  ? {
+                      animation: 'dialog-overlay-out 130ms ease-in forwards'
+                    }
+                  : undefined
+              }
               onPointerDown={() => close()}
             />
           ) : null}
           <section
             data-testid="agent-panel"
-            className={`fixed bottom-4 right-3 ${
+            className={`fixed bottom-4 ${
               overlayMode
-                ? "top-[100px] max-[560px]:top-[100px]"
-                : "top-12 max-[560px]:top-[44px]"
-            } flex w-[420px] max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-panel border border-border-strong bg-surface-raised text-[13px] text-fg shadow-float max-[720px]:inset-x-2 max-[720px]:bottom-3 max-[720px]:w-auto max-[720px]:max-w-none`}
+                ? 'right-5 top-[100px] max-[560px]:top-[100px]'
+                : 'right-3 top-12 max-[560px]:top-[44px]'
+            } flex w-[420px] max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-panel border border-border-strong bg-surface-raised text-[13px] text-fg shadow-float animate-[panel-in_180ms_ease-out] max-[720px]:inset-x-2 max-[720px]:bottom-3 max-[720px]:w-auto max-[720px]:max-w-none`}
             style={{
-              zIndex: overlayMode ? LAYER.agentPanelOverlay : LAYER.agentPanel
+              zIndex: overlayMode ? LAYER.agentPanelOverlay : LAYER.agentPanel,
+              ...(agentClosing
+                ? { animation: 'dialog-out 140ms ease-in forwards' }
+                : {})
             }}
             aria-label="CineBot"
           >
@@ -611,11 +625,7 @@ export function AgentPanel() {
           >
             {messages.length === 0 ? (
               <div className="my-auto flex flex-col items-start gap-2.5 px-2 py-6">
-                <img
-                  className="size-14 rounded-full shadow-float"
-                  src={agentIcon}
-                  alt=""
-                />
+                <CineBotIcon variant="avatar" size={56} className="size-14 shrink-0" />
                 <div className="mt-1 text-lg font-semibold text-fg">
                   {t('panel.greeting')}
                 </div>
@@ -640,11 +650,15 @@ export function AgentPanel() {
                 </Button>
               </div>
             ) : (
-              renderItems.map((item) =>
+              renderItems.map((item, index) =>
                 item.kind === 'thoughts' ? (
                   <ThoughtGroup key={item.id} tools={item.tools} />
                 ) : (
-                  <MessageBubble key={item.message.id} message={item.message} />
+                  <MessageBubble
+                    key={item.message.id}
+                    message={item.message}
+                    animateIn={index === renderItems.length - 1}
+                  />
                 )
               )
             )}
@@ -949,10 +963,10 @@ export function AgentPanel() {
               }}
             />
             <div className="mt-1 flex items-center justify-between gap-2">
-              <div className="flex min-w-0 flex-wrap gap-1">
+              <div className="flex min-w-0 flex-nowrap gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 <Button
                   type="button"
-                  className="max-w-[150px] truncate !justify-start gap-1 !rounded-md px-[7px] py-1 text-[10px] !font-normal !text-fg-subtle hover:!bg-transparent disabled:!opacity-45"
+                  className="max-w-[150px] shrink-0 truncate !justify-start gap-1 !rounded-md px-[7px] py-1 text-[10px] !font-normal !text-fg hover:!bg-surface-hover disabled:!opacity-45"
                   onClick={() => void attachLocalAssets()}
                   disabled={running}
                   title={t('panel.uploadTitle')}
@@ -964,7 +978,7 @@ export function AgentPanel() {
                 </Button>
                 <Button
                   type="button"
-                  className="max-w-[150px] truncate !justify-start gap-1 !rounded-md px-[7px] py-1 text-[10px] !font-normal !text-fg-subtle hover:!bg-transparent disabled:!opacity-45"
+                  className="min-w-0 max-w-[150px] truncate !justify-start gap-1 !rounded-md px-[7px] py-1 text-[10px] !font-normal !text-fg hover:!bg-surface-hover disabled:!opacity-45"
                   onClick={() => {
                     setModelTab('text')
                     setModelPickerOpen(true)
@@ -976,11 +990,11 @@ export function AgentPanel() {
                   <Icon name="robot" size={12} />
                   {modelNameOf(modelInfo, t)}
                 </Button>
-                <span className="relative inline-flex">
+                <span className="relative inline-flex shrink-0">
                   <Button
                     ref={permissionButtonRef}
                     type="button"
-                    className="max-w-[150px] truncate !justify-start gap-1 !rounded-md px-[7px] py-1 text-[10px] !font-normal !text-fg-subtle hover:!bg-transparent disabled:!opacity-45"
+                    className="max-w-[150px] truncate !justify-start gap-1 !rounded-md px-[7px] py-1 text-[10px] !font-normal !text-fg hover:!bg-surface-hover disabled:!opacity-45"
                     onClick={() => setPermissionMenuOpen((open) => !open)}
                     title={t('panel.permissionScope')}
                     variant="ghost"
@@ -1044,11 +1058,11 @@ export function AgentPanel() {
                     </Popover>
                   ) : null}
                 </span>
-                <span className="relative inline-flex">
+                <span className="relative inline-flex shrink-0">
                   <Button
                     ref={skillButtonRef}
                     type="button"
-                    className="max-w-[150px] truncate !justify-start gap-1 !rounded-md px-[7px] py-1 text-[10px] !font-normal !text-fg-subtle hover:!bg-transparent disabled:!opacity-45"
+                    className="max-w-[150px] truncate !justify-start gap-1 !rounded-md px-[7px] py-1 text-[10px] !font-normal !text-fg hover:!bg-surface-hover disabled:!opacity-45"
                     onClick={openSkillPicker}
                     title={t('panel.selectSkill')}
                     variant="ghost"
@@ -1330,24 +1344,20 @@ export function AgentPanel() {
           </section>
         </>
       ) : !mobile ? (
-        <Button
-          type="button"
-          className="cm-mobile-agent-trigger fixed bottom-[26px] right-[26px] size-11 !rounded-full !border-0 !bg-transparent p-0 shadow-float hover:-translate-y-px hover:!bg-transparent hover:shadow-float"
+        <IconButton
+          label={t('panel.open')}
+          title={t('panel.openShortcut', { shortcut: agentShortcut })}
+          variant="secondary"
+          shape="circle"
+          size="lg"
+          className="fixed bottom-[26px] right-[26px] shadow-float"
           style={{
             zIndex: overlayMode ? LAYER.agentPanelOverlay : LAYER.agentPanel
           }}
           onClick={toggle}
-          aria-label={t('panel.open')}
-          title={t('panel.openShortcut', { shortcut: agentShortcut })}
-          variant="secondary"
-          size="none"
         >
-          <img
-            className="block size-full rounded-full"
-            src={agentIcon}
-            alt=""
-          />
-        </Button>
+          <CineBotIcon variant="glyph" size={26} />
+        </IconButton>
       ) : null}
     </LayerGroupProvider>,
     document.body

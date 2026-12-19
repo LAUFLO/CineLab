@@ -14,6 +14,7 @@ import { Icon, type IconName } from '../../components/Icon'
 import { IconButton, cn, useLayerStackZ } from '../../components/ui'
 import { useSettingsStore } from '../../stores/settings'
 import { useUIStore } from '../../stores/ui'
+import { motionDuration } from '../node-motion'
 
 export interface NodeEditOverlayRect {
   left: number
@@ -148,7 +149,7 @@ export function NodeEditOverlayShell({
         const viewport = getViewport()
         void setViewport(
           { ...viewport, y: viewport.y - delta },
-          { duration: 180 }
+          { duration: motionDuration(180) }
         )
       }
     }
@@ -161,7 +162,7 @@ export function NodeEditOverlayShell({
       const previous = previousViewportRef.current
       previousViewportRef.current = null
       viewportAdjustedRef.current = false
-      if (previous) void setViewport(previous, { duration: 160 })
+      if (previous) void setViewport(previous, { duration: motionDuration(160) })
     }
   }, [open, setViewport])
 

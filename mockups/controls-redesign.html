@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>CineLab 控件重设计预览</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { min-height: 100%; }
+  :root {
+    color-scheme: light;
+    --canvas-bg: #f7f7f8;
+    --surface: #ffffff;
+    --surface-raised: #ffffff;
+    --surface-hover: #f4f4f5;
+    --border: rgba(0,0,0,.08);
+    --border-strong: rgba(0,0,0,.14);
+    --divider: rgba(0,0,0,.08);
+    --text-1: #18181b;
+    --text-2: #71717a;
+    --text-3: #a1a1aa;
+    --accent: #4867f7;
+    --accent-hover: #3652e0;
+    --accent-text: #ffffff;
+    --danger: #dc2626;
+    --shadow-float: 0 8px 24px rgba(0,0,0,.1);
+    --shadow-menu: 0 12px 32px rgba(0,0,0,.12);
+
+    --btn-primary-bg: linear-gradient(180deg, #5a78ff 0%, #4867f7 100%);
+    --btn-primary-bg-hover: linear-gradient(180deg, #4867f7 0%, #3a55e6 100%);
+    --btn-primary-border: #3f5ae4;
+    --btn-primary-shadow: inset 0 1px 0 rgba(255,255,255,.26), 0 1px 2px rgba(35,55,180,.32), 0 3px 10px rgba(72,103,247,.20);
+    --btn-primary-shadow-hover: inset 0 1px 0 rgba(255,255,255,.22), 0 1px 2px rgba(35,55,180,.36), 0 4px 14px rgba(72,103,247,.28);
+
+    --btn-secondary-bg: linear-gradient(180deg, #ffffff 0%, #f8f8fa 100%);
+    --btn-secondary-bg-hover: linear-gradient(180deg, #ffffff 0%, #f1f1f4 100%);
+    --btn-secondary-border: rgba(24,24,27,.13);
+    --btn-secondary-border-hover: rgba(24,24,27,.22);
+    --btn-secondary-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 1px 2px rgba(24,24,27,.06);
+    --btn-secondary-shadow-hover: inset 0 1px 0 rgba(255,255,255,.9), 0 1px 3px rgba(24,24,27,.09);
+
+    --btn-ghost-hover: rgba(24,24,27,.055);
+    --btn-ghost-active: rgba(24,24,27,.09);
+    --btn-icon: #52525b;
+    --btn-disabled-opacity: .42;
+
+    --ctl-ring: 0 0 0 3px rgba(72,103,247,.20);
+    --ctl-ring-outer: rgba(72,103,247,.55);
+    --ctl-selected-bg: color-mix(in srgb, var(--accent) 9%, transparent);
+    --ctl-selected-border: color-mix(in srgb, var(--accent) 35%, transparent);
+    --menu-item-hover: rgba(24,24,27,.045);
+    --card-bg: #ffffff;
+    --card-border: rgba(0,0,0,.07);
+    --card-shadow: 0 1px 2px rgba(24,24,27,.03);
+    --stage-bg: #f7f7f8;
+    --dot: rgba(0,0,0,.06);
+    --kbd-bg: #f4f4f5;
+    --check-bg: color-mix(in srgb, var(--accent) 10%, transparent);
+  }
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+    --canvas-bg: #0a0a0a;
+    --surface: #161618;
+    --surface-raised: #1c1c1e;
+    --surface-hover: #232325;
+    --border: rgba(255,255,255,.08);
+    --border-strong: rgba(255,255,255,.16);
+    --divider: rgba(255,255,255,.1);
+    --text-1: #e8e8ea;
+    --text-2: #8b8b90;
+    --text-3: #5a5a5f;
+    --accent: #4867f7;
+    --accent-hover: #3652e0;
+    --accent-text: #ffffff;
+    --danger: #ef4444;
+    --shadow-float: 0 8px 24px rgba(0,0,0,.5);
+    --shadow-menu: 0 12px 32px rgba(0,0,0,.6);
+
+    --btn-primary-bg: linear-gradient(180deg, #5a78ff 0%, #4867f7 100%);
+    --btn-primary-bg-hover: linear-gradient(180deg, #4d6bfa 0%, #3b57e8 100%);
+    --btn-primary-border: rgba(138,159,255,.55);
+    --btn-primary-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 1px 2px rgba(0,0,0,.45), 0 4px 14px rgba(72,103,247,.26);
+    --btn-primary-shadow-hover: inset 0 1px 0 rgba(255,255,255,.14), 0 1px 2px rgba(0,0,0,.5), 0 5px 18px rgba(72,103,247,.34);
+
+    --btn-secondary-bg: linear-gradient(180deg, #2a2a2e 0%, #212124 100%);
+    --btn-secondary-bg-hover: linear-gradient(180deg, #303035 0%, #26262a 100%);
+    --btn-secondary-border: rgba(255,255,255,.11);
+    --btn-secondary-border-hover: rgba(255,255,255,.20);
+    --btn-secondary-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 1px 2px rgba(0,0,0,.35);
+    --btn-secondary-shadow-hover: inset 0 1px 0 rgba(255,255,255,.08), 0 2px 4px rgba(0,0,0,.4);
+
+    --btn-ghost-hover: rgba(255,255,255,.07);
+    --btn-ghost-active: rgba(255,255,255,.11);
+    --btn-icon: #9a9aa2;
+    --btn-disabled-opacity: .38;
+
+    --ctl-ring: 0 0 0 3px rgba(72,103,247,.32);
+    --ctl-ring-outer: rgba(114,136,255,.65);
+    --ctl-selected-bg: color-mix(in srgb, var(--accent) 18%, transparent);
+    --ctl-selected-border: color-mix(in srgb, var(--accent) 45%, transparent);
+    --menu-item-hover: rgba(255,255,255,.055);
+    --card-bg: #1c1c1e;
+    --card-border: rgba(255,255,255,.08);
+    --card-shadow: 0 1px 2px rgba(0,0,0,.3);
+    --stage-bg: #0a0a0a;
+    --dot: rgba(255,255,255,.06);
+    --kbd-bg: #232325;
+    --check-bg: color-mix(in srgb, var(--accent) 22%, transparent);
+  }
+  body {
+    background-color: var(--stage-bg);
+    background-image: radial-gradient(var(--dot) 1px, transparent 1px);
+    background-size: 16px 16px;
+    color: var(--text-1);
+    font-family: 'Inter', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    padding: 36px 40px 48px;
+    width: 1280px;
+    margin: 1px auto;
+  }
+  .board-head { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 26px; }
+  .eyebrow { font-size: 11px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--text-3); margin-bottom: 8px; }
+  h1 { font-size: 24px; font-weight: 650; letter-spacing: -.01em; color: var(--text-1); line-height: 1.2; }
+  .sub { margin-top: 8px; font-size: 13px; color: var(--text-2); }
+  .theme-chip {
+    display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px;
+    border-radius: 999px; border: 1px solid var(--border); background: var(--surface);
+    color: var(--text-2); font-size: 12px; font-weight: 500;
+  }
+  .theme-chip i { width: 8px; height: 8px; border-radius: 999px; background: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent); display: block; }
+
+  .section { margin-top: 28px; }
+  .section-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 12px; }
+  .section-head h2 { font-size: 14px; font-weight: 650; color: var(--text-1); }
+  .section-head span { font-size: 12px; color: var(--text-3); }
+  .card {
+    background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 16px;
+    box-shadow: var(--card-shadow); padding: 22px 24px;
+  }
+  .row { display: flex; align-items: center; gap: 20px; padding: 12px 0; }
+  .row + .row { border-top: 1px dashed color-mix(in srgb, var(--border) 75%, transparent); }
+  .row-label { flex: 0 0 96px; font-size: 11.5px; color: var(--text-3); letter-spacing: .02em; }
+  .row-body { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; flex: 1; }
+  .cell { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; }
+  .cell > em { font-style: normal; font-size: 10.5px; color: var(--text-3); padding-left: 2px; }
+
+  /* ---------- Button ---------- */
+  .btn {
+    position: relative; display: inline-flex; align-items: center; justify-content: center;
+    height: 28px; padding: 0 11px; gap: 6px; flex-shrink: 0;
+    border: 1px solid transparent; border-radius: 8px;
+    font: inherit; font-size: 13px; font-weight: 500; line-height: 1; letter-spacing: .005em;
+    white-space: nowrap; cursor: pointer; user-select: none;
+    transition: background-color .14s ease, border-color .14s ease, box-shadow .14s ease, color .14s ease, transform .07s ease;
+  }
+  .btn svg { width: 14px; height: 14px; flex: none; stroke-width: 1.8; }
+  .btn svg.chev { width: 12px; height: 12px; margin-left: 1px; opacity: .8; stroke-width: 2; }
+  .btn--primary { background: var(--btn-primary-bg); color: var(--accent-text); border-color: var(--btn-primary-border); box-shadow: var(--btn-primary-shadow); }
+  .btn--secondary { background: var(--btn-secondary-bg); color: var(--text-1); border-color: var(--btn-secondary-border); box-shadow: var(--btn-secondary-shadow); }
+  .btn--secondary svg { color: var(--btn-icon); }
+  .btn--ghost { background: transparent; color: var(--text-2); }
+  .btn--ghost svg { color: var(--btn-icon); }
+  .btn--danger { background: linear-gradient(180deg, #ef4444 0%, var(--danger) 100%); color: #fff; border-color: color-mix(in srgb, var(--danger) 80%, #000); box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 1px 2px rgba(120,20,20,.3); }
+  .btn--icon { width: 28px; padding: 0; }
+  .btn--xs { height: 26px; padding: 0 8px; font-size: 12px; border-radius: 7px; }
+  .btn--xs.btn--icon { width: 26px; }
+  .btn--sm { height: 28px; padding: 0 10px; font-size: 13px; }
+  .btn--sm.btn--icon { width: 28px; }
+  .btn--md { height: 30px; padding: 0 13px; font-size: 13px; }
+  .btn--md.btn--icon { width: 30px; }
+  .btn--lg { height: 34px; padding: 0 16px; font-size: 14px; border-radius: 9px; }
+  .btn--lg.btn--icon { width: 34px; }
+
+  /* 状态展示（静态模拟悬停/按下/聚焦/禁用） */
+  .btn.is-hover.btn--primary { background: var(--btn-primary-bg-hover); box-shadow: var(--btn-primary-shadow-hover); }
+  .btn.is-hover.btn--secondary { background: var(--btn-secondary-bg-hover); border-color: var(--btn-secondary-border-hover); box-shadow: var(--btn-secondary-shadow-hover); }
+  .btn.is-hover.btn--secondary svg { color: var(--text-1); }
+  .btn.is-hover.btn--ghost { background: var(--btn-ghost-hover); color: var(--text-1); }
+  .btn.is-hover.btn--ghost svg { color: var(--text-1); }
+  .btn.is-active.btn--secondary { background: linear-gradient(180deg, #efeff2, #e8e8ec); box-shadow: inset 0 1px 2px rgba(24,24,27,.10); transform: translateY(.5px) scale(.985); border-color: var(--btn-secondary-border); }
+  :root[data-theme='dark'] .btn.is-active.btn--secondary { background: linear-gradient(180deg, #1d1d20, #26262a); box-shadow: inset 0 1px 3px rgba(0,0,0,.5); }
+  .btn.is-focus { box-shadow: var(--ctl-ring), 0 0 0 1px var(--ctl-ring-outer), var(--btn-secondary-shadow); border-color: color-mix(in srgb, var(--accent) 75%, transparent) !important; }
+  .btn.is-focus.btn--primary { box-shadow: var(--ctl-ring), 0 0 0 1px var(--ctl-ring-outer), var(--btn-primary-shadow); }
+  .btn.is-disabled { opacity: var(--btn-disabled-opacity); box-shadow: none; cursor: default; }
+  .btn.is-open.btn--secondary { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); box-shadow: var(--ctl-ring), var(--btn-secondary-shadow); }
+  .btn.is-open .chev { transform: rotate(180deg); color: var(--accent); }
+
+  /* ---------- Select 触发器和菜单 ---------- */
+  .select {
+    display: inline-flex; align-items: center; justify-content: space-between; gap: 8px;
+    height: 28px; min-width: 112px; padding: 0 8px 0 11px;
+    background: var(--btn-secondary-bg); color: var(--text-1);
+    border: 1px solid var(--btn-secondary-border); border-radius: 8px;
+    box-shadow: var(--btn-secondary-shadow);
+    font: inherit; font-size: 13px; font-weight: 450; line-height: 1; white-space: nowrap; cursor: pointer;
+    transition: background-color .14s ease, border-color .14s ease, box-shadow .14s ease;
+  }
+  .select .select-label { overflow: hidden; text-overflow: ellipsis; }
+  .select .select-chevron {
+    width: 18px; height: 18px; flex: none; display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 5px; color: var(--btn-icon); transition: transform .15s ease, background-color .14s ease, color .14s ease;
+  }
+  .select .select-chevron svg { width: 12px; height: 12px; stroke-width: 2; }
+  .select--xs { height: 26px; min-width: 92px; font-size: 12px; border-radius: 7px; padding: 0 6px 0 9px; }
+  .select--xs .select-chevron { width: 16px; height: 16px; }
+  .select--md { height: 30px; min-width: 140px; padding: 0 8px 0 12px; }
+  .select--lg { height: 34px; min-width: 160px; font-size: 14px; border-radius: 9px; padding: 0 9px 0 14px; }
+  .select.is-hover { background: var(--btn-secondary-bg-hover); border-color: var(--btn-secondary-border-hover); box-shadow: var(--btn-secondary-shadow-hover); }
+  .select.is-hover .select-chevron { background: var(--btn-ghost-hover); color: var(--text-1); }
+  .select.is-open { border-color: color-mix(in srgb, var(--accent) 75%, transparent); box-shadow: var(--ctl-ring), 0 0 0 1px var(--ctl-ring-outer), var(--btn-secondary-shadow); }
+  .select.is-open .select-chevron { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); transform: rotate(180deg); }
+  .select.is-disabled { opacity: var(--btn-disabled-opacity); box-shadow: none; cursor: default; }
+
+  .select-demo { display: grid; grid-template-columns: 1fr 300px; gap: 28px; align-items: start; }
+  .select-menu {
+    width: 232px; padding: 5px; border-radius: 12px;
+    background: var(--surface-raised); border: 1px solid var(--border-strong);
+    box-shadow: var(--shadow-menu);
+  }
+  .menu-caption { padding: 6px 8px 5px; font-size: 10.5px; font-weight: 600; letter-spacing: .06em; color: var(--text-3); }
+  .menu-option {
+    display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 9px;
+    border-radius: 8px; font-size: 13px; color: var(--text-2); line-height: 1;
+  }
+  .menu-option + .menu-option { margin-top: 1px; }
+  .menu-option .opt-main { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 6px; }
+  .menu-option .opt-sub { font-size: 10.5px; color: var(--text-3); }
+  .menu-option .opt-check { width: 14px; height: 14px; color: transparent; flex: none; }
+  .menu-option .opt-check svg { width: 14px; height: 14px; stroke-width: 2.2; display: block; }
+  .menu-option.is-hover { background: var(--menu-item-hover); color: var(--text-1); }
+  .menu-option.is-selected { background: var(--ctl-selected-bg); color: var(--text-1); font-weight: 550; box-shadow: inset 0 0 0 1px var(--ctl-selected-border); }
+  .menu-option.is-selected .opt-check { color: var(--accent); }
+  .menu-option.is-selected .opt-sub { color: color-mix(in srgb, var(--accent) 70%, var(--text-2)); }
+
+  /* ---------- 场景：项目中心头部 ---------- */
+  .mock-window {
+    border-radius: 18px; background: var(--surface); border: 1px solid var(--card-border);
+    box-shadow: 0 6px 24px rgba(0,0,0,.06); overflow: hidden;
+  }
+  :root[data-theme='dark'] .mock-window { box-shadow: 0 10px 36px rgba(0,0,0,.45); }
+  .mock-head { display: flex; align-items: center; justify-content: space-between; padding: 20px 24px 18px; }
+  .wordmark { font-size: 22px; font-weight: 800; letter-spacing: -.04em; color: var(--text-1); }
+  .wordmark small { font-weight: 500; letter-spacing: 0; font-size: 11px; color: var(--text-3); margin-left: 10px; vertical-align: middle; }
+  .mock-actions { display: flex; align-items: center; gap: 8px; }
+  .mock-empty { margin: 0 24px 22px; display: flex; align-items: center; justify-content: space-between; padding: 10px 12px 10px 14px; border: 1px dashed var(--border-strong); border-radius: 12px; color: var(--text-2); font-size: 13px; }
+  .mock-empty .left { display: flex; align-items: center; gap: 8px; }
+  .mock-empty svg { width: 15px; height: 15px; color: var(--text-3); }
+  .mock-recent { padding: 4px 24px 20px; font-size: 11.5px; color: var(--text-3); }
+  .mock-recent::before { content: '最近项目'; display: block; margin-bottom: 10px; }
+
+  /* ---------- 场景：配对底部操作行 ---------- */
+  .pair-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 500px; max-width: 100%; padding: 12px 16px; border-radius: 14px; background: var(--surface); border: 1px solid var(--card-border); box-shadow: var(--card-shadow); }
+  .pair-row .countdown { font-size: 12.5px; color: var(--text-2); white-space: nowrap; }
+  .pair-row .cluster { display: flex; align-items: center; gap: 2px; }
+  .pair-row .btn, .pair-row .select { height: 28px; }
+  .pair-row .select { min-width: 88px; padding: 0 6px 0 10px; font-size: 12.5px; }
+
+  /* ---------- 规格说明 ---------- */
+  .notes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 14px; }
+  .note { padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border); background: color-mix(in srgb, var(--surface) 70%, transparent); }
+  .note b { display: block; font-size: 12px; font-weight: 600; color: var(--text-1); margin-bottom: 5px; }
+  .note span { font-size: 11.5px; line-height: 1.65; color: var(--text-2); }
+  .note code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 10.5px; padding: 1px 5px; border-radius: 4px; background: var(--kbd-bg); color: var(--text-2); }
+</style>
+</head>
+<body>
+  <header class="board-head">
+    <div>
+      <div class="eyebrow">CineLab · Control System</div>
+      <h1>按钮与下拉控件重设计</h1>
+      <div class="sub">统一高度 28px、8px 圆角、清晰主次层级与状态反馈 · 基于现有 tokens 值</div>
+    </div>
+    <div class="theme-chip"><i></i><span id="themeLabel">浅色主题</span></div>
+  </header>
+
+  <!-- 场景 1：项目中心头部 -->
+  <section class="section">
+    <div class="section-head"><h2>场景预览 · 项目中心头部</h2><span>新建为主操作（蓝色实心），其余为次级描边按钮</span></div>
+    <div class="mock-window">
+      <div class="mock-head">
+        <div class="wordmark">cinelab<small>本地 · 无限画布</small></div>
+        <div class="mock-actions">
+          <button class="btn btn--primary btn--md"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>新建项目</button>
+          <button class="btn btn--secondary btn--md"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z"/></svg>打开已有项目</button>
+          <button class="btn btn--secondary btn--md"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4.5V10h-5.5"/></svg>刷新</button>
+        </div>
+      </div>
+      <div class="mock-empty">
+        <span class="left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z"/></svg>还没有项目，新建一个开始创作</span>
+        <button class="btn btn--secondary btn--sm">新建项目</button>
+      </div>
+      <div class="mock-recent"></div>
+    </div>
+  </section>
+
+  <!-- 按钮 variants / states / sizes -->
+  <section class="section">
+    <div class="section-head"><h2>按钮 Button</h2><span>变体 · 交互状态 · 尺寸与纯图标</span></div>
+    <div class="card">
+      <div class="row">
+        <div class="row-label">变体</div>
+        <div class="row-body">
+          <div class="cell"><button class="btn btn--primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>新建项目</button><em>Primary</em></div>
+          <div class="cell"><button class="btn btn--secondary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z"/></svg>打开已有项目</button><em>Secondary</em></div>
+          <div class="cell"><button class="btn btn--ghost"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4.5V10h-5.5"/></svg>刷新</button><em>Ghost</em></div>
+          <div class="cell"><button class="btn btn--secondary">导出<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><em>下拉按钮</em></div>
+          <div class="cell"><button class="btn btn--danger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9.5 7V4.8h5V7M6.5 7l.8 12.2h9.4L17.5 7"/><path d="M10 11v5M14 11v5"/></svg>删除</button><em>Danger</em></div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="row-label">交互状态</div>
+        <div class="row-body">
+          <div class="cell"><button class="btn btn--secondary">默认</button><em>Default</em></div>
+          <div class="cell"><button class="btn btn--secondary is-hover">悬停</button><em>Hover</em></div>
+          <div class="cell"><button class="btn btn--secondary is-active">按下</button><em>Active</em></div>
+          <div class="cell"><button class="btn btn--secondary is-focus">聚焦</button><em>Focus ring</em></div>
+          <div class="cell"><button class="btn btn--secondary is-disabled">禁用</button><em>Disabled</em></div>
+          <div class="cell"><button class="btn btn--primary is-hover">悬停</button><em>Primary hover</em></div>
+          <div class="cell"><button class="btn btn--secondary is-open">导出<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><em>展开态</em></div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="row-label">尺寸 · 图标</div>
+        <div class="row-body">
+          <div class="cell"><button class="btn btn--secondary btn--xs">导出</button><em>xs · 26px</em></div>
+          <div class="cell"><button class="btn btn--secondary btn--sm">编辑</button><em>sm · 28px</em></div>
+          <div class="cell"><button class="btn btn--secondary btn--md">新建项目</button><em>md · 30px</em></div>
+          <div class="cell"><button class="btn btn--primary btn--lg">开始创作</button><em>lg · 34px</em></div>
+          <div class="cell"><button class="btn btn--secondary btn--icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg></button><em>纯图标</em></div>
+          <div class="cell"><button class="btn btn--secondary btn--icon is-hover"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4.5V10h-5.5"/></svg></button><em>图标悬停</em></div>
+          <div class="cell"><button class="btn btn--ghost">更多<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><em>Ghost 菜单</em></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Select 下拉控件 -->
+  <section class="section">
+    <div class="section-head"><h2>下拉控件 Select</h2><span>触发器与展开菜单同源 · 选中项高亮 + 对勾</span></div>
+    <div class="card select-demo">
+      <div>
+        <div class="row" style="padding-top:0">
+          <div class="row-label">触发器状态</div>
+          <div class="row-body">
+            <div class="cell"><button class="select"><span class="select-label">30 天</span><span class="select-chevron"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></button><em>默认</em></div>
+            <div class="cell"><button class="select is-hover"><span class="select-label">30 天</span><span class="select-chevron"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></button><em>悬停</em></div>
+            <div class="cell"><button class="select is-open"><span class="select-label">30 天</span><span class="select-chevron"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></button><em>展开</em></div>
+            <div class="cell"><button class="select is-disabled"><span class="select-label">永久</span><span class="select-chevron"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></button><em>禁用</em></div>
+          </div>
+        </div>
+        <div class="row">
+          <div class="row-label">尺寸</div>
+          <div class="row-body">
+            <div class="cell"><button class="select select--xs"><span class="select-label">7 天</span><span class="select-chevron"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></button><em>xs · 26px</em></div>
+            <div class="cell"><button class="select"><span class="select-label">30 天</span><span class="select-chevron"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></button><em>sm · 28px</em></div>
+            <div class="cell"><button class="select select--md"><span class="select-label">永久有效</span><span class="select-chevron"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></button><em>md · 30px</em></div>
+            <div class="cell"><button class="select select--lg"><span class="select-label">Seedance 2.6</span><span class="select-chevron"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></button><em>lg · 34px</em></div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="select-menu" role="listbox" style="margin-top:2px">
+          <div class="menu-caption">设备有效期</div>
+          <div class="menu-option"><span class="opt-main">7 天</span><span class="opt-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></div>
+          <div class="menu-option is-selected"><span class="opt-main">30 天</span><span class="opt-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></div>
+          <div class="menu-option is-hover"><span class="opt-main">永久</span><span class="opt-sub">不会过期</span><span class="opt-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></div>
+        </div>
+        <div style="margin-top:10px;font-size:11px;color:var(--text-3);text-align:center">展开菜单 · 选中项淡蓝底 + 对勾</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 场景 2：配对底部操作行 -->
+  <section class="section">
+    <div class="section-head"><h2>场景预览 · 配对弹窗底部操作行</h2><span>下拉 + 文字按钮 + 次级按钮同一紧凑簇</span></div>
+    <div class="pair-row">
+      <span class="countdown">4:58 后过期</span>
+      <div class="cluster">
+        <button class="select select--xs" style="min-width:86px"><span class="select-label">30 天</span><span class="select-chevron"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></button>
+        <button class="btn btn--ghost btn--sm" style="padding:0 8px">编辑</button>
+        <button class="btn btn--ghost btn--sm" style="padding:0 8px">刷新代码</button>
+        <button class="btn btn--secondary btn--sm" style="padding:0 9px">复制链接</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="notes">
+      <div class="note"><b>层级更清楚</b><span>主操作 <code>primary</code> 蓝色实心带顶高光与轻投影；次级 <code>secondary</code> 微渐变 + 细描边 + 1px 底影；<code>ghost</code> 仅悬停显底；<code>danger</code> 实心红。</span></div>
+      <div class="note"><b>状态可辨认</b><span>悬停提亮边框与底色，按下轻微下沉，聚焦出现 3px 蓝色光圈（浅深主题分别调透明度），禁用仅降透明度不再发灰。</span></div>
+      <div class="note"><b>下拉控件统一</b><span>触发器与次级按钮同料：8px 圆角、右侧 18px 小方块箭头位，展开时箭头旋转并高亮；菜单 12px 圆角，选中项淡蓝底 + 右侧对勾。</span></div>
+    </div>
+  </section>
+
+  <script>
+    const theme = new URLSearchParams(location.search).get('theme') === 'dark' ? 'dark' : 'light'
+    document.documentElement.dataset.theme = theme
+    document.getElementById('themeLabel').textContent = theme === 'dark' ? '深色主题' : '浅色主题'
+  </script>
+</body>
+</html>

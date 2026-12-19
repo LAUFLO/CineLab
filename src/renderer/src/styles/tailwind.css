@@ -51,6 +51,8 @@
     'Inter', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system,
     sans-serif;
 
+  /* 控件统一 8px 圆角（rounded-md 全局收敛到 8px；卡片 12 / 面板 16） */
+  --radius-md: 8px;
   --radius-card: 12px;
   --radius-panel: 16px;
   --radius-pill: 999px;

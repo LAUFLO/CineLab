@@ -5,6 +5,7 @@ import pointerCursor from '../assets/cursors/pointer.png'
 import { useProjectStore } from '../stores/project'
 import { useTeamStore } from '../stores/team'
 import type { PresenceCursor } from '@shared/team-schema'
+import { motionDuration } from './node-motion'
 
 const PRESENCE_COLORS = [
   'var(--group-blue)',
@@ -181,7 +182,7 @@ export function RemotePresenceOverlay(): React.JSX.Element {
           const centerY = user.viewport.y + size.height / 2 / user.viewport.zoom
           void setCenter(centerX, centerY, {
             zoom: user.viewport.zoom,
-            duration: 400
+            duration: motionDuration(400)
           })
         }
 

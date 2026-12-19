@@ -97,6 +97,7 @@ interface UIStore {
   nodeContextMenu: NodeContextMenuState | null
   edgeContextMenu: EdgeContextMenuState | null
   nodeCommand: NodeCommandState | null
+  previewRequest: { nodeId: string; token: number } | null
   pendingPrompt: string | null
   pendingInsertPrompt: { text: string; nonce: number } | null
   confirm: ConfirmState | null
@@ -181,6 +182,8 @@ interface UIStore {
   closeEdgeContextMenu: () => void
   runNodeCommand: (command: Omit<NodeCommandState, 'nonce'>) => void
   consumeNodeCommand: () => void
+  requestNodePreview: (nodeId: string) => void
+  clearNodePreviewRequest: () => void
   openTextEditor: (nodeId: string) => void
   closeTextEditor: () => void
   setAttachTarget: (nodeId: string | null) => void
@@ -215,6 +218,7 @@ export const useUIStore = create<UIStore>((set) => ({
   nodeContextMenu: null,
   edgeContextMenu: null,
   nodeCommand: null,
+  previewRequest: null,
   pendingPrompt: null,
   pendingInsertPrompt: null,
   confirm: null,
@@ -292,6 +296,14 @@ export const useUIStore = create<UIStore>((set) => ({
       nodeCommand: { ...command, nonce: (state.nodeCommand?.nonce ?? 0) + 1 }
     })),
   consumeNodeCommand: () => set({ nodeCommand: null }),
+  requestNodePreview: (nodeId) =>
+    set((state) => ({
+      previewRequest: {
+        nodeId,
+        token: (state.previewRequest?.token ?? 0) + 1
+      }
+    })),
+  clearNodePreviewRequest: () => set({ previewRequest: null }),
   openTextEditor: (nodeId) => set({ textEditorNodeId: nodeId }),
   closeTextEditor: () => set({ textEditorNodeId: null }),
   setAttachTarget: (nodeId) =>

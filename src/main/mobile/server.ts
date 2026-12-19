@@ -504,7 +504,10 @@ export class MobileServer {
     const contentType = MIME_TYPES[ext] ?? 'application/octet-stream'
     const etag = etagOf(stat)
     const lastModified = stat.mtime.toUTCString()
-    const cacheControl = 'private, no-cache'
+    const posixPath = filePath.replace(/\\/g, '/').toLowerCase()
+    const cacheControl = posixPath.includes('/assets/thumb/')
+      ? 'public, max-age=31536000, immutable'
+      : 'private, no-cache'
     const rangeHeader = req.headers.range
     const rangeMatch = typeof rangeHeader === 'string' ? /^bytes=(\d*)-(\d*)$/.exec(rangeHeader) : null
     if (!rangeMatch && this.matchesEtag(req, etag)) {
@@ -583,9 +586,11 @@ export class MobileServer {
       const isHtml = ext === '.html'
       const cacheControl = isHtml
         ? 'no-store'
-        : posixPath.startsWith('assets/')
-          ? 'public, max-age=31536000, immutable'
-          : 'public, max-age=3600'
+        : posixPath === 'sw.js'
+          ? 'no-cache'
+          : posixPath.startsWith('assets/')
+            ? 'public, max-age=31536000, immutable'
+            : 'public, max-age=3600'
       const compressible = COMPRESSIBLE_EXTS.has(ext) && stat.size > 512
       const useGzip = compressible && acceptsGzip(req)
       const etag = etagOf(stat, useGzip ? '-gz' : '')

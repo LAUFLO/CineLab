@@ -76,7 +76,7 @@ export function TrimDialog({
             step="0.1"
             value={start}
             onChange={(event) => setStart(event.target.value)}
-            className="!h-8 !rounded-md !border-border-strong !bg-surface-hover !px-2 !text-xs focus:!border-border-selected"
+            className="!rounded-md !border-border-strong !bg-surface-hover !px-2 !text-xs focus:!border-border-selected"
           />
         </label>
         <label className="flex flex-col gap-1.5 text-xs text-fg-muted">
@@ -88,7 +88,7 @@ export function TrimDialog({
             step="0.1"
             value={end}
             onChange={(event) => setEnd(event.target.value)}
-            className="!h-8 !rounded-md !border-border-strong !bg-surface-hover !px-2 !text-xs focus:!border-border-selected"
+            className="!rounded-md !border-border-strong !bg-surface-hover !px-2 !text-xs focus:!border-border-selected"
           />
         </label>
       </div>

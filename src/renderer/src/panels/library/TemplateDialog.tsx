@@ -72,7 +72,7 @@ export function TemplateDialog({
           onChange={(event) => setName(event.target.value)}
           placeholder={t('templateDialog.namePlaceholder')}
           autoFocus
-          className="!h-[34px] !rounded-md !bg-surface-hover !px-2.5 !text-[13px]"
+          className="!rounded-md !bg-surface-hover !px-2.5 !text-[13px]"
         />
       </label>
 

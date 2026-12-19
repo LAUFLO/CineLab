@@ -1,0 +1,295 @@
+{
+  "App.tsx": {
+    "control-height": 1
+  },
+  "agent/AgentPanel.tsx": {
+    "control-height": 9
+  },
+  "agent/panel/ContextRing.tsx": {
+    "control-height": 1
+  },
+  "agent/panel/MessageActions.tsx": {
+    "control-height": 1
+  },
+  "canvas/AddNodeMenu.tsx": {
+    "control-height": 5
+  },
+  "canvas/AnnotationDetailDialog.tsx": {
+    "control-height": 2
+  },
+  "canvas/BottomBar.tsx": {
+    "control-height": 10
+  },
+  "canvas/Canvas.tsx": {
+    "control-height": 4,
+    "hardcoded-color": 3
+  },
+  "canvas/CanvasAnnotationLayer.tsx": {
+    "control-height": 1
+  },
+  "canvas/CanvasContextMenu.tsx": {
+    "control-height": 11
+  },
+  "canvas/GroupToolbar.tsx": {
+    "control-height": 9
+  },
+  "canvas/MentionPicker.tsx": {
+    "control-height": 1
+  },
+  "canvas/ModelAdvancedOverrides.tsx": {
+    "control-height": 4
+  },
+  "canvas/MultiSelectBar.tsx": {
+    "control-height": 2
+  },
+  "canvas/PaletteLibraryDialog.tsx": {
+    "control-height": 7,
+    "hardcoded-color": 1
+  },
+  "canvas/PaletteRing.tsx": {
+    "control-height": 1,
+    "hardcoded-color": 2,
+    "named-color": 1
+  },
+  "canvas/PoseLibraryDialog.tsx": {
+    "control-height": 4,
+    "named-color": 1
+  },
+  "canvas/PresetPromptDialog.tsx": {
+    "control-height": 3
+  },
+  "canvas/PromptBar.tsx": {
+    "control-height": 3
+  },
+  "canvas/StatusBar.tsx": {
+    "control-height": 6
+  },
+  "canvas/StoryboardToolbar.tsx": {
+    "control-height": 13
+  },
+  "canvas/StyleLibraryDialog.tsx": {
+    "control-height": 2
+  },
+  "canvas/TopBar.tsx": {
+    "control-height": 21
+  },
+  "canvas/emotion/EmotionHeadPreview.tsx": {
+    "hardcoded-color": 2
+  },
+  "canvas/emotion/EmotionOverlay.tsx": {
+    "control-height": 1,
+    "hardcoded-color": 6
+  },
+  "canvas/emotion/EmotionPad.tsx": {
+    "control-height": 1
+  },
+  "canvas/emotion/EmotionPanel.tsx": {
+    "control-height": 1
+  },
+  "canvas/nodes/AiOperationDialog.tsx": {
+    "control-height": 2
+  },
+  "canvas/nodes/AudioActionBar.tsx": {
+    "control-height": 5
+  },
+  "canvas/nodes/AudioPlayer.tsx": {
+    "control-height": 1
+  },
+  "canvas/nodes/CineNodeView.tsx": {
+    "control-height": 14,
+    "named-color": 7
+  },
+  "canvas/nodes/GroupNodeView.tsx": {
+    "control-height": 1
+  },
+  "canvas/nodes/ImageSubjectEditor.tsx": {
+    "control-height": 3
+  },
+  "canvas/nodes/InlineGridEditor.tsx": {
+    "control-height": 1
+  },
+  "canvas/nodes/InlineMaskEditor.tsx": {
+    "control-height": 5,
+    "hardcoded-color": 3
+  },
+  "canvas/nodes/InlineMattingEditor.tsx": {
+    "control-height": 1
+  },
+  "canvas/nodes/InlineMotionEditor.tsx": {
+    "control-height": 1
+  },
+  "canvas/nodes/InlineOutpaintEditor.tsx": {
+    "control-height": 1
+  },
+  "canvas/nodes/InlinePromptEditor.tsx": {
+    "control-height": 2
+  },
+  "canvas/nodes/InlineSphereEditor.tsx": {
+    "control-height": 2
+  },
+  "canvas/nodes/LayerEditorOverlay.tsx": {
+    "named-color": 1
+  },
+  "canvas/nodes/LayerEditorPanel.tsx": {
+    "control-height": 1
+  },
+  "canvas/nodes/MaskEditorDialog.tsx": {
+    "control-height": 5,
+    "hardcoded-color": 2
+  },
+  "canvas/nodes/ModelConfigDialog.tsx": {
+    "control-height": 7
+  },
+  "canvas/nodes/NodeErrorPanel.tsx": {
+    "control-height": 4
+  },
+  "canvas/nodes/NodeInlineEditorHost.tsx": {
+    "control-height": 2
+  },
+  "canvas/nodes/NodeToolbar.tsx": {
+    "named-color": 1
+  },
+  "canvas/nodes/PanoramaViewer.tsx": {
+    "control-height": 2,
+    "named-color": 6
+  },
+  "canvas/nodes/SphereDialog.tsx": {
+    "control-height": 2
+  },
+  "canvas/nodes/StageNodeView.tsx": {
+    "control-height": 2
+  },
+  "canvas/nodes/StudioNodeView.tsx": {
+    "control-height": 12,
+    "named-color": 12
+  },
+  "canvas/nodes/StudyNodeCard.tsx": {
+    "control-height": 4
+  },
+  "canvas/nodes/SubjectEditOverlay.tsx": {
+    "named-color": 1
+  },
+  "canvas/nodes/ToolbarSettings.tsx": {
+    "control-height": 2
+  },
+  "canvas/nodes/VideoOpNodeView.tsx": {
+    "control-height": 3
+  },
+  "canvas/nodes/VideoPlayer.tsx": {
+    "control-height": 3,
+    "forced-control-height": 1
+  },
+  "canvas/portrait/PortraitOverlay.tsx": {
+    "control-height": 1
+  },
+  "canvas/portrait/PortraitPanel.tsx": {
+    "control-height": 1
+  },
+  "canvas/promptbar-model.tsx": {
+    "control-height": 1
+  },
+  "components/MobileWebActions.tsx": {
+    "control-height": 1
+  },
+  "components/Toast.tsx": {
+    "control-height": 1
+  },
+  "panels/ComponentsSection.tsx": {
+    "control-height": 1
+  },
+  "panels/HistoryPanel.tsx": {
+    "control-height": 1
+  },
+  "panels/LibraryMigrateDialog.tsx": {
+    "hardcoded-color": 1
+  },
+  "panels/ModelsSettingsSection.tsx": {
+    "control-height": 3,
+    "hardcoded-color": 4
+  },
+  "panels/ProjectCenter.tsx": {
+    "control-height": 1
+  },
+  "panels/SettingsPanel.tsx": {
+    "control-height": 1
+  },
+  "panels/SettingsTabs.tsx": {
+    "control-height": 1
+  },
+  "panels/ShortcutPanel.tsx": {
+    "control-height": 1
+  },
+  "panels/ShortcutsSettingsSection.tsx": {
+    "control-height": 2
+  },
+  "panels/SkillsSection.tsx": {
+    "control-height": 2,
+    "hardcoded-color": 1
+  },
+  "panels/WorkflowManageDialog.tsx": {
+    "control-height": 3
+  },
+  "panels/library/PaletteFolderGrid.tsx": {
+    "control-height": 2
+  },
+  "panels/library/PoseFolderGrid.tsx": {
+    "control-height": 4,
+    "named-color": 1
+  },
+  "panels/library/TeamAssetGrid.tsx": {
+    "control-height": 1
+  },
+  "panels/library/TemplateGrid.tsx": {
+    "control-height": 1
+  },
+  "panels/library/WorkflowGrid.tsx": {
+    "control-height": 7
+  },
+  "panels/skills/SkillImportDialog.tsx": {
+    "control-height": 2,
+    "hardcoded-color": 1
+  },
+  "src/server/admin-page.ts": {
+    "hardcoded-color": 6
+  },
+  "stage/ShotInspector.tsx": {
+    "control-height": 6,
+    "named-color": 4
+  },
+  "stage/StageBeginnerGuide.tsx": {
+    "control-height": 5
+  },
+  "stage/StageInspector.tsx": {
+    "control-height": 4,
+    "hardcoded-color": 2
+  },
+  "stage/StagePathInspector.tsx": {
+    "control-height": 9
+  },
+  "stage/StageTimeline.tsx": {
+    "control-height": 4
+  },
+  "stage/StageViewport.tsx": {
+    "hardcoded-color": 4
+  },
+  "stage/StageWindow.tsx": {
+    "control-height": 2,
+    "hardcoded-color": 3,
+    "named-color": 2
+  },
+  "studio/InspectorPane.tsx": {
+    "hardcoded-color": 3
+  },
+  "studio/MaterialPool.tsx": {
+    "control-height": 3,
+    "hardcoded-color": 3,
+    "named-color": 2
+  },
+  "studio/StudioTopBar.tsx": {
+    "control-height": 1
+  },
+  "studio/TimelinePane.tsx": {
+    "control-height": 10,
+    "hardcoded-color": 3
+  }
+}

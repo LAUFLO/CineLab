@@ -141,7 +141,7 @@ export function ShortcutsSettingsSection() {
         </div>
         <div className="w-[190px] shrink-0">
           <Input
-            className="!h-8 !rounded-md !border-border !bg-surface !px-2.5 !text-xs"
+            className="!rounded-md !border-border !bg-surface !px-2.5 !text-xs"
             value={search}
             placeholder={t('shortcuts.searchPlaceholder')}
             onChange={(event) => setSearch(event.target.value)}

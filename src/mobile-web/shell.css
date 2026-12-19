@@ -125,10 +125,12 @@ html[data-mobile-web] .cm-mobile-framed-panel {
   width: 40px;
   height: 40px;
   padding: 0;
-  border: 0 !important;
+  border: 1px solid var(--ctl-secondary-border, var(--border)) !important;
   border-radius: 999px !important;
-  background: transparent !important;
-  box-shadow: var(--shadow-float);
+  background: var(--ctl-glass, var(--surface)) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(1.05);
+  backdrop-filter: blur(14px) saturate(1.05);
+  box-shadow: var(--ctl-secondary-shadow, none), var(--shadow-float);
 }
 .cm-mobile-agent-btn img {
   display: block;
@@ -149,10 +151,12 @@ html[data-mobile-web] .cm-mobile-framed-panel {
   height: 40px;
   padding: 3px 4px;
   box-sizing: border-box;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-card, 12px);
-  background: var(--surface);
-  box-shadow: var(--shadow-float);
+  border: 1px solid var(--ctl-secondary-border, var(--border));
+  border-radius: 14px;
+  background: var(--ctl-glass, var(--surface));
+  -webkit-backdrop-filter: blur(14px) saturate(1.05);
+  backdrop-filter: blur(14px) saturate(1.05);
+  box-shadow: var(--ctl-secondary-shadow, none), var(--shadow-float);
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -189,12 +193,18 @@ html[data-mobile-web] .cm-mobile-framed-panel {
   color: var(--text-1);
 }
 .cm-mobile-dock-btn.is-accent {
-  background: var(--accent);
+  min-width: 32px;
+  width: 32px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--ctl-primary-border, transparent);
+  background: var(--ctl-primary-bg, var(--accent));
   color: var(--accent-text);
+  box-shadow: var(--ctl-primary-shadow, none);
 }
 .cm-mobile-dock-btn.is-accent:hover,
 .cm-mobile-dock-btn.is-accent:active {
-  background: var(--accent-hover);
+  background: var(--ctl-primary-bg-hover, var(--accent-hover));
   color: var(--accent-text);
 }
 .cm-mobile-dock-btn.is-disabled,
@@ -256,21 +266,33 @@ html[data-mobile-web] .cm-mobile-toolbar-scroll {
 html[data-mobile-web] .cm-mobile-toolbar-scroll::-webkit-scrollbar {
   display: none;
 }
+html[data-mobile-web] .cm-mobile-toolbar-fixed {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+}
 html[data-mobile-web] .cm-mobile-toolbar-item {
   flex-shrink: 0;
   display: inline-flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 1px;
   height: 32px;
   min-height: 32px;
-  padding: 0 8px;
+  padding: 0 7px;
   border-radius: 6px;
   color: var(--text-1);
-  font-size: 12px;
+  font-size: 9.5px;
   line-height: 1;
   font-weight: 400;
   white-space: nowrap;
+}
+html[data-mobile-web] .cm-mobile-toolbar-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
 }
 html[data-mobile-web] .cm-mobile-toolbar-item.is-active {
   background: var(--surface-hover);
@@ -314,11 +336,13 @@ html[data-mobile-web] button.cm-mobile-always-visible {
   min-height: 32px;
 }
 html[data-mobile-web] .cm-mobile-history-actions {
-  gap: 2px;
+  gap: 0;
 }
 html[data-mobile-web] .cm-mobile-history-actions button {
-  width: 32px !important;
-  height: 32px !important;
+  width: 26px !important;
+  height: 26px !important;
+  min-width: 26px;
+  min-height: 26px;
 }
 
 /* 添加节点：移动端保持与客户端一致的纵向列表 + 搜索，锚定在触发点上方，不使用底部抽屉 */
@@ -486,12 +510,12 @@ html[data-mobile-web] [data-testid='agent-panel'] {
   position: fixed !important;
   left: calc(16px + env(safe-area-inset-left, 0px)) !important;
   right: calc(16px + env(safe-area-inset-right, 0px)) !important;
-  top: calc(var(--app-top, 0px) + 24px + env(safe-area-inset-top, 0px)) !important;
+  top: calc(var(--app-top, 0px) + 40px + env(safe-area-inset-top, 0px)) !important;
   bottom: auto !important;
   width: auto !important;
   max-width: none !important;
   height: calc(
-    var(--app-height, 100%) - 48px - env(safe-area-inset-top, 0px) -
+    var(--app-height, 100%) - 64px - env(safe-area-inset-top, 0px) -
       env(safe-area-inset-bottom, 0px)
   ) !important;
   max-height: none !important;
@@ -576,7 +600,6 @@ html[data-mobile-web] .cm-mobile-lib-header {
   flex-direction: column;
   gap: 8px;
   padding: 10px 12px 8px;
-  border-bottom: 1px solid var(--border);
 }
 html[data-mobile-web] .cm-mobile-lib-headrow {
   display: flex;
@@ -636,7 +659,6 @@ html[data-mobile-web] .cm-mobile-folder-nav {
   gap: 6px;
   flex-shrink: 0;
   padding: 8px 12px 10px;
-  border-bottom: 1px solid var(--border);
   background: var(--surface-raised);
 }
 html[data-mobile-web] .cm-mobile-folder-tabs {
@@ -766,7 +788,6 @@ html[data-mobile-web] .cm-mobile-lib-footer {
   flex-direction: column;
   gap: 8px;
   padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
-  border-top: 1px solid var(--border);
   background: var(--surface-raised);
 }
 html[data-mobile-web] .cm-mobile-lib-footer-row {
@@ -1146,6 +1167,24 @@ html[data-mobile-web] [data-context-submenu] {
   background: var(--surface-raised);
   color: var(--text-1);
   box-shadow: var(--shadow-float);
+}
+@keyframes cm-mobile-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes cm-mobile-dialog-out {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.96);
+  }
 }
 .cm-ask-title {
   font-size: 15px;

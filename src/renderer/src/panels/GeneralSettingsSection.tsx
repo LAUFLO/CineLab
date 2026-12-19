@@ -579,7 +579,7 @@ export function GeneralSettingsSection({
             hint={t('network.proxyUrl.hint')}
           >
             <Input
-              className="!h-[30px] w-60 !rounded-md border-border-strong !px-2 !text-xs"
+              className="w-60 !rounded-md border-border-strong !px-2 !text-xs"
               value={proxyDraft}
               placeholder="http://127.0.0.1:7890"
               onChange={(event) => setProxyDraft(event.target.value)}

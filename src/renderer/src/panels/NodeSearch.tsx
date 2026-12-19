@@ -19,6 +19,7 @@ import {
   WindowDragStrip
 } from '../components/ui'
 import { useLayerStackZ } from '../components/ui/layers'
+import { motionDuration } from '../canvas/node-motion'
 import { isMobileWeb } from '../lib/mobile-web'
 import {
   buildNodeSearchIndex,
@@ -189,7 +190,7 @@ export function NodeSearch() {
     void fitView({
       nodes: [node],
       padding: '22%',
-      duration: 300,
+      duration: motionDuration(300),
       maxZoom: 1.2
     })
     recordSearchPick(node.id)

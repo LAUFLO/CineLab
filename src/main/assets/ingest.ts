@@ -304,7 +304,7 @@ async function writeThumbnailImage(
     if (image.isEmpty()) return undefined
 
     const size = image.getSize()
-    const width = Math.min(512, size.width)
+    const width = Math.min(320, size.width)
     if (!(width > 0)) return undefined
     const thumb = image.resize({ width, quality: 'good' })
     const relativePath = `assets/thumb/${hash}.png`

@@ -54,6 +54,8 @@ import { NodeContextMenu } from './NodeContextMenu'
 import { copySelection, pasteAt } from './context-actions'
 import { requestDeleteSelection } from './delete-actions'
 import { FlowEdge } from './edges/FlowEdge'
+import { ConnectionLine } from './edges/ConnectionLine'
+import { motionDuration } from './node-motion'
 import { GroupToolbar } from './GroupToolbar'
 import { MultiSelectBar } from './MultiSelectBar'
 import { AnnotationComposer } from './AnnotationComposer'
@@ -327,13 +329,13 @@ function CanvasInner({ theme }: { theme: Theme }) {
 
   useEffect(() => {
     if (fitViewToken === 0) return
-    void fitView({ padding: '8%', duration: 300 })
+    void fitView({ padding: '8%', duration: motionDuration(300) })
   }, [fitViewToken, fitView])
 
   useEffect(() => {
     if (arrangeToken === 0) return
     arrangeNodes()
-    window.setTimeout(() => void fitView({ padding: '8%', duration: 300 }), 50)
+    window.setTimeout(() => void fitView({ padding: '8%', duration: motionDuration(300) }), 50)
   }, [arrangeToken, arrangeNodes, fitView])
 
   useEffect(() => {
@@ -345,7 +347,7 @@ function CanvasInner({ theme }: { theme: Theme }) {
         void fitView({
           nodes: ids.map((id) => ({ id })),
           padding: '12%',
-          duration: 300
+          duration: motionDuration(300)
         }),
       50
     )
@@ -374,7 +376,7 @@ function CanvasInner({ theme }: { theme: Theme }) {
     const zoom = Math.min(2, Math.max(0.5, 1400 / Math.max(width, height)))
     void setCenter(x + width / 2, y + height / 2, {
       zoom,
-      duration: 300
+      duration: motionDuration(300)
     })
   }, [focusNodeToken, focusNodeId, setCenter, getNodes])
 
@@ -927,7 +929,7 @@ function CanvasInner({ theme }: { theme: Theme }) {
       void fitView({
         nodes: [targetNode],
         padding: '19%',
-        duration: 300,
+        duration: motionDuration(300),
         maxZoom: 2
       })
     },
@@ -1025,6 +1027,7 @@ function CanvasInner({ theme }: { theme: Theme }) {
             setFileDragActive(true)
           }
         }}
+        connectionLineComponent={ConnectionLine}
         onConnectStart={handleConnectStart}
         onConnectEnd={handleConnectEnd}
         onPaneClick={() => {

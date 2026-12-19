@@ -526,7 +526,7 @@ export function ModelsSettingsSection() {
             value={draft.name}
             onChange={(event) => updateField('name', event.target.value)}
             placeholder={t('models.namePlaceholder')}
-            className="!h-[34px] !rounded-md border-border bg-surface-hover !px-2.5 !text-[13px] focus:border-border-strong"
+            className="!rounded-md border-border bg-surface-hover !px-2.5 !text-[13px] focus:border-border-strong"
           />
         </label>
 
@@ -549,7 +549,7 @@ export function ModelsSettingsSection() {
             value={draft.baseUrl}
             onChange={(event) => updateField('baseUrl', event.target.value)}
             placeholder="https://api.example.com/v1"
-            className="!h-[34px] !rounded-md border-border bg-surface-hover !px-2.5 !text-[13px] focus:border-border-strong"
+            className="!rounded-md border-border bg-surface-hover !px-2.5 !text-[13px] focus:border-border-strong"
           />
         </label>
 
@@ -565,7 +565,7 @@ export function ModelsSettingsSection() {
             placeholder={
               draft.type === 'kling' ? t('models.apiKeyPlaceholderKling') : 'sk-...'
             }
-            className="!h-[34px] !rounded-md border-border bg-surface-hover !px-2.5 !text-[13px] focus:border-border-strong"
+            className="!rounded-md border-border bg-surface-hover !px-2.5 !text-[13px] focus:border-border-strong"
           />
           {activePreset?.keyHelpUrl ? (
             <div className="text-[11px] leading-[1.6] text-fg-subtle">
@@ -589,7 +589,7 @@ export function ModelsSettingsSection() {
                   ? t('models.klingSecretPlaceholder')
                   : 'SK...'
               }
-              className="!h-[34px] !rounded-md border-border bg-surface-hover !px-2.5 !text-[13px] focus:border-border-strong"
+              className="!rounded-md border-border bg-surface-hover !px-2.5 !text-[13px] focus:border-border-strong"
             />
           </label>
         ) : null}
@@ -758,13 +758,13 @@ export function ModelsSettingsSection() {
                   addManualModel()
                 }
               }}
-              className="!h-[34px] min-w-0 flex-1 !rounded-md border-border bg-surface-hover !px-2.5 !text-[13px] focus:border-border-strong"
+              className="min-w-0 flex-1 !rounded-md border-border bg-surface-hover !px-2.5 !text-[13px] focus:border-border-strong"
             />
             <Button
               type="button"
               variant="secondary"
               size="xs"
-              className="!h-[34px] !px-4"
+              className="!px-4"
               onClick={addManualModel}
             >
               {t('models.add')}

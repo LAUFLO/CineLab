@@ -5,6 +5,7 @@ import { Icon } from '../../components/Icon'
 import { IconButton, Button, Popover } from '../../components/ui'
 import { assetUrl } from '../../lib/asset-url'
 import { isMobileWeb } from '../../lib/mobile-web'
+import { isReduceMotion } from '../../canvas/node-motion'
 
 interface AssetGridProps {
   assets: LibraryAsset[]
@@ -313,14 +314,19 @@ export function AssetGrid({
 
   return (
     <div className="grid grid-cols-[repeat(auto-fill,minmax(148px,1fr))] gap-3 max-[720px]:grid-cols-2 max-[720px]:gap-2.5">
-      {filtered.map((asset) => (
+      {filtered.map((asset, index) => (
         <div
           key={asset.path}
-          className={`group relative flex flex-col overflow-hidden rounded-card border bg-surface-raised [contain-intrinsic-size:auto_220px] [content-visibility:auto] hover:border-border-strong ${
+          style={
+            index < 12 && !isReduceMotion()
+              ? { animationDelay: `${index * 30}ms` }
+              : undefined
+          }
+          className={`group relative flex flex-col overflow-hidden rounded-card border bg-surface-raised p-[5px] pb-[7px] shadow-[var(--ctl-card-shadow)] transition-[border-color,box-shadow] duration-150 [contain-intrinsic-size:auto_240px] [content-visibility:auto] hover:border-[var(--ctl-secondary-border-hover)] hover:shadow-[var(--ctl-card-shadow-hover)] ${
             selectedPaths.has(asset.path)
-              ? '!border-border-selected shadow-[0_0_0_1px_var(--border-selected)]'
+              ? '!border-[var(--ctl-selected-border)] shadow-[0_0_0_1px_var(--ctl-selected-border)]'
               : 'border-border'
-          }`}
+          }${index < 12 && !isReduceMotion() ? ' animate-[list-item-in_220ms_ease-out] [animation-fill-mode:backwards]' : ''}`}
         >
           {selectionMode ? (
             <span
@@ -337,7 +343,7 @@ export function AssetGrid({
             type="button"
             variant="ghost"
             size="none"
-            className="aspect-square w-full cursor-pointer overflow-hidden bg-canvas p-0 hover:!bg-canvas"
+            className="aspect-[4/3] w-full cursor-pointer overflow-hidden rounded-md bg-surface-hover p-0 hover:!bg-surface-hover"
             onClick={() =>
               selectionMode ? onToggleSelect(asset) : onAddToCanvas(asset)
             }
@@ -378,8 +384,11 @@ export function AssetGrid({
             )}
           </Button>
 
-          <div className="px-2.5 py-2">
-            <div className="truncate text-xs text-fg" title={asset.fileName}>
+          <div className="px-1.5 pb-0.5 pt-2">
+            <div
+              className="truncate text-[12.5px] font-medium text-fg"
+              title={asset.fileName}
+            >
               {asset.name}
             </div>
             <div className="mt-[3px] text-[10.5px] text-fg-subtle">
@@ -390,7 +399,7 @@ export function AssetGrid({
                 {(asset.tags ?? []).slice(0, 3).map((tag) => (
                   <span
                     key={tag}
-                    className="rounded-full bg-surface-hover px-1.5 py-px text-[10px] text-fg-subtle"
+                    className="rounded-md bg-[var(--ctl-ghost-hover)] px-1.5 py-0.5 text-[10px] text-fg-muted"
                   >
                     {tag}
                   </span>
@@ -398,63 +407,66 @@ export function AssetGrid({
               </div>
             ) : null}
             {!selectionMode ? (
-              <div className="cm-mobile-asset-actions mt-1.5 flex flex-wrap items-center gap-1">
+              <div className="cm-mobile-asset-actions mt-2 flex flex-col gap-1.5">
                 <Button
                   size="sm"
                   variant="secondary"
-                  className="!px-1.5"
+                  className="w-full text-xs"
                   onClick={() => onAddToCanvas(asset)}
                 >
+                  <Icon name="plus" size={13} />
                   {t('assets.addToCanvas')}
                 </Button>
-                <IconButton
-                  label={t('assets.export')}
-                  size="xs"
-                  className="!h-6 !w-6 !rounded-md cursor-pointer hover:!bg-surface-hover hover:!text-fg"
-                  onClick={() => onExport(asset)}
-                >
-                  <Icon name="download" size={13} />
-                </IconButton>
-                <IconButton
-                  label={t('assets.move')}
-                  size="xs"
-                  className="!h-6 !w-6 !rounded-md cursor-pointer hover:!bg-surface-hover hover:!text-fg"
-                  onClick={() => onMove(asset)}
-                >
-                  <Icon name="move" size={13} />
-                </IconButton>
-                <IconButton
-                  label={t('common.rename')}
-                  size="xs"
-                  className="!h-6 !w-6 !rounded-md cursor-pointer hover:!bg-surface-hover hover:!text-fg"
-                  onClick={() => onRename(asset)}
-                >
-                  <Icon name="edit" size={13} />
-                </IconButton>
-                <IconButton
-                  label={t('assets.editTags')}
-                  size="xs"
-                  className="!h-6 !w-6 !rounded-md cursor-pointer hover:!bg-surface-hover hover:!text-fg"
-                  onClick={() => onEditTags(asset)}
-                >
-                  <Icon name="pin" size={13} />
-                </IconButton>
-                <IconButton
-                  label={t('assets.reveal')}
-                  size="xs"
-                  className="cm-desktop-only !h-6 !w-6 !rounded-md cursor-pointer hover:!bg-surface-hover hover:!text-fg"
-                  onClick={() => onReveal(asset)}
-                >
-                  <Icon name="folder" size={13} />
-                </IconButton>
-                <IconButton
-                  label={t('common.delete')}
-                  size="xs"
-                  className="!h-6 !w-6 !rounded-md cursor-pointer hover:!bg-surface-hover hover:!text-danger"
-                  onClick={() => onDelete(asset)}
-                >
-                  <Icon name="trash" size={13} />
-                </IconButton>
+                <div className="flex items-center gap-px rounded-md bg-[color-mix(in_srgb,var(--surface-hover)_82%,transparent)] p-0.5">
+                  <IconButton
+                    label={t('assets.export')}
+                    size="sm"
+                    className="!w-auto min-w-0 flex-1"
+                    onClick={() => onExport(asset)}
+                  >
+                    <Icon name="download" size={13} />
+                  </IconButton>
+                  <IconButton
+                    label={t('assets.move')}
+                    size="sm"
+                    className="!w-auto min-w-0 flex-1"
+                    onClick={() => onMove(asset)}
+                  >
+                    <Icon name="move" size={13} />
+                  </IconButton>
+                  <IconButton
+                    label={t('common.rename')}
+                    size="sm"
+                    className="!w-auto min-w-0 flex-1"
+                    onClick={() => onRename(asset)}
+                  >
+                    <Icon name="edit" size={13} />
+                  </IconButton>
+                  <IconButton
+                    label={t('assets.editTags')}
+                    size="sm"
+                    className="!w-auto min-w-0 flex-1"
+                    onClick={() => onEditTags(asset)}
+                  >
+                    <Icon name="pin" size={13} />
+                  </IconButton>
+                  <IconButton
+                    label={t('assets.reveal')}
+                    size="sm"
+                    className="cm-desktop-only !w-auto min-w-0 flex-1"
+                    onClick={() => onReveal(asset)}
+                  >
+                    <Icon name="folder" size={13} />
+                  </IconButton>
+                  <IconButton
+                    label={t('common.delete')}
+                    size="sm"
+                    className="!w-auto min-w-0 flex-1 hover:!text-danger"
+                    onClick={() => onDelete(asset)}
+                  >
+                    <Icon name="trash" size={13} />
+                  </IconButton>
+                </div>
               </div>
             ) : null}
           </div>

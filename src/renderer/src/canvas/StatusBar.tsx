@@ -5,7 +5,6 @@ import { useLibraryStore } from '../stores/library'
 import { usePreferencesStore } from '../stores/preferences'
 import { useUIStore } from '../stores/ui'
 import { Button, LAYER } from '../components/ui'
-import { CHARACTER_FOLDER } from '@shared/library-schema'
 
 export function StatusBar() {
   const { t } = useTranslation('canvas')
@@ -30,8 +29,8 @@ export function StatusBar() {
         type="button"
         variant="ghost"
         size="none"
-        className="h-[30px] gap-1.5 rounded-md px-2 !font-normal"
-        onClick={() => openLibrary(CHARACTER_FOLDER)}
+        className="h-7 gap-1.5 rounded-md px-2 !font-normal"
+        onClick={() => openLibrary()}
       >
         <Icon name="folder" size={15} />
         {t('statusBar.assets')}
@@ -41,7 +40,7 @@ export function StatusBar() {
         type="button"
         variant="ghost"
         size="none"
-        className="h-[30px] w-[30px] rounded-md"
+        className="h-7 w-[30px] rounded-md"
         title={t('statusBar.tidy', { shortcut: 'Alt+Shift+F' })}
         onClick={requestArrange}
       >
@@ -52,7 +51,7 @@ export function StatusBar() {
         type="button"
         variant="ghost"
         size="none"
-        className="h-[30px] w-[30px] rounded-md"
+        className="h-7 w-[30px] rounded-md"
         title={t('statusBar.fitView')}
         onClick={requestFitView}
       >
@@ -63,7 +62,7 @@ export function StatusBar() {
         type="button"
         variant="ghost"
         size="none"
-        className={`h-[30px] w-[30px] rounded-md ${
+        className={`h-7 w-[30px] rounded-md ${
           edgesVisible ? '' : '!bg-surface-hover !text-fg'
         }`}
         title={t(edgesVisible ? 'statusBar.hideEdges' : 'statusBar.showEdges')}
@@ -76,7 +75,7 @@ export function StatusBar() {
         type="button"
         variant="ghost"
         size="none"
-        className={`h-[30px] w-[30px] rounded-md ${
+        className={`h-7 w-[30px] rounded-md ${
           snapToGrid ? '!bg-surface-hover !text-fg' : ''
         }`}
         title={t('statusBar.snap')}
@@ -89,7 +88,7 @@ export function StatusBar() {
         type="button"
         variant="ghost"
         size="none"
-        className={`h-[30px] w-[30px] rounded-md ${
+        className={`h-7 w-[30px] rounded-md ${
           minimapVisible ? '!bg-surface-hover !text-fg' : ''
         }`}
         title={t('statusBar.minimap')}

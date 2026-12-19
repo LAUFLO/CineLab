@@ -22,12 +22,18 @@ interface MobileNodeToolsBarProps {
   disabledReasonOf: (op: NodeOperation) => string | null
   onActivate: (op: NodeOperation, item?: OperationMenuItem) => void
   running?: boolean
-  onDownload: () => void
-  onExpand: () => void
+  onDownload?: () => void
+  onExpand?: () => void
   onEdit?: () => void
   onAudioTrim?: () => void
   onAudioSpeed?: () => void
   libraryAction?: { label: string; title: string; onClick: () => void }
+  /** 内嵌渲染：不走底部固定行 portal，供双击预览底部 dock 直接复用 */
+  inline?: boolean
+  /** 隐藏「查看大图」固定动作（预览内已是放大态） */
+  hideExpand?: boolean
+  /** 显示返回折叠钮（预览内顶栏已有关闭，默认不显示由调用方决定） */
+  showBack?: boolean
 }
 
 interface ToolbarFixedAction {
@@ -57,7 +63,10 @@ export function MobileNodeToolsBar({
   onEdit,
   onAudioTrim,
   onAudioSpeed,
-  libraryAction
+  libraryAction,
+  inline = false,
+  hideExpand = false,
+  showBack = true
 }: MobileNodeToolsBarProps) {
   const { t } = useTranslation('canvas')
   const { t: tCommon } = useTranslation('common')
@@ -79,19 +88,23 @@ export function MobileNodeToolsBar({
       onClick: onEdit
     })
   }
-  fixedActions.push({
-    id: 'download',
-    icon: 'download',
-    label: t('nodeToolbar.download'),
-    onClick: onDownload
-  })
-  fixedActions.push({
-    id: 'expand',
-    icon: 'expand',
-    label:
-      kind === 'text' ? t('nodeToolbar.zoom') : t('nodeToolbar.viewLarge'),
-    onClick: onExpand
-  })
+  if (onDownload) {
+    fixedActions.push({
+      id: 'download',
+      icon: 'download',
+      label: t('nodeToolbar.download'),
+      onClick: onDownload
+    })
+  }
+  if (!hideExpand && onExpand) {
+    fixedActions.push({
+      id: 'expand',
+      icon: 'expand',
+      label:
+        kind === 'text' ? t('nodeToolbar.zoom') : t('nodeToolbar.viewLarge'),
+      onClick: onExpand
+    })
+  }
   if (libraryAction) {
     fixedActions.push({
       id: 'library',
@@ -117,26 +130,29 @@ export function MobileNodeToolsBar({
 
   const openedMenu = menuOp && menuOp.menu?.length ? menuOp : null
 
-  return createPortal(
-    <div className="cm-mobile-bottom-row">
+  const bar = (
       <div
         className="cm-mobile-node-tools"
         role="toolbar"
         aria-label={tCommon('mobileWeb.nodeTools')}
         onPointerDown={(event) => event.stopPropagation()}
       >
-        <Button
-          type="button"
-          variant="ghost"
-          size="none"
-          className="cm-mobile-toolbar-back"
-          title={tCommon('mobileWeb.collapseTools')}
-          aria-label={tCommon('mobileWeb.collapseTools')}
-          onClick={onClose}
-        >
-          <Icon name="chevron-down" size={16} />
-        </Button>
-        <span className="cm-mobile-toolbar-sep" aria-hidden />
+        {showBack ? (
+          <>
+            <Button
+              type="button"
+              variant="ghost"
+              size="none"
+              className="cm-mobile-toolbar-back"
+              title={tCommon('mobileWeb.collapseTools')}
+              aria-label={tCommon('mobileWeb.collapseTools')}
+              onClick={onClose}
+            >
+              <Icon name="chevron-down" size={16} />
+            </Button>
+            <span className="cm-mobile-toolbar-sep" aria-hidden />
+          </>
+        ) : null}
         <div className="cm-mobile-toolbar-scroll">
         {ops.map((op) => {
           const reason = disabledReasonOf(op)
@@ -166,12 +182,18 @@ export function MobileNodeToolsBar({
               }}
             >
               <Icon name={op.icon} size={15} />
-              <span>{opLabel(op)}</span>
-              {hasMenu ? <Icon name="chevron-down" size={10} /> : null}
+              <span className="cm-mobile-toolbar-label">
+                {opLabel(op)}
+                {hasMenu ? <Icon name="chevron-down" size={9} /> : null}
+              </span>
             </Button>
           )
         })}
-        <span className="cm-mobile-toolbar-sep" aria-hidden />
+        </div>
+        {fixedActions.length ? (
+          <>
+            <span className="cm-mobile-toolbar-sep" aria-hidden />
+            <div className="cm-mobile-toolbar-fixed">
         {fixedActions.map((action) => (
           <Button
             key={action.id}
@@ -186,7 +208,9 @@ export function MobileNodeToolsBar({
             <span>{action.label}</span>
           </Button>
         ))}
-      </div>
+            </div>
+          </>
+        ) : null}
 
       {openedMenu ? (
         <Popover
@@ -228,7 +252,11 @@ export function MobileNodeToolsBar({
         </Popover>
       ) : null}
       </div>
-    </div>,
+  )
+
+  if (inline) return bar
+  return createPortal(
+    <div className="cm-mobile-bottom-row">{bar}</div>,
     document.body
   )
 }

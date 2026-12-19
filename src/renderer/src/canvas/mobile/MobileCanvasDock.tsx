@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { isResultOutput } from '@shared/node-operation-specs'
-import { CHARACTER_FOLDER } from '@shared/library-schema'
 import { Icon, type IconName } from '../../components/Icon'
 import { Button, Popover } from '../../components/ui'
 import {
@@ -67,6 +66,7 @@ interface DockAction {
 export function MobileCanvasDock() {
   const { t: tm } = useTranslation('common')
   const { t: tAnnotation } = useTranslation('annotation')
+  const { t: tCanvas } = useTranslation('canvas')
   const nodes = useCanvasStore((state) => state.nodes)
   const edges = useCanvasStore((state) => state.edges)
   const pastLength = useCanvasStore((state) => state.past.length)
@@ -137,6 +137,13 @@ export function MobileCanvasDock() {
   const promptEditable = isEditablePromptNode(selectedNode)
   const textNode = isTextNode(selectedNode)
   const toolsEnabled = hasNodeToolbar(selectedNode)
+  const selectedOutput = selectedNode ? selectedNodeOutput(selectedNode) : null
+  const canPreviewLarge = Boolean(
+    selectedNode?.type === 'cine' &&
+      (selectedNode.data.kind === 'image' ||
+        selectedNode.data.kind === 'video') &&
+      selectedOutput
+  )
   const connections = selectedNode
     ? edges.filter(
         (edge) =>
@@ -239,6 +246,53 @@ export function MobileCanvasDock() {
           disabled: !toolsEnabled,
           onClick: openTools
         },
+        ...(selectedNode.type === 'cine' && selectedNode.data.kind !== 'study'
+          ? [
+              {
+                id: 'download',
+                icon: 'download' as const,
+                label: tCanvas('nodeToolbar.download'),
+                disabled: !toolsEnabled || readOnly,
+                onClick: () =>
+                  useUIStore.getState().runNodeCommand({
+                    nodeId: selectedNode.id,
+                    action: 'download'
+                  })
+              },
+              {
+                id: 'view-large',
+                icon: 'expand' as const,
+                label: textNode
+                  ? tCanvas('nodeToolbar.zoom')
+                  : tCanvas('nodeToolbar.viewLarge'),
+                disabled: !textNode && !canPreviewLarge,
+                onClick: () =>
+                  textNode
+                    ? openTextEditor()
+                    : useUIStore
+                        .getState()
+                        .requestNodePreview(selectedNode.id)
+              },
+              ...(textNode
+                ? []
+                : [
+                    {
+                      id: 'library',
+                      icon: 'folder' as const,
+                      label:
+                        selectedOutput?.scope === 'global'
+                          ? tCanvas('node.inLibrary')
+                          : tCanvas('node.addToLibrary'),
+                      disabled: !toolsEnabled || readOnly,
+                      onClick: () =>
+                        useUIStore.getState().runNodeCommand({
+                          nodeId: selectedNode.id,
+                          action: 'library'
+                        })
+                    }
+                  ])
+            ]
+          : []),
         ...(canAnnotate
           ? [
               {
@@ -313,7 +367,7 @@ export function MobileCanvasDock() {
       id: 'assets',
       icon: 'folder',
       label: tm('mobileWeb.assets'),
-      onClick: () => openLibrary(CHARACTER_FOLDER)
+      onClick: () => openLibrary()
     },
     {
       id: 'more',
@@ -353,7 +407,8 @@ export function MobileCanvasDock() {
     <>
       <div className="cm-mobile-bottom-row">
         <div
-          className={`cm-mobile-dock ${selectedNode ? 'cm-mobile-dock--node' : 'cm-mobile-dock--global'}`}
+          key={selectedNode ? `dock-node-${selectedNode.id}` : 'dock-global'}
+          className={`cm-mobile-dock animate-[panel-in_140ms_ease-out] ${selectedNode ? 'cm-mobile-dock--node' : 'cm-mobile-dock--global'}`}
           role="toolbar"
           aria-label={tm('mobileWeb.dockLabel')}
           onPointerDown={(event) => event.stopPropagation()}

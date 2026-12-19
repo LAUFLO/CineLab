@@ -288,7 +288,15 @@ function buildPanel(title: string): {
   panel.append(heading, body, actions)
   overlay.append(panel)
   document.body.append(overlay)
-  const close = (): void => overlay.remove()
+  const close = (): void => {
+    if (overlay.dataset.closing === '1') return
+    overlay.dataset.closing = '1'
+    overlay.style.animation = 'cm-mobile-fade-out 140ms ease-in forwards'
+    panel.style.animation = 'cm-mobile-dialog-out 140ms ease-in forwards'
+    const delay =
+      document.documentElement.dataset.reduceMotion === 'true' ? 0 : 145
+    window.setTimeout(() => overlay.remove(), delay)
+  }
   overlay.onclick = (event) => {
     if (event.target === overlay) close()
   }

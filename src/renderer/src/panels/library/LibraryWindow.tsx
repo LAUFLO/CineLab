@@ -32,6 +32,10 @@ import {
   Dialog,
   IconButton,
   Input,
+  InputGroup,
+  InputGroupButton,
+  InputGroupInput,
+  InputGroupSeparator,
   useLayerStackZ
 } from '../../components/ui'
 import { isGroupNode, useCanvasStore } from '../../stores/canvas'
@@ -204,6 +208,10 @@ export function LibraryWindow() {
   const activeServerId = useTeamStore((state) => state.activeServerId)
   const open = useLibraryStore((state) => state.panelOpen)
   const layerZ = useLayerStackZ(open)
+  useEffect(() => {
+    // 每次打开资产库默认回到全部素材（团队分类同步重置；本地 folder 由 openPanel 决定）
+    if (open) setTeamCategoryPath('')
+  }, [open])
   const mode = useLibraryStore((state) => state.mode)
   const root = useLibraryStore((state) => state.root)
   const tree = useLibraryStore((state) => state.tree)
@@ -1228,7 +1236,7 @@ export function LibraryWindow() {
                 <IconButton
                   label={t('window.clear')}
                   size="sm"
-                  className="!absolute right-0 top-0 !h-8 !w-8 !text-fg-subtle"
+                  className="!absolute right-1 top-1/2 -translate-y-1/2 !text-fg-subtle"
                   onClick={() => setQuery('')}
                 >
                   <Icon name="close" size={13} />
@@ -1237,23 +1245,33 @@ export function LibraryWindow() {
             </div>
           </header>
         ) : (
-        <header className="flex h-[52px] shrink-0 items-center justify-between gap-4 border-b border-divider pl-[18px] pr-3 max-[720px]:h-auto max-[720px]:flex-wrap max-[720px]:gap-2 max-[720px]:py-2">
+        <header className="flex h-[52px] shrink-0 items-center justify-between gap-4 pl-[18px] pr-3 max-[720px]:h-auto max-[720px]:flex-wrap max-[720px]:gap-2 max-[720px]:py-2">
           <div className="flex min-w-0 items-center gap-2 text-sm text-fg">
             <Icon name="library" size={16} />
             <span>
               {mode === 'pick' ? t('window.chooseFolder') : t('window.title')}
             </span>
-            <div className="ml-2 flex items-center gap-1">
+            <div className="ml-1 inline-flex h-7 items-center gap-0.5 rounded-md bg-[var(--ctl-ghost-hover)] p-0.5">
               <Button
-                size="sm"
-                variant={source === 'local' ? 'primary' : 'secondary'}
+                unstyled
+                type="button"
+                className={`h-full rounded-md px-2.5 text-xs font-medium transition-colors ${
+                  source === 'local'
+                    ? 'bg-surface text-fg shadow-[var(--ctl-secondary-shadow)]'
+                    : 'text-fg-muted hover:text-fg'
+                }`}
                 onClick={() => setSource('local')}
               >
                 {t('window.sourceLocal')}
               </Button>
               <Button
-                size="sm"
-                variant={source === 'team' ? 'primary' : 'secondary'}
+                unstyled
+                type="button"
+                className={`h-full rounded-md px-2.5 text-xs font-medium transition-colors ${
+                  source === 'team'
+                    ? 'bg-surface text-fg shadow-[var(--ctl-secondary-shadow)]'
+                    : 'text-fg-muted hover:text-fg'
+                }`}
                 onClick={() => setSource('team')}
               >
                 {t('window.sourceTeam')}
@@ -1270,37 +1288,55 @@ export function LibraryWindow() {
           </div>
 
           <div className="flex items-center gap-1.5">
-            <div className="flex h-7 items-center gap-1.5 rounded-md border border-border bg-surface-raised px-[9px] text-fg-subtle focus-within:border-border-strong">
-              <Icon name="search" size={13} />
-              <Input
-                size="sm"
+            <InputGroup className="w-[300px]">
+              <InputGroupInput
+                icon="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder={searchPlaceholder}
-                className="!w-[180px] !rounded-none !border-0 !bg-transparent !p-0 focus:!border-0"
+                aria-label={searchPlaceholder}
               />
-            </div>
-            {source === 'local' && mode === 'browse' && !isTemplateFolder && !isStyleFolder && !isWorkflowFolder && !isPoseFolder ? (
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => {
-                  setSelectionMode((current) => !current)
-                  setSelectedPaths(new Set())
-                }}
-              >
-                {selectionMode ? t('window.selectExit') : t('window.select')}
-              </Button>
-            ) : null}
+              {query ? (
+                <IconButton
+                  label={t('window.clear')}
+                  size="xs"
+                  className="!mr-1"
+                  onClick={() => setQuery('')}
+                >
+                  <Icon name="close" size={12} />
+                </IconButton>
+              ) : null}
+              {source === 'local' && mode === 'browse' && !isTemplateFolder && !isStyleFolder && !isWorkflowFolder && !isPoseFolder ? (
+                <>
+                  <InputGroupSeparator />
+                  <InputGroupButton
+                    onClick={() => {
+                      setSelectionMode((current) => !current)
+                      setSelectedPaths(new Set())
+                    }}
+                  >
+                    {selectionMode ? t('window.selectExit') : t('window.select')}
+                  </InputGroupButton>
+                </>
+              ) : null}
+            </InputGroup>
             <IconButton
               label={t('window.openRoot')}
+              variant="secondary"
+              shape="circle"
               size="sm"
               className="cm-desktop-only"
               onClick={() => void revealRoot()}
             >
               <Icon name="folder" size={14} />
             </IconButton>
-            <IconButton label={t('common.close')} size="sm" onClick={close}>
+            <IconButton
+              label={t('common.close')}
+              variant="secondary"
+              shape="circle"
+              size="sm"
+              onClick={close}
+            >
               <Icon name="close" size={14} />
             </IconButton>
           </div>
@@ -1446,14 +1482,14 @@ export function LibraryWindow() {
             )}
             {source === 'local' ? (
               <div
-                className="shrink-0 truncate border-t border-divider px-3 py-[9px] text-[10.5px] text-fg-subtle"
+                className="shrink-0 truncate px-3 py-[9px] text-[10.5px] text-fg-subtle"
                 title={root}
               >
                 {root}
               </div>
             ) : null}
             {source === 'team' ? (
-              <div className="shrink-0 border-t border-divider px-3 py-[9px]">
+              <div className="shrink-0 px-3 py-[9px]">
                 <Button
                   variant="secondary"
                   size="xs"
@@ -2085,7 +2121,7 @@ export function LibraryWindow() {
             </footer>
           )
         ) : (
-        <footer className={`flex h-14 shrink-0 items-center justify-between gap-3 border-t border-divider px-[18px] ${source === 'team' ? 'hidden' : ''}`}>
+        <footer className={`flex h-14 shrink-0 items-center justify-between gap-3 px-[18px] ${source === 'team' ? 'hidden' : ''}`}>
           <div className="flex min-w-0 items-center gap-2">
             {selectionMode ? (
               <>
@@ -2115,17 +2151,19 @@ export function LibraryWindow() {
               <>
                 {mode === 'browse' && !isStyleFolder && !isWorkflowFolder && !isPoseFolder && !isPaletteFolder ? (
                   <Button
-                    variant="secondary"
+                    variant="primary"
+                    size="sm"
                     className="shrink-0 whitespace-nowrap"
                     onClick={handleImport}
                   >
-                    <Icon name="plus" size={13} />
+                    <Icon name="upload" size={13} />
                     {t('window.upload')}
                   </Button>
                 ) : null}
                 {!isStyleFolder && !isWorkflowFolder && !isPoseFolder && !isPaletteFolder ? (
                   <Button
                     variant="secondary"
+                    size="sm"
                     className="shrink-0 whitespace-nowrap"
                     onClick={() => handleCreateFolder(folder)}
                   >
@@ -2309,8 +2347,8 @@ export function LibraryWindow() {
                     key={value}
                     type="button"
                     variant="secondary"
-                    size="none"
-                    className={`h-[34px] min-w-20 rounded-md bg-surface-hover px-[14px] text-xs ${
+                    size="sm"
+                    className={`min-w-20 rounded-md px-[14px] text-xs ${
                       concatResolution === value
                         ? '!border-border-selected !bg-surface-raised !text-fg'
                         : ''
@@ -2336,8 +2374,8 @@ export function LibraryWindow() {
                     key={value}
                     type="button"
                     variant="secondary"
-                    size="none"
-                    className={`h-[34px] min-w-20 rounded-md bg-surface-hover px-[14px] text-xs ${
+                    size="sm"
+                    className={`min-w-20 rounded-md px-[14px] text-xs ${
                       concatQuality === value
                         ? '!border-border-selected !bg-surface-raised !text-fg'
                         : ''
@@ -2356,8 +2394,8 @@ export function LibraryWindow() {
                 <Button
                   type="button"
                   variant="secondary"
-                  size="none"
-                  className="h-[30px] shrink-0 rounded-md bg-surface-hover px-[10px] text-[11px] text-fg"
+                  size="sm"
+                  className="shrink-0 rounded-md px-[10px] text-[11px] text-fg"
                   onClick={() =>
                     void window.api.export
                       .pickFile('subtitle')
@@ -2380,8 +2418,8 @@ export function LibraryWindow() {
                   <Button
                     type="button"
                     variant="secondary"
-                    size="none"
-                    className="h-[30px] shrink-0 rounded-md bg-surface-hover px-[10px] text-[11px] text-fg"
+                    size="sm"
+                    className="shrink-0 rounded-md px-[10px] text-[11px] text-fg"
                     onClick={() => setConcatSubtitle(null)}
                   >
                     {t('window.concatClear')}
@@ -2396,8 +2434,8 @@ export function LibraryWindow() {
                 <Button
                   type="button"
                   variant="secondary"
-                  size="none"
-                  className="h-[30px] shrink-0 rounded-md bg-surface-hover px-[10px] text-[11px] text-fg"
+                  size="sm"
+                  className="shrink-0 rounded-md px-[10px] text-[11px] text-fg"
                   onClick={() =>
                     void window.api.export
                       .pickFile('audio')
@@ -2420,8 +2458,8 @@ export function LibraryWindow() {
                   <Button
                     type="button"
                     variant="secondary"
-                    size="none"
-                    className="h-[30px] shrink-0 rounded-md bg-surface-hover px-[10px] text-[11px] text-fg"
+                    size="sm"
+                    className="shrink-0 rounded-md px-[10px] text-[11px] text-fg"
                     onClick={() => setConcatBgm(null)}
                   >
                     {t('window.concatClear')}
@@ -2436,8 +2474,8 @@ export function LibraryWindow() {
                 <Button
                   type="button"
                   variant="secondary"
-                  size="none"
-                  className="h-[30px] shrink-0 rounded-md bg-surface-hover px-[10px] text-[11px] text-fg"
+                  size="sm"
+                  className="shrink-0 rounded-md px-[10px] text-[11px] text-fg"
                   onClick={() =>
                     void window.api.export
                       .pickFile('audio')
@@ -2460,8 +2498,8 @@ export function LibraryWindow() {
                   <Button
                     type="button"
                     variant="secondary"
-                    size="none"
-                    className="h-[30px] shrink-0 rounded-md bg-surface-hover px-[10px] text-[11px] text-fg"
+                    size="sm"
+                    className="shrink-0 rounded-md px-[10px] text-[11px] text-fg"
                     onClick={() => setConcatNarration(null)}
                   >
                     {t('window.concatClear')}
@@ -2565,7 +2603,7 @@ export function LibraryWindow() {
             {t('window.tagDialogTitle', { name: tagTarget.name })}
           </div>
           <Input
-            className="!mt-[14px] !h-[38px] !rounded-card !border-border-strong !bg-surface-hover !px-2.5 !text-[13px] focus:!border-border-selected"
+            className="!mt-[14px] !rounded-card !border-border-strong !bg-surface-hover !px-2.5 !text-[13px] focus:!border-border-selected"
             value={tagDraft}
             placeholder={t('window.tagPlaceholder')}
             autoFocus

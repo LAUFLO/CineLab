@@ -269,7 +269,7 @@ export function TopBar() {
               type="button"
               variant="ghost"
               size="none"
-              className="h-[30px] gap-1.5 rounded-md px-2 text-[13px] !font-normal !text-fg"
+              className="h-7 gap-1.5 rounded-md px-2 text-[13px] !font-normal !text-fg"
               ref={projectTriggerRef}
               onClick={() => {
                 setProjectMenuOpen((open) => !open)
@@ -284,7 +284,7 @@ export function TopBar() {
 
             {editingProject ? (
               <Input
-                className="!h-[30px] !w-[140px] !rounded-md !border-border-strong !bg-surface-hover !px-2 !text-[13px] !text-fg"
+                className="!w-[140px] !rounded-md !border-border-strong !bg-surface-hover !px-2 !text-[13px] !text-fg"
                 value={projectDraft}
                 autoFocus
                 onChange={(event) => setProjectDraft(event.target.value)}
@@ -401,7 +401,7 @@ export function TopBar() {
                 type="button"
                 variant="ghost"
                 size="none"
-                className="h-[30px] gap-1 rounded-md px-2 text-[13px] !font-normal"
+                className="h-7 gap-1 rounded-md px-2 text-[13px] !font-normal"
                 ref={canvasTriggerRef}
                 onClick={() => {
                   setCanvasMenuOpen((open) => !open)
@@ -425,7 +425,7 @@ export function TopBar() {
                     <div key={canvas.id} className="flex items-center gap-0.5">
                       {editingCanvasId === canvas.id ? (
                         <Input
-                          className="!h-[30px] !w-auto min-w-0 flex-1 !rounded-md !border-border-strong !bg-surface-hover !px-2 !text-[13px] !text-fg"
+                          className="!w-auto min-w-0 flex-1 !rounded-md !border-border-strong !bg-surface-hover !px-2 !text-[13px] !text-fg"
                           value={canvasDraft}
                           autoFocus
                           onChange={(event) =>

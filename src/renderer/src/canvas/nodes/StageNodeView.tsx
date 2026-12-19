@@ -91,7 +91,7 @@ export function StageNodeView({ id, data, selected }: NodeProps<StageNode>) {
           type="button"
           variant="ghost"
           size="none"
-          className="nodrag nopan !h-[30px] gap-[5px] self-center !rounded-md !border !border-border !bg-surface !px-3 !text-xs !font-normal !text-fg hover:!bg-surface-hover hover:!text-fg"
+          className="nodrag nopan !h-[30px] gap-[5px] self-center !rounded-md !border !border-border !bg-surface !px-3 !text-xs !font-normal !text-fg hover:!bg-surface-hover hover:!text-fg cm-desktop-only"
           onClick={(event) => {
             event.stopPropagation()
             void openStage(id)

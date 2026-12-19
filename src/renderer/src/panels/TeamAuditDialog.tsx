@@ -27,7 +27,7 @@ export function TeamAuditDialog({
   }, [open, activeServerId])
 
   return (
-    <Dialog
+    <Dialog mobilePresentation="framed"
       open={open}
       onClose={onClose}
       title={t('audit.title')}

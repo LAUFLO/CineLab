@@ -6,10 +6,11 @@ import type { ControlSize } from './Input'
 
 const SELECT_SIZES: Record<ControlSize, string> = {
   // 全客户端控件统一高度 28px（与 sm 一致），尺寸差异只体现在最小宽度/字号
-  xs: 'h-7 min-w-[88px] px-2 text-[11px]',
-  sm: 'h-7 min-w-[96px] px-2 text-xs',
-  md: 'h-7 min-w-[120px] px-3 text-sm',
-  lg: 'h-7 min-w-[140px] px-4 text-sm'
+  // 移动 Web 端标准下拉框统一 32px；显式 !h-* 的紧凑下拉保持原尺寸
+  xs: 'h-7 [[data-mobile-web]_&]:h-8 min-w-[88px] px-2 text-[11px]',
+  sm: 'h-7 [[data-mobile-web]_&]:h-8 min-w-[96px] px-2 text-xs',
+  md: 'h-7 [[data-mobile-web]_&]:h-8 min-w-[120px] px-3 text-sm',
+  lg: 'h-7 [[data-mobile-web]_&]:h-8 min-w-[140px] px-4 text-sm'
 }
 
 export interface SelectOption<T extends string> {

@@ -163,7 +163,7 @@ export function PanoramaViewer({ open, src, onClose, onUseInStage }: PanoramaVie
   if (!open) return null
 
   return createPortal(
-    <div className="fixed inset-0 z-[260] overflow-hidden bg-media-bg">
+    <div className="cm-mobile-media-overlay fixed inset-0 z-[260] overflow-hidden bg-media-bg">
       <div ref={hostRef} className="absolute inset-0" />
 
       <div className="pointer-events-none absolute top-14 right-5 left-5 z-[2] flex items-center justify-between [-webkit-app-region:no-drag]">

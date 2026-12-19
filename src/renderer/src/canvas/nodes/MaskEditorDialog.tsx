@@ -235,7 +235,7 @@ export function MaskEditorDialog({
   }
 
   return (
-    <Dialog
+    <Dialog mobilePresentation="framed"
       open={open}
       onClose={busy ? () => {} : onClose}
       bare

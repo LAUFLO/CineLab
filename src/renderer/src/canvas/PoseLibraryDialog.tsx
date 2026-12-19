@@ -4,6 +4,7 @@ import {
   useRef,
   useState,
   type MouseEvent,
+  type PointerEvent as ReactPointerEvent,
   type RefObject
 } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -14,6 +15,7 @@ import {
 } from '@shared/pose-schema'
 import { Button, IconButton, Input, Popover } from '../components/ui'
 import { Icon } from '../components/Icon'
+import { isMobileWeb } from '../lib/mobile-web'
 import { poseCoverUrl } from '../lib/pose-url'
 import {
   isTeamPoseGroup,
@@ -50,6 +52,7 @@ export function PoseLibraryDialog({
   onSelect
 }: PoseLibraryDialogProps) {
   const { t } = useTranslation('library')
+  const mobile = isMobileWeb()
   const localPoses = useLibraryStore((state) => state.poses)
   const loadPoses = useLibraryStore((state) => state.loadPoses)
   const localPoseCategories = useLibraryStore((state) => state.poseCategories)
@@ -114,6 +117,12 @@ export function PoseLibraryDialog({
   const [saveTarget, setSaveTarget] = useState<'local' | 'team'>('local')
   const selectedKey = (selectedIds ?? []).join('\n')
   const wasOpen = useRef(false)
+  const swipeRef = useRef<{
+    groupId: string
+    startX: number
+    startY: number
+  } | null>(null)
+  const suppressClickRef = useRef(false)
 
   useEffect(() => {
     if (!open) {
@@ -256,10 +265,70 @@ export function PoseLibraryDialog({
     setActiveAngles((current) => ({ ...current, [group.id]: view.angle }))
   }
 
+  // 移动端：在卡片图片上左右滑动切换角度视图；点击仍按原逻辑选中
+  const switchAngleByStep = (group: PoseGroup, direction: 1 | -1): void => {
+    if (group.views.length < 2) return
+    setActiveAngles((angles) => {
+      const current =
+        group.views.find((item) => item.angle === angles[group.id]) ??
+        group.views.find((item) => item.angle === '正面') ??
+        group.views[0]
+      const index = group.views.findIndex(
+        (item) => item.angle === current?.angle
+      )
+      if (index < 0) return angles
+      const next =
+        group.views[
+          (index + direction + group.views.length) % group.views.length
+        ]
+      return next ? { ...angles, [group.id]: next.angle } : angles
+    })
+  }
+
+  const onSwipeStart = (
+    event: ReactPointerEvent<HTMLDivElement>,
+    group: PoseGroup
+  ): void => {
+    if (group.views.length < 2) return
+    if (event.pointerType === 'mouse' && event.button !== 0) return
+    swipeRef.current = {
+      groupId: group.id,
+      startX: event.clientX,
+      startY: event.clientY
+    }
+    try {
+      event.currentTarget.setPointerCapture?.(event.pointerId)
+    } catch {
+      // 某些合成/无指针设备环境不支持捕获，不影响滑动判定
+    }
+  }
+
+  const onSwipeMove = (
+    event: ReactPointerEvent<HTMLDivElement>,
+    group: PoseGroup
+  ): void => {
+    const swipe = swipeRef.current
+    if (!swipe || swipe.groupId !== group.id) return
+    const dx = event.clientX - swipe.startX
+    const dy = event.clientY - swipe.startY
+    if (Math.abs(dx) < 36 || Math.abs(dx) < Math.abs(dy) * 1.2) return
+    switchAngleByStep(group, dx < 0 ? 1 : -1)
+    swipeRef.current = null
+    suppressClickRef.current = true
+    window.setTimeout(() => {
+      suppressClickRef.current = false
+    }, 320)
+  }
+
+  const clearSwipe = (): void => {
+    swipeRef.current = null
+  }
+
   return (
     <>
       <Popover
         open={open}
+      mobilePresentation="framed"
       onClose={onClose}
       anchorRef={anchorRef}
       avoidRef={avoidRef}
@@ -299,13 +368,12 @@ export function PoseLibraryDialog({
               <div className="shrink-0 whitespace-nowrap text-sm font-medium text-fg">
                 {t('pose.title')}
               </div>
-              <div className="flex-1" />
-              <div className="w-[180px] shrink-0">
+              <div className="flex-1 max-[720px]:hidden" />
+              <div className="w-[180px] shrink-0 max-[720px]:min-w-0 max-[720px]:w-auto max-[720px]:flex-1">
                 <Input
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
                   placeholder={t('pose.searchPlaceholder')}
-                  className="!h-7"
                   aria-label={t('pose.search')}
                 />
               </div>
@@ -363,7 +431,7 @@ export function PoseLibraryDialog({
                   {poses.length === 0 ? t('pose.loading') : t('pose.empty')}
                 </div>
               ) : (
-                <div className="grid grid-cols-5 gap-2.5">
+                <div className="grid grid-cols-5 gap-2.5 max-[720px]:grid-cols-3 max-[720px]:gap-2">
                   {filtered.map((group) => {
                     const view = activeView(group)
                     const isSelected = selected.has(view.id)
@@ -374,11 +442,36 @@ export function PoseLibraryDialog({
                       >
                         <Button
                           unstyled
-                          onClick={() => choose(group, view)}
+                          onClick={() => {
+                            if (suppressClickRef.current) {
+                              suppressClickRef.current = false
+                              return
+                            }
+                            choose(group, view)
+                          }}
                           className="block w-full text-left"
                           title={`${group.name} · ${view.angle}`}
                         >
-                          <div className="relative overflow-hidden rounded-md bg-white">
+                          <div
+                            className="relative overflow-hidden rounded-md bg-white"
+                            style={mobile ? { touchAction: 'pan-y' } : undefined}
+                            onPointerDown={
+                              mobile
+                                ? (
+                                    event: ReactPointerEvent<HTMLDivElement>
+                                  ) => onSwipeStart(event, group)
+                                : undefined
+                            }
+                            onPointerMove={
+                              mobile
+                                ? (
+                                    event: ReactPointerEvent<HTMLDivElement>
+                                  ) => onSwipeMove(event, group)
+                                : undefined
+                            }
+                            onPointerUp={mobile ? clearSwipe : undefined}
+                            onPointerCancel={mobile ? clearSwipe : undefined}
+                          >
                             <img
                               src={poseCoverUrl(group, view)}
                               alt={group.name}
@@ -408,28 +501,52 @@ export function PoseLibraryDialog({
                           </div>
                         </Button>
 
-                        <div className="mt-1.5 flex justify-center gap-1.5 px-1.5 pb-0.5">
-                          {group.views.map((item) => (
-                            <Button
-                              key={item.id}
-                              type="button"
-                              variant="ghost"
-                              size="none"
-                              className={`h-2 w-2 rounded-full p-0 ${
-                                item.angle === view.angle
-                                  ? 'bg-pose'
-                                  : 'bg-border hover:bg-fg-subtle'
-                              }`}
-                              title={item.angle}
-                              onClick={(event) => selectAngle(event, group, item)}
-                            />
-                          ))}
+                        <div className="cm-mobile-pose-dots mt-1.5 flex flex-wrap justify-center gap-1.5 px-1.5 pb-0.5">
+                          {group.views.map((item) => {
+                            const active = item.angle === view.angle
+                            return mobile ? (
+                              <Button
+                                unstyled
+                                key={item.id}
+                                type="button"
+                                className="cm-mobile-pose-dot flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full p-0"
+                                title={item.angle}
+                                aria-label={item.angle}
+                                aria-pressed={active}
+                                onClick={(event) =>
+                                  selectAngle(event, group, item)
+                                }
+                              >
+                                <span
+                                  className={`block h-2 w-2 rounded-full ${
+                                    active ? 'bg-pose' : 'bg-border'
+                                  }`}
+                                />
+                              </Button>
+                            ) : (
+                              <Button
+                                key={item.id}
+                                type="button"
+                                variant="ghost"
+                                size="none"
+                                className={`h-2 w-2 rounded-full p-0 ${
+                                  active
+                                    ? 'bg-pose'
+                                    : 'bg-border hover:bg-fg-subtle'
+                                }`}
+                                title={item.angle}
+                                onClick={(event) =>
+                                  selectAngle(event, group, item)
+                                }
+                              />
+                            )
+                          })}
                         </div>
 
                         {group.source === 'user' &&
                         (!isTeamPoseGroup(group) ||
                           canManageTeamPoseGroup(group)) ? (
-                          <div className="absolute right-1 top-1 flex gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
+                          <div className="cm-mobile-always-visible absolute right-1 top-1 flex gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
                             <IconButton
                               label={t('pose.edit')}
                               unstyled

@@ -23,6 +23,7 @@ import {
 import agentIcon from '../assets/agent-icon.svg'
 import { Button, Input, Popover, Textarea } from '../components/ui'
 import { useShortcutLabel } from '../shortcuts/useShortcut'
+import { isMobileWeb } from '../lib/mobile-web'
 
 import { ContextRing } from './panel/ContextRing'
 import { MessageBubble } from './panel/MessageBubble'
@@ -435,14 +436,23 @@ export function AgentPanel() {
   const activeModelGroup =
     modelGroups.find((group) => group.key === modelTab) ?? modelGroups[0]
 
+  const mobile = isMobileWeb()
   const panel = createPortal(
     <>
       {visible ? (
-        <section
-          data-testid="agent-panel"
-          className="fixed bottom-4 right-3 top-12 z-[95] flex w-[420px] max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-panel border border-border-strong bg-surface-raised text-[13px] text-fg shadow-float max-[560px]:inset-x-2 max-[560px]:bottom-4 max-[560px]:top-[44px] max-[560px]:w-auto"
-          aria-label="CineBot"
-        >
+        <>
+          {mobile ? (
+            <div
+              className="cm-mobile-agent-layer"
+              aria-hidden
+              onPointerDown={() => close()}
+            />
+          ) : null}
+          <section
+            data-testid="agent-panel"
+            className="fixed bottom-4 right-3 top-12 z-[95] flex w-[420px] max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-panel border border-border-strong bg-surface-raised text-[13px] text-fg shadow-float max-[720px]:inset-x-2 max-[720px]:bottom-3 max-[720px]:top-[64px] max-[720px]:w-auto max-[720px]:max-w-none"
+            aria-label="CineBot"
+          >
           <header className="flex shrink-0 items-center justify-between gap-2.5 border-b border-border px-3 py-2.5">
             <Button
               ref={sessionButtonRef}
@@ -557,7 +567,7 @@ export function AgentPanel() {
                       </Button>
                       <Button
                         type="button"
-                        className={`size-[22px] shrink-0 !rounded-md !p-0 !text-fg-subtle hover:!bg-surface-raised hover:!text-danger disabled:!opacity-30 ${
+                        className={`cm-mobile-always-visible size-[22px] shrink-0 !rounded-md !p-0 !text-fg-subtle hover:!bg-surface-raised hover:!text-danger disabled:!opacity-30 ${
                           session.sessionId === sessionId
                             ? 'opacity-100'
                             : 'opacity-0 group-hover:opacity-100'
@@ -1121,7 +1131,7 @@ export function AgentPanel() {
                       </div>
                       <Button
                         type="button"
-                        className="!justify-center gap-[5px] !rounded-md border border-border !bg-surface px-2 py-1.5 text-[11px] !font-normal !text-fg-muted hover:!border-border-strong hover:!bg-surface hover:!text-fg"
+                        className="!justify-center gap-[5px] !rounded-md border border-border !bg-surface px-2 py-1.5 text-[11px] !font-normal !text-fg-muted hover:!border-border-strong hover:!bg-surface hover:!text-fg cm-desktop-only"
                         onClick={() => {
                           setSkillPickerOpen(false)
                           openSettings('skills')
@@ -1302,11 +1312,12 @@ export function AgentPanel() {
               </div>
             </div>
           ) : null}
-        </section>
-      ) : (
+          </section>
+        </>
+      ) : !mobile ? (
         <Button
           type="button"
-          className="fixed bottom-[26px] right-[26px] z-[95] size-11 !rounded-full !border-0 !bg-transparent p-0 shadow-float hover:-translate-y-px hover:!bg-transparent hover:shadow-float"
+          className="cm-mobile-agent-trigger fixed bottom-[26px] right-[26px] z-[95] size-11 !rounded-full !border-0 !bg-transparent p-0 shadow-float hover:-translate-y-px hover:!bg-transparent hover:shadow-float"
           onClick={toggle}
           aria-label={t('panel.open')}
           title={t('panel.openShortcut', { shortcut: agentShortcut })}
@@ -1319,7 +1330,7 @@ export function AgentPanel() {
             alt=""
           />
         </Button>
-      )}
+      ) : null}
     </>,
     document.body
   )

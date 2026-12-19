@@ -587,7 +587,7 @@ export function StudyNodeCard({ nodeId, data }: StudyNodeCardProps) {
             type="button"
             variant="ghost"
             size="none"
-            className="nodrag nopan h-[18px] px-1 text-[10px] text-link"
+            className="nodrag nopan cm-desktop-only h-[18px] px-1 text-[10px] text-link"
             onClick={(event) => {
               event.stopPropagation()
               useSettingsStore.getState().openPanel('models')

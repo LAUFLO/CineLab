@@ -874,13 +874,13 @@ export function ModelConfigDialog({
   }
 
   return (
-    <Dialog
+    <Dialog mobilePresentation="framed"
       open
       onClose={onCancel}
       bare
       ariaLabel={t('modelConfig.modelConfig')}
-      overlayClassName="fixed inset-0 z-[260] flex items-center justify-center bg-overlay backdrop-blur-[2px] [-webkit-app-region:no-drag]"
-      panelClassName={`flex max-h-[82vh] w-[720px] max-w-[calc(100vw_-_48px)] flex-col gap-3 overflow-hidden ${DIALOG_PANEL}`}
+      overlayClassName="fixed inset-0 z-[950] flex items-center justify-center bg-overlay backdrop-blur-[2px] [-webkit-app-region:no-drag]"
+      panelClassName={`flex max-h-[82vh] w-[720px] max-w-[calc(100vw_-_48px)] flex-col gap-3 overflow-hidden max-[720px]:max-h-[calc(100dvh-24px)] max-[720px]:max-w-[calc(100vw-24px)] ${DIALOG_PANEL}`}
     >
       <header className="flex shrink-0 items-start justify-between gap-3">
         <div>
@@ -1085,7 +1085,7 @@ export function ModelConfigDialog({
 
       <div className="flex flex-col gap-2 rounded-card border border-border bg-surface p-3">
         <div className="text-[13px] font-medium text-fg">{t('modelConfig.inputCapabilities')}</div>
-        <div className="grid grid-cols-4 gap-2">
+        <div className="grid grid-cols-4 gap-2 max-[720px]:grid-cols-2">
           {MEDIA_INPUTS.map((input) => {
             const checked = inputs.includes(input)
             const locked = input === 'text'

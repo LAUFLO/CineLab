@@ -68,6 +68,7 @@ import { StudioNodeView } from './nodes/StudioNodeView'
 import { StageNodeView } from './nodes/StageNodeView'
 import { VideoOpNodeView } from './nodes/VideoOpNodeView'
 import { PromptBar } from './PromptBar'
+import { MobileCanvasDock } from './mobile/MobileCanvasDock'
 import { UpstreamWatcher } from './UpstreamWatcher'
 import { HistoryPanel } from '../panels/HistoryPanel'
 import { NodeSearch } from '../panels/NodeSearch'
@@ -1067,6 +1068,7 @@ function CanvasInner({ theme }: { theme: Theme }) {
       <AnnotationDetailDialog />
       <AnnotationSelectionBar />
       <MultiSelectBar />
+      <MobileCanvasDock />
       {readOnly ? (
         <CanvasContextMenu />
       ) : (

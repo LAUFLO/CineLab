@@ -6,6 +6,7 @@ import { TOOLBAR_MAX_PRIMARY, useToolbarStore } from '../../stores/toolbar'
 import { useUIStore } from '../../stores/ui'
 import { defaultPrimaryForKind, operationsForKind } from './node-operations'
 import { Button } from '../../components/ui'
+import { isMobileWeb } from '../../lib/mobile-web'
 import i18n from '../../i18n'
 
 const nt = i18n.getFixedT(null, 'node-operations') as unknown as (
@@ -25,6 +26,7 @@ const KIND_LABEL: Record<
 
 export function ToolbarSettings() {
   const { t } = useTranslation('canvas-overlays')
+  const mobile = isMobileWeb()
   const kind = useToolbarStore((state) => state.settingsKind)
   const closeSettings = useToolbarStore((state) => state.closeSettings)
   const pinned = useToolbarStore((state) => state.pinned)
@@ -61,11 +63,12 @@ export function ToolbarSettings() {
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[240] flex items-center justify-center bg-overlay px-6 py-12"
+      className="fixed inset-0 z-[240] flex items-center justify-center bg-overlay px-6 py-12 backdrop-blur-[6px] max-[720px]:px-3 max-[720px]:py-6"
+      style={mobile ? { zIndex: 900 } : undefined}
       onPointerDown={closeSettings}
     >
       <div
-        className="flex max-h-[72vh] w-[440px] flex-col rounded-panel border border-border bg-surface-raised p-[18px] text-fg shadow-float"
+        className="flex max-h-[72vh] w-[440px] max-w-[calc(100vw-24px)] flex-col rounded-panel border border-border bg-surface-raised p-[18px] text-fg shadow-float max-[720px]:max-h-[calc(var(--app-height,100dvh)-32px)]"
         onPointerDown={(event) => event.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">

@@ -169,6 +169,7 @@ export function ProjectReadOnlyBanner() {
           <Button
             size="xs"
             variant="secondary"
+            className="cm-desktop-only"
             onClick={() => openSettings('team')}
           >
             {t('readOnly.actions.signIn')}
@@ -195,6 +196,7 @@ export function ProjectReadOnlyBanner() {
           <Button
             size="xs"
             variant="secondary"
+            className="cm-desktop-only"
             onClick={() => openSettings('about')}
           >
             {t('readOnly.actions.upgrade')}

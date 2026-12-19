@@ -1,5 +1,18 @@
 @import './tokens.css';
 
+/* 跨端可见性工具：移动端专属入口在桌面默认隐藏；仅桌面入口只在移动 Web 端隐藏 */
+.cm-mobile-only {
+  display: none !important;
+}
+[data-mobile-web] .cm-mobile-only {
+  display: inline-flex !important;
+}
+@layer utilities {
+  [data-mobile-web] .cm-desktop-only {
+    display: none !important;
+  }
+}
+
 /* ===== 基础设施样式（infrastructure） =====
  * 组件样式已全部迁到 Tailwind utility。本文件不是「全局样式文件」，
  * 只允许以下五类内容，新增其它规则前必须在 PR 里说明 utility 为什么做不到：

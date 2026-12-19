@@ -8,6 +8,7 @@ import {
   type RefObject
 } from 'react'
 import { createPortal } from 'react-dom'
+import { isMobileWeb } from '../../lib/mobile-web'
 import { cn } from './cn'
 
 export interface PopoverProps {
@@ -33,6 +34,8 @@ export interface PopoverProps {
   gap?: number
   /** 不套用默认内边距与滚动，由调用方控制。 */
   bare?: boolean
+  /** 移动端呈现：默认锚定原样（顶栏下拉、工具栏菜单等）；内容浏览类可显式使用 framed（四周留白、圆角、背景模糊的浮窗）。 */
+  mobilePresentation?: 'anchored' | 'framed'
   className?: string
   ariaLabel?: string
 }
@@ -66,6 +69,7 @@ export function Popover({
   height,
   gap = GAP,
   bare = false,
+  mobilePresentation = 'anchored',
   className,
   ariaLabel
 }: PopoverProps) {
@@ -196,6 +200,29 @@ export function Popover({
 
   if (!open) return null
 
+  const mobile = isMobileWeb()
+
+  if (mobile && mobilePresentation === 'framed') {
+    return createPortal(
+      <div className="cm-mobile-framed-layer" style={{ zIndex: 1000 }}>
+        <div
+          ref={panelRef}
+          role="dialog"
+          aria-label={ariaLabel}
+          onPointerDown={(event) => event.stopPropagation()}
+          className={cn(
+            'cm-mobile-framed-panel',
+            bare ? '' : 'overflow-y-auto p-1',
+            className
+          )}
+        >
+          {children}
+        </div>
+      </div>,
+      document.body
+    )
+  }
+
   return createPortal(
     <div
       ref={panelRef}
@@ -205,6 +232,7 @@ export function Popover({
       className={cn(
         'fixed z-[1000] rounded-card border border-border bg-surface-raised shadow-menu animate-[menu-in_120ms_ease-out]',
         bare ? '' : 'overflow-y-auto p-1',
+        mobile && 'cm-mobile-anchored-popover',
         className
       )}
       style={{

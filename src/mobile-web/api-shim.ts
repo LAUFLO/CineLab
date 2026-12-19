@@ -3,9 +3,17 @@
  * 安装顺序要求：本模块必须先于渲染端入口执行。
  */
 
+import i18n from '../renderer/src/i18n'
+
 declare const __MOBILE_VERSION__: string
 
 type AnyFn = (...args: unknown[]) => unknown
+
+/** 运行期取渲染端 i18n 文案（本模块早于 i18n 初始化加载，弹窗调用时已就绪） */
+function tm(key: string, options?: Record<string, unknown>): string {
+  const t = i18n.t as unknown as (k: string, o?: Record<string, unknown>) => string
+  return t(`mobileWeb.${key}`, { ns: 'common', ...(options ?? {}) })
+}
 
 const NAMESPACE_PREFIX: Record<string, string> = {
   filmStudy: 'film-study',
@@ -14,6 +22,11 @@ const NAMESPACE_PREFIX: Record<string, string> = {
 
 const INVOKE_ALIASES: Record<string, string> = {
   'export.saveText': 'export:text',
+  'project.readCover': 'project:cover-read',
+  'project.coverCandidates': 'project:cover-candidates',
+  'project.setCoverFromLocal': 'project:cover-set-local',
+  'project.setCoverFromAsset': 'project:cover-set-asset',
+  'project.removeCover': 'project:cover-remove',
   'settings.getOperationBindings': 'settings:operation-bindings',
   'settings.saveOperationBindings': 'settings:save-operation-bindings'
 }
@@ -105,7 +118,7 @@ async function rpcInvoke(ns: string, method: string, args: unknown[]): Promise<u
     body: JSON.stringify({ channel, args })
   })
   if (res.status === 401) {
-    throw new RpcError({ code: 'mobile.sessionExpired', message: '配对会话已失效，请重新扫码' })
+    throw new RpcError({ code: 'mobile.sessionExpired', message: tm('sessionExpired') })
   }
   const envelope = (await res.json()) as
     | { ok: true; data: unknown }
@@ -219,7 +232,7 @@ function readDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
     reader.onload = () => resolve(String(reader.result ?? ''))
-    reader.onerror = () => reject(reader.error ?? new Error('读取文件失败'))
+    reader.onerror = () => reject(reader.error ?? new Error(tm('fileReadFailed')))
     reader.readAsDataURL(file)
   })
 }
@@ -239,7 +252,7 @@ async function uploadFile(endpoint: string, file: File): Promise<unknown> {
   if (!res.ok) {
     throw new RpcError({
       code: 'mobile.uploadFailed',
-      message: payload?.error ?? `上传失败（${res.status}）`
+      message: payload?.error ?? tm('uploadFailed', { status: res.status })
     })
   }
   const data = payload as { name?: string } | null
@@ -260,6 +273,9 @@ function buildPanel(title: string): {
   overlay.className = 'cm-ask-overlay'
   const panel = document.createElement('div')
   panel.className = 'cm-ask-panel'
+  panel.setAttribute('role', 'dialog')
+  panel.setAttribute('aria-modal', 'true')
+  panel.setAttribute('aria-label', title)
   const heading = document.createElement('div')
   heading.className = 'cm-ask-title'
   heading.textContent = title
@@ -302,13 +318,13 @@ async function openRecentProject(): Promise<unknown> {
     recent = []
   }
   return new Promise((resolve) => {
-    const { body, actions, close } = buildPanel('打开已有项目')
+    const { body, actions, close } = buildPanel(tm('openProjectTitle'))
     const list = document.createElement('div')
     list.className = 'cm-picker-list'
     if (!Array.isArray(recent) || recent.length === 0) {
       const empty = document.createElement('div')
       empty.className = 'cm-form-note'
-      empty.textContent = '暂无最近项目。请先在客户端电脑打开一次项目，或新建项目。'
+      empty.textContent = tm('openProjectEmpty')
       body.append(empty)
     } else {
       for (const item of recent) {
@@ -330,7 +346,7 @@ async function openRecentProject(): Promise<unknown> {
       }
       body.append(list)
     }
-    const cancel = makeButton('取消', false)
+    const cancel = makeButton(tm('cancel'), false)
     cancel.onclick = () => {
       close()
       resolve(null)
@@ -339,20 +355,25 @@ async function openRecentProject(): Promise<unknown> {
   })
 }
 
-/** 新建项目：移动端表单（项目创建在客户端电脑） */
+/** 新建项目：移动端表单（项目创建在客户端电脑，可选自定义保存目录） */
 function createProjectForm(): Promise<unknown> {
   return new Promise((resolve) => {
-    const { body, actions, close } = buildPanel('新建项目')
+    const { body, actions, close } = buildPanel(tm('createProjectTitle'))
     const input = document.createElement('input')
     input.className = 'cm-ask-input'
-    input.placeholder = '项目名称'
+    input.placeholder = tm('projectNamePlaceholder')
+    const dirInput = document.createElement('input')
+    dirInput.className = 'cm-ask-input'
+    dirInput.placeholder = tm('projectDirPlaceholder')
+    dirInput.autocomplete = 'off'
+    dirInput.spellcheck = false
     const note = document.createElement('div')
     note.className = 'cm-form-note'
-    note.textContent = '项目将创建在客户端电脑的文档目录（Documents/CineLab），手机只负责远程操作。'
-    body.append(input, note)
+    note.textContent = tm('createProjectNote')
+    body.append(input, dirInput, note)
 
-    const cancel = makeButton('取消', false)
-    const create = makeButton('创建', true)
+    const cancel = makeButton(tm('cancel'), false)
+    const create = makeButton(tm('create'), true)
     cancel.onclick = () => {
       close()
       resolve(null)
@@ -360,24 +381,27 @@ function createProjectForm(): Promise<unknown> {
     const submit = (): void => {
       const name = input.value.trim()
       if (!name) return
+      const parentDir = dirInput.value.trim()
       create.disabled = true
-      note.textContent = '正在创建…'
-      void rpcInvoke('project', 'create', [name])
+      note.textContent = tm('creating')
+      void rpcInvoke('project', 'create', parentDir ? [name, parentDir] : [name])
         .then((snapshot) => {
           close()
           resolve(snapshot)
         })
         .catch((error: unknown) => {
           create.disabled = false
-          note.textContent = error instanceof Error ? error.message : '创建失败'
+          note.textContent = error instanceof Error ? error.message : tm('createFailed')
         })
     }
     create.onclick = submit
-    input.onkeydown = (event) => {
-      if (event.key === 'Enter') submit()
-      if (event.key === 'Escape') {
-        close()
-        resolve(null)
+    for (const field of [input, dirInput]) {
+      field.onkeydown = (event) => {
+        if (event.key === 'Enter') submit()
+        if (event.key === 'Escape') {
+          close()
+          resolve(null)
+        }
       }
     }
     actions.append(cancel, create)
@@ -393,7 +417,7 @@ async function downloadAsset(relPath: unknown, fileName: unknown, scope: unknown
     .map((segment) => encodeURIComponent(segment))
     .join('/')
   const res = await fetch(`/api/media/${host}/${encoded}`, { credentials: 'same-origin' })
-  if (!res.ok) return { ok: false, error: `下载失败（${res.status}）` }
+  if (!res.ok) return { ok: false, error: tm('downloadFailed', { status: res.status }) }
   const blob = await res.blob()
   const name = String(fileName || 'asset')
   downloadBlob(name, blob)
@@ -453,6 +477,20 @@ const ADAPTERS: Record<string, AnyFn> = {
       imported.push(await uploadFile('/api/upload/project', file))
     }
     return imported
+  },
+  'project.setCoverFromLocal': async (path: unknown) => {
+    const projectPath = String(path ?? '')
+    if (!projectPath) return { ok: false, canceled: true }
+    const [file] = await pickFiles('image/*', false)
+    if (!file) return { ok: false, canceled: true }
+    const uploaded = (await uploadFile('/api/upload/temp', file)) as {
+      path?: string
+    } | null
+    if (!uploaded?.path) return { ok: false }
+    return rpcInvoke('project', 'setCoverFromLocal', [
+      projectPath,
+      uploaded.path
+    ])
   },
   'project.pickOpen': () => openRecentProject(),
   'project.pickCreate': () => createProjectForm(),

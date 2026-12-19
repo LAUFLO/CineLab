@@ -7,6 +7,7 @@ import {
   type ReactNode
 } from 'react'
 import { createPortal } from 'react-dom'
+import { isMobileWeb } from '../../lib/mobile-web'
 import { cn } from './cn'
 
 export interface MenuProps {
@@ -39,6 +40,7 @@ export function Menu({
   maxHeight,
   keepOpenSelector
 }: MenuProps) {
+  const mobile = isMobileWeb()
   const menuRef = useRef<HTMLDivElement>(null)
   const [layout, setLayout] = useState<{
     top: number
@@ -111,7 +113,7 @@ export function Menu({
         Number.parseFloat(getComputedStyle(element).paddingBottom) || 0
       const naturalHeight = element.scrollHeight + bottomPadding
 
-      if (placement === 'cursor' && maxHeight === undefined) {
+      if (!mobile && placement === 'cursor' && maxHeight === undefined) {
         const top = Math.max(padding, Math.min(y, window.innerHeight - padding))
         setLayout((current) =>
           current?.top === top &&
@@ -123,11 +125,13 @@ export function Menu({
         return
       }
 
+      const effectivePlacement =
+        mobile && placement === 'cursor' ? 'auto' : placement
       const spaceBelow = Math.max(120, window.innerHeight - y - padding)
       const spaceAbove = Math.max(120, y - padding)
       const flip =
-        placement === 'above' ||
-        (placement === 'auto' &&
+        effectivePlacement === 'above' ||
+        (effectivePlacement === 'auto' &&
           naturalHeight > spaceBelow &&
           spaceAbove > spaceBelow)
       const available = flip ? spaceAbove : spaceBelow
@@ -157,9 +161,36 @@ export function Menu({
       observer.disconnect()
       window.removeEventListener('resize', measure)
     }
-  }, [open, y, placement, maxHeight])
+  }, [mobile, open, y, placement, maxHeight])
 
   if (!open) return null
+
+  if (mobile) {
+    return createPortal(
+      <div
+        ref={menuRef}
+        role="menu"
+        onPointerDown={(event) => event.stopPropagation()}
+        onContextMenu={onContextMenu}
+        className={cn(
+          'fixed z-[1000] rounded-card border border-border bg-surface-raised p-1 shadow-menu',
+          'cm-mobile-anchored-menu',
+          className
+        )}
+        style={{
+          left: Math.max(8, Math.min(x, window.innerWidth - width - 8)),
+          top: layout?.top ?? Math.max(8, Math.min(y, window.innerHeight - 8)),
+          width,
+          maxHeight: layout?.maxHeight,
+          overflowY: layout?.scroll ? 'auto' : undefined,
+          visibility: layout ? 'visible' : 'hidden'
+        }}
+      >
+        {children}
+      </div>,
+      document.body
+    )
+  }
 
   return createPortal(
     <div

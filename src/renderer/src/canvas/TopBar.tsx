@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ExportResult } from '@shared/ipc-contract'
+import { isMobileWeb } from '../lib/mobile-web'
 import { BrandWordmark } from '../components/Brand'
 import { Icon } from '../components/Icon'
-import { Toast, Button, Input, Popover } from '../components/ui'
+import { MobileWebActions } from '../components/MobileWebActions'
+import { Toast, Button, IconButton, Input, Popover } from '../components/ui'
 import { useProjectStore } from '../stores/project'
 import { useCanvasStore } from '../stores/canvas'
 import { useUIStore } from '../stores/ui'
@@ -135,6 +137,8 @@ export function TopBar() {
   const [projectMenuOpen, setProjectMenuOpen] = useState(false)
   const [canvasMenuOpen, setCanvasMenuOpen] = useState(false)
   const [exportMenuOpen, setExportMenuOpen] = useState(false)
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const mobile = isMobileWeb()
   const [exportNotice, setExportNotice] = useState<string | null>(null)
   const [editingProject, setEditingProject] = useState(false)
   const [projectDraft, setProjectDraft] = useState(name)
@@ -144,6 +148,7 @@ export function TopBar() {
   const projectTriggerRef = useRef<HTMLButtonElement>(null)
   const canvasTriggerRef = useRef<HTMLButtonElement>(null)
   const exportTriggerRef = useRef<HTMLButtonElement>(null)
+  const mobileMoreRef = useRef<HTMLButtonElement>(null)
   const saveLabel = saving
     ? t('topBar.saving')
     : lastSavedAt
@@ -437,7 +442,7 @@ export function TopBar() {
                         type="button"
                         variant="ghost"
                         size="none"
-                        className="h-7 w-7 shrink-0 rounded-md p-0"
+                        className="h-7 w-7 shrink-0 rounded-md p-0 max-[720px]:!h-8 max-[720px]:!w-8"
                         title={t('topBar.renameCanvas')}
                         onClick={() => {
                           setEditingCanvasId(canvas.id)
@@ -450,7 +455,7 @@ export function TopBar() {
                         type="button"
                         variant="ghost"
                         size="none"
-                        className="h-7 w-7 shrink-0 rounded-md p-0"
+                        className="h-7 w-7 shrink-0 rounded-md p-0 max-[720px]:!h-8 max-[720px]:!w-8"
                         title={t('topBar.deleteCanvas')}
                         disabled={canvases.length <= 1}
                         onClick={() => void deleteCanvas(canvas.id)}
@@ -484,6 +489,7 @@ export function TopBar() {
           data-slot="topbar-right"
           className="pointer-events-auto flex items-center gap-1 pr-48 pt-1.5 [-webkit-app-region:drag] [[data-platform='darwin']_&]:pr-3"
         >
+          <MobileWebActions />
           <span data-slot="topbar-save" className="whitespace-nowrap px-1 text-[11px] text-fg-subtle">
             {saveLabel}
           </span>
@@ -493,7 +499,7 @@ export function TopBar() {
               type="button"
               variant="ghost"
               size="none"
-              className="relative h-7 w-7 rounded-md p-0"
+              className="relative h-7 w-7 rounded-md p-0 cm-desktop-only"
               title={
                 updateStatus.state === 'downloaded'
                   ? t('topBar.newVersionDownloaded')
@@ -529,29 +535,40 @@ export function TopBar() {
               {notificationsOpen ? (
                 <Popover
                   open={notificationsOpen}
+                  mobilePresentation="framed"
                   onClose={() => setNotificationsOpen(false)}
                   anchorRef={notificationsTriggerRef}
                   align="end"
                   width={340}
                   className="!p-1.5"
                 >
-                  <div className="flex items-center justify-between px-1.5 py-1">
-                    <span className="text-[12px] font-medium text-fg">
+                  <div className="flex items-center justify-between gap-2 px-1.5 py-1 max-[720px]:px-2 max-[720px]:py-2.5">
+                    <span className="text-[12px] font-medium text-fg max-[720px]:text-[15px]">
                       {t('topBar.notifications')}
                     </span>
-                    {unreadNotifications > 0 ? (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="none"
-                        className="!h-auto px-1 py-0.5 text-[11px] !font-normal text-fg-subtle"
-                        onClick={() => void markNotificationsRead()}
+                    <div className="flex items-center gap-1">
+                      {unreadNotifications > 0 ? (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="none"
+                          className="!h-auto px-1 py-0.5 text-[11px] !font-normal text-fg-subtle"
+                          onClick={() => void markNotificationsRead()}
+                        >
+                          {t('topBar.notificationsMarkAllRead')}
+                        </Button>
+                      ) : null}
+                      <IconButton
+                        label={tCommon('actions.close')}
+                        size="sm"
+                        className="cm-mobile-only"
+                        onClick={() => setNotificationsOpen(false)}
                       >
-                        {t('topBar.notificationsMarkAllRead')}
-                      </Button>
-                    ) : null}
+                        <Icon name="close" size={15} />
+                      </IconButton>
+                    </div>
                   </div>
-                  <div className="max-h-[360px] space-y-1 overflow-y-auto">
+                  <div className="max-h-[360px] space-y-1 overflow-y-auto max-[720px]:max-h-none">
                     {notifications.length === 0 ? (
                       <div className="px-2 py-6 text-center text-[11px] text-fg-subtle">
                         {t('topBar.notificationsEmpty')}
@@ -633,7 +650,7 @@ export function TopBar() {
               <Icon name="edit" />
             </Button>
           ) : null}
-          <div className="relative">
+          <div className="relative cm-desktop-only">
             <Button
               type="button"
               variant="ghost"
@@ -694,7 +711,102 @@ export function TopBar() {
             ) : null}
           </div>
         </div>
+
+        {mobile ? (
+          <Button
+            ref={mobileMoreRef}
+            type="button"
+            variant="ghost"
+            size="none"
+            className="cm-mobile-top-more pointer-events-auto h-10 w-10 rounded-card border border-border bg-surface p-0 !text-fg shadow-float"
+            aria-label={tCommon('mobileWeb.topbarMore')}
+            title={tCommon('mobileWeb.topbarMore')}
+            onClick={() => setMobileMenuOpen((open) => !open)}
+          >
+            <Icon name="more" size={18} />
+          </Button>
+        ) : null}
       </header>
+
+      {mobile && mobileMenuOpen ? (
+        <Popover
+          open={mobileMenuOpen}
+          onClose={() => setMobileMenuOpen(false)}
+          anchorRef={mobileMoreRef}
+          align="end"
+          width={204}
+          className="!p-1.5 cm-mobile-top-menu"
+        >
+          <div className="flex flex-col gap-0.5">
+            <Button
+              type="button"
+              variant="ghost"
+              size="none"
+              className="cm-mobile-menu-row"
+              onClick={() => {
+                setMobileMenuOpen(false)
+                window.dispatchEvent(new Event('cinelab:toggle-theme'))
+              }}
+            >
+              <Icon name="sun" size={16} />
+              <span>{tCommon('mobileWeb.theme')}</span>
+            </Button>
+            {remote ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="none"
+                className="cm-mobile-menu-row"
+                onClick={() => {
+                  setMobileMenuOpen(false)
+                  setNotificationsOpen(true)
+                  void loadNotifications()
+                }}
+              >
+                <Icon name="bell" size={16} />
+                <span>{tCommon('mobileWeb.notifications')}</span>
+                {unreadNotifications > 0 ? (
+                  <span className="cm-mobile-action-state">
+                    {unreadNotifications > 9 ? '9+' : unreadNotifications}
+                  </span>
+                ) : null}
+              </Button>
+            ) : null}
+            {remote ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="none"
+                className="cm-mobile-menu-row"
+                onClick={() => {
+                  setMobileMenuOpen(false)
+                  setCollabInitialTab('comments')
+                  setCollabOpen(true)
+                }}
+              >
+                <Icon name="users" size={16} />
+                <span>{tCommon('mobileWeb.collab')}</span>
+              </Button>
+            ) : null}
+            {!remote && phase === 'ready' ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="none"
+                className="cm-mobile-menu-row"
+                onClick={() => {
+                  setMobileMenuOpen(false)
+                  if (annotationListOpen) closeAnnotationList()
+                  else openAnnotationList()
+                }}
+              >
+                <Icon name="edit" size={16} />
+                <span>{tCommon('mobileWeb.annotations')}</span>
+              </Button>
+            ) : null}
+          </div>
+        </Popover>
+      ) : null}
 
       {exportNotice ? (
         <Toast className="!bottom-[72px] !z-[320] max-w-[560px] !rounded-card border-border !bg-surface !px-3.5 !py-2 !text-xs text-fg">

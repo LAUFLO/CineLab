@@ -145,7 +145,7 @@ export function CanvasContextMenu() {
         type="button"
         variant="ghost"
         size="none"
-        className="!flex h-[38px] w-full items-center !justify-between gap-3 rounded-md px-3 text-[13px] !font-normal !text-fg disabled:!text-fg-subtle disabled:!opacity-100"
+        className="!flex h-[38px] w-full items-center !justify-between gap-3 rounded-md px-3 text-[13px] !font-normal !text-fg disabled:!text-fg-subtle disabled:!opacity-100 cm-desktop-only"
         onClick={() => {
           close()
           const studioId = createStudioAt(menu.flow)
@@ -159,7 +159,7 @@ export function CanvasContextMenu() {
         type="button"
         variant="ghost"
         size="none"
-        className="!flex h-[38px] w-full items-center !justify-between gap-3 rounded-md px-3 text-[13px] !font-normal !text-fg disabled:!text-fg-subtle disabled:!opacity-100"
+        className="!flex h-[38px] w-full items-center !justify-between gap-3 rounded-md px-3 text-[13px] !font-normal !text-fg disabled:!text-fg-subtle disabled:!opacity-100 cm-desktop-only"
         onClick={() => {
           close()
           const count = useCanvasStore

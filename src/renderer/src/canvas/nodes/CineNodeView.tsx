@@ -57,6 +57,7 @@ import { MARKDOWN_CLASS, renderMarkdown } from './text-markdown'
 import { createStudioFromNode } from '../../studio/nodes'
 import { colorForPresence } from '../RemotePresenceOverlay'
 import { assetUrl } from '../../lib/asset-url'
+import { isMobileWeb } from '../../lib/mobile-web'
 import { AudioPlayer, timeLabel } from './AudioPlayer'
 import {
   AudioActionBar,
@@ -868,7 +869,8 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
         !multiSelected &&
         selectionSource !== 'box' &&
         !current &&
-        !isBusy ? (
+        !isBusy &&
+        !isMobileWeb() ? (
           <div
             data-node-chrome
             className="nodrag nopan [-webkit-app-region:no-drag] absolute bottom-[calc(100%+var(--node-toolbar-offset,10px))] left-1/2 z-10 flex h-9 items-center gap-px rounded-card border border-border bg-surface px-1.5 text-fg whitespace-nowrap shadow-float [translate:-50%_0] [transform:scale(var(--canvas-zoom-inverse,1))] [transform-origin:bottom_center]"
@@ -1647,7 +1649,7 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
       (current.kind === 'image' || current.kind === 'video')
         ? createPortal(
             <div
-              className="fixed inset-0 z-[250] flex items-center justify-center bg-overlay p-12 [&_img]:max-h-full [&_img]:max-w-full [&_img]:object-contain [&_img]:shadow-float [&_video]:max-h-full [&_video]:max-w-full [&_video]:object-contain [&_video]:shadow-float"
+              className="cm-mobile-media-overlay fixed inset-0 z-[250] flex items-center justify-center bg-overlay p-12 [&_img]:max-h-full [&_img]:max-w-full [&_img]:object-contain [&_img]:shadow-float [&_video]:max-h-full [&_video]:max-w-full [&_video]:object-contain [&_video]:shadow-float"
               onPointerDown={() => setPreviewOpen(false)}
             >
               {canPanorama ? (

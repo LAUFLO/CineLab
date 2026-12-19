@@ -7,13 +7,13 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
   type RefObject
-} from 'react'
-import { useTranslation } from 'react-i18next'
-import i18n from '../../i18n'
-
-const so = i18n.getFixedT(null, 'canvas-overlays') as unknown as (
-  key: string,
-  options?: Record<string, unknown>
+} from 'react'
+import { useTranslation } from 'react-i18next'
+import i18n from '../../i18n'
+
+const so = i18n.getFixedT(null, 'canvas-overlays') as unknown as (
+  key: string,
+  options?: Record<string, unknown>
 ) => string
 import { useViewport } from '@xyflow/react'
 import type { OutputRef } from '@shared/canvas-schema'
@@ -853,7 +853,7 @@ export function SubjectEditOverlay({
         />
       ) : null}
 
-      <Dialog
+      <Dialog mobilePresentation="framed"
         open={Boolean(pickerMarkId)}
         onClose={() => setPickerMarkId(null)}
         title={t('subjectEdit.pickImage')}

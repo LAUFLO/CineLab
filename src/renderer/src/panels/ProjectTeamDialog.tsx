@@ -20,7 +20,7 @@ export function ProjectTeamDialog({
   if (!project) return null
 
   return (
-    <Dialog
+    <Dialog mobilePresentation="framed"
       open={open}
       onClose={onClose}
       title={t('projectAcl.title', { name: project.name })}

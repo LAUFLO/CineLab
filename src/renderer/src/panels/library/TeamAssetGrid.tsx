@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { LibraryFolderNode } from '@shared/library-schema'
 import type { TeamAsset } from '@shared/team-schema'
-import { Button, DIALOG_PANEL, Dialog, IconButton, Input } from '../../components/ui'
+import { Button, DIALOG_PANEL, Dialog, IconButton, Input, Popover } from '../../components/ui'
 import { Icon } from '../../components/Icon'
 import { useTeamStore } from '../../stores/team'
 import { useUIStore } from '../../stores/ui'
+import { isMobileWeb } from '../../lib/mobile-web'
 import { FolderTree } from './FolderTree'
 import { NameDialog } from './NameDialog'
 
@@ -29,6 +30,263 @@ function matchesCategoryPath(asset: TeamAsset, categoryPath: string): boolean {
   if (!categoryPath) return true
   const folder = asset.folder ?? ''
   return folder === categoryPath || folder.startsWith(`${categoryPath}/`)
+}
+
+interface MobileTeamAssetCardProps {
+  asset: TeamAsset
+  selected: boolean
+  selectionMode: boolean
+  thumbUrl?: string
+  editable: boolean
+  importing: boolean
+  onToggleSelect: () => void
+  onAddToCanvas: () => void
+  onImportConfig: () => void
+  onExport: () => void
+  onMove: () => void
+  onRename: () => void
+  onEditTags: () => void
+  onDelete: () => void
+  onRestore: () => void
+}
+
+/** 移动端团队资产卡：4:3 缩略图 + 主操作 + 锚定「更多」菜单 */
+function MobileTeamAssetCard({
+  asset,
+  selected,
+  selectionMode,
+  thumbUrl,
+  editable,
+  importing,
+  onToggleSelect,
+  onAddToCanvas,
+  onImportConfig,
+  onExport,
+  onMove,
+  onRename,
+  onEditTags,
+  onDelete,
+  onRestore
+}: MobileTeamAssetCardProps) {
+  const { t } = useTranslation('library')
+  const menuRef = useRef<HTMLButtonElement>(null)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const addable = ADDABLE.has(asset.kind)
+  const hasPrimary = !asset.deletedAt && (Boolean(asset.category) || addable)
+  const coverLabel = selectionMode
+    ? t('assets.select')
+    : asset.category
+      ? asset.category === 'project'
+        ? t('window.teamCreateProject')
+        : t('window.teamImport')
+      : t('window.teamAdd')
+  const run = (action: () => void) => () => {
+    setMenuOpen(false)
+    action()
+  }
+
+  return (
+    <div
+      className={`flex min-w-0 flex-col overflow-hidden rounded-card border bg-surface-raised ${
+        selected
+          ? '!border-border-selected shadow-[0_0_0_1px_var(--border-selected)]'
+          : 'border-border'
+      }`}
+    >
+      <Button
+        type="button"
+        variant="ghost"
+        size="none"
+        className="relative block w-full cursor-pointer overflow-hidden !rounded-none bg-canvas p-0 hover:!bg-canvas"
+        onClick={() => {
+          if (selectionMode) onToggleSelect()
+          else if (asset.category) onImportConfig()
+          else if (addable) onAddToCanvas()
+        }}
+        title={coverLabel}
+        aria-label={coverLabel}
+      >
+        <span className="block aspect-[4/3] w-full p-1.5">
+          <span className="relative block h-full w-full overflow-hidden rounded-md bg-canvas">
+            {asset.kind === 'image' && thumbUrl ? (
+              <img
+                className="block h-full w-full object-cover"
+                src={thumbUrl}
+                alt=""
+                loading="lazy"
+              />
+            ) : (
+              <span className="flex h-full w-full flex-col items-center justify-center gap-1.5 text-[11px] text-fg-subtle">
+                <Icon name={iconFor(asset)} size={28} />
+                <span>
+                  {asset.kind === 'video'
+                    ? t('assets.video')
+                    : asset.kind === 'audio'
+                      ? t('assets.audio')
+                      : asset.name.split('.').pop()?.toUpperCase() ?? ''}
+                </span>
+              </span>
+            )}
+          </span>
+        </span>
+        {selectionMode ? (
+          <span
+            className={`absolute left-2 top-2 flex h-5 w-5 items-center justify-center rounded-full border text-xs text-accent-text ${
+              selected
+                ? 'border-accent bg-accent'
+                : 'border-border-strong bg-surface'
+            }`}
+          >
+            {selected ? '✓' : ''}
+          </span>
+        ) : !asset.deletedAt && (asset.category || addable) ? (
+          <span className="absolute right-2.5 top-2.5 flex h-5 w-5 items-center justify-center rounded-full bg-surface/85 text-fg">
+            <Icon name="plus" size={12} />
+          </span>
+        ) : null}
+      </Button>
+
+      <div className="flex min-w-0 flex-1 flex-col px-2.5 pb-2 pt-1.5">
+        <div className="truncate text-xs font-medium text-fg" title={asset.name}>
+          {asset.name.replace(/\.[^.]+$/, '')}
+        </div>
+        <div className="mt-0.5 flex items-center gap-1 overflow-hidden whitespace-nowrap text-[10.5px] text-fg-subtle">
+          <span>{formatBytes(asset.size)}</span>
+          {asset.category ? (
+            <>
+              <span>·</span>
+              <span>{t(`window.teamConfig_${asset.category}`)}</span>
+            </>
+          ) : null}
+          {asset.refCount ? (
+            <>
+              <span>·</span>
+              <span>{t('window.teamRefs', { count: asset.refCount })}</span>
+            </>
+          ) : null}
+          {asset.deletedAt ? (
+            <>
+              <span>·</span>
+              <span>{t('window.teamDeletedView')}</span>
+            </>
+          ) : null}
+        </div>
+        {asset.deletedAt ? (
+          <Button
+            size="sm"
+            variant="secondary"
+            className="mt-2 w-full !justify-center whitespace-nowrap"
+            onClick={onRestore}
+          >
+            {t('window.teamRestore')}
+          </Button>
+        ) : (
+          <div
+            className={`mt-2 flex items-center gap-1.5 ${
+              hasPrimary ? '' : 'justify-end'
+            }`}
+          >
+            {asset.category ? (
+              <Button
+                size="sm"
+                variant="secondary"
+                className="min-w-0 flex-1 !justify-center !px-1.5 whitespace-nowrap"
+                disabled={importing}
+                onClick={onImportConfig}
+              >
+                {importing
+                  ? t('window.teamImporting')
+                  : asset.category === 'project'
+                    ? t('window.teamCreateProject')
+                    : t('window.teamImport')}
+              </Button>
+            ) : addable ? (
+              <Button
+                size="sm"
+                variant="secondary"
+                className="min-w-0 flex-1 !justify-center !px-1.5 whitespace-nowrap"
+                onClick={onAddToCanvas}
+              >
+                {t('window.teamAdd')}
+              </Button>
+            ) : null}
+            <IconButton
+              ref={menuRef}
+              label={t('window.moreActions')}
+              size="sm"
+              onClick={() => setMenuOpen((open) => !open)}
+            >
+              <Icon name="more" size={15} />
+            </IconButton>
+          </div>
+        )}
+      </div>
+
+      {menuOpen ? (
+        <Popover
+          open={menuOpen}
+          onClose={() => setMenuOpen(false)}
+          anchorRef={menuRef}
+          align="end"
+          width={176}
+          className="!p-1"
+          ariaLabel={t('window.moreActions')}
+        >
+          <div className="flex flex-col gap-0.5">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="w-full !justify-start gap-2"
+              onClick={run(onExport)}
+            >
+              <Icon name="download" size={13} />
+              {t('assets.export')}
+            </Button>
+            {editable && !asset.deletedAt ? (
+              <>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="w-full !justify-start gap-2"
+                  onClick={run(onMove)}
+                >
+                  <Icon name="move" size={13} />
+                  {t('assets.move')}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="w-full !justify-start gap-2"
+                  onClick={run(onRename)}
+                >
+                  <Icon name="edit" size={13} />
+                  {t('common.rename')}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="w-full !justify-start gap-2"
+                  onClick={run(onEditTags)}
+                >
+                  <Icon name="pin" size={13} />
+                  {t('assets.editTags')}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="w-full !justify-start gap-2 !text-danger hover:!text-danger"
+                  onClick={run(onDelete)}
+                >
+                  <Icon name="trash" size={13} />
+                  {t('common.delete')}
+                </Button>
+              </>
+            ) : null}
+          </div>
+        </Popover>
+      ) : null}
+    </div>
+  )
 }
 
 /**
@@ -77,6 +335,7 @@ export function TeamAssetGrid({
   const [moveFolder, setMoveFolder] = useState('')
   const [tagTarget, setTagTarget] = useState<TeamAsset | null>(null)
   const [tagDraft, setTagDraft] = useState('')
+  const mobile = isMobileWeb()
 
   useEffect(() => {
     void loadLibrary()
@@ -248,14 +507,14 @@ export function TeamAssetGrid({
 
   return (
     <div className="flex h-full flex-col">
-      <div className="mb-3 flex items-center gap-2">
+      <div className="mb-3 flex items-center gap-2 max-[720px]:flex-wrap">
         <div className="text-[13px] font-medium text-fg">
           {t('window.teamAssets')}
         </div>
         <span className="text-[11px] text-fg-subtle">
           {t('window.teamAssetCount', { count: filtered.length })}
         </span>
-        <div className="ml-auto flex items-center gap-1">
+        <div className="ml-auto flex items-center gap-1 max-[720px]:ml-0 max-[720px]:flex-wrap">
           <Button
             size="sm"
             variant={showDeleted ? 'primary' : 'secondary'}
@@ -287,7 +546,7 @@ export function TeamAssetGrid({
       </div>
 
       {selectionMode ? (
-        <div className="mb-3 flex items-center gap-2">
+        <div className="mb-3 flex items-center gap-2 max-[720px]:flex-wrap">
           <Button
             variant="secondary"
             size="xs"
@@ -309,7 +568,7 @@ export function TeamAssetGrid({
           <span className="ml-1 min-w-0 truncate text-[11px] text-fg-subtle">
             {t('window.selectedCount', { count: selectedAssets.length })}
           </span>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex items-center gap-2 max-[720px]:ml-0 max-[720px]:flex-wrap">
             <Button
               variant="secondary"
               size="xs"
@@ -360,11 +619,49 @@ export function TeamAssetGrid({
           <div className="mt-1 text-[11px]">{t('window.teamOfficialHint')}</div>
         </div>
       ) : (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(148px,1fr))] gap-3">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(148px,1fr))] gap-3 max-[720px]:grid-cols-2 max-[720px]:gap-2.5">
           {filtered.map((asset) => {
             const editable = canEdit(asset)
             const selected = selectedIds.has(asset.id)
             const thumbUrl = fileUrls[asset.id]
+            if (mobile) {
+              return (
+                <MobileTeamAssetCard
+                  key={asset.id}
+                  asset={asset}
+                  selected={selected}
+                  selectionMode={selectionMode}
+                  thumbUrl={thumbUrl}
+                  editable={editable}
+                  importing={importing === asset.id}
+                  onToggleSelect={() => toggleSelect(asset)}
+                  onAddToCanvas={() => onAddToCanvas(asset)}
+                  onImportConfig={() => void importConfig(asset)}
+                  onExport={() => void handleExport(asset)}
+                  onMove={() => {
+                    setMoveTargets([asset])
+                    setMoveFolder('')
+                  }}
+                  onRename={() => setRenaming(asset)}
+                  onEditTags={() => {
+                    setTagTarget(asset)
+                    setTagDraft(asset.tags.join(', '))
+                  }}
+                  onDelete={() =>
+                    requestConfirm({
+                      title: t('window.deleteAssetTitle'),
+                      message: t('window.deleteAssetMessage', {
+                        name: asset.name
+                      }),
+                      confirmLabel: t('common.delete'),
+                      danger: true,
+                      onConfirm: () => void deleteLibrary(asset.id)
+                    })
+                  }
+                  onRestore={() => void restoreLibrary(asset.id)}
+                />
+              )
+            }
             return (
               <div
                 key={asset.id}
@@ -605,8 +902,9 @@ export function TeamAssetGrid({
           onClose={() => setMoveTargets([])}
           bare
           ariaLabel={t('window.moveTitle')}
+          mobilePresentation="framed"
           overlayClassName="fixed inset-0 z-[260] flex items-center justify-center bg-overlay"
-          panelClassName={`w-[420px] ${DIALOG_PANEL}`}
+          panelClassName={`w-[420px] max-w-[calc(100vw-24px)] max-h-[calc(100dvh-24px)] ${DIALOG_PANEL}`}
         >
           <div className="mb-[14px] text-sm text-fg">
             {moveTargets.length === 1
@@ -643,7 +941,7 @@ export function TeamAssetGrid({
           bare
           ariaLabel={t('window.tagDialogTitle', { name: tagTarget.name })}
           overlayClassName="fixed inset-0 z-[260] flex items-center justify-center bg-overlay"
-          panelClassName={`w-[420px] ${DIALOG_PANEL}`}
+          panelClassName={`w-[420px] max-w-[calc(100vw-24px)] max-h-[calc(100dvh-24px)] ${DIALOG_PANEL}`}
         >
           <div className="mb-[14px] text-sm text-fg">
             {t('window.tagDialogTitle', { name: tagTarget.name })}

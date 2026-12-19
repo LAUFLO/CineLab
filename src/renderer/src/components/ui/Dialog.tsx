@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { createPortal } from 'react-dom'
+import { isMobileWeb } from '../../lib/mobile-web'
 import { Icon } from '../Icon'
 import { IconButton } from './IconButton'
 import { WindowDragStrip } from './WindowDragStrip'
@@ -23,6 +24,8 @@ export interface DialogProps {
   ariaLabel?: string
   /** 点击遮罩是否关闭；表单类弹窗可传 false 防止误关，默认 true。 */
   closeOnOverlayClick?: boolean
+  /** 移动端呈现：默认居中模态；媒体编辑/内容浏览类可显式使用 framed（四周留白、圆角、背景模糊的浮窗）。 */
+  mobilePresentation?: 'centered' | 'framed'
 }
 
 const SIZES = {
@@ -56,7 +59,8 @@ export function Dialog({
   overlayClassName,
   panelClassName,
   ariaLabel,
-  closeOnOverlayClick = true
+  closeOnOverlayClick = true,
+  mobilePresentation = 'centered'
 }: DialogProps) {
   const { t } = useTranslation('common')
   const titleId = useId()
@@ -151,6 +155,12 @@ export function Dialog({
 
   if (!open) return null
 
+  const mobile = isMobileWeb()
+  const mobileFramedMode = mobile && mobilePresentation === 'framed'
+  const mobileCenteredMode = mobile && mobilePresentation === 'centered'
+  const mobileZMatch = overlayClassName?.match(/z-\[(\d+)\]/)
+  const mobileZ = Math.max(1000, mobileZMatch ? Number(mobileZMatch[1]) : 1000)
+  const mobileStyle = mobile ? { zIndex: mobileZ } : undefined
   const handleOverlayPointerDown = (): void => {
     if (closeOnOverlayClick) onClose()
   }
@@ -160,8 +170,14 @@ export function Dialog({
       <div
         className={cn(
           overlayClassName,
-          'animate-[dialog-overlay-in_150ms_ease-out]'
+          'animate-[dialog-overlay-in_150ms_ease-out]',
+          mobileFramedMode
+            ? 'cm-mobile-framed-layer'
+            : mobileCenteredMode
+              ? 'cm-mobile-centered-overlay'
+              : null
         )}
+        style={mobileStyle}
         data-shortcut-block
         onPointerDown={handleOverlayPointerDown}
       >
@@ -171,7 +187,15 @@ export function Dialog({
           role="dialog"
           aria-modal="true"
           aria-label={ariaLabel}
-          className={cn(panelClassName, 'animate-[dialog-in_180ms_ease-out]')}
+          className={cn(
+            panelClassName,
+            'animate-[dialog-in_180ms_ease-out]',
+            mobileFramedMode
+              ? 'cm-mobile-framed-panel'
+              : mobileCenteredMode
+                ? 'cm-mobile-centered-panel'
+                : null
+          )}
           onPointerDown={(event) => event.stopPropagation()}
         >
           {children}
@@ -185,8 +209,14 @@ export function Dialog({
     <div
       className={cn(
         'fixed inset-0 z-[900] flex items-center justify-center bg-overlay p-4 animate-[dialog-overlay-in_150ms_ease-out]',
-        overlayClassName
+        overlayClassName,
+        mobileFramedMode
+          ? 'cm-mobile-framed-layer'
+          : mobileCenteredMode
+            ? 'cm-mobile-centered-overlay'
+            : null
       )}
+      style={mobileStyle}
       data-shortcut-block
       onPointerDown={handleOverlayPointerDown}
     >
@@ -201,7 +231,12 @@ export function Dialog({
           'flex max-h-[calc(100dvh-32px)] w-full flex-col animate-[dialog-in_180ms_ease-out]',
           DIALOG_PANEL,
           SIZES[size],
-          className
+          className,
+          mobileFramedMode
+            ? 'cm-mobile-framed-panel'
+            : mobileCenteredMode
+              ? 'cm-mobile-centered-panel'
+              : null
         )}
         onPointerDown={(event) => event.stopPropagation()}
       >

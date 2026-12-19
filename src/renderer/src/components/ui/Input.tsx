@@ -12,10 +12,11 @@ const FIELD_CLASS =
 
 const INPUT_SIZES: Record<ControlSize, string> = {
   // 全客户端控件统一高度 28px（与 sm 一致），尺寸差异只体现在内边距/字号
-  xs: 'h-7 px-2 text-xs',
-  sm: 'h-7 px-2 text-xs',
-  md: 'h-7 px-3 text-sm',
-  lg: 'h-7 px-4 text-sm'
+  // 移动 Web 端标准输入框统一 32px；显式 !h-* 的紧凑输入框保持原尺寸
+  xs: 'h-7 [[data-mobile-web]_&]:h-8 px-2 text-xs',
+  sm: 'h-7 [[data-mobile-web]_&]:h-8 px-2 text-xs',
+  md: 'h-7 [[data-mobile-web]_&]:h-8 px-3 text-sm',
+  lg: 'h-7 [[data-mobile-web]_&]:h-8 px-4 text-sm'
 }
 
 const TEXTAREA_SIZES: Record<ControlSize, string> = {

@@ -479,7 +479,7 @@ export function ImageSubjectEditor({
         </>
       }
     />
-      <Dialog
+      <Dialog mobilePresentation="framed"
         open={pickerOpen}
         onClose={() => setPickerOpen(false)}
         title={t('imageSubject.pickerTitle')}

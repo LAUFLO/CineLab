@@ -17,8 +17,9 @@ const VARIANTS = {
 
 const SIZES = {
   xs: 'h-5 w-5',
-  sm: 'h-7 w-7',
-  md: 'h-8 w-8'
+  // 移动 Web 端标准图标按钮 32px 方形，与输入框/按钮高度一致
+  sm: 'h-7 w-7 [[data-mobile-web]_&]:h-8 [[data-mobile-web]_&]:w-8',
+  md: 'h-8 w-8 [[data-mobile-web]_&]:h-8 [[data-mobile-web]_&]:w-8'
 } as const
 
 export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(

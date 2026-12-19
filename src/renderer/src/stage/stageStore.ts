@@ -41,6 +41,8 @@ import {
   type StageHistoryState
 } from '@shared/stage-commands'
 import { isStageNode, useCanvasStore } from '../stores/canvas'
+import { isMobileWeb, mobileWebText } from '../lib/mobile-web'
+import { useUIStore } from '../stores/ui'
 import i18n from '../i18n'
 import { setActiveStageNode } from './stage-active'
 
@@ -287,6 +289,11 @@ export const useStageStore = create<StageState>((set, get) => ({
   viewCaptureHandler: null,
 
   openStage: async (nodeId) => {
+    // 导演台是重工作区，移动端暂不开放
+    if (isMobileWeb()) {
+      useUIStore.getState().showToast(mobileWebText('stageDesktopOnly'))
+      return
+    }
     const node = useCanvasStore
       .getState()
       .nodes.find((item) => item.id === nodeId)

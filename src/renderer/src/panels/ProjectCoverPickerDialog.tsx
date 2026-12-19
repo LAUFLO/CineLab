@@ -22,7 +22,7 @@ export function ProjectCoverPickerDialog({
   const { t } = useTranslation()
 
   return (
-    <Dialog
+    <Dialog mobilePresentation="framed"
       open={open}
       onClose={onClose}
       title={t('projectCard.pickCanvasImage')}

@@ -302,7 +302,7 @@ export function ProjectListCard({
             <Button
               size="xs"
               variant="ghost"
-              className="w-full !justify-start"
+              className="w-full !justify-start cm-desktop-only"
               onClick={() => {
                 setMenuOpen(false)
                 onReveal(item)
@@ -318,7 +318,7 @@ export function ProjectListCard({
                   <Button
                     size="xs"
                     variant="ghost"
-                    className="w-full !justify-start"
+                    className="w-full !justify-start cm-desktop-only"
                     onClick={() => {
                       setMenuOpen(false)
                       onMembers(item)
@@ -345,7 +345,7 @@ export function ProjectListCard({
                 <Button
                   size="xs"
                   variant="ghost"
-                  className="w-full !justify-start"
+                  className="w-full !justify-start cm-desktop-only"
                   onClick={() => {
                     setMenuOpen(false)
                     onExport(item)
@@ -358,7 +358,7 @@ export function ProjectListCard({
                 <Button
                   size="xs"
                   variant="ghost"
-                  className="w-full !justify-start"
+                  className="w-full !justify-start cm-desktop-only"
                   onClick={() => {
                     setMenuOpen(false)
                     onShareTemplate(item)
@@ -390,7 +390,7 @@ export function ProjectListCard({
         title={t('projectCenter.open')}
       >
         {coverContent}
-        <span className="absolute inset-0 flex items-center justify-center bg-overlay/0 opacity-0 transition group-hover:bg-overlay/50 group-hover:opacity-100 group-focus-within:bg-overlay/50 group-focus-within:opacity-100">
+        <span className="cm-desktop-only absolute inset-0 flex items-center justify-center bg-overlay/0 opacity-0 transition group-hover:bg-overlay/50 group-hover:opacity-100 group-focus-within:bg-overlay/50 group-focus-within:opacity-100">
           <span className="rounded-full bg-surface/95 px-3 py-1 text-xs font-medium text-fg shadow-float">
             {openLabel}
           </span>

@@ -240,6 +240,8 @@
     "concatVolumeOriginal": "原声",
     "confirmAdd": "加入到这里",
     "createFolder": "新建文件夹",
+    "manageFolders": "目录管理",
+    "moreActions": "更多操作",
     "deleteAssetMessage": "确定从资产库删除「{{name}}」吗？画布中已引用它的节点会显示为缺失。",
     "deleteAssetTitle": "删除素材",
     "deleteFolderMessage": "确定删除空文件夹「{{name}}」吗？文件夹内有文件时无法删除。",
@@ -249,6 +251,7 @@
     "deleteWorkflowMessage": "「{{name}}」会从资产库永久删除，已用它创建的项目不受影响。",
     "deleteWorkflowTitle": "删除工作流？",
     "deletedAssets": "已删除 {{count}} 个素材",
+    "directory": "目录",
     "done": "完成",
     "exported": "已导出：{{path}}",
     "importDone": "已导入 {{count}} 个素材",
@@ -329,6 +332,7 @@
     "templateSaved": "模板已保存",
     "title": "资产库",
     "upload": "上传",
+    "uploadAssets": "上传素材",
     "workflowCount": "{{count}} 个工作流",
     "workflowExported": "工作流已导出"
   }

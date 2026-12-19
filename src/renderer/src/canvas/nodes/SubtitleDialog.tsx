@@ -74,7 +74,7 @@ export function SubtitleDialog({
   }
 
   return (
-    <Dialog
+    <Dialog mobilePresentation="framed"
       open={open}
       onClose={busy ? () => {} : onClose}
       bare

@@ -68,7 +68,7 @@ function TreeRow({
   return (
     <div>
       <div
-        className={`group flex h-[30px] items-center gap-0.5 rounded-md pr-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg ${
+        className={`cm-mobile-folder-row group flex h-[30px] items-center gap-0.5 rounded-md pr-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg ${
           current === node.path ? 'bg-surface-hover text-fg' : ''
         }`}
         style={{ paddingLeft: `${8 + depth * 14}px` }}
@@ -101,7 +101,7 @@ function TreeRow({
         </Button>
 
         {readOnly || special ? null : (
-          <div className="flex shrink-0 gap-px opacity-0 transition-opacity duration-[120ms] group-hover:opacity-100">
+          <div className="cm-mobile-folder-actions flex shrink-0 gap-px opacity-0 transition-opacity duration-[120ms] group-hover:opacity-100">
             {onCreate ? (
               <IconButton
                 label={t('folders.createChild')}
@@ -202,7 +202,7 @@ export function FolderTree(props: FolderTreeProps) {
   return (
     <div className="min-h-0 flex-1 overflow-y-auto px-1.5 py-2">
       <div
-        className={`group flex h-[30px] items-center gap-0.5 rounded-md pr-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg ${
+        className={`cm-mobile-folder-row group flex h-[30px] items-center gap-0.5 rounded-md pr-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg ${
           current === '' ? 'bg-surface-hover text-fg' : ''
         }`}
       >
@@ -220,7 +220,7 @@ export function FolderTree(props: FolderTreeProps) {
           <span className="min-w-0 flex-1 truncate">{t('folders.root')}</span>
         </Button>
         {props.readOnly || !props.onCreate ? null : (
-          <div className="flex gap-px opacity-0 transition-opacity duration-[120ms] group-hover:opacity-100">
+          <div className="cm-mobile-folder-actions flex gap-px opacity-0 transition-opacity duration-[120ms] group-hover:opacity-100">
             <IconButton
               label={t('folders.createRoot')}
               size="xs"

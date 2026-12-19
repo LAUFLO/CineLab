@@ -209,7 +209,7 @@ export function VideoPreview({
           type="button"
           variant="ghost"
           size="none"
-          className={`${PLAY_BUTTON_CLASS} opacity-0 transition-opacity hover:opacity-100`}
+          className={`${PLAY_BUTTON_CLASS} cm-mobile-always-visible opacity-0 transition-opacity hover:opacity-100`}
           style={{
             width: Math.max(24, buttonSize - 10),
             height: Math.max(24, buttonSize - 10),

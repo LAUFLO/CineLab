@@ -470,6 +470,7 @@ export function PaletteLibraryDialog({
   return (
     <Popover
       open={open}
+      mobilePresentation="framed"
       onClose={onClose}
       anchorRef={anchorRef}
       avoidRef={avoidRef}
@@ -502,17 +503,16 @@ export function PaletteLibraryDialog({
                 ? t('palette.formEdit')
                 : t('palette.formCreate')}
           </div>
-          <div className="flex-1" />
+          <div className="flex-1 max-[720px]:hidden" />
           {view === 'list' ? (
             <>
-              <div className="w-[200px] shrink-0">
+              <div className="w-[200px] shrink-0 max-[720px]:min-w-0 max-[720px]:w-auto max-[720px]:flex-1">
                 <Input
                   value={query}
                   onChange={(event: ChangeEvent<HTMLInputElement>) =>
                     setQuery(event.target.value)
                   }
                   placeholder={t('palette.searchPlaceholder')}
-                  className="!h-7"
                   aria-label={t('palette.search')}
                 />
               </div>
@@ -576,7 +576,7 @@ export function PaletteLibraryDialog({
                     </Button>
                     {palette.source === 'user' &&
                     (!isTeamPalette(palette) || canManageTeamPalette(palette)) ? (
-                      <div className="absolute right-1 top-1 flex gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
+                      <div className="cm-mobile-always-visible absolute right-1 top-1 flex gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
                         <IconButton
                           label={t('style.edit')}
                           unstyled
@@ -688,8 +688,8 @@ export function PaletteLibraryDialog({
               </div>
             </div>
 
-            <div className="flex min-h-0 flex-1 gap-3">
-              <div className="flex w-[210px] shrink-0 flex-col items-center gap-2">
+            <div className="flex min-h-0 flex-1 gap-3 max-[720px]:flex-col">
+              <div className="flex w-[210px] shrink-0 flex-col items-center gap-2 max-[720px]:w-full">
                 {form.mode === 'custom' ? (
                   <>
                     <PaletteRing

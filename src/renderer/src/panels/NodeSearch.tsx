@@ -18,6 +18,7 @@ import {
   Select,
   WindowDragStrip
 } from '../components/ui'
+import { isMobileWeb } from '../lib/mobile-web'
 import {
   buildNodeSearchIndex,
   listDefaultEntries,
@@ -84,6 +85,7 @@ function highlight(text: string, ranges: NodeSearchRange[]): ReactNode {
 
 export function NodeSearch() {
   const { t } = useTranslation('panels')
+  const mobile = isMobileWeb()
   const open = useUIStore((state) => state.searchOpen)
   const close = useUIStore((state) => state.closeSearch)
   const nodes = useCanvasStore((state) => state.nodes)
@@ -200,12 +202,17 @@ export function NodeSearch() {
 
   return (
     <div
-      className="fixed inset-0 z-[240] flex items-start justify-center bg-overlay pt-[12vh] [-webkit-app-region:no-drag]"
+      className={`fixed inset-0 z-[240] flex items-start justify-center bg-overlay pt-[12vh] [-webkit-app-region:no-drag] ${
+        mobile ? 'cm-mobile-top-search-layer' : ''
+      }`}
+      style={mobile ? { zIndex: 900 } : undefined}
       onPointerDown={close}
     >
       <WindowDragStrip />
       <div
-        className="flex max-h-[520px] w-[640px] max-w-[calc(100vw-48px)] flex-col overflow-hidden rounded-panel border border-border bg-surface-raised shadow-float animate-[promptbar-in_180ms_ease-out]"
+        className={`flex max-h-[520px] w-[640px] max-w-[calc(100vw-48px)] flex-col overflow-hidden rounded-panel border border-border bg-surface-raised shadow-float animate-[promptbar-in_180ms_ease-out] ${
+          mobile ? 'cm-mobile-top-search-panel' : ''
+        }`}
         onPointerDown={(event) => event.stopPropagation()}
       >
         <div className="flex h-12 items-center gap-2 border-b border-divider px-3.5 text-fg-subtle">
@@ -275,7 +282,7 @@ export function NodeSearch() {
             </span>
           </div>
 
-          <div className="max-h-[420px] overflow-y-auto p-1.5">
+          <div className="cm-mobile-top-search-list max-h-[420px] overflow-y-auto p-1.5">
             {hasQuery ? (
               results.length === 0 ? (
                 <div className="px-3 py-6 text-center text-[13px] text-fg-subtle">

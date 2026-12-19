@@ -57,7 +57,9 @@ import { usePreferencesStore } from '../stores/preferences'
 import { useSettingsStore } from '../stores/settings'
 import { useTeamStore } from '../stores/team'
 import { useUIStore } from '../stores/ui'
+import { useMobileCanvasStore } from '../stores/mobile-canvas'
 import { assetUrl } from '../lib/asset-url'
+import { isMobileWeb } from '../lib/mobile-web'
 import { isTeamPoseGroup } from '../lib/team-library-map'
 import { studioOpen } from '../studio/scope'
 import { MentionMenu } from './promptbar/MentionMenu'
@@ -153,7 +155,7 @@ function useTeamThumbUrls(
 }
 
 const TOOL_CLASS =
-  'inline-flex h-6 items-center gap-[5px] whitespace-nowrap !rounded-md px-[7px] text-xs !font-normal transition-colors'
+  'inline-flex h-6 shrink-0 items-center gap-[5px] whitespace-nowrap !rounded-md px-[7px] text-xs !font-normal transition-colors'
 const TOOL_ACTIVE_CLASS =
   'bg-accent !text-accent-text hover:!bg-accent-hover hover:!text-accent-text'
 
@@ -187,9 +189,22 @@ const SEND_STOP_CLASS =
 const PICK_ACTION_CLASS =
   '!h-[26px] gap-1 !rounded-md !border-current !px-2.5 !py-0 text-xs !font-normal !text-inherit opacity-[0.85] hover:!border-current hover:!text-inherit hover:opacity-100'
 
+function readViewportSize(): { width: number; height: number } {
+  if (typeof window === 'undefined') return { width: 1280, height: 800 }
+  return {
+    width: window.innerWidth,
+    height: window.visualViewport?.height ?? window.innerHeight
+  }
+}
+
 export function PromptBar() {
   const { t, i18n } = useTranslation('canvas')
   const { t: tMenu } = useTranslation('canvas-menu')
+  const { t: tCommon } = useTranslation('common')
+  const mobile = isMobileWeb()
+  const mobileSheet = useMobileCanvasStore((state) => state.sheet)
+  const mobileSheetNodeId = useMobileCanvasStore((state) => state.sheetNodeId)
+  const closeMobileSheet = useMobileCanvasStore((state) => state.closeSheet)
   const nodes = useCanvasStore((state) => state.nodes)
   const edges = useCanvasStore((state) => state.edges)
   const onConnect = useCanvasStore((state) => state.onConnect)
@@ -268,6 +283,7 @@ export function PromptBar() {
   const [advancedOpen, setAdvancedOpen] = useState(false)
   const [watermark, setWatermark] = useState(watermarkPreference)
   const [expanded, setExpanded] = useState(false)
+  const [viewportSize, setViewportSize] = useState(() => readViewportSize())
   const [uploadMenuOpen, setUploadMenuOpen] = useState(false)
   const [styleOpen, setStyleOpen] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
@@ -343,6 +359,11 @@ export function PromptBar() {
     single && single.type === 'cine' && !isStudyNode && !pureAsset
       ? single
       : undefined
+  const mobileOpen =
+    mobile &&
+    Boolean(node) &&
+    mobileSheet === 'prompt' &&
+    mobileSheetNodeId === node?.id
   const kind: NodeKind = node?.data.kind ?? 'image'
   const presetRefs = node?.data.presetRefs
   const runningMap = useGenerationStore((state) => state.running)
@@ -378,6 +399,7 @@ export function PromptBar() {
   useEffect(() => {
     const currentId = node?.id
     const nextPrompt = node?.data.prompt ?? ''
+    if (isMobileWeb()) useMobileCanvasStore.getState().closeSheet()
     setPromptText(nextPrompt)
     promptRef.current = nextPrompt
     setMenuOpen(false)
@@ -859,6 +881,16 @@ export function PromptBar() {
         .join(' · ')
     : ''
 
+  useEffect(() => {
+    const onResize = (): void => setViewportSize(readViewportSize())
+    window.addEventListener('resize', onResize)
+    window.visualViewport?.addEventListener('resize', onResize)
+    return () => {
+      window.removeEventListener('resize', onResize)
+      window.visualViewport?.removeEventListener('resize', onResize)
+    }
+  }, [])
+
   const layout = useMemo(() => {
     if (!node) return null
 
@@ -868,12 +900,31 @@ export function PromptBar() {
     const height =
       node.measured?.height ?? NODE_META[node.data.kind].height + TITLE_HEIGHT
     const zoom = viewport.zoom
+    const viewportWidth = viewportSize.width
+    const viewportHeight = viewportSize.height
 
-    const left = position.x + (width * zoom) / 2 - WIDTH / 2
-    const top = position.y + height * zoom + 16
+    // 窄屏自适应：输入条不超出视口，左右至少保留 8px，并夹在视口内
+    const barWidth = Math.min(WIDTH, Math.max(240, viewportWidth - 16))
+    const centered = position.x + (width * zoom) / 2 - barWidth / 2
+    const maxLeft = Math.max(8, viewportWidth - barWidth - 8)
+    const left = Math.min(Math.max(centered, 8), maxLeft)
+    let top = position.y + height * zoom + 16
+    if (viewportWidth <= 720) {
+      // 窄屏避免输入条超出底部（留出底部悬浮入口 76px）或顶到顶栏
+      const maxTop = Math.max(64, viewportHeight - 196 - 76)
+      top = Math.min(Math.max(top, 64), maxTop)
+    }
 
-    return { left, top }
-  }, [node, nodes, flowToScreenPosition, viewport.x, viewport.y, viewport.zoom])
+    return { left, top, barWidth }
+  }, [
+    node,
+    nodes,
+    flowToScreenPosition,
+    viewport.x,
+    viewport.y,
+    viewport.zoom,
+    viewportSize
+  ])
 
   const incomingImageCount = (() => {
     if (!node) return 0
@@ -1141,8 +1192,34 @@ export function PromptBar() {
     setDismissedAutoRefs(new Set())
   }, [promptText])
 
+  // 移动端：切换节点 / 关闭浮窗时立即落库并退出聚焦态
+  useEffect(() => {
+    if (!mobile || mobileOpen) return
+    if (promptSaveTimer.current) {
+      window.clearTimeout(promptSaveTimer.current)
+      promptSaveTimer.current = null
+      if (node) {
+        useCanvasStore.getState().patchNodeData(node.id, {
+          prompt: promptRef.current
+        })
+      }
+    }
+    const state = useCanvasStore.getState()
+    if (node && state.focusedPromptNodeId === node.id) {
+      useCanvasStore.setState({ focusedPromptNodeId: null })
+    }
+  }, [mobile, mobileOpen, node?.id])
+
+  useEffect(() => {
+    if (!mobile) return
+    return () => {
+      useMobileCanvasStore.getState().closeSheet()
+    }
+  }, [mobile])
+
   if (activeNodeEditor || inlineEditor || composerOpen) return null
   if (!node || !layout) return null
+  if (mobile && !mobileOpen) return null
 
   const handleLocalUpload = async (): Promise<void> => {
     setUploadMenuOpen(false)
@@ -2326,8 +2403,21 @@ export function PromptBar() {
 
   return (
     <>
+      {mobile && !picking ? (
+        <div
+          className="cm-mobile-fixed-backdrop"
+          onPointerDown={(event) => {
+            event.stopPropagation()
+            closeMobileSheet()
+          }}
+        />
+      ) : null}
       {picking ? (
-        <div className="canvas-pick-bar fixed left-1/2 top-16 z-[120] flex h-10 -translate-x-1/2 items-center gap-2.5 whitespace-nowrap rounded-card bg-accent px-2 pl-3.5 text-[13px] text-accent-text shadow-float [-webkit-app-region:no-drag]">
+        <div
+          className={`canvas-pick-bar fixed left-1/2 top-16 z-[120] flex h-10 items-center gap-2.5 whitespace-nowrap rounded-card bg-accent px-2 pl-3.5 text-[13px] text-accent-text shadow-float [-webkit-app-region:no-drag] ${
+            mobile ? 'cm-mobile-pick-bar' : '-translate-x-1/2'
+          }`}
+        >
           <Icon name="frame" size={14} />
           <span>{t('promptBar.pickFromCanvas')}</span>
           <Button
@@ -2358,30 +2448,72 @@ export function PromptBar() {
         </div>
       ) : null}
 
+      {mobile && picking ? null : (
       <div
         ref={barRef}
         data-slot="promptbar"
         data-node-chrome
-        className={`flex flex-col rounded-panel border border-border bg-surface shadow-float ${
-          expanded
-            ? 'fixed left-1/2 top-1/2 z-[240] h-auto min-h-[320px] max-h-[calc(100vh-120px)] w-[min(920px,calc(100vw-96px))] -translate-x-1/2 -translate-y-1/2 px-3 pb-3 pt-2'
-            : 'absolute z-50 h-[196px] animate-[promptbar-in_180ms_ease-out] px-2.5 pb-2 pt-1'
-        }`}
+        className={
+          mobile
+            ? `cm-mobile-sheet-panel cm-mobile-fixed-panel cm-mobile-prompt-sheet ${
+                expanded ? 'is-expanded' : ''
+              } flex flex-col border border-border px-2.5 pb-2 pt-1`
+            : `flex flex-col rounded-panel border border-border bg-surface shadow-float ${
+                expanded
+                  ? 'fixed left-1/2 top-1/2 z-[240] h-auto min-h-[320px] max-h-[calc(100vh-120px)] w-[min(920px,calc(100vw-96px))] -translate-x-1/2 -translate-y-1/2 px-3 pb-3 pt-2 max-[720px]:max-h-[calc(100dvh-100px)] max-[720px]:w-[calc(100vw-24px)]'
+                  : 'absolute z-50 h-[196px] animate-[promptbar-in_180ms_ease-out] px-2.5 pb-2 pt-1'
+              }`
+        }
         style={
-          expanded
+          mobile || expanded
             ? undefined
-            : { left: layout.left, top: layout.top, width: WIDTH }
+            : { left: layout.left, top: layout.top, width: layout.barWidth }
         }
         onPointerDown={(event) => event.stopPropagation()}
       >
+        {mobile ? (
+          <div className="cm-mobile-prompt-head">
+            <div className="cm-mobile-sheet-grabber" aria-hidden />
+            <div className="cm-mobile-prompt-head-row">
+              <span className="cm-mobile-prompt-title">
+                {node.data.title || tCommon('mobileWeb.promptEdit')}
+              </span>
+              <span className="flex shrink-0 items-center gap-1">
+                <IconButton
+                  label={
+                    expanded
+                      ? t('promptBar.collapseInput')
+                      : t('promptBar.expandInput')
+                  }
+                  size="sm"
+                  className="cm-mobile-sheet-close"
+                  onClick={() => setExpanded((open) => !open)}
+                >
+                  <Icon name="expand" size={16} />
+                </IconButton>
+                <IconButton
+                  label={tCommon('actions.close')}
+                  size="sm"
+                  className="cm-mobile-sheet-close"
+                  onClick={closeMobileSheet}
+                >
+                  <Icon name="close" size={16} />
+                </IconButton>
+              </span>
+            </div>
+          </div>
+        ) : null}
         {pickHint ? (
           <div className="pointer-events-none absolute bottom-[calc(100%+8px)] left-0 z-[5] whitespace-nowrap rounded-card bg-danger px-3 py-[7px] text-xs text-media-text">
             {pickHint}
           </div>
         ) : null}
 
-        <div className="flex h-7 shrink-0 items-center gap-0.5">
-          <div className="relative inline-flex" ref={uploadRef}>
+        <div
+          data-slot="prompt-toolbar"
+          className="flex h-7 shrink-0 items-center gap-0.5 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          <div className="relative inline-flex shrink-0" ref={uploadRef}>
             <Button
               type="button"
               variant="ghost"
@@ -2480,7 +2612,7 @@ export function PromptBar() {
           <div className="flex-1" />
           {autoRefs.length > 0 ? (
             <span
-              className="inline-flex h-5 items-center gap-[3px] whitespace-nowrap rounded-full border border-dashed border-[color-mix(in_srgb,var(--link)_55%,transparent)] px-[7px] text-[10.5px] text-link"
+              className="inline-flex h-5 shrink-0 items-center gap-[3px] whitespace-nowrap rounded-full border border-dashed border-[color-mix(in_srgb,var(--link)_55%,transparent)] px-[7px] text-[10.5px] text-link"
               title={t('promptBar.autoLinkHint')}
             >
               <Icon name="sparkles" size={10} />
@@ -2490,7 +2622,7 @@ export function PromptBar() {
           <IconButton
             label={expanded ? t('promptBar.collapseInput') : t('promptBar.expandInput')}
             size="xs"
-            className="h-6 w-6 rounded-md"
+            className="h-6 w-6 shrink-0 rounded-md"
             onClick={() => setExpanded((open) => !open)}
           >
             <Icon name="expand" size={13} />
@@ -2720,7 +2852,13 @@ export function PromptBar() {
             } as CSSProperties
           }
         >
-          <div className={MIRROR_CLASS} ref={mirrorRef} aria-hidden>
+          <div
+            className={`${MIRROR_CLASS} ${
+              mobile ? 'text-[16px] leading-6' : ''
+            }`}
+            ref={mirrorRef}
+            aria-hidden
+          >
             {selectedStyle ? (
               <span
                 ref={styleChipRef}
@@ -2751,7 +2889,9 @@ export function PromptBar() {
 
           <Textarea
             ref={inputRef}
-            className={INPUT_CLASS}
+            className={`${INPUT_CLASS} ${
+              mobile ? '!text-[16px] !leading-6' : ''
+            }`}
             placeholder={placeholderFor(kind)}
             rows={2}
             value={promptText}
@@ -2899,7 +3039,10 @@ export function PromptBar() {
           />
         </div>
 
-        <div className="relative z-[2] flex h-8 shrink-0 items-center gap-2">
+        <div
+          data-slot="prompt-footer"
+          className="relative z-[2] flex h-8 shrink-0 items-center gap-2"
+        >
           {availableModes.length > 0 && slotMode ? (
             <div className="flex shrink-0">
               <Select
@@ -2924,16 +3067,22 @@ export function PromptBar() {
             </div>
           ) : null}
           {models.length === 0 ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="none"
-              className={`${CHIP_CLASS} ${CHIP_IDLE_CLASS}`}
-              onClick={() => openSettings('models')}
-            >
-              {t('promptBar.noModel')}
-              <Icon name="chevron-down" size={11} />
-            </Button>
+            mobile ? (
+              <span className={`${CHIP_CLASS} ${CHIP_IDLE_CLASS}`}>
+                {t('promptBar.noModel')}
+              </span>
+            ) : (
+              <Button
+                type="button"
+                variant="ghost"
+                size="none"
+                className={`${CHIP_CLASS} ${CHIP_IDLE_CLASS}`}
+                onClick={() => openSettings('models')}
+              >
+                {t('promptBar.noModel')}
+                <Icon name="chevron-down" size={11} />
+              </Button>
+            )
           ) : (
             <div className="relative" ref={modelRef}>
               <Button
@@ -3106,6 +3255,7 @@ export function PromptBar() {
           </Popover>
         ) : null}
       </div>
+      )}
 
       {refPreview &&
       mergedRefs.some(

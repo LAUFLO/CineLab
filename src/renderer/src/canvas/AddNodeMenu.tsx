@@ -7,6 +7,7 @@ import { useUIStore } from '../stores/ui'
 import { useStudioStore } from '../stores/studio'
 import { createStudioAt } from '../studio/nodes'
 import { uploadMaterialsAt } from './context-actions'
+import { isMobileWeb } from '../lib/mobile-web'
 import { Input, Button, Menu } from '../components/ui'
 
 const ICONS: Record<NodeKind, IconName> = {
@@ -19,6 +20,7 @@ const ICONS: Record<NodeKind, IconName> = {
 
 export function AddNodeMenu() {
   const { t } = useTranslation('canvas-menu')
+  const mobile = isMobileWeb()
   const menu = useUIStore((state) => state.menu)
   const closeMenu = useUIStore((state) => state.closeMenu)
   const addNode = useCanvasStore((state) => state.addNode)
@@ -47,9 +49,11 @@ export function AddNodeMenu() {
   const kinds = NODE_KINDS.filter((kind) =>
     t(NODE_META[kind].labelKey).includes(query)
   )
+  // 导演台/剪辑室是重工作区，移动端暂不提供入口
   const stageMatches =
-    !query.trim() ||
-    t('addNode.kindStage').toLowerCase().includes(query.trim().toLowerCase())
+    !isMobileWeb() &&
+    (!query.trim() ||
+      t('addNode.kindStage').toLowerCase().includes(query.trim().toLowerCase()))
 
   const addStage = async (): Promise<void> => {
     if (creatingStage || menu.source) return
@@ -90,8 +94,19 @@ export function AddNodeMenu() {
   }
 
   const above = menu.placement === 'above'
-  const anchorX = above ? menu.screen.x - 110 : menu.screen.x
-  const anchorY = above ? menu.screen.y - 8 : menu.screen.y + 14
+  const menuWidth = 220
+  const anchorX = mobile
+    ? menu.screen.x - menuWidth / 2
+    : above
+      ? menu.screen.x - 110
+      : menu.screen.x
+  const anchorY = mobile
+    ? above
+      ? menu.screen.y - 10
+      : menu.screen.y + 12
+    : above
+      ? menu.screen.y - 8
+      : menu.screen.y + 14
 
   const wire = (() => {
     if (!menu.source) return null
@@ -131,7 +146,7 @@ export function AddNodeMenu() {
         onClose={closeMenu}
         x={anchorX}
         y={anchorY}
-        width={220}
+        width={menuWidth}
         placement={above ? 'above' : 'auto'}
         className="!p-1 overscroll-contain [animation:menu-in_120ms_ease-out]"
       >
@@ -143,14 +158,14 @@ export function AddNodeMenu() {
             : t('addNode.title')}
         </div>
 
-        <div className="mb-1 flex h-7 items-center gap-1.5 rounded-md bg-surface-hover px-2 text-fg-subtle">
+        <div className="cm-mobile-add-node-search mb-1 flex h-7 items-center gap-1.5 rounded-md bg-surface-hover px-2 text-fg-subtle">
           <Icon name="search" size={13} />
           <Input
-            autoFocus
+            autoFocus={!mobile}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder={t('addNode.searchPlaceholder')}
-            className="!h-auto !min-w-0 !flex-1 !rounded-none !border-0 !bg-transparent !p-0 !text-xs !text-fg focus:!border-transparent"
+            className="!min-w-0 !flex-1 !rounded-none !border-0 !bg-transparent !p-0 !text-fg focus:!border-transparent"
           />
         </div>
 
@@ -207,7 +222,7 @@ export function AddNodeMenu() {
               type="button"
               variant="ghost"
               size="none"
-              className="!flex h-8 w-full items-center gap-2 !justify-start !rounded-md px-2 text-[13px] !font-normal !text-fg-muted hover:!text-fg disabled:!opacity-40"
+              className="!flex h-8 w-full items-center gap-2 !justify-start !rounded-md px-2 text-[13px] !font-normal !text-fg-muted hover:!text-fg disabled:!opacity-40 cm-desktop-only"
               onClick={() => {
                 closeMenu()
                 const studioId = createStudioAt(menu.flow)

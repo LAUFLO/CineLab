@@ -240,6 +240,8 @@
     "concatVolumeOriginal": "Original audio",
     "confirmAdd": "Add here",
     "createFolder": "New folder",
+    "manageFolders": "Folders",
+    "moreActions": "More actions",
     "deleteAssetMessage": "Remove \"{{name}}\" from the library? Nodes on the canvas that reference it will show as missing.",
     "deleteAssetTitle": "Delete asset",
     "deleteFolderMessage": "Delete the empty folder \"{{name}}\"? Folders containing files cannot be deleted.",
@@ -249,6 +251,7 @@
     "deleteWorkflowMessage": "\"{{name}}\" will be permanently deleted from the library. Projects already created with it are not affected.",
     "deleteWorkflowTitle": "Delete workflow?",
     "deletedAssets": "Deleted {{count}} assets",
+    "directory": "Folders",
     "done": "Done",
     "exported": "Exported: {{path}}",
     "importDone": "Imported {{count}} assets",
@@ -329,6 +332,7 @@
     "templateSaved": "Template saved",
     "title": "Asset library",
     "upload": "Upload",
+    "uploadAssets": "Upload assets",
     "workflowCount": "{{count}} workflows",
     "workflowExported": "Workflow exported"
   }

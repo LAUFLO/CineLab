@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { Button, Select } from '../../components/ui'
+import { mobileWebText } from '../../lib/mobile-web'
 import { useSettingsStore } from '../../stores/settings'
 import type { ImageModelOption } from './inline-generation'
 
@@ -38,11 +39,14 @@ export function InlineModelField({
           type="button"
           variant="secondary"
           size="sm"
-          className="shrink-0"
+          className="shrink-0 cm-desktop-only"
           onClick={() => openSettings('models')}
         >
           {t('inlineModel.configure')}
         </Button>
+        <span className="shrink-0 text-[11px] text-fg-subtle cm-mobile-only">
+          {mobileWebText('settingsDesktopOnly')}
+        </span>
       </div>
     )
   }

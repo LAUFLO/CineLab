@@ -12,6 +12,7 @@ import { duplicateSelectionDeep } from './context-actions'
 import { requestDeleteSelection } from './delete-actions'
 import { createStudioFromNodes } from '../studio/nodes'
 import { Button, Popover } from '../components/ui'
+import { isMobileWeb } from '../lib/mobile-web'
 
 const BTN_CLASS = 'h-8 gap-1.5 rounded-md px-2.5 text-[13px] !font-normal'
 
@@ -19,6 +20,7 @@ export function MultiSelectBar() {
   const { t } = useTranslation('canvas')
   const { t: tAnnotation } = useTranslation('annotation')
   const { t: tMenu } = useTranslation('canvas-menu')
+  const mobile = isMobileWeb()
   const nodes = useCanvasStore((state) => state.nodes)
   const groupSelection = useCanvasStore((state) => state.groupSelection)
   const mergeSelection = useCanvasStore((state) => state.mergeSelection)
@@ -65,7 +67,7 @@ export function MultiSelectBar() {
       // 框选单选与多选共用同一套选区工具栏；点击单选不显示。
       setPosition({
         left: (left + right) / 2,
-        top: Math.max(56, top - 66)
+        top: Math.max(60, top - 66)
       })
     }
 
@@ -88,22 +90,26 @@ export function MultiSelectBar() {
 
   if (readOnly) {
     return (
-      <div
-        data-node-chrome
-        className="fixed z-[90] flex h-[42px] -translate-x-1/2 items-center gap-0.5 whitespace-nowrap rounded-card border border-border bg-surface px-1.5 shadow-float animate-[menu-in_120ms_ease-out] nodrag nopan"
-        style={{ left: position.left, top: position.top }}
-        onPointerDown={(event) => event.stopPropagation()}
-      >
-        <Button
-          type="button"
-          variant="ghost"
-          size="none"
-          className={BTN_CLASS}
-          onClick={annotate}
+      <div className={mobile ? 'cm-mobile-bottom-row' : 'contents'}>
+        <div
+          data-node-chrome
+          className={`cm-mobile-multibar ${
+            mobile ? '' : 'fixed z-[90] h-[42px] -translate-x-1/2'
+          } flex items-center gap-0.5 whitespace-nowrap rounded-card border border-border bg-surface px-1.5 shadow-float animate-[menu-in_120ms_ease-out] nodrag nopan max-[720px]:!left-1/2 max-[720px]:max-w-[calc(100vw-16px)] max-[720px]:gap-0.5 max-[720px]:py-1`}
+          style={{ left: position.left, top: position.top }}
+          onPointerDown={(event) => event.stopPropagation()}
         >
-          <Icon name="edit" size={14} />
-          <span>{tAnnotation('title')}</span>
-        </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="none"
+            className={BTN_CLASS}
+            onClick={annotate}
+          >
+            <Icon name="edit" size={14} />
+            <span>{tAnnotation('title')}</span>
+          </Button>
+        </div>
       </div>
     )
   }
@@ -234,9 +240,12 @@ export function MultiSelectBar() {
   }
 
   return (
+    <div className={mobile ? 'cm-mobile-bottom-row' : 'contents'}>
     <div
       data-node-chrome
-      className="fixed z-[90] flex h-[42px] -translate-x-1/2 items-center gap-0.5 whitespace-nowrap rounded-card border border-border bg-surface px-1.5 shadow-float animate-[menu-in_120ms_ease-out] nodrag nopan"
+      className={`cm-mobile-multibar ${
+        mobile ? '' : 'fixed z-[90] h-[42px] -translate-x-1/2'
+      } flex items-center gap-0.5 whitespace-nowrap rounded-card border border-border bg-surface px-1.5 shadow-float animate-[menu-in_120ms_ease-out] nodrag nopan max-[720px]:!left-1/2 max-[720px]:max-w-[calc(100vw-16px)] max-[720px]:gap-0.5 max-[720px]:py-1`}
       style={{ left: position.left, top: position.top }}
       onPointerDown={(event) => event.stopPropagation()}
     >
@@ -353,7 +362,7 @@ export function MultiSelectBar() {
           type="button"
           variant="ghost"
           size="none"
-          className={BTN_CLASS}
+          className={`${BTN_CLASS} cm-desktop-only`}
           onClick={makeStudio}
         >
           <Icon name="film" size={14} />
@@ -402,7 +411,7 @@ export function MultiSelectBar() {
         type="button"
         variant="ghost"
         size="none"
-        className={BTN_CLASS}
+        className={`${BTN_CLASS} cm-desktop-only`}
         onClick={() => void exportAssets()}
       >
         <Icon name="download" size={14} />
@@ -421,6 +430,7 @@ export function MultiSelectBar() {
         <Icon name="close" size={14} />
         <span>{t('multiSelect.delete')}</span>
       </Button>
+    </div>
     </div>
   )
 }

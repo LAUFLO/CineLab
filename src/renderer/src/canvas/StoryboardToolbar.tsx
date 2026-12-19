@@ -300,7 +300,7 @@ export function StoryboardToolbar() {
         type="button"
         variant="ghost"
         size="none"
-        className="h-8 gap-1.5 rounded-md px-2.5 text-[13px] !font-normal"
+        className="h-8 gap-1.5 rounded-md px-2.5 text-[13px] !font-normal cm-desktop-only"
         title={t('storyboard.studioTooltip')}
         onClick={makeStudio}
       >

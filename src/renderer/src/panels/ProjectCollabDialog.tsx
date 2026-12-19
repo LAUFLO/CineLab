@@ -281,6 +281,7 @@ export function ProjectCollabDialog({
   return (
     <Popover
       open={open}
+      mobilePresentation="framed"
       onClose={onClose}
       anchorRef={anchorRef}
       align="end"

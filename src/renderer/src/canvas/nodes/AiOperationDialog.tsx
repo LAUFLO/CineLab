@@ -7,6 +7,7 @@ import {
   type OutpaintRatio
 } from '@shared/outpaint'
 import { Icon } from '../../components/Icon'
+import { mobileWebText } from '../../lib/mobile-web'
 import { useSettingsStore } from '../../stores/settings'
 import { usePreferencesStore } from '../../stores/preferences'
 import {
@@ -163,8 +164,8 @@ export function AiOperationDialog({
       onClose={busy ? () => {} : onClose}
       bare
       ariaLabel={title}
-      overlayClassName="fixed inset-0 z-[240] flex items-center justify-center bg-overlay px-6 py-12"
-      panelClassName={`w-[520px] ${DIALOG_PANEL}`}
+      overlayClassName="fixed inset-0 z-[240] flex items-center justify-center bg-overlay px-6 py-12 max-[720px]:px-3 max-[720px]:py-6"
+      panelClassName={`w-[520px] max-w-full max-h-[calc(100dvh-48px)] ${DIALOG_PANEL}`}
     >
       <div className="flex items-start justify-between gap-3">
         <div>
@@ -209,7 +210,7 @@ export function AiOperationDialog({
           <Button
             type="button"
             variant="primary"
-            className="mt-1 self-start"
+            className="mt-1 self-start cm-desktop-only"
             onClick={() => {
               onClose()
               openSettings()
@@ -217,6 +218,9 @@ export function AiOperationDialog({
           >
             {t('aiOperation.openSettings')}
           </Button>
+          <span className="cm-mobile-only mt-1 text-[11px] leading-relaxed text-fg-subtle">
+            {mobileWebText('settingsDesktopOnly')}
+          </span>
         </div>
       ) : (
         <>

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import type { OutputRef } from '@shared/canvas-schema'
 import type { ComponentStatus } from '@shared/components'
 import { Button, Select } from '../../components/ui'
+import { mobileWebText } from '../../lib/mobile-web'
 import { useSettingsStore } from '../../stores/settings'
 import { useUIStore, type InlineEditorState } from '../../stores/ui'
 import { executeNodeOperation } from './node-operation-runner'
@@ -151,10 +152,14 @@ export function InlineMotionEditor({
                 type="button"
                 variant="primary"
                 size="sm"
+                className="cm-desktop-only"
                 onClick={() => openSettings('components')}
               >
                 {t('motion.install')}
               </Button>
+              <span className="text-[11px] text-fg-subtle cm-mobile-only">
+                {mobileWebText('settingsDesktopOnly')}
+              </span>
             </div>
           )}
 

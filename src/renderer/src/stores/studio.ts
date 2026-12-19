@@ -1,5 +1,7 @@
 import { create } from 'zustand'
+import { isMobileWeb, mobileWebText } from '../lib/mobile-web'
 import { loadLayout, saveLayout } from '../studio/persist'
+import { useUIStore } from './ui'
 
 export type StudioTab = 'linked' | 'library' | 'upload' | 'sounds'
 
@@ -28,11 +30,17 @@ export const useStudioStore = create<StudioStore>((set) => ({
   rightOpen: initialLayout?.rightOpen ?? true,
   timelineRatio: initialLayout?.timelineRatio ?? 0.4,
   tab: 'linked',
-  openStudio: (nodeId) =>
+  openStudio: (nodeId) => {
+    // 剪辑室是重工作区，移动端暂不开放
+    if (isMobileWeb()) {
+      useUIStore.getState().showToast(mobileWebText('studioDesktopOnly'))
+      return
+    }
     set((state) => ({
       open: true,
       nodeId: nodeId ?? state.nodeId
-    })),
+    }))
+  },
   closeStudio: () => set({ open: false }),
   toggleLeft: () =>
     set((state) => {

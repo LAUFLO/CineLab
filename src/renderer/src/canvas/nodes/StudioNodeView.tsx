@@ -695,7 +695,7 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
               type="button"
               variant="ghost"
               size="none"
-              className={BTN_CLASS}
+              className={`${BTN_CLASS} cm-desktop-only`}
               title={t('studioNode.openStudio')}
               onClick={open}
             >
@@ -763,7 +763,7 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
       {previewOpen && (current || (previewDoc && previewDoc.clips.length > 0))
         ? createPortal(
             <div
-              className="fixed inset-0 z-[250] flex items-center justify-center bg-overlay p-12"
+              className="cm-mobile-media-overlay fixed inset-0 z-[250] flex items-center justify-center bg-overlay p-12"
               onPointerDown={() => setPreviewOpen(false)}
             >
               <div

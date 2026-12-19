@@ -78,7 +78,7 @@ function ThreadItem({
               <Button
                 size="xs"
                 variant="ghost"
-                className="pointer-events-none !h-5 !px-1 !text-[10px] text-fg-subtle opacity-0 transition-opacity hover:!text-danger focus-visible:pointer-events-auto focus-visible:opacity-100 group-hover/thread:pointer-events-auto group-hover/thread:opacity-100"
+                className="cm-mobile-always-visible pointer-events-none !h-5 !px-1 !text-[10px] text-fg-subtle opacity-0 transition-opacity hover:!text-danger focus-visible:pointer-events-auto focus-visible:opacity-100 group-hover/thread:pointer-events-auto group-hover/thread:opacity-100"
                 onClick={() => onDelete(item)}
               >
                 {t('delete')}

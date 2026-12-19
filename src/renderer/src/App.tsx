@@ -60,6 +60,7 @@ import {
 } from './stores/stem-tasks'
 import { subscribeVisionTasks } from './stores/vision-tasks'
 import { useTheme } from './theme/useTheme'
+import { isMobileWeb } from './lib/mobile-web'
 import { useStudioStore } from './stores/studio'
 import { useStageStore } from './stage/stageStore'
 import { Button, Toast as ToastView } from './components/ui'
@@ -155,6 +156,13 @@ export default function App() {
   useEffect(() => {
     void bootstrap()
   }, [bootstrap])
+
+  // 移动 Web 端主题按钮通过窗口事件复用这里唯一的主题状态
+  useEffect(() => {
+    const onToggleTheme = (): void => toggle()
+    window.addEventListener('cinelab:toggle-theme', onToggleTheme)
+    return () => window.removeEventListener('cinelab:toggle-theme', onToggleTheme)
+  }, [toggle])
 
   useEffect(() => {
     initUpdate()
@@ -335,8 +343,12 @@ export default function App() {
         <TopBar />
         <ProjectReadOnlyBanner />
         <ProjectConflictBanner />
-        <BottomBar />
-        <StatusBar />
+        {isMobileWeb() ? null : (
+          <>
+            <BottomBar />
+            <StatusBar />
+          </>
+        )}
         <LibraryPanel />
         <ToolbarSettings />
         {projectCenterOpen ? (

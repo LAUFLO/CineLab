@@ -14,6 +14,7 @@ import {
 import { useLibraryStore } from '../stores/library'
 import { useUIStore } from '../stores/ui'
 import { Button, IconButton, WindowDragStrip } from '../components/ui'
+import { isMobileWeb } from '../lib/mobile-web'
 import i18n from '../i18n'
 
 interface HistoryItem {
@@ -34,8 +35,10 @@ function formatTime(value: string): string {
   })
 }
 
-const ACTION_BAR = 'flex gap-0.5 opacity-0 group-hover:opacity-100'
-const ACTION_BAR_STATIC = 'flex gap-0.5 opacity-100'
+const ACTION_BAR =
+  'cm-mobile-history-actions cm-mobile-always-visible flex gap-0.5 opacity-0 group-hover:opacity-100'
+const ACTION_BAR_STATIC =
+  'cm-mobile-history-actions cm-mobile-always-visible flex gap-0.5 opacity-100'
 const ACTION_BUTTON =
   'h-7 w-7 !rounded-md hover:!bg-surface hover:!text-fg'
 const THUMB =
@@ -61,6 +64,7 @@ function toAsset(output: OutputRef): GeneratedAsset {
 
 export function HistoryPanel() {
   const { t } = useTranslation('panels')
+  const mobile = isMobileWeb()
   const open = useUIStore((state) => state.historyOpen)
   const close = useUIStore((state) => state.closeHistory)
   const showToast = useUIStore((state) => state.showToast)
@@ -165,12 +169,17 @@ export function HistoryPanel() {
 
   return (
     <div
-      className="fixed inset-0 z-[90] flex items-center justify-center bg-overlay backdrop-blur-[2px] [-webkit-app-region:no-drag]"
+      className={`fixed inset-0 z-[90] flex items-center justify-center bg-overlay backdrop-blur-[2px] [-webkit-app-region:no-drag] ${
+        mobile ? 'cm-mobile-framed-layer' : ''
+      }`}
+      style={mobile ? { zIndex: 900 } : undefined}
       onPointerDown={close}
     >
       <WindowDragStrip />
       <div
-        className="flex max-h-[min(680px,calc(100vh-96px))] w-[760px] max-w-[calc(100vw-48px)] flex-col overflow-hidden rounded-panel border border-border bg-surface-raised shadow-float"
+        className={`flex max-h-[min(680px,calc(100vh-96px))] w-[760px] max-w-[calc(100vw-48px)] flex-col overflow-hidden rounded-panel border border-border bg-surface-raised shadow-float ${
+          mobile ? 'cm-mobile-framed-panel' : ''
+        }`}
         onPointerDown={(event) => event.stopPropagation()}
       >
         <header className="flex h-[54px] shrink-0 items-center gap-2.5 border-b border-divider pl-5 pr-3.5 text-[15px] font-semibold">
@@ -181,14 +190,18 @@ export function HistoryPanel() {
           <IconButton
             label={t('history.close')}
             size="sm"
-            className="!h-[30px] !w-[30px]"
+            className={mobile ? undefined : '!h-[30px] !w-[30px]'}
             onClick={close}
           >
             <Icon name="close" size={14} />
           </IconButton>
         </header>
 
-        <div className="grid gap-1.5 overflow-y-auto p-2.5">
+        <div
+          className={`grid min-h-0 flex-1 content-start gap-1.5 overflow-y-auto p-2.5 ${
+            mobile ? 'pb-[calc(10px+env(safe-area-inset-bottom))]' : ''
+          }`}
+        >
           {items.length === 0 && failures.length === 0 ? (
             <div className="px-3 py-8 text-center text-[13px] text-fg-subtle">
               {t('history.empty')}
@@ -321,7 +334,7 @@ export function HistoryPanel() {
                     </Button>
                     <Button
                       type="button"
-                      className={ACTION_BUTTON}
+                      className={`${ACTION_BUTTON} cm-desktop-only`}
                       title={t('history.export')}
                       onClick={() => void exportItem(item)}
                       variant="ghost"

@@ -79,7 +79,7 @@ export function CropDialog({
   }
 
   return (
-    <Dialog
+    <Dialog mobilePresentation="framed"
       open={open}
       onClose={busy ? () => {} : onClose}
       bare

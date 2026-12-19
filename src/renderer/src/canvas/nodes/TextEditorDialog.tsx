@@ -93,7 +93,7 @@ export function TextEditorDialog({
   if (!open) return null
 
   return (
-    <Dialog
+    <Dialog mobilePresentation="framed"
       open={open}
       onClose={onClose}
       bare

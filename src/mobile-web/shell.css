@@ -1,61 +1,952 @@
-/* Web 壳：隐藏窗口级控件（浏览器里无意义），其余与桌面完全一致 */
-[data-mobile-web] [data-slot='window-controls'] {
+/* 移动 Web：应用高度跟随 visualViewport，软键盘弹出时布局不被遮挡 */
+html[data-mobile-web],
+html[data-mobile-web] body,
+html[data-mobile-web] #root {
+  height: var(--app-height, 100%);
+}
+
+/* ===== 移动端浮层 =====
+ * 仅 PromptBar 输入使用底部抽屉（.cm-mobile-prompt-sheet）；
+ * 其余内容浏览/编辑使用四周留白、圆角、背景模糊的浮窗（.cm-mobile-framed-*），
+ * 表单/确认使用居中模态（.cm-mobile-centered-*），菜单保持锚定。 */
+.cm-mobile-sheet-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(100vw, 640px);
+  max-height: calc(100% - 24px - env(safe-area-inset-top, 0px));
+  border: 1px solid var(--border);
+  border-bottom: 0;
+  border-radius: 18px 18px 0 0;
+  background: var(--surface-raised);
+  color: var(--text-1);
+  box-shadow: var(--shadow-float);
+  overflow: hidden;
+  animation: cm-mobile-sheet-in 180ms ease-out;
+}
+@keyframes cm-mobile-sheet-in {
+  from {
+    transform: translateY(18px);
+    opacity: 0.72;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+.cm-mobile-sheet-grabber {
+  flex-shrink: 0;
+  width: 36px;
+  height: 4px;
+  margin: 8px auto 2px;
+  border-radius: 999px;
+  background: var(--border-strong);
+  opacity: 0.7;
+}
+.cm-mobile-sheet-close {
+  min-width: 32px;
+  min-height: 32px;
+}
+html[data-mobile-web] .cm-mobile-framed-layer {
+  position: fixed !important;
+  left: 0 !important;
+  right: 0 !important;
+  top: var(--app-top, 0px) !important;
+  bottom: auto !important;
+  width: auto !important;
+  height: var(--app-height, 100%) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+  padding: calc(24px + env(safe-area-inset-top, 0px))
+    calc(16px + env(safe-area-inset-right, 0px))
+    calc(24px + env(safe-area-inset-bottom, 0px))
+    calc(16px + env(safe-area-inset-left, 0px)) !important;
+  background: var(--overlay) !important;
+  -webkit-backdrop-filter: blur(6px) saturate(1.05);
+  backdrop-filter: blur(6px) saturate(1.05);
+  overflow: hidden !important;
+  animation: cm-mobile-fade-in 140ms ease-out;
+}
+@keyframes cm-mobile-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+html[data-mobile-web] .cm-mobile-framed-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  min-height: 0;
+  margin: 0 !important;
+  border: 1px solid var(--border) !important;
+  border-radius: var(--radius-panel, 16px) !important;
+  box-shadow: var(--shadow-float) !important;
+  background: var(--surface-raised);
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+/* 底部工具栏行：工具栏 + CineBot 并排，整体居中，工具栏本身不必居中 */
+.cm-mobile-bottom-row {
+  position: fixed;
+  left: 50%;
+  bottom: calc(14px + env(safe-area-inset-bottom) + var(--keyboard-inset, 0px));
+  transform: translateX(-50%);
+  z-index: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100vw - 16px);
+  pointer-events: none;
+}
+.cm-mobile-bottom-row > * {
+  pointer-events: auto;
+}
+.cm-mobile-agent-btn {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  box-shadow: var(--shadow-float);
+}
+.cm-mobile-agent-btn img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+}
+
+/* 底部 dock：选中节点 = 节点操作，未选中 = 全局画布操作（高度统一 40px、圆角同顶栏） */
+.cm-mobile-dock {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  width: fit-content;
+  min-width: 0;
+  max-width: calc(100vw - 16px - 52px);
+  height: 40px;
+  padding: 3px 4px;
+  box-sizing: border-box;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card, 12px);
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.cm-mobile-dock::-webkit-scrollbar {
+  display: none;
+}
+.cm-mobile-dock-btn {
+  flex-shrink: 0;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-width: 32px;
+  min-height: 32px;
+  height: 32px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-1);
+  font-size: 11px;
+  line-height: 1;
+  font-weight: 500;
+}
+.cm-mobile-dock-btn--node {
+  min-width: 46px;
+  min-height: 32px;
+  height: 32px;
+  padding: 0 6px;
+  border-radius: 6px;
+}
+.cm-mobile-dock-btn.is-active {
+  background: var(--surface-hover);
+  color: var(--text-1);
+}
+.cm-mobile-dock-btn.is-accent {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+.cm-mobile-dock-btn.is-accent:hover,
+.cm-mobile-dock-btn.is-accent:active {
+  background: var(--accent-hover);
+  color: var(--accent-text);
+}
+.cm-mobile-dock-btn.is-disabled,
+.cm-mobile-dock-btn:disabled {
+  opacity: 0.38;
+}
+.cm-mobile-dock-btn-label {
+  font-size: 9.5px;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+
+/* 节点底部工具栏（单行横向滚动，替代底部浮窗） */
+html[data-mobile-web] .cm-mobile-node-tools {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  width: fit-content;
+  min-width: 0;
+  max-width: calc(100vw - 16px - 52px);
+  height: 40px;
+  padding: 3px 4px;
+  box-sizing: border-box;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card, 12px);
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
+}
+html[data-mobile-web] .cm-mobile-toolbar-back {
+  flex-shrink: 0;
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  border-radius: 6px;
+  color: var(--text-1);
+}
+html[data-mobile-web] .cm-mobile-toolbar-sep {
+  flex-shrink: 0;
+  width: 1px;
+  height: 16px;
+  margin: 0 2px;
+  background: var(--divider);
+}
+html[data-mobile-web] .cm-mobile-toolbar-scroll {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 100%;
+  min-width: 0;
+  max-width: calc(100vw - 117px);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+html[data-mobile-web] .cm-mobile-toolbar-scroll::-webkit-scrollbar {
+  display: none;
+}
+html[data-mobile-web] .cm-mobile-toolbar-item {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0 8px;
+  border-radius: 6px;
+  color: var(--text-1);
+  font-size: 12px;
+  line-height: 1;
+  font-weight: 400;
+  white-space: nowrap;
+}
+html[data-mobile-web] .cm-mobile-toolbar-item.is-active {
+  background: var(--surface-hover);
+  color: var(--text-1);
+}
+html[data-mobile-web] .cm-mobile-toolbar-item.is-disabled,
+html[data-mobile-web] .cm-mobile-toolbar-item:disabled {
+  opacity: 0.38;
+}
+html[data-mobile-web] .cm-mobile-toolbar-menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  color: var(--text-1);
+  font-size: 13px;
+  font-weight: 400;
+}
+html[data-mobile-web] .cm-mobile-toolbar-menu-hint {
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--text-3);
+}
+
+/* 触屏常显：替代桌面 hover 才显示的操作按钮 */
+html[data-mobile-web] .cm-mobile-always-visible {
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  transition: none !important;
+}
+html[data-mobile-web] .cm-mobile-always-visible button {
+  min-width: 28px;
+  min-height: 28px;
+}
+html[data-mobile-web] button.cm-mobile-always-visible {
+  min-width: 32px;
+  min-height: 32px;
+}
+html[data-mobile-web] .cm-mobile-history-actions {
+  gap: 2px;
+}
+html[data-mobile-web] .cm-mobile-history-actions button {
+  width: 32px !important;
+  height: 32px !important;
+}
+
+/* 添加节点：移动端保持与客户端一致的纵向列表 + 搜索，锚定在触发点上方，不使用底部抽屉 */
+
+/* 锚定浮层（顶部下拉、工具栏二级菜单、添加节点等保持原来的小浮窗） */
+html[data-mobile-web] .cm-mobile-anchored-popover {
+  max-width: calc(100vw - 16px);
+}
+html[data-mobile-web] .cm-mobile-menu-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  width: 100%;
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  color: var(--text-1);
+  font-size: 13px;
+  font-weight: 400;
+}
+html[data-mobile-web] .cm-mobile-menu-row:hover,
+html[data-mobile-web] .cm-mobile-menu-row:active {
+  background: var(--surface-hover);
+}
+
+/* 画布更多：锚定在底部 dock「更多」按钮上方的小菜单 */
+.cm-mobile-action-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cm-mobile-action-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  width: 100%;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-1);
+  font-size: 13px;
+  font-weight: 400;
+}
+.cm-mobile-action-row:hover,
+.cm-mobile-action-row:active {
+  background: var(--surface-hover);
+}
+.cm-mobile-action-row.is-active {
+  background: var(--surface-hover);
+}
+.cm-mobile-action-row--static {
+  color: var(--text-2);
+  pointer-events: none;
+}
+.cm-mobile-action-state {
+  margin-left: auto;
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+html[data-mobile-web] .cm-mobile-top-more {
+  display: inline-flex;
+  height: 40px !important;
+  margin-top: 16px;
+  flex-shrink: 0;
+  border-radius: var(--radius-card, 12px) !important;
+}
+html[data-mobile-web] .cm-mobile-multibar {
+  position: relative !important;
+  left: auto !important;
+  top: auto !important;
+  bottom: auto !important;
+  transform: none !important;
+  z-index: 700;
+  width: fit-content;
+  min-width: 0;
+  height: 40px !important;
+  min-height: 40px;
+  max-width: calc(100vw - 16px - 52px);
+  box-sizing: border-box;
+  border-radius: var(--radius-card, 12px) !important;
+  flex-wrap: nowrap !important;
+  justify-content: flex-start !important;
+  gap: 2px !important;
+  padding: 3px 4px !important;
+  overflow-x: auto !important;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+html[data-mobile-web] .cm-mobile-multibar::-webkit-scrollbar {
+  display: none;
+}
+html[data-mobile-web] .cm-mobile-multibar button {
+  flex-shrink: 0;
+  height: 32px !important;
+  min-height: 32px;
+}
+html[data-mobile-web][data-agent-open='1'] .cm-mobile-bottom-row,
+html[data-mobile-web]:has([data-testid='project-center']) .cm-mobile-bottom-row,
+html[data-mobile-web]:has([data-testid='library-window']) .cm-mobile-bottom-row,
+html[data-mobile-web] body[data-picking] .cm-mobile-bottom-row {
   display: none !important;
 }
+html[data-mobile-web][data-agent-open='1'] .cm-mobile-dock,
+html[data-mobile-web][data-agent-open='1'] .cm-mobile-multibar,
+html[data-mobile-web][data-agent-open='1'] .cm-mobile-node-tools,
+html[data-mobile-web]:has([data-testid='project-center']) .cm-mobile-dock,
+html[data-mobile-web]:has([data-testid='project-center']) .cm-mobile-multibar,
+html[data-mobile-web]:has([data-testid='project-center']) .cm-mobile-node-tools,
+html[data-mobile-web]:has([data-testid='project-center']) .cm-mobile-agent-trigger,
+html[data-mobile-web]:has([data-testid='library-window']) .cm-mobile-dock,
+html[data-mobile-web]:has([data-testid='library-window']) .cm-mobile-multibar,
+html[data-mobile-web]:has([data-testid='library-window']) .cm-mobile-node-tools,
+html[data-mobile-web]:has([data-testid='library-window']) .cm-mobile-agent-trigger {
+  display: none !important;
+}
+/* CineBot：移动端 framed 浮窗（四周留白 + 圆角 + 模糊遮罩），不再铺满全屏 */
+html[data-mobile-web] .cm-mobile-agent-layer {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: var(--app-top, 0px);
+  height: var(--app-height, 100%);
+  z-index: 939;
+  background: var(--overlay);
+  -webkit-backdrop-filter: blur(6px) saturate(1.05);
+  backdrop-filter: blur(6px) saturate(1.05);
+  animation: cm-mobile-fade-in 140ms ease-out;
+}
+html[data-mobile-web] [data-testid='agent-panel'] {
+  position: fixed !important;
+  left: calc(16px + env(safe-area-inset-left, 0px)) !important;
+  right: calc(16px + env(safe-area-inset-right, 0px)) !important;
+  top: calc(var(--app-top, 0px) + 24px + env(safe-area-inset-top, 0px)) !important;
+  bottom: auto !important;
+  width: auto !important;
+  max-width: none !important;
+  height: calc(
+    var(--app-height, 100%) - 48px - env(safe-area-inset-top, 0px) -
+      env(safe-area-inset-bottom, 0px)
+  ) !important;
+  max-height: none !important;
+  border: 1px solid var(--border) !important;
+  border-radius: var(--radius-panel, 16px) !important;
+  box-shadow: var(--shadow-float) !important;
+  z-index: 940 !important;
+  overflow: hidden;
+}
+html[data-mobile-web] .cm-mobile-agent-trigger {
+  bottom: calc(84px + env(safe-area-inset-bottom) + var(--keyboard-inset, 0px)) !important;
+  right: 16px !important;
+  z-index: 710 !important;
+}
+
+/* 移动端小图标与菜单项触控尺寸 */
+@media (max-width: 720px) {
+  [data-mobile-web] [data-slot='topbar-right'] {
+    display: none !important;
+  }
+  [data-mobile-web] [data-slot='topbar-left'] {
+    pointer-events: auto;
+  }
+}
+
+/* 移动端控件高度统一由 UI 基础组件提供（Button / IconButton / Input / Select → 32px），
+ * 显式 !h-* 的紧凑控件保持原尺寸；以下仅处理自定义下拉菜单项 */
+[data-mobile-web] [data-select-menu] button {
+  min-height: 32px;
+}
+[data-mobile-web] [data-slot='narrow-icon'],
+[data-mobile-web] .cm-mobile-icon-touch {
+  min-width: 32px;
+  min-height: 32px;
+}
+
+html[data-mobile-web] .cm-mobile-media-overlay {
+  z-index: 950 !important;
+  padding: calc(12px + env(safe-area-inset-top, 0px))
+    calc(12px + env(safe-area-inset-right, 0px))
+    calc(12px + env(safe-area-inset-bottom, 0px))
+    calc(12px + env(safe-area-inset-left, 0px)) !important;
+}
+html[data-mobile-web] .cm-mobile-media-overlay.bg-overlay {
+  -webkit-backdrop-filter: blur(6px) saturate(1.05);
+  backdrop-filter: blur(6px) saturate(1.05);
+}
+/* 模板弹窗：移动端居中浮窗卡片（四周留白 + 圆角，不再使用底部抽屉） */
+html[data-mobile-web] .cm-mobile-template-panel {
+  width: 100% !important;
+  max-width: 100% !important;
+  max-height: calc(var(--app-height, 100dvh) - 32px) !important;
+}
+
+/* ===== 移动端资产库：framed 浮窗外壳 + 紧凑文件管理器布局 ===== */
+html[data-mobile-web] .cm-library-overlay {
+  z-index: 900 !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box;
+  padding: calc(16px + env(safe-area-inset-top, 0px))
+    calc(16px + env(safe-area-inset-right, 0px))
+    calc(16px + env(safe-area-inset-bottom, 0px))
+    calc(16px + env(safe-area-inset-left, 0px)) !important;
+  background: var(--overlay) !important;
+  -webkit-backdrop-filter: blur(6px) saturate(1.05);
+  backdrop-filter: blur(6px) saturate(1.05);
+}
+html[data-mobile-web] [data-testid='library-window'] {
+  position: relative;
+  width: 100% !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  border: 1px solid var(--border) !important;
+  border-radius: var(--radius-panel, 16px) !important;
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-float) !important;
+}
+html[data-mobile-web] .cm-mobile-lib-header {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px 8px;
+  border-bottom: 1px solid var(--border);
+}
+html[data-mobile-web] .cm-mobile-lib-headrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+html[data-mobile-web] .cm-mobile-lib-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-1);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+html[data-mobile-web] .cm-mobile-lib-title > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html[data-mobile-web] .cm-mobile-lib-source {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  box-sizing: border-box;
+  flex-shrink: 0;
+  height: 32px;
+  padding: 2px;
+  border-radius: 10px;
+  background: var(--surface-hover);
+}
+html[data-mobile-web] .cm-mobile-lib-source button {
+  height: 28px;
+  min-height: 28px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 500;
+}
+html[data-mobile-web] .cm-mobile-lib-source button[aria-selected='true'] {
+  background: var(--surface-raised);
+  color: var(--text-1);
+  box-shadow: var(--shadow-node);
+}
+html[data-mobile-web] .cm-mobile-lib-source button[aria-selected='true']:hover {
+  background: var(--surface-raised);
+}
+html[data-mobile-web] .cm-mobile-folder-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex-shrink: 0;
+  padding: 8px 12px 10px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-raised);
+}
+html[data-mobile-web] .cm-mobile-folder-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+html[data-mobile-web] .cm-mobile-folder-tabs::-webkit-scrollbar {
+  display: none;
+}
+html[data-mobile-web] .cm-mobile-folder-tab {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0 11px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+html[data-mobile-web] .cm-mobile-folder-tab.is-active {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  color: var(--text-1);
+  font-weight: 600;
+}
+html[data-mobile-web] .cm-mobile-path-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+html[data-mobile-web] .cm-mobile-path-crumbs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+html[data-mobile-web] .cm-mobile-path-crumbs::-webkit-scrollbar {
+  display: none;
+}
+html[data-mobile-web] .cm-mobile-path-crumb {
+  flex-shrink: 0;
+  height: 28px;
+  min-height: 28px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 12px;
+  white-space: nowrap;
+}
+html[data-mobile-web] .cm-mobile-path-crumb.is-current {
+  color: var(--text-1);
+  font-weight: 600;
+}
+html[data-mobile-web] .cm-mobile-path-sep {
+  flex-shrink: 0;
+  display: inline-flex;
+  color: var(--text-3);
+}
+html[data-mobile-web] .cm-mobile-path-dir-btn {
+  gap: 5px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text-1);
+  font-size: 12px;
+}
+html[data-mobile-web] .cm-mobile-folder-sheet-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 2px;
+}
+html[data-mobile-web] .cm-mobile-folder-sheet-tree {
+  max-height: 52vh;
+  overflow-y: auto;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card, 12px);
+  background: var(--surface);
+}
+html[data-mobile-web] .cm-mobile-folder-row {
+  height: 36px !important;
+  min-height: 36px;
+}
+html[data-mobile-web] .cm-mobile-folder-actions {
+  opacity: 1 !important;
+}
+html[data-mobile-web] .cm-mobile-folder-row .cm-mobile-folder-actions button {
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  min-height: 32px !important;
+}
+html[data-mobile-web] .cm-mobile-folder-row > button:first-child {
+  min-width: 28px;
+}
+html[data-mobile-web] [data-testid='library-window'] main {
+  padding: 12px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+}
+html[data-mobile-web]
+  [data-testid='library-window']:has(.cm-mobile-lib-footer)
+  main {
+  padding-bottom: 12px;
+}
+html[data-mobile-web] .cm-mobile-lib-footer {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--border);
+  background: var(--surface-raised);
+}
+html[data-mobile-web] .cm-mobile-lib-footer-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+html[data-mobile-web] .cm-mobile-lib-count {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-3);
+  font-size: 11px;
+}
+html[data-mobile-web] .cm-mobile-lib-footer button {
+  white-space: nowrap;
+}
+
+/* 移动端专用：PromptBar 编辑浮窗（底部升起） */
+.cm-mobile-fixed-backdrop {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: var(--app-top, 0px);
+  height: var(--app-height, 100%);
+  background: var(--overlay);
+  z-index: 879;
+}
+html[data-mobile-web] .cm-mobile-fixed-panel {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: var(--keyboard-inset, 0px);
+  margin: 0 auto;
+  width: min(100vw, 640px);
+  max-height: calc(var(--app-height, 100%) - 24px - env(safe-area-inset-top, 0px));
+  z-index: 880;
+  animation: cm-mobile-sheet-in 180ms ease-out;
+}
+html[data-mobile-web] .cm-mobile-prompt-sheet {
+  background: var(--surface);
+  height: min(calc(var(--app-height, 100dvh) * 0.64), 580px);
+  max-height: calc(var(--app-height, 100dvh) - 24px - env(safe-area-inset-top, 0px));
+  padding-bottom: calc(8px + env(safe-area-inset-bottom)) !important;
+}
+html[data-mobile-web] .cm-mobile-prompt-sheet [data-slot='prompt-toolbar'] {
+  height: 36px;
+}
+html[data-mobile-web] .cm-mobile-prompt-sheet [data-slot='prompt-toolbar'] button {
+  min-height: 32px !important;
+}
+html[data-mobile-web] .cm-mobile-prompt-sheet [data-slot='prompt-footer'] {
+  height: 42px;
+}
+html[data-mobile-web] .cm-mobile-prompt-sheet [data-slot='prompt-footer'] button {
+  min-height: 32px !important;
+}
+html[data-mobile-web] .cm-mobile-prompt-sheet.is-expanded {
+  height: calc(var(--app-height, 100dvh) - 20px - env(safe-area-inset-top, 0px));
+  max-height: calc(var(--app-height, 100dvh) - 20px - env(safe-area-inset-top, 0px));
+}
+html[data-mobile-web] .cm-mobile-prompt-head {
+  flex-shrink: 0;
+}
+html[data-mobile-web] .cm-mobile-prompt-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 0 2px 4px;
+}
+html[data-mobile-web] .cm-mobile-prompt-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-1);
+}
+html[data-mobile-web] body[data-picking] .cm-mobile-dock,
+html[data-mobile-web] body[data-picking] .cm-mobile-multibar,
+html[data-mobile-web] body[data-picking] .cm-mobile-node-tools,
+html[data-mobile-web] body[data-picking] .cm-mobile-agent-trigger {
+  display: none !important;
+}
+html[data-mobile-web] .cm-mobile-pick-bar {
+  left: 8px;
+  right: 8px;
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  width: auto;
+  max-width: none;
+  z-index: 900;
+  overflow-x: auto;
+  justify-content: flex-start;
+  padding-left: 12px;
+  padding-right: 8px;
+}
+
+/* 通用 Dialog / Popover 移动端：居中模态 / 全屏页 / 锚定浮层（仅 PromptBar 输入保留底部抽屉） */
+html[data-mobile-web] .cm-mobile-centered-overlay {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: var(--app-top, 0px);
+  bottom: auto;
+  height: var(--app-height, 100%);
+  width: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px calc(16px + env(safe-area-inset-right, 0px)) 16px
+    calc(16px + env(safe-area-inset-left, 0px)) !important;
+  box-sizing: border-box;
+  background: var(--overlay);
+  -webkit-backdrop-filter: blur(6px) saturate(1.05);
+  backdrop-filter: blur(6px) saturate(1.05);
+  overflow: hidden;
+}
+html[data-mobile-web] .cm-mobile-centered-panel {
+  position: relative;
+  min-width: 0;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  margin: auto;
+  border-radius: var(--radius-panel, 16px) !important;
+  box-shadow: var(--shadow-float);
+  overflow-y: auto;
+  animation: cm-mobile-centered-in 160ms ease-out;
+}
+@keyframes cm-mobile-centered-in {
+  from {
+    transform: scale(0.96);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+/* 节点搜索：移动端顶部搜索面板（非底部抽屉） */
+html[data-mobile-web] .cm-mobile-top-search-layer {
+  align-items: flex-start !important;
+  justify-content: center !important;
+  padding: calc(env(safe-area-inset-top, 0px) + 68px) 16px
+    calc(16px + env(safe-area-inset-bottom, 0px)) !important;
+  box-sizing: border-box;
+  background: var(--overlay) !important;
+  -webkit-backdrop-filter: blur(6px) saturate(1.05);
+  backdrop-filter: blur(6px) saturate(1.05);
+}
+html[data-mobile-web] .cm-mobile-top-search-panel {
+  width: calc(100vw - 32px) !important;
+  max-width: none !important;
+  max-height: calc(
+    var(--app-height, 100dvh) - 84px - env(safe-area-inset-top, 0px)
+  ) !important;
+  border-radius: var(--radius-panel, 16px) !important;
+  box-shadow: var(--shadow-float);
+}
+html[data-mobile-web] .cm-mobile-top-search-list {
+  max-height: min(420px, calc(var(--app-height, 100dvh) - 220px)) !important;
+}
+/* 锚定菜单行高（添加节点等使用 size=none 的列表项）与搜索框 */
+html[data-mobile-web] .cm-mobile-anchored-menu button {
+  min-height: 32px;
+}
+html[data-mobile-web] .cm-mobile-add-node-search {
+  height: 32px;
+}
+/* 角度圆点：18px 触控按钮包裹 8px 圆点，不随控件尺寸拉伸 */
+html[data-mobile-web] .cm-mobile-pose-dots {
+  gap: 2px !important;
+}
+html[data-mobile-web] button.cm-mobile-pose-dot {
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
+  min-height: 18px;
+  flex-shrink: 0;
+  padding: 0;
+  background: transparent;
+}
+html[data-mobile-web] input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']),
+html[data-mobile-web] textarea,
+html[data-mobile-web] select {
+  font-size: 16px !important;
+}
+html[data-mobile-web] .cm-mobile-anchored-menu {
+  max-width: calc(100vw - 16px);
+}
+html[data-mobile-web] [data-context-submenu] {
+  max-width: calc(100vw - 16px);
+}
+
+/* 移动端专用：NodeToolbar 在移动端不显示节点上方栏 */
+
+/* Web 壳：隐藏窗口级控件（浏览器里无意义） */
+[data-mobile-web] [data-slot='window-controls'],
 [data-mobile-web] [data-slot='window-drag-strip'],
 [data-mobile-web] [data-slot='window-drag'] {
   display: none !important;
 }
 
-/* 窄屏工具栏抽屉按钮：与工具栏同款圆角矩形 */
-.cm-chrome-btn {
-  position: fixed;
-  z-index: 450;
-  align-items: center;
-  justify-content: center;
-  height: 40px;
-  padding: 0 14px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text-1);
-  border-radius: 12px;
-  font: inherit;
-  font-size: 13px;
-  box-shadow: var(--shadow-float);
-  cursor: pointer;
-}
-/* 与顶栏左侧工具卡片同高、同一水平线（top 16 / 高 40） */
-.cm-chrome-top {
-  top: 16px;
-  right: 12px;
-  width: 40px;
-  padding: 0;
-  font-size: 16px;
-  line-height: 1;
-}
-.cm-chrome-status {
-  left: 12px;
-  bottom: calc(16px + env(safe-area-inset-bottom));
-}
-/* 底部工具按钮与状态并排，避开右侧 AI 悬浮按钮 */
-.cm-chrome-tools {
-  left: 84px;
-  right: auto;
-  bottom: calc(16px + env(safe-area-inset-bottom));
-}
-@media (min-width: 721px) {
-  .cm-chrome-btn {
-    display: none !important;
-  }
-}
+/* 移动端专属 / 仅桌面入口的可见性规则在 infrastructure.css（两端共用） */
 
-/* ===== 窄屏自适应（同一套 UI，仅布局收敛） ===== */
+/* ===== 窄屏基础收敛（布局与触控热区） ===== */
 @media (max-width: 720px) {
-  .cm-chrome-btn {
-    display: inline-flex;
-  }
   [data-mobile-web] [data-slot='topbar-right'] {
-    display: none;
+    display: none !important;
   }
   [data-mobile-web] [data-slot='topbar-save'] {
     display: none;
@@ -64,41 +955,26 @@
     min-width: 0;
     max-width: calc(100vw - 72px);
     flex: 0 1 auto;
+    overflow: visible;
+    pointer-events: auto;
+  }
+  [data-mobile-web] [data-slot='topbar-left'] > div {
+    min-width: 0;
+    max-width: 100%;
     overflow: hidden;
   }
   [data-mobile-web] [data-slot='topbar-left'] button,
   [data-mobile-web] [data-slot='topbar-left'] span {
     white-space: nowrap;
   }
-  [data-mobile-web][data-chrome-top='open'] [data-slot='topbar-right'] {
-    display: flex;
-    position: fixed;
-    top: 64px;
-    right: 8px;
-    z-index: 420;
-    padding: 8px 10px;
-    border-radius: 12px;
-    border: 1px solid var(--border);
-    background: var(--surface-raised);
-    box-shadow: var(--shadow-float);
-  }
-  [data-mobile-web] [data-slot='bottombar'],
-  [data-mobile-web] [data-slot='statusbar'] {
-    display: none;
-  }
-  [data-mobile-web][data-drawer='tools'] [data-slot='bottombar'] {
-    display: flex;
-    bottom: 68px !important;
-    z-index: 420;
-  }
-  [data-mobile-web][data-drawer='status'] [data-slot='statusbar'] {
-    display: flex;
-    bottom: 68px !important;
-    left: 8px !important;
-    right: 8px !important;
-    max-width: calc(100vw - 16px);
-    overflow-x: auto;
-    z-index: 420;
+  /* 触屏热区：选中节点后的连接端口放大命中区域（视觉圆圈位置不变） */
+  [data-mobile-web] [data-cnode][data-selected] .react-flow__handle[data-handle],
+  [data-mobile-web] [data-cnode]:hover .react-flow__handle[data-handle],
+  [data-mobile-web] [data-node-kind='group'][data-selected] .react-flow__handle[data-handle],
+  [data-mobile-web] [data-node-kind='group']:hover .react-flow__handle[data-handle] {
+    width: 32px;
+    height: 32px;
+    margin-top: -16px;
   }
   /* 空状态 4 个按钮：两行两列 */
   [data-mobile-web] [data-slot='canvas-empty-actions'] {
@@ -115,48 +991,62 @@
     justify-content: center;
     white-space: nowrap;
   }
-  /* 项目中心窄屏单列 */
-  [data-mobile-web] [data-slot='project-center'] {
-    width: 100% !important;
-    height: 100% !important;
-    max-height: 100% !important;
-    padding: 20px 16px !important;
-    border-radius: 0;
-  }
-  [data-mobile-web] [data-slot='project-center'] [class*='grid-cols-'] {
-    grid-template-columns: 1fr !important;
-  }
-  [data-mobile-web] [data-slot='project-center'] [class*='w-[840px]'] {
-    width: 100% !important;
-    max-width: calc(100vw - 24px) !important;
+  /* 项目中心：保留桌面 rounded-panel 圆角与卡片结构，仅收窄外边距（点阵背景保留） */
+  [data-mobile-web] [data-slot='project-center-page'] {
+    padding: 12px;
   }
 }
 
-/* 节点全屏预览 */
-.cm-node-preview {
+/* 节点预览（移动端双击）：framed 浮窗，不铺满全屏 */
+.cm-node-preview-overlay {
   position: fixed;
   inset: 0;
   z-index: 9000;
   display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: calc(24px + env(safe-area-inset-top, 0px))
+    calc(16px + env(safe-area-inset-right, 0px))
+    calc(24px + env(safe-area-inset-bottom, 0px))
+    calc(16px + env(safe-area-inset-left, 0px));
+  background: var(--overlay);
+  -webkit-backdrop-filter: blur(6px) saturate(1.05);
+  backdrop-filter: blur(6px) saturate(1.05);
+}
+.cm-node-preview {
+  width: 100%;
+  height: 100%;
+  display: flex;
   flex-direction: column;
-  background: rgba(0, 0, 0, 0.92);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel, 16px);
+  background: var(--surface-raised);
+  color: var(--text-1);
+  box-shadow: var(--shadow-float);
 }
 .cm-node-preview-header {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 16px;
-  color: #fff;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-1);
   font-size: 13px;
+  font-weight: 600;
 }
 .cm-node-preview-close {
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  background: transparent;
-  color: #fff;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-1);
   border-radius: 8px;
   padding: 6px 14px;
   font: inherit;
+  font-size: 12px;
+  font-weight: 500;
   cursor: pointer;
 }
 .cm-node-preview-body {
@@ -165,58 +1055,84 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 0 12px 24px;
+  padding: 12px;
+  background: var(--surface);
 }
 .cm-node-preview-body img,
 .cm-node-preview-body video {
   max-width: 100%;
   max-height: 100%;
   object-fit: contain;
+  border-radius: var(--radius-card, 12px);
 }
 .cm-node-preview-text {
   max-width: 900px;
   max-height: 100%;
   overflow: auto;
-  color: #eee;
+  color: var(--text-1);
   white-space: pre-wrap;
   font-size: 13px;
   line-height: 1.7;
 }
 
-/* 最近项目选择器 / 新建项目表单 */
+/* 最近项目选择器 / 新建项目表单（居中 framed 浮窗：四周留白 + 圆角 + 模糊遮罩） */
 .cm-ask-overlay {
   position: fixed;
-  inset: 0;
+  left: 0;
+  right: 0;
+  top: var(--app-top, 0px);
+  height: var(--app-height, 100%);
   z-index: 10000;
   display: flex;
   align-items: center;
   justify-content: center;
+  box-sizing: border-box;
+  padding: calc(24px + env(safe-area-inset-top, 0px))
+    calc(16px + env(safe-area-inset-right, 0px))
+    calc(24px + env(safe-area-inset-bottom, 0px))
+    calc(16px + env(safe-area-inset-left, 0px));
   background: var(--overlay);
+  -webkit-backdrop-filter: blur(6px) saturate(1.05);
+  backdrop-filter: blur(6px) saturate(1.05);
+  animation: cm-mobile-fade-in 140ms ease-out;
 }
 .cm-ask-panel {
-  width: min(380px, calc(100vw - 32px));
+  width: 100%;
+  max-width: 420px;
+  max-height: 100%;
+  box-sizing: border-box;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 12px;
   padding: 16px;
-  border-radius: 12px;
+  border-radius: var(--radius-panel, 16px);
   border: 1px solid var(--border);
   background: var(--surface-raised);
   color: var(--text-1);
   box-shadow: var(--shadow-float);
 }
 .cm-ask-title {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
 }
 .cm-ask-input {
   width: 100%;
+  height: 32px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--surface);
   color: var(--text-1);
-  padding: 10px 12px;
+  padding: 0 10px;
   font: inherit;
+  font-size: 16px;
+  outline: none;
+}
+.cm-ask-input:focus {
+  border-color: var(--border-strong);
+}
+.cm-ask-input::placeholder {
+  color: var(--text-3);
 }
 .cm-ask-actions {
   display: flex;
@@ -224,18 +1140,31 @@
   gap: 8px;
 }
 .cm-ask-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
   border: 1px solid var(--border);
   background: transparent;
   color: var(--text-1);
-  border-radius: 8px;
-  padding: 8px 16px;
+  border-radius: 10px;
+  padding: 0 12px;
   font: inherit;
+  font-size: 13px;
+  font-weight: 500;
   cursor: pointer;
+}
+.cm-ask-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 .cm-ask-primary {
   background: var(--accent);
   color: var(--accent-text);
   border-color: transparent;
+}
+.cm-ask-primary:hover {
+  background: var(--accent-hover);
 }
 .cm-picker-list {
   display: flex;
@@ -246,14 +1175,18 @@
 }
 .cm-picker-item {
   text-align: left;
+  min-height: 48px;
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text-1);
-  border-radius: 8px;
+  border-radius: 10px;
   padding: 10px 12px;
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
   cursor: pointer;
+}
+.cm-picker-item:hover {
+  border-color: var(--border-strong);
 }
 .cm-picker-item small {
   display: block;

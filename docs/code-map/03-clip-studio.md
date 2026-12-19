@@ -3,7 +3,7 @@
 日期：2026-12-10
 状态：现行
 适用版本：v0.6.1
-最后核对：2026-12-14
+最后核对：2026-12-17
 
 ## 这个模块负责什么
 
@@ -152,7 +152,7 @@ StudioWindow → TimelineApi.export
 | `src/renderer/src/studio/PreviewPane.tsx` | 100 |
 | `src/renderer/src/studio/PreviewStage.tsx` | 48 |
 | `src/renderer/src/studio/StudioTopBar.tsx` | 113 |
-| `src/renderer/src/studio/StudioWindow.tsx` | 297 |
+| `src/renderer/src/studio/StudioWindow.tsx` | 298 |
 | `src/renderer/src/studio/TimelineCanvas.tsx` | 105 |
 | `src/renderer/src/studio/TimelinePane.tsx` | 1270 |
 | `src/renderer/src/studio/assets.ts` | 99 |

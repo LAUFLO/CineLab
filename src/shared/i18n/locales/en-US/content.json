@@ -5,6 +5,7 @@
     "audioTts": "Text to speech",
     "imageI2i": "Image to image",
     "imageT2i": "Text to image",
+    "model3dGenerate": "3D model generation",
     "textChat": "Text chat",
     "videoT2v": "Text to video"
   },
@@ -34,6 +35,14 @@
     "reference": {
       "description": "Guide a new video with reference images, video, or audio.",
       "label": "Omni reference"
+    },
+    "imageTo3d": {
+      "description": "Generate a 3D model from a reference image, with an optional prompt.",
+      "label": "Image to 3D"
+    },
+    "textTo3d": {
+      "description": "Generate a 3D model from a prompt only.",
+      "label": "Text to 3D"
     },
     "t2i": {
       "description": "Generate an image from a prompt only.",

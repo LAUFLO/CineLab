@@ -7,6 +7,7 @@ import {
   type CSSProperties
 } from 'react'
 import { useTranslation } from 'react-i18next'
+import i18n from '../i18n'
 import {
   Background,
   BackgroundVariant,
@@ -73,7 +74,7 @@ import { UpstreamWatcher } from './UpstreamWatcher'
 import { HistoryPanel } from '../panels/HistoryPanel'
 import { NodeSearch } from '../panels/NodeSearch'
 import { ShortcutPanel } from '../panels/ShortcutPanel'
-import { Button } from '../components/ui'
+import { Button, LAYER } from '../components/ui'
 import { nodesIntersectingRegion } from './annotation-model'
 
 type Theme = 'light' | 'dark'
@@ -509,9 +510,7 @@ function CanvasInner({ theme }: { theme: Theme }) {
   const handleDrop = useCallback(
     async (event: React.DragEvent): Promise<void> => {
       event.preventDefault()
-      const files = Array.from(event.dataTransfer.files).filter((file) =>
-        file.type.startsWith('image/')
-      )
+      const files = Array.from(event.dataTransfer.files)
       if (files.length === 0) return
       const flow = screenToFlowPosition({
         x: event.clientX,
@@ -520,14 +519,66 @@ function CanvasInner({ theme }: { theme: Theme }) {
       const stageNodeId = activeStageNodeId()
       for (let index = 0; index < files.length; index += 1) {
         const file = files[index]
+        const ext = file.name.toLowerCase().split('.').pop() ?? ''
+        const isImage = file.type.startsWith('image/')
+        const isModel = ext === 'glb' || ext === 'gltf' || ext === 'obj'
+        if (!isImage && !isModel) {
+          if (['usd', 'usdz', 'fbx', 'stl'].includes(ext)) {
+            useUIStore
+              .getState()
+              .showToast(
+                i18n.t('model3d.dropUnsupported', { ns: 'canvas-model3d' }),
+                'error'
+              )
+          }
+          continue
+        }
         try {
           const data = await file.arrayBuffer()
+          const store = useCanvasStore.getState()
+          if (isModel) {
+            const asset = await window.api.scene.uploadAsset({
+              kind: 'model',
+              mime:
+                ext === 'gltf'
+                  ? 'model/gltf+json'
+                  : ext === 'obj'
+                    ? 'model/obj'
+                    : 'model/gltf-binary',
+              data
+            })
+            const width = NODE_META.model3d.width
+            const height = NODE_META.model3d.height
+            const id = store.addNode('model3d', {
+              x: flow.x - width / 2 + index * 40,
+              y: flow.y - height / 2 + index * 40
+            })
+            store.patchNodeData(id, {
+              title: file.name,
+              assetOnly: true,
+              model3dSource: 'file',
+              status: 'done',
+              outputs: [
+                {
+                  id: asset.id,
+                  path: asset.path,
+                  kind: asset.kind,
+                  createdAt: asset.createdAt,
+                  model: asset.model
+                }
+              ],
+              selectedOutputId: asset.id
+            })
+            if (stageNodeId) {
+              store.onConnect({ source: id, target: stageNodeId })
+            }
+            continue
+          }
           const asset = await window.api.scene.uploadImage({
             name: file.name,
             mime: file.type || 'image/png',
             data
           })
-          const store = useCanvasStore.getState()
           const width = NODE_META.image.width
           const height = NODE_META.image.height
           const id = store.addNode('image', {
@@ -919,12 +970,16 @@ function CanvasInner({ theme }: { theme: Theme }) {
         {
           '--canvas-zoom': initialViewport.zoom,
           '--canvas-zoom-inverse': 1 / (initialViewport.zoom || 1),
-          '--node-toolbar-offset': `${10 / (initialViewport.zoom || 1)}px`
+          '--node-toolbar-offset': `${10 / (initialViewport.zoom || 1)}px`,
+          '--layer-react-flow-raised': String(LAYER.reactFlowRaised)
         } as CSSProperties
       }
     >
       {fileDragActive ? (
-        <div className="pointer-events-none absolute inset-0 z-[120]">
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{ zIndex: LAYER.canvasFileDrop }}
+        >
           <div className="absolute inset-4 rounded-panel border-2 border-dashed border-accent bg-accent/5" />
           <div className="absolute inset-0 flex items-center justify-center">
             <span className="rounded-card border border-border bg-surface-raised px-4 py-2 text-sm text-fg shadow-float">

@@ -879,7 +879,7 @@ export function ModelConfigDialog({
       onClose={onCancel}
       bare
       ariaLabel={t('modelConfig.modelConfig')}
-      overlayClassName="fixed inset-0 z-[950] flex items-center justify-center bg-overlay backdrop-blur-[2px] [-webkit-app-region:no-drag]"
+      overlayClassName="fixed inset-0 flex items-center justify-center bg-overlay backdrop-blur-[2px] [-webkit-app-region:no-drag]"
       panelClassName={`flex max-h-[82vh] w-[720px] max-w-[calc(100vw_-_48px)] flex-col gap-3 overflow-hidden max-[720px]:max-h-[calc(100dvh-24px)] max-[720px]:max-w-[calc(100vw-24px)] ${DIALOG_PANEL}`}
     >
       <header className="flex shrink-0 items-start justify-between gap-3">

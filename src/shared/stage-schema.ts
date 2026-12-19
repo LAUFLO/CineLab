@@ -37,6 +37,8 @@ export interface StageObject {
   parentId?: string
   /** gltf 资源的项目内相对路径 */
   assetPath?: string
+  /** 画布 3D 模型节点来源 id；连线同步创建的对象用它做幂等标识 */
+  sourceNodeId?: string
   /** 群众阵列数量；仅 crowd 使用 */
   count?: number
 }
@@ -1079,8 +1081,4 @@ export function validateStageDoc(value: unknown): string[] {
   validateProgram(value.program, shotIds, errors)
 
   return errors
-}
-
-export function isStageDoc(value: unknown): value is DirectorStageDoc {
-  return validateStageDoc(value).length === 0
 }

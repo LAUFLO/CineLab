@@ -164,7 +164,7 @@ export function AiOperationDialog({
       onClose={busy ? () => {} : onClose}
       bare
       ariaLabel={title}
-      overlayClassName="fixed inset-0 z-[240] flex items-center justify-center bg-overlay px-6 py-12 max-[720px]:px-3 max-[720px]:py-6"
+      overlayClassName="fixed inset-0 flex items-center justify-center bg-overlay px-6 py-12 max-[720px]:px-3 max-[720px]:py-6"
       panelClassName={`w-[520px] max-w-full max-h-[calc(100dvh-48px)] ${DIALOG_PANEL}`}
     >
       <div className="flex items-start justify-between gap-3">

@@ -19,6 +19,8 @@ interface TaskResponse {
 export interface ImageRef {
   dataUrl: string
   role: string
+  /** 多视图 3D 参考图视角角色 */
+  viewRole?: string
 }
 
 export interface ArkVideoInput {

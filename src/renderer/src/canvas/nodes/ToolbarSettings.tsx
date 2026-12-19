@@ -5,8 +5,7 @@ import { Icon } from '../../components/Icon'
 import { TOOLBAR_MAX_PRIMARY, useToolbarStore } from '../../stores/toolbar'
 import { useUIStore } from '../../stores/ui'
 import { defaultPrimaryForKind, operationsForKind } from './node-operations'
-import { Button } from '../../components/ui'
-import { isMobileWeb } from '../../lib/mobile-web'
+import { Button, useLayerStackZ } from '../../components/ui'
 import i18n from '../../i18n'
 
 const nt = i18n.getFixedT(null, 'node-operations') as unknown as (
@@ -26,13 +25,13 @@ const KIND_LABEL: Record<
 
 export function ToolbarSettings() {
   const { t } = useTranslation('canvas-overlays')
-  const mobile = isMobileWeb()
   const kind = useToolbarStore((state) => state.settingsKind)
   const closeSettings = useToolbarStore((state) => state.closeSettings)
   const pinned = useToolbarStore((state) => state.pinned)
   const togglePin = useToolbarStore((state) => state.togglePin)
   const resetPinned = useToolbarStore((state) => state.resetPinned)
   const showToast = useUIStore((state) => state.showToast)
+  const layerZ = useLayerStackZ(Boolean(kind))
 
   useEffect(() => {
     if (!kind) return
@@ -63,8 +62,8 @@ export function ToolbarSettings() {
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[240] flex items-center justify-center bg-overlay px-6 py-12 backdrop-blur-[6px] max-[720px]:px-3 max-[720px]:py-6"
-      style={mobile ? { zIndex: 900 } : undefined}
+      className="fixed inset-0 flex items-center justify-center bg-overlay px-6 py-12 backdrop-blur-[6px] max-[720px]:px-3 max-[720px]:py-6"
+      style={{ zIndex: layerZ }}
       onPointerDown={closeSettings}
     >
       <div

@@ -10,7 +10,7 @@ import {
 import { Icon } from '../components/Icon'
 import { usePreferencesStore } from '../stores/preferences'
 import { useUIStore } from '../stores/ui'
-import { IconButton, WindowDragStrip } from '../components/ui'
+import { IconButton, WindowDragStrip, useLayerStackZ } from '../components/ui'
 import { shortcutPlatform } from '../shortcuts/useShortcut'
 
 const SCOPES: ShortcutScope[] = ['global', 'canvas', 'timeline', 'stage']
@@ -18,6 +18,7 @@ const SCOPES: ShortcutScope[] = ['global', 'canvas', 'timeline', 'stage']
 export function ShortcutPanel() {
   const { t } = useTranslation('panels')
   const open = useUIStore((state) => state.shortcutsOpen)
+  const layerZ = useLayerStackZ(open)
   const close = useUIStore((state) => state.closeShortcuts)
   const bindings = usePreferencesStore(
     (state) => state.preferences.shortcuts.bindings
@@ -68,7 +69,8 @@ export function ShortcutPanel() {
   return (
     <div
       data-shortcut-block
-      className="fixed inset-0 z-[90] flex items-center justify-center bg-overlay backdrop-blur-[2px] [-webkit-app-region:no-drag]"
+      className="fixed inset-0 flex items-center justify-center bg-overlay backdrop-blur-[2px] [-webkit-app-region:no-drag]"
+      style={{ zIndex: layerZ }}
       onPointerDown={close}
     >
       <WindowDragStrip />

@@ -57,7 +57,7 @@ export function TemplateDialog({
       }
       overlayClassName={
         overlayClassName ??
-        'fixed inset-0 z-[260] flex items-center justify-center bg-overlay'
+        'fixed inset-0 flex items-center justify-center bg-overlay'
       }
       panelClassName={`w-[560px] max-w-[calc(100vw-24px)] max-h-[calc(100dvh-24px)] ${DIALOG_PANEL}`}
     >

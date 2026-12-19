@@ -3,7 +3,7 @@
 日期：2026-11-30
 状态：现行
 适用版本：v0.6.1
-最后核对：2026-12-14
+最后核对：2026-12-17
 
 ## 这个模块负责什么
 
@@ -43,7 +43,7 @@
 
 `DirectorStageDoc`：
 
-- `objects: StageObject[]`：human / box / sphere / plane / gltf / crowd；位置、旋转、缩放、姿势、颜色、可见性。
+- `objects: StageObject[]`：human / box / sphere / plane / gltf / crowd；位置、旋转、缩放、姿势、颜色、可见性、`assetPath`、`sourceNodeId`（模型节点连线同步来源）。
 - `cameras: StageCamera[]`：位置、注视点、FOV、画幅。
 - `shots: StageShot[]`：绑定机位、时长、画幅、机位关键帧、动作轨、`intent`（语义镜头）、`caption`（台词/备注）。
 - `program?: StageProgram`：成片顺序与重叠。
@@ -133,6 +133,10 @@ StageWindow → scene.analyze
 | 按对白分镜 | 已实现 | `src/shared/stage-dialogue.ts`、`StageTimeline` |
 | 场景图→白膜 | 部分实现 | VLM 有，已消费 sizeClass/facing/room/scale/pitch；深度校准未接 |
 | `gltf` 对象类型 | 已实现 | `assetUrl` + GLTFLoader 读取 `assetPath`；导出等待加载；仅自包含 `.glb` 保证完整 |
+| 3D 模型节点连线同步 | 已实现 | `stage-model-edge-sync.ts` + `stage-model-objects.ts`：model3d 节点连到导演台节点且产物为 glb/gltf 时自动 addObject('gltf', assetPath)（按 `sourceNodeId` 幂等、多模型错开摆放），断线或换版移除重建；非 glb/gltf 仅 toast 提示不加入；3D 节点「添加导演台机位」在导演台窗口未打开时也补齐连线并写入对象 |
+| 3D 节点视角联动 | 已实现 | `canvas/nodes/model3d-stage.ts`：点击「添加导演台机位」先建立 `model3d → 导演台` 连线并按 `sourceNodeId` 幂等把 glb/gltf 模型加入舞台对象，再以对象实际位置为基准把当前视角按模型高度归一化（2 单位高、落地 y=0）映射为 `StageCamera` 并设为激活机位（已连线导演台 > 打开中的导演台 > 现有导演台 > 新建；不自动打开导演台窗口）；3D 节点「设为导演台参考图」已移除，导演台窗口内导入参考图/从参考图生成场景保留 |
+| 舞台 glTF 模型渲染 | 已实现 | `stage-scene.ts` 的 `loadStageModel` 接收 `StageObjectLoadOptions.renderer` 并调 `createRobustGltfLoader(renderer)`（Meshopt/KTX2/Basis/Draco）；`StageViewport` 实时视口与 `stage-render` 导出渲染均传 WebGLRenderer；加载失败仍回退线框占位人形，并由 StageViewport 每个失败 `assetPath` 提示一次 toast「模型加载失败，已用占位人形代替」 |
+| 导演台内 CineBot | 已实现 | `AgentPanel.tsx` 在 `stageMode` 下把悬浮按钮与展开面板提升到 `z-[495]`（高于 StageWindow z-[480]，低于 Tooltip 500/弹层/Toast/WindowControls），面板 `top-[100px]` 避开导演台顶栏；保留导演台专属欢迎语与建议提示词 |
 | GLB 入库与导入 | 已实现 | `scene:pick-model`、`ingestAsset(kind:'model')` → `assets/model/` |
 | 预演导出命名与成组 | 已实现 | `preview-runner.ts`：单镜视频标题为镜头名，整片为「<导演台名> · 成片」；不自动成组 |
 | 全屏窗口拖动 | 已实现 | `StageWindow` 顶部 40px `WindowDragStrip`，内容区 no-drag |
@@ -179,17 +183,19 @@ StageWindow → scene.analyze
 | `src/renderer/src/stage/StageInspector.tsx` | 472 |
 | `src/renderer/src/stage/StagePathInspector.tsx` | 546 |
 | `src/renderer/src/stage/StageTimeline.tsx` | 832 |
-| `src/renderer/src/stage/StageViewport.tsx` | 1275 |
-| `src/renderer/src/stage/StageWindow.tsx` | 1555 |
+| `src/renderer/src/stage/StageViewport.tsx` | 1302 |
+| `src/renderer/src/stage/StageWindow.tsx` | 1559 |
 | `src/renderer/src/stage/preview-runner.ts` | 208 |
 | `src/renderer/src/stage/previs-cache.ts` | 84 |
 | `src/renderer/src/stage/stage-active.ts` | 10 |
 | `src/renderer/src/stage/stage-figure.ts` | 143 |
 | `src/renderer/src/stage/stage-from-scene.ts` | 64 |
 | `src/renderer/src/stage/stage-ground.ts` | 88 |
+| `src/renderer/src/stage/stage-model-edge-sync.ts` | 95 |
+| `src/renderer/src/stage/stage-model-objects.ts` | 77 |
 | `src/renderer/src/stage/stage-path-bridge.ts` | 24 |
 | `src/renderer/src/stage/stage-render.ts` | 413 |
-| `src/renderer/src/stage/stage-scene.ts` | 149 |
+| `src/renderer/src/stage/stage-scene.ts` | 160 |
 | `src/renderer/src/stage/stage-weather.ts` | 103 |
 | `src/renderer/src/stage/stageStore.ts` | 1155 |
 | `src/shared/pipeline-layout.test.ts` | 208 |
@@ -216,7 +222,7 @@ StageWindow → scene.analyze
 | `src/shared/stage-preview.ts` | 49 |
 | `src/shared/stage-previs-reference.ts` | 14 |
 | `src/shared/stage-program.ts` | 92 |
-| `src/shared/stage-schema.ts` | 1087 |
+| `src/shared/stage-schema.ts` | 1085 |
 | `src/shared/stage-shot-intent.ts` | 450 |
 | `src/shared/stage-shot-list.ts` | 187 |
 | `src/shared/stage-timeline.ts` | 209 |
@@ -241,8 +247,10 @@ StageWindow → scene.analyze
 | `src/renderer/src/stage/stage-figure.ts` | `createStageFigure`、`applyStageFigurePose` |
 | `src/renderer/src/stage/stage-from-scene.ts` | `GenerateStageFromSceneInput`、`GenerateStageFromSceneResult`、`generateStageFromScene` |
 | `src/renderer/src/stage/stage-ground.ts` | `StageGround`、`createStageGround` |
+| `src/renderer/src/stage/stage-model-edge-sync.ts` | `useStageModelEdgeSync` |
+| `src/renderer/src/stage/stage-model-objects.ts` | `StageModelObjectInput`、`isStageGltfPath`、`buildStageModelObject`、`stageModelObjectCommands` |
 | `src/renderer/src/stage/stage-path-bridge.ts` | `StagePathProjector`、`registerStagePathProjector`、`projectStagePathPoint` |
-| `src/renderer/src/stage/stage-scene.ts` | `waitForStageModels`、`createStageObject`、`disposeObject3D` |
+| `src/renderer/src/stage/stage-scene.ts` | `StageObjectLoadOptions`、`waitForStageModels`、`createStageObject`、`disposeObject3D` |
 | `src/renderer/src/stage/stage-weather.ts` | `StageWeatherKind`、`StageWeather`、`createStageWeather` |
 | `src/renderer/src/stage/stageStore.ts` | `StagePlaybackScope`、`StageViewMode`、`StageTransformMode`、`StageDrawMode`、`StagePathDraft`、`StageViewCapture`、`syncStageNodeSummary`、`useStageStore` |
 | `src/shared/pipeline-layout.ts` | `PipelinePoint`、`PipelineSize`、`PipelineRect`、`PipelineShotSlot`、`PipelineLayoutUnit`、`PipelineSceneLayout`、`PipelineLayout`、`PipelineLayoutOptions`、`buildPipelineLayout` |
@@ -265,7 +273,7 @@ StageWindow → scene.analyze
 | `src/shared/stage-preview.ts` | `StagePreviewResolution`、`StagePreviewSize`、`stagePreviewSize`、`stagePreviewFrameCount`、`previewSizeForShot` |
 | `src/shared/stage-previs-reference.ts` | `STAGE_PREVIS_REFERENCE_PROMPT` |
 | `src/shared/stage-program.ts` | `ProgramSegment`、`ProgramTimeline`、`buildProgramTimeline`、`programAt`、`formatTimecode` |
-| `src/shared/stage-schema.ts` | `StageVec3`、`StageAspect`、`StageEasing`、`CameraTrackSmoothing`、`StageObjectType`、`StageBackgroundKind`、`StageTransform`、`StageObject`、`StageCamera`、`CameraKeyframe`、`STAGE_PATH_KINDS`、`StagePathKind`、`STAGE_PATH_TARGET_MODES`、`StagePathTargetMode`、`StagePathPoint`、`StagePathTimeKey`、`StagePath`、`ActionKeyframe`、`ActionTrack`、`StageCameraRelation`、`StageCameraDistance`、`StageCameraHeight`、`StageCameraAim`、`StageShotFraming` …（共 45 个） |
+| `src/shared/stage-schema.ts` | `StageVec3`、`StageAspect`、`StageEasing`、`CameraTrackSmoothing`、`StageObjectType`、`StageBackgroundKind`、`StageTransform`、`StageObject`、`StageCamera`、`CameraKeyframe`、`STAGE_PATH_KINDS`、`StagePathKind`、`STAGE_PATH_TARGET_MODES`、`StagePathTargetMode`、`StagePathPoint`、`StagePathTimeKey`、`StagePath`、`ActionKeyframe`、`ActionTrack`、`StageCameraRelation`、`StageCameraDistance`、`StageCameraHeight`、`StageCameraAim`、`StageShotFraming` …（共 44 个） |
 | `src/shared/stage-shot-intent.ts` | `StageShotSolveResult`、`solveStageShotIntent` |
 | `src/shared/stage-shot-list.ts` | `StageShotRow`、`buildShotList`、`shotListToCsv`、`shotListToMarkdown` |
 | `src/shared/stage-timeline.ts` | `SampledCamera`、`easingProgress`、`sampleCameraTrack` |

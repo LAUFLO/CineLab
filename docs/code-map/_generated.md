@@ -7,15 +7,15 @@
 
 | 编号 | 模块 | 文件 | 行数 |
 |---|---|---|---|
-| 01 | [画布](./01-canvas.md) | 164 | 50895 |
-| 02 | [生成与模型](./02-generation.md) | 119 | 35379 |
-| 03 | [剪辑室](./03-clip-studio.md) | 43 | 9358 |
-| 04 | [导演台与白模预演](./04-director-stage.md) | 49 | 15414 |
+| 01 | [画布](./01-canvas.md) | 173 | 52624 |
+| 02 | [生成与模型](./02-generation.md) | 122 | 36663 |
+| 03 | [剪辑室](./03-clip-studio.md) | 43 | 9359 |
+| 04 | [导演台与白模预演](./04-director-stage.md) | 51 | 15626 |
 | 05 | [逐帧拉片](./05-film-study.md) | 17 | 6242 |
-| 06 | [CineBot 与 Agent](./06-agent.md) | 78 | 25594 |
-| 07 | [存储、IPC 与安全](./07-storage-ipc.md) | 179 | 46495 |
-| 10 | [UI 组件与面板](./10-ui.md) | 89 | 22370 |
-| 12 | [i18n](./12-i18n.md) | 7 | 514 |
+| 06 | [CineBot 与 Agent](./06-agent.md) | 78 | 25686 |
+| 07 | [存储、IPC 与安全](./07-storage-ipc.md) | 179 | 46554 |
+| 10 | [UI 组件与面板](./10-ui.md) | 93 | 22683 |
+| 12 | [i18n](./12-i18n.md) | 7 | 519 |
 
 > 只统计互斥归属的目录/文件；renderer 的节点组件统一归 01，其他模块在正文中引用。
 
@@ -39,7 +39,7 @@
 | `AgentApi` | `chat`、`cancel`、`toolResult`、`confirm`、`sessionLoad`、`sessionList`、`sessionCreate`、`sessionRename`、`sessionDelete`、`sessionCompact`、`modelInfo`、`textModels`、`models`、`proposalCreate`、`proposalActive`、`proposalSubmit`、`proposalCancel`、`onEvent`、`onToolCall` |
 | `SkillsApi` | `list`、`files`、`readFile`、`create`、`save`、`remove`、`uploadFiles`、`removeFile`、`clone`、`setOverride`、`pickImport`、`installImport`、`discardImport`、`openDirectory`、`openFile` |
 | `StageApi` | `create`、`load`、`save`、`delete`、`duplicate`、`capture`、`exportPreview`、`cancelExport`、`onExportProgress` |
-| `SceneApi` | `analyze`、`uploadImage`、`uploadAsset`、`pickImage`、`pickModel` |
+| `SceneApi` | `analyze`、`uploadImage`、`uploadAsset`、`pickImage`、`pickModel`、`saveModelThumb` |
 | `LocalAdapterApi` | `list`、`reload`、`repairPrompt`、`openDir`、`onChanged` |
 | `McpApi` | `onCommand`、`sendResult`、`status`、`config`、`resetToken`、`revealConfig`、`copy` |
 | `MobileApi` | `getStatus`、`createPairingCode`、`listDevices`、`revokeDevice`、`setEnabled`、`setKeepAwake`、`setSessionTtl`、`checkConnectionUrl`、`agreeWarning`、`changePassword`、`resetRemote`、`onStatusChanged`、`onPaired` |
@@ -201,6 +201,7 @@
 | `InlineGridEditor.tsx` |
 | `InlineMaskEditor.tsx` |
 | `InlineMattingEditor.tsx` |
+| `InlineModel3dRetextureEditor.tsx` |
 | `InlineModelField.tsx` |
 | `InlineMotionEditor.tsx` |
 | `InlineOutpaintEditor.tsx` |
@@ -213,6 +214,8 @@
 | `LayerSplitOverlay.tsx` |
 | `LayerStackPreview.tsx` |
 | `MaskEditorDialog.tsx` |
+| `Model3dNodeBody.tsx` |
+| `Model3dViewer.tsx` |
 | `ModelConfigDialog.tsx` |
 | `NodeEditOverlayShell.tsx` |
 | `NodeErrorPanel.tsx` |
@@ -323,6 +326,7 @@
 - `src/main/providers/__tests__/http-template.test.ts`
 - `src/main/providers/__tests__/kling.test.ts`
 - `src/main/providers/__tests__/media.test.ts`
+- `src/main/providers/__tests__/meshy.test.ts`
 - `src/main/providers/__tests__/minimax.test.ts`
 - `src/main/providers/__tests__/model-body.test.ts`
 - `src/main/providers/__tests__/pixverse.test.ts`
@@ -330,6 +334,8 @@
 - `src/main/providers/__tests__/request-capture.test.ts`
 - `src/main/providers/__tests__/sora.test.ts`
 - `src/main/providers/__tests__/suno.test.ts`
+- `src/main/providers/__tests__/tripo.test.ts`
+- `src/main/providers/__tests__/volcengine-3d.test.ts`
 - `src/main/providers/__tests__/volcengine-audio.test.ts`
 - `src/main/providers/__tests__/volcengine.test.ts`
 - `src/main/providers/__tests__/xai.test.ts`
@@ -359,6 +365,7 @@
 - `src/renderer/src/canvas/node-search.test.ts`
 - `src/renderer/src/canvas/nodes/__tests__/layer-compose.test.ts`
 - `src/renderer/src/canvas/nodes/__tests__/layer-split-prompt.test.ts`
+- `src/renderer/src/canvas/nodes/__tests__/model3d-roles.test.ts`
 - `src/renderer/src/canvas/nodes/__tests__/node-operation-labels.test.ts`
 - `src/renderer/src/canvas/nodes/__tests__/node-operations.test.ts`
 - `src/renderer/src/canvas/nodes/__tests__/reference-params.test.ts`
@@ -371,10 +378,13 @@
 - `src/renderer/src/canvas/nodes/preset-diff.test.ts`
 - `src/renderer/src/canvas/portrait/portrait-texture.test.ts`
 - `src/renderer/src/canvas/promptbar/__tests__/asset-name.test.ts`
+- `src/renderer/src/components/ui/__tests__/layer-stack-hook.test.ts`
+- `src/renderer/src/components/ui/__tests__/layer-stack.test.ts`
 - `src/renderer/src/components/ui/native-controls.test.ts`
 - `src/renderer/src/lib/__tests__/mentions.test.ts`
 - `src/renderer/src/panels/__tests__/collab-locate.test.ts`
 - `src/renderer/src/panels/__tests__/project-center-model.test.ts`
+- `src/renderer/src/stage/__tests__/stage-model-objects.test.ts`
 - `src/renderer/src/stores/__tests__/arrange-error.test.ts`
 - `src/renderer/src/stores/__tests__/canvas-apply-latency.test.ts`
 - `src/renderer/src/stores/__tests__/canvas-ops.test.ts`
@@ -416,10 +426,13 @@
 - `src/shared/__tests__/film-study-v2.test.ts`
 - `src/shared/__tests__/filters.test.ts`
 - `src/shared/__tests__/media.test.ts`
+- `src/shared/__tests__/model-3d.test.ts`
 - `src/shared/__tests__/model-contracts.test.ts`
 - `src/shared/__tests__/model-inputs.test.ts`
 - `src/shared/__tests__/model-modes.test.ts`
 - `src/shared/__tests__/model-presets.test.ts`
+- `src/shared/__tests__/model3d-capture.test.ts`
+- `src/shared/__tests__/model3d-persistence.test.ts`
 - `src/shared/__tests__/node-operation-specs.test.ts`
 - `src/shared/__tests__/outpaint.test.ts`
 - `src/shared/__tests__/output-profile-error.test.ts`

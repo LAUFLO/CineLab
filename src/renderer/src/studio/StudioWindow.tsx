@@ -20,7 +20,7 @@ import { MaterialPool } from './MaterialPool'
 import { PreviewPane } from './PreviewPane'
 import { StudioTopBar } from './StudioTopBar'
 import { TimelinePane } from './TimelinePane'
-import { WindowDragStrip } from '../components/ui'
+import { LAYER, WindowDragStrip } from '../components/ui'
 
 export function StudioWindow() {
   const { t } = useTranslation('studio')
@@ -255,7 +255,8 @@ export function StudioWindow() {
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[480] flex bg-overlay p-[48px_20px_20px] backdrop-blur-[4px] [-webkit-app-region:no-drag]"
+      className="fixed inset-0 flex bg-overlay p-[48px_20px_20px] backdrop-blur-[4px] [-webkit-app-region:no-drag]"
+      style={{ zIndex: LAYER.workbenchWindow }}
       role="dialog"
       aria-label={t('window.ariaLabel')}
       data-scope="studio"

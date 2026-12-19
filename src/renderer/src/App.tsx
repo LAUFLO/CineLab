@@ -63,7 +63,12 @@ import { useTheme } from './theme/useTheme'
 import { isMobileWeb } from './lib/mobile-web'
 import { useStudioStore } from './stores/studio'
 import { useStageStore } from './stage/stageStore'
-import { Button, Toast as ToastView } from './components/ui'
+import {
+  Button,
+  LAYER,
+  LayerGroupProvider,
+  Toast as ToastView
+} from './components/ui'
 
 export default function App() {
   const { t } = useTranslation()
@@ -367,9 +372,14 @@ export default function App() {
     <>
       <ErrorBoundary>{content}</ErrorBoundary>
       {phase === 'ready' ? null : (
-        <div className="fixed inset-x-0 top-0 z-[15] h-10 [-webkit-app-region:drag]" />
+        <div
+          className="fixed inset-x-0 top-0 h-10 [-webkit-app-region:drag]"
+          style={{ zIndex: LAYER.appDragStrip }}
+        />
       )}
-      <SettingsPanel />
+      <LayerGroupProvider group="settings">
+        <SettingsPanel />
+      </LayerGroupProvider>
       <ConfirmDialog />
       <CloseConfirmDialog
         open={closeDialogOpen}
@@ -386,16 +396,20 @@ export default function App() {
       />
       <WorkflowSaveDialog />
       {studioOpen ? (
-        <Suspense fallback={null}>
-          <StudioWindow />
-        </Suspense>
+        <LayerGroupProvider group="workbench">
+          <Suspense fallback={null}>
+            <StudioWindow />
+          </Suspense>
+        </LayerGroupProvider>
       ) : null}
       {stageOpen ? (
-        <ErrorBoundary label={t('app.stageLoadFailed')}>
-          <Suspense fallback={null}>
-            <StageWindow />
-          </Suspense>
-        </ErrorBoundary>
+        <LayerGroupProvider group="workbench">
+          <ErrorBoundary label={t('app.stageLoadFailed')}>
+            <Suspense fallback={null}>
+              <StageWindow />
+            </Suspense>
+          </ErrorBoundary>
+        </LayerGroupProvider>
       ) : null}
       {phase === 'ready' ? <AgentPanel /> : null}
       <WindowControls theme={resolved} onToggleTheme={toggle} />

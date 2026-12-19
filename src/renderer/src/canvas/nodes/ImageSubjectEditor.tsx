@@ -484,7 +484,6 @@ export function ImageSubjectEditor({
         onClose={() => setPickerOpen(false)}
         title={t('imageSubject.pickerTitle')}
         size='lg'
-        overlayClassName='!z-[1200]'
       >
         <div className='flex flex-col gap-3'>
           <div className='flex items-center gap-1.5'>

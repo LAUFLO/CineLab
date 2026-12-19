@@ -8,7 +8,7 @@ import {
 import { Icon } from '../components/Icon'
 import { isGroupNode, useCanvasStore } from '../stores/canvas'
 import { useUIStore } from '../stores/ui'
-import { Button, Popover } from '../components/ui'
+import { Button, LAYER, Popover } from '../components/ui'
 
 type MenuKind = 'arrange' | 'color'
 
@@ -109,8 +109,12 @@ export function GroupToolbar() {
   return (
     <div
       data-node-chrome
-      className="nodrag nopan fixed z-[92] flex h-[42px] items-center gap-0.5 rounded-card border border-border bg-surface px-1.5 whitespace-nowrap shadow-float [animation:menu-in_120ms_ease-out] [translate:-50%_0]"
-      style={{ left: position.left, top: position.top }}
+      className="nodrag nopan fixed flex h-[42px] items-center gap-0.5 rounded-card border border-border bg-surface px-1.5 whitespace-nowrap shadow-float [animation:menu-in_120ms_ease-out] [translate:-50%_0]"
+      style={{
+        zIndex: LAYER.groupToolbar,
+        left: position.left,
+        top: position.top
+      }}
       onPointerDown={(event) => event.stopPropagation()}
     >
       <Button

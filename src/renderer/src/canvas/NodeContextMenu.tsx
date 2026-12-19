@@ -24,7 +24,7 @@ import {
   pasteAt
 } from './context-actions'
 import { requestDeleteSelection } from './delete-actions'
-import { Button, Menu } from '../components/ui'
+import { Button, Menu, useLayerStackZ } from '../components/ui'
 import { Icon } from '../components/Icon'
 import { useShortcutLabel } from '../shortcuts/useShortcut'
 
@@ -66,6 +66,7 @@ function ContextMenuAction({
   const [anchor, setAnchor] = useState<SubmenuAnchor | null>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const closeTimer = useRef<number | null>(null)
+  const submenuZ = useLayerStackZ(open && Boolean(anchor))
 
   const cancelClose = (): void => {
     if (closeTimer.current === null) return
@@ -180,8 +181,9 @@ function ContextMenuAction({
             <div
               role="menu"
               data-context-submenu
-              className="fixed z-[1001] overflow-y-auto rounded-card border border-border bg-surface-raised p-1 shadow-float [animation:menu-in_120ms_ease-out]"
+              className="fixed overflow-y-auto rounded-card border border-border bg-surface-raised p-1 shadow-float [animation:menu-in_120ms_ease-out]"
               style={{
+                zIndex: submenuZ,
                 left: anchor.left,
                 top: anchor.top,
                 width: SUBMENU_WIDTH,

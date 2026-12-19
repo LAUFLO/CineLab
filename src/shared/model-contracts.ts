@@ -246,6 +246,68 @@ export const MINIMAX_LEGACY_CONTRACT: ModelContract = {
   }
 }
 
+export const VOLCENGINE_3D_CONTRACT: ModelContract = {
+  adapter: 'volcengine-3d',
+  provider: 'official',
+  apiVersion: 'v3',
+  fields: {
+    referenceImage: 'content.image_url'
+  },
+  transports: {
+    referenceImage: 'data-url'
+  },
+  roles: {
+    reference: 'image_url'
+  },
+  modes: ['text-to-3d', 'image-to-3d'],
+  source: {
+    url: 'https://docs.volcengine.com/docs/ark/3d-generation?lang=zh',
+    retrievedAt: '2026-12-17',
+    confidence: 'medium',
+    notes: '同端点托管 Seed3D-2.0、Hyper3D-Gen2、Hitem3D-2.0；参数以 --flag 文本串传入；Hitem3D 仅接受公网图片 URL。'
+  }
+}
+
+export const TRIPO_3D_CONTRACT: ModelContract = {
+  adapter: 'tripo-3d',
+  provider: 'official',
+  apiVersion: 'v3',
+  fields: {
+    referenceImage: 'input'
+  },
+  transports: {
+    referenceImage: 'url'
+  },
+  roles: {},
+  modes: ['text-to-3d', 'image-to-3d'],
+  source: {
+    url: 'https://developers.tripo3d.ai/en/docs/generation-image-to-model',
+    retrievedAt: '2026-12-17',
+    confidence: 'medium',
+    notes: '图生入参 input 接受 url / file_token / task_id；接入时先把参考图上传云存储转公网 URL。'
+  }
+}
+
+export const MESHY_3D_CONTRACT: ModelContract = {
+  adapter: 'meshy-3d',
+  provider: 'official',
+  apiVersion: 'v2',
+  fields: {
+    referenceImage: 'image_url'
+  },
+  transports: {
+    referenceImage: 'data-url'
+  },
+  roles: {},
+  modes: ['text-to-3d', 'image-to-3d'],
+  source: {
+    url: 'https://docs.meshy.ai/en/api/v2/image-to-3d',
+    retrievedAt: '2026-12-17',
+    confidence: 'medium',
+    notes: 'image_url 支持公网 URL 或 data URI；文生与图生各一个端点，轮询 /openapi/v2/tasks/{id}。'
+  }
+}
+
 export const VOLCENGINE_VIDEO_CONTRACT: ModelContract = {
   adapter: 'volcengine-video',
   provider: 'official',
@@ -749,6 +811,9 @@ export const OFFICIAL_CONTRACTS: Record<string, ModelContract> = {
   'kling-image': KLING_IMAGE_CONTRACT,
   'firefly-image': FIREFLY_IMAGE_CONTRACT,
   'volcengine-video': VOLCENGINE_VIDEO_CONTRACT,
+  'volcengine-3d': VOLCENGINE_3D_CONTRACT,
+  'tripo-3d': TRIPO_3D_CONTRACT,
+  'meshy-3d': MESHY_3D_CONTRACT,
   'ark-audio': ARK_AUDIO_CONTRACT,
   'volcengine-tts': VOLCENGINE_TTS_CONTRACT,
   'volcengine-music': VOLCENGINE_MUSIC_CONTRACT,

@@ -6,6 +6,8 @@ import { Icon } from '../Icon'
 import { IconButton } from './IconButton'
 import { WindowDragStrip } from './WindowDragStrip'
 import { cn } from './cn'
+import { LAYER } from './layer-stack'
+import { useLayerStackZ, mobileLayerZ } from './layers'
 
 export interface DialogProps {
   open: boolean
@@ -26,6 +28,8 @@ export interface DialogProps {
   closeOnOverlayClick?: boolean
   /** 移动端呈现：默认居中模态；媒体编辑/内容浏览类可显式使用 framed（四周留白、圆角、背景模糊的浮窗）。 */
   mobilePresentation?: 'centered' | 'framed'
+  /** confirm：全局确认框，固定位于所有组栈与 Toast 之上。 */
+  priority?: 'confirm'
 }
 
 const SIZES = {
@@ -60,7 +64,8 @@ export function Dialog({
   panelClassName,
   ariaLabel,
   closeOnOverlayClick = true,
-  mobilePresentation = 'centered'
+  mobilePresentation = 'centered',
+  priority
 }: DialogProps) {
   const { t } = useTranslation('common')
   const titleId = useId()
@@ -69,6 +74,9 @@ export function Dialog({
   const previousFocus = useRef<HTMLElement | null>(null)
   const onCloseRef = useRef(onClose)
   onCloseRef.current = onClose
+  const isConfirm = priority === 'confirm'
+  const stackedZ = useLayerStackZ(open && !isConfirm)
+  const overlayZ = isConfirm ? mobileLayerZ(LAYER.confirm) : stackedZ
 
   useEffect(() => {
     if (!open) return
@@ -158,9 +166,6 @@ export function Dialog({
   const mobile = isMobileWeb()
   const mobileFramedMode = mobile && mobilePresentation === 'framed'
   const mobileCenteredMode = mobile && mobilePresentation === 'centered'
-  const mobileZMatch = overlayClassName?.match(/z-\[(\d+)\]/)
-  const mobileZ = Math.max(1000, mobileZMatch ? Number(mobileZMatch[1]) : 1000)
-  const mobileStyle = mobile ? { zIndex: mobileZ } : undefined
   const handleOverlayPointerDown = (): void => {
     if (closeOnOverlayClick) onClose()
   }
@@ -177,7 +182,7 @@ export function Dialog({
               ? 'cm-mobile-centered-overlay'
               : null
         )}
-        style={mobileStyle}
+        style={{ zIndex: overlayZ }}
         data-shortcut-block
         onPointerDown={handleOverlayPointerDown}
       >
@@ -208,7 +213,7 @@ export function Dialog({
   return createPortal(
     <div
       className={cn(
-        'fixed inset-0 z-[900] flex items-center justify-center bg-overlay p-4 animate-[dialog-overlay-in_150ms_ease-out]',
+        'fixed inset-0 flex items-center justify-center bg-overlay p-4 animate-[dialog-overlay-in_150ms_ease-out]',
         overlayClassName,
         mobileFramedMode
           ? 'cm-mobile-framed-layer'
@@ -216,7 +221,7 @@ export function Dialog({
             ? 'cm-mobile-centered-overlay'
             : null
       )}
-      style={mobileStyle}
+      style={{ zIndex: overlayZ }}
       data-shortcut-block
       onPointerDown={handleOverlayPointerDown}
     >

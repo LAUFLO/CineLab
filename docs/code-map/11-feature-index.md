@@ -3,7 +3,8 @@
 日期：2026-12-14
 状态：现行
 适用版本：v0.7.2
-最后核对：2026-12-17
+最后核对：2026-12-19
+> 2026-12-19：同步 3D 模型节点与浮层层级治理，移动端层栈整体上移保证弹窗/菜单/选择器/节点原位编辑高于移动端固定浮层。
 > 2026-12-17：移动端控件高度由 36px 收紧为 32px（Button/IconButton/Input/Select、导航胶囊、路径/目录按钮、菜单项与移动 Web 新建项目/打开项目表单）；项目中心「选择工作流」弹窗移动端改为一排 2 列 16:9 紧凑卡片（操作按钮 24px）；移动 Web 新建项目表单支持可选「保存目录」（`parentDir`），项目中心头部移动端按钮移至品牌 logo 右侧单行并隐藏「打开已有项目」、刷新/主题按钮补边框（桌面端刷新同步为边框按钮）；移动 Web 修复项目封面（补齐 cover RPC 别名，本地选图上传临时文件后经 `project:cover-set-local` 写封面），移动端禁用 `AppTooltip` 提示避免滞留；选择工作流弹窗的空白项目预览区与工作流卡片预览区支持点击直接新建项目（桌面/移动端一致）；设置「移动端配对」分区调整为 配对与远程访问 → 已配对设备 → 服务器密码，设备「撤销」增加危险二次确认弹窗；新增新设备会话有效期设置（7 天 / 30 天默认 / 永久），仅影响后续配对，设备列表展示到期时间；配对弹窗点击「编辑」后显示连接地址输入框与取消/保存（默认隧道 URL，可改自定义域名/反向代理并重建二维码，非法地址提示，保存前经 `/api/health` 校验地址可达且为 CineLab 服务，并提示可使用自己的中继服务器/反向代理（需支持 WebSocket））。
 > 2026-12-17：移动端浮窗全屏清理与资产库重做——资产库移动端改为四周留白 16px + 圆角 16px + 边框阴影 + 模糊遮罩的 framed 浮窗（头部两行：标题/本地·团队分段/选择/关闭 + 全宽搜索与清空；顶层分类胶囊 + 面包屑 + 「目录」弹窗；2 列 4:3 圆角缩略图卡片 + 「添加到画布」+ 锚定「更多」菜单；底部计数 + 上传素材主按钮、多选两层操作条），团队资产卡同步精简；CineBot 面板、双击节点预览改为 framed 浮窗；移动 Web 适配层新建项目/打开已有项目表单由底部抽屉改为居中 framed 弹窗；媒体预览遮罩补 safe-area 与模糊。
 > 2026-12-16：移动端专属触屏交互重构（并同步上游项目中心新版头部/动效）——底部 dock 上下文切换（全局 / 单节点固定「提示词/工具栏/复制/断开连接/删除」含置灰 / 多选条横向滚动），文本节点额外提供「编辑文本」；仅 PromptBar 提示词输入使用底部编辑抽屉（文本节点「提示词」走 PromptBar，独立「编辑文本」打开文本编辑器）；节点工具栏为底部单行横向滚动工具栏 + 二级锚定小菜单；CineBot 仅在未选中节点的全局工具栏右侧同一行出现；其余浮窗均不使用底部抽屉：库/历史/批注/协作/通知/文本与媒体编辑/大型表单列表改为四周留白、圆角边框与模糊遮罩的 framed 浮窗面板，独立表单/确认/项目模板/目录管理居中模态或居中浮窗卡片，顶部菜单/模型/参数/提及/二级菜单/项目卡更多/上下文菜单均保持锚定；节点搜索为顶部浮窗搜索面板；添加节点为与客户端一致的纵向列表 + 搜索锚定浮层，节点搜索为顶部浮窗；移动端 Button/IconButton/Input/Select 标准控件统一 32px（显式 `!h-*` 紧凑控件保留），卡片常规操作 28px、角度点 18px 触控/8px 圆点；动作姿势库卡片左右滑动切换视角，资产库姿势封面同步修复角度点；项目中心同步新版左品牌右动作头部，移动端隐藏团队服务器与需桌面设置的入口（团队来源/连接、未配置模型去设置、管理技能、检查配置/组件、内联配置按钮、只读登录/升级）；桌面 hover-only 常显、搜索/历史/模板表单与媒体预览适配；全局工具栏移除桌面选择/移动工具切换按钮。
@@ -33,7 +34,8 @@
 
 | 关键词 | 已有实现 | 入口 | 状态 |
 |---|---|---|---|
-| 节点类型 | text/image/video/audio/study/studio/film/video-op/stage | `src/shared/canvas-schema.ts` | 已实现 |
+| 节点类型 | text/image/video/audio/study/model3d/studio/film/video-op/stage | `src/shared/canvas-schema.ts` | 已实现 |
+| 3D 模型节点 | 双击/本地上传 glb·gltf·obj/图片节点「转 3D 模型」新建并连线；卡片只显示 three 查看器（Meshopt/KTX2/Draco 解码、旋转/缩放/平移、视角记忆、自动缩略图）；上方 NodeToolbar：截图当前视角（点击展开背景二级菜单：透明/纯白底/深色 #161618，默认纯白，选背景即截图）、环拍 6 视角组图（共用背景）、更多·生成：重贴图（节点原位内联编辑器，同元素编辑）、更多·导演台：添加导演台机位（连线并加入模型 gltf 对象 + 按对象位置建机位）、更多·编辑：重置视角；下方 PromptBar（模型/参数/提示词、动作姿势库对 3D 开放、参考图不设客户端数量上限全部原样发 API、多图参考槽位角标视角分配，参数逐项标题、无 AI 水印）；连线导演台自动加入 gltf、断线移除 | `src/renderer/src/canvas/nodes/Model3dViewer.tsx`、`Model3dNodeBody.tsx`、`model3d-actions.ts`、`model3d-roles.ts`、`InlineModel3dRetextureEditor.tsx`、`model3d-stage.ts`、`src/renderer/src/stage/stage-model-objects.ts`、`node-operations.ts`、`node-operation-runner.ts`、`PromptBar.tsx`、`promptbar/SlotViewRole.tsx`、`lib/gltf-loader.ts`、`src/renderer/src/stage/stage-model-edge-sync.ts`、`src/main/providers/volcengine-3d.ts`、`tripo.ts`、`meshy.ts` | 已实现 |
 | 连线、分组、框选 | `CanvasCommand` 8 种命令 | `src/shared/canvas-commands.ts` | 已实现 |
 | 节点工具栏操作 | 操作数以 `node-operation-specs.ts` 为准；默认主区图片/视频各 6 项（生成与编辑高频项），上限 6 可在工具栏设置自定义；动效反馈见画布模块（浮层入场/加号放大/节点脉冲/拖放提示） | `src/shared/node-operation-specs.ts` | 已实现 |
 | 视频画面裁切 | 6 档预设 + 自定义宽高比，居中裁切 | `src/shared/media.ts`、`src/renderer/src/canvas/nodes/VideoCropDialog.tsx`、`src/main/media/video.ts` | 已实现 |
@@ -58,7 +60,10 @@
 | 关键词 | 已有实现 | 入口 | 状态 |
 |---|---|---|---|
 | 模型供应商 | OpenAI 兼容、Kling、MiniMax、Sora、火山（含 Seedance 2.5/2.6）、Agnes、PixVerse、HTTP 模板（预设已核对至 2026-12-16 发布批次） | `src/main/providers/` | 已实现 |
-| 生成模式 | 9 种归一化模式 | `src/shared/model-modes.ts` | 已实现 |
+| 生成模式 | 11 种归一化模式（含 text-to-3d / image-to-3d） | `src/shared/model-modes.ts` | 已实现 |
+| 3D 模型生成（文生/图生） | Seed3D 2.0、Hyper3D Gen2、Hitem3D 2.0、Tripo H3.5/H3.1、Meshy 7.5/6 Lite，共 7 个预设；输入预检、Hitem3D 自动转存公网图 | `src/main/providers/volcengine-3d.ts`、`tripo.ts`、`meshy.ts`、`src/shared/provider-schema.ts` | 已实现 |
+| 3D 多视图图生3D | 多张图片节点连入，PromptBar 槽位左上角标显示/切换视角（`SlotViewRole` 标准菜单，按 front/back/left/right/top/bottom 分配，写 `model3dRefViews` 并校验；单张或非多视图模型不显示）；Hitem3D `multi_images_bit`、Tripo `multiview-to-model`、Meshy `multi-image-to-3d` | `src/renderer/src/canvas/PromptBar.tsx`、`promptbar/SlotViewRole.tsx`、`model3d-roles.ts`、`volcengine-3d.ts`、`tripo.ts`、`meshy.ts` | 已实现 |
+| 3D 重贴图 | Tripo `/models/texture`、Meshy `/openapi/v2/retexture`（保留几何重绘贴图，NodeToolbar「更多 → 重贴图」打开节点原位内联编辑器选模型+纹理提示词，复用元素编辑的 `NodeEditOverlayShell`） | `src/main/engine/start-generation.ts`、`tripo.ts`、`meshy.ts`、`InlineModel3dRetextureEditor.tsx` | 已实现 |
 | 参数预设/约束 | `ParamDef` 条件（when/force/deny） | `src/shared/param-presets.ts` | 已实现 |
 | 参数直传/字段名 | 参数 key 即发送路径、legacyKey 归一化、wirePath 覆盖、transport 传输位置、路径校验、旧配置迁移 | `src/shared/param-path.ts`、`src/shared/param-wire-paths.ts`、`src/shared/model-param-defaults.json`、`src/main/migrations/model-params.ts` | 已实现 |
 | 生成队列 | 并发 2（1–4）、取消、事件 | `src/main/engine/queue.ts` | 已实现 |
@@ -80,7 +85,7 @@
 | 配色库、文字配色约束 | 单一库 + 官方徽标；色板编辑器（自定义色环、本地图片、画布图片；画布图片支持节点搜索；颜色卡片编辑；图片模式添加颜色自动切回色环；无规则选择；最多 12 色）；120×40 长方形槽位；生成时由主进程拼接纯文字色值约束（颜色名称 + HEX），不发送色条参考图、不落盘色条 PNG；图片/视频、首帧/首尾帧/视频编辑统一生效；18 个内置官方配色 | `src/shared/palette-schema.ts`、`palette-color.ts`、`palette-extract.ts`、`palette-prompt.ts`、`src/main/library/palettes.ts`、`src/main/ipc/palette.ts`、`PaletteLibraryDialog.tsx`、`PaletteRing.tsx`、`palette-utils.ts`、`PromptBar.tsx` | 已实现（纯文字方案已实测） |
 | 配色 Agent 工具 | `palette_list/search/read/apply`；apply 只挂图片/视频节点参数，MCP 默认待确认；写工具不开放 | `src/main/agent/tools/palette.ts`、`src/main/agent/main-tools.ts`、`src/renderer/src/agent/canvasBridge.ts` | 已实现（P1） |
 | 从画布图片创建配色 | 调色板编辑器选择图片节点当前输出，复用 5 色提取；不做框选/裁剪 | `PaletteLibraryDialog.tsx`、`palette-utils.ts` | 已实现（P1） |
-| 动作姿势库 | Shisei CC0 线稿（231 组 / 1,011 视角）、卡片式网格与二级分类、胶囊背景外扩、视角点加大、名称与视角分隔符统一为全角、新建表单三列、官方分类只读 + 自定义分类 CRUD、分类元数据不映射目录、分类弹窗控件统一 28px 高、自定义分类横向排列且关闭在最右、资产库特殊库只展示一级入口、目录计数固定列对齐、动作姿势库浮窗、多选 @ 引用、参考图槽位、生成前移除 @、用户多视角组、official/global 引用、视频全能参考、Agent pose_*、导出可选打包 | `docs/pose-library/poses.json`、`src/shared/pose-schema.ts`、`pose-mention.ts`、`src/main/library/poses.ts`、`PoseLibraryDialog.tsx`、`PoseForm.tsx`、`PoseFolderGrid.tsx`、`PoseCategoryDialog.tsx`、`PromptBar.tsx` | 已实现 |
+| 动作姿势库 | Shisei CC0 线稿（231 组 / 1,011 视角）、3D 模型节点图片参考（姿势图作图片/多视图参考，全部原样发 API 不做本地数量上限）、卡片式网格与二级分类、胶囊背景外扩、视角点加大、名称与视角分隔符统一为全角、新建表单三列、官方分类只读 + 自定义分类 CRUD、分类元数据不映射目录、分类弹窗控件统一 28px 高、自定义分类横向排列且关闭在最右、资产库特殊库只展示一级入口、目录计数固定列对齐、动作姿势库浮窗、多选 @ 引用、参考图槽位、生成前移除 @、用户多视角组、official/global 引用、视频全能参考、Agent pose_*、导出可选打包 | `docs/pose-library/poses.json`、`src/shared/pose-schema.ts`、`pose-mention.ts`、`src/main/library/poses.ts`、`PoseLibraryDialog.tsx`、`PoseForm.tsx`、`PoseFolderGrid.tsx`、`PoseCategoryDialog.tsx`、`PromptBar.tsx` | 已实现 |
 | 预设提示词 | 资产库“提示词”同源、按输入框居中浮窗、CRUD、三列卡片（标题行操作 + 全文预览）、名称胶囊任意位置插入、胶囊不重叠（绿色无图标）、发送原位展开、风格置顶；官方「画面去脏」只读 | `docs/prompt-library/presets.json`、`src/main/library/templates.ts`、`src/shared/prompt-preset.ts`、`PresetPromptDialog.tsx`、`PromptBar.tsx`、`promptbar-model.tsx`、`LibraryWindow.tsx` | 已实现 |
 | 资产库提示词卡片 | 按钮行统一尺寸、卡片等高、新建提示词在面包屑右侧；官方项隐藏编辑/删除并显示「官方」徽标 | `TemplateGrid.tsx`、`LibraryWindow.tsx` | 已实现 |
 | 官方社群 | 关于与更新页展示 QQ 群号（复制）、飞书与 Discord 邀请链接（打开/复制） | `SettingsPanel.tsx`、`src/shared/community.ts`、`src/main/ipc/index.ts` | 已实现 |
@@ -119,6 +124,8 @@
 | 截图回画布 | `stage.capture` | `src/main/ipc/stage.ts` | 已实现 |
 | GLB 导入与渲染 | `scene:pick-model` + `ingestAsset(model)` + GLTFLoader（仅导入不导出） | `src/main/ipc/scene.ts`、`src/renderer/src/stage/stage-scene.ts` | 已实现 |
 | 预演导出命名 | 单镜用镜头名、整片用「<导演台名> · 成片」；不回画布成组，不生成结构 JSON/提示词节点 | `src/renderer/src/stage/preview-runner.ts`、`src/main/stage/export.ts` | 已实现 |
+| 舞台 glTF 真实模型渲染 | 视口与导出均传 WebGLRenderer → createRobustGltfLoader(renderer)（Meshopt/KTX2/Basis/Draco），加载失败才回退占位人形并每个资源 toast 一次 | `src/renderer/src/stage/stage-scene.ts`、`StageViewport.tsx`、`stage-render.ts` | 已实现 |
+| 导演台/剪辑室 CineBot | 不加顶栏按钮；AgentPanel 在 stage/clip 模式把悬浮按钮与面板提升到 z-[495]，面板 top-[100px] 避开顶栏，保留对应引导语/建议 | `src/renderer/src/agent/AgentPanel.tsx` | 已实现 |
 | 场景字段消费 | sizeClass/facing/room/scale/pitch → 白模摆位与室内结构 | `src/shared/stage-from-scene-build.ts` | 已实现 |
 | 对话式预演编排 | 动作轨工具 + 批量计划确认 + previs Skill SOP | `src/main/agent/tools/stage.ts`、`stageBridge.ts`、`resources/skills/stage-previs/SKILL.md` | 已实现 |
 | 机位可视化摆位 | 导演视角 gizmo 拖机身改 position、注视点手柄拖 target；选中机位保留导演视角，列表双击预览画面 | `src/renderer/src/stage/StageViewport.tsx`、`stageStore.ts`、`StageWindow.tsx` | 已实现 |
@@ -209,6 +216,7 @@
 | 版本更新内容 | CHANGELOG 当前版本段落写入 `latest*.yml` 与 GitHub / CNB 两处 Release；设置页 Markdown 展示 | `scripts/release-notes.mjs`、`scripts/cnb-upload.mjs`、`electron-builder*.yml`、`SettingsPanel.tsx` | 已实现 |
 | 国内更新源 | CNB 与 GitHub 双源并行探测 `latest.yml`、先到者胜、10 分钟缓存、网络错误后失效重探 | `src/main/update/sources.ts`、`src/main/update/service.ts`、`.github/workflows/mirror-cnb.yml` | 已实现 |
 | UI 组件库 | Button/Select/Menu/Popover/Dialog 等 | `src/renderer/src/components/ui/` | 已实现 |
+| 浮层层级与归属分组栈 | 按归属分组（画布工具栏/工作台/设置）+ 组内打开顺序栈：后开浮层永远在上；顶层 Toast 1500 / Confirm 1600 / Tooltip 1700 / WindowControls 2000；禁止裸 `z-[≥20]` | `src/renderer/src/components/ui/layer-stack.ts`、`layers.tsx`、`scripts/check-ui.mjs` | 已实现 |
 | 主题 | `tokens.css` | `src/renderer/src/styles/tokens.css` | 已实现 |
 | 关闭确认与后台运行 | 每次关闭弹「后台运行/退出程序」，自动保存且失败拦截；「不再提示」仅记忆后台运行；托盘 logo + Electron 原生右键菜单（显示主窗口/退出）；图标点击统一唤醒最近活跃窗口（允许多开时同进程新建） | `src/main/tray/`、`App.tsx`、`CloseConfirmDialog.tsx`、`GeneralSettingsSection.tsx` | 已实现 |
 

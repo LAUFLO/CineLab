@@ -8,14 +8,15 @@ import { useStudioStore } from '../stores/studio'
 import { createStudioAt } from '../studio/nodes'
 import { uploadMaterialsAt } from './context-actions'
 import { isMobileWeb } from '../lib/mobile-web'
-import { Input, Button, Menu } from '../components/ui'
+import { Input, Button, LAYER, Menu } from '../components/ui'
 
 const ICONS: Record<NodeKind, IconName> = {
   text: 'text',
   image: 'image',
   video: 'video',
   audio: 'audio',
-  study: 'film'
+  study: 'film',
+  model3d: 'model3d'
 }
 
 export function AddNodeMenu() {
@@ -131,7 +132,8 @@ export function AddNodeMenu() {
     <>
       {wire ? (
         <svg
-          className="pointer-events-none fixed inset-0 z-[99] h-full w-full"
+          className="pointer-events-none fixed inset-0 h-full w-full"
+          style={{ zIndex: LAYER.addNodeOverlay }}
           aria-hidden="true"
         >
           <path

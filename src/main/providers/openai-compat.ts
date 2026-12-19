@@ -28,6 +28,8 @@ export interface AdapterContext {
 export interface ProviderOutput {
   data: Buffer
   mime: string
+  /** 产物文件名（含扩展名）；有值时摄入优先用其扩展名落盘 */
+  filename?: string
   text?: string
   /** 图层拆分结果中的图层信息 */
   layer?: AssetLayer
@@ -44,6 +46,8 @@ function normalizeBaseUrl(baseUrl: string): string {
 export interface ReferenceImage {
   dataUrl: string
   role: string
+  /** 本地绝对路径（有则可免解码 dataUrl 直接上传） */
+  absolutePath?: string
 }
 
 function parseDataUrl(

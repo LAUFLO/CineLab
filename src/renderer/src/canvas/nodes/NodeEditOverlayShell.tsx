@@ -11,7 +11,7 @@ import { createPortal } from 'react-dom'
 import { useReactFlow, useViewport, type Viewport } from '@xyflow/react'
 import { TITLE_HEIGHT } from '@shared/canvas-schema'
 import { Icon, type IconName } from '../../components/Icon'
-import { IconButton, cn } from '../../components/ui'
+import { IconButton, cn, useLayerStackZ } from '../../components/ui'
 import { useSettingsStore } from '../../stores/settings'
 import { useUIStore } from '../../stores/ui'
 
@@ -37,6 +37,7 @@ export type NodeEditorMode =
   | 'prompt'
   | 'subject'
   | 'matting'
+  | 'retexture'
 
 interface NodeEditOverlayShellProps {
   open: boolean
@@ -78,6 +79,7 @@ export function NodeEditOverlayShell({
 }: NodeEditOverlayShellProps) {
   const { t } = useTranslation('canvas-overlays')
   const settingsOpen = useSettingsStore((state) => state.panelOpen)
+  const layerZ = useLayerStackZ(open && !settingsOpen)
   const setActiveNodeEditor = useUIStore((state) => state.setActiveNodeEditor)
   const { x: viewX, y: viewY, zoom: viewZoom } = useViewport()
   const { getViewport, setViewport } = useReactFlow()
@@ -158,6 +160,7 @@ export function NodeEditOverlayShell({
     return () => {
       const previous = previousViewportRef.current
       previousViewportRef.current = null
+      viewportAdjustedRef.current = false
       if (previous) void setViewport(previous, { duration: 160 })
     }
   }, [open, setViewport])
@@ -198,8 +201,9 @@ export function NodeEditOverlayShell({
       <div
         role="toolbar"
         data-node-chrome
-        className="fixed z-[1091] flex h-9 max-w-[calc(100vw-16px)] -translate-x-1/2 items-center gap-0.5 overflow-x-auto whitespace-nowrap rounded-card border border-border bg-surface-raised px-1 shadow-float [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="fixed flex h-9 max-w-[calc(100vw-16px)] -translate-x-1/2 items-center gap-0.5 overflow-x-auto whitespace-nowrap rounded-card border border-border bg-surface-raised px-1 shadow-float [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         style={{
+          zIndex: layerZ + 1,
           left: resolvedRect.left + resolvedRect.width / 2,
           top: toolbarTop
         }}
@@ -228,10 +232,11 @@ export function NodeEditOverlayShell({
       <div
         data-node-chrome
         className={cn(
-          'fixed z-[1090] overflow-hidden rounded-card',
+          'fixed overflow-hidden rounded-card',
           overlayClassName
         )}
         style={{
+          zIndex: layerZ,
           left: resolvedRect.left,
           top: resolvedRect.top,
           width: resolvedRect.width,
@@ -247,10 +252,11 @@ export function NodeEditOverlayShell({
       <div
         data-node-chrome
         className={cn(
-          'fixed z-[1091] -translate-x-1/2 overflow-y-auto rounded-panel border border-border bg-surface-raised p-4 shadow-float',
+          'fixed -translate-x-1/2 overflow-y-auto rounded-panel border border-border bg-surface-raised p-4 shadow-float',
           panelClassName
         )}
         style={{
+          zIndex: layerZ + 1,
           left: panelCenter,
           top: panelTop,
           width,

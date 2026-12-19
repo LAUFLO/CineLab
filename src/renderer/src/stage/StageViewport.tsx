@@ -29,9 +29,15 @@ import {
 } from '@shared/stage-paths'
 import { registerStagePathProjector } from './stage-path-bridge'
 import { assetUrl } from '../lib/asset-url'
+import i18n from '../i18n'
+import { useUIStore } from '../stores/ui'
 
 const SELECTED_COLOR = '#4ade80'
 const FALLBACK_ASPECT = 16 / 9
+const st = i18n.getFixedT(null, 'stage') as unknown as (
+  key: string,
+  options?: Record<string, unknown>
+) => string
 
 function mixVec(a: StageVec3, b: StageVec3, t: number): StageVec3 {
   return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
@@ -178,6 +184,7 @@ export function StageViewport() {
   const pathsGroupRef = useRef<THREE.Group | null>(null)
   const pathControlGroupRef = useRef<THREE.Group | null>(null)
   const pathMaterialsRef = useRef<LineMaterial[]>([])
+  const warnedModelAssetsRef = useRef<Set<string>>(new Set())
   const pathDragRef = useRef<{
     pathId: string
     pointIndex: number
@@ -889,7 +896,27 @@ export function StageViewport() {
     cameraGroup.clear()
 
     for (const object of doc.objects) {
-      objectsGroup.add(createStageObject(object))
+      objectsGroup.add(
+        createStageObject(object, {
+          renderer: rendererRef.current ?? undefined,
+          onError: (failedObject, error) => {
+            const key = failedObject.assetPath ?? failedObject.id
+            if (warnedModelAssetsRef.current.has(key)) return
+            warnedModelAssetsRef.current.add(key)
+            console.warn(
+              '[stage] glTF 加载失败，回退占位人形：',
+              failedObject.assetPath,
+              error
+            )
+            useUIStore
+              .getState()
+              .showToast(
+                st('window.errorModelLoadFallback', { name: failedObject.name }),
+                'error'
+              )
+          }
+        })
+      )
     }
 
     for (const camera of doc.cameras) {

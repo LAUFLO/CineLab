@@ -2,7 +2,8 @@ import aws4 from 'aws4'
 import { AppError } from '@shared/errors'
 import { createHash } from 'node:crypto'
 import { createReadStream, promises as fs } from 'node:fs'
-import { extname } from 'node:path'
+import { tmpdir } from 'node:os'
+import { extname, join } from 'node:path'
 import type {
   CloudClearResult,
   CloudStorageConfig,
@@ -38,7 +39,12 @@ const MIME: Record<string, string> = {
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
   '.png': 'image/png',
-  '.webp': 'image/webp'
+  '.webp': 'image/webp',
+  '.glb': 'model/gltf-binary',
+  '.gltf': 'model/gltf+json',
+  '.obj': 'model/obj',
+  '.fbx': 'model/fbx',
+  '.stl': 'model/stl'
 }
 
 function endpointParts(config: Config): {
@@ -320,6 +326,30 @@ export async function uploadToCloudStorage(
   return result
 }
 
+/** 把 data URL 临时落盘后上传云存储并返回可访问 URL（供要求公网图片的模型适配器用）。 */
+export async function uploadDataUrlToCloudStorage(
+  dataUrl: string
+): Promise<CloudUploadResult> {
+  const match = /^data:([^;]+);base64,(.*)$/s.exec(dataUrl)
+  if (!match) throw new AppError('generation.referencesInvalid')
+  const mime = match[1]
+  const ext =
+    mime === 'image/png' ? '.png' : mime === 'image/webp' ? '.webp' : '.jpg'
+  const tempPath = join(
+    tmpdir(),
+    'cinelab-ref-' +
+      Date.now() +
+      '-' +
+      Math.random().toString(36).slice(2) +
+      ext
+  )
+  await fs.writeFile(tempPath, Buffer.from(match[2], 'base64'))
+  try {
+    return await uploadToCloudStorage(tempPath, mime)
+  } finally {
+    await fs.unlink(tempPath).catch(() => undefined)
+  }
+}
 /** 生成任务开始使用某个云端对象时登记引用。 */
 export function retainCloudUpload(key: string): void {
   activeRefs.set(key, (activeRefs.get(key) ?? 0) + 1)

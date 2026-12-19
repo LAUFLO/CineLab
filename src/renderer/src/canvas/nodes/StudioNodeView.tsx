@@ -33,7 +33,7 @@ import {
   invalidateTimelineCache,
   setCachedTimeline
 } from '../../studio/docCache'
-import { Input, Button, Select } from '../../components/ui'
+import { Input, Button, Select, useLayerStackZ } from '../../components/ui'
 
 
 
@@ -62,6 +62,7 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
   const [progress, setProgress] = useState(0)
   const [codec, setCodec] = useState<TimelineVideoCodec>('h264')
   const [previewOpen, setPreviewOpen] = useState(false)
+  const previewZ = useLayerStackZ(previewOpen)
   const patchStudioNode = useCanvasStore((state) => state.patchStudioNode)
   const removeEdges = useCanvasStore((state) => state.removeEdges)
   const setStudioFilmStatus = useCanvasStore(
@@ -763,7 +764,8 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
       {previewOpen && (current || (previewDoc && previewDoc.clips.length > 0))
         ? createPortal(
             <div
-              className="cm-mobile-media-overlay fixed inset-0 z-[250] flex items-center justify-center bg-overlay p-12"
+              className="cm-mobile-media-overlay fixed inset-0 flex items-center justify-center bg-overlay p-12"
+              style={{ zIndex: previewZ }}
               onPointerDown={() => setPreviewOpen(false)}
             >
               <div

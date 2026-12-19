@@ -6,7 +6,7 @@ import { useAnnotationStore } from '../stores/annotations'
 import { useProjectStore } from '../stores/project'
 import { useTeamStore } from '../stores/team'
 import { useUIStore } from '../stores/ui'
-import { Button, Popover, Textarea } from '../components/ui'
+import { Button, LAYER, Popover, Textarea } from '../components/ui'
 import {
   insertMentionAt,
   mentionIdsInText,
@@ -133,8 +133,12 @@ export function AnnotationComposer() {
     <>
       <div
         ref={anchorRef}
-        className="pointer-events-none absolute z-[91] h-px w-px"
-        style={{ left: anchorPoint.left, top: anchorPoint.top }}
+        className="pointer-events-none absolute h-px w-px"
+        style={{
+          zIndex: LAYER.annotationMarker,
+          left: anchorPoint.left,
+          top: anchorPoint.top
+        }}
       />
       <Popover
         open

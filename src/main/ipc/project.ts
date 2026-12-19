@@ -110,7 +110,13 @@ export function registerProjectIpc(): void {
     const options: OpenDialogOptions = {
       title: dialogText('importAssets'),
       properties: ['openFile', 'multiSelections'],
-      filters: ASSET_FILTERS
+      filters: [
+        ...ASSET_FILTERS,
+        {
+          name: dialogText('filters.model3d'),
+          extensions: ['glb', 'gltf', 'obj']
+        }
+      ]
     }
     const win = BrowserWindow.fromWebContents(event.sender)
     const result = win

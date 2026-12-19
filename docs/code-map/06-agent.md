@@ -3,7 +3,7 @@
 日期：2026-11-30
 状态：现行
 适用版本：v0.7.2
-最后核对：2026-12-16
+最后核对：2026-12-17
 
 ## 这个模块负责什么
 
@@ -217,9 +217,9 @@ AgentPanel
 | `src/main/mcp/stdio-bridge.ts` | 104 |
 | `src/main/mcp/tool-types.ts` | 26 |
 | `src/main/mcp/write-runner.ts` | 162 |
-| `src/renderer/src/agent/AgentPanel.tsx` | 1340 |
+| `src/renderer/src/agent/AgentPanel.tsx` | 1358 |
 | `src/renderer/src/agent/agentStore.ts` | 1297 |
-| `src/renderer/src/agent/canvasBridge.ts` | 1491 |
+| `src/renderer/src/agent/canvasBridge.ts` | 1545 |
 | `src/renderer/src/agent/commandHandlers.ts` | 73 |
 | `src/renderer/src/agent/filmBridge.ts` | 620 |
 | `src/renderer/src/agent/panel/ContextRing.tsx` | 55 |
@@ -237,7 +237,7 @@ AgentPanel
 | `src/shared/agent-proposal.ts` | 140 |
 | `src/shared/agent-tools.ts` | 76 |
 | `src/shared/agent.ts` | 268 |
-| `src/shared/capabilities.ts` | 466 |
+| `src/shared/capabilities.ts` | 486 |
 | `src/shared/mcp-command.ts` | 14 |
 | `src/shared/pipeline-retry.test.ts` | 161 |
 | `src/shared/pipeline-retry.ts` | 69 |

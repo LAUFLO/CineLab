@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Icon } from '../components/Icon'
 import { useUIStore } from '../stores/ui'
 import { useCanvasStore } from '../stores/canvas'
-import { Button, Popover } from '../components/ui'
+import { Button, LAYER, Popover } from '../components/ui'
 import { useShortcutLabel } from '../shortcuts/useShortcut'
 
 export function BottomBar() {
@@ -36,7 +36,11 @@ export function BottomBar() {
   }
 
   return (
-    <div data-slot="bottombar" className="absolute bottom-4 left-1/2 z-[300] flex h-10 -translate-x-1/2 items-center gap-0.5 rounded-card border border-border bg-surface p-1 shadow-float">
+    <div
+      data-slot="bottombar"
+      className="absolute bottom-4 left-1/2 flex h-10 -translate-x-1/2 items-center gap-0.5 rounded-card border border-border bg-surface p-1 shadow-float"
+      style={{ zIndex: LAYER.bottomBar }}
+    >
       <Button
         type="button"
         variant="ghost"

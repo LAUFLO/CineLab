@@ -5,7 +5,7 @@ import {
   type ShortcutBindings
 } from './shortcuts'
 
-export type CapabilityGroup = 'image' | 'video' | 'text' | 'audio'
+export type CapabilityGroup = 'image' | 'video' | 'text' | 'audio' | 'model3d'
 export type CanvasScrollMode = 'pan' | 'zoom'
 export type CanvasGridStyle = 'dots' | 'lines' | 'none'
 export type ProxyMode = 'direct' | 'system' | 'manual'
@@ -137,7 +137,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
       image: null,
       video: null,
       text: null,
-      audio: null
+      audio: null,
+      model3d: null
     },
     concurrency: 8,
     notifyOnComplete: true,
@@ -330,7 +331,8 @@ export function normalizePreferences(input: unknown): Preferences {
         image: readModel(defaultModels.image),
         video: readModel(defaultModels.video),
         text: readModel(defaultModels.text),
-        audio: readModel(defaultModels.audio)
+        audio: readModel(defaultModels.audio),
+        model3d: readModel(defaultModels.model3d)
       },
       concurrency: readNumber(
         generation.concurrency,

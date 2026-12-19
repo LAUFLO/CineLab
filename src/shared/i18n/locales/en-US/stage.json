@@ -58,6 +58,10 @@
     "typeSphere": "Sphere",
     "visible": "Visible"
   },
+  "modelSync": {
+    "modelFallback": "3D Model",
+    "onlyGlb": "Only GLB / glTF models can be added to the Director Stage"
+  },
   "path": {
     "addTail": "+ End",
     "boundObject": "Bound object",
@@ -231,6 +235,7 @@
     "emptyScene": "The scene is empty. Add objects and camera angles on the left, or let CineBot build the set for you.",
     "emptyShots": "No shots yet",
     "errorCaptureViewport": "The viewport is not ready yet",
+    "errorModelLoadFallback": "Model \"{{name}}\" failed to load; a placeholder figure is shown instead",
     "errorNoProgramShots": "The program has no shots yet",
     "errorNoShot": "Select a shot first",
     "errorNoStageNode": "Director Stage node not found",

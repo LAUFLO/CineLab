@@ -98,7 +98,7 @@ export function TextEditorDialog({
       onClose={onClose}
       bare
       ariaLabel={t('textEditor.title')}
-      overlayClassName="fixed inset-0 z-[950] flex items-center justify-center bg-overlay p-6"
+      overlayClassName="fixed inset-0 flex items-center justify-center bg-overlay p-6"
       panelClassName={`flex h-[min(760px,calc(100vh_-_48px))] w-[min(1200px,calc(100vw_-_48px))] flex-col overflow-hidden ${DIALOG_SURFACE}`}
     >
       <header className="flex h-[52px] shrink-0 items-center gap-3 border-b border-divider pl-[18px] pr-[14px]">

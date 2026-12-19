@@ -30,6 +30,7 @@ import { InlinePanelEditor } from './InlinePanelEditor'
 import { InlinePromptEditor } from './InlinePromptEditor'
 import { InlineSphereEditor } from './InlineSphereEditor'
 import { InlineTimelineEditor } from './InlineTimelineEditor'
+import { InlineModel3dRetextureEditor } from './InlineModel3dRetextureEditor'
 
 interface NodeInlineEditorHostProps {
   nodeId: string
@@ -147,6 +148,16 @@ export function NodeInlineEditorHost({
 
   // 主体编辑由节点内容区自己渲染，不走通用框选面板
   if (active.mode === 'subject') return null
+
+  if (active.mode === 'retexture') {
+    return (
+      <InlineModel3dRetextureEditor
+        editor={active}
+        current={current}
+        rect={rect}
+      />
+    )
+  }
 
   if (active.mode === 'image-subject') {
     return <ImageSubjectEditor editor={active} current={current} rect={rect} />

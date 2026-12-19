@@ -31,7 +31,8 @@ import {
   DIALOG_SURFACE,
   Dialog,
   IconButton,
-  Input
+  Input,
+  useLayerStackZ
 } from '../../components/ui'
 import { isGroupNode, useCanvasStore } from '../../stores/canvas'
 import { isMobileWeb } from '../../lib/mobile-web'
@@ -202,6 +203,7 @@ export function LibraryWindow() {
   const [folderSheetOpen, setFolderSheetOpen] = useState(false)
   const activeServerId = useTeamStore((state) => state.activeServerId)
   const open = useLibraryStore((state) => state.panelOpen)
+  const layerZ = useLayerStackZ(open)
   const mode = useLibraryStore((state) => state.mode)
   const root = useLibraryStore((state) => state.root)
   const tree = useLibraryStore((state) => state.tree)
@@ -1140,7 +1142,8 @@ export function LibraryWindow() {
 
   return createPortal(
     <div
-      className="cm-library-overlay fixed inset-0 z-[250] flex items-center justify-center bg-overlay max-[720px]:z-[310]"
+      className="cm-library-overlay fixed inset-0 flex items-center justify-center bg-overlay"
+      style={{ zIndex: layerZ }}
       onPointerDown={close}
     >
       <div
@@ -2254,7 +2257,7 @@ export function LibraryWindow() {
           bare
           ariaLabel={t('window.moveTitle')}
           mobilePresentation="framed"
-          overlayClassName="fixed inset-0 z-[260] flex items-center justify-center bg-overlay"
+          overlayClassName="fixed inset-0 flex items-center justify-center bg-overlay"
           panelClassName={`w-[420px] max-w-[calc(100vw-24px)] max-h-[calc(100dvh-24px)] ${DIALOG_PANEL}`}
         >
           <div className="mb-[14px] text-sm text-fg">
@@ -2291,7 +2294,7 @@ export function LibraryWindow() {
           onClose={() => setConcatOpen(false)}
           bare
           ariaLabel={t('window.concatTitle')}
-          overlayClassName="fixed inset-0 z-[260] flex items-center justify-center bg-overlay"
+          overlayClassName="fixed inset-0 flex items-center justify-center bg-overlay"
           panelClassName={`w-[560px] ${DIALOG_PANEL}`}
         >
           <div className="mb-[14px] text-sm text-fg">
@@ -2555,7 +2558,7 @@ export function LibraryWindow() {
           onClose={() => setTagTarget(null)}
           bare
           ariaLabel={t('window.tagDialogTitle', { name: tagTarget.name })}
-          overlayClassName="fixed inset-0 z-[260] flex items-center justify-center bg-overlay"
+          overlayClassName="fixed inset-0 flex items-center justify-center bg-overlay"
           panelClassName={`w-[420px] max-w-[calc(100vw-24px)] max-h-[calc(100dvh-24px)] ${DIALOG_PANEL}`}
         >
           <div className="mb-[14px] text-sm text-fg">
@@ -2707,7 +2710,7 @@ export function LibraryWindow() {
           size="lg"
           ariaLabel={t('pose.title')}
           mobilePresentation="framed"
-          overlayClassName="fixed inset-0 z-[260] flex items-center justify-center bg-overlay"
+          overlayClassName="fixed inset-0 flex items-center justify-center bg-overlay"
           panelClassName={`${DIALOG_SURFACE} !max-w-[720px] !p-0`}
         >
           <div className="h-[560px] w-[640px] max-w-[90vw]">

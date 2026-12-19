@@ -330,6 +330,7 @@ export const PARAM_TEMPLATES: Record<Capability, ParamTemplate[]> = {
   'audio.tts': AUDIO_TEMPLATES,
   'audio.music': AUDIO_TEMPLATES,
   'audio.scene': AUDIO_TEMPLATES,
+  'model3d.generate': [],
   'text.chat': [
     {
       id: 'temperature',

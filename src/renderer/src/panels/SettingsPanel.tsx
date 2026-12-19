@@ -34,6 +34,7 @@ import {
   Button,
   IconButton,
   Input,
+  LAYER,
   Select,
   SettingRow,
   Switch,
@@ -790,7 +791,8 @@ export function SettingsPanel() {
   return (
     <div
       data-shortcut-block
-      className="fixed inset-0 z-[900] flex items-center justify-center bg-overlay backdrop-blur-[2px] [-webkit-app-region:no-drag]"
+      className="fixed inset-0 flex items-center justify-center bg-overlay backdrop-blur-[2px] [-webkit-app-region:no-drag]"
+      style={{ zIndex: LAYER.settingsWindow }}
       onPointerDown={close}
     >
       <WindowDragStrip />

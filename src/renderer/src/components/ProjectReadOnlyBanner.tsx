@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ReadOnlyReason } from '@shared/team-schema'
-import { Button } from './ui'
+import { Button, LAYER } from './ui'
 import { Icon } from './Icon'
 import { useProjectStore } from '../stores/project'
 import { useSettingsStore } from '../stores/settings'
@@ -124,7 +124,8 @@ export function ProjectReadOnlyBanner() {
   return (
     <div
       role="status"
-      className="absolute inset-x-0 top-[46px] z-[69] mx-auto flex w-fit max-w-[min(560px,calc(100%-32px))] items-center gap-2.5 rounded-card border border-border bg-surface-raised px-3.5 py-2 shadow-float"
+      className="absolute inset-x-0 top-[46px] mx-auto flex w-fit max-w-[min(560px,calc(100%-32px))] items-center gap-2.5 rounded-card border border-border bg-surface-raised px-3.5 py-2 shadow-float"
+      style={{ zIndex: LAYER.projectReadOnlyBanner }}
     >
       <Icon name="lock" size={14} className="shrink-0 text-fg-muted" />
       <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">

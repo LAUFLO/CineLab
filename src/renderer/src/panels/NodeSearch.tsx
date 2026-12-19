@@ -18,6 +18,7 @@ import {
   Select,
   WindowDragStrip
 } from '../components/ui'
+import { useLayerStackZ } from '../components/ui/layers'
 import { isMobileWeb } from '../lib/mobile-web'
 import {
   buildNodeSearchIndex,
@@ -42,6 +43,7 @@ const ICONS: Record<NodeSearchKind, IconName> = {
   film: 'film',
   'video-op': 'history',
   study: 'film',
+  model3d: 'model3d',
   group: 'grid'
 }
 
@@ -51,6 +53,7 @@ const KIND_OPTIONS = [
   { value: 'image', labelKey: 'nodeSearch.kind.image' },
   { value: 'video', labelKey: 'nodeSearch.kind.video' },
   { value: 'audio', labelKey: 'nodeSearch.kind.audio' },
+  { value: 'model3d', labelKey: 'nodeSearch.kind.model3d' },
   { value: 'study', labelKey: 'nodeSearch.kind.study' },
   { value: 'stage', labelKey: 'nodeSearch.kind.stage' },
   { value: 'studio', labelKey: 'nodeSearch.kind.studio' },
@@ -87,6 +90,7 @@ export function NodeSearch() {
   const { t } = useTranslation('panels')
   const mobile = isMobileWeb()
   const open = useUIStore((state) => state.searchOpen)
+  const layerZ = useLayerStackZ(open)
   const close = useUIStore((state) => state.closeSearch)
   const nodes = useCanvasStore((state) => state.nodes)
   const { fitView, setEdges, setNodes } = useReactFlow()
@@ -202,10 +206,10 @@ export function NodeSearch() {
 
   return (
     <div
-      className={`fixed inset-0 z-[240] flex items-start justify-center bg-overlay pt-[12vh] [-webkit-app-region:no-drag] ${
+      className={`fixed inset-0 flex items-start justify-center bg-overlay pt-[12vh] [-webkit-app-region:no-drag] ${
         mobile ? 'cm-mobile-top-search-layer' : ''
       }`}
-      style={mobile ? { zIndex: 900 } : undefined}
+      style={{ zIndex: layerZ }}
       onPointerDown={close}
     >
       <WindowDragStrip />

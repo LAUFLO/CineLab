@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import * as THREE from 'three'
 import { Icon } from '../../components/Icon'
-import { Button } from '../../components/ui'
+import { Button, useLayerStackZ } from '../../components/ui'
 
 interface PanoramaViewerProps {
   open: boolean
@@ -19,6 +19,7 @@ export function PanoramaViewer({ open, src, onClose, onUseInStage }: PanoramaVie
   const hostRef = useRef<HTMLDivElement>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const layerZ = useLayerStackZ(open)
 
   useEffect(() => {
     if (!open) return
@@ -163,7 +164,7 @@ export function PanoramaViewer({ open, src, onClose, onUseInStage }: PanoramaVie
   if (!open) return null
 
   return createPortal(
-    <div className="cm-mobile-media-overlay fixed inset-0 z-[260] overflow-hidden bg-media-bg">
+    <div className="cm-mobile-media-overlay fixed inset-0 overflow-hidden bg-media-bg" style={{ zIndex: layerZ }}>
       <div ref={hostRef} className="absolute inset-0" />
 
       <div className="pointer-events-none absolute top-14 right-5 left-5 z-[2] flex items-center justify-between [-webkit-app-region:no-drag]">

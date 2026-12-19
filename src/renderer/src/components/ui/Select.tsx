@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { Icon } from '../Icon'
 import { cn } from './cn'
 import type { ControlSize } from './Input'
+import { useLayerStackZ } from './layers'
 
 const SELECT_SIZES: Record<ControlSize, string> = {
   // 全客户端控件统一高度 28px（与 sm 一致），尺寸差异只体现在最小宽度/字号
@@ -60,6 +61,7 @@ export function Select<T extends string>({
   const [position, setPosition] = useState<MenuPosition | null>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
+  const zIndex = useLayerStackZ(open)
 
   const selected =
     options.find((option) => option.value === value) ?? options[0]
@@ -194,7 +196,7 @@ export function Select<T extends string>({
             <div
               ref={menuRef}
               className={cn(
-                'fixed z-[1000] max-h-[280px] overflow-y-auto rounded-card border border-border bg-surface-raised p-1 shadow-menu',
+                'fixed max-h-[280px] overflow-y-auto rounded-card border border-border bg-surface-raised p-1 shadow-menu',
                 position?.placement === 'top' ? 'is-top' : ''
               )}
               role="listbox"
@@ -202,11 +204,12 @@ export function Select<T extends string>({
               style={
                 position
                   ? {
+                      zIndex,
                       left: position.left,
                       top: position.top,
                       width: position.width
                     }
-                  : { visibility: 'hidden' }
+                  : { zIndex, visibility: 'hidden' }
               }
             >
               {options.map((option) => (

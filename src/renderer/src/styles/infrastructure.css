@@ -498,7 +498,7 @@ body[data-picking] .react-flow__node:hover [data-node-card] {
 
 /* 节点工具栏菜单打开时，让节点层优先于底部提示词栏 */
 body[data-node-menu-open] .react-flow {
-  z-index: 60 !important;
+  z-index: var(--layer-react-flow-raised, 60) !important;
 }
 
 .react-flow[data-hand-tool] .react-flow__pane::before {

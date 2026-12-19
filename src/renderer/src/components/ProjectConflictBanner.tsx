@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { Button } from './ui'
+import { Button, LAYER } from './ui'
 import { useProjectStore } from '../stores/project'
 import { useUIStore } from '../stores/ui'
 
@@ -43,7 +43,8 @@ export function ProjectConflictBanner() {
   return (
     <div
       role="alert"
-      className="absolute inset-x-0 top-[46px] z-[70] mx-auto flex w-[min(760px,calc(100%-32px))] flex-col gap-2 rounded-card border border-danger/40 bg-surface-raised px-4 py-3 shadow-float"
+      className="absolute inset-x-0 top-[46px] mx-auto flex w-[min(760px,calc(100%-32px))] flex-col gap-2 rounded-card border border-danger/40 bg-surface-raised px-4 py-3 shadow-float"
+      style={{ zIndex: LAYER.projectConflictBanner }}
     >
       <div className="text-[13px] font-medium text-fg">
         {t('projectConflict.title')}

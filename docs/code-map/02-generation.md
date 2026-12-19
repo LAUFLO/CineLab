@@ -3,7 +3,7 @@
 日期：2026-11-30
 状态：现行
 适用版本：v0.7.2
-最后核对：2026-12-16
+最后核对：2026-12-17
 
 ## 这个模块负责什么
 
@@ -17,9 +17,9 @@
 
 ## 能力与模式
 
-`Capability` 6 种：`image.t2i`、`image.i2i`、`text.chat`、`video.t2v`、`audio.tts`、`audio.music`。
+`Capability` 8 种：`image.t2i`、`image.i2i`、`text.chat`、`video.t2v`、`audio.tts`、`audio.music`、`audio.scene`、`model3d.generate`。
 
-`ModelModeId` 9 种归一化模式：`t2i`、`i2i`、`t2v`、`first-frame`、`first-last`、`reference`、`video-edit`、`video-extend`、`layer`。
+`ModelModeId` 11 种归一化模式：`t2i`、`i2i`、`t2v`、`first-frame`、`first-last`、`reference`、`video-edit`、`video-extend`、`layer`、`text-to-3d`、`image-to-3d`。3D 模式输出 `model`。
 
 `OperationSupport`：`native` / `prompted` / `none`，表示模型对视频操作（重拍、替换、续写）的原生支持程度。
 
@@ -34,6 +34,9 @@
 | MiniMax | `providers/minimax.ts` |
 | Sora | `providers/sora.ts` |
 | 火山方舟 | `providers/volcengine.ts` |
+| 火山方舟 3D（Seed3D 2.0 / Hyper3D Gen2 / Hitem3D 2.0） | `providers/volcengine-3d.ts` |
+| Tripo（H3.5 / H3.1） | `providers/tripo.ts` |
+| Meshy（7.5 / 6 Lite） | `providers/meshy.ts` |
 | Agnes | `providers/agnes.ts` |
 | 通用 HTTP 模板 | `providers/http-template.ts` |
 
@@ -107,7 +110,10 @@ Prompt Bar / 节点操作
 | 能力 | 状态 | 证据 |
 |---|---|---|
 | 多供应商配置与模型拉取 | 已实现 | `main/providers/`、`providers/*.test.ts` |
-| 9 种归一化模式 | 已实现 | `model-modes.ts` |
+| 3D 模型生成（7 个预设） | 已实现 | `providers/volcengine-3d.ts`（三模型共端点、`--flag` 文本串、Hitem3D 自动转存公网 URL、yauzl 解包 zip 按扩展名取文件）、`providers/tripo.ts`（图生先上传云存储取 URL）、`providers/meshy.ts`（v2 单次调用、image_url 支持 data URL）；**参考图不设客户端数量上限**：全部参考图原样上传并提交给上游，超出限制/视角问题由上游返回错误；预检错误码 `provider.modelPrecheckFailed` 仅保留文件格式/大小等上传前检查；测试 `volcengine-3d.test.ts`、`tripo.test.ts`、`meshy.test.ts` |
+| 3D 多视图图生3D | 已实现 | `ReferenceInput.viewRole`（front/back/left/right/top/bottom）经 `LoadedRef` 透传到适配器，**所有参考图（连线图+姿势图）全部原样上传并提交，不做本地数量/重复视角/缺正面拦截**：Hitem3D 全部 image_url 入 content（前 4 个可用视图位拼 `--multi_images_bit`）；Tripo `inputs` 包含全部 refs（显式 viewRole 原样作键，缺省按 front/left/back/right 循环补位）走 `/generation/multiview-to-model`；Meshy `/openapi/v2/multi-image-to-3d` 的 `image_urls` 包含全部 refs（有 front 时置首）；Hyper3D/Seed3D 2.0 content 包含全部 image_url；超限或视角不合法由上游 API 报错；测试 `volcengine-3d.test.ts`、`tripo.test.ts`、`meshy.test.ts` |
+| 3D 重贴图（白模→重贴图迭代） | 已实现 | 请求带 `retexture.path` 时 engine 分流：Tripo `POST /models/texture`（模型上传云存储取 URL，可选 `texture_prompt.text`，纹理模型按源模型版本选 v3.5/v3.0）、Meshy `POST /openapi/v2/retexture`（`model_url` + 必填 `texture_prompt`）；预设 `retexture: true` 标记 Tripo H3.5/H3.1、Meshy 7.5/6 Lite；`models-file`/`models-config` 透传 `retexture` 与 `maxImages` |
+| 11 种归一化模式 | 已实现 | `model-modes.ts` |
 | 参数预设/条件 | 已实现 | `param-presets.ts`、`param-constraints.ts` |
 | 参数直传与字段路径 | 已实现 | `param-path.ts`、`param-wire-paths.ts`、`model-param-defaults.json`、`model-body.ts`、`migrations/model-params.ts` |
 | 生成队列/取消/并发 | 已实现 | `engine/queue.ts` |
@@ -168,10 +174,10 @@ Prompt Bar / 节点操作
 <!-- AUTO:files:start -->
 | 文件 | 行数 |
 |---|---|
-| `src/main/assets/ingest.ts` | 293 |
+| `src/main/assets/ingest.ts` | 324 |
 | `src/main/engine/generation-error.ts` | 66 |
 | `src/main/engine/queue.ts` | 100 |
-| `src/main/engine/start-generation.ts` | 924 |
+| `src/main/engine/start-generation.ts` | 1005 |
 | `src/main/generation/plan.ts` | 114 |
 | `src/main/local-adapters/build.ts` | 64 |
 | `src/main/local-adapters/declarative.ts` | 24 |
@@ -224,10 +230,11 @@ Prompt Bar / 节点操作
 | `src/main/providers/http.ts` | 65 |
 | `src/main/providers/kling-auth.ts` | 30 |
 | `src/main/providers/kling.ts` | 572 |
-| `src/main/providers/media.ts` | 49 |
+| `src/main/providers/media.ts` | 53 |
+| `src/main/providers/meshy.ts` | 240 |
 | `src/main/providers/minimax.ts` | 345 |
 | `src/main/providers/model-body.ts` | 70 |
-| `src/main/providers/openai-compat.ts` | 841 |
+| `src/main/providers/openai-compat.ts` | 845 |
 | `src/main/providers/pixverse.ts` | 313 |
 | `src/main/providers/recraft.ts` | 100 |
 | `src/main/providers/request-capture.ts` | 119 |
@@ -235,12 +242,14 @@ Prompt Bar / 节点操作
 | `src/main/providers/sora.ts` | 257 |
 | `src/main/providers/stability-audio.ts` | 126 |
 | `src/main/providers/suno.ts` | 168 |
+| `src/main/providers/tripo.ts` | 277 |
+| `src/main/providers/volcengine-3d.ts` | 368 |
 | `src/main/providers/volcengine-audio.ts` | 254 |
 | `src/main/providers/volcengine-music.ts` | 246 |
 | `src/main/providers/volcengine-tts.ts` | 133 |
-| `src/main/providers/volcengine.ts` | 226 |
+| `src/main/providers/volcengine.ts` | 228 |
 | `src/main/providers/xai.ts` | 260 |
-| `src/main/storage/s3.ts` | 482 |
+| `src/main/storage/s3.ts` | 512 |
 | `src/main/storage/store.ts` | 252 |
 | `src/renderer/src/stores/generation-history.ts` | 151 |
 | `src/renderer/src/stores/generation.ts` | 433 |
@@ -249,12 +258,12 @@ Prompt Bar / 节点操作
 | `src/shared/__tests__/palette.test.ts` | 104 |
 | `src/shared/cloud-storage.ts` | 78 |
 | `src/shared/filters.ts` | 108 |
-| `src/shared/generation.ts` | 222 |
+| `src/shared/generation.ts` | 235 |
 | `src/shared/http-template.ts` | 112 |
 | `src/shared/local-adapter.ts` | 28 |
 | `src/shared/media.ts` | 386 |
-| `src/shared/model-contracts.ts` | 844 |
-| `src/shared/model-modes.ts` | 308 |
+| `src/shared/model-contracts.ts` | 909 |
+| `src/shared/model-modes.ts` | 328 |
 | `src/shared/model-param-defaults.json` | 266 |
 | `src/shared/model-presets.ts` | 58 |
 | `src/shared/operation-model-guard.ts` | 57 |
@@ -275,14 +284,14 @@ Prompt Bar / 节点操作
 | `src/shared/palette-schema.ts` | 111 |
 | `src/shared/param-constraints.ts` | 107 |
 | `src/shared/param-path.ts` | 300 |
-| `src/shared/param-presets.ts` | 353 |
+| `src/shared/param-presets.ts` | 354 |
 | `src/shared/param-wire-paths.ts` | 124 |
 | `src/shared/pose-mention.ts` | 63 |
 | `src/shared/pose-schema.ts` | 164 |
 | `src/shared/prompt-preset.ts` | 95 |
 | `src/shared/protocol-templates.ts` | 3479 |
 | `src/shared/provider-presets.ts` | 559 |
-| `src/shared/provider-schema.ts` | 6893 |
+| `src/shared/provider-schema.ts` | 7041 |
 | `src/shared/reference-inputs.ts` | 166 |
 | `src/shared/style-prompt.ts` | 20 |
 | `src/shared/style-schema.ts` | 76 |
@@ -292,7 +301,7 @@ Prompt Bar / 节点操作
 <!-- AUTO:exports:start -->
 | 文件 | 导出 |
 |---|---|
-| `src/main/assets/ingest.ts` | `IngestInput`、`ingestAsset`、`IngestFileInput`、`ingestAssetFile` |
+| `src/main/assets/ingest.ts` | `IngestInput`、`ingestAsset`、`IngestFileInput`、`ingestAssetFile`、`saveModelThumbnail` |
 | `src/main/engine/generation-error.ts` | `toGenerationAppError` |
 | `src/main/engine/queue.ts` | `QueueJob`、`generationQueue` |
 | `src/main/engine/start-generation.ts` | `imageBatchCount`、`generateImageBatch`、`loadRefs`、`startGeneration` |
@@ -348,6 +357,7 @@ Prompt Bar / 节点操作
 | `src/main/providers/kling-auth.ts` | `createKlingJwt`、`klingAuthorization` |
 | `src/main/providers/kling.ts` | `KlingVideoInput`、`buildKlingBody`、`generateVideoKlingOmni`、`generateVideoKling`、`buildKlingImageBody`、`generateImageKling` |
 | `src/main/providers/media.ts` | `LoadedRef`、`LoadedRefInput`、`normalizeMime`、`dataUrlToBase64`、`toLoadedRef` |
+| `src/main/providers/meshy.ts` | `generateMeshy3d`、`retextureMeshy3d` |
 | `src/main/providers/minimax.ts` | `generateVideoMinimax` |
 | `src/main/providers/model-body.ts` | `ModelBodyRef`、`ModelBodyContext`、`applyModelRequestBody`、`applyModelRequestForm` |
 | `src/main/providers/openai-compat.ts` | `ProviderRuntime`、`AdapterContext`、`ProviderOutput`、`ImageOutput`、`ReferenceImage`、`generateImage`、`generateSpeech`、`generateText`、`generateMusic` |
@@ -358,12 +368,14 @@ Prompt Bar / 节点操作
 | `src/main/providers/sora.ts` | `generateVideoSora` |
 | `src/main/providers/stability-audio.ts` | `buildStableAudioForm`、`generateMusicStability` |
 | `src/main/providers/suno.ts` | `buildSunoBody`、`generateMusicSuno` |
+| `src/main/providers/tripo.ts` | `generateTripo3d`、`retextureTripo3d` |
+| `src/main/providers/volcengine-3d.ts` | `generate3dArk` |
 | `src/main/providers/volcengine-audio.ts` | `ArkAudioVideoInput`、`buildArkAudioBody`、`generateAudioArk` |
 | `src/main/providers/volcengine-music.ts` | `signVolcRequest`、`buildVolcMusicBody`、`generateMusicVolcengine` |
 | `src/main/providers/volcengine-tts.ts` | `buildSeedTtsBody`、`generateSpeechSeedTts` |
 | `src/main/providers/volcengine.ts` | `ImageRef`、`ArkVideoInput`、`generateVideoArk` |
 | `src/main/providers/xai.ts` | `buildGrokImageBody`、`generateImageGrok`、`buildGrokVideoBody`、`generateVideoGrok` |
-| `src/main/storage/s3.ts` | `uploadToCloudStorage`、`retainCloudUpload`、`releaseCloudUpload`、`testCloudStorage`、`getCloudUploadStats`、`clearCloudUploads`、`cleanupStaleCloudUploads` |
+| `src/main/storage/s3.ts` | `uploadToCloudStorage`、`uploadDataUrlToCloudStorage`、`retainCloudUpload`、`releaseCloudUpload`、`testCloudStorage`、`getCloudUploadStats`、`clearCloudUploads`、`cleanupStaleCloudUploads` |
 | `src/main/storage/store.ts` | `getCloudStorageStatus`、`getCloudStorageConfig`、`saveCloudStorage`、`clearCloudStorage`、`recordCloudUpload`、`removeCloudUploadRecord`、`setCloudUploadRecords`、`listCloudUploads` |
 | `src/renderer/src/stores/generation-history.ts` | `GenerationHistoryStatus`、`GenerationHistoryEntry`、`useGenerationHistoryStore` |
 | `src/renderer/src/stores/generation.ts` | `useGenerationStore` |
@@ -371,11 +383,11 @@ Prompt Bar / 节点操作
 | `src/renderer/src/stores/vision-tasks.ts` | `trackVisionTask`、`cancelVisionTaskFromNode`、`subscribeVisionTasks` |
 | `src/shared/cloud-storage.ts` | `CloudStorageConfig`、`CloudStorageInput`、`CloudStorageStatus`、`CloudUploadResult`、`CloudStorageTestResult`、`CloudUploadRecord`、`CloudUploadStats`、`CloudClearResult`、`DEFAULT_CLOUD_STORAGE` |
 | `src/shared/filters.ts` | `DEFAULT_FILTER`、`FilterPreset`、`FILTER_PRESETS`、`canvasFilterString` |
-| `src/shared/generation.ts` | `OutputKind`、`ReferenceMedia`、`ReferenceRole`、`VideoRange`、`VideoSubjectMarkRect`、`VideoSubjectMark`、`ImageSubjectMark`、`VideoOperationOptions`、`ReferenceInput`、`LayerBounds`、`LayerBox`、`AssetLayer`、`TextRecognitionStyle`、`TextRecognitionRun`、`TextRecognitionLine`、`TextRecognition`、`GeneratedAsset`、`GenerateRequest`、`GenerationEvent`、`GenerateHandle`、`GenerationRequestLog`、`ModelTestResult` |
+| `src/shared/generation.ts` | `OutputKind`、`ReferenceMedia`、`Model3dViewRole`、`ReferenceRole`、`VideoRange`、`VideoSubjectMarkRect`、`VideoSubjectMark`、`ImageSubjectMark`、`VideoOperationOptions`、`ReferenceInput`、`LayerBounds`、`LayerBox`、`AssetLayer`、`TextRecognitionStyle`、`TextRecognitionRun`、`TextRecognitionLine`、`TextRecognition`、`GeneratedAsset`、`GenerateRequest`、`GenerationEvent`、`GenerateHandle`、`GenerationRequestLog`、`ModelTestResult` |
 | `src/shared/http-template.ts` | `HttpTemplateMode`、`HttpTemplateSignType`、`HttpTemplateSign`、`HttpTemplateAuth`、`HttpTemplateMultipartFile`、`HttpTemplateMultipart`、`HttpTemplateSubmit`、`HttpTemplateCondition`、`HttpTemplateConditionalField`、`HttpTemplatePoll`、`HttpTemplate`、`LEGACY_KEYFRAME_VARIABLE_WARNING`、`hasLegacyKeyframeVariables` |
 | `src/shared/local-adapter.ts` | `LocalAdapterStatusKind`、`LocalAdapterCaptureAudit`、`LocalAdapterStatus`、`LocalAdapterRepairPrompt` |
 | `src/shared/media.ts` | `AspectRatioValue`、`parseAspectRatio`、`CenterCropRect`、`centerCropRect`、`AudioPeaksRequest`、`GridSplitRequest`、`GridSplitResult`、`StitchRequest`、`StitchResult`、`FrameMode`、`ExtractFrameRequest`、`ExtractFrameResult`、`StemMode`、`SplitAvMode`、`SplitAvRequest`、`SplitAvResult`、`StemTaskRequest`、`StemTaskResult`、`StemTaskStatus`、`StemTaskEvent`、`StemTaskStartResult`、`CropVideoRequest`、`CropVideoResult`、`AudioTrimRequest` …（共 55 个） |
-| `src/shared/model-contracts.ts` | `ContractTransport`、`ModelContractFields`、`ModelContractTransports`、`ModelContractRoles`、`ModelContractLimits`、`ModelContractSource`、`ModelContract`、`ContractGap`、`AGNES_VIDEO_CONTRACT`、`KLING_VIDEO_CONTRACT`、`FIREFLY_IMAGE_CONTRACT`、`KLING_IMAGE_CONTRACT`、`MINIMAX_VIDEO_CONTRACT`、`MINIMAX_LEGACY_CONTRACT`、`VOLCENGINE_VIDEO_CONTRACT`、`SORA_VIDEO_CONTRACT`、`OPENAI_COMPAT_CONTRACT`、`GEMINI_IMAGE_CONTRACT`、`VEO_VIDEO_CONTRACT`、`GROK_IMAGE_CONTRACT`、`GROK_VIDEO_CONTRACT`、`RECRAFT_IMAGE_CONTRACT`、`FLUX_IMAGE_CONTRACT`、`FLUX_VIDEO_CONTRACT` …（共 41 个） |
+| `src/shared/model-contracts.ts` | `ContractTransport`、`ModelContractFields`、`ModelContractTransports`、`ModelContractRoles`、`ModelContractLimits`、`ModelContractSource`、`ModelContract`、`ContractGap`、`AGNES_VIDEO_CONTRACT`、`KLING_VIDEO_CONTRACT`、`FIREFLY_IMAGE_CONTRACT`、`KLING_IMAGE_CONTRACT`、`MINIMAX_VIDEO_CONTRACT`、`MINIMAX_LEGACY_CONTRACT`、`VOLCENGINE_3D_CONTRACT`、`TRIPO_3D_CONTRACT`、`MESHY_3D_CONTRACT`、`VOLCENGINE_VIDEO_CONTRACT`、`SORA_VIDEO_CONTRACT`、`OPENAI_COMPAT_CONTRACT`、`GEMINI_IMAGE_CONTRACT`、`VEO_VIDEO_CONTRACT`、`GROK_IMAGE_CONTRACT`、`GROK_VIDEO_CONTRACT` …（共 44 个） |
 | `src/shared/model-modes.ts` | `ModelModeId`、`MediaKind`、`SlotRole`、`InputSlot`、`OperationSupport`、`ModelModeConfig`、`ModelModeDefinition`、`MODEL_MODE_DEFINITIONS`、`MODEL_MODE_LABEL`、`modelModeLabel`、`slotLabelText`、`isModelModeId`、`getModelModeDefinition`、`normalizeModeConfig`、`normalizeModelModes`、`modeMediaKinds`、`modeSupportsOperation`、`modeOperationIds`、`highestOperationSupport` |
 | `src/shared/model-presets.ts` | `sanitizeProviderForShare`、`mergeModelPreset` |
 | `src/shared/operation-model-guard.ts` | `isModelAllowed`、`modelNotAllowedReason` |

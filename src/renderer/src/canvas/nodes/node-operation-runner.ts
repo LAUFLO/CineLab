@@ -46,6 +46,8 @@ import {
   type OperationMenuItem
 } from './node-operations'
 import { createStudyNodeFromVideo } from './film-study-runner'
+import { addModel3dStageCamera, captureModel3dToImage, orbitModel3dToGroup } from './model3d-actions'
+import { getModel3dViewerHandle } from './model3d-viewer-registry'
 
 export type NodeOperationUiEffect =
   | {
@@ -1453,6 +1455,74 @@ async function executeCutout(
   }
 }
 
+function executeImageTo3d(
+  request: NodeOperationRequest,
+  node: CanvasNode
+): NodeOperationResult {
+  const output = selectedNodeOutput(node)
+  if (!output || output.kind !== 'image') {
+    return { ok: false, error: nr('nodeRunner.needImageOutput') }
+  }
+  const state = useCanvasStore.getState()
+  const base = absolutePosition(node, state.nodes)
+  const createdId = state.addNode('model3d', {
+    x: base.x + nodeSize(node).width + 48,
+    y: base.y
+  })
+  state.patchNodeData(createdId, {
+    title: node.data.title + ' · 3D',
+    model3dSource: 'image',
+    model3dSourcePath: output.path,
+    model3dSourceNodeId: node.id,
+    inputMode: 'image-to-3d'
+  })
+  state.onConnect({ source: node.id, target: createdId })
+  return { ok: true, result: { createdNodeIds: [createdId] } }
+}
+async function executeModel3dOperation(
+  opId: string,
+  node: CanvasNode,
+  request: NodeOperationRequest
+): Promise<NodeOperationResult> {
+  if (opId === 'model3d-capture') {
+    const bg = request.itemId
+    if (bg !== undefined && bg !== 'transparent' && bg !== 'white' && bg !== 'dark') {
+      return {
+        ok: false,
+        error: nr('nodeRunner.unsupportedItem', {
+          id: opId,
+          itemId: request.itemId ?? ''
+        })
+      }
+    }
+    if (bg) {
+      useCanvasStore.getState().patchNodeData(node.id, { model3dCaptureBg: bg })
+    }
+    const res = await captureModel3dToImage(
+      node.id,
+      bg === 'transparent' || bg === 'white' || bg === 'dark' ? bg : undefined
+    )
+    return res.ok
+      ? { ok: true, result: { createdNodeIds: res.createdNodeIds ?? [] } }
+      : { ok: false, error: res.error }
+  }
+  if (opId === 'model3d-orbit') {
+    const res = await orbitModel3dToGroup(node.id)
+    return res.ok
+      ? { ok: true, result: { createdNodeIds: res.createdNodeIds ?? [] } }
+      : { ok: false, error: res.error }
+  }
+  if (opId === 'model3d-stage-camera') {
+    const res = await addModel3dStageCamera(node.id)
+    return res.ok ? { ok: true, result: {} } : { ok: false, error: res.error }
+  }
+  if (opId === 'model3d-reset-view') {
+    getModel3dViewerHandle(node.id)?.resetView()
+    return { ok: true, result: {} }
+  }
+  return { ok: false, error: nr('nodeRunner.unavailable', { label: opId }) }
+}
+
 export async function executeNodeOperation(
   request: NodeOperationRequest,
   host?: NodeOperationUiHost
@@ -1553,6 +1623,10 @@ export async function executeNodeOperation(
       result = await executeObjectRemove(request, node, item, host)
     } else if (op.id === 'outpaint') {
       result = openAiDialog(host, op, item)
+    } else if (op.id === 'image-to-3d') {
+      result = executeImageTo3d(request, node)
+    } else if (op.id.startsWith('model3d-')) {
+      result = await executeModel3dOperation(op.id, node, request)
     } else if (op.id === 'cutout') {
       result = await executeCutout(node, op, item, params, host)
     } else if (isVideoOperation(op.id)) {

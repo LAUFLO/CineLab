@@ -10,6 +10,7 @@ import {
 import { createPortal } from 'react-dom'
 import { isMobileWeb } from '../../lib/mobile-web'
 import { cn } from './cn'
+import { useLayerStackZ } from './layers'
 
 export interface PopoverProps {
   open: boolean
@@ -75,6 +76,7 @@ export function Popover({
 }: PopoverProps) {
   const panelRef = useRef<HTMLDivElement>(null)
   const [position, setPosition] = useState<PopoverPosition | null>(null)
+  const zIndex = useLayerStackZ(open)
 
   const updatePosition = useCallback((): void => {
     const anchor = anchorRef.current
@@ -204,7 +206,7 @@ export function Popover({
 
   if (mobile && mobilePresentation === 'framed') {
     return createPortal(
-      <div className="cm-mobile-framed-layer" style={{ zIndex: 1000 }}>
+      <div className="cm-mobile-framed-layer" style={{ zIndex }}>
         <div
           ref={panelRef}
           role="dialog"
@@ -230,12 +232,13 @@ export function Popover({
       aria-label={ariaLabel}
       onPointerDown={(event) => event.stopPropagation()}
       className={cn(
-        'fixed z-[1000] rounded-card border border-border bg-surface-raised shadow-menu animate-[menu-in_120ms_ease-out]',
+        'fixed rounded-card border border-border bg-surface-raised shadow-menu animate-[menu-in_120ms_ease-out]',
         bare ? '' : 'overflow-y-auto p-1',
         mobile && 'cm-mobile-anchored-popover',
         className
       )}
       style={{
+        zIndex,
         left: position?.left ?? MARGIN,
         top: position?.top ?? MARGIN,
         width: position?.width ?? width,

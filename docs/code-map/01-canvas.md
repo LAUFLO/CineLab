@@ -157,7 +157,7 @@ CineBot
 | Agent 操作节点 | 已实现 | `canvas.ts` 工具、`nodeOperationAgentSpec` |
 | 分镜组/宫格 | 已实现 | `StoryboardToolbar.tsx`、`GroupNodeData` |
 | 大画布渲染优化 | 已实现 | `CineNodeView.tsx`、`Canvas.tsx`、`infrastructure.css`；节点只订阅当前/父节点、viewport 不写 store、低缩放 LOD、拖动降级 |
-| 图片缩略图 | 已实现 | `assets/ingest.ts` 写入 `thumbPath`（最大 512px）、`OutputRef` 持久化；`CineNodeView` 在画布缩放 <60% 时加载缩略图，≥60% 加载原图；预览与图层编辑始终用原图 |
+| 图片缩略图 | 已实现 | `assets/ingest.ts` 写入 `thumbPath`（最大 320px）、`OutputRef` 持久化；`CineNodeView` 在画布缩放 <60% 时加载缩略图，≥60% 加载原图；预览与图层编辑始终用原图 |
 | 上传素材与引用去重 | 已实现 | 画布上传只写入项目 `assets/img`、`assets/vid`、`assets/aud`（`scope: project`），不自动进资产库；需要复用时通过节点工具栏/右键「保存到资产库」显式保存；@ 菜单按 `scope:path` 去重；见 `src/main/ipc/project.ts`、`src/main/assets/ingest.ts`、`context-actions.ts`、`promptbar-model.tsx` |
 | 分组整组删除 | 已实现 | `delete-actions.ts` `collectDeleteTarget`；框选全部子节点时组框一起删除 |
 | 画布保存冲突提示 | 已实现 | `ProjectConflictBanner.tsx`、`stores/project.ts`；多实例保存冲突时暂停自动保存 |

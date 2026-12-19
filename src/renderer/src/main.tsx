@@ -26,13 +26,19 @@ window.addEventListener('unhandledrejection', (event) => {
 })
 
 async function bootstrap(): Promise<void> {
+  // 偏好与主进程解析语言并行读取，缩短首帧占位到 React 挂载之间的等待
+  const [preferencesResult, languageResult] = await Promise.allSettled([
+    window.api.settings.getPreferences(),
+    window.api.settings.resolvedLanguage()
+  ])
+
   let preferences = normalizePreferences(DEFAULT_PREFERENCES)
-  try {
-    preferences = normalizePreferences(
-      await window.api.settings.getPreferences()
-    )
-  } catch {
-    // 读取失败时使用默认值，语言回退到系统
+  if (preferencesResult.status === 'fulfilled') {
+    try {
+      preferences = normalizePreferences(preferencesResult.value)
+    } catch {
+      // 读取失败时使用默认值，语言回退到系统
+    }
   }
 
   // 主进程已按 CINELAB_LANGUAGE / 系统 / 偏好解析过，优先采用，
@@ -41,10 +47,8 @@ async function bootstrap(): Promise<void> {
     preferences.ui.language,
     navigator.language
   )
-  try {
-    startupLanguage = await window.api.settings.resolvedLanguage()
-  } catch {
-    // IPC 失败时回退到本地解析
+  if (languageResult.status === 'fulfilled') {
+    startupLanguage = languageResult.value
   }
 
   await initRendererI18n(startupLanguage)

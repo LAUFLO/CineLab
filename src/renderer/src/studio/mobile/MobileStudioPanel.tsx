@@ -1,4 +1,12 @@
-import { useEffect, useMemo, useState } from 'react'
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent as ReactMouseEvent,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import type { SoundAsset } from '@shared/sound-schema'
 import { createTrack } from '@shared/timeline-schema'
@@ -73,6 +81,7 @@ function AssetThumbnail({ asset }: { asset: PoolAsset }) {
       className="absolute inset-0 h-full w-full object-cover"
       src={src}
       alt=""
+      draggable={false}
       onError={() => setSrc(null)}
     />
   )
@@ -115,6 +124,26 @@ export function MobileStudioPanel({
   const [sounds, setSounds] = useState<SoundAsset[]>([])
   const [importingSound, setImportingSound] = useState<string | null>(null)
   const [uploading, setUploading] = useState(false)
+  const listRef = useRef<HTMLDivElement>(null)
+  const listDragRef = useRef<{
+    pointerId: number
+    startX: number
+    startScrollLeft: number
+    moved: boolean
+  } | null>(null)
+  const suppressListClickRef = useRef(false)
+  const [listDragging, setListDragging] = useState(false)
+  const [hasMoreRight, setHasMoreRight] = useState(false)
+
+  const syncListOverflow = (): void => {
+    const element = listRef.current
+    setHasMoreRight(
+      Boolean(
+        element &&
+          element.scrollWidth - element.clientWidth - element.scrollLeft > 2
+      )
+    )
+  }
 
   useEffect(() => {
     if (tab !== 'library') return
@@ -182,6 +211,34 @@ export function MobileStudioPanel({
       trackKindOfAssetCompatible(targetTrack.kind, asset.kind)
     )
   }, [rawAssets, targetTrack])
+
+  useEffect(() => {
+    syncListOverflow()
+    const element = listRef.current
+    if (!element || expanded || panel !== 'assets') return
+    const observer = new ResizeObserver(() => syncListOverflow())
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [expanded, panel, tab, assets.length, sounds.length])
+
+  useEffect(() => {
+    const element = listRef.current
+    if (!element || expanded || panel !== 'assets') return
+    const onWheel = (event: WheelEvent): void => {
+      if (
+        !event.shiftKey ||
+        event.deltaX !== 0 ||
+        event.deltaY === 0 ||
+        element.scrollWidth <= element.clientWidth + 1
+      ) {
+        return
+      }
+      event.preventDefault()
+      element.scrollLeft += event.deltaY
+    }
+    element.addEventListener('wheel', onWheel, { passive: false })
+    return () => element.removeEventListener('wheel', onWheel)
+  }, [expanded, panel, tab, assets.length, sounds.length])
 
   const count =
     tab === 'linked'
@@ -332,10 +389,90 @@ export function MobileStudioPanel({
   )
 
   const soundsBlocked = targetTrack?.kind === 'video'
-  const horizontalListClass =
-    'flex min-h-0 flex-1 items-start gap-2 overflow-x-auto overflow-y-hidden px-2 pb-2 pt-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
+  const horizontalListClass = `flex min-h-0 flex-1 touch-pan-x items-start gap-2 overflow-x-auto overflow-y-auto overscroll-x-contain px-2 pb-2 pt-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
+    listDragging ? 'cursor-grabbing select-none' : 'cursor-grab'
+  }`
   const gridListClass =
     'grid min-h-0 flex-1 grid-cols-3 content-start items-start gap-2 overflow-y-auto px-2 pb-2 pt-0.5'
+
+  const handleListPointerDown = (
+    event: ReactPointerEvent<HTMLDivElement>
+  ): void => {
+    if (expanded || event.pointerType !== 'mouse' || event.button !== 0) return
+    const element = event.currentTarget
+    if (element.scrollWidth <= element.clientWidth + 1) return
+    listDragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startScrollLeft: element.scrollLeft,
+      moved: false
+    }
+    suppressListClickRef.current = false
+  }
+
+  const handleListPointerMove = (
+    event: ReactPointerEvent<HTMLDivElement>
+  ): void => {
+    const drag = listDragRef.current
+    if (!drag || drag.pointerId !== event.pointerId) return
+    const delta = event.clientX - drag.startX
+    if (!drag.moved) {
+      if (Math.abs(delta) < 6) return
+      drag.moved = true
+      suppressListClickRef.current = true
+      setListDragging(true)
+      event.currentTarget.setPointerCapture(event.pointerId)
+    }
+    event.preventDefault()
+    event.currentTarget.scrollLeft = drag.startScrollLeft - delta
+  }
+
+  const handleListPointerEnd = (
+    event: ReactPointerEvent<HTMLDivElement>,
+    cancelled = false
+  ): void => {
+    const drag = listDragRef.current
+    if (!drag || drag.pointerId !== event.pointerId) return
+    listDragRef.current = null
+    if (cancelled) suppressListClickRef.current = false
+    setListDragging(false)
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId)
+    }
+  }
+
+  const handleListClickCapture = (
+    event: ReactMouseEvent<HTMLDivElement>
+  ): void => {
+    if (!suppressListClickRef.current) return
+    suppressListClickRef.current = false
+    event.preventDefault()
+    event.stopPropagation()
+  }
+
+  const renderHorizontalList = (children: ReactNode) => (
+    <div className="relative flex min-h-0 flex-1 flex-col">
+      <div
+        ref={listRef}
+        className={horizontalListClass}
+        onScroll={syncListOverflow}
+        onDragStart={(event) => event.preventDefault()}
+        onClickCapture={handleListClickCapture}
+        onPointerDown={handleListPointerDown}
+        onPointerMove={handleListPointerMove}
+        onPointerUp={(event) => handleListPointerEnd(event)}
+        onPointerCancel={(event) => handleListPointerEnd(event, true)}
+      >
+        {children}
+      </div>
+      {hasMoreRight ? (
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-y-0 right-0 w-6 [background:linear-gradient(to_left,var(--surface-raised),transparent)]"
+        />
+      ) : null}
+    </div>
+  )
 
   const renderAssetsBody = () => {
     if (tab === 'upload') {
@@ -381,10 +518,10 @@ export function MobileStudioPanel({
           </div>
         )
       }
-      return (
-        <div className={expanded ? gridListClass : horizontalListClass}>
-          {sounds.map(renderSoundCard)}
-        </div>
+      return expanded ? (
+        <div className={gridListClass}>{sounds.map(renderSoundCard)}</div>
+      ) : (
+        renderHorizontalList(sounds.map(renderSoundCard))
       )
     }
 
@@ -410,15 +547,15 @@ export function MobileStudioPanel({
         </div>
       )
     }
-    return (
-      <div className={expanded ? gridListClass : horizontalListClass}>
-        {assets.map(renderAssetCard)}
-      </div>
+    return expanded ? (
+      <div className={gridListClass}>{assets.map(renderAssetCard)}</div>
+    ) : (
+      renderHorizontalList(assets.map(renderAssetCard))
     )
   }
 
   return (
-    <section className="mx-2.5 mt-2 flex min-h-0 flex-1 flex-col overflow-hidden rounded-card border border-border bg-surface-raised">
+    <section className="mx-2.5 mt-2 flex min-h-[160px] min-w-0 flex-1 flex-col overflow-hidden rounded-card border border-border bg-surface-raised">
       <div className="flex shrink-0 items-center gap-1.5 px-2 py-1">
         <span className="h-1 w-4 shrink-0 rounded-full bg-border-strong" />
         {panel === 'assets' ? (

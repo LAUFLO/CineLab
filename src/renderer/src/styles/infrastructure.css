@@ -604,6 +604,26 @@ html.theme-switching *::after {
   }
 }
 
+/* 启动加载页：品牌簇淡入与不确定进度滑块（无法写成 utility 的 keyframes，沿用 index.html 占位同名节奏） */
+@keyframes boot-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes boot-progress-slide {
+  0%,
+  100% {
+    left: 12%;
+  }
+  50% {
+    left: 50%;
+  }
+}
+
 /* 节点工具栏菜单打开时，让节点层优先于底部提示词栏 */
 body[data-node-menu-open] .react-flow {
   z-index: var(--layer-react-flow-raised, 60) !important;

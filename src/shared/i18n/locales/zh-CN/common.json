@@ -11,10 +11,17 @@
     "secondary": "其他操作"
   },
   "app": {
+    "backToProjectCenter": "返回项目中心",
+    "loadingSlow": "网络似乎较慢，仍在尝试…",
+    "loadingTimeoutHint": "请检查网络或项目文件后重试",
+    "loadingTimeoutTitle": "加载超时",
     "localTaskInterrupted": "本地任务已中断：应用退出后本地处理已停止，请回到源节点重新执行",
     "name": "CineLab",
+    "openingFootHint": "首次打开可能需要几秒",
+    "openingHint": "正在读取画布与素材，请稍候",
     "openingProject": "正在打开项目…",
     "projectOpenFailed": "项目打开失败",
+    "projectOpenHint": "未能读取项目数据，请检查项目文件或网络连接后重试",
     "saveFailedBeforeClose": "保存失败，已取消关闭：{{message}}",
     "stageLoadFailed": "导演台加载失败",
     "studyInterrupted": "拉片已中断：应用退出后本地任务已停止，请重新拉片",

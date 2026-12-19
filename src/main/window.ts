@@ -1,4 +1,4 @@
-import { app, BrowserWindow, screen, shell } from 'electron'
+import { app, BrowserWindow, nativeTheme, screen, shell } from 'electron'
 import { appendFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { isAllowedExternalUrl } from './security/external-url'
@@ -50,6 +50,16 @@ export function allowAllWindowClose(): void {
   }
 }
 
+/** 窗口底色跟随主题，与启动页 --canvas-bg 对齐，避免浅色启动时先闪深色 */
+export function themeWindowBackground(
+  theme?: 'light' | 'dark' | 'system'
+): string {
+  const dark =
+    theme === 'dark' ||
+    (theme !== 'light' && nativeTheme.shouldUseDarkColors)
+  return dark ? '#0a0a0a' : '#f7f7f8'
+}
+
 export function createMainWindow(): BrowserWindow {
   const workArea = screen.getPrimaryDisplay().workAreaSize
   const width = Math.min(1440, Math.max(1100, Math.round(workArea.width * 0.86)))
@@ -67,7 +77,7 @@ export function createMainWindow(): BrowserWindow {
     ...(process.platform === 'darwin'
       ? { titleBarStyle: 'hiddenInset' as const }
       : {}),
-    backgroundColor: '#0a0a0a',
+    backgroundColor: themeWindowBackground(),
     icon: brandIconPath(),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),

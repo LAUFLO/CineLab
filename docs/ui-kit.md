@@ -38,6 +38,7 @@
 - 禁止硬编码颜色字面量：`#hex`、`rgb()/rgba()/hsl()/hsla()`，以及 Tailwind 原生色名（`text-white`、`bg-black/55`、`text-emerald-500` 等）。透明遮罩用 `bg-overlay`；SVG 用 `currentColor`。
 - 圆角只用三档：`rounded-md`（8px，控件/菜单项）、`rounded-card`（12px，卡片/菜单面板）、`rounded-panel`（16px，浮窗/面板）；1–3px 只限细线。`rounded-full` 仅用于胶囊标签/计数/圆形图标按钮。
 - 阴影只用 token：`--shadow-float`（面板）、`--shadow-menu`（菜单）、`--ctl-*-shadow`（控件）、`--ctl-card-shadow*`（卡片）。
+- 启动加载 / 打开失败页（`AppBootScreen` 与 `index.html` 静态首帧占位）：装饰光晕、点阵、进度滑块、图标投影与错误卡片底色使用 `--boot-*` token（浅深两套）；静态占位与 React 组件保持同构，避免首帧跳变。
 - 焦点态统一 3px 主题蓝光圈（`--ctl-ring-color`）+ 主题蓝描边（`--ctl-ring-border`）。
 
 ## 4. 浮层、菜单与列表

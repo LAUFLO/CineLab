@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import {
+  forwardRef,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   EMPTY_VIEW_SPAN_MS,
@@ -10,16 +17,13 @@ import {
   MIN_CLIP_MS,
   clipEnd,
   clipsOfTrack,
-  createClip,
-  createTrack,
   type TimelineClip,
   type TimelineTrack
 } from '@shared/timeline-schema'
 import { snapTargets, snapValue } from '@shared/timeline-snap'
 import { Icon } from '../../components/Icon'
-import { Button, IconButton } from '../../components/ui'
+import { Button } from '../../components/ui'
 import { useTimelineStore } from '../../stores/timeline'
-import { useUIStore } from '../../stores/ui'
 import { ClipMedia } from '../ClipMedia'
 import {
   ADD_BUTTON_ACTIVE_CLASS,
@@ -27,8 +31,7 @@ import {
   TRACK_LANE_HEIGHT,
   TRACK_LETTER,
   TRACK_TONE,
-  clipToneClass,
-  subtitleTextStyle
+  clipToneClass
 } from './mobile-studio-utils'
 
 type DragMode = 'move' | 'trim-start' | 'trim-end'
@@ -76,49 +79,40 @@ const LANE_ALT_CLASS =
 export interface MobileStudioTimelineProps {
   addTargetTrackId: string | null
   onAddTrack: (track: TimelineTrack) => void
-  onAddSubtitle: () => void
-  onSplitAtPlayhead: () => void
   onSelectClip: () => void
+}
+
+export interface MobileStudioTimelineHandle {
+  zoomBy: (factor: number) => void
 }
 
 /**
  * 移动端竖屏时间线：
- * - 工具行横向滚动（选择/切割/分割/字幕/自动字幕/导入字幕/撤销/重做/吸附/磁性/缩放）
  * - 左侧固定添加按钮列（按轨道类型着色，横向滑动轨道时不动）
  * - 右侧滚动区（标尺/轨道/片段/播放头/标记；触控点选、裁剪把手、长按拖动、切刀分割）
+ * - 工具菜单由底部 dock「工具」弹出面板承载
  */
-export function MobileStudioTimeline({
-  addTargetTrackId,
-  onAddTrack,
-  onAddSubtitle,
-  onSplitAtPlayhead,
-  onSelectClip
-}: MobileStudioTimelineProps) {
+export const MobileStudioTimeline = forwardRef<
+  MobileStudioTimelineHandle,
+  MobileStudioTimelineProps
+>(function MobileStudioTimeline(
+  { addTargetTrackId, onAddTrack, onSelectClip },
+  ref
+) {
   const { t } = useTranslation('studio')
   const doc = useTimelineStore((state) => state.doc)
   const selectedIds = useTimelineStore((state) => state.selectedIds)
   const playheadMs = useTimelineStore((state) => state.playheadMs)
   const zoom = useTimelineStore((state) => state.zoom)
   const tool = useTimelineStore((state) => state.tool)
-  const snap = useTimelineStore((state) => state.snap)
-  const magnet = useTimelineStore((state) => state.magnet)
   const playing = useTimelineStore((state) => state.playing)
   const referenceIssues = useTimelineStore((state) => state.referenceIssues)
-  const history = useTimelineStore((state) => state.history)
-  const setTool = useTimelineStore((state) => state.setTool)
-  const toggleSnap = useTimelineStore((state) => state.toggleSnap)
-  const toggleMagnet = useTimelineStore((state) => state.toggleMagnet)
   const setPlayhead = useTimelineStore((state) => state.setPlayhead)
   const setZoom = useTimelineStore((state) => state.setZoom)
   const select = useTimelineStore((state) => state.select)
-  const undo = useTimelineStore((state) => state.undo)
-  const redo = useTimelineStore((state) => state.redo)
   const pause = useTimelineStore((state) => state.pause)
   const dispatch = useTimelineStore((state) => state.dispatch)
-  const showToast = useUIStore((state) => state.showToast)
 
-  const [transcribing, setTranscribing] = useState(false)
-  const [transcribePercent, setTranscribePercent] = useState(0)
   const [width, setWidth] = useState(320)
   const [drag, setDrag] = useState<DragState | null>(null)
   const [preview, setPreview] = useState<PreviewState | null>(null)
@@ -225,6 +219,25 @@ export function MobileStudioTimeline({
     anchorRef.current = null
     element.scrollLeft = Math.max(0, anchor.ms * pxPerMs - anchor.x)
   }, [zoom, pxPerMs])
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      zoomBy: (factor: number) => {
+        const next = Math.min(4, Math.max(0.5, zoom * factor))
+        if (next === zoom) return
+        const element = scrollRef.current
+        if (element) {
+          anchorRef.current = {
+            ms: (element.scrollLeft + width / 2) / pxPerMs,
+            x: width / 2
+          }
+        }
+        setZoom(next)
+      }
+    }),
+    [zoom, width, pxPerMs, setZoom]
+  )
 
   useEffect(() => {
     if (!playing) return
@@ -485,159 +498,6 @@ export function MobileStudioTimeline({
     }
   }
 
-  const runAutoSubtitles = async (): Promise<void> => {
-    if (transcribing) {
-      void window.api.timeline.cancelTranscribe()
-      return
-    }
-
-    const state = useTimelineStore.getState()
-    const currentDoc = state.doc
-    if (!currentDoc) return
-
-    const clip = currentDoc.clips.find(
-      (item) =>
-        state.selectedIds.includes(item.id) &&
-        item.media &&
-        (item.kind === 'video' || item.kind === 'audio') &&
-        !item.muted
-    )
-    if (!clip && currentDoc.clips.length === 0) {
-      showToast(t('timeline.emptyTimeline'), 'error')
-      return
-    }
-
-    try {
-      const status = await window.api.components.status()
-      const ready = ['whisper-runtime', 'whisper-model'].every(
-        (kind) =>
-          status.find((item) => item.kind === kind)?.state === 'installed'
-      )
-      if (!ready) {
-        showToast(t('mobile.componentsDesktopOnly'), 'error')
-        return
-      }
-    } catch (error) {
-      showToast(error instanceof Error ? error.message : String(error), 'error')
-      return
-    }
-
-    setTranscribing(true)
-    setTranscribePercent(0)
-    const unsubscribe = window.api.timeline.onTranscribeProgress(
-      (progress) => setTranscribePercent(progress.percent)
-    )
-
-    try {
-      const result = await window.api.timeline.transcribe(
-        clip?.media
-          ? {
-              mode: 'clip',
-              path: clip.media.path,
-              scope: clip.media.scope,
-              sourceStartMs: clip.sourceStartMs,
-              durationMs: clip.durationMs,
-              speed: clip.speed
-            }
-          : { mode: 'timeline', doc: currentDoc }
-      )
-      if (result.segments.length === 0) {
-        showToast(t('timeline.noSpeech'), 'error')
-        return
-      }
-
-      const latest = useTimelineStore.getState()
-      let track = latest.doc?.tracks.find((item) => item.kind === 'subtitle')
-      if (!track) {
-        track = createTrack('subtitle', t('titles.subtitleTrack', { index: 1 }))
-        latest.dispatch({ op: 'addTrack', track })
-      }
-
-      const speed = Math.max(0.1, Math.min(10, clip?.speed || 1))
-      const clips = result.segments.map((segment) =>
-        createClip({
-          trackId: track.id,
-          kind: 'text',
-          name: segment.text.slice(0, 60),
-          startMs: Math.max(
-            0,
-            Math.round(
-              clip
-                ? clip.startMs + segment.startMs / speed
-                : segment.startMs
-            )
-          ),
-          durationMs: Math.max(
-            200,
-            Math.round(
-              clip ? segment.durationMs / speed : segment.durationMs
-            )
-          ),
-          text: subtitleTextStyle(segment.text)
-        })
-      )
-
-      latest.dispatch({ op: 'addClips', clips })
-      latest.select([clips[0].id])
-      showToast(
-        result.language
-          ? t('timeline.subtitlesGeneratedWithLanguage', {
-              count: clips.length,
-              language: result.language
-            })
-          : t('timeline.subtitlesGenerated', { count: clips.length })
-      )
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error)
-      if (message !== '已取消') showToast(message, 'error')
-    } finally {
-      unsubscribe()
-      setTranscribing(false)
-      setTranscribePercent(0)
-    }
-  }
-
-  const importSubtitles = async (): Promise<void> => {
-    try {
-      const result = await window.api.timeline.importSubtitles()
-      if (!result) return
-      if (result.cues.length === 0) {
-        showToast(t('timeline.subtitleImportEmpty'), 'error')
-        return
-      }
-
-      const latest = useTimelineStore.getState()
-      if (!latest.doc) return
-      let track = latest.doc.tracks.find((item) => item.kind === 'subtitle')
-      if (!track) {
-        track = createTrack('subtitle', t('titles.subtitleTrack', { index: 1 }))
-        latest.dispatch({ op: 'addTrack', track })
-      }
-
-      const clips = result.cues.map((cue) =>
-        createClip({
-          trackId: track.id,
-          kind: 'text',
-          name: cue.text.slice(0, 60),
-          startMs: cue.startMs,
-          durationMs: Math.max(200, cue.endMs - cue.startMs),
-          text: subtitleTextStyle(cue.text)
-        })
-      )
-
-      latest.dispatch({ op: 'addClips', clips })
-      latest.select([clips[0].id])
-      showToast(
-        t('timeline.subtitlesImported', {
-          name: result.name,
-          count: clips.length
-        })
-      )
-    } catch (error) {
-      showToast(error instanceof Error ? error.message : String(error), 'error')
-    }
-  }
-
   useEffect(() => {
     if (!drag || !doc) return
     const targets = snapTargets(doc, drag.trackId, drag.clipId, playheadMs)
@@ -787,163 +647,15 @@ export function MobileStudioTimeline({
     drag && preview
       ? (doc.clips.find((clip) => clip.id === drag.clipId) ?? null)
       : null
-  const toolButtonClass = (active: boolean): string =>
-    active
-      ? 'shrink-0 whitespace-nowrap !bg-[var(--ctl-selected-bg)] !px-2 !text-[11px] !font-normal !text-accent'
-      : 'shrink-0 whitespace-nowrap !px-2 !text-[11px] !font-normal'
-
   return (
     <section
-      className="relative mx-2.5 mt-2 shrink-0 overflow-hidden rounded-card border border-border bg-surface-raised"
+      className="relative mx-2.5 mt-2 max-h-[min(214px,28dvh)] shrink-0 overflow-hidden rounded-card border border-border bg-surface-raised"
       onContextMenu={(event) => event.preventDefault()}
     >
-      <div className="flex items-center gap-0.5 overflow-x-auto px-1.5 py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className={toolButtonClass(tool === 'select')}
-          onClick={() => setTool('select')}
-          title={t('mobile.selectToolHint')}
-        >
-          <Icon name="cursor" size={14} />
-          <span>{t('timeline.select')}</span>
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className={toolButtonClass(tool === 'cut')}
-          onClick={() => setTool('cut')}
-          title={t('mobile.cutToolHint')}
-        >
-          <Icon name="scissors" size={14} />
-          <span>{t('timeline.cut')}</span>
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="shrink-0 whitespace-nowrap !px-2 !text-[11px] !font-normal"
-          onClick={onSplitAtPlayhead}
-          title={t('mobile.splitAtPlayheadHint')}
-        >
-          <Icon name="split" size={14} />
-          <span>{t('mobile.splitAtPlayhead')}</span>
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="shrink-0 whitespace-nowrap !px-2 !text-[11px] !font-normal"
-          onClick={onAddSubtitle}
-          title={t('timeline.addSubtitleHint')}
-        >
-          <Icon name="text" size={14} />
-          <span>{t('timeline.subtitle')}</span>
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className={`shrink-0 whitespace-nowrap !px-2 !text-[11px] !font-normal ${
-            transcribing ? '!bg-surface-hover !text-fg' : ''
-          }`}
-          onClick={() => void runAutoSubtitles()}
-          title={
-            transcribing
-              ? t('timeline.transcribeCancelHint')
-              : t('timeline.transcribeHint')
-          }
-        >
-          <Icon name="sparkles" size={14} />
-          <span>
-            {transcribing
-              ? transcribePercent > 0
-                ? t('timeline.transcribingPercent', {
-                    percent: transcribePercent
-                  })
-                : t('timeline.transcribing')
-              : t('timeline.autoSubtitles')}
-          </span>
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="shrink-0 whitespace-nowrap !px-2 !text-[11px] !font-normal"
-          onClick={() => void importSubtitles()}
-          title={t('timeline.importSubtitlesHint')}
-        >
-          <Icon name="download" size={14} />
-          <span>{t('timeline.importSubtitles')}</span>
-        </Button>
-        <IconButton
-          label={t('mobile.undo')}
-          title={t('mobile.undo')}
-          variant="ghost"
-          onClick={undo}
-          disabled={history.past.length === 0}
-        >
-          <Icon name="undo" size={16} />
-        </IconButton>
-        <IconButton
-          label={t('mobile.redo')}
-          title={t('mobile.redo')}
-          variant="ghost"
-          onClick={redo}
-          disabled={history.future.length === 0}
-        >
-          <Icon name="redo" size={16} />
-        </IconButton>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className={toolButtonClass(snap)}
-          onClick={toggleSnap}
-          title={t('timeline.snap')}
-        >
-          <Icon name="target" size={14} />
-          <span>{t('timeline.snap')}</span>
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className={toolButtonClass(magnet)}
-          onClick={toggleMagnet}
-          title={t('timeline.magnet')}
-        >
-          <Icon name="magnet" size={14} />
-          <span>{t('timeline.magnet')}</span>
-        </Button>
-        <span className="mx-0.5 h-4 w-px shrink-0 bg-divider" />
-        <IconButton
-          label={t('timeline.zoomOut')}
-          variant="ghost"
-          onClick={() => zoomAt(zoom / 1.6, width / 2)}
-          disabled={zoom <= 0.5}
-        >
-          <span className="text-sm leading-none">−</span>
-        </IconButton>
-        <span className="min-w-9 shrink-0 text-center text-[10px] tabular-nums text-fg-subtle">
-          {Math.round(zoom * 100)}%
-        </span>
-        <IconButton
-          label={t('timeline.zoomIn')}
-          variant="ghost"
-          onClick={() => zoomAt(zoom * 1.6, width / 2)}
-          disabled={zoom >= 4}
-        >
-          <span className="text-sm leading-none">＋</span>
-        </IconButton>
-      </div>
-
       <div className="flex items-stretch">
         <div
           ref={fixedRef}
-          className="relative z-[3] w-[52px] shrink-0 overflow-hidden border-r border-divider bg-surface-raised"
+          className="relative z-[3] max-h-[min(214px,28dvh)] w-[52px] shrink-0 overflow-hidden border-r border-divider bg-surface-raised"
         >
           <div className="h-[18px]" />
           <div className="flex flex-col gap-1 py-1">
@@ -988,7 +700,7 @@ export function MobileStudioTimeline({
         <div className="relative min-w-0 flex-1 overflow-hidden">
           <div
             ref={scrollRef}
-            className="max-h-[230px] overflow-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="max-h-[min(214px,28dvh)] overflow-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             onScroll={handleScroll}
           >
             <div
@@ -1178,4 +890,4 @@ export function MobileStudioTimeline({
       </div>
     </section>
   )
-}
+})

@@ -12,8 +12,13 @@ import { useTimelineStore } from '../../stores/timeline'
 import { useUIStore } from '../../stores/ui'
 import { PreviewStage } from '../PreviewStage'
 import { MobileStudioPanel } from './MobileStudioPanel'
-import { MobileStudioTimeline } from './MobileStudioTimeline'
+import {
+  MobileStudioTimeline,
+  type MobileStudioTimelineHandle
+} from './MobileStudioTimeline'
+import { MobileStudioToolsPanel } from './MobileStudioToolsPanel'
 import { useMobileStudioExport } from './useMobileStudioExport'
+import { useMobileTimelineTools } from './useMobileTimelineTools'
 import { RATIO_OPTIONS, subtitleTextStyle } from './mobile-studio-utils'
 
 const CODEC_OPTIONS: { value: TimelineVideoCodec; label: string }[] = [
@@ -57,8 +62,11 @@ export function MobileStudioLayout() {
   const [muted, setMuted] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
   const [ratioOpen, setRatioOpen] = useState(false)
+  const [toolsOpen, setToolsOpen] = useState(false)
   const moreRef = useRef<HTMLButtonElement>(null)
   const ratioRef = useRef<HTMLButtonElement>(null)
+  const toolsRef = useRef<HTMLButtonElement>(null)
+  const timelineRef = useRef<MobileStudioTimelineHandle>(null)
 
   useEffect(() => {
     if (!targetTrackId) return
@@ -130,6 +138,13 @@ export function MobileStudioLayout() {
     })
   }
 
+  const tools = useMobileTimelineTools({
+    onAddSubtitle: addSubtitleAtPlayhead,
+    onSplitAtPlayhead: splitAtPlayhead,
+    onZoomIn: () => timelineRef.current?.zoomBy(1.6),
+    onZoomOut: () => timelineRef.current?.zoomBy(1 / 1.6)
+  })
+
   const handleTrackAdd = (track: TimelineTrack): void => {
     if (track.kind === 'subtitle') {
       addSubtitleAtPlayhead()
@@ -139,6 +154,7 @@ export function MobileStudioLayout() {
     setPanel('assets')
     setExpanded(false)
     setRatioOpen(false)
+    setToolsOpen(false)
     const studio = useStudioStore.getState()
     if (track.kind === 'video' && studio.tab === 'sounds') studio.setTab('linked')
   }
@@ -148,6 +164,7 @@ export function MobileStudioLayout() {
     setExpanded(false)
     setTargetTrackId(null)
     setRatioOpen(false)
+    setToolsOpen(false)
   }
 
   const handleSelectClip = (): void => {
@@ -159,6 +176,7 @@ export function MobileStudioLayout() {
     setExpanded((value) => !value)
     setRatioOpen(false)
     setMoreOpen(false)
+    setToolsOpen(false)
   }
 
   const changeRatio = (width: number, height: number): void => {
@@ -272,7 +290,7 @@ export function MobileStudioLayout() {
             className="relative mx-2.5 mt-2 flex min-h-0 shrink-0 flex-col gap-1.5 overflow-hidden rounded-card border border-border bg-surface p-2"
             style={{
               height:
-                'calc(min(calc((100vw - 20px) * 0.5625), 24dvh) + 44px)'
+                'calc(min(calc((100vw - 20px) * 0.5625), 21dvh) + 44px)'
             }}
           >
             <div className="relative flex min-h-0 min-w-0 flex-1 items-center justify-center overflow-hidden rounded-card [container-type:size]">
@@ -361,10 +379,9 @@ export function MobileStudioLayout() {
           </section>
 
           <MobileStudioTimeline
+            ref={timelineRef}
             addTargetTrackId={panel === 'assets' ? targetTrackId : null}
             onAddTrack={handleTrackAdd}
-            onAddSubtitle={addSubtitleAtPlayhead}
-            onSplitAtPlayhead={splitAtPlayhead}
             onSelectClip={handleSelectClip}
           />
         </>
@@ -387,8 +404,27 @@ export function MobileStudioLayout() {
           >
             {renderDockButton('assets', 'grid', t('mobile.panelAssets'), panel === 'assets', () => openDockPanel('assets'))}
             {renderDockButton('props', 'layers', t('mobile.panelProps'), panel === 'props', () => openDockPanel('props'))}
-            {renderDockButton('subtitle', 'text', t('timeline.subtitle'), false, addSubtitleAtPlayhead)}
-            {renderDockButton('split', 'split', t('mobile.splitAtPlayhead'), false, splitAtPlayhead)}
+            <Button
+              ref={toolsRef}
+              type="button"
+              variant="ghost"
+              size="none"
+              className={`cm-mobile-dock-btn cm-mobile-dock-btn--node ${
+                tools.active || toolsOpen ? 'is-active' : ''
+              }`}
+              onClick={() => {
+                setMoreOpen(false)
+                setRatioOpen(false)
+                setToolsOpen((value) => !value)
+              }}
+              aria-label={t('mobile.tools')}
+              title={t('mobile.tools')}
+              aria-haspopup="menu"
+              aria-expanded={toolsOpen}
+            >
+              <Icon name="settings" size={15} />
+              <span className="cm-mobile-dock-btn-label">{t('mobile.tools')}</span>
+            </Button>
             <span className="mx-0.5 h-4 w-px shrink-0 bg-divider" />
             <Button
               type="button"
@@ -480,6 +516,13 @@ export function MobileStudioLayout() {
           {renderRatioButtons()}
         </div>
       </Popover>
+
+      <MobileStudioToolsPanel
+        open={toolsOpen && !expanded}
+        onClose={() => setToolsOpen(false)}
+        anchorRef={toolsRef}
+        tools={tools}
+      />
     </div>
   )
 }

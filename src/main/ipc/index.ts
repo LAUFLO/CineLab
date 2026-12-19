@@ -34,7 +34,11 @@ import { registerMcpIpc } from './mcp'
 import { registerTeamIpc } from './team'
 import { registerMobileIpc } from './mobile'
 import { log, logDirectory } from '../logger'
-import { allowWindowClose, brandIconPath } from '../window'
+import {
+  allowWindowClose,
+  brandIconPath,
+  themeWindowBackground
+} from '../window'
 import { isAllowedExternalUrl } from '../security/external-url'
 
 function windowFromEvent(sender: Electron.WebContents): BrowserWindow | null {
@@ -73,8 +77,12 @@ export function registerIpc(): void {
     dataDir: app.getPath('userData')
   }))
 
-  handle('app:set-theme', (_event, theme: ThemeMode) => {
+  handle('app:set-theme', (event, theme: ThemeMode) => {
     nativeTheme.themeSource = theme
+    const win = windowFromEvent(event.sender)
+    if (win && !win.isDestroyed()) {
+      win.setBackgroundColor(themeWindowBackground(theme))
+    }
   })
 
   handle('app:set-zoom', (event, factor: number) => {

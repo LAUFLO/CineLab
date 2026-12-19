@@ -177,6 +177,8 @@
     "splitAtPlayhead": "Split",
     "splitAtPlayheadHint": "Split clips at the playhead",
     "targetTrack": "Add to",
+    "tools": "Tools",
+    "toolsEdit": "Edit",
     "undo": "Undo"
   },
   "preview": {

@@ -177,6 +177,8 @@
     "splitAtPlayhead": "分割",
     "splitAtPlayheadHint": "在播放头处分割片段",
     "targetTrack": "添加到",
+    "tools": "工具",
+    "toolsEdit": "编辑",
     "undo": "撤销"
   },
   "preview": {

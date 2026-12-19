@@ -11,10 +11,17 @@
     "secondary": "Other action"
   },
   "app": {
+    "backToProjectCenter": "Back to Project Center",
+    "loadingSlow": "The network seems slow. Still trying...",
+    "loadingTimeoutHint": "Check your network or project files, then try again",
+    "loadingTimeoutTitle": "Loading timed out",
     "localTaskInterrupted": "Local task interrupted: local processing stopped when the app quit. Run it again from the source node.",
     "name": "CineLab",
+    "openingFootHint": "First open may take a few seconds",
+    "openingHint": "Reading canvas and assets, please wait",
     "openingProject": "Opening project...",
     "projectOpenFailed": "Failed to open project",
+    "projectOpenHint": "Could not read the project data. Check the project files or network connection and try again",
     "saveFailedBeforeClose": "Save failed, close cancelled: {{message}}",
     "stageLoadFailed": "Failed to load Director Stage",
     "studyInterrupted": "Film study interrupted: the local task stopped when the app quit. Run the study again.",

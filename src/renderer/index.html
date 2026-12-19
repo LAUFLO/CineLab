@@ -8,9 +8,244 @@
       content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: cinelab-asset:; media-src 'self' blob: cinelab-asset:; font-src 'self' data:; worker-src 'self' blob:; connect-src 'self' blob: ws://localhost:* http://localhost:*"
     />
     <title>CineLab</title>
+    <script src="./theme-init.js"></script>
+    <style>
+      /* 首帧静态启动占位：与 AppBootScreen 同构，React 挂载后被替换 */
+      html,
+      body,
+      #root {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        background: #0a0a0a;
+      }
+      :root[data-theme='light'] body {
+        background: #f7f7f8;
+      }
+      .boot-static {
+        position: relative;
+        display: flex;
+        width: 100%;
+        height: 100%;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        background: #0a0a0a;
+        color: #e8e8ea;
+        font-family: 'Inter', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      :root[data-theme='light'] .boot-static {
+        background: #f7f7f8;
+        color: #18181b;
+      }
+      .boot-static__ambient {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background:
+          radial-gradient(58% 50% at 50% 46%, rgba(72, 103, 247, 0.16) 0%, transparent 68%),
+          radial-gradient(44% 40% at 58% 44%, rgba(139, 92, 246, 0.045) 0%, transparent 72%);
+      }
+      :root[data-theme='light'] .boot-static__ambient {
+        background:
+          radial-gradient(58% 50% at 50% 46%, rgba(72, 103, 247, 0.065) 0%, transparent 68%),
+          radial-gradient(44% 40% at 58% 44%, rgba(139, 92, 246, 0.022) 0%, transparent 72%);
+      }
+      .boot-static__dots {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background-image: radial-gradient(rgba(255, 255, 255, 0.065) 1px, transparent 1.15px);
+        background-size: 18px 18px;
+      }
+      :root[data-theme='light'] .boot-static__dots {
+        background-image: radial-gradient(rgba(24, 24, 27, 0.08) 1px, transparent 1.15px);
+      }
+      .boot-static__fade {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: radial-gradient(
+          74% 68% at 50% 46%,
+          transparent 0%,
+          color-mix(in srgb, #0a0a0a 45%, transparent) 48%,
+          #0a0a0a 86%
+        );
+      }
+      :root[data-theme='light'] .boot-static__fade {
+        background: radial-gradient(
+          74% 68% at 50% 46%,
+          transparent 0%,
+          color-mix(in srgb, #f7f7f8 45%, transparent) 48%,
+          #f7f7f8 86%
+        );
+      }
+      .boot-static__center {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 0 16px 12px;
+        text-align: center;
+        animation: boot-static-fade 200ms ease-out;
+      }
+      .boot-static__icon {
+        display: block;
+        width: 64px;
+        height: 64px;
+        border-radius: 12px;
+        box-shadow:
+          0 0 0 1px rgba(255, 255, 255, 0.07),
+          0 14px 32px rgba(0, 0, 0, 0.65),
+          0 0 42px rgba(72, 103, 247, 0.18);
+      }
+      :root[data-theme='light'] .boot-static__icon {
+        box-shadow:
+          0 12px 26px rgba(24, 24, 27, 0.16),
+          0 2px 6px rgba(24, 24, 27, 0.08),
+          0 0 0 1px rgba(24, 24, 27, 0.06);
+      }
+      .boot-static__wordmark {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        height: 30px;
+        margin-top: 14px;
+      }
+      .boot-static__wordmark img {
+        display: block;
+        height: 100%;
+        width: auto;
+      }
+      .boot-static__wordmark .wm-dark {
+        display: none;
+      }
+      :root[data-theme='dark'] .boot-static__wordmark .wm-light {
+        display: none;
+      }
+      :root[data-theme='dark'] .boot-static__wordmark .wm-dark {
+        display: block;
+      }
+      .boot-static__copy {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        margin-top: 12px;
+      }
+      .boot-static__title {
+        font-size: 14px;
+        font-weight: 500;
+        line-height: 1.35;
+        letter-spacing: 0.01em;
+        color: #8b8b90;
+      }
+      :root[data-theme='light'] .boot-static__title {
+        color: #71717a;
+      }
+      .boot-static__sub {
+        font-size: 11.5px;
+        line-height: 1.5;
+        letter-spacing: 0.01em;
+        color: #5a5a5f;
+      }
+      :root[data-theme='light'] .boot-static__sub {
+        color: #a1a1aa;
+      }
+      .boot-static__progress {
+        position: relative;
+        width: 168px;
+        height: 3px;
+        margin-top: 16px;
+        overflow: hidden;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.12);
+      }
+      :root[data-theme='light'] .boot-static__progress {
+        background: rgba(24, 24, 27, 0.09);
+      }
+      .boot-static__progress span {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 12%;
+        width: 38%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, transparent, #4867f7 24%, #b3a6ff 76%, transparent);
+        box-shadow: 0 0 10px rgba(72, 103, 247, 0.5);
+        animation: boot-static-slide 1.6s ease-in-out infinite;
+      }
+      :root[data-theme='light'] .boot-static__progress span {
+        background: linear-gradient(90deg, transparent, #4867f7 24%, #9a8cff 76%, transparent);
+        box-shadow: 0 0 10px rgba(72, 103, 247, 0.3);
+      }
+      .boot-static__foot {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: calc(22px + env(safe-area-inset-bottom));
+        z-index: 1;
+        text-align: center;
+        font-size: 11px;
+        letter-spacing: 0.02em;
+        color: #5a5a5f;
+      }
+      :root[data-theme='light'] .boot-static__foot {
+        color: #a1a1aa;
+      }
+      @keyframes boot-static-fade {
+        from {
+          opacity: 0;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+      @keyframes boot-static-slide {
+        0%,
+        100% {
+          left: 12%;
+        }
+        50% {
+          left: 50%;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .boot-static__center,
+        .boot-static__progress span {
+          animation: none;
+        }
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="boot-static" role="status" aria-live="polite">
+        <div class="boot-static__ambient"></div>
+        <div class="boot-static__dots"></div>
+        <div class="boot-static__fade"></div>
+        <div class="boot-static__center">
+          <img class="boot-static__icon" src="./src/assets/app-icon.png" alt="" />
+          <span class="boot-static__wordmark">
+            <img class="wm-light" src="./src/assets/wordmark-light.png" alt="CineLab" />
+            <img class="wm-dark" src="./src/assets/wordmark-dark.png" alt="CineLab" />
+          </span>
+          <div class="boot-static__copy">
+            <div class="boot-static__title">正在打开项目…</div>
+            <div class="boot-static__sub">正在读取画布与素材，请稍候</div>
+          </div>
+          <div class="boot-static__progress" aria-hidden="true"><span></span></div>
+        </div>
+        <div class="boot-static__foot">首次打开可能需要几秒</div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

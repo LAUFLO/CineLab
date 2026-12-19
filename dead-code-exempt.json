@@ -31,7 +31,6 @@
     "unused-export|src/shared/provider-schema.ts|340|modelModeMediaKinds",
     "unused-export|src/shared/provider-schema.ts|591|modelsSupportingOperation",
     "unused-export|src/shared/stage-schema.ts|1084|isStageDoc",
-    "unused-export|src/shared/timeline-commands.ts|352|TimelineSummary",
     "unused-export|src/shared/timeline-history.ts|59|dispatch",
     "unused-export|src/shared/timeline-history.ts|71|HistoryState",
     "unused-export|src/shared/timeline-layout.ts|4|EMPTY_VIEW_SPAN_MS",

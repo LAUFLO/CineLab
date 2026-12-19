@@ -189,7 +189,7 @@ StudioWindow → TimelineApi.export
 | `src/shared/sound-schema.ts` | 24 |
 | `src/shared/subtitle-presets.ts` | 86 |
 | `src/shared/subtitles.ts` | 68 |
-| `src/shared/timeline-commands.ts` | 369 |
+| `src/shared/timeline-commands.ts` | 353 |
 | `src/shared/timeline-edit.ts` | 368 |
 | `src/shared/timeline-history.ts` | 76 |
 | `src/shared/timeline-keyframes.ts` | 194 |
@@ -243,7 +243,7 @@ StudioWindow → TimelineApi.export
 | `src/shared/sound-schema.ts` | `SoundAsset`、`SoundManifest`、`ImportedSound` |
 | `src/shared/subtitle-presets.ts` | `SubtitlePreset`、`SUBTITLE_PRESETS` |
 | `src/shared/subtitles.ts` | `SubtitleCue`、`parseSubtitle` |
-| `src/shared/timeline-commands.ts` | `TimelineCommand`、`applyCommand`、`applyCommands`、`TimelineSummary` |
+| `src/shared/timeline-commands.ts` | `TimelineCommand`、`applyCommand`、`applyCommands` |
 | `src/shared/timeline-edit.ts` | `EditMode`、`rippleShift`、`splitAt`、`insertClips`、`cutRange`、`TimeRange`、`removeRanges`、`ClipMove`、`moveClips`、`trimClip`、`splitClips`、`removeClips`、`closeGaps`、`dependentsOf`、`normalizeClips` |
 | `src/shared/timeline-history.ts` | `HISTORY_LIMIT`、`TimelineHistory`、`createHistory`、`pushHistory`、`HistoryStep`、`undo`、`redo`、`dispatch`、`HistoryState` |
 | `src/shared/timeline-keyframes.ts` | `EvaluatedClip`、`KeyEase`、`evaluateClipKeys`、`volumeExpression` |

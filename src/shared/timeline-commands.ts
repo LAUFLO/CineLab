@@ -350,19 +350,3 @@ function detachAudio(doc: TimelineDoc, clipId: string): void {
   doc.clips.push(audio)
 }
 
-/** 时间线摘要，给 AI 读 */
-export interface TimelineSummary {
-  durationMs: number
-  video: { width: number; height: number; fps: number }
-  tracks: { id: string; kind: string; name: string; clips: number }[]
-  clips: {
-    id: string
-    trackId: string
-    kind: string
-    name: string
-    startMs: number
-    durationMs: number
-    text?: string
-  }[]
-}
-

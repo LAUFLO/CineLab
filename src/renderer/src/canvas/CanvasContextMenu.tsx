@@ -10,7 +10,7 @@ import {
   saveSelectionToLibrary,
   uploadMaterialsAt
 } from './context-actions'
-import { Button, Menu, MenuSeparator } from '../components/ui'
+import { Menu, MenuItem, MenuSeparator } from '../components/ui'
 import { nodesIntersectingRegion } from './annotation-model'
 import { useShortcutLabel } from '../shortcuts/useShortcut'
 
@@ -54,6 +54,8 @@ export function CanvasContextMenu() {
     })
   }
 
+  const menuClass = '!p-1.5 [animation:menu-in_120ms_ease-out]'
+
   if (readOnly) {
     return (
       <Menu
@@ -63,18 +65,12 @@ export function CanvasContextMenu() {
         y={menu.screen.y}
         width={224}
         placement="auto"
-        className="!p-1.5 !pb-3 [animation:menu-in_120ms_ease-out]"
+        className={menuClass}
         onContextMenu={(event) => event.preventDefault()}
       >
-        <Button
-          type="button"
-          variant="ghost"
-          size="none"
-          className="!flex h-[38px] w-full items-center !justify-between gap-3 rounded-md px-3 text-[13px] !font-normal !text-fg"
-          onClick={annotateHere}
-        >
-          <span>{t('canvasMenu.annotateHere')}</span>
-        </Button>
+        <MenuItem onSelect={annotateHere}>
+          {t('canvasMenu.annotateHere')}
+        </MenuItem>
       </Menu>
     )
   }
@@ -87,80 +83,53 @@ export function CanvasContextMenu() {
       y={menu.screen.y}
       width={224}
       placement="auto"
-      className="!p-1.5 !pb-3 [animation:menu-in_120ms_ease-out]"
+      className={menuClass}
       onContextMenu={(event) => event.preventDefault()}
     >
-      <Button
-        type="button"
-        variant="ghost"
-        size="none"
-        className="!flex h-[38px] w-full items-center !justify-between gap-3 rounded-md px-3 text-[13px] !font-normal !text-fg disabled:!text-fg-subtle disabled:!opacity-100"
-        onClick={annotateHere}
-      >
-        <span>{t('canvasMenu.annotateHere')}</span>
-      </Button>
+      <MenuItem onSelect={annotateHere}>{t('canvasMenu.annotateHere')}</MenuItem>
 
-      <Button
-        type="button"
-        variant="ghost"
-        size="none"
-        className="!flex h-[38px] w-full items-center !justify-between gap-3 rounded-md px-3 text-[13px] !font-normal !text-fg disabled:!text-fg-subtle disabled:!opacity-100"
-        onClick={() => {
+      <MenuItem
+        onSelect={() => {
           close()
           void uploadMaterialsAt(menu.flow)
         }}
       >
-        <span>{t('canvasMenu.upload')}</span>
-      </Button>
+        {t('canvasMenu.upload')}
+      </MenuItem>
 
-      <Button
-        type="button"
-        variant="ghost"
-        size="none"
-        className="!flex h-[38px] w-full items-center !justify-between gap-3 rounded-md px-3 text-[13px] !font-normal !text-fg disabled:!text-fg-subtle disabled:!opacity-100"
+      <MenuItem
         disabled={selectedCount === 0}
         title={selectedCount === 0 ? t('canvasMenu.selectFirst') : undefined}
-        onClick={() => {
+        onSelect={() => {
           close()
           void saveSelectionToLibrary()
         }}
       >
-        <span>{t('canvasMenu.saveToAssets')}</span>
-      </Button>
+        {t('canvasMenu.saveToAssets')}
+      </MenuItem>
 
-      <Button
-        type="button"
-        variant="ghost"
-        size="none"
-        className="!flex h-[38px] w-full items-center !justify-between gap-3 rounded-md px-3 text-[13px] !font-normal !text-fg disabled:!text-fg-subtle disabled:!opacity-100"
-        onClick={() => {
+      <MenuItem
+        onSelect={() => {
           close()
           openMenu({ screen: menu.screen, flow: menu.flow })
         }}
       >
-        <span>{t('canvasMenu.addNode')}</span>
-      </Button>
+        {t('canvasMenu.addNode')}
+      </MenuItem>
 
-      <Button
-        type="button"
-        variant="ghost"
-        size="none"
-        className="!flex h-[38px] w-full items-center !justify-between gap-3 rounded-md px-3 text-[13px] !font-normal !text-fg disabled:!text-fg-subtle disabled:!opacity-100"
-        onClick={() => {
+      <MenuItem
+        onSelect={() => {
           close()
           const studioId = createStudioAt(menu.flow)
           openStudio(studioId)
         }}
       >
-        <span>{t('canvasMenu.studio')}</span>
-      </Button>
+        {t('canvasMenu.studio')}
+      </MenuItem>
 
-      <Button
-        type="button"
-        variant="ghost"
-        size="none"
-        className="!flex h-[38px] w-full items-center !justify-between gap-3 rounded-md px-3 text-[13px] !font-normal !text-fg disabled:!text-fg-subtle disabled:!opacity-100 cm-desktop-only"
-        onClick={() => {
+      <MenuItem
+        className="cm-desktop-only"
+        onSelect={() => {
           close()
           const count = useCanvasStore
             .getState()
@@ -182,65 +151,49 @@ export function CanvasContextMenu() {
             })
         }}
       >
-        <span>{t('canvasMenu.stage')}</span>
-      </Button>
+        {t('canvasMenu.stage')}
+      </MenuItem>
 
       <MenuSeparator />
 
-      <Button
-        type="button"
-        variant="ghost"
-        size="none"
-        className="!flex h-[38px] w-full items-center !justify-between gap-3 rounded-md px-3 text-[13px] !font-normal !text-fg disabled:!text-fg-subtle disabled:!opacity-100"
+      <MenuItem
         disabled={!canUndo}
-        onClick={() => {
+        trailing={undoLabel}
+        onSelect={() => {
           undo()
           close()
         }}
       >
-        <span>{t('canvasMenu.undo')}</span>
-        <span className="text-xs text-fg-subtle">{undoLabel}</span>
-      </Button>
+        {t('canvasMenu.undo')}
+      </MenuItem>
 
-      <Button
-        type="button"
-        variant="ghost"
-        size="none"
-        className="!flex h-[38px] w-full items-center !justify-between gap-3 rounded-md px-3 text-[13px] !font-normal !text-fg disabled:!text-fg-subtle disabled:!opacity-100"
+      <MenuItem
         disabled={!canRedo}
-        onClick={() => {
+        trailing={redoLabel}
+        onSelect={() => {
           redo()
           close()
         }}
       >
-        <span>{t('canvasMenu.redo')}</span>
-        <span className="text-xs text-fg-subtle">{redoLabel}</span>
-      </Button>
+        {t('canvasMenu.redo')}
+      </MenuItem>
 
       <MenuSeparator />
 
-      <Button
-        type="button"
-        variant="ghost"
-        size="none"
-        className="!flex h-[38px] w-full items-center !justify-between gap-3 rounded-md px-3 text-[13px] !font-normal !text-fg disabled:!text-fg-subtle disabled:!opacity-100"
-        onClick={() => {
+      <MenuItem
+        trailing={pasteLabel}
+        onSelect={() => {
           close()
           void pasteAt(menu.flow)
         }}
       >
-        <span>{t('canvasMenu.paste')}</span>
-        <span className="text-xs text-fg-subtle">{pasteLabel}</span>
-      </Button>
+        {t('canvasMenu.paste')}
+      </MenuItem>
 
       <MenuSeparator />
 
-      <Button
-        type="button"
-        variant="ghost"
-        size="none"
-        className="!flex h-[38px] w-full items-center !justify-between gap-3 rounded-md px-3 text-[13px] !font-normal !text-fg"
-        onClick={() => {
+      <MenuItem
+        onSelect={() => {
           const selectedIds = useCanvasStore
             .getState()
             .nodes.filter((node) => node.selected)
@@ -251,8 +204,8 @@ export function CanvasContextMenu() {
           })
         }}
       >
-        <span>{t('canvasMenu.saveWorkflow')}</span>
-      </Button>
+        {t('canvasMenu.saveWorkflow')}
+      </MenuItem>
     </Menu>
   )
 }

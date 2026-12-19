@@ -192,8 +192,8 @@ export function ShortcutsSettingsSection() {
                     <Button
                       type="button"
                       variant={recording ? 'primary' : 'secondary'}
-                      size="none"
-                      className="!h-7 !rounded-md !px-2 !text-[11px] !font-normal"
+                      size="sm"
+                      className="!rounded-md !px-2 !text-[11px] !font-normal"
                       onClick={() => {
                         setRecordingId(recording ? null : action.id)
                         setError(null)
@@ -204,8 +204,8 @@ export function ShortcutsSettingsSection() {
                     <Button
                       type="button"
                       variant="ghost"
-                      size="none"
-                      className="!h-7 !rounded-md !px-2 !text-[11px] !font-normal"
+                      size="sm"
+                      className="!rounded-md !px-2 !text-[11px] !font-normal"
                       disabled={!customized || recording}
                       onClick={() => {
                         void resetShortcut(action.id)

@@ -419,8 +419,8 @@ export function ProjectCenter({
       {[0, 1, 2].map((index) => (
         <div key={index} className="animate-pulse">
           <div className="aspect-[16/9] rounded-card bg-surface-hover" />
-          <div className="mt-2.5 h-3 w-2/3 rounded bg-surface-hover" />
-          <div className="mt-2 h-2.5 w-1/3 rounded bg-surface-hover" />
+          <div className="mt-2.5 h-3 w-2/3 rounded-full bg-surface-hover" />
+          <div className="mt-2 h-2.5 w-1/3 rounded-full bg-surface-hover" />
         </div>
       ))}
     </div>
@@ -735,7 +735,7 @@ export function ProjectCenter({
                       <Button
                         variant="ghost"
                         size="xs"
-                        className="max-[720px]:!h-6 max-[720px]:!px-1.5 max-[720px]:!text-[10.5px] max-[720px]:!font-normal"
+                        className="max-[720px]:!px-1.5 max-[720px]:!text-[10.5px] max-[720px]:!font-normal"
                         onClick={() => createFromTemplate('blank')}
                       >
                         {t('projectCenter.createProject')}

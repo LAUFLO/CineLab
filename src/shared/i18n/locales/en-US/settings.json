@@ -69,6 +69,8 @@
       "hint": "Dots, lines, or hidden canvas background",
       "title": "Grid style"
     },
+    "groupDisplay": "Canvas display",
+    "groupInteraction": "Interaction & motion",
     "minimapVisible": {
       "hint": "Show a node overview in the bottom-left corner",
       "title": "Show minimap"
@@ -135,6 +137,9 @@
       "hint": "Uses the most recently selected model when unset",
       "title": "Default model"
     },
+    "groupHistory": "History",
+    "groupModels": "Default models",
+    "groupStrategy": "Generation behavior",
     "historyLimit": {
       "hint": "Only affects local history; generated assets are kept",
       "title": "Generation history"

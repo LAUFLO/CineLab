@@ -434,7 +434,7 @@ export function McpSettingsSection(): React.JSX.Element {
                     <span
                       key={tool.name}
                       title={tool.name}
-                      className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[10.5px] ${toolTone(tool)}`}
+                      className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10.5px] ${toolTone(tool)}`}
                     >
                       {tool.title}
                     </span>

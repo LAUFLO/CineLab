@@ -265,8 +265,8 @@ export function MaskEditorDialog({
         <Button
           type="button"
           variant="secondary"
-          size="none"
-          className="h-[30px] !rounded-md px-3 text-xs disabled:!opacity-45 data-[active]:border-border-selected data-[active]:bg-surface-raised data-[active]:text-fg"
+          size="sm"
+          className="!rounded-md px-3 text-xs disabled:!opacity-45 data-[active]:border-border-selected data-[active]:bg-surface-raised data-[active]:text-fg"
           data-active={tool === 'brush' ? '' : undefined}
           onClick={() => setTool('brush')}
         >
@@ -275,8 +275,8 @@ export function MaskEditorDialog({
         <Button
           type="button"
           variant="secondary"
-          size="none"
-          className="h-[30px] !rounded-md px-3 text-xs disabled:!opacity-45 data-[active]:border-border-selected data-[active]:bg-surface-raised data-[active]:text-fg"
+          size="sm"
+          className="!rounded-md px-3 text-xs disabled:!opacity-45 data-[active]:border-border-selected data-[active]:bg-surface-raised data-[active]:text-fg"
           data-active={tool === 'rect' ? '' : undefined}
           onClick={() => setTool('rect')}
         >
@@ -285,8 +285,8 @@ export function MaskEditorDialog({
         <Button
           type="button"
           variant="secondary"
-          size="none"
-          className="h-[30px] !rounded-md px-3 text-xs disabled:!opacity-45 data-[active]:border-border-selected data-[active]:bg-surface-raised data-[active]:text-fg"
+          size="sm"
+          className="!rounded-md px-3 text-xs disabled:!opacity-45 data-[active]:border-border-selected data-[active]:bg-surface-raised data-[active]:text-fg"
           data-active={tool === 'eraser' ? '' : undefined}
           onClick={() => setTool('eraser')}
         >
@@ -307,8 +307,8 @@ export function MaskEditorDialog({
         <Button
           type="button"
           variant="secondary"
-          size="none"
-          className="h-[30px] !rounded-md px-3 text-xs disabled:!opacity-45"
+          size="sm"
+          className="!rounded-md px-3 text-xs disabled:!opacity-45"
           disabled={historySize === 0}
           onClick={undo}
         >
@@ -317,8 +317,8 @@ export function MaskEditorDialog({
         <Button
           type="button"
           variant="secondary"
-          size="none"
-          className="h-[30px] !rounded-md px-3 text-xs disabled:!opacity-45"
+          size="sm"
+          className="!rounded-md px-3 text-xs disabled:!opacity-45"
           disabled={!hasMask}
           onClick={clear}
         >

@@ -341,7 +341,7 @@ export function StageTimeline() {
         <div className="flex min-w-0 items-center gap-1.5">
           <span className="text-[11px] text-fg-subtle">{t('timeline.shot')}</span>
           <NativeSelect
-            className="!h-[26px] !w-auto !max-w-[180px] !rounded-md !px-1.5 !text-[11px]"
+            className="!w-auto !max-w-[180px] !rounded-md !px-1.5 !text-[11px]"
             value={selectedShotId ?? ''}
             onChange={(event) => selectShot(event.target.value || null)}
           >
@@ -390,7 +390,7 @@ export function StageTimeline() {
           <span className="min-w-24 font-mono text-[10px] text-fg-muted">
             {formatTime(scopeTime)} / {formatTime(scopeDuration)}
           </span>
-          <span className="rounded-md border border-border px-1.5 py-0.5 text-[9px] text-fg-subtle">
+          <span className="rounded-md border border-border px-1.5 py-0.5 text-[10px] text-fg-subtle">
             {playbackScope === 'program'
               ? t('timeline.scopeProgram')
               : t('timeline.scopeShot')}
@@ -401,7 +401,8 @@ export function StageTimeline() {
           <label className="flex items-center gap-1 text-[11px] text-fg-subtle">
             {t('timeline.duration')}
             <Input
-              className="!h-[26px] !w-[54px] !rounded-md !px-1.5 !text-[10px] font-mono"
+              size="sm"
+              className="!w-[54px] !rounded-md !px-1.5 !text-[10px] font-mono"
               value={durationDraft}
               inputMode="decimal"
               onChange={(event) => setDurationDraft(event.target.value)}
@@ -482,7 +483,7 @@ export function StageTimeline() {
             {t('timeline.byDialogue')}
           </Button>
           <NativeSelect
-            className="!h-7 !min-w-[76px] !rounded-md !px-2 !text-[11px]"
+            className="!min-w-[76px] !rounded-md !px-2 !text-[11px]"
             value=""
             disabled={!shot}
             onChange={(event) => {
@@ -547,7 +548,7 @@ export function StageTimeline() {
                     data-active={item.id === selectedShotId ? '' : undefined}
                     onClick={() => selectShot(item.id)}
                   >
-                    <span className="w-4 shrink-0 text-right font-mono text-[9px] text-fg-subtle">
+                    <span className="w-4 shrink-0 text-right font-mono text-[10px] text-fg-subtle">
                       {index + 1}
                     </span>
                     <Icon name="video" size={12} />
@@ -558,7 +559,7 @@ export function StageTimeline() {
                       {formatTime(segment?.startMs ?? 0)}
                     </small>
                     {entry.front ? (
-                      <small className="text-[9px] text-warning">
+                      <small className="text-[10px] text-warning">
                         F{entry.front}
                       </small>
                     ) : null}
@@ -646,7 +647,7 @@ export function StageTimeline() {
           className="relative min-w-0 cursor-crosshair overflow-hidden px-3.5 pt-[26px] pb-3.5"
           onPointerDown={handleTrackClick}
         >
-          <div className="absolute top-[5px] right-3.5 left-3.5 h-3.5 font-mono text-[9px] text-fg-subtle">
+          <div className="absolute top-[5px] right-3.5 left-3.5 h-3.5 font-mono text-[10px] text-fg-subtle">
             {[0, 0.25, 0.5, 0.75, 1].map((ratio) => (
               <span
                 key={ratio}
@@ -688,7 +689,7 @@ export function StageTimeline() {
                   type="button"
                   variant="ghost"
                   size="none"
-                  className={`absolute top-0 bottom-0 min-w-0 !justify-start overflow-hidden !rounded-none border-r border-surface px-1 text-[9px] !font-normal ${
+                  className={`absolute top-0 bottom-0 min-w-0 !justify-start overflow-hidden !rounded-none border-r border-surface px-1 text-[10px] !font-normal ${
                     active
                       ? 'bg-accent/25 text-fg'
                       : 'bg-surface-hover text-fg-muted'

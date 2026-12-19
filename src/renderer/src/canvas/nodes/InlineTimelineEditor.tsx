@@ -174,7 +174,7 @@ export function InlineTimelineEditor({
                 setDragging('end')
               }}
             />
-            <div className="pointer-events-none absolute inset-x-0 bottom-0.5 flex justify-between px-1 text-[9px] text-fg-subtle">
+            <div className="pointer-events-none absolute inset-x-0 bottom-0.5 flex justify-between px-1 text-[10px] text-fg-subtle">
               <span>00:00</span>
               <span>{timeLabel(duration)}</span>
             </div>

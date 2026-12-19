@@ -80,9 +80,10 @@ export function Select<T extends string>({
             Math.max(180, window.innerWidth - 16)
           )
     const menuHeight = menu?.offsetHeight ?? 0
+    const menuGap = 12
     const placement =
-      rect.bottom + 6 + menuHeight > window.innerHeight &&
-      rect.top > menuHeight + 6
+      rect.bottom + menuGap + menuHeight > window.innerHeight &&
+      rect.top > menuHeight + menuGap
         ? 'top'
         : 'bottom'
 
@@ -90,8 +91,8 @@ export function Select<T extends string>({
       left: Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)),
       top:
         placement === 'bottom'
-          ? rect.bottom + 6
-          : Math.max(8, rect.top - menuHeight - 6),
+          ? rect.bottom + menuGap
+          : Math.max(8, rect.top - menuHeight - menuGap),
       width,
       placement
     }
@@ -186,7 +187,7 @@ export function Select<T extends string>({
         <span className="truncate">{selected?.label}</span>
         <span
           className={cn(
-            'inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[5px] text-[var(--ctl-icon)] transition-[transform,background-color,color] duration-150 group-hover:bg-[var(--ctl-ghost-hover)] group-hover:text-fg',
+            'inline-flex size-[18px] shrink-0 items-center justify-center rounded-md text-[var(--ctl-icon)] transition-[transform,background-color,color] duration-150 group-hover:bg-[var(--ctl-ghost-hover)] group-hover:text-fg',
             open &&
               'rotate-180 group-hover:bg-[color-mix(in_srgb,var(--accent)_12%,transparent)] group-hover:text-accent'
           )}

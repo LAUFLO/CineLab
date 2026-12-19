@@ -269,9 +269,7 @@ export function EmotionOverlay({
           variant="ghost"
           size="sm"
           aria-pressed={manualMode}
-          className={`!h-7 !px-2 !text-[10.5px] ${
-            manualMode ? 'bg-surface-hover text-fg' : 'text-fg-muted'
-          }`}
+          className={`!px-2 !text-[10.5px] ${ manualMode ? 'bg-surface-hover text-fg' : 'text-fg-muted' }`}
           onClick={() => {
             setManualMode((value) => !value)
             setError(null)

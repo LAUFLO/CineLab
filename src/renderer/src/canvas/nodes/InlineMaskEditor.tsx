@@ -519,8 +519,8 @@ export function InlineMaskEditor({
                 key={value}
                 type="button"
                 variant={tool === value ? 'secondary' : 'ghost'}
-                size="none"
-                className="!h-7 !rounded-md !px-2 !text-[11px] !font-normal"
+                size="sm"
+                className="!rounded-md !px-2 !text-[11px] !font-normal"
                 disabled={running}
                 onClick={() => setTool(value)}
               >
@@ -549,8 +549,8 @@ export function InlineMaskEditor({
                     key={value}
                     type="button"
                     variant={editAction === value ? 'secondary' : 'ghost'}
-                    size="none"
-                    className="!h-7 !rounded-md !px-2 !text-[11px] !font-normal"
+                    size="sm"
+                    className="!rounded-md !px-2 !text-[11px] !font-normal"
                     disabled={running}
                     onClick={() => setEditAction(value)}
                   >
@@ -569,8 +569,8 @@ export function InlineMaskEditor({
                 <Button
                   type="button"
                   variant="ghost"
-                  size="none"
-                  className="!h-7 !rounded-md !px-2 !text-[11px] !font-normal"
+                  size="sm"
+                  className="!rounded-md !px-2 !text-[11px] !font-normal"
                   onClick={addEditItem}
                   disabled={!hasMask || running}
                 >
@@ -581,8 +581,8 @@ export function InlineMaskEditor({
                   <Button
                     type="button"
                     variant="ghost"
-                    size="none"
-                    className="!h-7 !px-1 !text-[11px] !font-normal"
+                    size="sm"
+                    className="!px-1 !text-[11px] !font-normal"
                     onClick={() => setEditItems([])}
                   >
                     清空列表
@@ -610,8 +610,8 @@ export function InlineMaskEditor({
                     <Button
                       type="button"
                       variant="ghost"
-                      size="none"
-                      className="!h-7 !px-1 !text-[11px]"
+                      size="sm"
+                      className="!px-1 !text-[11px]"
                       onClick={() => setReferenceNodeIds([])}
                     >
                       清除

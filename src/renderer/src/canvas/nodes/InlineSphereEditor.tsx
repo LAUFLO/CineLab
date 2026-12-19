@@ -335,8 +335,8 @@ export function InlineSphereEditor({
                       key={value}
                       type="button"
                       variant={temperature === value ? 'secondary' : 'ghost'}
-                      size="none"
-                      className="!h-7 !rounded-md !px-2 !text-[11px] !font-normal"
+                      size="sm"
+                      className="!rounded-md !px-2 !text-[11px] !font-normal"
                       onClick={() => setTemperature(value)}
                     >
                       {text}
@@ -357,8 +357,8 @@ export function InlineSphereEditor({
                     key={value}
                     type="button"
                     variant={shotSize === value ? 'secondary' : 'ghost'}
-                    size="none"
-                    className="!h-7 !rounded-md !px-2 !text-[11px] !font-normal"
+                    size="sm"
+                    className="!rounded-md !px-2 !text-[11px] !font-normal"
                     onClick={() => setShotSize(value)}
                   >
                     {text}

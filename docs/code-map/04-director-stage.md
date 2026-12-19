@@ -178,11 +178,11 @@ StageWindow → scene.analyze
 | `src/main/scene/analyze.ts` | 197 |
 | `src/main/stage/export.ts` | 850 |
 | `src/main/stage/storage.ts` | 159 |
-| `src/renderer/src/stage/ShotInspector.tsx` | 329 |
+| `src/renderer/src/stage/ShotInspector.tsx` | 330 |
 | `src/renderer/src/stage/StageBeginnerGuide.tsx` | 249 |
 | `src/renderer/src/stage/StageInspector.tsx` | 472 |
-| `src/renderer/src/stage/StagePathInspector.tsx` | 546 |
-| `src/renderer/src/stage/StageTimeline.tsx` | 832 |
+| `src/renderer/src/stage/StagePathInspector.tsx` | 547 |
+| `src/renderer/src/stage/StageTimeline.tsx` | 833 |
 | `src/renderer/src/stage/StageViewport.tsx` | 1302 |
 | `src/renderer/src/stage/StageWindow.tsx` | 1559 |
 | `src/renderer/src/stage/preview-runner.ts` | 208 |

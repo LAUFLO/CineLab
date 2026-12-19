@@ -6,6 +6,7 @@ import {
   type CloudUploadStats
 } from '@shared/cloud-storage'
 import { Button, Field, Input, SettingRow, Switch } from '../components/ui'
+import { SettingGroup } from './SectionShell'
 
 interface Message {
   ok: boolean
@@ -166,7 +167,7 @@ export function CloudStorageSettingsSection() {
         </p>
       </div>
 
-      <div className="overflow-hidden rounded-card border border-border bg-surface">
+      <SettingGroup>
         <SettingRow
           title={t('cloud.enable')}
           hint={t('cloud.enableHint')}
@@ -187,7 +188,7 @@ export function CloudStorageSettingsSection() {
             label="Path Style"
           />
         </SettingRow>
-      </div>
+      </SettingGroup>
 
       <div className="grid grid-cols-2 gap-3">
         <Field label="Endpoint" hint={t('cloud.endpointHint')}>

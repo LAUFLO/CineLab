@@ -161,13 +161,13 @@ StudioWindow → TimelineApi.export
 | `src/renderer/src/studio/BezierEditor.tsx` | 122 |
 | `src/renderer/src/studio/ClipMedia.tsx` | 115 |
 | `src/renderer/src/studio/InspectorPane.tsx` | 1578 |
-| `src/renderer/src/studio/MaterialPool.tsx` | 353 |
+| `src/renderer/src/studio/MaterialPool.tsx` | 350 |
 | `src/renderer/src/studio/PreviewPane.tsx` | 100 |
 | `src/renderer/src/studio/PreviewStage.tsx` | 48 |
 | `src/renderer/src/studio/StudioTopBar.tsx` | 49 |
 | `src/renderer/src/studio/StudioWindow.tsx` | 316 |
 | `src/renderer/src/studio/TimelineCanvas.tsx` | 105 |
-| `src/renderer/src/studio/TimelinePane.tsx` | 1362 |
+| `src/renderer/src/studio/TimelinePane.tsx` | 1352 |
 | `src/renderer/src/studio/assets.ts` | 99 |
 | `src/renderer/src/studio/docCache.ts` | 28 |
 | `src/renderer/src/studio/mobile/MobileStudioLayout.tsx` | 529 |

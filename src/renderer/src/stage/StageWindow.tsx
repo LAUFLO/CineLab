@@ -984,8 +984,8 @@ export function StageWindow() {
               <Button
                 type="button"
                 variant="secondary"
-                size="none"
-                className="!h-7 !rounded-none !border-0 !px-2.5 !text-[11px] !font-normal !text-fg hover:bg-surface-hover disabled:cursor-default disabled:!opacity-40"
+                size="sm"
+                className="!rounded-none !border-0 !px-2.5 !text-[11px] !font-normal !text-fg hover:bg-surface-hover disabled:cursor-default disabled:!opacity-40"
                 onClick={() => void handleGenerateFromScene()}
                 disabled={!doc || generatingScene || !stageReferenceImage()}
                 title={
@@ -1003,8 +1003,8 @@ export function StageWindow() {
               <Button
                 type="button"
                 variant="ghost"
-                size="none"
-                className="!h-7 !w-6 !rounded-none !border-0 !border-l !border-border !px-0 !text-fg-muted hover:bg-surface-hover"
+                size="sm"
+                className="!w-6 !rounded-none !border-0 !border-l !border-border !px-0 !text-fg-muted hover:bg-surface-hover"
                 onClick={(event) => {
                   const rect = event.currentTarget.getBoundingClientRect()
                   setModelMenuPosition({
@@ -1404,7 +1404,7 @@ export function StageWindow() {
                   />
                 </svg>
               ) : null}
-              <div className="pointer-events-none absolute top-2 left-1/2 -translate-x-1/2 rounded-md bg-black/55 px-2 py-1 text-[10px] text-white/80">
+              <div className="pointer-events-none absolute top-2 left-1/2 -translate-x-1/2 rounded-md bg-[var(--media-scrim)] px-2 py-1 text-[10px] text-media-text/80">
                 {drawHint}
               </div>
             </div>
@@ -1457,7 +1457,7 @@ export function StageWindow() {
               {t('window.emptyScene')}
             </div>
           ) : null}
-          <div className="pointer-events-none absolute right-2.5 bottom-2 rounded-md bg-black/35 px-1.5 py-0.5 text-[10px] text-fg-subtle">
+          <div className="pointer-events-none absolute right-2.5 bottom-2 rounded-md bg-[var(--media-chip-bg-soft)] px-1.5 py-0.5 text-[10px] text-media-text/80">
             {t('window.viewportHint')}
           </div>
         </main>

@@ -487,7 +487,7 @@ export function SkillsSection() {
       </div>
 
       {error ? (
-        <div className="break-all rounded-md bg-[rgba(239,68,68,0.08)] px-2.5 py-2 text-xs leading-[1.6] text-danger">
+        <div className="break-all rounded-md bg-danger/10 px-2.5 py-2 text-xs leading-[1.6] text-danger">
           {error}
         </div>
       ) : null}
@@ -533,7 +533,7 @@ export function SkillsSection() {
                         >
                           {entry.name}
                         </span>
-                        <span className="shrink-0 whitespace-nowrap rounded-full bg-surface-hover px-1.5 py-px text-[9px] leading-[14px] text-fg-muted">
+                        <span className="shrink-0 whitespace-nowrap rounded-full bg-surface-hover px-1.5 py-px text-[10px] leading-[14px] text-fg-muted">
                           {scopeLabel(entry.scope, t)}
                         </span>
                       </div>
@@ -624,12 +624,12 @@ export function SkillsSection() {
                           {entry.name}
                         </span>
                         {!entry.enabled ? (
-                          <span className="shrink-0 whitespace-nowrap rounded-full bg-[color-mix(in_srgb,var(--warning)_15%,transparent)] px-1.5 py-px text-[9px] leading-[14px] text-warning">
+                          <span className="shrink-0 whitespace-nowrap rounded-full bg-[color-mix(in_srgb,var(--warning)_15%,transparent)] px-1.5 py-px text-[10px] leading-[14px] text-warning">
                             {t('skills.disabled')}
                           </span>
                         ) : null}
                         {entry.shadowedBy ? (
-                          <span className="shrink-0 whitespace-nowrap rounded-full bg-[color-mix(in_srgb,var(--text-3)_14%,transparent)] px-1.5 py-px text-[9px] leading-[14px] text-fg-subtle">
+                          <span className="shrink-0 whitespace-nowrap rounded-full bg-[color-mix(in_srgb,var(--text-3)_14%,transparent)] px-1.5 py-px text-[10px] leading-[14px] text-fg-subtle">
                             {t('skills.shadowed', { scope: scopeLabel(entry.shadowedBy, t) })}
                           </span>
                         ) : null}
@@ -658,21 +658,21 @@ export function SkillsSection() {
                     {selected.name}
                   </div>
                   <div className="mt-[5px] flex flex-wrap gap-1">
-                    <span className="shrink-0 whitespace-nowrap rounded-full bg-surface-hover px-1.5 py-px text-[9px] leading-[14px] text-fg-muted">
+                    <span className="shrink-0 whitespace-nowrap rounded-full bg-surface-hover px-1.5 py-px text-[10px] leading-[14px] text-fg-muted">
                       {scopeLabel(selected.scope, t)}
                     </span>
                     {selected.editable ? null : (
-                      <span className="shrink-0 whitespace-nowrap rounded-full bg-[color-mix(in_srgb,var(--warning)_15%,transparent)] px-1.5 py-px text-[9px] leading-[14px] text-warning">
+                      <span className="shrink-0 whitespace-nowrap rounded-full bg-[color-mix(in_srgb,var(--warning)_15%,transparent)] px-1.5 py-px text-[10px] leading-[14px] text-warning">
                         {t('skills.readonly')}
                       </span>
                     )}
                     {selected.shadowedBy ? (
-                      <span className="shrink-0 whitespace-nowrap rounded-full bg-[color-mix(in_srgb,var(--text-3)_14%,transparent)] px-1.5 py-px text-[9px] leading-[14px] text-fg-subtle">
+                      <span className="shrink-0 whitespace-nowrap rounded-full bg-[color-mix(in_srgb,var(--text-3)_14%,transparent)] px-1.5 py-px text-[10px] leading-[14px] text-fg-subtle">
                         {t('skills.shadowedSame', { scope: scopeLabel(selected.shadowedBy, t) })}
                       </span>
                     ) : null}
                     {selected.version ? (
-                      <span className="shrink-0 whitespace-nowrap rounded-full bg-surface-hover px-1.5 py-px text-[9px] leading-[14px] text-fg-muted">
+                      <span className="shrink-0 whitespace-nowrap rounded-full bg-surface-hover px-1.5 py-px text-[10px] leading-[14px] text-fg-muted">
                         v{selected.version}
                       </span>
                     ) : null}

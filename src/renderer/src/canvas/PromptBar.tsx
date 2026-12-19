@@ -198,7 +198,7 @@ const SEND_READY_CLASS =
 const SEND_STOP_CLASS =
   'bg-danger !text-media-text hover:!bg-danger hover:!text-media-text'
 const PICK_ACTION_CLASS =
-  '!h-[26px] gap-1 !rounded-md !border-current !px-2.5 !py-0 text-xs !font-normal !text-inherit opacity-[0.85] hover:!border-current hover:!text-inherit hover:opacity-100'
+  '!h-[26px] shrink-0 gap-1 !rounded-md !px-2.5 !py-0 text-xs !font-normal'
 
 function readViewportSize(): { width: number; height: number } {
   if (typeof window === 'undefined') return { width: 1280, height: 800 }
@@ -722,6 +722,10 @@ export function PromptBar() {
       if (target.closest('.promptbar')) return
       if (target.closest('.canvas-pick-bar')) return
 
+      const nodeEl = target.closest('.react-flow__node') as HTMLElement | null
+      // 移动端参考选择中允许拖动画布寻找目标节点：空白处放行给画布手势，不退出选择
+      if (mobile && !nodeEl) return
+
       event.preventDefault()
       event.stopPropagation()
       suppressClickRef.current = true
@@ -729,7 +733,6 @@ export function PromptBar() {
         suppressClickRef.current = false
       }, 900)
 
-      const nodeEl = target.closest('.react-flow__node') as HTMLElement | null
       const sourceId = nodeEl?.dataset.id
       if (!sourceId) {
         setPicking(false)
@@ -806,7 +809,7 @@ export function PromptBar() {
       document.removeEventListener('pointerdown', onPointerDown, true)
       document.removeEventListener('keydown', onKeyDown)
     }
-  }, [picking, nodes, node?.id, kind, onConnect])
+  }, [picking, mobile, nodes, node?.id, kind, onConnect])
 
   const models = useMemo<ModelOption[]>(() => {
     const model3dHasImage = (() => {
@@ -2821,7 +2824,7 @@ export function PromptBar() {
           <IconButton
             label={expanded ? t('promptBar.collapseInput') : t('promptBar.expandInput')}
             size="xs"
-            className="h-6 w-6 shrink-0 rounded-md"
+            className="shrink-0 rounded-md"
             onClick={() => setExpanded((open) => !open)}
           >
             <Icon name="expand" size={13} />

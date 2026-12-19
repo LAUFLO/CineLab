@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Icon } from './Icon'
-import { Button } from './ui'
+import { IconButton } from './ui'
 
 /**
  * 移动 Web 端专属入口：切换主题。
@@ -34,20 +34,17 @@ export function MobileWebActions({ className = '' }: { className?: string }) {
 
   return (
     <div className={`cm-mobile-only items-center gap-1 ${className}`}>
-      <Button
-        type="button"
+      <IconButton
+        label={t('window.toggleTheme')}
         variant="secondary"
-        size="none"
-        className="h-8 w-8 rounded-md p-0"
-        title={t('window.toggleTheme')}
-        aria-label={t('window.toggleTheme')}
+        size="sm"
         onClick={() => {
           closeChromeMenu()
           window.dispatchEvent(new Event('cinelab:toggle-theme'))
         }}
       >
         <Icon name={isDark ? 'sun' : 'moon'} />
-      </Button>
+      </IconButton>
     </div>
   )
 }

@@ -16,6 +16,7 @@ import {
   Card,
   ErrorState,
   Field,
+  FileInput,
   Input,
   LoadingState,
   PageHeader,
@@ -210,11 +211,9 @@ export function BrandingPage() {
         </div>
         <Field label={t('branding.introFile')}>
           <div className="adm-intro-controls">
-            <input
+            <FileInput
               ref={fileRef}
-              type="file"
               accept="video/mp4"
-              hidden
               onChange={(event) => setFile(event.target.files?.[0] ?? null)}
             />
             <Button

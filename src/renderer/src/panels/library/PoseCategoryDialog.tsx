@@ -142,7 +142,7 @@ export function PoseCategoryDialog({
             className="inline-flex h-6 items-center gap-1 rounded-full border border-border bg-surface px-2 text-xs text-fg"
           >
             {item.name}
-            <span className="text-[9px] text-fg-subtle">
+            <span className="text-[10px] text-fg-subtle">
               {t('common.official')}
             </span>
           </span>

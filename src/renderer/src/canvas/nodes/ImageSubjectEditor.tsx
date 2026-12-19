@@ -393,15 +393,15 @@ export function ImageSubjectEditor({
               <Button
                 type="button"
                 variant="secondary"
-                size="none"
-                className="!h-7 !px-2 !text-[11px]"
+                size="sm"
+                className="!px-2 !text-[11px]"
                 disabled={running || picking}
                 onClick={() => setPickerOpen(true)}
               >
                 {replaceImage ? t('imageSubject.changeReplace') : t('imageSubject.selectReplace')}
               </Button>
               {replaceImage ? (
-                <img src={replaceImage} alt="" className="h-7 w-7 rounded object-cover" />
+                <img src={replaceImage} alt="" className="h-7 w-7 rounded-md object-cover" />
               ) : null}
             </div>
           ) : null}
@@ -412,8 +412,8 @@ export function ImageSubjectEditor({
                 <Button
                   type="button"
                   variant="ghost"
-                  size="none"
-                  className="!h-7 !rounded-md !px-2 !text-[11px] !font-normal"
+                  size="sm"
+                  className="!rounded-md !px-2 !text-[11px] !font-normal"
                   onClick={() => void addMark()}
                   disabled={running}
                 >
@@ -433,8 +433,8 @@ export function ImageSubjectEditor({
                 <Button
                   type="button"
                   variant="ghost"
-                  size="none"
-                  className="!h-7 !px-1 !text-[11px] !font-normal"
+                  size="sm"
+                  className="!px-1 !text-[11px] !font-normal"
                   onClick={() => setMarks([])}
                 >
                   {t('imageSubject.clear')}

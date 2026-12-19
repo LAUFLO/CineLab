@@ -874,10 +874,8 @@ export function TimelinePane() {
         <Button
           type="button"
           variant="ghost"
-          size="none"
-          className={`h-7 gap-1 !rounded-md px-2 text-xs !font-normal whitespace-nowrap ${
-            tool === 'select' ? '!bg-surface-hover !text-fg' : ''
-          }`}
+          size="sm"
+          className={`gap-1 !rounded-md px-2 text-xs !font-normal whitespace-nowrap ${ tool === 'select' ? '!bg-surface-hover !text-fg' : '' }`}
           onClick={() => setTool('select')}
           title={t('timeline.selectHint', { key: 'V' })}
         >
@@ -887,10 +885,8 @@ export function TimelinePane() {
         <Button
           type="button"
           variant="ghost"
-          size="none"
-          className={`h-7 gap-1 !rounded-md px-2 text-xs !font-normal whitespace-nowrap ${
-            tool === 'cut' ? '!bg-surface-hover !text-fg' : ''
-          }`}
+          size="sm"
+          className={`gap-1 !rounded-md px-2 text-xs !font-normal whitespace-nowrap ${ tool === 'cut' ? '!bg-surface-hover !text-fg' : '' }`}
           onClick={() => setTool('cut')}
           title={t('timeline.cutHint', { key: 'C' })}
         >
@@ -900,8 +896,8 @@ export function TimelinePane() {
         <Button
           type="button"
           variant="ghost"
-          size="none"
-          className="h-7 gap-1 !rounded-md px-2 text-xs !font-normal whitespace-nowrap"
+          size="sm"
+          className="gap-1 !rounded-md px-2 text-xs !font-normal whitespace-nowrap"
           onClick={addSubtitle}
           title={t('timeline.addSubtitleHint')}
         >
@@ -911,10 +907,8 @@ export function TimelinePane() {
         <Button
           type="button"
           variant="ghost"
-          size="none"
-          className={`h-7 gap-1 !rounded-md px-2 text-xs !font-normal whitespace-nowrap ${
-            transcribing ? '!bg-surface-hover !text-fg' : ''
-          }`}
+          size="sm"
+          className={`gap-1 !rounded-md px-2 text-xs !font-normal whitespace-nowrap ${ transcribing ? '!bg-surface-hover !text-fg' : '' }`}
           onClick={() => void runAutoSubtitles()}
           title={
             transcribing
@@ -932,8 +926,8 @@ export function TimelinePane() {
         <Button
           type="button"
           variant="ghost"
-          size="none"
-          className="h-7 gap-1 !rounded-md px-2 text-xs !font-normal whitespace-nowrap"
+          size="sm"
+          className="gap-1 !rounded-md px-2 text-xs !font-normal whitespace-nowrap"
           onClick={() => void importSubtitles()}
           title={t('timeline.importSubtitlesHint')}
         >
@@ -959,10 +953,8 @@ export function TimelinePane() {
         <Button
           type="button"
           variant="ghost"
-          size="none"
-          className={`h-7 gap-1 !rounded-md px-2 text-xs !font-normal whitespace-nowrap ${
-            snap ? '!bg-surface-hover !text-fg' : ''
-          }`}
+          size="sm"
+          className={`gap-1 !rounded-md px-2 text-xs !font-normal whitespace-nowrap ${ snap ? '!bg-surface-hover !text-fg' : '' }`}
           onClick={toggleSnap}
         >
           <Icon name="target" size={13} />
@@ -971,10 +963,8 @@ export function TimelinePane() {
         <Button
           type="button"
           variant="ghost"
-          size="none"
-          className={`h-7 gap-1 !rounded-md px-2 text-xs !font-normal whitespace-nowrap ${
-            magnet ? '!bg-surface-hover !text-fg' : ''
-          }`}
+          size="sm"
+          className={`gap-1 !rounded-md px-2 text-xs !font-normal whitespace-nowrap ${ magnet ? '!bg-surface-hover !text-fg' : '' }`}
           onClick={toggleMagnet}
         >
           <Icon name="magnet" size={13} />
@@ -1031,7 +1021,7 @@ export function TimelinePane() {
               >
                 <div className="flex min-w-0 items-center gap-1.5">
                   <span
-                    className={`inline-flex h-4 w-4 items-center justify-center rounded-md bg-surface-hover text-[9px] font-bold ${KIND_TONE[track.kind]}`}
+                    className={`inline-flex h-4 w-4 items-center justify-center rounded-md bg-surface-hover text-[10px] font-bold ${KIND_TONE[track.kind]}`}
                   >
                     {KIND_LETTER[track.kind]}
                   </span>
@@ -1043,7 +1033,7 @@ export function TimelinePane() {
                     {track.name}
                   </span>
                   {track.id === mainId ? (
-                    <span className="whitespace-nowrap rounded-[3px] bg-surface-hover px-1 py-px text-[9px] text-fg-subtle">
+                    <span className="whitespace-nowrap rounded-[3px] bg-surface-hover px-1 py-px text-[10px] text-fg-subtle">
                       {t('timeline.mainTrack')}
                     </span>
                   ) : null}
@@ -1053,7 +1043,7 @@ export function TimelinePane() {
                     type="button"
                     variant="ghost"
                     size="none"
-                    className={`h-[18px] w-[18px] !rounded-md text-[9px] !font-normal hover:!text-fg ${
+                    className={`h-[18px] w-[18px] !rounded-md text-[10px] !font-normal hover:!text-fg ${
                       toggleActive ? '!text-fg-muted' : '!text-fg-subtle'
                     }`}
                     title={toggleTitle}
@@ -1084,7 +1074,7 @@ export function TimelinePane() {
                     type="button"
                     variant="ghost"
                     size="none"
-                    className={`h-[18px] w-[18px] !rounded-md text-[9px] !font-normal ${
+                    className={`h-[18px] w-[18px] !rounded-md text-[10px] !font-normal ${
                       track.locked
                         ? '!text-warning hover:!text-warning'
                         : '!text-fg-subtle hover:!text-fg'
@@ -1152,7 +1142,7 @@ export function TimelinePane() {
                   type="button"
                   variant="ghost"
                   size="none"
-                  className={`absolute bottom-0 z-[3] h-3 max-w-24 gap-0.5 overflow-hidden whitespace-nowrap text-left text-[9px] leading-none !font-normal [transform:translateX(-3px)] hover:!bg-transparent ${
+                  className={`absolute bottom-0 z-[3] h-3 max-w-24 gap-0.5 overflow-hidden whitespace-nowrap text-left text-[10px] leading-none !font-normal [transform:translateX(-3px)] hover:!bg-transparent ${
                     marker.durationMs
                       ? '!justify-start !rounded-[2px] px-0.5 !text-fg'
                       : '!justify-start !rounded-none'

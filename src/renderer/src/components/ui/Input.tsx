@@ -19,7 +19,7 @@ const INPUT_SIZES: Record<ControlSize, string> = {
 }
 
 const TEXTAREA_CLASS =
-  'w-full resize-none rounded-[10px] border border-[var(--ctl-input-border)] bg-[var(--ctl-input-bg)] px-3 py-2 text-[13px] leading-[1.6] text-fg placeholder:text-fg-subtle outline-none transition-[background-color,border-color,box-shadow] duration-150 hover:border-[var(--ctl-input-border-hover)] hover:bg-[var(--ctl-input-bg-hover)] focus:border-[var(--ctl-ring-border)] focus:bg-surface focus:shadow-[0_0_0_3px_var(--ctl-input-ring)] disabled:opacity-50'
+  'w-full resize-none rounded-md border border-[var(--ctl-input-border)] bg-[var(--ctl-input-bg)] px-3 py-2 text-[13px] leading-[1.6] text-fg placeholder:text-fg-subtle outline-none transition-[background-color,border-color,box-shadow] duration-150 hover:border-[var(--ctl-input-border-hover)] hover:bg-[var(--ctl-input-bg-hover)] focus:border-[var(--ctl-ring-border)] focus:bg-surface focus:shadow-[0_0_0_3px_var(--ctl-input-ring)] disabled:opacity-50'
 
 export interface InputProps
   extends Omit<InputHTMLAttributes<HTMLInputElement>, 'size'> {

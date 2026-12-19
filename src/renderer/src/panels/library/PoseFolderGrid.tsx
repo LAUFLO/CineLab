@@ -92,14 +92,14 @@ export function PoseFolderGrid({
             key={group.id}
             className="group relative flex flex-col rounded-card border border-border bg-surface p-1.5 transition-colors hover:border-border-strong"
           >
-            <div className="relative overflow-hidden rounded-md bg-white">
+            <div className="relative overflow-hidden rounded-md bg-[var(--capture-bg-white)]">
               <img
                 src={poseCoverUrl(group, view)}
                 alt={group.name}
                 className="aspect-[3/4] w-full object-contain"
                 loading="lazy"
               />
-              <span className="absolute left-1 top-1 rounded-full bg-surface/85 px-1.5 py-0.5 text-[9px] text-fg-muted">
+              <span className="absolute left-1 top-1 rounded-full bg-surface/85 px-1.5 py-0.5 text-[10px] text-fg-muted">
                 {group.source === 'official'
                   ? t('common.official')
                   : group.id.startsWith('pose_')

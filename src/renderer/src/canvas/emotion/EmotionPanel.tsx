@@ -72,8 +72,8 @@ export function EmotionPanel({
             key={activeCharacter.id}
             type="button"
             variant="secondary"
-            size="none"
-            className="!flex !h-8 shrink-0 items-center gap-1.5 !rounded-md !border-border-strong !bg-surface-hover !px-1.5 !pr-2 !text-[11px] !text-fg"
+            size="sm"
+            className="!flex shrink-0 items-center gap-1.5 !rounded-md !border-border-strong !bg-surface-hover !px-1.5 !pr-2 !text-[11px] !text-fg"
             onClick={() => onSelectCharacter(activeCharacter.id)}
           >
             <span className="grid size-6 shrink-0 place-items-center rounded-[3px] bg-surface-hover text-fg-subtle">

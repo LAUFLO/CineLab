@@ -5,6 +5,7 @@ import type {
   ServerUser
 } from '@shared/team-schema'
 import { Button, Field, Input, SettingRow } from '../components/ui'
+import { SettingGroup } from './SectionShell'
 import { useTeamStore } from '../stores/team'
 import { DeploymentGuideDialog } from './DeploymentGuideDialog'
 import { TeamAuditDialog } from './TeamAuditDialog'
@@ -166,9 +167,9 @@ export function TeamSettingsSection() {
         </p>
       </div>
 
-      <div className="overflow-hidden rounded-card border border-border bg-surface">
+      <SettingGroup>
         {servers.length === 0 ? (
-          <div className="px-3 py-4 text-xs text-fg-subtle">
+          <div className="rounded-md bg-surface-raised px-3 py-3 text-xs text-fg-subtle">
             {t('team.empty')}
           </div>
         ) : (
@@ -176,7 +177,9 @@ export function TeamSettingsSection() {
             <SettingRow
               key={server.id}
               className={
-                server.id === selectedServerId ? 'bg-surface-hover' : undefined
+                server.id === selectedServerId
+                  ? '!border-border-selected !bg-[var(--ctl-selected-bg)] hover:!bg-[var(--ctl-selected-bg)]'
+                  : undefined
               }
               title={
                 <Button
@@ -237,7 +240,7 @@ export function TeamSettingsSection() {
             </SettingRow>
           ))
         )}
-      </div>
+      </SettingGroup>
 
       <div className="rounded-card border border-border bg-surface p-3">
         <div className="mb-2 text-[12.5px] font-medium">{t('team.addTitle')}</div>

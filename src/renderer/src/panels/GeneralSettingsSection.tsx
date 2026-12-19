@@ -15,7 +15,7 @@ import {
 import { useTranslation } from 'react-i18next'
 import { LANGUAGES, type LanguagePreference } from '@shared/i18n'
 import { Input, Select, SettingRow, Switch, Button } from '../components/ui'
-import { SectionShell } from './SectionShell'
+import { SectionHeading, SettingGroup, SectionShell } from './SectionShell'
 import { useGenerationHistoryStore } from '../stores/generation-history'
 import { usePreferencesStore } from '../stores/preferences'
 import { useSettingsStore } from '../stores/settings'
@@ -276,10 +276,7 @@ export function GeneralSettingsSection({
     <div className="flex flex-col">
       {show('general') ? (
         <>
-      <div className="mb-3 text-[13px] font-semibold text-fg">
-        {t('interface.language.sectionTitle')}
-      </div>
-      <div className="mb-[22px] flex flex-col overflow-hidden rounded-card border border-border bg-surface-raised">
+      <SectionShell title={t('interface.language.sectionTitle')}>
         <SettingRow
           title={t('interface.language.title')}
           hint={t('interface.language.hint')}
@@ -292,10 +289,9 @@ export function GeneralSettingsSection({
             }
           />
         </SettingRow>
-      </div>
+      </SectionShell>
 
-      <div className="mb-3 text-[13px] font-semibold text-fg">{t('startup.section')}</div>
-      <div className="mb-[22px] flex flex-col overflow-hidden rounded-card border border-border bg-surface-raised">
+      <SectionShell title={t('startup.section')}>
         <SettingRow
           title={t('startup.openRecentProject.title')}
           hint={t('startup.openRecentProject.hint')}
@@ -394,80 +390,88 @@ export function GeneralSettingsSection({
             ) : null}
           </div>
         </SettingRow>
-      </div>
+      </SectionShell>
         </>
       ) : null}
 
       {show('generation') ? (
         <>
-      <div className="mb-3 text-[13px] font-semibold text-fg">{t('generation.section')}</div>
-      <div className="mb-[22px] flex flex-col overflow-hidden rounded-card border border-border bg-surface-raised">
-        {MODEL_GROUPS.map((group) => (
-          <SettingRow
-            key={group.key}
-            title={pt('settings.defaultModelTitle', {
-              group: pt(group.labelKey)
-            })}
-            hint={t('generation.defaultModel.hint')}
-          >
-            <Select
-              value={preferences.generation.defaultModels[group.key] ?? ''}
-              options={modelOptions[group.key]}
-              onChange={(next) => void setDefaultModel(group.key, next || null)}
-            />
-          </SettingRow>
-        ))}
+      <section className="mb-[22px]">
+        <SectionHeading title={t('generation.section')} />
+        <div className="flex flex-col gap-4">
+          <SettingGroup title={t('generation.groupModels')}>
+            {MODEL_GROUPS.map((group) => (
+              <SettingRow
+                key={group.key}
+                title={pt('settings.defaultModelTitle', {
+                  group: pt(group.labelKey)
+                })}
+                hint={t('generation.defaultModel.hint')}
+              >
+                <Select
+                  value={preferences.generation.defaultModels[group.key] ?? ''}
+                  options={modelOptions[group.key]}
+                  onChange={(next) => void setDefaultModel(group.key, next || null)}
+                />
+              </SettingRow>
+            ))}
+          </SettingGroup>
 
-        <SettingRow title={t('generation.concurrency.title')} hint={t('generation.concurrency.hint')}>
-          <Select
-            value={String(preferences.generation.concurrency)}
-            options={concurrencyOptions}
-            onChange={(next) =>
-              void updateGeneration({ concurrency: Number(next) })
-            }
-          />
-        </SettingRow>
+          <SettingGroup title={t('generation.groupStrategy')}>
+            <SettingRow title={t('generation.concurrency.title')} hint={t('generation.concurrency.hint')}>
+              <Select
+                value={String(preferences.generation.concurrency)}
+                options={concurrencyOptions}
+                onChange={(next) =>
+                  void updateGeneration({ concurrency: Number(next) })
+                }
+              />
+            </SettingRow>
 
-        <SettingRow
-          title={t('generation.autoLink.title')}
-          hint={t('generation.autoLink.hint')}
-        >
-          <Switch
-            checked={preferences.generation.autoLink}
-            onChange={(next) => void updateGeneration({ autoLink: next })}
-          />
-        </SettingRow>
+            <SettingRow
+              title={t('generation.autoLink.title')}
+              hint={t('generation.autoLink.hint')}
+            >
+              <Switch
+                checked={preferences.generation.autoLink}
+                onChange={(next) => void updateGeneration({ autoLink: next })}
+              />
+            </SettingRow>
 
-        <SettingRow title={t('generation.autoRetry.title')} hint={t('generation.autoRetry.hint')}>
-          <Select
-            value={String(preferences.generation.autoRetry)}
-            options={retryOptions}
-            onChange={(next) =>
-              void updateGeneration({ autoRetry: Number(next) })
-            }
-          />
-        </SettingRow>
+            <SettingRow title={t('generation.autoRetry.title')} hint={t('generation.autoRetry.hint')}>
+              <Select
+                value={String(preferences.generation.autoRetry)}
+                options={retryOptions}
+                onChange={(next) =>
+                  void updateGeneration({ autoRetry: Number(next) })
+                }
+              />
+            </SettingRow>
 
-        <SettingRow title={t('generation.watermark.title')} hint={t('generation.watermark.hint')}>
-          <Switch
-            checked={preferences.generation.watermark}
-            onChange={(next) => void updateGeneration({ watermark: next })}
-          />
-        </SettingRow>
+            <SettingRow title={t('generation.watermark.title')} hint={t('generation.watermark.hint')}>
+              <Switch
+                checked={preferences.generation.watermark}
+                onChange={(next) => void updateGeneration({ watermark: next })}
+              />
+            </SettingRow>
+          </SettingGroup>
 
-        <SettingRow
-          title={t('generation.historyLimit.title')}
-          hint={t('generation.historyLimit.hint')}
-        >
-          <Select
-            value={String(preferences.generation.historyLimit)}
-            options={historyOptions}
-            onChange={(next) =>
-              void updateGeneration({ historyLimit: Number(next) })
-            }
-          />
-        </SettingRow>
-      </div>
+          <SettingGroup title={t('generation.groupHistory')}>
+            <SettingRow
+              title={t('generation.historyLimit.title')}
+              hint={t('generation.historyLimit.hint')}
+            >
+              <Select
+                value={String(preferences.generation.historyLimit)}
+                options={historyOptions}
+                onChange={(next) =>
+                  void updateGeneration({ historyLimit: Number(next) })
+                }
+              />
+            </SettingRow>
+          </SettingGroup>
+        </div>
+      </section>
         </>
       ) : null}
 

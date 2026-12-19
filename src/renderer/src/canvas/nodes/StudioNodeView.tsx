@@ -33,7 +33,7 @@ import {
   invalidateTimelineCache,
   setCachedTimeline
 } from '../../studio/docCache'
-import { Input, Button, Select, useLayerStackZ } from '../../components/ui'
+import { Input, Button, IconButton, Select, useLayerStackZ } from '../../components/ui'
 
 
 
@@ -521,7 +521,7 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
                   type="button"
                   variant="ghost"
                   size="none"
-                  className="nodrag nopan absolute top-1/2 left-1/2 !h-11 !w-11 -translate-x-1/2 -translate-y-1/2 !rounded-full !border !border-white/35 !bg-black/45 !text-[15px] !text-white hover:!bg-black/[0.65] hover:!text-white"
+                  className="nodrag nopan absolute top-1/2 left-1/2 !h-11 !w-11 -translate-x-1/2 -translate-y-1/2 !rounded-full !border !border-[var(--media-border-strong)] !bg-[var(--media-chip-bg)] !text-[15px] !text-media-text hover:!bg-[var(--media-chip-hover)] hover:!text-media-text"
                   title={previewPlaying ? t('studioNode.pausePreview') : t('studioNode.playPreview')}
                   onClick={(event) => {
                     event.stopPropagation()
@@ -536,19 +536,19 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
                   {previewPlaying ? '❚❚' : '▶'}
                 </Button>
                 {assetSrc ? (
-                  <Button
-                    type="button"
+                  <IconButton
+                    label={t('studioNode.viewVersion')}
+                    size="sm"
+                    shape="circle"
                     variant="ghost"
-                    size="none"
-                    className="nodrag nopan absolute top-2 right-2 !h-7 !w-7 !rounded-full !border !border-border !bg-surface/80 !text-fg-muted hover:!bg-surface hover:!text-fg"
-                    title={t('studioNode.viewVersion')}
+                    className="nodrag nopan absolute right-2 top-2 !border !border-border !bg-surface/80 !text-fg-muted hover:!bg-surface hover:!text-fg"
                     onClick={(event) => {
                       event.stopPropagation()
                       setPreviewOpen(true)
                     }}
                   >
-                    <Icon name="film" size={13} />
-                  </Button>
+                    <Icon name="film" size={14} />
+                  </IconButton>
                 ) : null}
               </>
             ) : assetSrc ? (
@@ -571,7 +571,7 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
                   type="button"
                   variant="ghost"
                   size="none"
-                  className="nodrag nopan absolute top-1/2 left-1/2 !h-11 !w-11 -translate-x-1/2 -translate-y-1/2 !rounded-full !border !border-white/35 !bg-black/45 !text-[15px] !text-white hover:!bg-black/[0.65] hover:!text-white"
+                  className="nodrag nopan absolute top-1/2 left-1/2 !h-11 !w-11 -translate-x-1/2 -translate-y-1/2 !rounded-full !border !border-[var(--media-border-strong)] !bg-[var(--media-chip-bg)] !text-[15px] !text-media-text hover:!bg-[var(--media-chip-hover)] hover:!text-media-text"
                   title={t('studioNode.playFilm')}
                   onClick={(event) => {
                     event.stopPropagation()
@@ -616,7 +616,7 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
             )}
 
             {busy ? (
-              <div className="absolute bottom-2.5 left-2.5 rounded-md bg-black/[0.62] px-2 py-[3px] text-[11px] text-white">
+              <div className="absolute bottom-2.5 left-2.5 rounded-md bg-[var(--media-chip-bg-strong)] px-2 py-[3px] text-[11px] text-media-text">
                 {filmStatus === 'rendering'
                   ? t('studioNode.rendering', { percent: progress })
                   : t('studioNode.generating', { percent: progress })}
@@ -647,7 +647,7 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
                   type="button"
                   variant="ghost"
                   size="none"
-                  className="!h-[18px] !w-[18px] !rounded-pill !text-[11px] !text-inherit enabled:hover:!bg-white/16 disabled:!cursor-default disabled:!opacity-35"
+                  className="!h-[18px] !w-[18px] !rounded-pill !text-[11px] !text-inherit enabled:hover:!bg-[var(--media-hover)] disabled:!cursor-default disabled:!opacity-35"
                   title={t('studioNode.earlierVersions')}
                   disabled={currentIndex >= outputs.length - 1}
                   onClick={(event) => {
@@ -664,7 +664,7 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
                   type="button"
                   variant="ghost"
                   size="none"
-                  className="!h-[18px] !w-[18px] !rounded-pill !text-[11px] !text-inherit enabled:hover:!bg-white/16 disabled:!cursor-default disabled:!opacity-35"
+                  className="!h-[18px] !w-[18px] !rounded-pill !text-[11px] !text-inherit enabled:hover:!bg-[var(--media-hover)] disabled:!cursor-default disabled:!opacity-35"
                   title={t('studioNode.laterVersions')}
                   disabled={currentIndex <= 0}
                   onClick={(event) => {
@@ -682,7 +682,7 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
                 type="button"
                 variant="ghost"
                 size="none"
-                className="!h-[18px] !w-[18px] !rounded-pill !text-[11px] !text-inherit enabled:hover:!bg-white/16"
+                className="!h-[18px] !w-[18px] !rounded-pill !text-[11px] !text-inherit enabled:hover:!bg-[var(--media-hover)]"
                 title={t('studioNode.deleteVersion')}
                 onClick={(event) => void deleteVersion(event)}
               >
@@ -714,7 +714,7 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
               VTT
             </Button>
             <Select
-              className="nodrag nopan !h-7 !w-auto !min-w-0 !flex-none !rounded-md !bg-surface !px-2 !text-[11.5px]"
+              className="nodrag nopan !w-auto !min-w-0 !flex-none !rounded-md !bg-surface !px-2 !text-[11.5px]"
               title={t('studioNode.exportEncoding')}
               value={codec}
               disabled={busy}
@@ -728,8 +728,8 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
             <Button
               type="button"
               variant="primary"
-              size="none"
-              className="ml-auto !h-7 !rounded-md !border-0 !px-2.5 !text-[11.5px] !font-semibold disabled:!cursor-not-allowed disabled:!opacity-40"
+              size="sm"
+              className="ml-auto !rounded-md !border-0 !px-2.5 !text-[11.5px] !font-semibold disabled:!cursor-not-allowed disabled:!opacity-40"
               onClick={(event) => void exportFilm(event)}
               disabled={filmStatus === 'empty' || filmStatus === 'missing'}
             >
@@ -772,14 +772,12 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
                 className="relative flex aspect-video max-h-[calc(100vh-96px)] w-[min(1280px,calc(100vw-96px))] items-center justify-center overflow-hidden rounded-card bg-media-bg shadow-float"
                 onPointerDown={(event) => event.stopPropagation()}
               >
-                <div className="nodrag nopan absolute top-3 left-3 z-10 flex gap-1 rounded-pill bg-black/45 p-1 backdrop-blur">
+                <div className="nodrag nopan absolute top-3 left-3 z-10 flex gap-1 rounded-pill bg-[var(--media-chip-bg)] p-1 backdrop-blur">
                   <Button
                     type="button"
                     variant="ghost"
-                    size="none"
-                    className={`!h-7 !rounded-pill !px-3 !text-[11.5px] ${
-                      previewTab === 'live' ? '!bg-white/18 !text-white' : '!text-white/70'
-                    }`}
+                    size="sm"
+                    className={`!rounded-pill !px-3 !text-[11.5px] ${ previewTab === 'live' ? '!bg-[var(--media-hover)] !text-media-text' : '!text-media-text/70' }`}
                     onClick={() => setPreviewTab('live')}
                     disabled={!previewDoc || previewDoc.clips.length === 0}
                   >
@@ -788,10 +786,8 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
                   <Button
                     type="button"
                     variant="ghost"
-                    size="none"
-                    className={`!h-7 !rounded-pill !px-3 !text-[11.5px] ${
-                      previewTab === 'exported' ? '!bg-white/18 !text-white' : '!text-white/70'
-                    }`}
+                    size="sm"
+                    className={`!rounded-pill !px-3 !text-[11.5px] ${ previewTab === 'exported' ? '!bg-[var(--media-hover)] !text-media-text' : '!text-media-text/70' }`}
                     onClick={() => setPreviewTab('exported')}
                     disabled={!current}
                   >
@@ -812,7 +808,7 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
                       type="button"
                       variant="ghost"
                       size="none"
-                      className="nodrag nopan absolute bottom-6 left-1/2 !h-11 !w-11 -translate-x-1/2 !rounded-full !border !border-white/35 !bg-black/45 !text-[15px] !text-white hover:!bg-black/[0.65] hover:!text-white"
+                      className="nodrag nopan absolute bottom-6 left-1/2 !h-11 !w-11 -translate-x-1/2 !rounded-full !border !border-[var(--media-border-strong)] !bg-[var(--media-chip-bg)] !text-[15px] !text-media-text hover:!bg-[var(--media-chip-hover)] hover:!text-media-text"
                       title={previewPlaying ? t('studioNode.pausePreview') : t('studioNode.playPreview')}
                       onClick={() => {
                         if (previewPlaying) {
@@ -831,7 +827,7 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
                     </Button>
                   </>
                 ) : previewTab === 'live' ? (
-                  <div className="flex h-full w-full items-center justify-center text-[12px] text-white/60">
+                  <div className="flex h-full w-full items-center justify-center text-[12px] text-media-text/60">
                     {t('studioNode.timelineEmptyTitle')}
                   </div>
                 ) : current ? (
@@ -841,7 +837,7 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
                     fps={current.fps}
                   />
                 ) : (
-                  <div className="flex h-full w-full items-center justify-center text-[12px] text-white/60">
+                  <div className="flex h-full w-full items-center justify-center text-[12px] text-media-text/60">
                     {t('studioNode.noVersions')}
                   </div>
                 )}

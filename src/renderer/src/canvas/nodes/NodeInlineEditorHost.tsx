@@ -378,7 +378,7 @@ function BoxEditor({
           type="button"
           variant="ghost"
           size="sm"
-          className="!h-7 !px-2 !text-[10.5px]"
+          className="!px-2 !text-[10.5px]"
           onClick={reset}
         >
           {t('inline.resetSelection')}
@@ -447,8 +447,8 @@ function BoxEditor({
                   key={entry}
                   type="button"
                   variant={entry === activeRatio ? 'secondary' : 'ghost'}
-                  size="none"
-                  className="!h-7 !rounded-md !px-2 !text-[11px] !font-normal"
+                  size="sm"
+                  className="!rounded-md !px-2 !text-[11px] !font-normal"
                   onClick={() => setActiveRatio(entry)}
                   disabled={running}
                 >

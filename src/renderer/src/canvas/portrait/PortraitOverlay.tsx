@@ -121,7 +121,7 @@ export function PortraitOverlay({
           type="button"
           variant="ghost"
           size="sm"
-          className="!h-7 !px-2 !text-[10.5px]"
+          className="!px-2 !text-[10.5px]"
           onClick={() =>
             setSettings({ ...DEFAULT_PORTRAIT_TEXTURE_SETTINGS })
           }

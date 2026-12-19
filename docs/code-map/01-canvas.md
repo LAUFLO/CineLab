@@ -3,7 +3,8 @@
 日期：2026-11-30
 状态：现行
 适用版本：v0.7.2
-最后核对：2026-12-19
+最后核对：2026-12-20
+> 2026-12-20：画布参考选择修复——`PromptBar` 参考提示条按钮移除 `!text-inherit` / `!border-current` / 透明度覆盖，恢复 `secondary` 变体自带文字色（浅色深字 / 深色浅字）与边框底色，`返回节点`/`取消` 可见；移动端 picking 时空白画布 `pointerdown` 不再拦截并退出，放行给画布平移/缩放；`gestures.ts` 在 `body[data-picking]` 期间跳过节点长按、空白手势、双击预览、框选，`Canvas.handleDoubleClick` 跳过建节点菜单。真实移动 Web（`out/mobile-web` 经移动配对本地服务连接隔离客户端，Edge Chromium 390×844 触控上下文）验证：参考条按钮 `rgb(24,24,27)` 深字白底可见；空白滑动后画布 `transform` 从 `translate(-260px,-100px)` 变为 `translate(-120px,-20px)`，`body[data-picking]` 与参考条保持、`PromptBar` 保持隐藏、无菜单误弹；点击「取消」后 picking 退出且 PromptBar 恢复。
 
 ## 这个模块负责什么
 
@@ -197,14 +198,14 @@ CineBot
 | `src/renderer/src/canvas/AnnotationDetailDialog.tsx` | 636 |
 | `src/renderer/src/canvas/AnnotationListDialog.tsx` | 187 |
 | `src/renderer/src/canvas/AnnotationSelectionBar.tsx` | 79 |
-| `src/renderer/src/canvas/BottomBar.tsx` | 186 |
-| `src/renderer/src/canvas/Canvas.tsx` | 1159 |
+| `src/renderer/src/canvas/BottomBar.tsx` | 170 |
+| `src/renderer/src/canvas/Canvas.tsx` | 1160 |
 | `src/renderer/src/canvas/CanvasAnnotationLayer.tsx` | 219 |
-| `src/renderer/src/canvas/CanvasContextMenu.tsx` | 259 |
+| `src/renderer/src/canvas/CanvasContextMenu.tsx` | 212 |
 | `src/renderer/src/canvas/EdgeContextMenu.tsx` | 43 |
-| `src/renderer/src/canvas/GroupToolbar.tsx` | 333 |
+| `src/renderer/src/canvas/GroupToolbar.tsx` | 329 |
 | `src/renderer/src/canvas/MentionPicker.tsx` | 105 |
-| `src/renderer/src/canvas/ModelAdvancedOverrides.tsx` | 247 |
+| `src/renderer/src/canvas/ModelAdvancedOverrides.tsx` | 245 |
 | `src/renderer/src/canvas/MultiSelectBar.tsx` | 480 |
 | `src/renderer/src/canvas/NodeContextMenu.tsx` | 593 |
 | `src/renderer/src/canvas/PaletteLibraryDialog.tsx` | 908 |
@@ -212,12 +213,12 @@ CineBot
 | `src/renderer/src/canvas/PoseForm.tsx` | 289 |
 | `src/renderer/src/canvas/PoseLibraryDialog.tsx` | 607 |
 | `src/renderer/src/canvas/PresetPromptDialog.tsx` | 343 |
-| `src/renderer/src/canvas/PromptBar.tsx` | 3580 |
+| `src/renderer/src/canvas/PromptBar.tsx` | 3583 |
 | `src/renderer/src/canvas/RemotePresenceOverlay.tsx` | 206 |
-| `src/renderer/src/canvas/StatusBar.tsx` | 106 |
-| `src/renderer/src/canvas/StoryboardToolbar.tsx` | 436 |
+| `src/renderer/src/canvas/StatusBar.tsx` | 93 |
+| `src/renderer/src/canvas/StoryboardToolbar.tsx` | 424 |
 | `src/renderer/src/canvas/StyleLibraryDialog.tsx` | 494 |
-| `src/renderer/src/canvas/TopBar.tsx` | 877 |
+| `src/renderer/src/canvas/TopBar.tsx` | 848 |
 | `src/renderer/src/canvas/UpstreamWatcher.tsx` | 33 |
 | `src/renderer/src/canvas/WorkflowSaveDialog.tsx` | 287 |
 | `src/renderer/src/canvas/alignment.ts` | 114 |
@@ -229,7 +230,7 @@ CineBot
 | `src/renderer/src/canvas/edges/ConnectionLine.tsx` | 46 |
 | `src/renderer/src/canvas/edges/FlowEdge.tsx` | 84 |
 | `src/renderer/src/canvas/emotion/EmotionHeadPreview.tsx` | 241 |
-| `src/renderer/src/canvas/emotion/EmotionOverlay.tsx` | 406 |
+| `src/renderer/src/canvas/emotion/EmotionOverlay.tsx` | 404 |
 | `src/renderer/src/canvas/emotion/EmotionPad.tsx` | 161 |
 | `src/renderer/src/canvas/emotion/EmotionPanel.tsx` | 150 |
 | `src/renderer/src/canvas/emotion/FaceBoxLayer.tsx` | 200 |
@@ -275,7 +276,7 @@ CineBot
 | `src/renderer/src/canvas/nodes/MaskEditorDialog.tsx` | 426 |
 | `src/renderer/src/canvas/nodes/Model3dNodeBody.tsx` | 114 |
 | `src/renderer/src/canvas/nodes/Model3dViewer.tsx` | 399 |
-| `src/renderer/src/canvas/nodes/ModelConfigDialog.tsx` | 1747 |
+| `src/renderer/src/canvas/nodes/ModelConfigDialog.tsx` | 1743 |
 | `src/renderer/src/canvas/nodes/NodeEditOverlayShell.tsx` | 274 |
 | `src/renderer/src/canvas/nodes/NodeErrorPanel.tsx` | 275 |
 | `src/renderer/src/canvas/nodes/NodeInlineEditorHost.tsx` | 515 |
@@ -284,12 +285,12 @@ CineBot
 | `src/renderer/src/canvas/nodes/ShotplanLocatorDialog.tsx` | 55 |
 | `src/renderer/src/canvas/nodes/SphereDialog.tsx` | 414 |
 | `src/renderer/src/canvas/nodes/StageNodeView.tsx` | 124 |
-| `src/renderer/src/canvas/nodes/StudioNodeView.tsx` | 856 |
+| `src/renderer/src/canvas/nodes/StudioNodeView.tsx` | 852 |
 | `src/renderer/src/canvas/nodes/StudyNodeCard.tsx` | 671 |
 | `src/renderer/src/canvas/nodes/SubjectEditOverlay.tsx` | 935 |
 | `src/renderer/src/canvas/nodes/SubtitleDialog.tsx` | 176 |
 | `src/renderer/src/canvas/nodes/TextEditorDialog.tsx` | 174 |
-| `src/renderer/src/canvas/nodes/ToolbarSettings.tsx` | 160 |
+| `src/renderer/src/canvas/nodes/ToolbarSettings.tsx` | 158 |
 | `src/renderer/src/canvas/nodes/TrimDialog.tsx` | 121 |
 | `src/renderer/src/canvas/nodes/VideoCropDialog.tsx` | 122 |
 | `src/renderer/src/canvas/nodes/VideoOpNodeView.tsx` | 673 |

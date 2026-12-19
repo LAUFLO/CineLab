@@ -617,8 +617,8 @@ export function StudyNodeCard({ nodeId, data }: StudyNodeCardProps) {
           <Button
             type="button"
             variant="secondary"
-            size="none"
-            className="nodrag nopan h-[30px] rounded-md px-[11px] text-xs"
+            size="sm"
+            className="nodrag nopan rounded-md px-[11px] text-xs"
             disabled={!modelCheck.ok}
             onClick={(event) => {
               event.stopPropagation()
@@ -631,8 +631,8 @@ export function StudyNodeCard({ nodeId, data }: StudyNodeCardProps) {
           <Button
             type="button"
             variant="primary"
-            size="none"
-            className="nodrag nopan h-[30px] rounded-md px-[11px] text-xs"
+            size="sm"
+            className="nodrag nopan rounded-md px-[11px] text-xs"
             disabled={!modelCheck.ok}
             onClick={(event) => {
               event.stopPropagation()
@@ -650,8 +650,8 @@ export function StudyNodeCard({ nodeId, data }: StudyNodeCardProps) {
           <Button
             type="button"
             variant="secondary"
-            size="none"
-            className="nodrag nopan h-[30px] rounded-md px-[11px] text-xs"
+            size="sm"
+            className="nodrag nopan rounded-md px-[11px] text-xs"
             disabled={!modelCheck.ok}
             onClick={(event) => {
               event.stopPropagation()

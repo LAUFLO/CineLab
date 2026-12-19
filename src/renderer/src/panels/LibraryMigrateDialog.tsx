@@ -144,7 +144,7 @@ export function LibraryMigrateDialog({
       ) : null}
 
       {error ? (
-        <div className="mb-3 break-all rounded-md bg-[rgba(239,68,68,0.08)] px-2.5 py-2 text-[11px] leading-[1.6] text-danger">
+        <div className="mb-3 break-all rounded-md bg-danger/10 px-2.5 py-2 text-[11px] leading-[1.6] text-danger">
           {error}
         </div>
       ) : null}

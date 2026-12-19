@@ -121,8 +121,8 @@ export function InlineGridEditor({
                 key={entry}
                 type="button"
                 variant={entry === size ? 'secondary' : 'ghost'}
-                size="none"
-                className="!h-7 !rounded-md !px-2 !text-[11px] !font-normal"
+                size="sm"
+                className="!rounded-md !px-2 !text-[11px] !font-normal"
                 disabled={running}
                 onClick={() => setSize(entry)}
               >

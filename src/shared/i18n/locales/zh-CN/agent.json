@@ -21,6 +21,7 @@
     "autoModelDesc": "使用该能力下第一个可用模型",
     "cancel": "取消",
     "canvasScope": "画布",
+    "closeModelPicker": "关闭模型选择",
     "collapse": "收起 CineBot",
     "composerClipPlaceholder": "描述你想怎么剪，例如：把选中片段前移 1 秒",
     "composerPlaceholder": "输入 @ 引用素材，输入 / 选择技能",

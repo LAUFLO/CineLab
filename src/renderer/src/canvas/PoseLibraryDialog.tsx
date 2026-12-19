@@ -457,7 +457,7 @@ export function PoseLibraryDialog({
                           title={`${group.name} · ${view.angle}`}
                         >
                           <div
-                            className="relative overflow-hidden rounded-md bg-white"
+                            className="relative overflow-hidden rounded-md bg-[var(--capture-bg-white)]"
                             style={mobile ? { touchAction: 'pan-y' } : undefined}
                             onPointerDown={
                               mobile
@@ -499,7 +499,7 @@ export function PoseLibraryDialog({
                             <span className="block truncate text-center text-[10px] text-fg">
                               {group.name}
                             </span>
-                            <span className="block truncate text-center text-[9px] text-fg-subtle">
+                            <span className="block truncate text-center text-[10px] text-fg-subtle">
                               {group.category} · {view.angle}
                             </span>
                           </div>

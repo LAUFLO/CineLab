@@ -43,8 +43,8 @@ export function Toast() {
           <Button
             type="button"
             variant="ghost"
-            size="none"
-            className="h-6 shrink-0 px-1.5 text-xs text-accent"
+            size="xs"
+            className="shrink-0 px-1.5 text-xs text-accent"
             onClick={() => {
               toast.action?.onClick()
               clearToast()

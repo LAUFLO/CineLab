@@ -230,21 +230,21 @@ export function ProjectListCard({
 
   const badges = (
     <>
-      <span className="rounded-full bg-surface/90 px-2 py-0.5 text-[9.5px] text-fg-subtle backdrop-blur">
+      <span className="rounded-full bg-surface/90 px-2 py-0.5 text-[10px] text-fg-subtle backdrop-blur">
         {sourceLabel}
       </span>
       {isCurrent ? (
-        <span className="rounded-full bg-accent px-2 py-0.5 text-[9.5px] text-accent-text">
+        <span className="rounded-full bg-accent px-2 py-0.5 text-[10px] text-accent-text">
           {t('projectCenter.currentBadge')}
         </span>
       ) : null}
       {item.readOnlyReason ? (
-        <span className="rounded-full bg-surface/90 px-2 py-0.5 text-[9.5px] text-fg-subtle backdrop-blur">
+        <span className="rounded-full bg-surface/90 px-2 py-0.5 text-[10px] text-fg-subtle backdrop-blur">
           {t('projectCenter.readOnlyBadge')}
         </span>
       ) : null}
       {item.offline ? (
-        <span className="rounded-full bg-surface/90 px-2 py-0.5 text-[9.5px] text-danger backdrop-blur">
+        <span className="rounded-full bg-surface/90 px-2 py-0.5 text-[10px] text-danger backdrop-blur">
           {t('projectCenter.offlineBadge')}
         </span>
       ) : null}

@@ -225,15 +225,15 @@ export function PresetPromptDialog({
                         {template.name}
                       </div>
                       {template.source === 'official' ? (
-                        <span className="shrink-0 rounded-md border border-border bg-surface px-1 py-px text-[9px] text-fg-subtle">
+                        <span className="shrink-0 rounded-md border border-border bg-surface px-1 py-px text-[10px] text-fg-subtle">
                           {t('common.official')}
                         </span>
                       ) : isTeamTemplate(template) ? (
-                        <span className="shrink-0 rounded-md border border-border bg-surface px-1 py-px text-[9px] text-fg-subtle">
+                        <span className="shrink-0 rounded-md border border-border bg-surface px-1 py-px text-[10px] text-fg-subtle">
                           {t('window.sourceTeam')}
                         </span>
                       ) : (
-                        <span className="shrink-0 rounded-md border border-border bg-surface px-1 py-px text-[9px] text-fg-subtle">
+                        <span className="shrink-0 rounded-md border border-border bg-surface px-1 py-px text-[10px] text-fg-subtle">
                           {t('window.sourceLocal')}
                         </span>
                       )}

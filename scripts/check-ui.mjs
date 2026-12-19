@@ -35,12 +35,105 @@ function walk(directory, extensions) {
 const CONTROL_COMPONENTS =
   "Button|IconButton|Input|Select|NativeSelect|Textarea|InputGroup";
 const FORCED_CONTROL_HEIGHT_RE =
-  /\[&[^\]]*\]:!?h-(?:\[[^\]]+\]|\d)/;
+  /\[&[^\]]*(?:button|input|select|textarea|\[role)[^\]]*\]:!?h-(?:\[[^\]]+\]|\d)/;
+// 圆角 token 扫描：裸 rounded(4px)、sm/lg/xl/2xl/3xl、方向变体与 >3px 任意值都拦截
+const ROUNDING_TOKEN_RE =
+  /(?:^|[\s"'`])((?:[^:\s"'`]+:)*!?rounded(?:-[^\s"'`]+)?)(?=[\s"'`]|$)/g;
+const ROUNDING_ALLOWED = new Set(["md", "card", "panel", "full", "pill", "none"]);
+
+function isAllowedRoundingToken(token) {
+  const core = token.replace(/^(?:[^:\s"'`]+:)*!?/, "");
+  const match = /^rounded(?:-(?:t|b|l|r|s|e|tl|tr|bl|br|se|sw|ne|nw))?(?:-(.+))?$/.exec(core);
+  if (!match) return true;
+  const suffix = match[1] ?? null;
+  if (!suffix) return false;
+  if (ROUNDING_ALLOWED.has(suffix)) return true;
+  const arb = /^\[(?:(\d+(?:\.\d+)?)px|inherit|var\([^\]]+\))\]$/.exec(suffix);
+  if (!arb) return false;
+  return arb[1] === undefined || Number(arb[1]) <= 3;
+}
+
+function scanRoundingLines(lines, relative) {
+  lines.forEach((line, index) => {
+    const trimmed = line.trim();
+    if (
+      !trimmed ||
+      trimmed.startsWith("//") ||
+      trimmed.startsWith("/*") ||
+      trimmed.startsWith("*")
+    ) {
+      return;
+    }
+    const offending = [];
+    for (const match of line.matchAll(ROUNDING_TOKEN_RE)) {
+      if (!isAllowedRoundingToken(match[1])) offending.push(match[1]);
+    }
+    if (offending.length === 0) return;
+    violations.push({
+      file: relative,
+      line: index + 1,
+      rule: "rounding",
+      message: `圆角只用 rounded-md / rounded-card / rounded-panel（圆点/胶囊用 rounded-full / pill）；1-3px 仅限细线，禁止裸 rounded(4px)、sm/lg/xl/方向大圆角或 >3px 任意值（${offending.slice(0, 3).join(" ")}）`
+    });
+  });
+}
+
+const CSS_RADIUS_ALLOWED_PX = new Set([0, 1, 2, 3, 8, 12, 16, 999]);
+
+function isAllowedCssRadius(raw) {
+  const value = raw.replace(/!important/g, "").trim();
+  if (/var\(/.test(value)) return true;
+  if (value === "0" || value === "inherit") return true;
+  const px = [...value.matchAll(/(\d+(?:\.\d+)?)px/g)].map((m) => Number(m[1]));
+  const pct = [...value.matchAll(/(\d+(?:\.\d+)?)%/g)].map((m) => Number(m[1]));
+  if (px.some((n) => !CSS_RADIUS_ALLOWED_PX.has(n))) return false;
+  if (pct.some((n) => n !== 50 && n !== 100)) return false;
+  const stripped = value
+    .replace(/(\d+(?:\.\d+)?)(?:px|%)/g, "")
+    .replace(/(\/|,|\s)+/g, "")
+    .trim();
+  return stripped === "";
+}
+
+function scanCssRadiusAndLayers(file, relative) {
+  const lines = fs.readFileSync(file, "utf8").split(/\r?\n/);
+  lines.forEach((line, index) => {
+    const trimmed = line.trim();
+    if (
+      !trimmed ||
+      trimmed.startsWith("//") ||
+      trimmed.startsWith("/*") ||
+      trimmed.startsWith("*")
+    ) {
+      return;
+    }
+    for (const match of line.matchAll(/border(?:-[a-z]+)*-radius\s*:\s*([^;]+);/g)) {
+      if (isAllowedCssRadius(match[1])) continue;
+      violations.push({
+        file: relative,
+        line: index + 1,
+        rule: "css-radius",
+        message: `CSS 圆角只用 8 / 12 / 16px（999px / 50% 圆点，1-3px 仅细线）：${match[1].trim().slice(0, 60)}`
+      });
+    }
+    for (const match of line.matchAll(/z-index\s*:\s*([^;!]+)/g)) {
+      const value = match[1].trim();
+      if (!/^\d+$/.test(value) || Number(value) < 20) continue;
+      violations.push({
+        file: relative,
+        line: index + 1,
+        rule: "css-layer-z-index",
+        message:
+          "CSS 中 ≥20 的层级禁止散落硬编码；请使用 --cm-layer-* / --adm-layer-* / --layer-* 等层级 token"
+      });
+    }
+  });
+}
 const HEIGHT_CLASS_RE = /^(?:[^:\s]+:)*!?(?:h|size)-(?!full$|auto$|px$).+/;
 const HEX_COLOR_RE = /#[0-9a-fA-F]{3,8}\b/;
 const COLOR_FN_RE = /\b(?:rgba?|hsla?)\(/;
 const NAMED_COLOR_RE =
-  /\b!?(?:bg|text|border|from|via|to|ring|fill|stroke|decoration|outline|shadow)-(?:white|black|slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)(?:\/\d+)?\b/;
+  /(?<![-\w])!?(?:bg|text|border|from|via|to|ring|fill|stroke|decoration|outline|shadow)-(?:white|black|slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)(?:\/\d+)?\b/;
 
 const violations = [];
 let tsxFileCount = 0;
@@ -50,6 +143,15 @@ function collectControlHeightViolations(file, content) {
   let match;
   while ((match = tagRe.exec(content))) {
     const tag = match[0];
+    // unstyled 是 Button/IconButton 的受控逃生口（色点、圆点、卡片等自定义外观）
+    if (/\bunstyled\b/.test(tag)) continue;
+    // checkbox/radio/range/color/file 不是 28px 文本控件，尺寸由原生语义与标签布局决定
+    if (
+      match[1] === "Input" &&
+      /\btype="(?:checkbox|radio|range|color|file)"/.test(tag)
+    ) {
+      continue;
+    }
     const classIndex = tag.search(/\bclassName=/);
     if (classIndex < 0) continue;
     const rest = tag.slice(classIndex);
@@ -144,6 +246,7 @@ function scanTsx(file, relative, isUiPrimitive) {
 
   if (!isUiPrimitive) collectControlHeightViolations(relative, content);
   scanHorizontalDividersInLines(lines, relative, true);
+  scanRoundingLines(lines, relative);
 
   lines.forEach((line, index) => {
     const lineNumber = index + 1;
@@ -174,18 +277,6 @@ function scanTsx(file, relative, isUiPrimitive) {
         "native-control",
         "业务代码禁止原生控件；请用 Button / Input / Textarea / NativeSelect"
       );
-    }
-
-    const pixelRounds = [...line.matchAll(/rounded-\[(\d+)px\]/g)];
-    if (pixelRounds.some((match) => Number(match[1]) > 3)) {
-      report(
-        "rounding",
-        "圆角只用 rounded-md / rounded-card / rounded-panel；1-3px 仅限细线"
-      );
-    }
-
-    if (/\brounded-(sm|lg|xl|2xl|3xl)\b/.test(line)) {
-      report("rounding", "圆角只用 rounded-md / rounded-card / rounded-panel");
     }
 
     if (line.includes("shadow-menu") && /\bbg-surface\b(?!-)/.test(line)) {
@@ -256,12 +347,34 @@ for (const extraDir of ["src/admin", "src/mobile-web", "src/server"]) {
     scanColors(file, relative);
     if (file.endsWith(".css") || file.endsWith(".ts")) {
       scanCssHorizontalDividers(file, relative);
+      scanCssRadiusAndLayers(file, relative);
     }
     if (file.endsWith(".tsx")) {
       const content = fs.readFileSync(file, "utf8");
       const lines = content.split(/\r?\n/);
       scanHorizontalDividersInLines(lines, relative, true);
+      scanRoundingLines(lines, relative);
+      const isAdminUiPrimitive =
+        relative.replace(/\\/g, "/") === "src/admin/components/ui.tsx";
       lines.forEach((line, index) => {
+        const trimmed = line.trim();
+        const isComment =
+          trimmed.startsWith("//") ||
+          trimmed.startsWith("/*") ||
+          trimmed.startsWith("*");
+        if (
+          !isAdminUiPrimitive &&
+          !isComment &&
+          /<(select|button|input|textarea)\b/.test(line)
+        ) {
+          violations.push({
+            file: relative,
+            line: index + 1,
+            rule: "native-control",
+            message:
+              "业务代码禁止原生控件；请用 Button / Input / Textarea / NativeSelect（或管理端 components/ui 封装）"
+          });
+        }
         if (FORCED_CONTROL_HEIGHT_RE.test(line)) {
           violations.push({
             file: relative,
@@ -280,6 +393,12 @@ for (const file of walk(root, [".css"])) {
   if (relative.startsWith("styles/")) continue; // tokens.css / infrastructure.css 是主题与基础设施层
   scanColors(file, relative);
   scanCssHorizontalDividers(file, relative);
+  scanCssRadiusAndLayers(file, relative);
+}
+// 渲染端主题/基础设施 CSS 也校验圆角与层级 token（颜色仍由 tokens.css 统一维护）
+for (const file of walk(path.join(root, "styles"), [".css"])) {
+  const relative = file.slice(root.length + 1).replace(/\\/g, "/");
+  scanCssRadiusAndLayers(file, relative);
 }
 
 const grouped = new Map();

@@ -782,8 +782,8 @@ export function ModelsSettingsSection() {
                     key={remote}
                     type="button"
                     variant="ghost"
-                    size="none"
-                    className={`h-[26px] rounded-full border border-border px-2.5 text-xs ${
+                    size="xs"
+                    className={`rounded-full border border-border px-2.5 text-xs ${
                       added
                         ? 'cursor-default text-fg-muted opacity-45'
                         : 'text-fg-muted hover:border-border-strong hover:text-fg'
@@ -804,8 +804,8 @@ export function ModelsSettingsSection() {
           <div
             className={`mb-3 break-all rounded-md px-2.5 py-2 text-xs leading-[1.6] ${
               message.ok
-                ? 'bg-[rgba(34,197,94,0.08)] text-success'
-                : 'bg-[rgba(239,68,68,0.08)] text-danger'
+                ? 'bg-success/10 text-success'
+                : 'bg-danger/10 text-danger'
             }`}
           >
             {message.text}
@@ -1011,7 +1011,7 @@ export function ModelsSettingsSection() {
             </div>
           ) : null}
           {config.errors.length > 0 ? (
-            <div className="mt-2 break-all rounded-card bg-[rgba(239,68,68,0.08)] px-2.5 py-2 text-[11px] leading-[1.6] text-danger">
+            <div className="mt-2 break-all rounded-card bg-danger/10 px-2.5 py-2 text-[11px] leading-[1.6] text-danger">
               {config.errors.map((error, index) => (
                 <div key={index}>{error}</div>
               ))}
@@ -1239,8 +1239,8 @@ export function ModelsSettingsSection() {
                 key={preset.id}
                 type="button"
                 variant="ghost"
-                size="none"
-                className="h-7 rounded-full border border-border bg-surface-hover px-2.5 text-xs text-fg-muted hover:border-link hover:text-fg"
+                size="sm"
+                className="rounded-full border border-border bg-surface-hover px-2.5 text-xs text-fg-muted hover:border-link hover:text-fg"
                 title={preset.description}
                 onClick={() => {
                   setMessage(null)
@@ -1261,8 +1261,8 @@ export function ModelsSettingsSection() {
                   key={preset.id}
                   type="button"
                   variant="ghost"
-                  size="none"
-                  className="h-7 rounded-full border border-border bg-surface-hover px-2.5 text-xs text-fg-muted hover:border-link hover:text-fg"
+                  size="sm"
+                  className="rounded-full border border-border bg-surface-hover px-2.5 text-xs text-fg-muted hover:border-link hover:text-fg"
                   title={preset.description}
                   onClick={() => {
                     setMessage(null)
@@ -1301,7 +1301,7 @@ export function ModelsSettingsSection() {
       >
         <div className="flex flex-col gap-2.5">
           {pending?.errors.length ? (
-            <div className="break-all rounded-card bg-[rgba(239,68,68,0.08)] px-2.5 py-2 text-[11px] leading-[1.6] text-danger">
+            <div className="break-all rounded-card bg-danger/10 px-2.5 py-2 text-[11px] leading-[1.6] text-danger">
               {pending.errors.map((error, index) => (
                 <div key={index}>{error}</div>
               ))}

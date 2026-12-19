@@ -452,12 +452,12 @@ export function MobilePairingSection() {
           />
         </SettingRow>
         {status?.tunnelState === 'creating' || status?.tunnelState === 'connecting' ? (
-          <div className="px-3 py-2 text-xs text-fg-muted">
+          <div className="rounded-md bg-surface-raised px-3 py-2 text-xs text-fg-muted">
             {t('mobilePairing.tunnelConnecting')}
           </div>
         ) : null}
         {status?.tunnelState === 'error' ? (
-          <div className="px-3 py-2 text-xs text-fg-muted">
+          <div className="rounded-md bg-surface-raised px-3 py-2 text-xs text-fg-muted">
             {t('mobilePairing.tunnelError', { message: status.tunnelError ?? '' })}
           </div>
         ) : null}
@@ -477,7 +477,7 @@ export function MobilePairingSection() {
 
       <SectionShell title={t('mobilePairing.cards.devices')}>
         {devices.length === 0 ? (
-          <div className="px-3 py-4 text-xs text-fg-subtle">
+          <div className="rounded-md bg-surface-raised px-3 py-3 text-xs text-fg-subtle">
             {t('mobilePairing.devices.empty')}
           </div>
         ) : (
@@ -528,7 +528,7 @@ export function MobilePairingSection() {
       </SectionShell>
 
       <SectionShell title={t('mobilePairing.cards.password')}>
-        <div className="flex flex-col gap-2 px-3 py-3">
+        <div className="flex flex-col gap-2 rounded-md bg-surface-raised px-3 py-3">
           <p className="text-xs leading-relaxed text-fg-muted">
             {t('mobilePairing.serverPasswordCard.description')}
           </p>
@@ -558,33 +558,33 @@ export function MobilePairingSection() {
             >
               {t('mobilePairing.password.change')}
             </Button>
-          <div className="mt-3 flex flex-col gap-2">
-          <p className="text-[13px] font-medium text-fg">{t('mobilePairing.reset.forgot')}</p>
-          <p className="text-xs leading-relaxed text-fg-muted">
-            {t('mobilePairing.reset.description')}
-          </p>
-          <div>
-            <Button type="button" variant="danger" disabled={busy} onClick={handleReset}>
-              {t('mobilePairing.reset.button')}
-            </Button>
-          </div>
-          {resetPassword ? (
-            <div className="flex flex-col gap-2">
-              <Field
-                label={t('mobilePairing.resetNewPassword.title')}
-                hint={t('mobilePairing.resetNewPassword.description')}
-              >
-                <Input readOnly value={resetPassword} />
-              </Field>
+            <div className="mt-3 flex flex-col gap-2">
+              <p className="text-[13px] font-medium text-fg">{t('mobilePairing.reset.forgot')}</p>
+              <p className="text-xs leading-relaxed text-fg-muted">
+                {t('mobilePairing.reset.description')}
+              </p>
               <div>
-                <Button type="button" variant="secondary" onClick={() => setResetPassword(null)}>
-                  {t('mobilePairing.resetNewPassword.done')}
+                <Button type="button" variant="danger" disabled={busy} onClick={handleReset}>
+                  {t('mobilePairing.reset.button')}
                 </Button>
               </div>
+              {resetPassword ? (
+                <div className="flex flex-col gap-2">
+                  <Field
+                    label={t('mobilePairing.resetNewPassword.title')}
+                    hint={t('mobilePairing.resetNewPassword.description')}
+                  >
+                    <Input readOnly value={resetPassword} />
+                  </Field>
+                  <div>
+                    <Button type="button" variant="secondary" onClick={() => setResetPassword(null)}>
+                      {t('mobilePairing.resetNewPassword.done')}
+                    </Button>
+                  </div>
+                </div>
+              ) : null}
             </div>
-          ) : null}
-        </div>
-        </div>
+          </div>
         </div>
       </SectionShell>
 

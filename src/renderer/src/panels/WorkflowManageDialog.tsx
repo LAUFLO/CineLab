@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { WorkflowSummary } from '@shared/workflow-schema'
 import { Icon } from '../components/Icon'
-import { Button, Dialog, Input } from '../components/ui'
+import { Dialog, IconButton, Input } from '../components/ui'
 import { useLibraryStore } from '../stores/library'
 import { useUIStore } from '../stores/ui'
 
@@ -83,23 +83,22 @@ export function WorkflowManageDialog({
                 </div>
               )}
 
-              <Button
+              <IconButton
+                label={t('workflowManage.rename')}
+                size="sm"
                 variant="ghost"
-                size="none"
-                className="!h-7 !w-7"
-                title={t('workflowManage.rename')}
                 onClick={() => {
                   setEditing(workflow.slug)
                   setDraft(workflow.name)
                 }}
               >
-                <Icon name="text" size={13} />
-              </Button>
-              <Button
+                <Icon name="text" size={14} />
+              </IconButton>
+              <IconButton
+                label={t('workflowManage.export')}
+                size="sm"
                 variant="ghost"
-                size="none"
-                className="!h-7 !w-7 cm-desktop-only"
-                title={t('workflowManage.export')}
+                className="cm-desktop-only"
                 onClick={() => {
                   void window.api.workflow
                     .export(workflow.slug)
@@ -110,13 +109,12 @@ export function WorkflowManageDialog({
                     })
                 }}
               >
-                <Icon name="download" size={13} />
-              </Button>
-              <Button
+                <Icon name="download" size={14} />
+              </IconButton>
+              <IconButton
+                label={t('workflowManage.delete')}
+                size="sm"
                 variant="ghost"
-                size="none"
-                className="!h-7 !w-7"
-                title={t('workflowManage.delete')}
                 onClick={() =>
                   requestConfirm({
                     title: t('workflowManage.deleteTitle'),
@@ -128,8 +126,8 @@ export function WorkflowManageDialog({
                   })
                 }
               >
-                <Icon name="close" size={13} />
-              </Button>
+                <Icon name="close" size={14} />
+              </IconButton>
             </div>
           ))}
         </div>

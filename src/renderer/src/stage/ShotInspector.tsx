@@ -84,7 +84,7 @@ function Select<T extends string>({
   const { t } = useTranslation('stage')
   return (
     <NativeSelect
-      className="h-7 min-w-0 flex-1 rounded-md px-1.5 text-[11px]"
+      className="min-w-0 flex-1 rounded-md px-1.5 text-[11px]"
       value={value}
       onChange={(event) => onChange(event.target.value as T)}
     >
@@ -198,8 +198,8 @@ export function ShotInspector() {
       <Button
         type="button"
         variant="ghost"
-        size="none"
-        className="h-7 w-full !rounded-md text-[10px] text-fg-muted hover:bg-surface-hover"
+        size="sm"
+        className="w-full text-[11px] text-fg-muted"
         onClick={() => setAdvancedOpen((open) => !open)}
       >
         {advancedOpen ? t('shot.collapseAdvanced') : t('shot.advanced')}
@@ -232,7 +232,8 @@ export function ShotInspector() {
       <Field label={t('shot.angleOffset')}>
         <Input
           type="number"
-          className="h-7 w-20 text-right text-[11px]"
+          size="sm"
+          className="w-20 text-right text-[11px]"
           value={angleOffset}
           min={0}
           max={360}
@@ -244,7 +245,7 @@ export function ShotInspector() {
       {relation === 'over_shoulder' ? (
         <Field label={t('shot.toward')}>
           <NativeSelect
-            className="h-7 min-w-0 flex-1 rounded-md px-1.5 text-[11px]"
+            className="min-w-0 flex-1 px-1.5 text-[11px]"
             value={towardId}
             onChange={(event) => setTowardId(event.target.value)}
           >
@@ -275,7 +276,7 @@ export function ShotInspector() {
             subjects.map((item) => (
               <label
                 key={item.id}
-                className="flex cursor-pointer items-center gap-1.5 rounded px-1 py-0.5 text-[11px] hover:bg-white/5"
+                className="flex cursor-pointer items-center gap-1.5 rounded-md px-1 py-0.5 text-[11px] hover:bg-[var(--ctl-ghost-hover)]"
               >
                 <Input
                   unstyled
@@ -292,16 +293,16 @@ export function ShotInspector() {
 
       <Button
         variant="primary"
-        size="none"
-        className="mt-1 h-8 rounded-md px-2 text-[12px] font-semibold text-black hover:opacity-90"
+        size="sm"
+        className="mt-1 w-full text-[12px] font-semibold"
         onClick={apply}
       >
         {t('shot.apply')}
       </Button>
       <Button
         variant="secondary"
-        size="none"
-        className="h-7 rounded-md px-2 text-[11px] text-fg-muted hover:bg-white/5"
+        size="sm"
+        className="w-full text-[11px] text-fg-muted"
         onClick={() => {
           clearShotIntent()
           setNotes([])
@@ -317,7 +318,7 @@ export function ShotInspector() {
       )}
 
       {notes.length > 0 ? (
-        <div className="mt-1 flex flex-col gap-1 rounded-md border border-border bg-white/[0.03] p-1.5 text-[10px] leading-relaxed text-fg-muted">
+        <div className="mt-1 flex flex-col gap-1 rounded-md border border-border bg-surface-hover/40 p-1.5 text-[10px] leading-relaxed text-fg-muted">
           {notes.map((note) => (
             <span key={note}>{note}</span>
           ))}

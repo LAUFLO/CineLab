@@ -557,15 +557,15 @@ export function PaletteLibraryDialog({
                       <span className="relative block overflow-hidden rounded-md">
                         <ColorBar colors={palette.colors} />
                         {palette.source === 'official' ? (
-                          <span className="absolute left-1 top-1 rounded-full bg-surface/85 px-1.5 py-px text-[9px] text-fg-muted">
+                          <span className="absolute left-1 top-1 rounded-full bg-surface/85 px-1.5 py-px text-[10px] text-fg-muted">
                             {t('common.official')}
                           </span>
                         ) : isTeamPalette(palette) ? (
-                          <span className="absolute left-1 top-1 rounded-full bg-surface/85 px-1.5 py-px text-[9px] text-fg-muted">
+                          <span className="absolute left-1 top-1 rounded-full bg-surface/85 px-1.5 py-px text-[10px] text-fg-muted">
                             {t('window.sourceTeam')}
                           </span>
                         ) : (
-                          <span className="absolute left-1 top-1 rounded-full bg-surface/85 px-1.5 py-px text-[9px] text-fg-muted">
+                          <span className="absolute left-1 top-1 rounded-full bg-surface/85 px-1.5 py-px text-[10px] text-fg-muted">
                             {t('window.sourceLocal')}
                           </span>
                         )}
@@ -580,7 +580,7 @@ export function PaletteLibraryDialog({
                         <IconButton
                           label={t('style.edit')}
                           unstyled
-                          className="flex h-5 w-5 items-center justify-center rounded bg-surface/90 text-fg-muted hover:bg-surface-hover hover:text-fg"
+                          className="flex h-5 w-5 items-center justify-center rounded-md bg-surface/90 text-fg-muted hover:bg-surface-hover hover:text-fg"
                           onClick={(event: MouseEvent<HTMLButtonElement>) => {
                             event.stopPropagation()
                             startEdit(palette)
@@ -591,7 +591,7 @@ export function PaletteLibraryDialog({
                         <IconButton
                           label={t('palette.deleteLabel')}
                           unstyled
-                          className="flex h-5 w-5 items-center justify-center rounded bg-surface/90 text-fg-muted hover:bg-surface-hover hover:text-fg"
+                          className="flex h-5 w-5 items-center justify-center rounded-md bg-surface/90 text-fg-muted hover:bg-surface-hover hover:text-fg"
                           onClick={(event: MouseEvent<HTMLButtonElement>) => {
                             event.stopPropagation()
                             remove(palette)
@@ -703,7 +703,7 @@ export function PaletteLibraryDialog({
                     />
                     <div className="flex w-[200px] items-center gap-2 rounded-md border border-border px-2 py-1.5">
                       <span
-                        className="size-5 shrink-0 rounded border border-border"
+                        className="size-5 shrink-0 rounded-md border border-border"
                         style={{ backgroundColor: currentColor }}
                       />
                       <div className="min-w-0 flex-1">
@@ -782,9 +782,9 @@ export function PaletteLibraryDialog({
                               <img
                                 src={item.thumb}
                                 alt=""
-                                className="h-12 w-full rounded object-cover"
+                                className="h-12 w-full rounded-md object-cover"
                               />
-                              <span className="mt-0.5 block truncate text-[9px] text-fg-muted">
+                              <span className="mt-0.5 block truncate text-[10px] text-fg-muted">
                                 {item.title}
                               </span>
                             </Button>
@@ -838,7 +838,7 @@ export function PaletteLibraryDialog({
                           onClick={() => setSelectedColor(index)}
                         />
                         {index === 0 ? (
-                          <span className="pointer-events-none absolute left-1 top-1 rounded-full bg-surface/85 px-1.5 py-px text-[9px] text-fg-muted">
+                          <span className="pointer-events-none absolute left-1 top-1 rounded-full bg-surface/85 px-1.5 py-px text-[10px] text-fg-muted">
                             {t('palette.mainColor')}
                           </span>
                         ) : null}

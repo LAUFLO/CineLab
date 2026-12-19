@@ -309,8 +309,8 @@ export function SphereDialog({
                 key={value}
                 type="button"
                 variant="secondary"
-                size="none"
-                className="h-7 !rounded-md px-3 text-xs data-[active]:border-border-selected data-[active]:bg-surface-raised data-[active]:text-fg"
+                size="sm"
+                className="!rounded-md px-3 text-xs data-[active]:border-border-selected data-[active]:bg-surface-raised data-[active]:text-fg"
                 data-active={temperature === value ? '' : undefined}
                 onClick={() => setTemperature(value)}
               >
@@ -333,8 +333,8 @@ export function SphereDialog({
                 key={value}
                 type="button"
                 variant="secondary"
-                size="none"
-                className="h-7 !rounded-md px-3 text-xs data-[active]:border-border-selected data-[active]:bg-surface-raised data-[active]:text-fg"
+                size="sm"
+                className="!rounded-md px-3 text-xs data-[active]:border-border-selected data-[active]:bg-surface-raised data-[active]:text-fg"
                 data-active={shotSize === value ? '' : undefined}
                 onClick={() => setShotSize(value)}
               >

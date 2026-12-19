@@ -229,8 +229,8 @@ export function ComponentsSection() {
         <Button
           type="button"
           variant="ghost"
-          size="none"
-          className="!h-6 !rounded-md !px-2 !text-[11px]"
+          size="xs"
+          className="!rounded-md !px-2 !text-[11px]"
           disabled={checking}
           onClick={() => void check(true)}
         >

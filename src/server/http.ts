@@ -735,6 +735,21 @@ async function route(
     return
   }
 
+  if (method === 'GET' && path === '/admin/theme-init.js') {
+    try {
+      const script = await fs.readFile(join(ADMIN_ROOT, 'theme-init.js'))
+      res.writeHead(200, {
+        'Content-Type': 'text/javascript; charset=utf-8',
+        'Content-Length': script.length,
+        'Cache-Control': 'no-cache'
+      })
+      res.end(script)
+    } catch {
+      fail(res, 404, '管理端资源不存在 / Admin asset not found', 'not_found')
+    }
+    return
+  }
+
   const adminAssetMatch = /^\/admin\/assets\/(.+)$/.exec(path)
   if (method === 'GET' && adminAssetMatch) {
     if (await serveAdminAsset(req, res, adminAssetMatch[1])) return

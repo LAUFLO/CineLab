@@ -4,7 +4,7 @@ import { useCanvasStore } from '../stores/canvas'
 import { useLibraryStore } from '../stores/library'
 import { usePreferencesStore } from '../stores/preferences'
 import { useUIStore } from '../stores/ui'
-import { Button, LAYER } from '../components/ui'
+import { Button, IconButton, LAYER } from '../components/ui'
 
 export function StatusBar() {
   const { t } = useTranslation('canvas')
@@ -28,74 +28,61 @@ export function StatusBar() {
       <Button
         type="button"
         variant="ghost"
-        size="none"
-        className="h-7 gap-1.5 rounded-md px-2 !font-normal"
+        size="sm"
+        className="gap-1.5 rounded-md px-2 !font-normal"
         onClick={() => openLibrary()}
       >
-        <Icon name="folder" size={15} />
+        <Icon name="folder" />
         {t('statusBar.assets')}
       </Button>
 
-      <Button
-        type="button"
+      <IconButton
+        label={t('statusBar.tidy', { shortcut: 'Alt+Shift+F' })}
+        size="sm"
         variant="ghost"
-        size="none"
-        className="h-7 w-[30px] rounded-md"
-        title={t('statusBar.tidy', { shortcut: 'Alt+Shift+F' })}
         onClick={requestArrange}
       >
-        <Icon name="grid" size={15} />
-      </Button>
+        <Icon name="grid" />
+      </IconButton>
 
-      <Button
-        type="button"
+      <IconButton
+        label={t('statusBar.fitView')}
+        size="sm"
         variant="ghost"
-        size="none"
-        className="h-7 w-[30px] rounded-md"
-        title={t('statusBar.fitView')}
         onClick={requestFitView}
       >
-        <Icon name="target" size={15} />
-      </Button>
+        <Icon name="target" />
+      </IconButton>
 
-      <Button
-        type="button"
+      <IconButton
+        label={t(edgesVisible ? 'statusBar.hideEdges' : 'statusBar.showEdges')}
+        size="sm"
         variant="ghost"
-        size="none"
-        className={`h-7 w-[30px] rounded-md ${
-          edgesVisible ? '' : '!bg-surface-hover !text-fg'
-        }`}
-        title={t(edgesVisible ? 'statusBar.hideEdges' : 'statusBar.showEdges')}
+        className={edgesVisible ? undefined : '!bg-surface-hover !text-fg'}
         onClick={toggleEdges}
       >
-        <Icon name="link" size={15} />
-      </Button>
+        <Icon name="link" />
+      </IconButton>
 
-      <Button
-        type="button"
+      <IconButton
+        label={t('statusBar.snap')}
+        size="sm"
         variant="ghost"
-        size="none"
-        className={`h-7 w-[30px] rounded-md ${
-          snapToGrid ? '!bg-surface-hover !text-fg' : ''
-        }`}
-        title={t('statusBar.snap')}
+        className={snapToGrid ? '!bg-surface-hover !text-fg' : undefined}
         onClick={toggleSnap}
       >
-        <Icon name="magnet" size={15} />
-      </Button>
+        <Icon name="magnet" />
+      </IconButton>
 
-      <Button
-        type="button"
+      <IconButton
+        label={t('statusBar.minimap')}
+        size="sm"
         variant="ghost"
-        size="none"
-        className={`h-7 w-[30px] rounded-md ${
-          minimapVisible ? '!bg-surface-hover !text-fg' : ''
-        }`}
-        title={t('statusBar.minimap')}
+        className={minimapVisible ? '!bg-surface-hover !text-fg' : undefined}
         onClick={toggleMinimap}
       >
-        <Icon name="minimap" size={15} />
-      </Button>
+        <Icon name="minimap" />
+      </IconButton>
 
       <span className="whitespace-nowrap px-1.5 text-fg-muted tabular-nums">
         {Math.round(zoom * 100)}%

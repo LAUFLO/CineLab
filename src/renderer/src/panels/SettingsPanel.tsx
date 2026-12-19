@@ -1,10 +1,17 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent
+} from 'react'
 import type { UpdateStatus } from '@shared/update'
 import { COMMUNITY } from '@shared/community'
 import { BrandIcon, BrandWordmark } from '../components/Brand'
 import { Icon, type IconName } from '../components/Icon'
 
 import { UI_SCALES, type Preferences } from '@shared/preferences'
+import { useTheme } from '../theme/useTheme'
 import { useSettingsStore } from '../stores/settings'
 import { usePreferencesStore } from '../stores/preferences'
 import { useTranslation } from 'react-i18next'
@@ -24,7 +31,7 @@ import { MobilePairingSection } from './MobilePairingSection'
 import { ShortcutsSettingsSection } from './ShortcutsSettingsSection'
 import { ModelsSettingsSection } from './ModelsSettingsSection'
 import { SettingsTabs } from './SettingsTabs'
-import { SectionShell } from './SectionShell'
+import { SettingGroup, SectionHeading, SectionShell } from './SectionShell'
 
 import {
   MARKDOWN_CONTENT_CLASS,
@@ -207,6 +214,72 @@ function LibrarySection() {
   )
 }
 
+const THEME_OPTIONS = [
+  { id: 'dark', labelKey: 'theme.dark', hintKey: 'theme.darkHint' },
+  { id: 'light', labelKey: 'theme.light', hintKey: 'theme.lightHint' },
+  { id: 'system', labelKey: 'theme.system', hintKey: 'theme.systemHint' }
+] as const
+
+function ThemeOptionPreview({ kind }: { kind: (typeof THEME_OPTIONS)[number]['id'] }) {
+  const dark = {
+    panel: 'var(--theme-preview-dark-panel)',
+    border: 'var(--theme-preview-dark-line-soft)',
+    line: 'var(--theme-preview-dark-line)',
+    soft: 'var(--theme-preview-dark-line-soft)'
+  }
+  const light = {
+    panel: 'var(--theme-preview-light-panel)',
+    border: 'var(--theme-preview-light-line-soft)',
+    line: 'var(--theme-preview-light-line)',
+    soft: 'var(--theme-preview-light-line-soft)'
+  }
+  const left = kind === 'light' ? light : dark
+  const right = kind === 'dark' ? dark : light
+  const background =
+    kind === 'system'
+      ? 'linear-gradient(135deg, var(--theme-preview-dark-bg) 0 50%, var(--theme-preview-light-bg) 50% 100%)'
+      : kind === 'dark'
+        ? 'var(--theme-preview-dark-bg)'
+        : 'var(--theme-preview-light-bg)'
+
+  return (
+    <span
+      aria-hidden="true"
+      className="relative block h-[62px] w-full overflow-hidden rounded-md border border-border"
+      style={{ background }}
+    >
+      <span
+        className="absolute left-2.5 top-[15px] flex h-[28px] w-[42%] flex-col justify-center gap-1 rounded-md border px-1.5"
+        style={{ backgroundColor: left.panel, borderColor: left.border }}
+      >
+        <span
+          className="h-1.5 w-[72%] rounded-full"
+          style={{ backgroundColor: left.line }}
+        />
+        <span
+          className="h-1 w-[46%] rounded-full"
+          style={{ backgroundColor: left.soft }}
+        />
+      </span>
+      <span
+        className="absolute bottom-[11px] right-2.5 flex h-[24px] w-[36%] flex-col justify-center gap-1 rounded-md border px-1.5"
+        style={{ backgroundColor: right.panel, borderColor: right.border }}
+      >
+        <span
+          className="h-1.5 w-[58%] rounded-full"
+          style={{ backgroundColor: right.line }}
+        />
+        <span
+          className="h-1 w-[78%] rounded-full"
+          style={{ backgroundColor: right.soft }}
+        />
+      </span>
+      <span className="absolute left-[42%] top-[31px] h-[2px] w-[16%] rounded-full bg-accent/70" />
+      <span className="absolute left-[54%] top-[28px] size-[6px] rounded-full bg-accent" />
+    </span>
+  )
+}
+
 function AppearanceSection() {
   const { t } = useTranslation('settings')
   const { t: pt } = useTranslation('panels')
@@ -214,27 +287,7 @@ function AppearanceSection() {
   const scale = preferences.ui.scale
   const updateUi = usePreferencesStore((state) => state.updateUi)
   const updateCanvas = usePreferencesStore((state) => state.updateCanvas)
-  const [mode, setMode] = useState<'light' | 'dark' | 'system'>(() => {
-    const saved = localStorage.getItem('cinelab.theme.v1')
-    return saved === 'light' || saved === 'dark' || saved === 'system'
-      ? saved
-      : 'system'
-  })
-
-  const apply = (next: 'light' | 'dark' | 'system'): void => {
-    setMode(next)
-    localStorage.setItem('cinelab.theme.v1', next)
-
-    const resolved =
-      next === 'system'
-        ? window.matchMedia('(prefers-color-scheme: light)').matches
-          ? 'light'
-          : 'dark'
-        : next
-
-    document.documentElement.dataset.theme = resolved
-    void window.api.app.setTheme(next)
-  }
+  const { mode, setMode } = useTheme()
 
   const scrollModeOptions: Array<{
     value: Preferences['canvas']['scrollMode']
@@ -252,95 +305,155 @@ function AppearanceSection() {
     { value: 'none', label: pt('settings.gridStyleNone') }
   ]
 
+  const handleThemeKeyDown = (
+    event: ReactKeyboardEvent<HTMLButtonElement>,
+    current: (typeof THEME_OPTIONS)[number]['id']
+  ): void => {
+    const index = THEME_OPTIONS.findIndex((option) => option.id === current)
+    let nextIndex = index
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+      nextIndex = (index + 1) % THEME_OPTIONS.length
+    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+      nextIndex = (index - 1 + THEME_OPTIONS.length) % THEME_OPTIONS.length
+    } else if (event.key === 'Home') {
+      nextIndex = 0
+    } else if (event.key === 'End') {
+      nextIndex = THEME_OPTIONS.length - 1
+    } else {
+      return
+    }
+    event.preventDefault()
+    const next = THEME_OPTIONS[nextIndex]
+    setMode(next.id)
+    const radios =
+      event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>(
+        '[role="radio"]'
+      )
+    radios?.[nextIndex]?.focus()
+  }
+
   return (
     <div className="flex flex-col">
       <div className="mb-3 text-[13px] font-semibold text-fg">{t('theme.section')}</div>
-      <div className="flex flex-col gap-2">
-        {[
-          { id: 'dark', label: t('theme.dark'), hint: t('theme.darkHint') },
-          { id: 'light', label: t('theme.light'), hint: t('theme.lightHint') },
-          { id: 'system', label: t('theme.system'), hint: t('theme.systemHint') }
-        ].map((option) => (
-          <Button
-            key={option.id}
-            type="button"
-            variant="ghost"
-            size="none"
-            className={`flex-col !items-start gap-[3px] rounded-card border bg-surface-raised px-3.5 py-3 !text-left hover:border-border-strong ${
-              mode === option.id ? 'border-border-selected' : 'border-border'
-            }`}
-            onClick={() => apply(option.id as 'light' | 'dark' | 'system')}
-          >
-            <span className="text-[13px] text-fg">{option.label}</span>
-            <span className="text-[11px] text-fg-subtle">{option.hint}</span>
-          </Button>
-        ))}
+      <div
+        role="radiogroup"
+        aria-label={t('theme.section')}
+        className="grid grid-cols-3 gap-3 max-[600px]:grid-cols-1"
+      >
+        {THEME_OPTIONS.map((option) => {
+          const selected = mode === option.id
+          return (
+            <Button
+              key={option.id}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              variant="ghost"
+              size="none"
+              className={`relative flex-col !items-stretch !justify-start gap-0 !rounded-card border p-2.5 !text-left ${
+                selected
+                  ? '!border-border-selected !bg-[var(--ctl-selected-bg)] hover:!border-border-selected hover:!bg-[var(--ctl-selected-bg)]'
+                  : '!border-border !bg-surface-raised hover:!border-border-strong hover:!bg-surface-hover'
+              }`}
+              onClick={() => setMode(option.id)}
+              onKeyDown={(event) => handleThemeKeyDown(event, option.id)}
+            >
+              <ThemeOptionPreview kind={option.id} />
+              <span className="mt-2.5 flex items-start justify-between gap-2 px-0.5 pb-0.5">
+                <span className="min-w-0">
+                  <span className="block text-[13px] font-medium text-fg">
+                    {t(option.labelKey)}
+                  </span>
+                  <span className="mt-0.5 block text-[11px] leading-[1.5] text-fg-subtle">
+                    {t(option.hintKey)}
+                  </span>
+                </span>
+                <span
+                  className={`mt-0.5 flex size-[18px] shrink-0 items-center justify-center rounded-full border ${
+                    selected
+                      ? 'border-accent bg-accent text-accent-text'
+                      : 'border-border-strong bg-transparent text-transparent'
+                  }`}
+                >
+                  <Icon name="check" size={11} />
+                </span>
+              </span>
+            </Button>
+          )
+        })}
       </div>
 
-            <SectionShell title={t('canvas.section')} className="mt-6">
-        <SettingRow title={t('canvas.snapToGrid.title')} hint={t('canvas.snapToGrid.hint')}>
-          <Switch
-            checked={preferences.canvas.snapToGrid}
-            onChange={(next) => void updateCanvas({ snapToGrid: next })}
-          />
-        </SettingRow>
+      <section className="mb-[22px] mt-6">
+        <SectionHeading title={t('canvas.section')} />
+        <div className="flex flex-col gap-4">
+          <SettingGroup title={t('canvas.groupDisplay')}>
+            <SettingRow title={t('canvas.snapToGrid.title')} hint={t('canvas.snapToGrid.hint')}>
+              <Switch
+                checked={preferences.canvas.snapToGrid}
+                onChange={(next) => void updateCanvas({ snapToGrid: next })}
+              />
+            </SettingRow>
 
-        <SettingRow title={t('canvas.edgesVisible.title')} hint={t('canvas.edgesVisible.hint')}>
-          <Switch
-            checked={preferences.canvas.edgesVisible}
-            onChange={(next) => void updateCanvas({ edgesVisible: next })}
-          />
-        </SettingRow>
+            <SettingRow title={t('canvas.edgesVisible.title')} hint={t('canvas.edgesVisible.hint')}>
+              <Switch
+                checked={preferences.canvas.edgesVisible}
+                onChange={(next) => void updateCanvas({ edgesVisible: next })}
+              />
+            </SettingRow>
 
-        <SettingRow title={t('canvas.minimapVisible.title')} hint={t('canvas.minimapVisible.hint')}>
-          <Switch
-            checked={preferences.canvas.minimapVisible}
-            onChange={(next) => void updateCanvas({ minimapVisible: next })}
-          />
-        </SettingRow>
+            <SettingRow title={t('canvas.minimapVisible.title')} hint={t('canvas.minimapVisible.hint')}>
+              <Switch
+                checked={preferences.canvas.minimapVisible}
+                onChange={(next) => void updateCanvas({ minimapVisible: next })}
+              />
+            </SettingRow>
 
-        <SettingRow title={t('canvas.scrollMode.title')} hint={t('canvas.scrollMode.hint')}>
-          <Select
-            value={preferences.canvas.scrollMode}
-            options={scrollModeOptions}
-            onChange={(next) => void updateCanvas({ scrollMode: next })}
-          />
-        </SettingRow>
+            <SettingRow title={t('canvas.gridStyle.title')} hint={t('canvas.gridStyle.hint')}>
+              <Select
+                value={preferences.canvas.gridStyle}
+                options={gridStyleOptions}
+                onChange={(next) => void updateCanvas({ gridStyle: next })}
+              />
+            </SettingRow>
+          </SettingGroup>
 
-        <SettingRow title={t('canvas.doubleClickZoom.title')} hint={t('canvas.doubleClickZoom.hint')}>
-          <Switch
-            checked={preferences.canvas.zoomOnDoubleClick}
-            onChange={(next) => void updateCanvas({ zoomOnDoubleClick: next })}
-          />
-        </SettingRow>
+          <SettingGroup title={t('canvas.groupInteraction')}>
+            <SettingRow title={t('canvas.scrollMode.title')} hint={t('canvas.scrollMode.hint')}>
+              <Select
+                value={preferences.canvas.scrollMode}
+                options={scrollModeOptions}
+                onChange={(next) => void updateCanvas({ scrollMode: next })}
+              />
+            </SettingRow>
 
-        <SettingRow title={t('canvas.gridStyle.title')} hint={t('canvas.gridStyle.hint')}>
-          <Select
-            value={preferences.canvas.gridStyle}
-            options={gridStyleOptions}
-            onChange={(next) => void updateCanvas({ gridStyle: next })}
-          />
-        </SettingRow>
+            <SettingRow title={t('canvas.doubleClickZoom.title')} hint={t('canvas.doubleClickZoom.hint')}>
+              <Switch
+                checked={preferences.canvas.zoomOnDoubleClick}
+                onChange={(next) => void updateCanvas({ zoomOnDoubleClick: next })}
+              />
+            </SettingRow>
 
-        <SettingRow
-          title={t('canvas.muteVideoPlayback.title')}
-          hint={t('canvas.muteVideoPlayback.hint')}
-        >
-          <Switch
-            checked={preferences.canvas.muteVideoPlayback}
-            onChange={(next) =>
-              void updateCanvas({ muteVideoPlayback: next })
-            }
-          />
-        </SettingRow>
+            <SettingRow
+              title={t('canvas.muteVideoPlayback.title')}
+              hint={t('canvas.muteVideoPlayback.hint')}
+            >
+              <Switch
+                checked={preferences.canvas.muteVideoPlayback}
+                onChange={(next) =>
+                  void updateCanvas({ muteVideoPlayback: next })
+                }
+              />
+            </SettingRow>
 
-        <SettingRow title={t('canvas.reduceMotion.title')} hint={t('canvas.reduceMotion.hint')}>
-          <Switch
-            checked={preferences.canvas.reduceMotion}
-            onChange={(next) => void updateCanvas({ reduceMotion: next })}
-          />
-        </SettingRow>
-      </SectionShell>
+            <SettingRow title={t('canvas.reduceMotion.title')} hint={t('canvas.reduceMotion.hint')}>
+              <Switch
+                checked={preferences.canvas.reduceMotion}
+                onChange={(next) => void updateCanvas({ reduceMotion: next })}
+              />
+            </SettingRow>
+          </SettingGroup>
+        </div>
+      </section>
 
       <SectionShell title={t('interface.section')} className="mt-6">
         <SettingRow
@@ -890,8 +1003,8 @@ export function SettingsPanel() {
                       key={section.id}
                       type="button"
                       variant="ghost"
-                      size="none"
-                      className={`h-9 w-full !justify-start gap-[9px] rounded-card px-2.5 text-[13px] !font-normal max-[720px]:w-auto max-[720px]:shrink-0 ${
+                      size="sm"
+                      className={`w-full !justify-start gap-[9px] rounded-card px-2.5 text-[13px] !font-normal max-[720px]:w-auto max-[720px]:shrink-0 ${
                         active === section.id
                           ? 'bg-accent !text-accent-text hover:!bg-accent-hover hover:!text-accent-text'
                           : ''

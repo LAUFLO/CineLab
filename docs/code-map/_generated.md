@@ -7,14 +7,14 @@
 
 | 编号 | 模块 | 文件 | 行数 |
 |---|---|---|---|
-| 01 | [画布](./01-canvas.md) | 159 | 49524 |
+| 01 | [画布](./01-canvas.md) | 164 | 50895 |
 | 02 | [生成与模型](./02-generation.md) | 119 | 35379 |
-| 03 | [剪辑室](./03-clip-studio.md) | 43 | 9350 |
-| 04 | [导演台与白模预演](./04-director-stage.md) | 49 | 15407 |
+| 03 | [剪辑室](./03-clip-studio.md) | 43 | 9358 |
+| 04 | [导演台与白模预演](./04-director-stage.md) | 49 | 15414 |
 | 05 | [逐帧拉片](./05-film-study.md) | 17 | 6242 |
-| 06 | [CineBot 与 Agent](./06-agent.md) | 78 | 25583 |
-| 07 | [存储、IPC 与安全](./07-storage-ipc.md) | 178 | 46270 |
-| 10 | [UI 组件与面板](./10-ui.md) | 87 | 20917 |
+| 06 | [CineBot 与 Agent](./06-agent.md) | 78 | 25594 |
+| 07 | [存储、IPC 与安全](./07-storage-ipc.md) | 179 | 46495 |
+| 10 | [UI 组件与面板](./10-ui.md) | 89 | 22370 |
 | 12 | [i18n](./12-i18n.md) | 7 | 514 |
 
 > 只统计互斥归属的目录/文件；renderer 的节点组件统一归 01，其他模块在正文中引用。
@@ -42,7 +42,7 @@
 | `SceneApi` | `analyze`、`uploadImage`、`uploadAsset`、`pickImage`、`pickModel` |
 | `LocalAdapterApi` | `list`、`reload`、`repairPrompt`、`openDir`、`onChanged` |
 | `McpApi` | `onCommand`、`sendResult`、`status`、`config`、`resetToken`、`revealConfig`、`copy` |
-| `MobileApi` | `getStatus`、`createPairingCode`、`listDevices`、`revokeDevice`、`setEnabled`、`setKeepAwake`、`agreeWarning`、`changePassword`、`resetRemote`、`onStatusChanged`、`onPaired` |
+| `MobileApi` | `getStatus`、`createPairingCode`、`listDevices`、`revokeDevice`、`setEnabled`、`setKeepAwake`、`setSessionTtl`、`checkConnectionUrl`、`agreeWarning`、`changePassword`、`resetRemote`、`onStatusChanged`、`onPaired` |
 
 ## Agent 工具
 

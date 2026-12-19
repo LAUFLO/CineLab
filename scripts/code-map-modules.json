@@ -12,6 +12,7 @@
       "src/renderer/src/canvas/tail-frame.ts",
       "src/renderer/src/stores/canvas-model.ts",
       "src/renderer/src/stores/canvas.ts",
+    "src/renderer/src/stores/mobile-canvas.ts",
       "src/renderer/src/stores/annotations.ts",
       "src/shared/annotation-schema.ts",
       "src/renderer/src/stores/edge-references.ts",

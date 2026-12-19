@@ -5,7 +5,7 @@ import { Icon } from '../../components/Icon'
 import { TOOLBAR_MAX_PRIMARY, useToolbarStore } from '../../stores/toolbar'
 import { useUIStore } from '../../stores/ui'
 import { defaultPrimaryForKind, operationsForKind } from './node-operations'
-import { Button, useLayerStackZ } from '../../components/ui'
+import { Button, IconButton, useLayerStackZ } from '../../components/ui'
 import i18n from '../../i18n'
 
 const nt = i18n.getFixedT(null, 'node-operations') as unknown as (
@@ -81,16 +81,14 @@ export function ToolbarSettings() {
               })}
             </div>
           </div>
-          <Button
-            type="button"
+          <IconButton
+            label={t('common.close')}
+            size="sm"
             variant="ghost"
-            size="none"
-            className="h-7 w-7 !rounded-md p-0"
-            title={t('common.close')}
             onClick={closeSettings}
           >
             <Icon name="close" size={14} />
-          </Button>
+          </IconButton>
         </div>
 
         <div className="mt-3.5 mb-2.5 text-xs leading-relaxed text-fg-muted">

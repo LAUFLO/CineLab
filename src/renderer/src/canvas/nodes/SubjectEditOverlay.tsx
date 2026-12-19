@@ -411,7 +411,7 @@ function SubjectBoxLayer({
       ) : null}
 
       {capturing ? (
-        <span className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-pill bg-black/55 px-3 py-1.5 text-xs text-white backdrop-blur-[4px]">
+        <span className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-pill bg-[var(--media-scrim)] px-3 py-1.5 text-xs text-media-text backdrop-blur-[4px]">
           {t('subjectEdit.capture')}
         </span>
       ) : null}
@@ -753,7 +753,7 @@ export function SubjectEditOverlay({
                             <div className="truncate text-xs text-fg">
                               {t('subjectEdit.elementN', { index: index + 1 })}
                             </div>
-                            <div className="text-[9px] text-fg-subtle">
+                            <div className="text-[10px] text-fg-subtle">
                               {t('subjectEdit.frameN', { time: mark.frameTime.toFixed(2) })}
                             </div>
                           </div>

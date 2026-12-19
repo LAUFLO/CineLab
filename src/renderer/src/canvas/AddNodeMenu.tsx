@@ -177,8 +177,8 @@ export function AddNodeMenu() {
               key={kind}
               type="button"
               variant="ghost"
-              size="none"
-              className="!flex h-8 w-full items-center gap-2 !justify-start !rounded-md px-2 text-[13px] !font-normal !text-fg-muted hover:!text-fg disabled:!opacity-40"
+              size="sm"
+              className="!flex w-full items-center gap-2 !justify-start !rounded-md px-2 text-[13px] !font-normal !text-fg-muted hover:!text-fg disabled:!opacity-40"
               onClick={() => pick(kind)}
             >
               <Icon name={ICONS[kind]} size={16} />
@@ -201,8 +201,8 @@ export function AddNodeMenu() {
             <Button
               type="button"
               variant="ghost"
-              size="none"
-              className="!flex h-8 w-full items-center gap-2 !justify-start !rounded-md px-2 text-[13px] !font-normal !text-fg-muted hover:!text-fg disabled:!opacity-40"
+              size="sm"
+              className="!flex w-full items-center gap-2 !justify-start !rounded-md px-2 text-[13px] !font-normal !text-fg-muted hover:!text-fg disabled:!opacity-40"
               onClick={() => void addStage()}
               disabled={creatingStage}
             >
@@ -223,8 +223,8 @@ export function AddNodeMenu() {
             <Button
               type="button"
               variant="ghost"
-              size="none"
-              className="!flex h-8 w-full items-center gap-2 !justify-start !rounded-md px-2 text-[13px] !font-normal !text-fg-muted hover:!text-fg disabled:!opacity-40"
+              size="sm"
+              className="!flex w-full items-center gap-2 !justify-start !rounded-md px-2 text-[13px] !font-normal !text-fg-muted hover:!text-fg disabled:!opacity-40"
               onClick={() => {
                 closeMenu()
                 const studioId = createStudioAt(menu.flow)
@@ -237,8 +237,8 @@ export function AddNodeMenu() {
             <Button
               type="button"
               variant="ghost"
-              size="none"
-              className="!flex h-8 w-full items-center gap-2 !justify-start !rounded-md px-2 text-[13px] !font-normal !text-fg-muted hover:!text-fg disabled:!opacity-40"
+              size="sm"
+              className="!flex w-full items-center gap-2 !justify-start !rounded-md px-2 text-[13px] !font-normal !text-fg-muted hover:!text-fg disabled:!opacity-40"
               onClick={() => {
                 closeMenu()
                 void uploadMaterialsAt(menu.flow)
@@ -250,8 +250,8 @@ export function AddNodeMenu() {
             <Button
               type="button"
               variant="ghost"
-              size="none"
-              className="!flex h-8 w-full items-center gap-2 !justify-start !rounded-md px-2 text-[13px] !font-normal !text-fg-muted hover:!text-fg disabled:!opacity-40"
+              size="sm"
+              className="!flex w-full items-center gap-2 !justify-start !rounded-md px-2 text-[13px] !font-normal !text-fg-muted hover:!text-fg disabled:!opacity-40"
               onClick={() => {
                 closeMenu()
                 useUIStore.getState().openHistory()

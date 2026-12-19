@@ -1,4 +1,4 @@
-import { Button } from '../../components/ui'
+import { IconButton } from '../../components/ui'
 
 export function ContextRing({
   percent,
@@ -15,14 +15,12 @@ export function ContextRing({
 }) {
   const clamped = Math.max(0, Math.min(100, percent))
   return (
-    <Button
-      type="button"
+    <IconButton
+      label={title}
+      unstyled
       className="relative size-[30px] shrink-0 !rounded-full !border-0 !bg-transparent !font-normal p-0 !text-fg-subtle hover:!text-fg disabled:!opacity-[0.65]"
-      title={title}
       onClick={onClick}
       disabled={disabled}
-      variant="secondary"
-      size="none"
     >
       <svg
         viewBox="0 0 32 32"
@@ -46,9 +44,9 @@ export function ContextRing({
           strokeDasharray={`${clamped} ${100 - clamped}`}
         />
       </svg>
-      <span className="relative text-[9px] leading-none text-fg-muted">
+      <span className="relative text-[10px] leading-none text-fg-muted">
         {compacting ? '…' : `${percent}%`}
       </span>
-    </Button>
+    </IconButton>
   )
 }

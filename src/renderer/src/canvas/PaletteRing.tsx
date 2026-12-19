@@ -78,7 +78,7 @@ export function PaletteRing({
         dragIndex.current = null
       }}
     >
-      <div className="pointer-events-none absolute inset-0 rounded-full bg-[radial-gradient(circle,#fff_0%,rgba(255,255,255,0)_72%)]" />
+      <div className="pointer-events-none absolute inset-0 rounded-full bg-[radial-gradient(circle,var(--capture-bg-white)_0%,transparent_72%)]" />
       {colors.map((color, index) => {
         const point = pointOf(color)
         return (
@@ -88,7 +88,7 @@ export function PaletteRing({
             type="button"
             data-anchor="true"
             aria-label={`anchor-${index + 1}`}
-            className={`absolute size-4 -translate-x-1/2 -translate-y-1/2 cursor-grab rounded-full border-2 border-white shadow ${
+            className={`absolute size-4 -translate-x-1/2 -translate-y-1/2 cursor-grab rounded-full border-2 border-[var(--capture-bg-white)] shadow ${
               index === 0 ? 'size-5' : ''
             }`}
             style={{

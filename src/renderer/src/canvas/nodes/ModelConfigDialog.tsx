@@ -70,6 +70,7 @@ import {
   Button,
   DIALOG_PANEL,
   Dialog,
+  IconButton,
   Input,
   Select,
   cn
@@ -911,16 +912,14 @@ export function ModelConfigDialog({
             ))}
           </div>
         </div>
-        <Button
-          type="button"
+        <IconButton
+          label={t('modelConfig.close')}
+          size="sm"
           variant="ghost"
-          size="none"
-          className="h-7 w-7 !rounded-md"
-          title={t('modelConfig.close')}
           onClick={onCancel}
         >
           <Icon name="close" size={14} />
-        </Button>
+        </IconButton>
       </header>
 
       <div className="-mr-1 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pr-1">
@@ -1239,8 +1238,8 @@ export function ModelConfigDialog({
                 <Button
                   type="button"
                   variant="ghost"
-                  size="none"
-                  className="h-6 rounded-full border border-dashed border-border px-2 text-[11px] text-fg-muted hover:border-link hover:!bg-transparent hover:text-fg"
+                  size="xs"
+                  className="rounded-full border border-dashed border-border px-2 text-[11px] text-fg-muted hover:border-link hover:!bg-transparent hover:text-fg"
                   key={definition.id}
                   onClick={() => toggleMode(definition.id)}
                 >
@@ -1368,16 +1367,14 @@ export function ModelConfigDialog({
                       {optionSummary(row)}
                     </span>
                   </Button>
-                  <Button
-                    type="button"
+                  <IconButton
+                    label={t('modelConfig.deleteParam')}
+                    size="sm"
                     variant="ghost"
-                    size="none"
-                    className="h-7 w-7"
-                    title={t('modelConfig.deleteParam')}
                     onClick={() => removeRow(index)}
                   >
-                    <Icon name="close" size={12} />
-                  </Button>
+                    <Icon name="close" size={13} />
+                  </IconButton>
                 </div>
 
                 {expanded ? (
@@ -1474,7 +1471,7 @@ export function ModelConfigDialog({
                             key={`${index}-${optionIndex}`}
                           >
                             <Input
-                              className="!h-7 !rounded-md border-border-strong bg-surface-hover !px-2 !text-[11px] focus:!border-border-selected"
+                              className="!rounded-md border-border-strong bg-surface-hover !px-2 !text-[11px] focus:!border-border-selected"
                               value={option.label}
                               placeholder={t('modelConfig.optionPlaceholder')}
                               onChange={(event) =>
@@ -1484,7 +1481,7 @@ export function ModelConfigDialog({
                               }
                             />
                             <Input
-                              className="!h-7 !rounded-md border-border-strong bg-surface-hover !px-2 !text-[11px] focus:!border-border-selected"
+                              className="!rounded-md border-border-strong bg-surface-hover !px-2 !text-[11px] focus:!border-border-selected"
                               value={option.value}
                               placeholder={t('modelConfig.optionValuePlaceholder')}
                               onChange={(event) =>
@@ -1493,24 +1490,23 @@ export function ModelConfigDialog({
                                 })
                               }
                             />
-                            <Button
-                              type="button"
+                            <IconButton
+                              label={t('modelConfig.deleteOption')}
+                              size="sm"
                               variant="ghost"
-                              size="none"
-                              className="h-7 w-7 disabled:!opacity-100"
-                              title={t('modelConfig.deleteOption')}
+                              className="disabled:!opacity-100"
                               disabled={(row.options?.length ?? 0) <= 1}
                               onClick={() => removeOption(index, optionIndex)}
                             >
-                              <Icon name="close" size={11} />
-                            </Button>
+                              <Icon name="close" size={12} />
+                            </IconButton>
                           </div>
                         ))}
 
                         <div className="flex items-center justify-between gap-2 text-[11px] text-fg-subtle">
                           <span>{t('modelConfig.defaultOption')}</span>
                           <Select
-                            className="!h-7 !min-w-[92px] !px-2 !text-[11px]"
+                            className="!min-w-[92px] !px-2 !text-[11px]"
                             value={String(row.defaultValue ?? '')}
                             options={(row.options ?? []).map((option) => ({
                               value: option.value,

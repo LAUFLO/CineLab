@@ -81,7 +81,7 @@ function RemoteCursorSmooth({
   const screenX = display.x * viewport.zoom + viewport.x
   const screenY = display.y * viewport.zoom + viewport.y
   const labelClass =
-    'whitespace-nowrap rounded px-1 py-0.5 text-[10px] leading-none text-[var(--accent-text)]'
+    'whitespace-nowrap rounded-md px-1 py-0.5 text-[10px] leading-none text-[var(--accent-text)]'
 
   return (
     <div
@@ -116,7 +116,7 @@ function RemoteCursorSmooth({
           size="xs"
           variant="ghost"
           data-remote-jump={name}
-          className={`nodrag nopan pointer-events-auto mt-[9px] h-auto cursor-pointer !rounded px-1 py-0.5 text-[10px] leading-none text-[var(--accent-text)] ${labelClass}`}
+          className={`nodrag nopan pointer-events-auto mt-[9px] h-auto cursor-pointer !rounded-md px-1 py-0.5 text-[10px] leading-none text-[var(--accent-text)] ${labelClass}`}
           style={{ backgroundColor: color }}
           onClick={onJump}
         >

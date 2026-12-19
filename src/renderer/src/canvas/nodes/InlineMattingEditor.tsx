@@ -164,8 +164,8 @@ export function InlineMattingEditor({
                 key={item.value}
                 type="button"
                 variant={mode === item.value ? 'secondary' : 'ghost'}
-                size="none"
-                className="!h-7 !rounded-md !px-2 !text-[11px] !font-normal"
+                size="sm"
+                className="!rounded-md !px-2 !text-[11px] !font-normal"
                 disabled={running}
                 onClick={() => {
                   setMode(item.value)

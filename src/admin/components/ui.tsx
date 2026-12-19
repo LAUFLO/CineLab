@@ -36,6 +36,23 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   }
 )
 
+/** 管理端侧栏导航按钮：保留原生 button 语义但不套用 .adm-btn 按钮外观。 */
+export function NavButton({
+  className = '',
+  type = 'button',
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement>) {
+  return <button type={type} className={className} {...props} />
+}
+
+/** 隐藏的原生文件选择框：由可见 Button 触发，统一收口在管理端组件层。 */
+export const FileInput = forwardRef<
+  HTMLInputElement,
+  InputHTMLAttributes<HTMLInputElement>
+>(function FileInput({ className = '', ...props }, ref) {
+  return <input ref={ref} type="file" hidden className={className} {...props} />
+})
+
 export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   invalid?: boolean
 }

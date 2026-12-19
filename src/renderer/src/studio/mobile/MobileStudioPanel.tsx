@@ -336,7 +336,7 @@ export function MobileStudioPanel({
           <Icon name={ASSET_ICON[item.kind]} size={18} />
         </span>
         <AssetThumbnail asset={item} />
-        <span className="absolute bottom-1 right-1 inline-flex items-center rounded-[3px] bg-[var(--overlay)] px-1 text-[9px] leading-4 tabular-nums text-media-text">
+        <span className="absolute bottom-1 right-1 inline-flex items-center rounded-[3px] bg-[var(--overlay)] px-1 text-[10px] leading-4 tabular-nums text-media-text">
           {formatDuration(item.durationMs)}
         </span>
         {targetTrack ? (
@@ -373,7 +373,7 @@ export function MobileStudioPanel({
         <span className="absolute inset-0 flex items-center justify-center">
           <Icon name="audio" size={18} />
         </span>
-        <span className="absolute bottom-1 right-1 inline-flex items-center rounded-[3px] bg-[var(--overlay)] px-1 text-[9px] leading-4 tabular-nums text-media-text">
+        <span className="absolute bottom-1 right-1 inline-flex items-center rounded-[3px] bg-[var(--overlay)] px-1 text-[10px] leading-4 tabular-nums text-media-text">
           {formatDuration(Math.round(sound.duration * 1000))}
         </span>
         {targetTrack ? (
@@ -579,7 +579,7 @@ export function MobileStudioPanel({
                 {t('mobile.panelAssets')}
               </span>
               {count !== null ? (
-                <span className="shrink-0 whitespace-nowrap rounded-full bg-surface-hover px-1.5 py-0.5 text-[9px] font-medium text-fg-muted">
+                <span className="shrink-0 whitespace-nowrap rounded-full bg-surface-hover px-1.5 py-0.5 text-[10px] font-medium text-fg-muted">
                   {t('mobile.itemCount', { count })}
                 </span>
               ) : null}
@@ -591,7 +591,7 @@ export function MobileStudioPanel({
               {t('mobile.panelProps')}
             </span>
             {selectedClip ? (
-              <span className="max-w-28 shrink-0 truncate rounded-full bg-surface-hover px-1.5 py-0.5 text-[9px] font-medium text-fg-muted">
+              <span className="max-w-28 shrink-0 truncate rounded-full bg-surface-hover px-1.5 py-0.5 text-[10px] font-medium text-fg-muted">
                 {selectedClip.name}
               </span>
             ) : null}

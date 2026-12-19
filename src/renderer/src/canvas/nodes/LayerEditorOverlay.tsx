@@ -454,7 +454,7 @@ export function LayerEditorOverlay({
 
         {activeLayer?.layerTransform ? (
           <div className="pointer-events-none absolute inset-x-0 bottom-1 flex justify-center">
-            <div className="rounded-pill bg-black/50 px-2 py-0.5 text-[9.5px] text-white/80">
+            <div className="rounded-pill bg-[var(--media-chip-bg)] px-2 py-0.5 text-[10px] text-media-text/80">
               {Math.round(activeLayer.layerTransform.width)} ×{' '}
               {Math.round(activeLayer.layerTransform.height)}
             </div>

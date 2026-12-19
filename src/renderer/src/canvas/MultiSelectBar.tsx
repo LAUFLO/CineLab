@@ -318,8 +318,8 @@ export function MultiSelectBar() {
                 <Button
                   type="button"
                   variant="ghost"
-                  size="none"
-                  className="!flex h-8 w-full !justify-start !rounded-md px-2.5 text-[13px] !font-normal"
+                  size="sm"
+                  className="!flex w-full !justify-start !rounded-md px-2.5 text-[13px] !font-normal"
                   onClick={() => {
                     group()
                     setGroupMenuOpen(false)
@@ -330,8 +330,8 @@ export function MultiSelectBar() {
                 <Button
                   type="button"
                   variant="ghost"
-                  size="none"
-                  className="!flex h-8 w-full !justify-start !rounded-md px-2.5 text-[13px] !font-normal"
+                  size="sm"
+                  className="!flex w-full !justify-start !rounded-md px-2.5 text-[13px] !font-normal"
                   onClick={() => {
                     storyboard()
                     setGroupMenuOpen(false)

@@ -1,66 +1,110 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useSyncExternalStore } from 'react'
 import type { ThemeMode } from '@shared/ipc-contract'
 
 type Resolved = 'light' | 'dark'
 
+const STORAGE_KEY = 'cinelab.theme.v1'
+
+function readStoredMode(): ThemeMode {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY)
+    return saved === 'light' || saved === 'dark' || saved === 'system'
+      ? saved
+      : 'system'
+  } catch {
+    return 'system'
+  }
+}
+
 function systemTheme(): Resolved {
-  return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
+  return window.matchMedia('(prefers-color-scheme: light)').matches
+    ? 'light'
+    : 'dark'
 }
 
 function resolve(mode: ThemeMode): Resolved {
   return mode === 'system' ? systemTheme() : mode
 }
 
-export function useTheme() {
-  const [mode, setModeState] = useState<ThemeMode>(() => {
-    const saved = localStorage.getItem('cinelab.theme.v1')
-    return saved === 'light' || saved === 'dark' || saved === 'system'
-      ? saved
-      : 'system'
+let currentMode: ThemeMode | null = null
+let initialized = false
+let hasApplied = false
+let switchingTimer: number | null = null
+let systemMedia: MediaQueryList | null = null
+const listeners = new Set<() => void>()
+
+function getMode(): ThemeMode {
+  if (currentMode === null) currentMode = readStoredMode()
+  return currentMode
+}
+
+function applyTheme(next: ThemeMode): void {
+  const resolved = resolve(next)
+  const root = document.documentElement
+  // 首次应用（启动）不加过渡类，避免首屏闪烁式变色
+  if (hasApplied) {
+    root.classList.add('theme-switching')
+    if (switchingTimer !== null) window.clearTimeout(switchingTimer)
+    switchingTimer = window.setTimeout(() => {
+      root.classList.remove('theme-switching')
+      switchingTimer = null
+    }, 650)
+  }
+  hasApplied = true
+  root.dataset.theme = resolved
+  void window.api?.app.setTheme(next)
+}
+
+function ensureSystemListener(): void {
+  if (systemMedia) return
+  systemMedia = window.matchMedia('(prefers-color-scheme: light)')
+  systemMedia.addEventListener('change', () => {
+    if (getMode() === 'system') applyTheme('system')
   })
+}
 
-  const switchingTimer = useRef<number | null>(null)
-  const firstApply = useRef(true)
+function initializeTheme(): void {
+  ensureSystemListener()
+  if (initialized) return
+  const mode = getMode()
+  initialized = true
+  try {
+    localStorage.setItem(STORAGE_KEY, mode)
+  } catch {
+    // ignore storage failures
+  }
+  applyTheme(mode)
+}
 
-  const apply = useCallback((next: ThemeMode) => {
-    const resolved = resolve(next)
-    const root = document.documentElement
-    // 首次应用（启动）不加过渡类，避免首屏闪烁式变色
-    if (!firstApply.current) {
-      root.classList.add('theme-switching')
-      if (switchingTimer.current !== null) {
-        window.clearTimeout(switchingTimer.current)
-      }
-      switchingTimer.current = window.setTimeout(() => {
-        root.classList.remove('theme-switching')
-        switchingTimer.current = null
-      }, 650)
-    }
-    firstApply.current = false
-    root.dataset.theme = resolved
-    void window.api?.app.setTheme(next)
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
+}
+
+export function setThemeMode(next: ThemeMode): void {
+  if (getMode() === next) return
+  currentMode = next
+  try {
+    localStorage.setItem(STORAGE_KEY, next)
+  } catch {
+    // ignore storage failures
+  }
+  applyTheme(next)
+  for (const listener of listeners) listener()
+}
+
+export function useTheme() {
+  const mode = useSyncExternalStore(subscribe, getMode, (): ThemeMode => 'system')
+
+  useEffect(() => {
+    initializeTheme()
   }, [])
 
-  useEffect(() => {
-    apply(mode)
-    localStorage.setItem('cinelab.theme.v1', mode)
-  }, [mode, apply])
-
-  useEffect(() => {
-    const mq = window.matchMedia('(prefers-color-scheme: light)')
-    const onChange = () => {
-      if (mode === 'system') apply('system')
-    }
-    mq.addEventListener('change', onChange)
-    return () => mq.removeEventListener('change', onChange)
-  }, [mode, apply])
-
+  const setMode = useCallback((next: ThemeMode) => setThemeMode(next), [])
   const toggle = useCallback(() => {
-    setModeState((prev) => {
-      const current = resolve(prev)
-      return current === 'dark' ? 'light' : 'dark'
-    })
+    const current = resolve(getMode())
+    setThemeMode(current === 'dark' ? 'light' : 'dark')
   }, [])
 
-  return { mode, setMode: setModeState, toggle, resolved: resolve(mode) }
+  return { mode, setMode, toggle, resolved: resolve(mode) }
 }

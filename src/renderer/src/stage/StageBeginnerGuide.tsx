@@ -73,8 +73,8 @@ export function StageBeginnerGuide({
           <Button
             type="button"
             variant="ghost"
-            size="none"
-            className="h-6 px-1.5 text-[10px] text-fg-subtle"
+            size="xs"
+            className="px-1.5 text-[10px] text-fg-subtle"
             onClick={onDone}
           >
             {t('guide.skip')}
@@ -190,8 +190,8 @@ export function StageBeginnerGuide({
                   key={key}
                   type="button"
                   variant="ghost"
-                  size="none"
-                  className="h-6 px-2 !rounded-md text-[10px] text-fg-muted data-[active]:bg-surface-hover data-[active]:text-fg"
+                  size="xs"
+                  className="px-2 !rounded-md text-[10px] text-fg-muted data-[active]:bg-surface-hover data-[active]:text-fg"
                   data-active={pace === key ? '' : undefined}
                   onClick={() => setPace(key)}
                 >
@@ -212,8 +212,8 @@ export function StageBeginnerGuide({
               <Button
                 type="button"
                 variant="secondary"
-                size="none"
-                className="h-7 !rounded-md text-[10px] !font-normal text-fg-muted"
+                size="sm"
+                className="!rounded-md text-[10px] !font-normal text-fg-muted"
                 disabled={people.length < 1}
                 onClick={() => generate('single')}
               >
@@ -222,8 +222,8 @@ export function StageBeginnerGuide({
               <Button
                 type="button"
                 variant="secondary"
-                size="none"
-                className="h-7 !rounded-md text-[10px] !font-normal text-fg-muted"
+                size="sm"
+                className="!rounded-md text-[10px] !font-normal text-fg-muted"
                 disabled={people.length < 2}
                 onClick={() => generate('dialogue')}
               >
@@ -232,8 +232,8 @@ export function StageBeginnerGuide({
               <Button
                 type="button"
                 variant="secondary"
-                size="none"
-                className="h-7 !rounded-md text-[10px] !font-normal text-fg-muted"
+                size="sm"
+                className="!rounded-md text-[10px] !font-normal text-fg-muted"
                 disabled={people.length < 2}
                 onClick={() => generate('group')}
               >

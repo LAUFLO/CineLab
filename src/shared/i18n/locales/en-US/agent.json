@@ -21,6 +21,7 @@
     "autoModelDesc": "Use the first available model for this capability",
     "cancel": "Cancel",
     "canvasScope": "Canvas",
+    "closeModelPicker": "Close model picker",
     "collapse": "Collapse CineBot",
     "composerClipPlaceholder": "Describe the edit, for example: move the selected clip 1 second earlier",
     "composerPlaceholder": "Type @ to reference an asset, / to pick a skill",

@@ -80,7 +80,7 @@ export function StyleFolderGrid({ styles, query }: StyleFolderGridProps) {
                 className="aspect-square w-full rounded-md object-cover"
                 loading="lazy"
               />
-              <span className="absolute left-1 top-1 rounded-full bg-surface/85 px-1.5 py-0.5 text-[9px] text-fg-muted">
+              <span className="absolute left-1 top-1 rounded-full bg-surface/85 px-1.5 py-0.5 text-[10px] text-fg-muted">
                 {sourceLabel(style, t)}
               </span>
             </div>

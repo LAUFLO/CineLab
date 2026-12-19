@@ -503,27 +503,23 @@ export function AgentPanel() {
               {running ? (
                 <span className="mr-[3px] size-[7px] rounded-full bg-success animate-pulse" />
               ) : null}
-              <Button
-                type="button"
-                className="size-[30px] p-0"
-                title={t('session.newChat')}
+              <IconButton
+                label={t('session.newChat')}
                 onClick={() => void newSession()}
                 disabled={running}
                 variant="ghost"
-                size="none"
+                size="sm"
               >
                 <Icon name="plus" size={15} />
-              </Button>
-              <Button
-                type="button"
-                className="size-[30px] p-0"
-                title={t('panel.collapse')}
+              </IconButton>
+              <IconButton
+                label={t('panel.collapse')}
                 onClick={close}
                 variant="ghost"
-                size="none"
+                size="sm"
               >
                 <Icon name="chevron-down" size={15} />
-              </Button>
+              </IconButton>
             </div>
           </header>
 
@@ -594,24 +590,22 @@ export function AgentPanel() {
                           {relativeTime(session.updatedAt, t)}
                         </small>
                       </Button>
-                      <Button
-                        type="button"
+                      <IconButton
+                        label={t('session.deleteTitle')}
+                        unstyled
                         className={`cm-mobile-always-visible size-[22px] shrink-0 !rounded-md !p-0 !text-fg-subtle hover:!bg-surface-raised hover:!text-danger disabled:!opacity-30 ${
                           session.sessionId === sessionId
                             ? 'opacity-100'
                             : 'opacity-0 group-hover:opacity-100'
                         }`}
-                        title={t('session.deleteTitle')}
                         disabled={running}
                         onClick={(event) => {
                           event.stopPropagation()
                           confirmDeleteSession(session)
                         }}
-                        variant="ghost"
-                        size="none"
                       >
                         <Icon name="trash" size={12} />
-                      </Button>
+                      </IconButton>
                     </div>
                   ))
                 )}
@@ -807,17 +801,15 @@ export function AgentPanel() {
                       size={11}
                     />
                     <span className="truncate">{item.name}</span>
-                    <Button
-                      type="button"
+                    <IconButton
+                      label={t('panel.removeAttachment')}
+                      unstyled
                       className="size-4 !rounded-md !p-0 !text-fg-subtle disabled:!opacity-40"
-                      title={t('panel.removeAttachment')}
                       disabled={running}
                       onClick={() => removeAttachment(item.nodeId)}
-                      variant="ghost"
-                      size="none"
                     >
                       <Icon name="close" size={10} />
-                    </Button>
+                    </IconButton>
                   </span>
                 ))}
                 {references.map((item) => (
@@ -836,17 +828,15 @@ export function AgentPanel() {
                       size={11}
                     />
                     <span className="truncate">@{item.name}</span>
-                    <Button
-                      type="button"
+                    <IconButton
+                      label={t('panel.removeReference')}
+                      unstyled
                       className="size-4 !rounded-md !p-0 !text-fg-subtle disabled:!opacity-40"
-                      title={t('panel.removeReference')}
                       disabled={running}
                       onClick={() => removeReference(item)}
-                      variant="ghost"
-                      size="none"
                     >
                       <Icon name="close" size={10} />
-                    </Button>
+                    </IconButton>
                   </span>
                 ))}
               </div>
@@ -1153,7 +1143,7 @@ export function AgentPanel() {
                                   {skill.description}
                                 </small>
                               </div>
-                              <span className="shrink-0 text-[9px] text-fg-subtle">
+                              <span className="shrink-0 text-[10px] text-fg-subtle">
                                 {skill.scope}
                               </span>
                             </Button>
@@ -1185,28 +1175,28 @@ export function AgentPanel() {
                 onClick={requestCompact}
               />
               {running ? (
-                <Button
-                  type="button"
-                  className="size-[30px] shrink-0 !rounded-full !border-0 !bg-danger p-0 !text-accent-text hover:!bg-danger/90 disabled:!opacity-[0.35]"
+                <IconButton
+                  label={t('panel.stop')}
+                  shape="circle"
+                  size="sm"
+                  className="shrink-0 !border-0 !bg-danger !text-accent-text hover:!bg-danger/90 disabled:!opacity-[0.35]"
                   onClick={() => void cancel()}
-                  title={t('panel.stop')}
                   variant="primary"
-                  size="none"
                 >
                   <Icon name="stop" size={14} />
-                </Button>
+                </IconButton>
               ) : (
-                <Button
-                  type="button"
-                  className="size-[30px] shrink-0 !rounded-full p-0 disabled:!opacity-[0.35]"
+                <IconButton
+                  label={t('panel.send')}
+                  shape="circle"
+                  size="sm"
+                  className="shrink-0 disabled:!opacity-[0.35]"
                   onClick={submit}
                   disabled={!draft.trim()}
-                  title={t('panel.send')}
                   variant="primary"
-                  size="none"
                 >
                   <Icon name="arrow-up" size={14} />
-                </Button>
+                </IconButton>
               )}
             </div>
           </div>
@@ -1229,15 +1219,14 @@ export function AgentPanel() {
                       {t('panel.modelPickerDesc')}
                     </div>
                   </div>
-                  <Button
-                    type="button"
-                    className="size-[30px] p-0"
+                  <IconButton
+                    label={t('panel.closeModelPicker')}
                     onClick={() => setModelPickerOpen(false)}
                     variant="ghost"
-                    size="none"
+                    size="sm"
                   >
                     <Icon name="close" size={14} />
-                  </Button>
+                  </IconButton>
                 </header>
                 <div
                   className="flex shrink-0 gap-1 px-2 pt-2"
@@ -1249,14 +1238,14 @@ export function AgentPanel() {
                       type="button"
                       role="tab"
                       aria-selected={modelTab === group.key}
-                      className={`h-[30px] flex-1 !justify-center gap-[5px] !rounded-md text-xs !font-normal ${
+                      className={`flex-1 !justify-center gap-[5px] !rounded-md text-xs !font-normal ${
                         modelTab === group.key
                           ? '!bg-surface-hover !font-semibold !text-fg'
                           : '!text-fg-subtle'
                       }`}
                       onClick={() => setModelTab(group.key)}
                       variant="ghost"
-                      size="none"
+                      size="xs"
                     >
                       {group.tabLabel}
                       {group.selected ? (

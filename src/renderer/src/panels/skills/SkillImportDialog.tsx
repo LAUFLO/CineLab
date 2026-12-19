@@ -218,7 +218,7 @@ export function SkillImportDialog({
                 <span className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap font-mono text-[13px] font-semibold text-fg">
                   {preview.name}
                 </span>
-                <span className="shrink-0 rounded-full bg-surface-hover px-1.5 py-px text-[9px] leading-[14px] text-fg-muted">
+                <span className="shrink-0 rounded-full bg-surface-hover px-1.5 py-px text-[10px] leading-[14px] text-fg-muted">
                   {t(SCOPE_LABEL_KEY[scope])}
                 </span>
               </div>
@@ -331,7 +331,7 @@ export function SkillImportDialog({
         )}
 
         {error ? (
-          <div className="break-all rounded-md bg-[rgba(239,68,68,0.08)] px-2.5 py-2 text-[11px] leading-[1.6] text-danger">
+          <div className="break-all rounded-md bg-danger/10 px-2.5 py-2 text-[11px] leading-[1.6] text-danger">
             {error}
           </div>
         ) : null}

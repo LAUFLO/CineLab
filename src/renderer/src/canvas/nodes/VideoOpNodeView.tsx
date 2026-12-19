@@ -405,8 +405,8 @@ export function VideoOpNodeView({
         <Button
           type="button"
           variant="ghost"
-          size="none"
-          className="nodrag nopan !h-[26px] self-start !rounded-md !bg-surface-hover !px-2.5 !text-[11px] !font-normal !text-fg-muted hover:!bg-surface-hover hover:!text-fg-muted"
+          size="xs"
+          className="nodrag nopan self-start !rounded-md !bg-surface-hover !px-2.5 !text-[11px] !font-normal !text-fg-muted hover:!bg-surface-hover hover:!text-fg-muted"
           onClick={() => patchVideoOpNode(id, { expanded: !data.expanded })}
         >
           {data.expanded
@@ -609,7 +609,7 @@ export function VideoOpNodeView({
               {videoModels.length > 0 ? (
                 <Select
                   size="sm"
-                  className="!h-8 w-[220px] max-w-full !text-[11.5px]"
+                  className="w-[220px] max-w-full !text-[11.5px]"
                   menuWidth="trigger"
                   value={modelKey ?? ''}
                   options={modelOptions}
@@ -641,8 +641,8 @@ export function VideoOpNodeView({
             <Button
               type="button"
               variant="primary"
-              size="none"
-              className="nodrag nopan !h-[34px] w-full !rounded-md !text-[13px]"
+              size="sm"
+              className="nodrag nopan w-full !rounded-md !text-[13px]"
               disabled={Boolean(activeMissing) || !prompt.trim()}
               onClick={handleGenerate}
             >

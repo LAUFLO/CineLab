@@ -225,10 +225,8 @@ export function StoryboardToolbar() {
         <Button
           type="button"
           variant="ghost"
-          size="none"
-          className={`h-8 gap-1.5 rounded-md px-2.5 text-[13px] !font-normal ${
-            menu === 'ratio' ? 'bg-surface-hover !text-fg' : ''
-          }`}
+          size="sm"
+          className={`gap-1.5 rounded-md px-2.5 text-[13px] !font-normal ${ menu === 'ratio' ? 'bg-surface-hover !text-fg' : '' }`}
           ref={ratioRef}
           onClick={() => setMenu(menu === 'ratio' ? null : 'ratio')}
         >
@@ -250,10 +248,8 @@ export function StoryboardToolbar() {
                 key={value}
                 type="button"
                 variant="ghost"
-                size="none"
-                className={`!flex h-8 w-full items-center !justify-start !rounded-md px-2.5 text-[13px] !font-normal ${
-                  ratio === value ? 'bg-surface-hover !text-fg' : ''
-                }`}
+                size="sm"
+                className={`!flex w-full items-center !justify-start !rounded-md px-2.5 text-[13px] !font-normal ${ ratio === value ? 'bg-surface-hover !text-fg' : '' }`}
                 onClick={() => {
                   setStoryboardRatio(group.id, value as GroupRatio)
                   setMenu(null)
@@ -270,10 +266,8 @@ export function StoryboardToolbar() {
         <Button
           type="button"
           variant="ghost"
-          size="none"
-          className={`h-8 gap-1.5 rounded-md px-2.5 text-[13px] !font-normal ${
-            menu === 'grid' ? 'bg-surface-hover !text-fg' : ''
-          }`}
+          size="sm"
+          className={`gap-1.5 rounded-md px-2.5 text-[13px] !font-normal ${ menu === 'grid' ? 'bg-surface-hover !text-fg' : '' }`}
           ref={gridRef}
           onClick={() => setMenu(menu === 'grid' ? null : 'grid')}
         >
@@ -295,12 +289,8 @@ export function StoryboardToolbar() {
                 key={`${nextCols}x${nextRows}`}
                 type="button"
                 variant="ghost"
-                size="none"
-                className={`!flex h-8 w-full items-center !justify-start !rounded-md px-2.5 text-[13px] !font-normal ${
-                  cols === nextCols && rows === nextRows
-                    ? 'bg-surface-hover !text-fg'
-                    : ''
-                }`}
+                size="sm"
+                className={`!flex w-full items-center !justify-start !rounded-md px-2.5 text-[13px] !font-normal ${ cols === nextCols && rows === nextRows ? 'bg-surface-hover !text-fg' : '' }`}
                 onClick={() => {
                   setStoryboardGrid(group.id, nextCols, nextRows)
                   setMenu(null)
@@ -316,8 +306,8 @@ export function StoryboardToolbar() {
       <Button
         type="button"
         variant="ghost"
-        size="none"
-        className="h-8 gap-1.5 rounded-md px-2.5 text-[13px] !font-normal"
+        size="sm"
+        className="gap-1.5 rounded-md px-2.5 text-[13px] !font-normal"
         title={t('storyboard.stitchTooltip')}
         disabled={stitching}
         onClick={() => void stitch()}
@@ -331,8 +321,8 @@ export function StoryboardToolbar() {
       <Button
         type="button"
         variant="ghost"
-        size="none"
-        className="h-8 gap-1.5 rounded-md px-2.5 text-[13px] !font-normal"
+        size="sm"
+        className="gap-1.5 rounded-md px-2.5 text-[13px] !font-normal"
         title={t('storyboard.studioTooltip')}
         onClick={makeStudio}
       >
@@ -343,10 +333,8 @@ export function StoryboardToolbar() {
       <Button
         type="button"
         variant="ghost"
-        size="none"
-        className={`h-8 gap-1.5 rounded-md px-2.5 text-[13px] !font-normal ${
-          group.data.showIndex === false ? '' : 'bg-surface-hover !text-fg'
-        }`}
+        size="sm"
+        className={`gap-1.5 rounded-md px-2.5 text-[13px] !font-normal ${ group.data.showIndex === false ? '' : 'bg-surface-hover !text-fg' }`}
         title={t('storyboard.indexTooltip')}
         onClick={() => toggleStoryboardIndex(group.id)}
       >
@@ -357,8 +345,8 @@ export function StoryboardToolbar() {
       <Button
         type="button"
         variant="ghost"
-        size="none"
-        className="h-8 gap-1.5 rounded-md px-2.5 text-[13px] !font-normal"
+        size="sm"
+        className="gap-1.5 rounded-md px-2.5 text-[13px] !font-normal"
         onClick={clearChildren}
       >
         <Icon name="trash" size={14} />
@@ -370,8 +358,8 @@ export function StoryboardToolbar() {
       <Button
         type="button"
         variant="ghost"
-        size="none"
-        className="h-8 gap-1.5 rounded-md px-2.5 text-[13px] !font-normal"
+        size="sm"
+        className="gap-1.5 rounded-md px-2.5 text-[13px] !font-normal"
         onClick={() => setGroupMode(group.id, 'normal')}
       >
         <Icon name="grid" size={14} />
@@ -381,8 +369,8 @@ export function StoryboardToolbar() {
       <Button
         type="button"
         variant="ghost"
-        size="none"
-        className="h-8 gap-1.5 rounded-md px-2.5 text-[13px] !font-normal hover:!bg-danger hover:!text-fg-inverse"
+        size="sm"
+        className="gap-1.5 rounded-md px-2.5 text-[13px] !font-normal hover:!bg-danger hover:!text-fg-inverse"
         onClick={() => ungroup(group.id)}
       >
         <Icon name="minimize" size={14} />
@@ -394,8 +382,8 @@ export function StoryboardToolbar() {
           <Button
             type="button"
             variant="ghost"
-            size="none"
-            className="h-8 gap-1.5 rounded-md px-2.5 text-[13px] !font-normal"
+            size="sm"
+            className="gap-1.5 rounded-md px-2.5 text-[13px] !font-normal"
             onClick={() =>
               openComposer({ anchorType: 'nodes', nodeIds: [group.id] })
             }
@@ -406,8 +394,8 @@ export function StoryboardToolbar() {
           <Button
             type="button"
             variant="ghost"
-            size="none"
-            className="h-8 gap-1.5 rounded-md px-2.5 text-[13px] !font-normal"
+            size="sm"
+            className="gap-1.5 rounded-md px-2.5 text-[13px] !font-normal"
             onClick={duplicate}
           >
             <Icon name="copy" size={14} />
@@ -416,8 +404,8 @@ export function StoryboardToolbar() {
           <Button
             type="button"
             variant="ghost"
-            size="none"
-            className="h-8 gap-1.5 rounded-md px-2.5 text-[13px] !font-normal"
+            size="sm"
+            className="gap-1.5 rounded-md px-2.5 text-[13px] !font-normal"
             onClick={() => requestDeleteSelection()}
           >
             <Icon name="trash" size={14} />

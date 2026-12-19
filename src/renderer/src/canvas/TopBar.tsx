@@ -5,7 +5,16 @@ import { isMobileWeb } from '../lib/mobile-web'
 import { BrandWordmark } from '../components/Brand'
 import { Icon } from '../components/Icon'
 import { MobileWebActions } from '../components/MobileWebActions'
-import { Toast, Button, IconButton, Input, LAYER, MenuSeparator, Popover } from '../components/ui'
+import {
+  Toast,
+  Button,
+  IconButton,
+  Input,
+  LAYER,
+  MenuItem,
+  MenuSeparator,
+  Popover
+} from '../components/ui'
 import { useProjectStore } from '../stores/project'
 import { useCanvasStore } from '../stores/canvas'
 import { useUIStore } from '../stores/ui'
@@ -268,8 +277,8 @@ export function TopBar() {
             <Button
               type="button"
               variant="ghost"
-              size="none"
-              className="h-7 gap-1.5 rounded-md px-2 text-[13px] !font-normal !text-fg"
+              size="sm"
+              className="gap-1.5 rounded-md px-2 text-[13px] !font-normal !text-fg"
               ref={projectTriggerRef}
               onClick={() => {
                 setProjectMenuOpen((open) => !open)
@@ -318,81 +327,58 @@ export function TopBar() {
                 width={280}
                 className="!p-1.5"
               >
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="none"
-                  className="!flex h-[42px] w-full !justify-start gap-2.5 rounded-md px-3 text-[15px] !font-normal"
-                  onClick={() => {
+                <MenuItem
+                  icon={<Icon name="folder" size={16} />}
+                  onSelect={() => {
                     setProjectMenuOpen(false)
                     openProjectCenter()
                   }}
                 >
-                  <Icon name="folder" size={16} />
                   {t('topBar.allProjects')}
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="none"
-                  className="!flex h-[42px] w-full !justify-start gap-2.5 rounded-md px-3 text-[15px] !font-normal"
-                  onClick={() => {
+                </MenuItem>
+                <MenuItem
+                  icon={<Icon name="chevron-left" size={16} />}
+                  onSelect={() => {
                     closeAll()
                     void closeProject()
                   }}
                 >
-                  <Icon name="chevron-left" size={16} />
-                  <span>{t('topBar.closeProject')}</span>
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="none"
-                  className="!flex h-[42px] w-full !justify-start gap-2.5 rounded-md px-3 text-[15px] !font-normal"
-                  onClick={() => void startNewSafely()}
+                  {t('topBar.closeProject')}
+                </MenuItem>
+                <MenuItem
+                  icon={<Icon name="plus" size={16} />}
+                  onSelect={() => void startNewSafely()}
                 >
-                  <Icon name="plus" size={16} />
-                  <span>{t('topBar.createProject')}</span>
-                </Button>
+                  {t('topBar.createProject')}
+                </MenuItem>
                 <MenuSeparator />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="none"
-                  className="!flex h-[42px] w-full !justify-start gap-2.5 rounded-md px-3 text-[15px] !font-normal"
-                  onClick={() => {
+                <MenuItem
+                  icon={<Icon name="text" size={16} />}
+                  onSelect={() => {
                     setProjectDraft(name)
                     setEditingProject(true)
                     setProjectMenuOpen(false)
                   }}
                 >
-                  <Icon name="text" size={16} />
-                  <span>{t('topBar.renameProject')}</span>
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="none"
-                  className="!flex h-[42px] w-full !justify-start gap-2.5 rounded-md px-3 text-[15px] !font-normal"
-                  onClick={() => {
+                  {t('topBar.renameProject')}
+                </MenuItem>
+                <MenuItem
+                  icon={<Icon name="folder-plus" size={16} />}
+                  onSelect={() => {
                     closeAll()
                     openWorkflowSave()
                   }}
                 >
-                  <Icon name="folder-plus" size={16} />
-                  <span>{t('topBar.saveWorkflow')}</span>
-                </Button>
+                  {t('topBar.saveWorkflow')}
+                </MenuItem>
                 <MenuSeparator />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="none"
-                  className="!flex h-[42px] w-full !justify-start gap-2.5 rounded-md px-3 text-[15px] !font-normal"
-                  onClick={() => void handleDeleteProject()}
+                <MenuItem
+                  danger
+                  icon={<Icon name="close" size={16} />}
+                  onSelect={() => void handleDeleteProject()}
                 >
-                  <Icon name="close" size={16} />
-                  <span>{t('topBar.deleteProject')}</span>
-                </Button>
+                  {t('topBar.deleteProject')}
+                </MenuItem>
               </Popover>
             ) : null}
 
@@ -400,8 +386,8 @@ export function TopBar() {
               <Button
                 type="button"
                 variant="ghost"
-                size="none"
-                className="h-7 gap-1 rounded-md px-2 text-[13px] !font-normal"
+                size="sm"
+                className="gap-1 rounded-md px-2 text-[13px] !font-normal"
                 ref={canvasTriggerRef}
                 onClick={() => {
                   setCanvasMenuOpen((open) => !open)
@@ -442,10 +428,8 @@ export function TopBar() {
                         <Button
                           type="button"
                           variant="ghost"
-                          size="none"
-                          className={`h-8 min-w-0 flex-1 !justify-start !rounded-md px-2 text-[13px] !font-normal ${
-                            canvas.id === canvasId ? 'bg-surface-hover !text-fg' : ''
-                          }`}
+                          size="sm"
+                          className={`min-w-0 flex-1 !justify-start !rounded-md px-2 text-[13px] !font-normal ${ canvas.id === canvasId ? 'bg-surface-hover !text-fg' : '' }`}
                           onClick={() => {
                             closeAll()
                             void switchCanvas(canvas.id)
@@ -455,47 +439,41 @@ export function TopBar() {
                           <span>{canvas.name}</span>
                         </Button>
                       )}
-                      <Button
-                        type="button"
+                      <IconButton
+                        label={t('topBar.renameCanvas')}
+                        size="sm"
                         variant="ghost"
-                        size="none"
-                        className="h-7 w-7 shrink-0 rounded-md p-0 max-[720px]:!h-8 max-[720px]:!w-8"
-                        title={t('topBar.renameCanvas')}
+                        className="max-[720px]:!w-8"
                         onClick={() => {
                           setEditingCanvasId(canvas.id)
                           setCanvasDraft(canvas.name)
                         }}
                       >
-                        <Icon name="text" size={12} />
-                      </Button>
-                      <Button
-                        type="button"
+                        <Icon name="text" size={14} />
+                      </IconButton>
+                      <IconButton
+                        label={t('topBar.deleteCanvas')}
+                        size="sm"
                         variant="ghost"
-                        size="none"
-                        className="h-7 w-7 shrink-0 rounded-md p-0 max-[720px]:!h-8 max-[720px]:!w-8"
-                        title={t('topBar.deleteCanvas')}
+                        className="max-[720px]:!w-8"
                         disabled={canvases.length <= 1}
                         onClick={() => void deleteCanvas(canvas.id)}
                       >
-                        <Icon name="close" size={12} />
-                      </Button>
+                        <Icon name="close" size={14} />
+                      </IconButton>
                     </div>
                   ))}
 
                   <MenuSeparator />
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="none"
-                    className="!flex h-[42px] w-full !justify-start gap-2.5 rounded-md px-3 text-[15px] !font-normal"
-                    onClick={() => {
+                  <MenuItem
+                    icon={<Icon name="plus" size={16} />}
+                    onSelect={() => {
                       closeAll()
                       void createCanvas()
                     }}
                   >
-                    <Icon name="plus" size={16} />
-                    <span>{t('topBar.newCanvas')}</span>
-                  </Button>
+                    {t('topBar.newCanvas')}
+                  </MenuItem>
                 </Popover>
               ) : null}
             </div>
@@ -514,9 +492,7 @@ export function TopBar() {
             <Button
               unstyled
               type="button"
-              className={`group cm-desktop-only inline-flex h-7 min-w-7 items-center justify-center focus-visible:outline-none ${
-                updateState === 'downloading' ? 'cursor-default' : 'cursor-pointer'
-              }`}
+              className={`group cm-desktop-only inline-flex h-7 min-w-7 items-center justify-center focus-visible:outline-none ${ updateState === 'downloading' ? 'cursor-default' : 'cursor-pointer' }`}
               aria-label={updateHint}
               aria-disabled={updateState === 'downloading'}
               onClick={() => {
@@ -534,12 +510,11 @@ export function TopBar() {
           ) : null}
           {remote ? (
             <div className="relative">
-              <Button
-                type="button"
+              <IconButton
+                label={t('topBar.notifications')}
+                size="sm"
                 variant="ghost"
-                size="none"
-                className="relative h-7 w-7 rounded-md p-0"
-                title={t('topBar.notifications')}
+                className="relative"
                 ref={notificationsTriggerRef}
                 onClick={() => {
                   setNotificationsOpen((open) => !open)
@@ -552,7 +527,7 @@ export function TopBar() {
                     {unreadNotifications > 9 ? '9+' : unreadNotifications}
                   </span>
                 ) : null}
-              </Button>
+              </IconButton>
               {notificationsOpen ? (
                 <Popover
                   open={notificationsOpen}
@@ -639,12 +614,11 @@ export function TopBar() {
             </div>
           ) : null}
           {remote ? (
-            <Button
-              type="button"
+            <IconButton
+              label={t('topBar.collab')}
+              size="sm"
               variant="ghost"
-              size="none"
-              className="relative h-7 w-7 rounded-md p-0"
-              title={t('topBar.collab')}
+              className="relative"
               ref={collabTriggerRef}
               onClick={() => {
                 setCollabInitialTab('comments')
@@ -652,15 +626,14 @@ export function TopBar() {
               }}
             >
               <Icon name="users" />
-            </Button>
+            </IconButton>
           ) : null}
           {!remote && phase === 'ready' ? (
-            <Button
-              type="button"
+            <IconButton
+              label={tAnnotation('list')}
+              size="sm"
               variant="ghost"
-              size="none"
-              className="relative h-7 w-7 rounded-md p-0"
-              title={tAnnotation('list')}
+              className="relative"
               ref={annotationTriggerRef}
               onClick={() =>
                 annotationListOpen
@@ -669,20 +642,18 @@ export function TopBar() {
               }
             >
               <Icon name="edit" />
-            </Button>
+            </IconButton>
           ) : null}
           <div className="relative cm-desktop-only">
-            <Button
-              type="button"
+            <IconButton
+              label={t('topBar.export')}
+              size="sm"
               variant="ghost"
-              size="none"
-              className="h-7 w-7 rounded-md p-0"
-              title={t('topBar.export')}
               ref={exportTriggerRef}
               onClick={() => setExportMenuOpen((open) => !open)}
             >
               <Icon name="upload" />
-            </Button>
+            </IconButton>
             {exportMenuOpen ? (
               <Popover
                 open={exportMenuOpen}
@@ -695,8 +666,8 @@ export function TopBar() {
                 <Button
                   type="button"
                   variant="ghost"
-                  size="none"
-                  className="!flex h-7 w-full gap-2 !justify-start rounded-md px-2.5 text-[13px] !font-normal"
+                  size="sm"
+                  className="!flex w-full gap-2 !justify-start rounded-md px-2.5 text-[13px] !font-normal"
                   onClick={() => void exportProject()}
                 >
                   <Icon name="folder" size={16} />
@@ -707,8 +678,8 @@ export function TopBar() {
                 <Button
                   type="button"
                   variant="ghost"
-                  size="none"
-                  className="!flex h-7 w-full gap-2 !justify-start rounded-md px-2.5 text-[13px] !font-normal"
+                  size="sm"
+                  className="!flex w-full gap-2 !justify-start rounded-md px-2.5 text-[13px] !font-normal"
                   onClick={() => void exportProject(true)}
                 >
                   <Icon name="pose" size={16} />
@@ -719,8 +690,8 @@ export function TopBar() {
                 <Button
                   type="button"
                   variant="ghost"
-                  size="none"
-                  className="!flex h-7 w-full gap-2 !justify-start rounded-md px-2.5 text-[13px] !font-normal"
+                  size="sm"
+                  className="!flex w-full gap-2 !justify-start rounded-md px-2.5 text-[13px] !font-normal"
                   onClick={() => void exportCanvas()}
                 >
                   <Icon name="image" size={16} />

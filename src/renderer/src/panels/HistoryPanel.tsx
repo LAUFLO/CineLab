@@ -258,7 +258,7 @@ export function HistoryPanel() {
                     {entry.status === 'error' ? (
                       <Button
                         type="button"
-                        className="h-7 px-2 text-xs !rounded-md !font-normal !text-fg hover:!bg-surface"
+                        className="px-2 text-xs !rounded-md !font-normal !text-fg hover:!bg-surface"
                         title={t('history.retry')}
                         onClick={() => retry(entry)}
                         variant="ghost"

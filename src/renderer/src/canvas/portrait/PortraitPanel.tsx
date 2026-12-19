@@ -69,10 +69,10 @@ export function PortraitPanel({
                     key={option.value}
                     type="button"
                     variant="secondary"
-                    size="none"
+                    size="xs"
                     role="radio"
                     aria-checked={selected}
-                    className={`h-[30px] min-w-0 !rounded-md !px-1 !text-[11px] ${
+                    className={`min-w-0 !rounded-md !px-1 !text-[11px] ${
                       selected
                         ? '!border-border-selected !bg-surface-raised !text-fg'
                         : '!border-transparent !bg-surface-hover !text-fg-muted hover:!text-fg'

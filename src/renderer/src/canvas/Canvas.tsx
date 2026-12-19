@@ -632,6 +632,7 @@ function CanvasInner({ theme }: { theme: Theme }) {
       const target = event.target as HTMLElement
       if (!target.closest('.react-flow__pane')) return
       if (target.closest('.react-flow__node')) return
+      if (document.body.dataset.picking !== undefined) return
 
       openMenu({
         screen: { x: event.clientX, y: event.clientY },

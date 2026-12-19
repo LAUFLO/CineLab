@@ -63,7 +63,7 @@ export function SettingRow({
     <div
       onClick={handleRowClick}
       className={cn(
-        'mx-1 my-0.5 flex min-h-14 items-center justify-between gap-[18px] rounded-md px-3 py-[10px] transition-colors first:mt-1 last:mb-1 hover:bg-[var(--ctl-ghost-hover)]',
+        'flex min-h-[52px] items-center justify-between gap-5 rounded-md border border-transparent bg-surface-raised px-3 py-2.5 transition-[background-color,border-color] duration-150 hover:border-border hover:bg-surface-hover',
         className
       )}
     >

@@ -142,7 +142,7 @@ export function AnnotationListDialog({
                 >
                   <span className="flex items-center gap-1.5 text-[10.5px] text-fg-subtle">
                     <span
-                      className="flex size-5 shrink-0 items-center justify-center rounded-full text-[9px] font-semibold text-fg-inverse"
+                      className="flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold text-fg-inverse"
                       style={{
                         backgroundColor: annotationColor(root.authorId)
                       }}

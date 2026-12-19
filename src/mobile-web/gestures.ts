@@ -37,6 +37,10 @@ function isBlankFlowTarget(target: EventTarget | null): target is Element {
   return Boolean(target.closest('.react-flow__pane, .react-flow__viewport'))
 }
 
+function isReferencePicking(): boolean {
+  return document.body.dataset.picking !== undefined
+}
+
 function disarmMarquee(): void {
   marqueeArmed = false
   if (marqueeArmTimer) {
@@ -138,6 +142,7 @@ function scheduleMarqueeSelection(rect: {
 }
 
 function onMarqueeTouchStart(event: TouchEvent): void {
+  if (isReferencePicking()) return
   if (!marqueeArmed || marqueeActive || event.touches.length !== 1) return
   if (!isBlankFlowTarget(event.target)) return
   const touch = event.touches[0]
@@ -337,6 +342,7 @@ function openPreview(node: CanvasNode): void {
  * 双击节点 → 全屏验收；长按节点 → 右键上下文菜单。
  */
 function onDoubleClick(event: MouseEvent): void {
+  if (isReferencePicking()) return
   const target = event.target as HTMLElement
   if (target.closest('input, textarea, [contenteditable="true"]')) return
   const nodeEl = target.closest('.react-flow__node') as HTMLElement | null
@@ -360,6 +366,7 @@ function onPointerDown(event: PointerEvent): void {
     window.clearTimeout(pendingAddMenuTimer)
     pendingAddMenuTimer = 0
   }
+  if (isReferencePicking()) return
   const target = event.target as HTMLElement
   const nodeEl = target.closest('.react-flow__node') as HTMLElement | null
   if (!nodeEl) return
@@ -404,6 +411,7 @@ function onPanePointerDown(event: PointerEvent): void {
     window.clearTimeout(pendingAddMenuTimer)
     pendingAddMenuTimer = 0
   }
+  if (isReferencePicking()) return
   if (marqueeArmed) {
     // 触摸框选由捕获阶段的 touchstart 接管；鼠标仍走桌面选择逻辑
     return

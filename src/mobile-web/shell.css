@@ -5,6 +5,22 @@ html[data-mobile-web] #root {
   height: var(--app-height, 100%);
 }
 
+/* 移动端 shell 具名层级：数值与 LAYER/mobileLayerZ 对齐，不在规则里散落魔法数 */
+html[data-mobile-web] {
+  --cm-layer-selection: 680;
+  --cm-layer-marquee: 695;
+  --cm-layer-dock: 700;
+  --cm-layer-agent-trigger: 710;
+  --cm-layer-fixed-backdrop: 879;
+  --cm-layer-fixed-panel: 880;
+  --cm-layer-library: 900;
+  --cm-layer-agent-layer: 939;
+  --cm-layer-agent-panel: 940;
+  --cm-layer-media: 950;
+  --cm-layer-preview: 9000;
+  --cm-layer-ask: 10000;
+}
+
 /* ===== 移动端浮层 =====
  * 仅 PromptBar 输入使用底部抽屉（.cm-mobile-prompt-sheet）；
  * 其余内容浏览/编辑使用四周留白、圆角、背景模糊的浮窗（.cm-mobile-framed-*），
@@ -17,7 +33,7 @@ html[data-mobile-web] #root {
   max-height: calc(100% - 24px - env(safe-area-inset-top, 0px));
   border: 1px solid var(--border);
   border-bottom: 0;
-  border-radius: 18px 18px 0 0;
+  border-radius: var(--radius-panel, 16px) var(--radius-panel, 16px) 0 0;
   background: var(--surface-raised);
   color: var(--text-1);
   box-shadow: var(--shadow-float);
@@ -107,7 +123,7 @@ html[data-mobile-web] .cm-mobile-framed-panel {
   );
   bottom: auto;
   transform: translate(-50%, -100%);
-  z-index: 700;
+  z-index: var(--cm-layer-dock);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -152,7 +168,7 @@ html[data-mobile-web] .cm-mobile-framed-panel {
   padding: 3px 4px;
   box-sizing: border-box;
   border: 1px solid var(--ctl-secondary-border, var(--border));
-  border-radius: 14px;
+  border-radius: var(--radius-panel, 16px);
   background: var(--ctl-glass, var(--surface));
   -webkit-backdrop-filter: blur(14px) saturate(1.05);
   backdrop-filter: blur(14px) saturate(1.05);
@@ -174,7 +190,7 @@ html[data-mobile-web] .cm-mobile-framed-panel {
   min-height: 32px;
   height: 32px;
   padding: 0 6px;
-  border-radius: 6px;
+  border-radius: 8px;
   background: transparent;
   color: var(--text-1);
   font-size: 11px;
@@ -186,7 +202,7 @@ html[data-mobile-web] .cm-mobile-framed-panel {
   min-height: 32px;
   height: 32px;
   padding: 0 6px;
-  border-radius: 6px;
+  border-radius: 8px;
 }
 .cm-mobile-dock-btn.is-active {
   background: var(--surface-hover);
@@ -212,7 +228,7 @@ html[data-mobile-web] .cm-mobile-framed-panel {
   opacity: 0.38;
 }
 .cm-mobile-dock-btn-label {
-  font-size: 9.5px;
+  font-size: 10px;
   line-height: 1.05;
   white-space: nowrap;
 }
@@ -241,7 +257,7 @@ html[data-mobile-web] .cm-mobile-toolbar-back {
   height: 32px;
   min-height: 32px;
   padding: 0;
-  border-radius: 6px;
+  border-radius: 8px;
   color: var(--text-1);
 }
 html[data-mobile-web] .cm-mobile-toolbar-sep {
@@ -282,9 +298,9 @@ html[data-mobile-web] .cm-mobile-toolbar-item {
   height: 32px;
   min-height: 32px;
   padding: 0 7px;
-  border-radius: 6px;
+  border-radius: 8px;
   color: var(--text-1);
-  font-size: 9.5px;
+  font-size: 10px;
   line-height: 1;
   font-weight: 400;
   white-space: nowrap;
@@ -421,7 +437,7 @@ html[data-mobile-web] .cm-mobile-multibar {
   top: auto !important;
   bottom: auto !important;
   transform: none !important;
-  z-index: 700;
+  z-index: var(--cm-layer-dock);
   width: fit-content;
   min-width: 0;
   height: 40px !important;
@@ -456,10 +472,10 @@ html[data-mobile-web] .cm-mobile-multibar button {
   height: 32px !important;
   min-height: 32px;
   padding: 0 6px !important;
-  border-radius: 6px;
+  border-radius: 8px;
   background: transparent;
   color: var(--text-1);
-  font-size: 9.5px !important;
+  font-size: 10px !important;
   line-height: 1.05 !important;
   font-weight: 500 !important;
 }
@@ -467,7 +483,7 @@ html[data-mobile-web] .cm-mobile-multibar button:hover {
   background: var(--surface-hover);
 }
 html[data-mobile-web] .cm-mobile-multibar button > span {
-  font-size: 9.5px;
+  font-size: 10px;
   line-height: 1.05;
   white-space: nowrap;
 }
@@ -500,7 +516,7 @@ html[data-mobile-web] .cm-mobile-agent-layer {
   right: 0;
   top: var(--app-top, 0px);
   height: var(--app-height, 100%);
-  z-index: 939;
+  z-index: var(--cm-layer-agent-layer);
   background: transparent;
   pointer-events: auto;
 }
@@ -525,13 +541,13 @@ html[data-mobile-web] [data-testid='agent-panel'] {
   border: 1px solid var(--ctl-secondary-border, var(--border)) !important;
   border-radius: var(--radius-panel, 16px) !important;
   box-shadow: var(--ctl-secondary-shadow, none), var(--shadow-float) !important;
-  z-index: 940 !important;
+  z-index: var(--cm-layer-agent-panel) !important;
   overflow: hidden;
 }
 html[data-mobile-web] .cm-mobile-agent-trigger {
   bottom: calc(84px + env(safe-area-inset-bottom) + var(--keyboard-inset, 0px)) !important;
   right: 16px !important;
-  z-index: 710 !important;
+  z-index: var(--cm-layer-agent-trigger) !important;
 }
 
 /* 移动端小图标与菜单项触控尺寸 */
@@ -556,7 +572,7 @@ html[data-mobile-web] .cm-mobile-agent-trigger {
 }
 
 html[data-mobile-web] .cm-mobile-media-overlay {
-  z-index: 950 !important;
+  z-index: var(--cm-layer-media) !important;
   padding: calc(12px + env(safe-area-inset-top, 0px))
     calc(12px + env(safe-area-inset-right, 0px))
     calc(12px + env(safe-area-inset-bottom, 0px))
@@ -575,7 +591,7 @@ html[data-mobile-web] .cm-mobile-template-panel {
 
 /* ===== 移动端资产库：framed 浮窗外壳 + 紧凑文件管理器布局 ===== */
 html[data-mobile-web] .cm-library-overlay {
-  z-index: 900 !important;
+  z-index: var(--cm-layer-library) !important;
   align-items: center !important;
   justify-content: center !important;
   box-sizing: border-box;
@@ -634,7 +650,7 @@ html[data-mobile-web] .cm-mobile-lib-source {
   flex-shrink: 0;
   height: 32px;
   padding: 2px;
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--surface-hover);
 }
 html[data-mobile-web] .cm-mobile-lib-source button {
@@ -722,7 +738,7 @@ html[data-mobile-web] .cm-mobile-path-crumb {
   min-height: 28px;
   padding: 0 6px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 8px;
   background: transparent;
   color: var(--text-2);
   font-size: 12px;
@@ -742,7 +758,7 @@ html[data-mobile-web] .cm-mobile-path-dir-btn {
   height: 32px;
   min-height: 32px;
   padding: 0 10px;
-  border-radius: 10px;
+  border-radius: 8px;
   background: var(--surface);
   color: var(--text-1);
   font-size: 12px;
@@ -820,7 +836,7 @@ html[data-mobile-web] .cm-mobile-lib-footer button {
   top: var(--app-top, 0px);
   height: var(--app-height, 100%);
   background: var(--overlay);
-  z-index: 879;
+  z-index: var(--cm-layer-fixed-backdrop);
 }
 html[data-mobile-web] .cm-mobile-fixed-panel {
   position: fixed;
@@ -830,7 +846,7 @@ html[data-mobile-web] .cm-mobile-fixed-panel {
   margin: 0 auto;
   width: min(100vw, 640px);
   max-height: calc(var(--app-height, 100%) - 24px - env(safe-area-inset-top, 0px));
-  z-index: 880;
+  z-index: var(--cm-layer-fixed-panel);
   animation: cm-mobile-sheet-in 180ms ease-out;
 }
 html[data-mobile-web] .cm-mobile-prompt-sheet {
@@ -886,7 +902,7 @@ html[data-mobile-web] .cm-mobile-pick-bar {
   top: calc(10px + env(safe-area-inset-top, 0px));
   width: auto;
   max-width: none;
-  z-index: 900;
+  z-index: var(--cm-layer-library);
   overflow-x: auto;
   justify-content: flex-start;
   padding-left: 12px;
@@ -1060,7 +1076,7 @@ html[data-mobile-web] [data-context-submenu] {
 .cm-node-preview-overlay {
   position: fixed;
   inset: 0;
-  z-index: 9000;
+  z-index: var(--cm-layer-preview);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1140,7 +1156,7 @@ html[data-mobile-web] [data-context-submenu] {
   right: 0;
   top: var(--app-top, 0px);
   height: var(--app-height, 100%);
-  z-index: 10000;
+  z-index: var(--cm-layer-ask);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1196,7 +1212,7 @@ html[data-mobile-web] [data-context-submenu] {
   width: 100%;
   height: 32px;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: 8px;
   background: var(--surface);
   color: var(--text-1);
   padding: 0 10px;
@@ -1223,7 +1239,7 @@ html[data-mobile-web] [data-context-submenu] {
   border: 1px solid var(--border);
   background: transparent;
   color: var(--text-1);
-  border-radius: 10px;
+  border-radius: 8px;
   padding: 0 12px;
   font: inherit;
   font-size: 13px;
@@ -1255,7 +1271,7 @@ html[data-mobile-web] [data-context-submenu] {
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text-1);
-  border-radius: 10px;
+  border-radius: 12px;
   padding: 10px 12px;
   font: inherit;
   font-size: 14px;
@@ -1277,18 +1293,18 @@ html[data-mobile-web] [data-context-submenu] {
 }
 .cm-mobile-marquee {
   position: fixed;
-  z-index: 695;
+  z-index: var(--cm-layer-marquee);
   pointer-events: none;
   border: 1px solid color-mix(in srgb, var(--group-blue) 70%, transparent);
-  border-radius: 14px;
+  border-radius: 12px;
   background: color-mix(in srgb, var(--group-blue) 12%, transparent);
 }
 .cm-mobile-selection-frame {
   position: fixed;
-  z-index: 680;
+  z-index: var(--cm-layer-selection);
   pointer-events: none;
   border: 1px solid color-mix(in srgb, var(--group-blue) 60%, transparent);
-  border-radius: 18px;
+  border-radius: var(--radius-panel, 16px);
   background: color-mix(in srgb, var(--group-blue) 7%, transparent);
 }
 html[data-mobile-web][data-mobile-marquee-armed] .react-flow__pane {

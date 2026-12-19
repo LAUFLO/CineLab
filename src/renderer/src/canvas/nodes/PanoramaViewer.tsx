@@ -168,7 +168,7 @@ export function PanoramaViewer({ open, src, onClose, onUseInStage }: PanoramaVie
       <div ref={hostRef} className="absolute inset-0" />
 
       <div className="pointer-events-none absolute top-14 right-5 left-5 z-[2] flex items-center justify-between [-webkit-app-region:no-drag]">
-        <div className="text-[13px] tracking-[0.04em] text-white/80">
+        <div className="text-[13px] tracking-[0.04em] text-media-text/80">
           {t('panorama.title')}
         </div>
         <div className="pointer-events-auto flex items-center gap-2">
@@ -177,7 +177,7 @@ export function PanoramaViewer({ open, src, onClose, onUseInStage }: PanoramaVie
               type="button"
               variant="secondary"
               size="none"
-              className="!h-[34px] !rounded-md !border !border-white/24 !bg-black/55 !px-3.5 !text-xs !font-normal !text-white hover:!bg-black/70 hover:!text-white"
+              className="!h-[34px] !rounded-md !border !border-[var(--media-border)] !bg-[var(--media-scrim)] !px-3.5 !text-xs !font-normal !text-media-text hover:!bg-[var(--media-chip-hover)] hover:!text-media-text"
               onClick={onUseInStage}
             >
               {t('panorama.useInStage')}
@@ -187,7 +187,7 @@ export function PanoramaViewer({ open, src, onClose, onUseInStage }: PanoramaVie
             type="button"
             variant="ghost"
             size="none"
-            className="h-[34px] w-[34px] !rounded-md border border-white/20 !bg-black/45 !text-white hover:!bg-black/70 hover:!text-white"
+            className="h-[34px] w-[34px] !rounded-md border border-[var(--media-border)] !bg-[var(--media-chip-bg)] !text-media-text hover:!bg-[var(--media-chip-hover)] hover:!text-media-text"
             title={t('panorama.exit')}
             onClick={onClose}
           >
@@ -197,17 +197,17 @@ export function PanoramaViewer({ open, src, onClose, onUseInStage }: PanoramaVie
       </div>
 
       {loading ? (
-        <div className="absolute top-1/2 left-1/2 z-[2] -translate-x-1/2 -translate-y-1/2 rounded-card bg-black/60 px-3.5 py-2 text-xs text-white/75">
+        <div className="absolute top-1/2 left-1/2 z-[2] -translate-x-1/2 -translate-y-1/2 rounded-card bg-[var(--media-scrim-strong)] px-3.5 py-2 text-xs text-media-text/75">
           {t('panorama.loading')}
         </div>
       ) : null}
       {error ? (
-        <div className="absolute top-1/2 left-1/2 z-[2] -translate-x-1/2 -translate-y-1/2 rounded-card bg-black/60 px-3.5 py-2 text-xs text-danger">
+        <div className="absolute top-1/2 left-1/2 z-[2] -translate-x-1/2 -translate-y-1/2 rounded-card bg-[var(--media-scrim-strong)] px-3.5 py-2 text-xs text-danger">
           {error}
         </div>
       ) : null}
 
-      <div className="pointer-events-none absolute bottom-5 left-1/2 z-[2] -translate-x-1/2 rounded-pill bg-black/45 px-3 py-1.5 text-[11px] text-white/55">
+      <div className="pointer-events-none absolute bottom-5 left-1/2 z-[2] -translate-x-1/2 rounded-pill bg-[var(--media-chip-bg)] px-3 py-1.5 text-[11px] text-media-text/55">
         {t('panorama.hint')}
       </div>
     </div>,

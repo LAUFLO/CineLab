@@ -28,12 +28,9 @@ const TABS = [
 
 /** 缩略图渐变按素材类型静态映射，Tailwind 需要完整类名才会生成 */
 const THUMB_GRADIENT: Record<PoolAsset['kind'], string> = {
-  video:
-    '[background:linear-gradient(135deg,rgba(99,102,241,0.35),rgba(14,165,233,0.2))]',
-  image:
-    '[background:linear-gradient(135deg,rgba(244,114,182,0.3),rgba(251,191,36,0.2))]',
-  audio:
-    '[background:repeating-linear-gradient(90deg,rgba(148,163,184,0.35)_0_2px,transparent_2px_5px)]'
+  video: '[background:var(--media-placeholder-video)]',
+  image: '[background:var(--media-placeholder-image)]',
+  audio: '[background:var(--media-placeholder-audio)]'
 }
 
 function AssetThumbnail({ asset }: { asset: PoolAsset }) {
@@ -230,8 +227,8 @@ export function MaterialPool() {
           <Button
             type="button"
             variant="ghost"
-            size="none"
-            className="h-7 gap-1 !rounded-md px-2 text-xs !font-normal"
+            size="sm"
+            className="gap-1 !rounded-md px-2 text-xs !font-normal"
             disabled={uploading || !studioNodeId}
             onClick={() => void upload()}
           >
@@ -263,7 +260,7 @@ export function MaterialPool() {
                   className={`relative aspect-[16/10] w-full overflow-hidden rounded-md border border-border bg-surface-raised group-hover:border-border-strong group-hover:brightness-[1.08] ${THUMB_GRADIENT.audio}`}
                 >
                   <Icon name="audio" size={16} />
-                  <span className="absolute bottom-1 right-1 rounded-[3px] bg-black/66 px-1 py-px text-[10px] tabular-nums text-media-text">
+                  <span className="absolute bottom-1 right-1 rounded-[3px] bg-[var(--media-chip-bg-strong)] px-1 py-px text-[10px] tabular-nums text-media-text">
                     {formatDuration(Math.round(sound.duration * 1000))}
                   </span>
                 </div>
@@ -312,7 +309,7 @@ export function MaterialPool() {
                 className={`relative aspect-[16/10] w-full overflow-hidden rounded-md border border-border bg-surface-raised group-hover:border-border-strong group-hover:brightness-[1.08] ${THUMB_GRADIENT[item.kind]}`}
               >
                 <AssetThumbnail asset={item} />
-                <span className="absolute bottom-1 right-1 rounded-[3px] bg-black/66 px-1 py-px text-[10px] tabular-nums text-media-text">
+                <span className="absolute bottom-1 right-1 rounded-[3px] bg-[var(--media-chip-bg-strong)] px-1 py-px text-[10px] tabular-nums text-media-text">
                   {formatDuration(item.durationMs)}
                 </span>
                 {item.kind === 'audio' ? (
@@ -338,8 +335,8 @@ export function MaterialPool() {
         <Button
           type="button"
           variant="ghost"
-          size="none"
-          className="h-7 w-full gap-1 !rounded-md border border-border px-2 text-xs !font-normal"
+          size="sm"
+          className="w-full gap-1 !rounded-md border border-border px-2 text-xs !font-normal"
           disabled={uploading || !studioNodeId}
           onClick={() => void upload()}
         >

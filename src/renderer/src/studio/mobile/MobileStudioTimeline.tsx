@@ -730,7 +730,7 @@ export const MobileStudioTimeline = forwardRef<
                     type="button"
                     variant="ghost"
                     size="none"
-                    className="absolute bottom-0 z-[3] flex max-w-24 items-center gap-0.5 overflow-hidden whitespace-nowrap !rounded-[2px] !px-0.5 text-left text-[9px] leading-none !font-normal"
+                    className="absolute bottom-0 z-[3] flex max-w-24 items-center gap-0.5 overflow-hidden whitespace-nowrap !rounded-[2px] !px-0.5 text-left text-[10px] leading-none !font-normal"
                     style={{
                       left: marker.atMs * pxPerMs,
                       width:
@@ -814,7 +814,7 @@ export const MobileStudioTimeline = forwardRef<
                           >
                             <ClipMedia clip={clip} widthPx={widthPx} />
                             {clip.kind === 'text' ? (
-                              <span className="pointer-events-none relative z-[1] flex h-full w-full items-center gap-1 overflow-hidden px-1.5 text-[9.5px] font-medium text-fg">
+                              <span className="pointer-events-none relative z-[1] flex h-full w-full items-center gap-1 overflow-hidden px-1.5 text-[10px] font-medium text-fg">
                                 <span className="flex size-3.5 shrink-0 items-center justify-center rounded-[3px] bg-group-amber/20 text-[8px] font-bold text-group-amber">
                                   T
                                 </span>
@@ -823,7 +823,7 @@ export const MobileStudioTimeline = forwardRef<
                                 </span>
                               </span>
                             ) : (
-                              <span className="pointer-events-none absolute left-1 top-0.5 z-[1] inline-flex max-w-[calc(100%-8px)] truncate rounded-[3px] bg-[var(--overlay)] px-1 text-[9px] leading-4 text-media-text">
+                              <span className="pointer-events-none absolute left-1 top-0.5 z-[1] inline-flex max-w-[calc(100%-8px)] truncate rounded-[3px] bg-[var(--overlay)] px-1 text-[10px] leading-4 text-media-text">
                                 {clip.name}
                               </span>
                             )}
@@ -868,7 +868,7 @@ export const MobileStudioTimeline = forwardRef<
                             width: Math.max(2, preview.durationMs * pxPerMs)
                           }}
                         >
-                          <span className="truncate px-1.5 text-[9px] text-fg-muted">
+                          <span className="truncate px-1.5 text-[10px] text-fg-muted">
                             {ghost.name}
                           </span>
                         </div>

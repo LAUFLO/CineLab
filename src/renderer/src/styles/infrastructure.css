@@ -188,7 +188,7 @@ body[data-node-dragging] .react-flow__edge-flow-band,
   width: auto;
   min-width: 0;
   border: none;
-  border-radius: 14px;
+  border-radius: 12px;
   background: transparent;
   text-align: left;
   color: inherit;
@@ -206,21 +206,21 @@ body[data-node-dragging] .react-flow__edge-flow-band,
 .react-flow__nodesselection-rect {
   background: transparent;
   border: none;
-  border-radius: 14px;
+  border-radius: 12px;
 }
 
 .react-flow__nodesselection-rect::before {
   content: '';
   position: absolute;
   inset: -10px;
-  border-radius: 18px;
+  border-radius: 16px;
   border: 1px solid color-mix(in srgb, var(--group-blue) 60%, transparent);
   background: color-mix(in srgb, var(--group-blue) 7%, transparent);
   pointer-events: none;
 }
 
 .react-flow__selection {
-  border-radius: 14px;
+  border-radius: 12px;
   border: 1px solid color-mix(in srgb, var(--group-blue) 65%, transparent);
   background: color-mix(in srgb, var(--group-blue) 10%, transparent);
   animation: dialog-overlay-in 120ms ease-out;

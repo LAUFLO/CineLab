@@ -168,7 +168,7 @@ export function AppBootScreen({
         {errorDetail ? (
           <div
             title={errorDetail}
-            className="mt-3 w-full max-w-[330px] truncate rounded-md border border-[var(--boot-err-card-border)] bg-[var(--boot-err-card-bg)] px-2.5 py-1.5 text-left font-mono text-[10.5px] leading-[1.55] text-fg-subtle [[data-mobile-web]_&]:mt-[11px] [[data-mobile-web]_&]:max-w-[172px] [[data-mobile-web]_&]:px-2 [[data-mobile-web]_&]:py-[5px] [[data-mobile-web]_&]:text-[9px]"
+            className="mt-3 w-full max-w-[330px] truncate rounded-md border border-[var(--boot-err-card-border)] bg-[var(--boot-err-card-bg)] px-2.5 py-1.5 text-left font-mono text-[10.5px] leading-[1.55] text-fg-subtle [[data-mobile-web]_&]:mt-[11px] [[data-mobile-web]_&]:max-w-[172px] [[data-mobile-web]_&]:px-2 [[data-mobile-web]_&]:py-[5px] [[data-mobile-web]_&]:text-[10px]"
           >
             {errorDetail}
           </div>

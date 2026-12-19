@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Icon } from '../components/Icon'
 import { useUIStore } from '../stores/ui'
 import { useCanvasStore } from '../stores/canvas'
-import { Button, LAYER, Popover } from '../components/ui'
+import { Button, IconButton, LAYER, Popover } from '../components/ui'
 import { useShortcutLabel } from '../shortcuts/useShortcut'
 
 export function BottomBar() {
@@ -41,53 +41,48 @@ export function BottomBar() {
       className="absolute bottom-4 left-1/2 flex h-10 -translate-x-1/2 items-center gap-0.5 rounded-card border border-border bg-surface p-1 shadow-float"
       style={{ zIndex: LAYER.bottomBar }}
     >
-      <Button
-        type="button"
+      <IconButton
+        label={tMenu('canvasMenu.undo')}
+        size="sm"
         variant="ghost"
-        size="none"
-        className="cm-mobile-only h-7 w-7 rounded-md"
-        title={tMenu('canvasMenu.undo')}
+        className="cm-mobile-only"
         disabled={!canUndo}
         onClick={() => undo()}
       >
         <Icon name="undo" />
-      </Button>
-      <Button
-        type="button"
+      </IconButton>
+      <IconButton
+        label={tMenu('canvasMenu.redo')}
+        size="sm"
         variant="ghost"
-        size="none"
-        className="cm-mobile-only h-7 w-7 rounded-md"
-        title={tMenu('canvasMenu.redo')}
+        className="cm-mobile-only"
         disabled={!canRedo}
         onClick={() => redo()}
       >
         <Icon name="redo" />
-      </Button>
+      </IconButton>
       <div className="cm-mobile-only mx-1 h-4 w-px bg-divider" />
-      <Button
-        type="button"
-        variant="ghost"
-        size="none"
-        className="h-7 w-7 rounded-md !bg-accent !text-accent-text hover:!bg-accent-hover hover:!text-accent-text"
-        title={t('bottomBar.addNode')}
+      <IconButton
+        label={t('bottomBar.addNode')}
+        size="sm"
+        variant="primary"
         onClick={add}
       >
         <Icon name="plus" />
-      </Button>
+      </IconButton>
 
       <div className="mx-1 h-4 w-px bg-divider" />
 
       <div className="relative flex" ref={toolWrapRef}>
-        <Button
-          type="button"
+        <IconButton
+          label={t('bottomBar.currentTool', { tool: tool === 'select' ? t('bottomBar.select') : t('bottomBar.hand') })}
+          size="sm"
           variant="ghost"
-          size="none"
-          className={`h-7 w-7 rounded-md ${toolMenuOpen ? '!bg-surface-hover !text-fg' : ''}`}
-          title={t('bottomBar.currentTool', { tool: tool === 'select' ? t('bottomBar.select') : t('bottomBar.hand') })}
+          className={toolMenuOpen ? '!bg-surface-hover !text-fg' : undefined}
           onClick={() => setToolMenuOpen((open) => !open)}
         >
           <Icon name={tool === 'select' ? 'cursor' : 'move'} />
-        </Button>
+        </IconButton>
 
         {toolMenuOpen ? (
           <Popover
@@ -101,10 +96,8 @@ export function BottomBar() {
             <Button
               type="button"
               variant="ghost"
-              size="none"
-              className={`!flex h-8 w-full items-center gap-2 !rounded-md px-2 text-[13px] !font-normal hover:bg-surface-hover hover:text-fg ${
-                tool === 'select' ? '!bg-surface-hover !text-fg' : ''
-              }`}
+              size="sm"
+              className={`!flex w-full items-center gap-2 !rounded-md px-2 text-[13px] !font-normal hover:bg-surface-hover hover:text-fg ${ tool === 'select' ? '!bg-surface-hover !text-fg' : '' }`}
               onClick={() => {
                 setTool('select')
                 setToolMenuOpen(false)
@@ -119,10 +112,8 @@ export function BottomBar() {
             <Button
               type="button"
               variant="ghost"
-              size="none"
-              className={`!flex h-8 w-full items-center gap-2 !rounded-md px-2 text-[13px] !font-normal hover:bg-surface-hover hover:text-fg ${
-                tool === 'hand' ? '!bg-surface-hover !text-fg' : ''
-              }`}
+              size="sm"
+              className={`!flex w-full items-center gap-2 !rounded-md px-2 text-[13px] !font-normal hover:bg-surface-hover hover:text-fg ${ tool === 'hand' ? '!bg-surface-hover !text-fg' : '' }`}
               onClick={() => {
                 setTool('hand')
                 setToolMenuOpen(false)
@@ -140,46 +131,39 @@ export function BottomBar() {
 
       <div className="mx-1 h-4 w-px bg-divider" />
 
-      <Button
-        type="button"
+      <IconButton
+        label={t('bottomBar.searchNodes', { shortcut: searchShortcut })}
+        size="sm"
         variant="ghost"
-        size="none"
-        className="h-7 w-7 rounded-md"
-        title={t('bottomBar.searchNodes', { shortcut: searchShortcut })}
         onClick={openSearch}
       >
         <Icon name="search" />
-      </Button>
-      <Button
-        type="button"
+      </IconButton>
+      <IconButton
+        label={t('bottomBar.history')}
+        size="sm"
         variant="ghost"
-        size="none"
-        className="h-7 w-7 rounded-md"
-        title={t('bottomBar.history')}
         onClick={openHistory}
       >
         <Icon name="history" />
-      </Button>
-      <Button
-        type="button"
+      </IconButton>
+      <IconButton
+        label={t('bottomBar.shortcuts')}
+        size="sm"
         variant="ghost"
-        size="none"
-        className="h-7 w-7 rounded-md cm-desktop-only"
-        title={t('bottomBar.shortcuts')}
+        className="cm-desktop-only"
         onClick={openShortcuts}
       >
         <Icon name="keyboard" />
-      </Button>
-      <Button
-        type="button"
+      </IconButton>
+      <IconButton
+        label={t('bottomBar.tutorial')}
+        size="sm"
         variant="ghost"
-        size="none"
-        className="h-7 w-7 rounded-md"
-        title={t('bottomBar.tutorial')}
         onClick={() => showToast(t('bottomBar.tutorialHint'))}
       >
         <Icon name="help" />
-      </Button>
+      </IconButton>
     </div>
   )
 }

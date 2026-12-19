@@ -293,8 +293,8 @@ function PathEditor({ shot, path }: { shot: StageShot; path: StagePath }) {
         <Button
           type="button"
           variant="ghost"
-          size="none"
-          className="h-5 px-1 text-[10px] !font-normal"
+          size="xs"
+          className="px-1 text-[10px] !font-normal"
           onClick={addTimeKey}
         >
           {t('path.insert')}
@@ -346,7 +346,8 @@ function PathEditor({ shot, path }: { shot: StageShot; path: StagePath }) {
               {Math.round(key.at * 100)}%
             </span>
             <Input
-              className="!h-6 !flex-1 !rounded-md !px-1.5 !text-[10px]"
+              size="sm"
+              className="!flex-1 !rounded-md !px-1.5 !text-[10px]"
               inputMode="numeric"
               defaultValue={key.timeMs}
               key={`time-${path.id}-${index}-${key.timeMs}`}
@@ -362,7 +363,7 @@ function PathEditor({ shot, path }: { shot: StageShot; path: StagePath }) {
               }}
             />
             <NativeSelect
-              className="!h-6 !w-[74px] !rounded-md !px-1 !text-[10px]"
+              className="!w-[74px] !rounded-md !px-1 !text-[10px]"
               value={key.easing ?? 'linear'}
               onChange={(event) => {
                 const next = keys.slice()
@@ -382,8 +383,8 @@ function PathEditor({ shot, path }: { shot: StageShot; path: StagePath }) {
             <Button
               type="button"
               variant="ghost"
-              size="none"
-              className="h-5 w-5 shrink-0 px-0 text-[10px] !font-normal"
+              size="xs"
+              className="w-7 shrink-0 px-0 text-[10px] !font-normal"
               disabled={index === 0 || index === keys.length - 1}
               onClick={() => removeTimeKey(index)}
             >
@@ -399,8 +400,8 @@ function PathEditor({ shot, path }: { shot: StageShot; path: StagePath }) {
           <Button
             type="button"
             variant="ghost"
-            size="none"
-            className="h-5 px-1 text-[10px] !font-normal"
+            size="xs"
+            className="px-1 text-[10px] !font-normal"
             onClick={addPoint}
           >
             {t('path.addTail')}
@@ -408,8 +409,8 @@ function PathEditor({ shot, path }: { shot: StageShot; path: StagePath }) {
           <Button
             type="button"
             variant="ghost"
-            size="none"
-            className="h-5 px-1 text-[10px] !font-normal"
+            size="xs"
+            className="px-1 text-[10px] !font-normal"
             disabled={path.points.length <= 2}
             onClick={removeLastPoint}
           >
@@ -522,7 +523,7 @@ export function StagePathInspector() {
               >
                 {path.name ?? t(KIND_LABEL_KEYS[path.kind])}
               </Button>
-              <span className="shrink-0 text-[9px] text-fg-subtle">
+              <span className="shrink-0 text-[10px] text-fg-subtle">
                 {t(KIND_LABEL_KEYS[path.kind])}
               </span>
               <Input

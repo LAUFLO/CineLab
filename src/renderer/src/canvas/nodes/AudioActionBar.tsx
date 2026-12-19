@@ -142,7 +142,7 @@ export function AudioActionBar({
       {mode === 'trim' ? (
         <div className="ml-auto flex items-center gap-1.5">
           <Input
-            className="!h-7 !w-[66px] !rounded-md !px-1.5 text-center !text-xs tabular-nums focus:!border-border-selected"
+            className="!w-[66px] !rounded-md !px-1.5 text-center !text-xs tabular-nums focus:!border-border-selected"
             value={startText}
             spellCheck={false}
             onFocus={(event) => event.currentTarget.select()}
@@ -158,7 +158,7 @@ export function AudioActionBar({
           />
           <span className="text-fg-subtle">–</span>
           <Input
-            className="!h-7 !w-[66px] !rounded-md !px-1.5 text-center !text-xs tabular-nums focus:!border-border-selected"
+            className="!w-[66px] !rounded-md !px-1.5 text-center !text-xs tabular-nums focus:!border-border-selected"
             value={endText}
             spellCheck={false}
             onFocus={(event) => event.currentTarget.select()}
@@ -191,7 +191,7 @@ export function AudioActionBar({
             4.0x
           </span>
           <Input
-            className="!h-7 !w-14 !rounded-md !px-1 text-center !text-xs tabular-nums focus:!border-border-selected"
+            className="!w-14 !rounded-md !px-1 text-center !text-xs tabular-nums focus:!border-border-selected"
             type="number"
             min={0.1}
             max={4}
@@ -214,8 +214,8 @@ export function AudioActionBar({
       <Button
         type="button"
         variant="primary"
-        size="none"
-        className="h-7 shrink-0 rounded-md border border-transparent !bg-accent px-3.5 text-xs font-semibold !text-accent-text hover:!bg-accent-hover"
+        size="sm"
+        className="shrink-0 rounded-md border border-transparent !bg-accent px-3.5 text-xs font-semibold !text-accent-text hover:!bg-accent-hover"
         disabled={busy}
         onClick={onSubmit}
       >

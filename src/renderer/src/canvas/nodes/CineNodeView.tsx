@@ -1017,8 +1017,8 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
                 <Button
                   type="button"
                   variant="ghost"
-                  size="none"
-                  className="!h-7 gap-[3px] !rounded-md !px-[5px] !text-xs !font-normal"
+                  size="sm"
+                  className="gap-[3px] !rounded-md !px-[5px] !text-xs !font-normal"
                   title={t('node.editText')}
                   onClick={(event) => {
                     event.stopPropagation()
@@ -1031,8 +1031,8 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
                 <Button
                   type="button"
                   variant="ghost"
-                  size="none"
-                  className="!h-7 gap-[3px] !rounded-md !px-[5px] !text-xs !font-normal"
+                  size="sm"
+                  className="gap-[3px] !rounded-md !px-[5px] !text-xs !font-normal"
                   title={t('node.downloadMarkdown')}
                   disabled={!data.text}
                   onClick={(event) => {
@@ -1049,8 +1049,8 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
               <Button
                 type="button"
                 variant="ghost"
-                size="none"
-                className="!h-7 gap-[3px] !rounded-md !px-[5px] !text-xs !font-normal"
+                size="sm"
+                className="gap-[3px] !rounded-md !px-[5px] !text-xs !font-normal"
                 title={t('node.createStudio')}
                 onClick={createStudio}
               >
@@ -1088,7 +1088,7 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
           )}
           {remoteEditor ? (
             <span
-              className="ml-1.5 flex shrink-0 items-center gap-1 rounded-pill bg-surface-hover px-1.5 py-px text-[9px] leading-[14px] text-fg-subtle"
+              className="ml-1.5 flex shrink-0 items-center gap-1 rounded-pill bg-surface-hover px-1.5 py-px text-[10px] leading-[14px] text-fg-subtle"
               title={t('node.editingBy', { name: remoteEditor.name })}
             >
               <span
@@ -1102,7 +1102,7 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
           ) : null}
           {data.doc ? (
             <span
-              className={`ml-1.5 shrink-0 rounded-pill px-1.5 py-px text-[9px] leading-[14px] ${
+              className={`ml-1.5 shrink-0 rounded-pill px-1.5 py-px text-[10px] leading-[14px] ${
                 data.doc.parseError
                   ? 'bg-[color-mix(in_srgb,var(--warning)_14%,transparent)] text-warning'
                   : 'bg-surface-hover text-fg-subtle'
@@ -1117,7 +1117,7 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
               type="button"
               variant="ghost"
               size="none"
-              className={`nodrag nopan ml-1 shrink-0 !h-auto !min-h-0 !rounded-pill !px-1.5 !py-px !text-[9px] !font-normal leading-[14px] ${
+              className={`nodrag nopan ml-1 shrink-0 !h-auto !min-h-0 !rounded-pill !px-1.5 !py-px !text-[10px] !font-normal leading-[14px] ${
                 data.doc.confirmedAt
                   ? 'bg-[color-mix(in_srgb,var(--success)_14%,transparent)] text-success'
                   : 'bg-surface-hover text-fg-subtle hover:text-fg'
@@ -1180,13 +1180,13 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
             </span>
           ) : null}
           {current && assetSyncFailedForCurrent ? (
-            <span className="ml-1.5 flex shrink-0 items-center gap-1 rounded-pill bg-[color-mix(in_srgb,var(--danger)_14%,transparent)] px-1.5 py-px text-[9px] leading-[14px] text-danger">
+            <span className="ml-1.5 flex shrink-0 items-center gap-1 rounded-pill bg-[color-mix(in_srgb,var(--danger)_14%,transparent)] px-1.5 py-px text-[10px] leading-[14px] text-danger">
               <span>{tAssetSync('assetSync.failed')}</span>
               <Button
                 type="button"
                 variant="ghost"
                 size="none"
-                className="nodrag nopan !h-auto !min-h-0 !rounded-pill !bg-transparent !px-1 !py-px !text-[9px] !font-normal leading-[14px] text-danger hover:!bg-[color-mix(in_srgb,var(--danger)_12%,transparent)] hover:!text-danger"
+                className="nodrag nopan !h-auto !min-h-0 !rounded-pill !bg-transparent !px-1 !py-px !text-[10px] !font-normal leading-[14px] text-danger hover:!bg-[color-mix(in_srgb,var(--danger)_12%,transparent)] hover:!text-danger"
                 title={tAssetSync('assetSync.retry')}
                 onClick={(event) => {
                   event.stopPropagation()
@@ -1198,7 +1198,7 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
               </Button>
             </span>
           ) : current && assetSyncPendingForCurrent ? (
-            <span className="ml-1.5 shrink-0 rounded-pill bg-surface-hover px-1.5 py-px text-[9px] leading-[14px] text-fg-subtle">
+            <span className="ml-1.5 shrink-0 rounded-pill bg-surface-hover px-1.5 py-px text-[10px] leading-[14px] text-fg-subtle">
               {tAssetSync('assetSync.pending')}
             </span>
           ) : null}
@@ -1455,7 +1455,7 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
                 {!nodeEditorActive && !inlineActive && showLayerComposite ? (
                   <span
                     data-node-chrome
-                    className="nodrag nopan pointer-events-none absolute left-2 top-2 z-[4] max-w-[calc(100%-16px)] truncate rounded-pill bg-black/[0.46] px-2 py-0.5 text-[10px] leading-4 whitespace-nowrap text-white backdrop-blur-[4px]"
+                    className="nodrag nopan pointer-events-none absolute left-2 top-2 z-[4] max-w-[calc(100%-16px)] truncate rounded-pill bg-[var(--media-chip-bg)] px-2 py-0.5 text-[10px] leading-4 whitespace-nowrap text-media-text backdrop-blur-[4px]"
                   >
                     {t('node.backgroundLocked')}
                   </span>
@@ -1465,7 +1465,7 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
                   !current.detachedFrom ? (
                   <span
                     data-node-chrome
-                    className="nodrag nopan pointer-events-none absolute top-2 left-2 z-[4] max-w-[calc(100%-16px)] truncate rounded-pill bg-black/[0.46] px-2 py-0.5 text-[10px] leading-4 whitespace-nowrap text-white backdrop-blur-[4px]"
+                    className="nodrag nopan pointer-events-none absolute top-2 left-2 z-[4] max-w-[calc(100%-16px)] truncate rounded-pill bg-[var(--media-chip-bg)] px-2 py-0.5 text-[10px] leading-4 whitespace-nowrap text-media-text backdrop-blur-[4px]"
                   >
                     {current.layer.zIndex === 0
                       ? t('node.baseImage')
@@ -1480,7 +1480,7 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
                     data-node-chrome
                     variant="ghost"
                     size="none"
-                    className="nodrag nopan !absolute top-2 right-2 z-[5] !h-[22px] !rounded-pill !bg-black/[0.46] !px-2 !text-[10px] !font-normal !tracking-[0.04em] !text-white backdrop-blur-[4px] hover:!bg-black/[0.62] hover:!text-white"
+                    className="nodrag nopan !absolute top-2 right-2 z-[5] !h-[22px] !rounded-pill !bg-[var(--media-chip-bg)] !px-2 !text-[10px] !font-normal !tracking-[0.04em] !text-media-text backdrop-blur-[4px] hover:!bg-[var(--media-chip-bg-strong)] hover:!text-media-text"
                     title={t('node.viewOcr')}
                     onClick={(event) => {
                       event.stopPropagation()
@@ -1632,7 +1632,7 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
           ) : null}
 
           {storyboardIndex > 0 ? (
-            <span className="pointer-events-none absolute bottom-2.5 left-2.5 z-[2] text-xl leading-none font-semibold text-white/[0.92] [text-shadow:0_1px_4px_rgba(0,0,0,0.55)]">
+            <span className="pointer-events-none absolute bottom-2.5 left-2.5 z-[2] text-xl leading-none font-semibold text-media-text/[0.92] [text-shadow:var(--media-text-shadow)]">
               {String(storyboardIndex).padStart(2, '0')}
             </span>
           ) : null}
@@ -1688,8 +1688,8 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
               <Button
                 type="button"
                 variant="secondary"
-                size="none"
-                className="!h-7 shrink-0 !rounded-md !px-2 !text-[10.5px]"
+                size="sm"
+                className="shrink-0 !rounded-md !px-2 !text-[10.5px]"
                 onClick={(event) => {
                   event.stopPropagation()
                   setLayerPanelOpen((value) => !value)
@@ -1713,15 +1713,15 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
                 </span>
               )}
               {detachedLayers.length > 0 ? (
-                <span className="shrink-0 rounded-pill bg-surface-hover px-1.5 py-0.5 text-[9.5px] text-fg-muted">
+                <span className="shrink-0 rounded-pill bg-surface-hover px-1.5 py-0.5 text-[10px] text-fg-muted">
                   {t('node.detached', { count: detachedLayers.length })}
                 </span>
               ) : null}
               <Button
                 type="button"
                 variant="primary"
-                size="none"
-                className="!h-7 shrink-0 !rounded-md !px-3 !text-[11px]"
+                size="sm"
+                className="shrink-0 !rounded-md !px-3 !text-[11px]"
                 disabled={layerMerging}
                 onClick={(event) => {
                   event.stopPropagation()
@@ -1814,13 +1814,13 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
                 className="flex h-12 shrink-0 items-center justify-between gap-3 px-4"
                 onPointerDown={(event) => event.stopPropagation()}
               >
-                <div className="min-w-0 truncate text-sm font-medium text-white">
+                <div className="min-w-0 truncate text-sm font-medium text-media-text">
                   {data.title}
                 </div>
                 <IconButton
                   label={tCommon('actions.close')}
                   size="sm"
-                  className="!bg-black/45 !text-white backdrop-blur-[8px] hover:!bg-black/65 hover:!text-white"
+                  className="!bg-[var(--media-chip-bg)] !text-media-text backdrop-blur-[8px] hover:!bg-[var(--media-chip-hover)] hover:!text-media-text"
                   onClick={() => setPreviewOpen(false)}
                 >
                   <Icon name="close" size={16} />
@@ -1836,7 +1836,7 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
                   type="button"
                   variant="ghost"
                   size="none"
-                  className="absolute top-2 right-3 z-[2] !h-[34px] !rounded-md !border !border-white/24 !bg-black/55 !px-3.5 !text-xs !font-normal !text-white backdrop-blur-[8px] [-webkit-app-region:no-drag] hover:!bg-black/[0.72] hover:!text-white"
+                  className="absolute top-2 right-3 z-[2] !h-[34px] !rounded-md !border !border-[var(--media-border)] !bg-[var(--media-scrim)] !px-3.5 !text-xs !font-normal !text-media-text backdrop-blur-[8px] [-webkit-app-region:no-drag] hover:!bg-[var(--media-chip-hover)] hover:!text-media-text"
                   onPointerDown={(event) => event.stopPropagation()}
                   onClick={() => {
                     setPreviewOpen(false)
@@ -1925,8 +1925,8 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
                           key={op.id}
                           type="button"
                           variant="ghost"
-                          size="none"
-                          className="!h-7 gap-[3px] !rounded-md !px-[5px] !text-xs !font-normal"
+                          size="sm"
+                          className="gap-[3px] !rounded-md !px-[5px] !text-xs !font-normal"
                           disabled={disabled}
                           title={reason ?? previewOpLabel(op)}
                           aria-haspopup={op.menu?.length ? 'menu' : undefined}
@@ -1943,8 +1943,8 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
                     <Button
                       type="button"
                       variant="ghost"
-                      size="none"
-                      className="!h-7 gap-[3px] !rounded-md !px-[5px] !text-xs !font-normal"
+                      size="sm"
+                      className="gap-[3px] !rounded-md !px-[5px] !text-xs !font-normal"
                       title={t('nodeToolbar.more')}
                       onClick={openPreviewMoreTools}
                     >

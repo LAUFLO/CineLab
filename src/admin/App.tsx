@@ -12,7 +12,7 @@ import {
 import { useI18n, type MessageKey } from './i18n'
 import { DirtyProvider } from './dirty'
 import { useToast } from './components/Toast'
-import { Badge, Button } from './components/ui'
+import { Badge, Button, NavButton } from './components/ui'
 import { AdminWordmark } from './components/Brand'
 import { ConfirmDialog } from './components/Dialog'
 import { LoginPage } from './pages/LoginPage'
@@ -333,9 +333,8 @@ export function App() {
         <aside className="adm-sidebar">
           <nav>
             {NAV_ITEMS.map((item) => (
-              <button
+              <NavButton
                 key={item.route}
-                type="button"
                 data-route={item.route}
                 className={`adm-nav-item ${
                   route === item.route ? 'adm-nav-active' : ''
@@ -343,7 +342,7 @@ export function App() {
                 onClick={() => navigate(item.route)}
               >
                 {t(item.label)}
-              </button>
+              </NavButton>
             ))}
           </nav>
           <div className="adm-sidebar-footer">

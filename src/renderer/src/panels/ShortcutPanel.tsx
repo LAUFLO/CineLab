@@ -83,7 +83,6 @@ export function ShortcutPanel() {
           <IconButton
             label={t('shortcut.close')}
             size="sm"
-            className="!h-[30px] !w-[30px]"
             onClick={close}
           >
             <Icon name="close" size={14} />

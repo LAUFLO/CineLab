@@ -88,7 +88,7 @@ function Vec3Field({
       <span className={FIELD_LABEL_CLASS}>
         {label}
         {suffix ? (
-          <small className="text-[9px] text-fg-subtle">{suffix}</small>
+          <small className="text-[10px] text-fg-subtle">{suffix}</small>
         ) : null}
       </span>
       <div className="grid grid-cols-3 gap-1">
@@ -146,7 +146,7 @@ function NumberField({
     <label className={FIELD_GROUP_CLASS}>
       <span className={FIELD_LABEL_CLASS}>
         {label}
-        <small className="text-[9px] text-fg-subtle">
+        <small className="text-[10px] text-fg-subtle">
           {min}-{max}
         </small>
       </span>
@@ -213,7 +213,7 @@ function ObjectInspector({ object }: { object: StageObject }) {
           {t('inspector.object')}
         </span>
         <Input
-          className="!h-7 !text-[13px]"
+          className="!text-[13px]"
           value={object.name}
           onChange={(event) =>
             updateObject(object.id, { name: event.target.value })
@@ -280,7 +280,7 @@ function ObjectInspector({ object }: { object: StageObject }) {
       <label className={FIELD_GROUP_CLASS}>
         <span className={FIELD_LABEL_CLASS}>{t('inspector.color')}</span>
         <Input
-          className="!h-7 !rounded-md !p-0.5 cursor-pointer"
+          className="!rounded-md !p-0.5 cursor-pointer"
           type="color"
           value={object.color ?? '#9ca3af'}
           onChange={(event) =>

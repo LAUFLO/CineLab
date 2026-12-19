@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { Button, Input, Select, Textarea, cn } from '../components/ui'
+import { Button, IconButton, Input, Select, Textarea, cn } from '../components/ui'
 import { Icon } from '../components/Icon'
 import {
   EXTRA_BODY_TYPE_LABEL,
@@ -152,16 +152,14 @@ export function ModelAdvancedOverrides({
                     })
                   }
                 />
-                <Button
-                  type="button"
+                <IconButton
+                  label={t('modelConfig.deleteField')}
+                  size="sm"
                   variant="ghost"
-                  size="none"
-                  className="h-7 w-7"
-                  title={t('modelConfig.deleteField')}
                   onClick={() => onRemoveExtraBodyRow(index)}
                 >
-                  <Icon name="close" size={12} />
-                </Button>
+                  <Icon name="close" size={13} />
+                </IconButton>
               </div>
             ))}
             <Button

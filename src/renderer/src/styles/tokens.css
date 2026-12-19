@@ -7,6 +7,7 @@
   --capture-bg-dark: #161618;
   --surface-raised: #1c1c1e;
   --surface-hover: #232325;
+  --surface-inset: #121214;
   --border: rgba(255, 255, 255, 0.08);
   --border-strong: rgba(255, 255, 255, 0.16);
   --border-selected: #4867f7;
@@ -17,9 +18,23 @@
   --media-control-border: rgba(255, 255, 255, 0.16);
 
   --text-1: #e8e8ea;
-  --text-2: #8b8b90;
-  --text-3: #5a5a5f;
+  --text-2: #9e9ea6;
+  --text-3: #8f8f97;
   --text-inverse: #0a0a0a;
+  /* 媒体叠层（固定在媒体之上，不随浅深主题变化） */
+  --media-scrim: rgba(0, 0, 0, 0.55);
+  --media-scrim-strong: rgba(0, 0, 0, 0.66);
+  --media-chip-bg: rgba(0, 0, 0, 0.45);
+  --media-chip-bg-soft: rgba(0, 0, 0, 0.35);
+  --media-chip-bg-strong: rgba(0, 0, 0, 0.62);
+  --media-chip-hover: rgba(0, 0, 0, 0.7);
+  --media-border: rgba(255, 255, 255, 0.24);
+  --media-border-strong: rgba(255, 255, 255, 0.35);
+  --media-hover: rgba(255, 255, 255, 0.16);
+  --media-text-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+  --media-placeholder-video: linear-gradient(135deg, rgba(99, 102, 241, 0.35), rgba(14, 165, 233, 0.2));
+  --media-placeholder-image: linear-gradient(135deg, rgba(244, 114, 182, 0.3), rgba(251, 191, 36, 0.2));
+  --media-placeholder-audio: repeating-linear-gradient(90deg, rgba(148, 163, 184, 0.35) 0 2px, transparent 2px 5px);
 
   --accent: #4867f7;
   --accent-hover: #3652e0;
@@ -27,7 +42,7 @@
   --pick-bar: #e8e8ea;
   --switch-on: #4867f7;
   --switch-knob: #ffffff;
-  --link: #8b8b90;
+  --link: #9e9ea6;
   --success: #4ade80;
   --preset: #4ade80;
   --pose: #a855f7;
@@ -107,6 +122,16 @@
   --boot-err-card-bg: rgba(255, 255, 255, 0.035);
   --boot-err-card-border: rgba(255, 255, 255, 0.08);
 
+  /* 主题预览卡（固定示意图，不随当前主题变化） */
+  --theme-preview-dark-bg: #161618;
+  --theme-preview-dark-panel: #242428;
+  --theme-preview-dark-line: rgba(255, 255, 255, 0.46);
+  --theme-preview-dark-line-soft: rgba(255, 255, 255, 0.18);
+  --theme-preview-light-bg: #ffffff;
+  --theme-preview-light-panel: #f1f1f4;
+  --theme-preview-light-line: rgba(24, 24, 27, 0.46);
+  --theme-preview-light-line-soft: rgba(24, 24, 27, 0.14);
+
   --group-blue: #3b82f6;
   --group-cyan: #06b6d4;
   --group-teal: #0d9488;
@@ -129,6 +154,7 @@
   --capture-bg-dark: #161618;
   --surface-raised: #ffffff;
   --surface-hover: #f4f4f5;
+  --surface-inset: #ededf0;
   --border: rgba(0, 0, 0, 0.08);
   --border-strong: rgba(0, 0, 0, 0.14);
   --border-selected: #4867f7;
@@ -139,9 +165,23 @@
   --media-control-border: rgba(255, 255, 255, 0.16);
 
   --text-1: #18181b;
-  --text-2: #71717a;
-  --text-3: #a1a1aa;
+  --text-2: #5f5f68;
+  --text-3: #6e6e78;
   --text-inverse: #ffffff;
+  /* 媒体叠层跟随 :root 第一套（与主题无关） */
+  --media-scrim: rgba(0, 0, 0, 0.55);
+  --media-scrim-strong: rgba(0, 0, 0, 0.66);
+  --media-chip-bg: rgba(0, 0, 0, 0.45);
+  --media-chip-bg-soft: rgba(0, 0, 0, 0.35);
+  --media-chip-bg-strong: rgba(0, 0, 0, 0.62);
+  --media-chip-hover: rgba(0, 0, 0, 0.7);
+  --media-border: rgba(255, 255, 255, 0.24);
+  --media-border-strong: rgba(255, 255, 255, 0.35);
+  --media-hover: rgba(255, 255, 255, 0.16);
+  --media-text-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+  --media-placeholder-video: linear-gradient(135deg, rgba(99, 102, 241, 0.35), rgba(14, 165, 233, 0.2));
+  --media-placeholder-image: linear-gradient(135deg, rgba(244, 114, 182, 0.3), rgba(251, 191, 36, 0.2));
+  --media-placeholder-audio: repeating-linear-gradient(90deg, rgba(148, 163, 184, 0.35) 0 2px, transparent 2px 5px);
 
   --accent: #4867f7;
   --accent-hover: #3652e0;
@@ -149,7 +189,7 @@
   --pick-bar: #18181b;
   --switch-on: #4867f7;
   --switch-knob: #ffffff;
-  --link: #71717a;
+  --link: #5f5f68;
   --success: #16a34a;
   --preset: #16a34a;
   --pose: #9333ea;

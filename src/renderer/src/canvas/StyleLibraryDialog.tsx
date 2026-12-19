@@ -321,7 +321,7 @@ export function StyleLibraryDialog({
                           <IconButton
                             label={t('style.edit')}
                             unstyled
-                            className="flex h-5 w-5 items-center justify-center rounded bg-surface/90 text-fg-muted hover:bg-surface-hover hover:text-fg"
+                            className="flex h-5 w-5 items-center justify-center rounded-md bg-surface/90 text-fg-muted hover:bg-surface-hover hover:text-fg"
                             onClick={(event: MouseEvent<HTMLButtonElement>) => {
                               event.stopPropagation()
                               startEdit(style)
@@ -332,7 +332,7 @@ export function StyleLibraryDialog({
                           <IconButton
                             label={t('style.deleteLabel')}
                             unstyled
-                            className="flex h-5 w-5 items-center justify-center rounded bg-surface/90 text-fg-muted hover:bg-surface-hover hover:text-fg"
+                            className="flex h-5 w-5 items-center justify-center rounded-md bg-surface/90 text-fg-muted hover:bg-surface-hover hover:text-fg"
                             onClick={(event: MouseEvent<HTMLButtonElement>) => {
                               event.stopPropagation()
                               remove(style)

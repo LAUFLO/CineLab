@@ -490,7 +490,7 @@ export function Icon({ name, size = 16, className }: IconProps) {
       strokeWidth={1.6}
       strokeLinecap="round"
       strokeLinejoin="round"
-      className={className}
+      className={className ? `shrink-0 ${className}` : 'shrink-0'}
       aria-hidden="true"
     >
       {paths[name]}

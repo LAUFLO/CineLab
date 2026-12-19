@@ -7,7 +7,7 @@ import {
   type PointerEvent
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Button } from '../../components/ui'
+import { Button, IconButton } from '../../components/ui'
 import {
   acquireAudioPlayback,
   releaseAudioPlayback
@@ -386,14 +386,14 @@ export function AudioPlayer({
         <span className="min-w-[42px] text-[11px] tabular-nums text-fg-muted">
           {timeLabel(currentTime)}
         </span>
-        <Button
-          type="button"
+        <IconButton
+          label={playing ? t('audio.pause') : t('audio.play')}
+          size="sm"
+          shape="circle"
           variant="ghost"
-          size="none"
-          className="nodrag nopan !h-7 !w-7 !rounded-pill !text-fg hover:!bg-surface-hover disabled:!opacity-45"
+          className="nodrag nopan !text-fg hover:!bg-surface-hover disabled:!opacity-45"
           onClick={toggle}
           disabled={busy || !src || loadFailed}
-          title={playing ? t('audio.pause') : t('audio.play')}
         >
           {playing ? (
             <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
@@ -408,7 +408,7 @@ export function AudioPlayer({
               <path d="M8 5v14l11-7z" fill="currentColor" stroke="none" />
             </svg>
           )}
-        </Button>
+        </IconButton>
         <span className="min-w-[42px] text-right text-[11px] tabular-nums text-fg-muted">
           {timeLabel(Math.round(duration || 0))}
         </span>

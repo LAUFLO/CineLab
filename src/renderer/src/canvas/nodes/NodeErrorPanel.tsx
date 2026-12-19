@@ -112,7 +112,7 @@ export function NodeErrorPanel({
             <Icon name="close" size={10} />
           </IconButton>
         </div>
-        <pre className="nowheel mt-1 min-h-0 flex-1 overflow-auto rounded bg-canvas p-1 text-[9.5px] leading-[1.4] break-all whitespace-pre-wrap text-fg-subtle select-text">
+        <pre className="nowheel mt-1 min-h-0 flex-1 overflow-auto rounded-md bg-canvas p-1 text-[10px] leading-[1.4] break-all whitespace-pre-wrap text-fg-subtle select-text">
           {upstreamDetail || t('node.errorNoDetail')}
         </pre>
       </div>
@@ -126,7 +126,7 @@ export function NodeErrorPanel({
             type="button"
             variant="ghost"
             size="none"
-            className="nodrag nopan !h-[18px] self-start !rounded !bg-transparent !px-0 !text-[10px] !font-normal !text-fg-subtle hover:!text-fg"
+            className="nodrag nopan !h-[18px] self-start !rounded-md !bg-transparent !px-0 !text-[10px] !font-normal !text-fg-subtle hover:!text-fg"
             onClick={(event) => {
               event.stopPropagation()
               void copyDetails()

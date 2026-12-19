@@ -147,8 +147,8 @@ export function GroupToolbar() {
       <Button
         type="button"
         variant="ghost"
-        size="none"
-        className="h-8 gap-1.5 rounded-md px-2.5 text-[13px] !font-normal"
+        size="sm"
+        className="gap-1.5 rounded-md px-2.5 text-[13px] !font-normal"
         onClick={() => startGroupRename(group.id)}
       >
         <Icon name="text" size={14} />
@@ -159,10 +159,8 @@ export function GroupToolbar() {
         <Button
           type="button"
           variant="ghost"
-          size="none"
-          className={`h-8 gap-1.5 rounded-md px-2.5 text-[13px] !font-normal ${
-            menu === 'arrange' ? 'bg-surface-hover !text-fg' : ''
-          }`}
+          size="sm"
+          className={`gap-1.5 rounded-md px-2.5 text-[13px] !font-normal ${ menu === 'arrange' ? 'bg-surface-hover !text-fg' : '' }`}
           ref={arrangeRef}
           onClick={() => setMenu(menu === 'arrange' ? null : 'arrange')}
         >
@@ -207,8 +205,8 @@ export function GroupToolbar() {
                 key={action.key}
                 type="button"
                 variant="ghost"
-                size="none"
-                className="!flex h-8 w-full items-center !justify-start !rounded-md px-2.5 text-[13px] !font-normal"
+                size="sm"
+                className="!flex w-full items-center !justify-start !rounded-md px-2.5 text-[13px] !font-normal"
                 onClick={() => {
                   action.run()
                   setMenu(null)
@@ -225,10 +223,8 @@ export function GroupToolbar() {
         <Button
           type="button"
           variant="ghost"
-          size="none"
-          className={`h-8 gap-1.5 rounded-md px-2.5 text-[13px] !font-normal ${
-            menu === 'color' ? 'bg-surface-hover !text-fg' : ''
-          }`}
+          size="sm"
+          className={`gap-1.5 rounded-md px-2.5 text-[13px] !font-normal ${ menu === 'color' ? 'bg-surface-hover !text-fg' : '' }`}
           ref={colorRef}
           onClick={() => setMenu(menu === 'color' ? null : 'color')}
         >
@@ -277,8 +273,8 @@ export function GroupToolbar() {
       <Button
         type="button"
         variant="ghost"
-        size="none"
-        className="h-8 gap-1.5 rounded-md px-2.5 text-[13px] !font-normal"
+        size="sm"
+        className="gap-1.5 rounded-md px-2.5 text-[13px] !font-normal"
         onClick={() => ungroup(group.id)}
       >
         <Icon name="minimize" size={14} />
@@ -290,8 +286,8 @@ export function GroupToolbar() {
           <Button
             type="button"
             variant="ghost"
-            size="none"
-            className="h-8 gap-1.5 rounded-md px-2.5 text-[13px] !font-normal"
+            size="sm"
+            className="gap-1.5 rounded-md px-2.5 text-[13px] !font-normal"
             onClick={() =>
               openComposer({ anchorType: 'nodes', nodeIds: [group.id] })
             }
@@ -302,8 +298,8 @@ export function GroupToolbar() {
           <Button
             type="button"
             variant="ghost"
-            size="none"
-            className="h-8 gap-1.5 rounded-md px-2.5 text-[13px] !font-normal"
+            size="sm"
+            className="gap-1.5 rounded-md px-2.5 text-[13px] !font-normal"
             onClick={duplicate}
           >
             <Icon name="copy" size={14} />
@@ -315,8 +311,8 @@ export function GroupToolbar() {
       <Button
         type="button"
         variant="ghost"
-        size="none"
-        className="h-8 gap-1.5 rounded-md px-2.5 text-[13px] !font-normal hover:!bg-danger hover:!text-fg-inverse"
+        size="sm"
+        className="gap-1.5 rounded-md px-2.5 text-[13px] !font-normal hover:!bg-danger hover:!text-fg-inverse"
         onClick={remove}
       >
         <Icon name="close" size={14} />

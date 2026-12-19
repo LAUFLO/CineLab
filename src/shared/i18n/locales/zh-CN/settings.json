@@ -69,6 +69,8 @@
       "hint": "画布背景的点阵、线格或隐藏",
       "title": "网格样式"
     },
+    "groupDisplay": "画布显示",
+    "groupInteraction": "交互与动效",
     "minimapVisible": {
       "hint": "在画布左下角显示节点缩略图",
       "title": "显示小地图"
@@ -135,6 +137,9 @@
       "hint": "不指定时使用最近一次选择的模型",
       "title": "默认模型"
     },
+    "groupHistory": "历史记录",
+    "groupModels": "默认模型",
+    "groupStrategy": "生成策略",
     "historyLimit": {
       "hint": "只影响本地历史记录，不删除已生成素材",
       "title": "生成历史保留"

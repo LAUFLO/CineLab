@@ -68,7 +68,7 @@ export function TemplateGrid({
             >
               {template.name}
             </span>
-            <span className="shrink-0 rounded-md border border-border bg-surface px-1 py-px text-[9px] text-fg-subtle">
+            <span className="shrink-0 rounded-md border border-border bg-surface px-1 py-px text-[10px] text-fg-subtle">
               {template.source === 'official'
                 ? t('common.official')
                 : template.id.startsWith('tpl_')
@@ -85,8 +85,8 @@ export function TemplateGrid({
             <Button
               type="button"
               variant="primary"
-              size="none"
-              className="mr-auto h-7 min-w-[64px] cursor-pointer rounded-md px-3 text-xs"
+              size="sm"
+              className="mr-auto min-w-[64px] cursor-pointer rounded-md px-3 text-xs"
               onClick={() => onUse(template)}
             >
               {t('templateGrid.use')}

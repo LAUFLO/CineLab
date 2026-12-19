@@ -35,7 +35,7 @@ export function ProjectCoverPickerDialog({
             {[0, 1, 2, 3, 4, 5, 6, 7].map((index) => (
               <div key={index} className="animate-pulse">
                 <div className="aspect-square rounded-card bg-surface-hover" />
-                <div className="mt-2 h-3 w-2/3 rounded bg-surface-hover" />
+                <div className="mt-2 h-3 w-2/3 rounded-full bg-surface-hover" />
               </div>
             ))}
           </div>

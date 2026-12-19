@@ -7,6 +7,8 @@ export interface MobileDeviceInfo {
   lastActiveAt: number
   /** 会话到期时间；null 表示永久有效，<= 0 表示已失效 */
   expiresAt: number | null
+  /** 该设备独立设置的会话有效期 */
+  sessionTtl: MobileSessionTtl
 }
 
 export interface MobilePairingCodeResult {
@@ -15,6 +17,8 @@ export interface MobilePairingCodeResult {
   /** 一次性配对码原文（仅当次弹窗复制链接时使用） */
   code: string
   expiresAt: number
+  /** 本次配对生成设备使用的会话有效期 */
+  sessionTtl: MobileSessionTtl
 }
 
 export type MobileTunnelState = 'off' | 'creating' | 'connecting' | 'ready' | 'error'

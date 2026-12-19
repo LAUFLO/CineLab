@@ -10,6 +10,8 @@ const pkg = JSON.parse(readFileSync(resolve('package.json'), 'utf8')) as {
 
 export default defineConfig({
   root: resolve('src/mobile-web'),
+  // 复用渲染端公共资源（Three.js KTX2 / Draco 解码器），避免移动端 3D 模型加载卡住
+  publicDir: resolve('src/renderer/public'),
   base: '/',
   plugins: [react(), tailwindcss()],
   define: {

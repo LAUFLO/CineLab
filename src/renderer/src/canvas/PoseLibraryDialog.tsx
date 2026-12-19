@@ -396,28 +396,32 @@ export function PoseLibraryDialog({
               </IconButton>
             </div>
 
-            <div className="flex shrink-0 flex-wrap items-center gap-1.5 px-3 pb-1 pt-0.5">
-              <Button
-                size="xs"
-                variant={category === '全部' ? 'primary' : 'ghost'}
-                onClick={() => setCategory('全部')}
-              >
-                {t('common.all')}
-              </Button>
-              {poseCategories.map((item) => (
+            <div className="flex shrink-0 items-center gap-1.5 px-3 pb-1 pt-0.5">
+              <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto overflow-y-hidden whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 <Button
-                  key={item.name}
                   size="xs"
-                  variant={category === item.name ? 'primary' : 'ghost'}
-                  onClick={() => setCategory(item.name)}
+                  variant={category === '全部' ? 'primary' : 'ghost'}
+                  className="shrink-0"
+                  onClick={() => setCategory('全部')}
                 >
-                  {item.name}
+                  {t('common.all')}
                 </Button>
-              ))}
+                {poseCategories.map((item) => (
+                  <Button
+                    key={item.name}
+                    size="xs"
+                    variant={category === item.name ? 'primary' : 'ghost'}
+                    className="shrink-0"
+                    onClick={() => setCategory(item.name)}
+                  >
+                    {item.name}
+                  </Button>
+                ))}
+              </div>
               <Button
                 size="xs"
                 variant="ghost"
-                className="ml-auto shrink-0"
+                className="shrink-0"
                 onClick={() => setCategoryDialogOpen(true)}
               >
                 <Icon name="settings" size={12} />
@@ -501,7 +505,11 @@ export function PoseLibraryDialog({
                           </div>
                         </Button>
 
-                        <div className="cm-mobile-pose-dots mt-1.5 flex flex-wrap justify-center gap-1.5 px-1.5 pb-0.5">
+                        <div
+                          className={`cm-mobile-pose-dots mt-1.5 flex w-full flex-nowrap justify-center pb-0.5 ${
+                            mobile ? 'gap-0 px-0' : 'gap-1.5 px-1.5'
+                          }`}
+                        >
                           {group.views.map((item) => {
                             const active = item.angle === view.angle
                             return mobile ? (
@@ -509,7 +517,7 @@ export function PoseLibraryDialog({
                                 unstyled
                                 key={item.id}
                                 type="button"
-                                className="cm-mobile-pose-dot flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full p-0"
+                                className="cm-mobile-pose-dot flex h-[18px] w-full min-w-0 flex-1 items-center justify-center rounded-full p-0"
                                 title={item.angle}
                                 aria-label={item.angle}
                                 aria-pressed={active}
@@ -519,7 +527,7 @@ export function PoseLibraryDialog({
                               >
                                 <span
                                   className={`block h-2 w-2 rounded-full ${
-                                    active ? 'bg-pose' : 'bg-border'
+                                    active ? 'bg-accent' : 'bg-border'
                                   }`}
                                 />
                               </Button>
@@ -531,7 +539,7 @@ export function PoseLibraryDialog({
                                 size="none"
                                 className={`h-2 w-2 rounded-full p-0 ${
                                   active
-                                    ? 'bg-pose'
+                                    ? 'bg-accent'
                                     : 'bg-border hover:bg-fg-subtle'
                                 }`}
                                 title={item.angle}

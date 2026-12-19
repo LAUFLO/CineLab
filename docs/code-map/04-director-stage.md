@@ -195,7 +195,7 @@ StageWindow → scene.analyze
 | `src/renderer/src/stage/stage-model-objects.ts` | 77 |
 | `src/renderer/src/stage/stage-path-bridge.ts` | 24 |
 | `src/renderer/src/stage/stage-render.ts` | 413 |
-| `src/renderer/src/stage/stage-scene.ts` | 160 |
+| `src/renderer/src/stage/stage-scene.ts` | 163 |
 | `src/renderer/src/stage/stage-weather.ts` | 103 |
 | `src/renderer/src/stage/stageStore.ts` | 1155 |
 | `src/shared/pipeline-layout.test.ts` | 208 |

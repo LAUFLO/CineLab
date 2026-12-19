@@ -1,9 +1,205 @@
 import i18n from '../renderer/src/i18n'
 import { useCanvasStore, type CanvasNode } from '../renderer/src/stores/canvas'
+import { useUIStore } from '../renderer/src/stores/ui'
 import { assetUrl } from '../renderer/src/lib/asset-url'
 
 let attachedFlow: Element | null = null
 let previewOpen = false
+let marqueeArmed = false
+let marqueeArmTimer = 0
+let marqueeActive = false
+let marqueeOverlay: HTMLDivElement | null = null
+let marqueeStart: { x: number; y: number } | null = null
+let marqueeTouchId: number | null = null
+let marqueeMoved = false
+let marqueeFrame = 0
+let marqueePendingRect: { left: number; top: number; right: number; bottom: number } | null =
+  null
+let lastBlankTap: { time: number; x: number; y: number } | null = null
+
+const MARQUEE_ARM_MS = 3000
+const TAP_MAX_MS = 450
+const DOUBLE_TAP_MS = 450
+const DOUBLE_TAP_DISTANCE_PX = 36
+const TAP_MOVE_PX = 10
+const MARQUEE_MOVE_PX = 8
+
+function isBlankFlowTarget(target: EventTarget | null): target is Element {
+  if (!(target instanceof Element)) return false
+  if (
+    target.closest(
+      '.react-flow__node, .react-flow__edge, .react-flow__handle, .react-flow__controls, .react-flow__minimap, .react-flow__panel, [data-node-chrome], button, input, textarea, select, a, [role="menu"], [role="dialog"]'
+    )
+  ) {
+    return false
+  }
+  return Boolean(target.closest('.react-flow__pane, .react-flow__viewport'))
+}
+
+function disarmMarquee(): void {
+  marqueeArmed = false
+  if (marqueeArmTimer) {
+    window.clearTimeout(marqueeArmTimer)
+    marqueeArmTimer = 0
+  }
+  document.documentElement.removeAttribute('data-mobile-marquee-armed')
+}
+
+function armMarquee(): void {
+  if (marqueeArmed) {
+    if (marqueeArmTimer) window.clearTimeout(marqueeArmTimer)
+    marqueeArmTimer = window.setTimeout(() => {
+      if (!marqueeActive) disarmMarquee()
+    }, MARQUEE_ARM_MS)
+    return
+  }
+  marqueeArmed = true
+  document.documentElement.dataset.mobileMarqueeArmed = '1'
+  marqueeArmTimer = window.setTimeout(() => {
+    if (!marqueeActive) disarmMarquee()
+  }, MARQUEE_ARM_MS)
+}
+
+function removeMarqueeOverlay(): void {
+  if (marqueeOverlay) {
+    marqueeOverlay.remove()
+    marqueeOverlay = null
+  }
+  if (marqueeFrame) {
+    cancelAnimationFrame(marqueeFrame)
+    marqueeFrame = 0
+  }
+  marqueePendingRect = null
+  marqueeStart = null
+  marqueeTouchId = null
+  marqueeMoved = false
+  marqueeActive = false
+}
+
+function applyMarqueeSelection(rect: {
+  left: number
+  top: number
+  right: number
+  bottom: number
+}): void {
+  const store = useCanvasStore.getState()
+  const elements = new Map<string, DOMRect>()
+  document.querySelectorAll<HTMLElement>('.react-flow__node').forEach((el) => {
+    if (el.dataset.id) elements.set(el.dataset.id, el.getBoundingClientRect())
+  })
+  const changes = store.nodes.map((node) => {
+    const box = elements.get(node.id)
+    const selected = box
+      ? !(
+          box.right < rect.left ||
+          box.left > rect.right ||
+          box.bottom < rect.top ||
+          box.top > rect.bottom
+        )
+      : false
+    return { type: 'select' as const, id: node.id, selected }
+  })
+  store.onNodesChange(changes)
+}
+
+function scheduleMarqueeSelection(rect: {
+  left: number
+  top: number
+  right: number
+  bottom: number
+}): void {
+  marqueePendingRect = rect
+  if (marqueeFrame) return
+  marqueeFrame = requestAnimationFrame(() => {
+    marqueeFrame = 0
+    const pending = marqueePendingRect
+    marqueePendingRect = null
+    if (pending && marqueeActive) applyMarqueeSelection(pending)
+  })
+}
+
+function onMarqueeTouchStart(event: TouchEvent): void {
+  if (!marqueeArmed || marqueeActive || event.touches.length !== 1) return
+  if (!isBlankFlowTarget(event.target)) return
+  const touch = event.touches[0]
+  event.preventDefault()
+  event.stopPropagation()
+  marqueeActive = true
+  marqueeMoved = false
+  marqueeStart = { x: touch.clientX, y: touch.clientY }
+  marqueeTouchId = touch.identifier
+  const store = useCanvasStore.getState()
+  store.setBoxSelecting(true)
+  store.setSelectionSource('box')
+  useUIStore.getState().closeMenu()
+  marqueeOverlay = document.createElement('div')
+  marqueeOverlay.className = 'cm-mobile-marquee'
+  marqueeOverlay.style.display = 'none'
+  document.body.append(marqueeOverlay)
+}
+
+function onMarqueeTouchMove(event: TouchEvent): void {
+  if (!marqueeActive || !marqueeStart) return
+  let touch: Touch | undefined
+  for (const item of Array.from(event.touches)) {
+    if (item.identifier === marqueeTouchId) {
+      touch = item
+      break
+    }
+  }
+  if (!touch) return
+  event.preventDefault()
+  event.stopPropagation()
+  if (Math.hypot(touch.clientX - marqueeStart.x, touch.clientY - marqueeStart.y) > MARQUEE_MOVE_PX) {
+    marqueeMoved = true
+  }
+  const left = Math.min(marqueeStart.x, touch.clientX)
+  const top = Math.min(marqueeStart.y, touch.clientY)
+  const right = Math.max(marqueeStart.x, touch.clientX)
+  const bottom = Math.max(marqueeStart.y, touch.clientY)
+  if (marqueeOverlay) {
+    marqueeOverlay.style.display = marqueeMoved ? 'block' : 'none'
+    marqueeOverlay.style.left = `${left}px`
+    marqueeOverlay.style.top = `${top}px`
+    marqueeOverlay.style.width = `${right - left}px`
+    marqueeOverlay.style.height = `${bottom - top}px`
+  }
+  if (marqueeMoved) scheduleMarqueeSelection({ left, top, right, bottom })
+}
+
+function onMarqueeTouchEnd(event: TouchEvent): void {
+  if (!marqueeActive) return
+  if (event.type === 'touchend' && event.touches.length > 0) return
+  event.preventDefault()
+  event.stopPropagation()
+  if (marqueePendingRect && marqueeMoved) {
+    const pending = marqueePendingRect
+    marqueePendingRect = null
+    applyMarqueeSelection(pending)
+  }
+  const store = useCanvasStore.getState()
+  if (!marqueeMoved) {
+    // 双击后的第二下只是轻点：保持框选待命，方便松开后再单指拖动框选
+    store.clearSelection()
+    store.setSelectionSource(null)
+    store.setBoxSelecting(false)
+    removeMarqueeOverlay()
+    if (marqueeArmed) {
+      if (marqueeArmTimer) window.clearTimeout(marqueeArmTimer)
+      marqueeArmTimer = window.setTimeout(() => {
+        if (!marqueeActive) disarmMarquee()
+      }, MARQUEE_ARM_MS)
+    }
+    return
+  }
+  store.setSelectionSource(
+    store.nodes.some((node) => node.selected) ? 'box' : null
+  )
+  store.setBoxSelecting(false)
+  removeMarqueeOverlay()
+  lastBlankTap = null
+  disarmMarquee()
+}
 
 function tm(key: string): string {
   const t = i18n.t as unknown as (k: string, o?: Record<string, unknown>) => string
@@ -112,7 +308,14 @@ function onDoubleClick(event: MouseEvent): void {
   const target = event.target as HTMLElement
   if (target.closest('input, textarea, [contenteditable="true"]')) return
   const nodeEl = target.closest('.react-flow__node') as HTMLElement | null
-  if (!nodeEl) return
+  if (!nodeEl) {
+    if (isBlankFlowTarget(target)) {
+      event.preventDefault()
+      event.stopPropagation()
+      armMarquee()
+    }
+    return
+  }
   const id = nodeEl.dataset.id
   const node = useCanvasStore.getState().nodes.find((entry) => entry.id === id)
   if (!node) return
@@ -152,23 +355,40 @@ function onPointerDown(event: PointerEvent): void {
   window.addEventListener('pointercancel', cancel)
 }
 
-/** 长按画布空白处 → 打开画布右键菜单（粘贴/上传/标注/撤销重做等） */
+/**
+ * 长按画布空白处 → 打开画布右键菜单（粘贴/上传/标注/撤销重做等）；
+ * 轻点空白 → 取消选中并关闭菜单；双击空白进入框选待命（随后在空白处拖动即框选节点）。
+ */
 function onPanePointerDown(event: PointerEvent): void {
   if (event.pointerType === 'mouse' && event.button !== 0) return
   const target = event.target
   if (!(target instanceof Element)) return
-  if (
-    target.closest(
-      '.react-flow__node, .react-flow__edge, .react-flow__handle, .react-flow__controls, .react-flow__minimap, .react-flow__panel, [data-node-chrome], button, input, textarea, select, a, [role="menu"], [role="dialog"]'
-    )
-  ) {
+  if (!isBlankFlowTarget(target)) return
+  if (!target.closest('.react-flow')) return
+  if (marqueeArmed) {
+    // 触摸框选由捕获阶段的 touchstart 接管；鼠标仍走桌面选择逻辑
     return
   }
-  if (!target.closest('.react-flow')) return
   const startX = event.clientX
   const startY = event.clientY
+  if (
+    event.pointerType !== 'mouse' &&
+    lastBlankTap !== null &&
+    Date.now() - lastBlankTap.time <= DOUBLE_TAP_MS &&
+    Math.hypot(startX - lastBlankTap.x, startY - lastBlankTap.y) <=
+      DOUBLE_TAP_DISTANCE_PX
+  ) {
+    // 双击空白时第二下按下即进入框选待命：按住可以直接拖动框选，不必先松开
+    lastBlankTap = null
+    armMarquee()
+    return
+  }
+  const startedAt = Date.now()
+  let longPressFired = false
+  let moved = false
   const timer = window.setTimeout(() => {
-    if (!target.isConnected) return
+    if (moved || !target.isConnected) return
+    longPressFired = true
     target.dispatchEvent(
       new MouseEvent('contextmenu', {
         bubbles: true,
@@ -179,18 +399,55 @@ function onPanePointerDown(event: PointerEvent): void {
       })
     )
   }, 500)
-  const cancel = (): void => {
+  const cleanup = (): void => {
     window.clearTimeout(timer)
     window.removeEventListener('pointermove', onMove)
-    window.removeEventListener('pointerup', cancel)
-    window.removeEventListener('pointercancel', cancel)
+    window.removeEventListener('pointerup', onUp)
+    window.removeEventListener('pointercancel', onCancel)
   }
   const onMove = (move: PointerEvent): void => {
-    if (Math.hypot(move.clientX - startX, move.clientY - startY) > 10) cancel()
+    if (Math.hypot(move.clientX - startX, move.clientY - startY) > TAP_MOVE_PX) {
+      moved = true
+      window.clearTimeout(timer)
+    }
+  }
+  const onCancel = (): void => {
+    cleanup()
+  }
+  const onUp = (up: PointerEvent): void => {
+    cleanup()
+    if (longPressFired || event.pointerType === 'mouse') return
+    const duration = Date.now() - startedAt
+    const distance = Math.hypot(up.clientX - startX, up.clientY - startY)
+    if (moved || distance > TAP_MOVE_PX || duration > TAP_MAX_MS) {
+      lastBlankTap = null
+      return
+    }
+    const now = Date.now()
+    const isDoubleTap =
+      lastBlankTap !== null &&
+      now - lastBlankTap.time <= DOUBLE_TAP_MS &&
+      Math.hypot(startX - lastBlankTap.x, startY - lastBlankTap.y) <= 32
+    lastBlankTap = null
+    if (isDoubleTap) {
+      armMarquee()
+      return
+    }
+    lastBlankTap = { time: now, x: startX, y: startY }
+    const store = useCanvasStore.getState()
+    if (store.nodes.some((node) => node.selected)) {
+      store.clearSelection()
+    }
+    store.setSelectionSource(null)
+    const ui = useUIStore.getState()
+    ui.closeMenu()
+    ui.closeContextMenu()
+    ui.closeNodeContextMenu()
+    ui.closeEdgeContextMenu()
   }
   window.addEventListener('pointermove', onMove)
-  window.addEventListener('pointerup', cancel)
-  window.addEventListener('pointercancel', cancel)
+  window.addEventListener('pointerup', onUp)
+  window.addEventListener('pointercancel', onCancel)
 }
 
 function attach(): void {
@@ -202,9 +459,32 @@ function attach(): void {
       flow.addEventListener('dblclick', onDoubleClick as EventListener, true)
       flow.addEventListener('pointerdown', onPointerDown as EventListener, true)
       flow.addEventListener('pointerdown', onPanePointerDown as EventListener, true)
+      flow.addEventListener('touchstart', onMarqueeTouchStart as EventListener, {
+        capture: true,
+        passive: false
+      })
+      flow.addEventListener('touchmove', onMarqueeTouchMove as EventListener, {
+        capture: true,
+        passive: false
+      })
+      flow.addEventListener('touchend', onMarqueeTouchEnd as EventListener, {
+        capture: true,
+        passive: false
+      })
+      flow.addEventListener('touchcancel', onMarqueeTouchEnd as EventListener, {
+        capture: true,
+        passive: false
+      })
     }
     window.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape') closePreview()
+      if (event.key === 'Escape') {
+        closePreview()
+        if (marqueeActive) {
+          removeMarqueeOverlay()
+          useCanvasStore.getState().setBoxSelecting(false)
+        }
+        disarmMarquee()
+      }
     })
   }
 }

@@ -462,7 +462,7 @@ interface TeamState {
   loading: boolean
   error: string | null
 
-  loadServers: () => Promise<void>
+  loadServers: (options?: { refreshProjects?: boolean }) => Promise<void>
   addServer: (input: {
     name: string
     url: string
@@ -641,7 +641,7 @@ export const useTeamStore = create<TeamState>((set, get) => ({
   loading: false,
   error: null,
 
-  loadServers: async () => {
+  loadServers: async (options) => {
     try {
       const servers = await window.api.team.listServers()
       const stored = localStorage.getItem(ACTIVE_KEY)
@@ -657,7 +657,10 @@ export const useTeamStore = create<TeamState>((set, get) => ({
       localStorage.setItem(ACTIVE_KEY, active)
       const session = await window.api.team.session(active)
       set({ user: session?.user ?? null })
-      if (session) await get().refreshProjects()
+      // 项目中心只需服务器列表即可渲染，团队项目列表由调用方并行/异步加载，避免不可达服务器阻塞首屏
+      if (session && options?.refreshProjects !== false) {
+        await get().refreshProjects()
+      }
     } catch (error) {
       set({ error: messageOf(error) })
     }

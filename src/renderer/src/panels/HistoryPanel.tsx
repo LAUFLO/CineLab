@@ -204,7 +204,7 @@ export function HistoryPanel() {
         </header>
 
         <div
-          className={`grid min-h-0 flex-1 content-start gap-1.5 overflow-y-auto p-2.5 ${
+          className={`grid min-h-0 min-w-0 flex-1 grid-cols-1 content-start gap-1.5 overflow-y-auto overflow-x-hidden p-2.5 ${
             mobile ? 'pb-[calc(10px+env(safe-area-inset-bottom))]' : ''
           }`}
         >
@@ -217,7 +217,7 @@ export function HistoryPanel() {
               {failures.map((entry) => (
                 <div
                   key={`fail:${entry.nodeId}:${entry.createdAt}`}
-                  className="flex items-center gap-3 rounded-card px-2.5 py-2 hover:bg-surface-hover"
+                  className="flex w-full min-w-0 items-center gap-3 rounded-card px-2.5 py-2 hover:bg-surface-hover"
                 >
                   <div className={`${THUMB} ${THUMB_ERROR}`}>
                     <Icon
@@ -236,7 +236,7 @@ export function HistoryPanel() {
                           : (entry.error ?? t('history.failed'))}
                       </span>
                     </div>
-                    <div className={`${ROW_SUB} text-fg-subtle`}>
+                    <div className={`${ROW_SUB} overflow-hidden text-fg-subtle`}>
                       <span>{formatTime(entry.createdAt)}</span>
                       {entry.retryable ? (
                         <span>{t('history.retryable')}</span>
@@ -272,7 +272,7 @@ export function HistoryPanel() {
               {items.map((item) => (
                 <div
                   key={item.key}
-                  className="group flex items-center gap-3 rounded-card px-2.5 py-2 hover:bg-surface-hover"
+                  className="group flex w-full min-w-0 items-center gap-3 rounded-card px-2.5 py-2 hover:bg-surface-hover"
                 >
                   <div className={`${THUMB} bg-surface-hover text-fg-subtle`}>
                     {item.output.kind === 'image' ? (
@@ -300,7 +300,7 @@ export function HistoryPanel() {
                     <div className="truncate text-[13px] text-fg">
                       {item.title}
                     </div>
-                    <div className={`${ROW_SUB} text-fg-subtle`}>
+                    <div className={`${ROW_SUB} overflow-hidden text-fg-subtle`}>
                       <span>{item.output.kind}</span>
                       <span>{item.output.model}</span>
                       <span>{formatTime(item.output.createdAt)}</span>

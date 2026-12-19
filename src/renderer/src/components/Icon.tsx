@@ -10,6 +10,7 @@ export type IconName =
   | 'help'
   | 'settings'
   | 'download'
+  | 'upload'
   | 'rotate'
   | 'flip-horizontal'
   | 'flip-vertical'
@@ -89,8 +90,8 @@ const paths: Record<IconName, ReactNode> = {
   check: <path d="m5 12 4 4L19 6" />,
   pose: (
     <>
-      <circle cx="12" cy="5" r="2" />
-      <path d="M12 7v6M12 9l-4 2M12 9l4 2M12 13l-3 6M12 13l3 6" />
+      <circle cx="12" cy="5.2" r="1.85" />
+      <path d="M4.6 10h14.8a1.15 1.15 0 0 1 0 2.3h-4.1l1.25 5.8a0.95 0.95 0 0 1-1.8 0.57L12 14.3l-2.75 4.37a0.95 0.95 0 0 1-1.8-0.57l1.25-5.8H4.6a1.15 1.15 0 0 1 0-2.3z" />
     </>
   ),
   model3d: (
@@ -138,6 +139,12 @@ const paths: Record<IconName, ReactNode> = {
     </>
   ),
   download: <path d="M12 3.5v11M7.5 10 12 14.5 16.5 10M4 20h16" />,
+  upload: (
+    <>
+      <path d="M12 14.5V4.5M8 8.5l4-4 4 4" />
+      <path d="M5.5 13.5v3.75a2.25 2.25 0 0 0 2.25 2.25h8.5a2.25 2.25 0 0 0 2.25-2.25V13.5" />
+    </>
+  ),
   rotate: (
     <>
       <path d="M20 12a8 8 0 1 1-2.34-5.66" />

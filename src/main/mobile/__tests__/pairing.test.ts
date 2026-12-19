@@ -153,6 +153,44 @@ describe('MobilePairingStore', () => {
     expect(legacy.getSessionTtl()).toBe('30d')
   })
 
+  it('每个设备可单独设置有效期，配对码可独立指定时长', () => {
+    store.init()
+    const weekCode = store.createPairingCode('7d')
+    expect(weekCode.sessionTtl).toBe('7d')
+    const week = store.redeemPairingCode(weekCode.code, 'week-device')!
+    expect(week.device.sessionTtl).toBe('7d')
+    expect(week.device.expiresAt! - week.device.pairedAt).toBe(
+      7 * 24 * 60 * 60_000
+    )
+
+    const neverCode = store.createPairingCode('never')
+    const forever = store.redeemPairingCode(neverCode.code, 'forever-device')!
+    expect(forever.device.sessionTtl).toBe('never')
+    expect(forever.device.expiresAt).toBeNull()
+
+    const updated = store.setDeviceSessionTtl(week.device.id, '30d')
+    expect(updated?.sessionTtl).toBe('30d')
+    expect(updated?.expiresAt).toBeGreaterThan(Date.now() + 29 * 24 * 60 * 60_000)
+    // 只影响目标设备，另一台保持永久
+    expect(store.listDevices().find((d) => d.id === forever.device.id)?.sessionTtl).toBe(
+      'never'
+    )
+    expect(store.setDeviceSessionTtl('missing-device', '7d')).toBeNull()
+  })
+
+  it('旧设备状态缺少 sessionTtl 时按原到期信息迁移', () => {
+    store.init()
+    const redeemed = store.redeemPairingCode(store.createPairingCode().code, 'legacy')!
+    const state = JSON.parse(readFileSync(mobileStateFilePath(dir), 'utf8'))
+    state.devices[0].sessionExpiresAt = state.devices[0].pairedAt + 30 * 24 * 60 * 60_000
+    delete state.devices[0].sessionTtl
+    writeFileSync(mobileStateFilePath(dir), JSON.stringify(state), 'utf8')
+    const reopened = new MobilePairingStore(mobileStateFilePath(dir))
+    reopened.init()
+    const migrated = reopened.listDevices().find((d) => d.id === redeemed.device.id)
+    expect(migrated?.sessionTtl).toBe('30d')
+  })
+
   it('密码强度判定', () => {
     expect(isStrongPassword('short')).toBe(false)
     expect(isStrongPassword('onlylowercasexyz')).toBe(false)

@@ -4,15 +4,21 @@ import { isResultOutput } from '@shared/node-operation-specs'
 import { CHARACTER_FOLDER } from '@shared/library-schema'
 import { Icon, type IconName } from '../../components/Icon'
 import { Button, Popover } from '../../components/ui'
-import { useCanvasStore, type CanvasNode } from '../../stores/canvas'
+import {
+  isGroupNode,
+  selectedNodeOutput,
+  useCanvasStore,
+  type CanvasNode
+} from '../../stores/canvas'
+import { useProjectStore } from '../../stores/project'
 import { useLibraryStore } from '../../stores/library'
+import { useAnnotationStore } from '../../stores/annotations'
 import { useMobileCanvasStore } from '../../stores/mobile-canvas'
 import { usePreferencesStore } from '../../stores/preferences'
 import { useUIStore } from '../../stores/ui'
 import { isMobileWeb } from '../../lib/mobile-web'
 import { duplicateSelectionDeep } from '../context-actions'
 import { requestDeleteSelection } from '../delete-actions'
-import { selectedNodeOutput } from '../../stores/canvas'
 import { MobileAgentButton } from './MobileAgentButton'
 
 function isEditablePromptNode(node: CanvasNode | undefined): boolean {
@@ -60,6 +66,7 @@ interface DockAction {
  */
 export function MobileCanvasDock() {
   const { t: tm } = useTranslation('common')
+  const { t: tAnnotation } = useTranslation('annotation')
   const nodes = useCanvasStore((state) => state.nodes)
   const edges = useCanvasStore((state) => state.edges)
   const pastLength = useCanvasStore((state) => state.past.length)
@@ -82,6 +89,9 @@ export function MobileCanvasDock() {
   const toggleMinimap = usePreferencesStore((state) => state.toggleMinimap)
   const openLibrary = useLibraryStore((state) => state.openPanel)
   const showToast = useUIStore((state) => state.showToast)
+  const openComposer = useAnnotationStore((state) => state.openComposer)
+  const readOnly = useProjectStore((state) => state.readOnly)
+  const selectionSource = useCanvasStore((state) => state.selectionSource)
 
   const [moreOpen, setMoreOpen] = useState(false)
   const moreButtonRef = useRef<HTMLButtonElement>(null)
@@ -107,6 +117,14 @@ export function MobileCanvasDock() {
 
   if (!isMobileWeb()) return null
   if (activeNodeEditor || inlineEditor) return null
+  // 单选分组由 GroupToolbar / StoryboardToolbar 的底部 dock 行接管，框选单选由 MultiSelectBar 接管，避免双层 dock 重叠
+  if (
+    selected.length === 1 &&
+    (selectionSource === 'box' ||
+      (!readOnly && isGroupNode(selected[0])))
+  ) {
+    return null
+  }
 
   const selectedNode = single
   if (
@@ -189,6 +207,12 @@ export function MobileCanvasDock() {
     })
   }
 
+  const canAnnotate = Boolean(
+    selectedNode &&
+      (readOnly ||
+        selectedNode.type !== 'cine' ||
+        selectedNode.data.kind === 'study')
+  )
   const nodeActions: DockAction[] = selectedNode
     ? [
         {
@@ -215,6 +239,20 @@ export function MobileCanvasDock() {
           disabled: !toolsEnabled,
           onClick: openTools
         },
+        ...(canAnnotate
+          ? [
+              {
+                id: 'annotate',
+                icon: 'edit' as const,
+                label: tAnnotation('title'),
+                onClick: () =>
+                  openComposer({
+                    anchorType: 'nodes',
+                    nodeIds: [selectedNode.id]
+                  })
+              }
+            ]
+          : []),
         {
           id: 'duplicate',
           icon: 'copy',

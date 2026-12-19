@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: http: https:; media-src 'self' blob: http: https:; font-src 'self' data:; worker-src 'self' blob:; connect-src 'self' blob: ws: wss:; object-src 'none'; base-uri 'none'"
+      content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: http: https:; media-src 'self' blob: http: https:; font-src 'self' data:; worker-src 'self' blob:; connect-src 'self' blob: ws: wss:; object-src 'none'; base-uri 'none'"
     />
     <script>
       // 首帧前按与渲染端相同的偏好解析主题，避免与桌面设置不一致时闪深色
@@ -23,6 +23,16 @@
       }
     </script>
     <title>CineLab</title>
+    <meta name="application-name" content="CineLab" />
+    <meta name="theme-color" content="#4867f7" />
+    <meta property="og:title" content="CineLab" />
+    <meta property="og:site_name" content="CineLab" />
+    <meta property="og:image" content="/app-icon.png?v=2" />
+    <link rel="shortcut icon" href="/favicon.ico?v=2" />
+    <link rel="icon" href="/favicon.ico?v=2" sizes="any" />
+    <link rel="icon" type="image/png" sizes="256x256" href="/app-icon.png?v=2" />
+    <link rel="apple-touch-icon" sizes="256x256" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
   </head>
   <body>
     <div id="root"></div>

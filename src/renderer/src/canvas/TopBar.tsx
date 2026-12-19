@@ -9,7 +9,6 @@ import { Toast, Button, IconButton, Input, LAYER, Popover } from '../components/
 import { useProjectStore } from '../stores/project'
 import { useCanvasStore } from '../stores/canvas'
 import { useUIStore } from '../stores/ui'
-import { useSettingsStore } from '../stores/settings'
 import { useUpdateStore } from '../stores/update'
 import { useTeamStore } from '../stores/team'
 import { useAnnotationStore } from '../stores/annotations'
@@ -130,7 +129,21 @@ export function TopBar() {
   const closeProject = useProjectStore((state) => state.closeProject)
   const requestConfirm = useUIStore((state) => state.requestConfirm)
   const updateStatus = useUpdateStore((state) => state.status)
-  const openSettings = useSettingsStore((state) => state.openPanel)
+  const downloadUpdate = useUpdateStore((state) => state.download)
+  const installUpdate = useUpdateStore((state) => state.install)
+  const updateState = updateStatus?.state
+  const showUpdateBadge =
+    updateState === 'available' ||
+    updateState === 'downloading' ||
+    updateState === 'downloaded'
+  const updateHint =
+    updateState === 'downloading'
+      ? t('topBar.updating', { percent: updateStatus?.percent ?? 0 })
+      : updateState === 'downloaded'
+        ? t('topBar.clickToInstall')
+        : t('topBar.clickToUpdate', {
+            version: updateStatus?.latestVersion ?? ''
+          })
   const openWorkflowSave = useUIStore((state) => state.openWorkflowSave)
   const openProjectCenter = useUIStore((state) => state.openProjectCenter)
 
@@ -497,22 +510,26 @@ export function TopBar() {
           <span data-slot="topbar-save" className="whitespace-nowrap px-1 text-[11px] text-fg-subtle">
             {saveLabel}
           </span>
-          {updateStatus?.state === 'available' ||
-          updateStatus?.state === 'downloaded' ? (
+          {showUpdateBadge && updateStatus ? (
             <Button
+              unstyled
               type="button"
-              variant="ghost"
-              size="none"
-              className="relative h-7 w-7 rounded-md p-0 cm-desktop-only"
-              title={
-                updateStatus.state === 'downloaded'
-                  ? t('topBar.newVersionDownloaded')
-                  : t('topBar.newVersionAvailable', { version: updateStatus.latestVersion ?? '' })
-              }
-              onClick={() => openSettings('about')}
+              className={`group cm-desktop-only inline-flex h-7 min-w-7 items-center justify-center focus-visible:outline-none ${
+                updateState === 'downloading' ? 'cursor-default' : 'cursor-pointer'
+              }`}
+              aria-label={updateHint}
+              aria-disabled={updateState === 'downloading'}
+              onClick={() => {
+                if (updateState === 'available') void downloadUpdate()
+                else if (updateState === 'downloaded') void installUpdate()
+              }}
             >
-              <Icon name="refresh" />
-              <span className="absolute right-[5px] top-[5px] h-1.5 w-1.5 rounded-full bg-pick-bar" />
+              <span className="inline-flex h-4 w-4 items-center justify-center gap-1 rounded-full bg-accent/10 px-0 text-[11px] font-medium text-accent transition-[height,width,padding,background-color] duration-150 group-hover:h-6 group-hover:w-auto group-hover:bg-accent/15 group-hover:px-2 group-focus-visible:h-6 group-focus-visible:w-auto group-focus-visible:bg-accent/15 group-focus-visible:px-2 group-focus-visible:ring-2 group-focus-visible:ring-accent/60">
+                <span className="hidden whitespace-nowrap group-hover:inline group-focus-visible:inline">
+                  {updateHint}
+                </span>
+                <UpdateSpinner className="h-3 w-3" />
+              </span>
             </Button>
           ) : null}
           {remote ? (
@@ -664,7 +681,7 @@ export function TopBar() {
               ref={exportTriggerRef}
               onClick={() => setExportMenuOpen((open) => !open)}
             >
-              <Icon name="download" />
+              <Icon name="upload" />
             </Button>
             {exportMenuOpen ? (
               <Popover
@@ -829,5 +846,31 @@ export function TopBar() {
         />
       ) : null}
     </>
+  )
+}
+
+function UpdateSpinner({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 20 20"
+      className={`shrink-0 animate-spin text-accent ${className ?? ''}`}
+      fill="none"
+      aria-hidden="true"
+    >
+      <circle
+        cx="10"
+        cy="10"
+        r="7.25"
+        stroke="currentColor"
+        strokeOpacity="0.22"
+        strokeWidth="2.2"
+      />
+      <path
+        d="M10 2.75A7.25 7.25 0 1 1 2.86 11.26"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+      />
+    </svg>
   )
 }

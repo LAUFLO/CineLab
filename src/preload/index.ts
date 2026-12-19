@@ -9,7 +9,10 @@ import type {
   TeamRealtimeEvent
 } from '../shared/team-schema'
 import type { CanvasChangedPayload, CanvasData } from '../shared/project-schema'
-import type { LocalAnnotationsFile } from '../shared/annotation-schema'
+import type {
+  AnnotationsChangedPayload,
+  LocalAnnotationsFile
+} from '../shared/annotation-schema'
 import type { ProjectTemplateId } from '../shared/project-templates'
 import type {
   ConnectionTestInput,
@@ -163,6 +166,18 @@ const api: CineApi = {
       invoke('project:read-annotations', path),
     writeAnnotations: (path: string, data: LocalAnnotationsFile) =>
       invoke('project:write-annotations', path, data),
+    onAnnotationsChanged: (
+      callback: (payload: AnnotationsChangedPayload) => void
+    ) => {
+      const listener = (
+        _event: Electron.IpcRendererEvent,
+        payload: unknown
+      ): void => callback(payload as AnnotationsChangedPayload)
+      ipcRenderer.on('project:annotations-changed', listener)
+      return () => {
+        ipcRenderer.removeListener('project:annotations-changed', listener)
+      }
+    },
     saveCanvasCopy: (path: string, canvas: CanvasData) =>
       invoke('project:save-canvas-copy', path, canvas),
     importAssets: () => invoke('project:import-assets'),
@@ -1104,9 +1119,12 @@ const api: CineApi = {
   },
   mobile: {
     getStatus: () => invoke('mobile:get-status'),
-    createPairingCode: () => invoke('mobile:create-pairing-code'),
+    createPairingCode: (sessionTtl?: MobileSessionTtl) =>
+      invoke('mobile:create-pairing-code', sessionTtl),
     listDevices: () => invoke('mobile:list-devices'),
     revokeDevice: (deviceId: string) => invoke('mobile:revoke-device', deviceId),
+    setDeviceSessionTtl: (deviceId: string, sessionTtl: MobileSessionTtl) =>
+      invoke('mobile:set-device-session-ttl', deviceId, sessionTtl),
     setEnabled: (enabled: boolean, agreedWarning?: boolean) =>
       invoke('mobile:set-enabled', enabled, agreedWarning ?? false),
     setKeepAwake: (keepAwake: boolean) =>

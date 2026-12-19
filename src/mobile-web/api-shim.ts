@@ -433,6 +433,88 @@ function downloadBlob(name: string, blob: Blob): void {
   setTimeout(() => URL.revokeObjectURL(url), 10_000)
 }
 
+async function postUpload(
+  endpoint: string,
+  body: Blob | ArrayBuffer,
+  name: string
+): Promise<unknown> {
+  const res = await fetch(endpoint, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: {
+      'Content-Type': 'application/octet-stream',
+      'x-cinelab-name': encodeURIComponent(name)
+    },
+    body
+  })
+  const text = await res.text()
+  let payload: unknown = null
+  try {
+    payload = text ? JSON.parse(text) : null
+  } catch {
+    payload = null
+  }
+  if (!res.ok) {
+    const message =
+      payload && typeof payload === 'object' && 'error' in payload
+        ? String((payload as { error?: unknown }).error)
+        : tm('uploadFailed', { status: res.status })
+    throw new RpcError({ code: 'mobile.uploadFailed', message })
+  }
+  return payload
+}
+
+function fileExtensionForMime(mime: string, fallback: string): string {
+  const map: Record<string, string> = {
+    'image/png': 'png',
+    'image/jpeg': 'jpg',
+    'image/webp': 'webp',
+    'image/gif': 'gif',
+    'image/bmp': 'bmp',
+    'video/mp4': 'mp4',
+    'video/webm': 'webm',
+    'audio/mpeg': 'mp3',
+    'audio/mp4': 'm4a',
+    'audio/wav': 'wav',
+    'model/gltf-binary': 'glb',
+    'model/gltf+json': 'gltf',
+    'model/obj': 'obj'
+  }
+  return map[mime] ?? fallback
+}
+
+interface RemoteDownloadPayload {
+  ok?: boolean
+  path?: string
+  fileName?: string
+  downloadUrl?: string
+  canceled?: boolean
+  error?: string
+}
+
+async function remoteDownload(
+  ns: string,
+  method: string,
+  args: unknown[],
+  fallbackName: string
+): Promise<RemoteDownloadPayload> {
+  const data = (await rpcInvoke(ns, method, args)) as RemoteDownloadPayload | null
+  if (!data) return { ok: true, path: fallbackName }
+  if (data.canceled) return { ok: false, canceled: true }
+  if (data.ok === false) return data
+  const fileName = data.fileName ?? data.path ?? fallbackName
+  if (data.downloadUrl) {
+    const anchor = document.createElement('a')
+    anchor.href = data.downloadUrl
+    anchor.download = fileName
+    anchor.style.display = 'none'
+    document.body.append(anchor)
+    anchor.click()
+    anchor.remove()
+  }
+  return { ...data, ok: true, path: fileName, fileName }
+}
+
 const ADAPTERS: Record<string, AnyFn> = {
   'app.getInfo': () => ({
     version: __MOBILE_VERSION__,
@@ -528,7 +610,124 @@ const ADAPTERS: Record<string, AnyFn> = {
     const name = String(title || 'export.txt')
     downloadBlob(name, new Blob([String(text ?? '')], { type: 'text/plain;charset=utf-8' }))
     return { ok: true, path: name }
-  }
+  },
+  'scene.uploadImage': (input: unknown) => {
+    const { name, mime, data } = (input ?? {}) as {
+      name?: string
+      mime?: string
+      data?: ArrayBuffer
+    }
+    const resolvedMime = mime || 'image/png'
+    return postUpload(
+      `/api/upload/asset?kind=image&mime=${encodeURIComponent(resolvedMime)}&model=${encodeURIComponent('拖入')}`,
+      data ?? new ArrayBuffer(0),
+      name || `image.${fileExtensionForMime(resolvedMime, 'png')}`
+    )
+  },
+  'scene.uploadAsset': (input: unknown) => {
+    const { kind, mime, data } = (input ?? {}) as {
+      kind?: 'image' | 'video' | 'audio' | 'model'
+      mime?: string
+      data?: ArrayBuffer
+    }
+    const resolvedKind = kind ?? 'image'
+    const resolvedMime =
+      mime ||
+      (resolvedKind === 'image'
+        ? 'image/png'
+        : resolvedKind === 'video'
+          ? 'video/mp4'
+          : resolvedKind === 'audio'
+            ? 'audio/mpeg'
+            : 'model/gltf-binary')
+    return postUpload(
+      `/api/upload/asset?kind=${resolvedKind}&mime=${encodeURIComponent(resolvedMime)}&model=${encodeURIComponent('本地上传')}`,
+      data ?? new ArrayBuffer(0),
+      `upload-${resolvedKind}.${fileExtensionForMime(resolvedMime, resolvedKind === 'model' ? 'glb' : 'bin')}`
+    )
+  },
+  'scene.pickImage': async () => {
+    const [file] = await pickFiles('image/*', false)
+    if (!file) return null
+    const mime = file.type || 'image/png'
+    return postUpload(
+      `/api/upload/asset?kind=image&mime=${encodeURIComponent(mime)}&model=${encodeURIComponent('导入')}`,
+      file,
+      file.name || `image.${fileExtensionForMime(mime, 'png')}`
+    )
+  },
+  'scene.pickModel': async () => {
+    const [file] = await pickFiles('.glb,.gltf', false)
+    if (!file) return null
+    const mime = /\.gltf$/i.test(file.name) ? 'model/gltf+json' : 'model/gltf-binary'
+    return postUpload(
+      `/api/upload/asset?kind=model&mime=${encodeURIComponent(mime)}&model=${encodeURIComponent('导入')}`,
+      file,
+      file.name
+    )
+  },
+  'scene.saveModelThumb': async (input: unknown) => {
+    const { path, data } = (input ?? {}) as { path?: string; data?: ArrayBuffer }
+    if (!path || !data) return ''
+    const res = await fetch(
+      `/api/scene/model-thumb?path=${encodeURIComponent(path)}`,
+      {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'image/png' },
+        body: data
+      }
+    )
+    if (!res.ok) return ''
+    const payload = (await res.json().catch(() => null)) as { thumbPath?: string } | null
+    return payload?.thumbPath ?? ''
+  },
+  'library.importAssets': async (folder: unknown) => {
+    const files = await pickFiles('', true)
+    const imported: unknown[] = []
+    for (const file of files) {
+      const result = await postUpload(
+        `/api/upload/library?folder=${encodeURIComponent(String(folder ?? ''))}`,
+        file,
+        file.name
+      )
+      if (Array.isArray(result)) imported.push(...result)
+    }
+    return imported
+  },
+  'team.exportLibraryAsset': (serverId: unknown, assetId: unknown) =>
+    remoteDownload('team', 'exportLibraryAsset', [serverId, assetId], 'asset'),
+  'team.exportProject': (
+    serverId: unknown,
+    projectId: unknown,
+    projectName: unknown
+  ) =>
+    remoteDownload(
+      'team',
+      'exportProject',
+      [serverId, projectId, projectName],
+      `${String(projectName || 'project')}.zip`
+    ),
+  'team.downloadMediaTask': (serverId: unknown, taskId: unknown) =>
+    remoteDownload('team', 'downloadMediaTask', [serverId, taskId], 'media-task'),
+  'team.downloadDeploymentSop': () =>
+    remoteDownload(
+      'team',
+      'downloadDeploymentSop',
+      [],
+      'CineLab-Server-Deployment-SOP.md'
+    ),
+  // 以下为桌面专属能力（移动端入口已隐藏），返回取消/空值避免误报 RPC 错误
+  'skills.pickImport': async () => null,
+  'skills.importInstall': async () => null,
+  'skills.uploadFiles': async () => null,
+  'settings.chooseProjectDir': async () => null,
+  'settings.importPreferences': async () => null,
+  'settings.exportPreferences': async () => ({ ok: false, canceled: true }),
+  'settings.downloadModelSkill': async () => ({ ok: false, canceled: true }),
+  'filmStudy.exportBundle': async () => ({ canceled: true }),
+  'workflow.import': async () => null,
+  'team.importProject': async () => null
 }
 
 // ---------------- window.api 构建 ----------------

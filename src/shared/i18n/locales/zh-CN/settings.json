@@ -544,12 +544,15 @@
       "revokeConfirm": "撤销设备",
       "revokeMessage": "撤销后将断开「{{name}}」的访问权限，该设备需要重新扫码配对才能再次访问。",
       "revokeTitle": "撤销已配对设备？",
-      "title": "已配对设备（{{count}}）"
+      "title": "已配对设备（{{count}}）",
+      "ttlLabel": "会话有效期",
+      "ttlUpdated": "已更新「{{name}}」的有效期"
     },
     "dialog": {
       "cancel": "取消",
       "copyLink": "复制链接",
       "description": "在另一台设备上扫描二维码，或复制链接在浏览器打开。",
+      "deviceTtlLabel": "本次设备有效期",
       "edit": "编辑",
       "expiresIn": "{{time}} 后过期",
       "invalidUrl": "请输入有效的 http(s) 连接地址",
@@ -612,13 +615,13 @@
       "description": "改密后全部设备立即下线；忘记密码时重置远程通道将生成新密码。手机扫码配对不使用此密码。",
       "title": "服务器密码"
     },
-    "serverPasswordIntro": "二维码是 5 分钟配对钥匙；已配对设备会话有效期可在下方设置（默认 30 天）；服务器密码只用于改密下线与重置通道，手机扫码不需要输入它。",
+    "serverPasswordIntro": "二维码是 5 分钟配对钥匙；每台设备的会话有效期可在配对弹窗和已配对设备列表中单独设置（默认 30 天）；服务器密码只用于改密下线与重置通道，手机扫码不需要输入它。",
     "sessionTtl": {
       "days30": "30 天",
       "days7": "7 天",
-      "description": "仅对之后新配对的设备生效；已有设备保持原到期时间。永久有效不会自动过期，设备丢失后请及时撤销。",
+      "description": "仅影响当前所选设备，从设置/配对时刻重新计算到期时间；永久有效不会自动过期，设备丢失后请及时撤销。",
       "never": "永久",
-      "title": "新设备有效期"
+      "title": "设备有效期"
     },
     "tunnelConnecting": "正在建立加密隧道，请稍候…",
     "tunnelError": "隧道建立失败：{{message}}",

@@ -170,15 +170,17 @@ export class MobileRuntime {
     return this.getStatus()
   }
 
-  createPairingCode(): MobilePairingCodeResult {
+  createPairingCode(sessionTtl?: MobileSessionTtl): MobilePairingCodeResult {
     if (!this.pairing.isEnabled() || !this.tunnelUrl) {
       throw new AppError('mobile.tunnelNotReady')
     }
-    const { code, expiresAt } = this.pairing.createPairingCode()
+    const { code, expiresAt, sessionTtl: resolvedTtl } =
+      this.pairing.createPairingCode(sessionTtl)
     return {
       url: `${this.tunnelUrl.replace(/\/$/, '')}/auth/connect/${encodeURIComponent(code)}`,
       code,
-      expiresAt
+      expiresAt,
+      sessionTtl: resolvedTtl
     }
   }
 
@@ -190,6 +192,10 @@ export class MobileRuntime {
     const revoked = this.pairing.revokeDevice(deviceId)
     if (revoked) this.server.disconnectDevice(deviceId)
     return revoked
+  }
+
+  setDeviceSessionTtl(deviceId: string, sessionTtl: MobileSessionTtl) {
+    return this.pairing.setDeviceSessionTtl(deviceId, sessionTtl)
   }
 
   changePassword(oldPassword: string, newPassword: string): boolean {

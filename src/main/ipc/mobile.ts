@@ -1,13 +1,25 @@
 import { handle } from './handle'
 import { AppError } from '@shared/errors'
 import { getMobileRuntime } from '../mobile/runtime'
-import type { MobilePasswordChangeInput } from '../../shared/mobile-schema'
+import type {
+  MobilePasswordChangeInput,
+  MobileSessionTtl
+} from '../../shared/mobile-schema'
+
+function isSessionTtl(value: unknown): value is MobileSessionTtl {
+  return value === '7d' || value === '30d' || value === 'never'
+}
 
 export function registerMobileIpc(): void {
   handle('mobile:get-status', () => getMobileRuntime().getStatus())
-  handle('mobile:create-pairing-code', () =>
-    getMobileRuntime().createPairingCode()
-  )
+  handle('mobile:create-pairing-code', (_event, sessionTtl: unknown) => {
+    if (sessionTtl !== undefined && !isSessionTtl(sessionTtl)) {
+      throw new AppError('mobile.sessionTtlInvalid')
+    }
+    return getMobileRuntime().createPairingCode(
+      sessionTtl as MobileSessionTtl | undefined
+    )
+  })
   handle('mobile:list-devices', () => getMobileRuntime().listDevices())
   handle(
     'mobile:revoke-device',
@@ -29,11 +41,23 @@ export function registerMobileIpc(): void {
       getMobileRuntime().setKeepAwake(keepAwake === true)
   )
   handle('mobile:set-session-ttl', (_event, sessionTtl: unknown) => {
-    if (sessionTtl !== '7d' && sessionTtl !== '30d' && sessionTtl !== 'never') {
+    if (!isSessionTtl(sessionTtl)) {
       throw new AppError('mobile.sessionTtlInvalid')
     }
     return getMobileRuntime().setSessionTtl(sessionTtl)
   })
+  handle(
+    'mobile:set-device-session-ttl',
+    (_event, deviceId: unknown, sessionTtl: unknown) => {
+      if (typeof deviceId !== 'string' || !deviceId) {
+        throw new AppError('mobile.deviceIdInvalid')
+      }
+      if (!isSessionTtl(sessionTtl)) {
+        throw new AppError('mobile.sessionTtlInvalid')
+      }
+      return getMobileRuntime().setDeviceSessionTtl(deviceId, sessionTtl)
+    }
+  )
   handle('mobile:agree-warning', () => {
     getMobileRuntime().pairing.agreeWarning()
     return true

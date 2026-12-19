@@ -18,6 +18,7 @@ import type {
 import type { ProjectTemplateId } from './project-templates'
 import type {
   AnnotationRegion,
+  AnnotationsChangedPayload,
   LocalAnnotationsFile
 } from './annotation-schema'
 import type {
@@ -254,6 +255,9 @@ export interface ProjectApi {
   deleteCanvas(path: string, canvasId: string): Promise<ProjectSnapshot>
   readAnnotations(path: string): Promise<LocalAnnotationsFile>
   writeAnnotations(path: string, data: LocalAnnotationsFile): Promise<void>
+  onAnnotationsChanged(
+    callback: (payload: AnnotationsChangedPayload) => void
+  ): () => void
   delete(): Promise<boolean>
   close(): Promise<void>
 }
@@ -517,7 +521,12 @@ export interface TeamApi {
     projectId: string,
     canvasId: string
   ): Promise<{ snapshot: ProjectSnapshot; remote: RemoteProject }>
-  downloadDeploymentSop(): Promise<{ path?: string; canceled?: boolean }>
+  downloadDeploymentSop(): Promise<{
+    path?: string
+    canceled?: boolean
+    downloadUrl?: string
+    fileName?: string
+  }>
   revealDeploymentSop(path: string): Promise<void>
   listComments(serverId: string, projectId: string): Promise<ProjectComment[]>
   addComment(
@@ -730,6 +739,9 @@ export interface ExportResult {
   canceled?: boolean
   error?: string
   copiedAssets?: number
+  /** 移动端远程触发导出时的一次性下载地址（由移动服务鉴权下发） */
+  downloadUrl?: string
+  fileName?: string
 }
 
 export type ClipboardContent =
@@ -1282,9 +1294,13 @@ export interface MobileApi {
   getStatus(): Promise<
     MobileRemoteStatus & { initialPassword: string | null }
   >
-  createPairingCode(): Promise<MobilePairingCodeResult>
+  createPairingCode(sessionTtl?: MobileSessionTtl): Promise<MobilePairingCodeResult>
   listDevices(): Promise<MobileDeviceInfo[]>
   revokeDevice(deviceId: string): Promise<boolean>
+  setDeviceSessionTtl(
+    deviceId: string,
+    sessionTtl: MobileSessionTtl
+  ): Promise<MobileDeviceInfo | null>
   setEnabled(
     enabled: boolean,
     agreedWarning?: boolean

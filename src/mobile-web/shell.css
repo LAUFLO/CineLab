@@ -101,8 +101,12 @@ html[data-mobile-web] .cm-mobile-framed-panel {
 .cm-mobile-bottom-row {
   position: fixed;
   left: 50%;
-  bottom: calc(14px + env(safe-area-inset-bottom) + var(--keyboard-inset, 0px));
-  transform: translateX(-50%);
+  top: calc(
+    var(--app-top, 0px) + var(--app-height, 100dvh) -
+      max(10px, env(safe-area-inset-bottom, 0px))
+  );
+  bottom: auto;
+  transform: translate(-50%, -100%);
   z-index: 700;
   display: flex;
   align-items: center;
@@ -412,10 +416,39 @@ html[data-mobile-web] .cm-mobile-multibar {
 html[data-mobile-web] .cm-mobile-multibar::-webkit-scrollbar {
   display: none;
 }
+html[data-mobile-web] .cm-mobile-multibar > div {
+  flex-shrink: 0;
+}
+html[data-mobile-web] .cm-mobile-multibar.cm-mobile-dock--multi {
+  max-width: calc(100vw - 16px) !important;
+}
 html[data-mobile-web] .cm-mobile-multibar button {
   flex-shrink: 0;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 1px !important;
+  min-width: 46px;
   height: 32px !important;
   min-height: 32px;
+  padding: 0 6px !important;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-1);
+  font-size: 9.5px !important;
+  line-height: 1.05 !important;
+  font-weight: 500 !important;
+}
+html[data-mobile-web] .cm-mobile-multibar button:hover {
+  background: var(--surface-hover);
+}
+html[data-mobile-web] .cm-mobile-multibar button > span {
+  font-size: 9.5px;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+html[data-mobile-web] .cm-mobile-multibar button > span + svg {
+  display: none;
 }
 html[data-mobile-web][data-agent-open='1'] .cm-mobile-bottom-row,
 html[data-mobile-web]:has([data-testid='project-center']) .cm-mobile-bottom-row,
@@ -909,14 +942,16 @@ html[data-mobile-web] .cm-mobile-add-node-search {
 }
 /* 角度圆点：18px 触控按钮包裹 8px 圆点，不随控件尺寸拉伸 */
 html[data-mobile-web] .cm-mobile-pose-dots {
-  gap: 2px !important;
+  gap: 0 !important;
+  flex-wrap: nowrap !important;
 }
 html[data-mobile-web] button.cm-mobile-pose-dot {
-  width: 18px;
+  flex: 1 1 0;
+  width: auto;
+  max-width: 18px;
   height: 18px;
-  min-width: 18px;
+  min-width: 0;
   min-height: 18px;
-  flex-shrink: 0;
   padding: 0;
   background: transparent;
 }
@@ -1198,4 +1233,91 @@ html[data-mobile-web] [data-context-submenu] {
   font-size: 12px;
   line-height: 1.6;
   color: var(--text-2);
+}
+.cm-mobile-marquee {
+  position: fixed;
+  z-index: 695;
+  pointer-events: none;
+  border: 1px solid color-mix(in srgb, var(--group-blue) 70%, transparent);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--group-blue) 12%, transparent);
+}
+.cm-mobile-selection-frame {
+  position: fixed;
+  z-index: 680;
+  pointer-events: none;
+  border: 1px solid color-mix(in srgb, var(--group-blue) 60%, transparent);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--group-blue) 7%, transparent);
+}
+html[data-mobile-web][data-mobile-marquee-armed] .react-flow__pane {
+  touch-action: none !important;
+}
+
+/* 移动 Web：顶部右侧桌面控件与“更多”菜单重复，统一隐藏，仅保留“...”入口 */
+html[data-mobile-web] [data-slot='topbar-right'],
+html[data-mobile-web] [data-slot='topbar-save'] {
+  display: none !important;
+}
+
+/* 移动 Web：资产库浮窗按可视视口居中，去掉底部安全区重复 padding */
+html[data-mobile-web] .cm-library-overlay {
+  position: fixed !important;
+  left: 0 !important;
+  right: 0 !important;
+  top: var(--app-top, 0px) !important;
+  bottom: auto !important;
+  height: var(--app-height, 100%) !important;
+}
+html[data-mobile-web] .cm-mobile-lib-footer {
+  padding: 10px 12px;
+}
+html[data-mobile-web] [data-testid='library-window'] main {
+  padding: 12px;
+}
+
+/* 移动 Web：项目中心浮窗按可视视口居中，面板贴边滚动，内容左右留白一致 */
+html[data-mobile-web] [data-slot='project-center-page'] {
+  position: fixed !important;
+  inset: auto !important;
+  left: 0 !important;
+  right: 0 !important;
+  top: var(--app-top, 0px) !important;
+  height: var(--app-height, 100%) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: calc(12px + env(safe-area-inset-top, 0px))
+    calc(12px + env(safe-area-inset-right, 0px))
+    calc(12px + env(safe-area-inset-bottom, 0px))
+    calc(12px + env(safe-area-inset-left, 0px)) !important;
+  overflow: hidden !important;
+}
+html[data-mobile-web] [data-slot='project-center'] {
+  margin: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  display: flex !important;
+  flex-direction: column !important;
+  border-radius: var(--radius-panel, 16px) !important;
+}
+html[data-mobile-web] [data-slot='project-center'] > header {
+  flex-shrink: 0;
+  padding: 16px 16px 8px;
+}
+html[data-mobile-web] [data-slot='project-center-scroll'] {
+  min-height: 0;
+  flex: 1 1 0%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  /* 左侧 16px 与右侧 10px 滚动条 + 6px 内边距视觉等距 */
+  padding: 0 6px 16px 16px;
+  overscroll-behavior: contain;
+}
+html[data-mobile-web] .cm-mobile-history-actions {
+  flex-shrink: 0;
 }

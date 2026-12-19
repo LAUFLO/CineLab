@@ -14,7 +14,10 @@ import {
 import { promises as fs } from 'node:fs'
 import { basename, dirname, extname, join } from 'node:path'
 import type { CanvasData } from '@shared/project-schema'
-import type { LocalAnnotationsFile } from '@shared/annotation-schema'
+import type {
+  AnnotationsChangedPayload,
+  LocalAnnotationsFile
+} from '@shared/annotation-schema'
 import type { ProjectTemplateId } from '@shared/project-templates'
 import { ingestAssetFile } from '../assets/ingest'
 import { ASSET_FILTERS } from './library'
@@ -279,8 +282,26 @@ export function registerProjectIpc(): void {
 
   handle(
     'project:write-annotations',
-    (_event, path: string, data: LocalAnnotationsFile) =>
-      writeLocalAnnotations(path, data)
+    async (event, path: string, data: LocalAnnotationsFile) => {
+      await writeLocalAnnotations(path, data)
+      const payload: AnnotationsChangedPayload = {
+        path,
+        items: data.items,
+        at: Date.now(),
+        ...((event as unknown as { __cinelabDeviceId?: string })
+          .__cinelabDeviceId
+          ? {
+              sourceDeviceId: (event as unknown as { __cinelabDeviceId?: string })
+                .__cinelabDeviceId
+            }
+          : {})
+      }
+      for (const win of BrowserWindow.getAllWindows()) {
+        if (!win.isDestroyed()) {
+          win.webContents.send('project:annotations-changed', payload)
+        }
+      }
+    }
   )
 
   handle('project:close', () => {

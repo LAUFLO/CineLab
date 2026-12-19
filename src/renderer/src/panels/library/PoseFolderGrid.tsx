@@ -115,7 +115,11 @@ export function PoseFolderGrid({
                 {group.category} · {view.angle}
               </span>
             </div>
-            <div className="cm-mobile-pose-dots mt-auto flex flex-wrap justify-center gap-1.5 px-1.5 pb-0.5 pt-1.5">
+            <div
+              className={`cm-mobile-pose-dots mt-auto flex w-full flex-nowrap justify-center pb-0.5 pt-1.5 ${
+                mobile ? 'gap-0 px-0' : 'gap-1.5 px-1.5'
+              }`}
+            >
               {group.views.map((item) => {
                 const active = item.angle === view.angle
                 return mobile ? (
@@ -123,7 +127,7 @@ export function PoseFolderGrid({
                     unstyled
                     key={item.id}
                     type="button"
-                    className="cm-mobile-pose-dot flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full p-0"
+                    className="cm-mobile-pose-dot flex h-[18px] w-full min-w-0 flex-1 items-center justify-center rounded-full p-0"
                     title={item.angle}
                     aria-label={item.angle}
                     aria-pressed={active}
@@ -131,7 +135,7 @@ export function PoseFolderGrid({
                   >
                     <span
                       className={`block h-2 w-2 rounded-full ${
-                        active ? 'bg-pose' : 'bg-border'
+                        active ? 'bg-accent' : 'bg-border'
                       }`}
                     />
                   </Button>
@@ -142,7 +146,7 @@ export function PoseFolderGrid({
                     variant="ghost"
                     size="none"
                     className={`h-2 w-2 rounded-full p-0 ${
-                      active ? 'bg-pose' : 'bg-border hover:bg-fg-subtle'
+                      active ? 'bg-accent' : 'bg-border hover:bg-fg-subtle'
                     }`}
                     title={item.angle}
                     onClick={(event) => selectAngle(event, group, item)}

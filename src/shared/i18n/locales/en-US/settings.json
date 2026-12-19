@@ -544,12 +544,15 @@
       "revokeConfirm": "Revoke device",
       "revokeMessage": "Revoking will disconnect \"{{name}}\". That device must scan the QR code again to regain access.",
       "revokeTitle": "Revoke paired device?",
-      "title": "Paired devices ({{count}})"
+      "title": "Paired devices ({{count}})",
+      "ttlLabel": "Session duration",
+      "ttlUpdated": "Updated session duration for \"{{name}}\""
     },
     "dialog": {
       "cancel": "Cancel",
       "copyLink": "Copy link",
       "description": "Scan the QR code on another device, or copy the link to open in a browser.",
+      "deviceTtlLabel": "Session duration for this device",
       "edit": "Edit",
       "expiresIn": "Expires in {{time}}",
       "invalidUrl": "Enter a valid http(s) connection URL",
@@ -612,13 +615,13 @@
       "description": "Changing it signs out all devices immediately; resetting the remote tunnel generates a new one. Phone pairing never uses this password.",
       "title": "Server password"
     },
-    "serverPasswordIntro": "The QR code is a 5-minute pairing key; the session duration for newly paired devices can be set below (default 30 days); the server password is only for password-change sign-out and tunnel reset — never type it on your phone.",
+    "serverPasswordIntro": "The QR code is a 5-minute pairing key; each device's session duration can be set individually in the pairing dialog or paired-device list (30 days by default); the server password is only for password-change sign-out and tunnel reset — never type it on your phone.",
     "sessionTtl": {
       "days30": "30 days",
       "days7": "7 days",
-      "description": "Applies to devices paired from now on; existing devices keep their current expiry. Permanent sessions never expire automatically — revoke a lost device promptly.",
+      "description": "Applies only to the selected device and recalculates expiry from the setting/pairing time; permanent sessions never expire automatically — revoke a lost device promptly.",
       "never": "Never",
-      "title": "New device session duration"
+      "title": "Session duration"
     },
     "tunnelConnecting": "Setting up the encrypted tunnel, please wait…",
     "tunnelError": "Tunnel setup failed: {{message}}",

@@ -42,6 +42,7 @@ import { initAgentBridge } from './agent/commandHandlers'
 import { initMcpCommandBridge } from './mcp/commandBridge'
 import { shortcutMatches } from './shortcuts/useShortcut'
 import { useAgentStore } from './agent/agentStore'
+import { useAnnotationStore } from './stores/annotations'
 import { useCanvasStore } from './stores/canvas'
 import { useGenerationStore } from './stores/generation'
 import { useGenerationHistoryStore } from './stores/generation-history'
@@ -199,6 +200,12 @@ export default function App() {
       void useProjectStore.getState().applyRemoteCanvas(payload)
     })
     return off
+  }, [])
+
+  useEffect(() => {
+    return window.api.project.onAnnotationsChanged((payload) => {
+      useAnnotationStore.getState().applyRemoteAnnotations(payload)
+    })
   }, [])
 
   useEffect(() => {

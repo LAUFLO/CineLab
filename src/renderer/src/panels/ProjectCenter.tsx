@@ -125,14 +125,10 @@ export function ProjectCenter({
     setTeamEntries(Object.fromEntries(entries))
   }
 
-  const loadAll = async (): Promise<void> => {
+  const loadRecentOnly = async (): Promise<void> => {
     setLoading(true)
     try {
-      const [recentList] = await Promise.all([
-        window.api.project.recent(),
-        loadTeamEntries()
-      ])
-      setRecent(recentList)
+      setRecent(await window.api.project.recent())
     } catch (error) {
       showToast(error instanceof Error ? error.message : String(error), 'error')
     } finally {
@@ -140,11 +136,30 @@ export function ProjectCenter({
     }
   }
 
+  const loadAll = async (): Promise<void> => {
+    setLoading(true)
+    const teamTask = loadTeamEntries()
+    try {
+      setRecent(await window.api.project.recent())
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : String(error), 'error')
+    } finally {
+      setLoading(false)
+    }
+    void teamTask
+  }
+
   useEffect(() => {
     if (!settingsLoaded) void loadSettings().catch(() => undefined)
+    // 本地最近项目先渲染；服务器列表和团队项目在后台加载，避免服务器不可达时骨架屏阻塞十余秒
+    void loadRecentOnly()
     void (async () => {
-      await loadServers()
-      await loadAll()
+      const previousActive = useTeamStore.getState().activeServerId
+      await loadServers({ refreshProjects: false })
+      // activeServerId 变化时由下方 authKey effect 刷新；未变化时这里补充加载一次
+      if (useTeamStore.getState().activeServerId === previousActive) {
+        void loadTeamEntries()
+      }
     })()
     loadWorkflows()
   }, [])
@@ -425,13 +440,13 @@ export function ProjectCenter({
       <WindowDragStrip />
       <div
         data-slot="project-center"
-        className={`my-auto rounded-panel border border-border bg-surface p-[34px_38px] text-left shadow-float animate-[welcome-in_220ms_ease-out] max-[720px]:p-[20px_16px] ${
+        className={`my-auto rounded-panel border border-border bg-surface p-[34px_38px] text-left shadow-float animate-[welcome-in_220ms_ease-out] max-[720px]:flex max-[720px]:flex-col max-[720px]:p-[20px_16px] ${
           overlay
             ? 'h-[min(840px,100%)] w-[min(1320px,100%)] overflow-y-auto'
             : 'h-[min(840px,100%)] w-[min(1180px,100%)] overflow-y-auto'
         }`}
       >
-        <header className="flex flex-wrap items-center justify-between gap-3 max-[720px]:flex-nowrap max-[720px]:gap-2">
+        <header className="flex flex-wrap items-center justify-between gap-3 max-[720px]:shrink-0 max-[720px]:flex-nowrap max-[720px]:gap-2 max-[720px]:pb-2">
           <BrandWordmark height={20} className="shrink-0" />
           <div className="flex flex-wrap items-center gap-2 max-[720px]:ml-auto max-[720px]:flex-nowrap max-[720px]:justify-end max-[720px]:gap-1">
             <Button
@@ -483,108 +498,113 @@ export function ProjectCenter({
           </div>
         </header>
 
-        {projectError ? (
-          <div className="mt-4 break-all rounded-md border border-border px-2.5 py-2 text-xs leading-[1.6] text-danger">
-            {projectError}
-          </div>
-        ) : null}
-
-        <div className="mt-8 space-y-8">
-          <section>
-            <div className="mb-3 flex items-center justify-between gap-3">
-              <h2 className="text-[12px] font-medium text-fg-subtle">
-                {t('projectCenter.recentProjects')}
-              </h2>
-            </div>
-            {loading ? (
-              skeleton
-            ) : items.length > 0 ? (
-              <div className="grid grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-4 max-[720px]:grid-cols-2 max-[720px]:gap-3">
-                {items.map((item) => (
-                  <ProjectListCard
-                    key={item.key}
-                    item={item}
-                    busy={busyKey === item.key}
-                    {...cardHandlers}
-                  />
-                ))}
-              </div>
-            ) : (
-              <div className="flex flex-wrap items-center gap-2 rounded-card border border-dashed border-border px-3 py-2.5 text-xs">
-                <Icon name="folder" size={15} className="text-fg-subtle" />
-                <span className="min-w-0 flex-1 text-fg-muted">
-                  {t('projectCenter.empty')}
-                </span>
-                <Button
-                  size="xs"
-                  variant="secondary"
-                  onClick={() => {
-                    setCreateSource('local')
-                    setTemplateOpen(true)
-                  }}
-                >
-                  {t('projectCenter.createProject')}
-                </Button>
-              </div>
-            )}
-          </section>
-
-          {!mobile && teamStatus.length > 0 ? (
-            <div className="space-y-1.5">
-              {teamStatus.map(({ server, entry }) => (
-                <div
-                  key={server.id}
-                  className="flex flex-wrap items-center gap-2 text-[10.5px] text-fg-subtle"
-                >
-                  {entry?.offline ? (
-                    <>
-                      <span className="text-danger">
-                        {server.name} · {t('projectCenter.serverOffline')}
-                      </span>
-                      {entry.error ? (
-                        <span className="min-w-0 max-w-[420px] truncate text-fg-subtle">
-                          {entry.error}
-                        </span>
-                      ) : null}
-                      <Button
-                        size="xs"
-                        variant="ghost"
-                        onClick={() => void loadAll()}
-                      >
-                        {t('projectCenter.retry')}
-                      </Button>
-                    </>
-                  ) : !entry?.authenticated ? (
-                    <>
-                      <span>
-                        {server.name} · {t('projectCenter.teamLoginRequired')}
-                      </span>
-                      <Button
-                        size="xs"
-                        variant="ghost"
-                        onClick={() => openSettings('team')}
-                      >
-                        {t('projectCenter.goTeamSettings')}
-                      </Button>
-                    </>
-                  ) : (
-                    <>
-                      <span>
-                        {server.name} · {t('projectCenter.teamNoAccessLine')}
-                      </span>
-                      <Button
-                        size="xs"
-                        variant="ghost"
-                        onClick={() => openTeamCreate(server.id)}
-                      >
-                        {t('projectCenter.newTeamProject')}
-                      </Button>
-                    </>
-                  )}
-                </div>
-              ))}
+        <div
+          data-slot="project-center-scroll"
+          className="max-[720px]:min-h-0 max-[720px]:flex-1 max-[720px]:overflow-y-auto"
+        >
+          {projectError ? (
+            <div className="mt-4 break-all rounded-md border border-border px-2.5 py-2 text-xs leading-[1.6] text-danger">
+              {projectError}
             </div>
           ) : null}
+
+          <div className="mt-8 space-y-8">
+            <section>
+              <div className="mb-3 flex items-center justify-between gap-3">
+                <h2 className="text-[12px] font-medium text-fg-subtle">
+                  {t('projectCenter.recentProjects')}
+                </h2>
+              </div>
+              {loading ? (
+                skeleton
+              ) : items.length > 0 ? (
+                <div className="grid grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-4 max-[720px]:grid-cols-2 max-[720px]:gap-3">
+                  {items.map((item) => (
+                    <ProjectListCard
+                      key={item.key}
+                      item={item}
+                      busy={busyKey === item.key}
+                      {...cardHandlers}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <div className="flex flex-wrap items-center gap-2 rounded-card border border-dashed border-border px-3 py-2.5 text-xs">
+                  <Icon name="folder" size={15} className="text-fg-subtle" />
+                  <span className="min-w-0 flex-1 text-fg-muted">
+                    {t('projectCenter.empty')}
+                  </span>
+                  <Button
+                    size="xs"
+                    variant="secondary"
+                    onClick={() => {
+                      setCreateSource('local')
+                      setTemplateOpen(true)
+                    }}
+                  >
+                    {t('projectCenter.createProject')}
+                  </Button>
+                </div>
+              )}
+            </section>
+  
+            {!mobile && teamStatus.length > 0 ? (
+              <div className="space-y-1.5">
+                {teamStatus.map(({ server, entry }) => (
+                  <div
+                    key={server.id}
+                    className="flex flex-wrap items-center gap-2 text-[10.5px] text-fg-subtle"
+                  >
+                    {entry?.offline ? (
+                      <>
+                        <span className="text-danger">
+                          {server.name} · {t('projectCenter.serverOffline')}
+                        </span>
+                        {entry.error ? (
+                          <span className="min-w-0 max-w-[420px] truncate text-fg-subtle">
+                            {entry.error}
+                          </span>
+                        ) : null}
+                        <Button
+                          size="xs"
+                          variant="ghost"
+                          onClick={() => void loadAll()}
+                        >
+                          {t('projectCenter.retry')}
+                        </Button>
+                      </>
+                    ) : !entry?.authenticated ? (
+                      <>
+                        <span>
+                          {server.name} · {t('projectCenter.teamLoginRequired')}
+                        </span>
+                        <Button
+                          size="xs"
+                          variant="ghost"
+                          onClick={() => openSettings('team')}
+                        >
+                          {t('projectCenter.goTeamSettings')}
+                        </Button>
+                      </>
+                    ) : (
+                      <>
+                        <span>
+                          {server.name} · {t('projectCenter.teamNoAccessLine')}
+                        </span>
+                        <Button
+                          size="xs"
+                          variant="ghost"
+                          onClick={() => openTeamCreate(server.id)}
+                        >
+                          {t('projectCenter.newTeamProject')}
+                        </Button>
+                      </>
+                    )}
+                  </div>
+                ))}
+              </div>
+            ) : null}
+          </div>
         </div>
       </div>
 
@@ -601,8 +621,8 @@ export function ProjectCenter({
             }`}
             onPointerDown={(event) => event.stopPropagation()}
           >
-            <header className="mb-4 flex items-start justify-between gap-4 max-[720px]:flex-col max-[720px]:gap-3">
-              <div>
+            <header className="mb-4 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-3">
+              <div className="min-w-0">
                 <div className="text-[15px] font-semibold text-fg">
                   {createSource === 'team'
                     ? t('teamProjects.title')
@@ -614,19 +634,20 @@ export function ProjectCenter({
                     : t('projectCenter.selectWorkflowHint')}
                 </div>
               </div>
-              <div className="flex items-center gap-2 max-[720px]:w-full max-[720px]:justify-end">
+              <div className="flex items-center gap-2 max-[720px]:contents">
                 {createSource === 'local' ? (
                   <Input
                     size="sm"
                     value={templateQuery}
                     onChange={(event) => setTemplateQuery(event.target.value)}
                     placeholder={t('projectCenter.searchWorkflow')}
-                    className="!w-[180px] max-[720px]:!w-auto max-[720px]:!min-w-0 max-[720px]:!flex-1"
+                    className="!w-[180px] max-[720px]:col-span-2 max-[720px]:row-start-2 max-[720px]:!w-full"
                   />
                 ) : null}
                 <IconButton
                   label={t('projectCenter.close')}
                   size="sm"
+                  className="shrink-0 max-[720px]:col-start-2 max-[720px]:row-start-1 max-[720px]:justify-self-end"
                   onClick={() => setTemplateOpen(false)}
                 >
                   <Icon name="close" size={14} />
@@ -646,7 +667,7 @@ export function ProjectCenter({
               <Button
                 size="sm"
                 variant={createSource === 'team' ? 'primary' : 'secondary'}
-                className="shrink-0 whitespace-nowrap cm-desktop-only"
+                className="shrink-0 whitespace-nowrap"
                 disabled={servers.length === 0}
                 onClick={() => {
                   setTeamCreateServerId(servers[0]?.id ?? '')
@@ -774,7 +795,7 @@ export function ProjectCenter({
               </Button>
             </div>
               </>
-            ) : !mobile ? (
+            ) : (
               <TeamProjectCreatePanel
                 servers={servers}
                 initialServerId={teamCreateServerId}
@@ -783,12 +804,16 @@ export function ProjectCenter({
                   void loadAll()
                 }}
                 onCancel={() => setTemplateOpen(false)}
-                onConnectServer={() => {
-                  setTemplateOpen(false)
-                  openSettings('team')
-                }}
+                onConnectServer={
+                  mobile
+                    ? undefined
+                    : () => {
+                        setTemplateOpen(false)
+                        openSettings('team')
+                      }
+                }
               />
-            ) : null}
+            )}
           </div>
         </div>
       ) : null}

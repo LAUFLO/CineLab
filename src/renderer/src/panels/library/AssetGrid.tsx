@@ -81,44 +81,40 @@ function MobileAssetCard({
           : 'border-border'
       }`}
     >
-      <Button
-        type="button"
-        variant="ghost"
-        size="none"
-        className="relative block w-full cursor-pointer overflow-hidden !rounded-none bg-canvas p-0 hover:!bg-canvas"
-        onClick={() =>
-          selectionMode ? onToggleSelect(asset) : onAddToCanvas(asset)
-        }
-        title={selectionMode ? t('assets.select') : t('assets.addToCanvas')}
-        aria-label={
-          selectionMode ? t('assets.select') : t('assets.addToCanvas')
-        }
-      >
-        <span className="block aspect-[4/3] w-full p-1.5">
-          <span className="relative block h-full w-full overflow-hidden rounded-md bg-canvas">
-            {coverUrl ? (
-              <img
-                className="block h-full w-full object-cover"
-                src={coverUrl}
-                alt=""
-                loading="lazy"
-                decoding="async"
-              />
-            ) : (
-              <span className="flex h-full w-full flex-col items-center justify-center gap-1.5 text-[11px] text-fg-subtle">
-                <Icon name={assetIconName(asset)} size={28} />
-                <span>
-                  {asset.kind === 'video'
-                    ? t('assets.video')
-                    : asset.kind === 'audio'
-                      ? t('assets.audio')
-                      : ''}
+      {selectionMode ? (
+        <Button
+          type="button"
+          variant="ghost"
+          size="none"
+          className="relative block w-full cursor-pointer overflow-hidden !rounded-none bg-canvas p-0 hover:!bg-canvas"
+          onClick={() => onToggleSelect(asset)}
+          title={t('assets.select')}
+          aria-label={t('assets.select')}
+        >
+          <span className="block aspect-[4/3] w-full p-1.5">
+            <span className="relative block h-full w-full overflow-hidden rounded-md bg-canvas">
+              {coverUrl ? (
+                <img
+                  className="block h-full w-full object-cover"
+                  src={coverUrl}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                />
+              ) : (
+                <span className="flex h-full w-full flex-col items-center justify-center gap-1.5 text-[11px] text-fg-subtle">
+                  <Icon name={assetIconName(asset)} size={28} />
+                  <span>
+                    {asset.kind === 'video'
+                      ? t('assets.video')
+                      : asset.kind === 'audio'
+                        ? t('assets.audio')
+                        : ''}
+                  </span>
                 </span>
-              </span>
-            )}
+              )}
+            </span>
           </span>
-        </span>
-        {selectionMode ? (
           <span
             className={`absolute left-2 top-2 flex h-5 w-5 items-center justify-center rounded-full border text-xs text-accent-text ${
               selected
@@ -128,12 +124,35 @@ function MobileAssetCard({
           >
             {selected ? '✓' : ''}
           </span>
-        ) : (
-          <span className="absolute right-2.5 top-2.5 flex h-5 w-5 items-center justify-center rounded-full bg-surface/85 text-fg">
-            <Icon name="plus" size={12} />
+        </Button>
+      ) : (
+        <div className="relative block w-full overflow-hidden bg-canvas">
+          <span className="block aspect-[4/3] w-full p-1.5">
+            <span className="relative block h-full w-full overflow-hidden rounded-md bg-canvas">
+              {coverUrl ? (
+                <img
+                  className="block h-full w-full object-cover"
+                  src={coverUrl}
+                  alt={asset.name}
+                  loading="lazy"
+                  decoding="async"
+                />
+              ) : (
+                <span className="flex h-full w-full flex-col items-center justify-center gap-1.5 text-[11px] text-fg-subtle">
+                  <Icon name={assetIconName(asset)} size={28} />
+                  <span>
+                    {asset.kind === 'video'
+                      ? t('assets.video')
+                      : asset.kind === 'audio'
+                        ? t('assets.audio')
+                        : ''}
+                  </span>
+                </span>
+              )}
+            </span>
           </span>
-        )}
-      </Button>
+        </div>
+      )}
 
       <div className="flex min-w-0 flex-1 flex-col px-2.5 pb-2 pt-1.5">
         <div

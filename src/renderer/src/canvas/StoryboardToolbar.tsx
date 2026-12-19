@@ -14,7 +14,11 @@ import {
 import { useStudioStore } from '../stores/studio'
 import { useUIStore } from '../stores/ui'
 import { createStudioFromNodes } from '../studio/nodes'
+import { useAnnotationStore } from '../stores/annotations'
 import { Button, LAYER, Popover } from '../components/ui'
+import { isMobileWeb } from '../lib/mobile-web'
+import { duplicateSelectionDeep } from './context-actions'
+import { requestDeleteSelection } from './delete-actions'
 
 type MenuKind = 'ratio' | 'grid' | null
 
@@ -31,6 +35,9 @@ const GRID_OPTIONS: [number, number][] = [
 
 export function StoryboardToolbar() {
   const { t } = useTranslation('canvas-menu')
+  const { t: tCommon } = useTranslation('common')
+  const { t: tAnnotation } = useTranslation('annotation')
+  const mobile = isMobileWeb()
   const nodes = useCanvasStore((state) => state.nodes)
   const viewport = useCanvasStore((state) => state.viewport)
   const setStoryboardRatio = useCanvasStore((state) => state.setStoryboardRatio)
@@ -46,6 +53,7 @@ export function StoryboardToolbar() {
   const patchNodeData = useCanvasStore((state) => state.patchNodeData)
   const requestConfirm = useUIStore((state) => state.requestConfirm)
   const showToast = useUIStore((state) => state.showToast)
+  const openComposer = useAnnotationStore((state) => state.openComposer)
   const openStudio = useStudioStore((state) => state.openStudio)
 
   const ratioRef = useRef<HTMLButtonElement>(null)
@@ -67,7 +75,8 @@ export function StoryboardToolbar() {
   const groupId = group?.id
 
   useLayoutEffect(() => {
-    if (!groupId) {
+    // 移动端改组底部 dock 行，不再按节点附近浮动定位。
+    if (!groupId || mobile) {
       setPosition(null)
       return
     }
@@ -89,9 +98,20 @@ export function StoryboardToolbar() {
       ),
       top: Math.max(56, rect.top - 56)
     })
-  }, [groupId, nodes, viewport])
+  }, [groupId, nodes, viewport, mobile])
 
-  if (!group || !position) return null
+  if (!group || (!mobile && !position)) return null
+
+  const duplicate = (): void => {
+    void duplicateSelectionDeep()
+      .then((count) => {
+        if (count > 0) showToast(tCommon('mobileWeb.duplicated', { count }))
+        else showToast(tCommon('mobileWeb.duplicateFailed'), 'error')
+      })
+      .catch((error: unknown) => {
+        showToast(error instanceof Error ? error.message : String(error), 'error')
+      })
+  }
 
   const cols = group.data.gridCols ?? 2
   const rows = group.data.gridRows ?? 1
@@ -182,15 +202,23 @@ export function StoryboardToolbar() {
     showToast(t('storyboard.studioCreated'))
   }
 
-  return (
+  const toolbar = (
     <div
       data-node-chrome
-      className="nodrag nopan fixed flex h-[42px] items-center gap-0.5 rounded-card border border-border bg-surface px-1.5 whitespace-nowrap shadow-float [animation:menu-in_120ms_ease-out] [translate:-50%_0]"
-      style={{
-        zIndex: LAYER.storyboardToolbar,
-        left: position.left,
-        top: position.top
-      }}
+      className={
+        mobile
+          ? 'cm-mobile-multibar cm-mobile-dock cm-mobile-dock--multi animate-[menu-in_120ms_ease-out]'
+          : 'nodrag nopan fixed flex h-[42px] items-center gap-0.5 rounded-card border border-border bg-surface px-1.5 whitespace-nowrap shadow-float [animation:menu-in_120ms_ease-out] [translate:-50%_0]'
+      }
+      style={
+        mobile
+          ? { zIndex: LAYER.storyboardToolbar }
+          : {
+              zIndex: LAYER.storyboardToolbar,
+              left: position?.left,
+              top: position?.top
+            }
+      }
       onPointerDown={(event) => event.stopPropagation()}
     >
       <div className="relative">
@@ -337,7 +365,7 @@ export function StoryboardToolbar() {
         <span>{t('storyboard.clear')}</span>
       </Button>
 
-      <div className="mx-1 h-[18px] w-px bg-divider" />
+      {mobile ? null : <div className="mx-1 h-[18px] w-px bg-divider" />}
 
       <Button
         type="button"
@@ -360,6 +388,48 @@ export function StoryboardToolbar() {
         <Icon name="minimize" size={14} />
         <span>{t('storyboard.ungroup')}</span>
       </Button>
+
+      {mobile ? (
+        <>
+          <Button
+            type="button"
+            variant="ghost"
+            size="none"
+            className="h-8 gap-1.5 rounded-md px-2.5 text-[13px] !font-normal"
+            onClick={() =>
+              openComposer({ anchorType: 'nodes', nodeIds: [group.id] })
+            }
+          >
+            <Icon name="edit" size={14} />
+            <span>{tAnnotation('title')}</span>
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="none"
+            className="h-8 gap-1.5 rounded-md px-2.5 text-[13px] !font-normal"
+            onClick={duplicate}
+          >
+            <Icon name="copy" size={14} />
+            <span>{tCommon('mobileWeb.duplicate')}</span>
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="none"
+            className="h-8 gap-1.5 rounded-md px-2.5 text-[13px] !font-normal"
+            onClick={() => requestDeleteSelection()}
+          >
+            <Icon name="trash" size={14} />
+            <span>{tCommon('mobileWeb.delete')}</span>
+          </Button>
+        </>
+      ) : null}
     </div>
+  )
+  return mobile ? (
+    <div className="cm-mobile-bottom-row">{toolbar}</div>
+  ) : (
+    toolbar
   )
 }

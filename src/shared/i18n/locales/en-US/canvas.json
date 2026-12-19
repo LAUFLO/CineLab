@@ -431,6 +431,8 @@
     "allProjects": "Project center",
     "autosaved": "Saved",
     "canvasExported": "Canvas exported",
+    "clickToInstall": "Click to restart and install",
+    "clickToUpdate": "Click to update to v{{version}}",
     "closeProject": "Close project",
     "collab": "Collaborate",
     "createProject": "Create project",
@@ -446,8 +448,6 @@
     "exportProject": "Export project (.zip)",
     "exportProjectWithPoses": "Export project (include pose images)",
     "newCanvas": "New canvas",
-    "newVersionAvailable": "Version {{version}} available",
-    "newVersionDownloaded": "Update downloaded. Click to open it.",
     "noProjects": "No projects yet",
     "notifications": "Notifications",
     "notificationsEmpty": "No notifications yet.",
@@ -458,7 +458,8 @@
     "renameCanvas": "Rename canvas",
     "renameProject": "Rename project",
     "saveWorkflow": "Save as workflow",
-    "saving": "Saving..."
+    "saving": "Saving...",
+    "updating": "Updating {{percent}}%"
   },
   "workflowGrid": {
     "addToCanvas": "Add to canvas",

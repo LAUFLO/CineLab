@@ -27,6 +27,7 @@ interface StoredDevice {
   sessionTokenHash: string
   /** null 表示永久有效；<= 0 表示已失效 */
   sessionExpiresAt: number | null
+  sessionTtl: MobileSessionTtl
 }
 
 interface StoredState {
@@ -42,6 +43,7 @@ interface StoredState {
 interface ActivePairingCode {
   code: string
   expiresAt: number
+  sessionTtl: MobileSessionTtl
 }
 
 export interface PairingInitResult {
@@ -94,15 +96,30 @@ export class MobilePairingStore {
         this.state = {
           devices: (Array.isArray(raw.devices) ? raw.devices : []).map(
             (device) => {
-              const rawExpiry = (device as { sessionExpiresAt?: unknown })
-                .sessionExpiresAt
+              const record = device as unknown as Record<string, unknown>
+              const rawExpiry = record.sessionExpiresAt
+              const sessionExpiresAt =
+                rawExpiry === null ||
+                (typeof rawExpiry === 'number' && rawExpiry > 0)
+                  ? (rawExpiry as number | null)
+                  : 0
+              const rawTtl = record.sessionTtl
+              const pairedAt = typeof record.pairedAt === 'number' ? record.pairedAt : 0
+              let sessionTtl: MobileSessionTtl
+              if (rawTtl === '7d' || rawTtl === '30d' || rawTtl === 'never') {
+                sessionTtl = rawTtl
+              } else if (sessionExpiresAt === null) {
+                sessionTtl = 'never'
+              } else if (sessionExpiresAt > pairedAt) {
+                const days = (sessionExpiresAt - pairedAt) / DAY_MS
+                sessionTtl = days <= 10 ? '7d' : '30d'
+              } else {
+                sessionTtl = '30d'
+              }
               return {
-                ...device,
-                sessionExpiresAt:
-                  rawExpiry === null ||
-                  (typeof rawExpiry === 'number' && rawExpiry > 0)
-                    ? rawExpiry
-                    : 0
+                ...(device as unknown as StoredDevice),
+                sessionExpiresAt,
+                sessionTtl
               }
             }
           ),
@@ -149,10 +166,20 @@ export class MobilePairingStore {
 
   // ---- 配对码（单活，5 分钟，用后即焚） ----
 
-  createPairingCode(): { code: string; expiresAt: number } {
+  createPairingCode(sessionTtl?: MobileSessionTtl): {
+    code: string
+    expiresAt: number
+    sessionTtl: MobileSessionTtl
+  } {
+    const state = this.ensure()
     const code = randomBytes(24).toString('base64url')
-    this.activeCode = { code, expiresAt: Date.now() + PAIRING_CODE_TTL_MS }
-    return { code, expiresAt: this.activeCode.expiresAt }
+    const resolvedTtl = normalizeSessionTtl(sessionTtl ?? state.sessionTtl)
+    this.activeCode = {
+      code,
+      expiresAt: Date.now() + PAIRING_CODE_TTL_MS,
+      sessionTtl: resolvedTtl
+    }
+    return { code, expiresAt: this.activeCode.expiresAt, sessionTtl: resolvedTtl }
   }
 
   redeemPairingCode(
@@ -180,7 +207,8 @@ export class MobilePairingStore {
       pairedAt: now,
       lastActiveAt: now,
       sessionTokenHash: sha256(token),
-      sessionExpiresAt: sessionExpiryFor(state.sessionTtl, now)
+      sessionExpiresAt: sessionExpiryFor(active.sessionTtl, now),
+      sessionTtl: active.sessionTtl
     }
     state.devices.push(device)
     while (state.devices.length > MAX_DEVICES) {
@@ -230,6 +258,21 @@ export class MobilePairingStore {
 
   listDevices(): MobileDeviceInfo[] {
     return this.ensure().devices.map(toDeviceInfo)
+  }
+
+  /** 为单个已配对设备单独设置会话有效期（从当前时刻重新计算到期时间） */
+  setDeviceSessionTtl(
+    deviceId: string,
+    sessionTtl: MobileSessionTtl
+  ): MobileDeviceInfo | null {
+    const state = this.ensure()
+    const device = state.devices.find((item) => item.id === deviceId)
+    if (!device) return null
+    const normalized = normalizeSessionTtl(sessionTtl)
+    device.sessionTtl = normalized
+    device.sessionExpiresAt = sessionExpiryFor(normalized, Date.now())
+    this.persist()
+    return toDeviceInfo(device)
   }
 
   /** 改密/重置后使全部会话失效：清掉所有设备的会话哈希 */
@@ -327,7 +370,8 @@ function toDeviceInfo(device: StoredDevice): MobileDeviceInfo {
     name: device.name,
     pairedAt: device.pairedAt,
     lastActiveAt: device.lastActiveAt,
-    expiresAt: device.sessionExpiresAt ?? null
+    expiresAt: device.sessionExpiresAt ?? null,
+    sessionTtl: normalizeSessionTtl(device.sessionTtl)
   }
 }
 

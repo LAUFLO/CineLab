@@ -56,6 +56,7 @@ import {
 } from '../team/realtime'
 import { buildSharePayload, importSharePayload } from '../team/config-share'
 import { readDeploymentSop } from '../team/deployment-sop'
+import { prepareRemoteDownload } from '../mobile/downloads'
 import { normalizeProjectCover, setCurrentProjectRoot } from '../project/manager'
 import {
   collectAssetPaths,
@@ -823,12 +824,20 @@ export function registerTeamIpc(): void {
     event,
     serverId: string,
     assetId: string
-  ) => {
+  ): Promise<ExportResult> => {
     const server = await requireServer(serverId)
     const session = await requireSession(serverId)
     const assets = await client.listLibrary(server.url, session.token)
     const asset = assets.find((item) => item.id === assetId)
     if (!asset) throw new AppError('team.unsupportedAsset')
+    if ((event as unknown as { __cinelabRemote?: boolean }).__cinelabRemote) {
+      const bytes = await client.downloadLibraryBytes(
+        server.url,
+        session.token,
+        assetId
+      )
+      return prepareRemoteDownload(asset.name || 'asset', bytes)
+    }
     const win = BrowserWindow.fromWebContents(event.sender)
     const result = win
       ? await dialog.showSaveDialog(win, {
@@ -1323,6 +1332,21 @@ export function registerTeamIpc(): void {
       const session = await requireSession(serverId)
       const safeName =
         projectName.replace(/[\\/:*?"<>|]/g, '-').slice(0, 80) || 'project'
+      if ((event as unknown as { __cinelabRemote?: boolean }).__cinelabRemote) {
+        const response = await fetch(
+          `${server.url.replace(/\/+$/, '')}/api/projects/${encodeURIComponent(
+            projectId
+          )}/export`,
+          { headers: { Authorization: `Bearer ${session.token}` } }
+        )
+        if (!response.ok) {
+          throw new AppError('team.requestFailed', {
+            message: `HTTP ${response.status}`
+          })
+        }
+        const bytes = Buffer.from(await response.arrayBuffer())
+        return prepareRemoteDownload(`${safeName}-${Date.now()}.zip`, bytes)
+      }
       const options = {
         title: '导出团队项目 / Export team project',
         defaultPath: join(
@@ -1521,6 +1545,17 @@ export function registerTeamIpc(): void {
       const isFrame = task.mime === 'image/png'
       const isSubtitle = task.mime === 'application/x-subrip'
       const isWebm = task.mime === 'video/webm'
+      const fileName =
+        task.fileName ??
+        `${taskId}.${isFrame ? 'png' : isSubtitle ? 'srt' : isWebm ? 'webm' : 'mp4'}`
+      if ((event as unknown as { __cinelabRemote?: boolean }).__cinelabRemote) {
+        const bytes = await client.downloadMediaTaskBytes(
+          server.url,
+          session.token,
+          taskId
+        )
+        return prepareRemoteDownload(fileName, bytes)
+      }
       const options = {
         title: '保存媒体结果 / Save media result',
         defaultPath: join(
@@ -1529,8 +1564,7 @@ export function registerTeamIpc(): void {
             : isSubtitle
               ? app.getPath('documents')
               : app.getPath('videos'),
-          task.fileName ??
-            `${taskId}.${isFrame ? 'png' : isSubtitle ? 'srt' : isWebm ? 'webm' : 'mp4'}`
+          fileName
         ),
         filters: [
           isFrame
@@ -1781,13 +1815,14 @@ export function registerTeamIpc(): void {
       throw new AppError('team.deploymentSopMissing')
     }
 
+    const fileName = `CineLab-Server-Deployment-SOP-v${app.getVersion()}.md`
+    if ((event as unknown as { __cinelabRemote?: boolean }).__cinelabRemote) {
+      return prepareRemoteDownload(fileName, Buffer.from(content, 'utf8'))
+    }
     const win = BrowserWindow.fromWebContents(event.sender)
     const options = {
       title: dialogText('saveServerDeploymentSop'),
-      defaultPath: join(
-        app.getPath('documents'),
-        `CineLab-Server-Deployment-SOP-v${app.getVersion()}.md`
-      ),
+      defaultPath: join(app.getPath('documents'), fileName),
       filters: [{ name: dialogText('filters.markdown'), extensions: ['md'] }]
     }
     const result = win

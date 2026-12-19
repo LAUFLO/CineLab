@@ -346,8 +346,6 @@ export function TeamSettingsSection() {
                 >
                   {t('team.signIn')}
                 </Button>
-              </div>
-              <div className="mt-2 flex flex-wrap items-center gap-2">
                 <Input
                   value={inviteCode}
                   placeholder={t('team.inviteCode')}

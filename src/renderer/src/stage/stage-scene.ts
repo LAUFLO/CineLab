@@ -52,9 +52,11 @@ function loadStageModel(
     return
   }
   const task = new Promise<void>((resolve) => {
-    createRobustGltfLoader(options?.renderer).load(
+    const gltfBundle = createRobustGltfLoader(options?.renderer)
+    gltfBundle.loader.load(
       assetUrl(assetPath, 'project'),
       (gltf) => {
+        gltfBundle.dispose()
         const model = gltf.scene
         const bounds = new THREE.Box3().setFromObject(model)
         const size = new THREE.Vector3()
@@ -75,6 +77,7 @@ function loadStageModel(
       },
       undefined,
       (error) => {
+        gltfBundle.dispose()
         console.warn('[stage] glTF 加载失败，回退占位人形：', assetPath, error)
         options?.onError?.(object, error)
         addModelFallback(group, color)

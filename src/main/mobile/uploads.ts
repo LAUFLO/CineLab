@@ -1,5 +1,5 @@
 import { createWriteStream, mkdirSync } from 'node:fs'
-import { unlink, copyFile } from 'node:fs/promises'
+import { unlink, copyFile, rm } from 'node:fs/promises'
 import { basename, extname, join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import type { IncomingMessage } from 'node:http'
@@ -96,4 +96,43 @@ export async function ingestIntoProject(temp: UploadedTempFile): Promise<{
 export async function keepTempForPath(temp: UploadedTempFile): Promise<UploadedTempFile> {
   log.info(`[mobile-upload] temp kept ${temp.path}`)
   return temp
+}
+
+/** 保留原始文件名的临时上传（供资产库导入等需要原名称的流程使用） */
+export async function saveRequestToNamedTemp(
+  req: IncomingMessage,
+  rawName: string
+): Promise<UploadedTempFile & { dir: string }> {
+  const name = safeName(rawName)
+  const dir = join(uploadDir(), `named-${randomUUID()}`)
+  mkdirSync(dir, { recursive: true })
+  const target = join(dir, name)
+  let size = 0
+  const stream = createWriteStream(target)
+  try {
+    await new Promise<void>((resolve, reject) => {
+      req.on('data', (chunk: Buffer) => {
+        size += chunk.length
+        if (size > MAX_UPLOAD_BYTES) {
+          req.destroy()
+          reject(new AppError('mobile.uploadTooLarge', { maxMb: 500 }, '上传文件超过 500MB'))
+          return
+        }
+        if (!stream.write(chunk)) req.pause()
+      })
+      stream.on('drain', () => req.resume())
+      req.on('end', () => stream.end(() => resolve()))
+      req.on('error', (error) => reject(error))
+      stream.on('error', (error) => reject(error))
+    })
+  } catch (error) {
+    stream.destroy()
+    await removeTempDir(dir)
+    throw error
+  }
+  return { path: target, name, size, dir }
+}
+
+export async function removeTempDir(dir: string): Promise<void> {
+  await rm(dir, { recursive: true, force: true }).catch(() => undefined)
 }

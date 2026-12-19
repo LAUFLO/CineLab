@@ -64,6 +64,8 @@ export function MobilePairingSection() {
   const [pairExpiresAt, setPairExpiresAt] = useState<number | null>(null)
   const [countdown, setCountdown] = useState<string>('')
   const [pairDialogOpen, setPairDialogOpen] = useState(false)
+  const [pairTtl, setPairTtl] = useState<MobileSessionTtl>('30d')
+  const [deviceTtlBusy, setDeviceTtlBusy] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [oldPassword, setOldPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
@@ -127,10 +129,11 @@ export function MobilePairingSection() {
 
   const tunnelReady = status?.tunnelState === 'ready' && Boolean(status?.tunnelUrl)
 
-  const handleCreateCode = useCallback(async () => {
+  const handleCreateCode = useCallback(async (ttl: MobileSessionTtl) => {
     setBusy(true)
     try {
-      const result = await window.api.mobile.createPairingCode()
+      const result = await window.api.mobile.createPairingCode(ttl)
+      setPairTtl(result.sessionTtl)
       const defaultBase = stripPairPath(result.url)
       const base = customBaseUrl ?? defaultBase
       const url = buildPairUrl(base, result.code)
@@ -141,7 +144,7 @@ export function MobilePairingSection() {
       setEditingBase(false)
       setPairUrl(url)
       setPairExpiresAt(result.expiresAt)
-      const qr = await QRCode.toDataURL(url, { width: 280, margin: 1 })
+      const qr = await QRCode.toDataURL(url, { width: 300, margin: 1 })
       setQrDataUrl(qr)
     } catch {
       setQrDataUrl(null)
@@ -183,9 +186,19 @@ export function MobilePairingSection() {
 
   useEffect(() => {
     if (pairDialogOpen && status?.tunnelState === 'ready' && !pairUrl && !busy) {
-      void handleCreateCode()
+      void handleCreateCode(pairTtl)
     }
-  }, [pairDialogOpen, status?.tunnelState, pairUrl, busy, handleCreateCode])
+  }, [pairDialogOpen, status?.tunnelState, pairUrl, busy, handleCreateCode, pairTtl])
+
+  const handlePairTtlChange = useCallback(
+    (ttl: MobileSessionTtl) => {
+      setPairTtl(ttl)
+      if (pairDialogOpen && status?.enabled && status?.tunnelState === 'ready') {
+        void handleCreateCode(ttl)
+      }
+    },
+    [handleCreateCode, pairDialogOpen, status?.enabled, status?.tunnelState]
+  )
 
   const handleToggleRemote = useCallback(
     async (enabled: boolean) => {
@@ -226,16 +239,26 @@ export function MobilePairingSection() {
     [refreshStatus]
   )
 
-  const handleSessionTtl = useCallback(
-    async (value: MobileSessionTtl) => {
+  const handleDeviceSessionTtl = useCallback(
+    async (device: MobileDeviceInfo, value: MobileSessionTtl) => {
+      setDeviceTtlBusy(device.id)
       try {
-        const next = await window.api.mobile.setSessionTtl(value)
-        setStatus(next)
-      } catch {
-        void refreshStatus()
+        await window.api.mobile.setDeviceSessionTtl(device.id, value)
+        await refreshStatus()
+        showToast(
+          t('mobilePairing.devices.ttlUpdated', { name: device.name }),
+          'info'
+        )
+      } catch (error) {
+        showToast(
+          error instanceof Error ? error.message : String(error),
+          'error'
+        )
+      } finally {
+        setDeviceTtlBusy(null)
       }
     },
-    [refreshStatus]
+    [refreshStatus, showToast, t]
   )
 
   const handleChangePassword = useCallback(async () => {
@@ -450,22 +473,6 @@ export function MobilePairingSection() {
           />
         </SettingRow>
 
-        <SettingRow
-          title={t('mobilePairing.sessionTtl.title')}
-          hint={t('mobilePairing.sessionTtl.description')}
-        >
-          <Select<MobileSessionTtl>
-            size="sm"
-            value={status?.sessionTtl ?? '30d'}
-            ariaLabel={t('mobilePairing.sessionTtl.title')}
-            options={[
-              { value: '7d', label: t('mobilePairing.sessionTtl.days7') },
-              { value: '30d', label: t('mobilePairing.sessionTtl.days30') },
-              { value: 'never', label: t('mobilePairing.sessionTtl.never') }
-            ]}
-            onChange={(value) => void handleSessionTtl(value)}
-          />
-        </SettingRow>
       </SectionShell>
 
       <SectionShell title={t('mobilePairing.cards.devices')}>
@@ -477,6 +484,7 @@ export function MobilePairingSection() {
           devices.map((device) => (
             <SettingRow
               key={device.id}
+              className="[&_button[aria-haspopup=listbox]]:!h-8 [&_button[aria-haspopup=listbox]]:!w-[108px] [&_button[aria-haspopup=listbox]]:!text-xs"
               title={device.name}
               hint={`${t('mobilePairing.devices.meta', {
                 pairedAt: formatTime(device.pairedAt),
@@ -491,13 +499,29 @@ export function MobilePairingSection() {
                     : t('mobilePairing.devices.expired')
               }`}
             >
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => handleRevokeDevice(device)}
-              >
-                {t('mobilePairing.devices.revoke')}
-              </Button>
+              <div className="flex shrink-0 items-center gap-2">
+                <Select<MobileSessionTtl>
+                  size="sm"
+                  value={device.sessionTtl}
+                  disabled={deviceTtlBusy === device.id}
+                  ariaLabel={t('mobilePairing.devices.ttlLabel')}
+                  options={[
+                    { value: '7d', label: t('mobilePairing.sessionTtl.days7') },
+                    { value: '30d', label: t('mobilePairing.sessionTtl.days30') },
+                    { value: 'never', label: t('mobilePairing.sessionTtl.never') }
+                  ]}
+                  onChange={(value) =>
+                    void handleDeviceSessionTtl(device, value)
+                  }
+                />
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => handleRevokeDevice(device)}
+                >
+                  {t('mobilePairing.devices.revoke')}
+                </Button>
+              </div>
             </SettingRow>
           ))
         )}
@@ -571,14 +595,15 @@ export function MobilePairingSection() {
         onClose={closePairDialog}
         title={t('mobilePairing.dialog.title')}
         description={t('mobilePairing.dialog.description')}
-        size="sm"
+        size="md"
+        className="!max-w-[520px]"
         footer={
-          <div className="flex w-full items-center justify-between gap-3">
+          <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <span className="text-[13px] text-fg-muted">
               {t('mobilePairing.dialog.expiresIn', { time: countdown })}
             </span>
             {editingBase ? (
-              <div className="flex gap-2">
+              <div className="flex flex-wrap items-center justify-end gap-1">
                 <Button
                   type="button"
                   variant="ghost"
@@ -596,7 +621,21 @@ export function MobilePairingSection() {
                 </Button>
               </div>
             ) : (
-              <div className="flex gap-2">
+              <div className="flex flex-wrap items-center justify-end gap-1">
+                <Select<MobileSessionTtl>
+                  size="xs"
+                  className="!w-[96px] shrink-0"
+                  value={pairTtl}
+                  disabled={busy}
+                  title={t('mobilePairing.dialog.deviceTtlLabel')}
+                  ariaLabel={t('mobilePairing.dialog.deviceTtlLabel')}
+                  options={[
+                    { value: '7d', label: t('mobilePairing.sessionTtl.days7') },
+                    { value: '30d', label: t('mobilePairing.sessionTtl.days30') },
+                    { value: 'never', label: t('mobilePairing.sessionTtl.never') }
+                  ]}
+                  onChange={handlePairTtlChange}
+                />
                 <Button
                   type="button"
                   variant="ghost"
@@ -609,7 +648,7 @@ export function MobilePairingSection() {
                   type="button"
                   variant="ghost"
                   disabled={busy || !tunnelReady}
-                  onClick={() => void handleCreateCode()}
+                  onClick={() => void handleCreateCode(pairTtl)}
                 >
                   {t('mobilePairing.dialog.refresh')}
                 </Button>
@@ -623,7 +662,7 @@ export function MobilePairingSection() {
       >
         {qrDataUrl ? (
           <div className="flex flex-col items-center gap-3">
-            <img src={qrDataUrl} alt={t('mobilePairing.dialog.title')} className="h-[280px] w-[280px]" />
+            <img src={qrDataUrl} alt={t('mobilePairing.dialog.title')} className="h-[300px] w-[300px]" />
             {editingBase && pairCode ? (
               <div className="flex w-full flex-col gap-1">
                 <Input

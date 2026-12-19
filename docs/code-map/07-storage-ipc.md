@@ -3,7 +3,8 @@
 日期：2026-11-30
 状态：现行
 适用版本：v0.7.2
-最后核对：2026-12-17
+最后核对：2026-12-19
+> 2026-12-19：移动端配对会话有效期改为按设备独立设置：新增 `mobile:set-device-session-ttl` 通道与 `setDeviceSessionTtl`，`mobile:create-pairing-code` 支持可选 TTL 参数；`team:download-library-asset`、`team:download-team-workflow-package`、`team:save-team-workflow` 恢复 RPC 直通，团队导出/下载通道在远端事件下写临时文件并返回一次性 `/api/download/<token>` 地址；移动服务新增 `/api/upload/asset`、`/api/upload/library`、`/api/scene/model-thumb` 二进制上传端点。
 跨端画布同步：`project:save-canvas` 成功后向窗口发送 `project:canvas-changed`（含 path/canvasId/hash/at/sourceDeviceId），事件转发覆盖所有已配对会话；渲染端 `applyRemoteCanvas` 在非脏、非保存中且非本端刚保存时重载，抑制窗口内不自动保存，避免回环。
 远端发起的 Agent 回合使用固定窗口 id（-1001）：事件与工具调用只回到远端会话，工具在该会话的渲染端执行，确认/拒绝同样走 RPC；桌面窗口不参与远端回合。项目/画布切换改由渲染端自身 RPC（`project:open` / `project:switch-canvas`）完成，旧的 mobile 专用 `/api/projects`、`/api/canvases` 路由与 bridge 方法已删除。
 
@@ -208,16 +209,16 @@ Renderer
 | `src/main/ipc/local-adapters.ts` | 38 |
 | `src/main/ipc/mcp.ts` | 42 |
 | `src/main/ipc/media.ts` | 307 |
-| `src/main/ipc/mobile.ts` | 81 |
+| `src/main/ipc/mobile.ts` | 105 |
 | `src/main/ipc/palette.ts` | 73 |
 | `src/main/ipc/pipeline.ts` | 28 |
-| `src/main/ipc/project.ts` | 292 |
+| `src/main/ipc/project.ts` | 313 |
 | `src/main/ipc/scene.ts` | 154 |
 | `src/main/ipc/settings.ts` | 159 |
 | `src/main/ipc/skills.ts` | 261 |
 | `src/main/ipc/stage.ts` | 186 |
 | `src/main/ipc/storage.ts` | 31 |
-| `src/main/ipc/team.ts` | 1815 |
+| `src/main/ipc/team.ts` | 1850 |
 | `src/main/ipc/timeline.ts` | 216 |
 | `src/main/ipc/update.ts` | 23 |
 | `src/main/ipc/workflow.ts` | 177 |
@@ -237,16 +238,17 @@ Renderer
 | `src/main/menu.ts` | 63 |
 | `src/main/migrations/model-params.ts` | 167 |
 | `src/main/mobile/bridge.ts` | 51 |
+| `src/main/mobile/downloads.ts` | 61 |
 | `src/main/mobile/event-tap.ts` | 60 |
 | `src/main/mobile/media-scope.ts` | 55 |
-| `src/main/mobile/pairing.ts` | 336 |
-| `src/main/mobile/rpc-policy.ts` | 61 |
+| `src/main/mobile/pairing.ts` | 380 |
+| `src/main/mobile/rpc-policy.ts` | 56 |
 | `src/main/mobile/rpc-registry.ts` | 36 |
 | `src/main/mobile/rpc.ts` | 135 |
-| `src/main/mobile/runtime.ts` | 243 |
-| `src/main/mobile/server.ts` | 428 |
+| `src/main/mobile/runtime.ts` | 249 |
+| `src/main/mobile/server.ts` | 697 |
 | `src/main/mobile/tunnel.ts` | 204 |
-| `src/main/mobile/uploads.ts` | 100 |
+| `src/main/mobile/uploads.ts` | 139 |
 | `src/main/pipeline/__tests__/storage.test.ts` | 58 |
 | `src/main/pipeline/storage.ts` | 45 |
 | `src/main/project/manager.ts` | 849 |
@@ -281,14 +283,14 @@ Renderer
 | `src/main/workflows/build.ts` | 363 |
 | `src/main/workflows/instantiate.ts` | 200 |
 | `src/main/workflows/thumbnail.ts` | 137 |
-| `src/mobile-web/api-shim.ts` | 611 |
+| `src/mobile-web/api-shim.ts` | 810 |
 | `src/mobile-web/bootstrap.ts` | 14 |
 | `src/mobile-web/chrome.ts` | 21 |
 | `src/mobile-web/env.d.ts` | 6 |
-| `src/mobile-web/gestures.ts` | 218 |
-| `src/mobile-web/viewport.ts` | 25 |
+| `src/mobile-web/gestures.ts` | 498 |
+| `src/mobile-web/viewport.ts` | 37 |
 | `src/preload/index.d.ts` | 10 |
-| `src/preload/index.ts` | 1141 |
+| `src/preload/index.ts` | 1159 |
 | `src/renderer/src/stores/__tests__/canvas-apply-latency.test.ts` | 173 |
 | `src/renderer/src/stores/__tests__/canvas-ops.test.ts` | 98 |
 | `src/renderer/src/stores/__tests__/offline-queue-storage.test.ts` | 68 |
@@ -299,7 +301,7 @@ Renderer
 | `src/renderer/src/stores/preferences.ts` | 308 |
 | `src/renderer/src/stores/project.ts` | 931 |
 | `src/renderer/src/stores/settings.ts` | 73 |
-| `src/renderer/src/stores/team.ts` | 1894 |
+| `src/renderer/src/stores/team.ts` | 1897 |
 | `src/renderer/src/stores/team/access.ts` | 45 |
 | `src/renderer/src/stores/team/canvas-ops.ts` | 158 |
 | `src/renderer/src/stores/team/offline-queue-storage.ts` | 69 |
@@ -333,10 +335,10 @@ Renderer
 | `src/server/ws.ts` | 304 |
 | `src/shared/admin-schema.ts` | 165 |
 | `src/shared/asset-schema.ts` | 20 |
-| `src/shared/ipc-contract.ts` | 1301 |
+| `src/shared/ipc-contract.ts` | 1317 |
 | `src/shared/library-migration.ts` | 17 |
 | `src/shared/library-schema.ts` | 106 |
-| `src/shared/mobile-schema.ts` | 39 |
+| `src/shared/mobile-schema.ts` | 43 |
 | `src/shared/models-file.ts` | 74 |
 | `src/shared/preferences.ts` | 422 |
 | `src/shared/project-schema.ts` | 592 |
@@ -418,6 +420,7 @@ Renderer
 | `src/main/menu.ts` | `installApplicationMenu` |
 | `src/main/migrations/model-params.ts` | `ModelsMigrationResult`、`migrateModelsFile`、`migrateModelsFileOnDisk` |
 | `src/main/mobile/bridge.ts` | `MobileBridge`、`mainWindow` |
+| `src/main/mobile/downloads.ts` | `prepareRemoteDownload`、`resolveRemoteDownload` |
 | `src/main/mobile/event-tap.ts` | `RpcEventBroadcast`、`forwardToRemotes`、`installEventTap` |
 | `src/main/mobile/media-scope.ts` | `MediaScope`、`ResolvedMedia`、`resolveScopedMedia` |
 | `src/main/mobile/pairing.ts` | `PairingInitResult`、`RedeemResult`、`isStrongPassword`、`MobilePairingStore`、`mobileStateFilePath` |
@@ -427,7 +430,7 @@ Renderer
 | `src/main/mobile/runtime.ts` | `MobileRuntime`、`initMobileRuntime`、`shutdownMobileRuntime`、`getMobileRuntime` |
 | `src/main/mobile/server.ts` | `MobileServerDeps`、`MobileServer` |
 | `src/main/mobile/tunnel.ts` | `MobileTunnelCallbacks`、`MobileTunnel` |
-| `src/main/mobile/uploads.ts` | `MAX_UPLOAD_BYTES`、`UploadedTempFile`、`saveRequestToTemp`、`removeTemp`、`ingestIntoProject`、`keepTempForPath` |
+| `src/main/mobile/uploads.ts` | `MAX_UPLOAD_BYTES`、`UploadedTempFile`、`saveRequestToTemp`、`removeTemp`、`ingestIntoProject`、`keepTempForPath`、`saveRequestToNamedTemp`、`removeTempDir` |
 | `src/main/pipeline/storage.ts` | `pipelinePlanDirectory`、`savePipelinePlan`、`loadPipelinePlan` |
 | `src/main/project/manager.ts` | `setCurrentProjectRoot`、`getCurrentProjectRoot`、`defaultProjectsDir`、`migrateLegacyCanvas`、`readRecent`、`normalizeProjectCover`、`writeProjectCover`、`writeProjectCoverFromAsset`、`readProjectCover`、`listProjectCoverCandidates`、`removeProjectCover`、`createProject`、`openProject`、`saveCanvas`、`bootstrap`、`bootstrapOnce`、`renameProject`、`saveCanvasCopy`、`readCanvasSnapshot`、`createCanvas`、`switchCanvas`、`renameCanvas`、`deleteCanvas`、`closeProject` …（共 27 个） |
 | `src/main/protocol.ts` | `ASSET_SCHEME`、`registerAssetScheme`、`registerAssetProtocol` |

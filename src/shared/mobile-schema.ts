@@ -1,8 +1,12 @@
+export type MobileSessionTtl = '7d' | '30d' | 'never'
+
 export interface MobileDeviceInfo {
   id: string
   name: string
   pairedAt: number
   lastActiveAt: number
+  /** 会话到期时间；null 表示永久有效，<= 0 表示已失效 */
+  expiresAt: number | null
 }
 
 export interface MobilePairingCodeResult {
@@ -23,6 +27,8 @@ export interface MobileRemoteStatus {
   keepAwake: boolean
   warningAgreed: boolean
   deviceCount: number
+  /** 新配对设备的会话有效期（仅影响之后新配对设备） */
+  sessionTtl: MobileSessionTtl
   port: number | null
 }
 

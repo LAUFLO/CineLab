@@ -3,7 +3,8 @@ import type {
   MobileDeviceInfo,
   MobilePairingCodeResult,
   MobilePasswordChangeInput,
-  MobileRemoteStatus
+  MobileRemoteStatus,
+  MobileSessionTtl
 } from './mobile-schema'
 import type { AssetRef, AssetScope } from './asset-schema'
 import type {
@@ -1288,6 +1289,8 @@ export interface MobileApi {
     agreedWarning?: boolean
   ): Promise<MobileRemoteStatus>
   setKeepAwake(keepAwake: boolean): Promise<MobileRemoteStatus>
+  setSessionTtl(sessionTtl: MobileSessionTtl): Promise<MobileRemoteStatus>
+  checkConnectionUrl(url: string): Promise<{ ok: boolean }>
   agreeWarning(): Promise<boolean>
   changePassword(input: MobilePasswordChangeInput): Promise<boolean>
   resetRemote(): Promise<{ newPassword: string }>

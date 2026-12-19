@@ -28,6 +28,12 @@ export function registerMobileIpc(): void {
     (_event, keepAwake: unknown) =>
       getMobileRuntime().setKeepAwake(keepAwake === true)
   )
+  handle('mobile:set-session-ttl', (_event, sessionTtl: unknown) => {
+    if (sessionTtl !== '7d' && sessionTtl !== '30d' && sessionTtl !== 'never') {
+      throw new AppError('mobile.sessionTtlInvalid')
+    }
+    return getMobileRuntime().setSessionTtl(sessionTtl)
+  })
   handle('mobile:agree-warning', () => {
     getMobileRuntime().pairing.agreeWarning()
     return true
@@ -44,4 +50,32 @@ export function registerMobileIpc(): void {
     return getMobileRuntime().changePassword(value.oldPassword, value.newPassword)
   })
   handle('mobile:reset-remote', async () => getMobileRuntime().resetRemote())
+
+  handle('mobile:check-connection-url', async (_event, rawUrl: unknown) => {
+    if (typeof rawUrl !== 'string' || !rawUrl.trim()) return { ok: false }
+    let base: string
+    try {
+      const parsed = new URL(rawUrl.trim())
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+        return { ok: false }
+      }
+      base = rawUrl.trim().replace(/\/+$/, '')
+    } catch {
+      return { ok: false }
+    }
+    try {
+      const response = await fetch(`${base}/api/health`, {
+        signal: AbortSignal.timeout(5000),
+        redirect: 'follow'
+      })
+      if (!response.ok) return { ok: false }
+      const payload = (await response.json().catch(() => null)) as {
+        ok?: unknown
+        app?: unknown
+      } | null
+      return { ok: payload?.ok === true && payload?.app === 'cinelab' }
+    } catch {
+      return { ok: false }
+    }
+  })
 }

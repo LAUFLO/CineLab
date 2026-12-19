@@ -5,6 +5,7 @@ import { AppError } from '../../shared/errors'
 import type {
   MobilePairingCodeResult,
   MobileRemoteStatus,
+  MobileSessionTtl,
   MobileTunnelState
 } from '../../shared/mobile-schema'
 import { MobilePairingStore, mobileStateFilePath, isStrongPassword } from './pairing'
@@ -80,6 +81,7 @@ export class MobileRuntime {
       keepAwake: this.pairing.isKeepAwake(),
       warningAgreed: this.pairing.isWarningAgreed(),
       deviceCount: this.pairing.listDevices().length,
+      sessionTtl: this.pairing.getSessionTtl(),
       port: this.server.port,
       initialPassword
     }
@@ -158,6 +160,12 @@ export class MobileRuntime {
   setKeepAwake(keepAwake: boolean): MobileRemoteStatus {
     this.pairing.setKeepAwake(keepAwake)
     this.applyKeepAwake()
+    this.pushStatus()
+    return this.getStatus()
+  }
+
+  setSessionTtl(sessionTtl: MobileSessionTtl): MobileRemoteStatus {
+    this.pairing.setSessionTtl(sessionTtl)
     this.pushStatus()
     return this.getStatus()
   }

@@ -1,11 +1,23 @@
 import { randomBytes, scryptSync, createHash, timingSafeEqual } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import type { MobileDeviceInfo } from '../../shared/mobile-schema'
+import type { MobileDeviceInfo, MobileSessionTtl } from '../../shared/mobile-schema'
 
 const PAIRING_CODE_TTL_MS = 5 * 60_000
-const SESSION_TTL_MS = 30 * 24 * 60 * 60_000
+const DAY_MS = 24 * 60 * 60_000
+const SESSION_TTL_MS_BY_OPTION: Record<Exclude<MobileSessionTtl, 'never'>, number> = {
+  '7d': 7 * DAY_MS,
+  '30d': 30 * DAY_MS
+}
 const MAX_DEVICES = 5
+
+function normalizeSessionTtl(value: unknown): MobileSessionTtl {
+  return value === '7d' || value === '30d' || value === 'never' ? value : '30d'
+}
+
+function sessionExpiryFor(ttl: MobileSessionTtl, now: number): number | null {
+  return ttl === 'never' ? null : now + SESSION_TTL_MS_BY_OPTION[ttl]
+}
 
 interface StoredDevice {
   id: string
@@ -13,7 +25,8 @@ interface StoredDevice {
   pairedAt: number
   lastActiveAt: number
   sessionTokenHash: string
-  sessionExpiresAt: number
+  /** null 表示永久有效；<= 0 表示已失效 */
+  sessionExpiresAt: number | null
 }
 
 interface StoredState {
@@ -23,6 +36,7 @@ interface StoredState {
   enabled: boolean
   keepAwake: boolean
   warningAgreedAt: number | null
+  sessionTtl: MobileSessionTtl
 }
 
 interface ActivePairingCode {
@@ -74,15 +88,31 @@ export class MobilePairingStore {
     let initialPassword: string | null = null
     if (existsSync(this.stateFilePath)) {
       try {
-        const raw = JSON.parse(readFileSync(this.stateFilePath, 'utf8')) as StoredState
+        const raw = JSON.parse(readFileSync(this.stateFilePath, 'utf8')) as StoredState & {
+          sessionTtl?: unknown
+        }
         this.state = {
-          devices: Array.isArray(raw.devices) ? raw.devices : [],
+          devices: (Array.isArray(raw.devices) ? raw.devices : []).map(
+            (device) => {
+              const rawExpiry = (device as { sessionExpiresAt?: unknown })
+                .sessionExpiresAt
+              return {
+                ...device,
+                sessionExpiresAt:
+                  rawExpiry === null ||
+                  (typeof rawExpiry === 'number' && rawExpiry > 0)
+                    ? rawExpiry
+                    : 0
+              }
+            }
+          ),
           passwordSalt: typeof raw.passwordSalt === 'string' ? raw.passwordSalt : '',
           passwordHash: typeof raw.passwordHash === 'string' ? raw.passwordHash : '',
           enabled: raw.enabled === true,
           keepAwake: raw.keepAwake === true,
           warningAgreedAt:
-            typeof raw.warningAgreedAt === 'number' ? raw.warningAgreedAt : null
+            typeof raw.warningAgreedAt === 'number' ? raw.warningAgreedAt : null,
+          sessionTtl: normalizeSessionTtl(raw.sessionTtl)
         }
       } catch {
         this.state = null
@@ -98,7 +128,8 @@ export class MobilePairingStore {
         passwordHash: hashPassword(password, salt),
         enabled: false,
         keepAwake: false,
-        warningAgreedAt: null
+        warningAgreedAt: null,
+        sessionTtl: '30d'
       }
       this.persist()
     }
@@ -149,7 +180,7 @@ export class MobilePairingStore {
       pairedAt: now,
       lastActiveAt: now,
       sessionTokenHash: sha256(token),
-      sessionExpiresAt: now + SESSION_TTL_MS
+      sessionExpiresAt: sessionExpiryFor(state.sessionTtl, now)
     }
     state.devices.push(device)
     while (state.devices.length > MAX_DEVICES) {
@@ -176,7 +207,9 @@ export class MobilePairingStore {
     const hash = sha256(token)
     const now = Date.now()
     for (const device of state.devices) {
-      if (now > device.sessionExpiresAt) continue
+      if (typeof device.sessionExpiresAt === 'number' && now > device.sessionExpiresAt) {
+        continue
+      }
       if (timingSafeEqualHex(device.sessionTokenHash, hash)) {
         device.lastActiveAt = now
         this.persist()
@@ -267,6 +300,16 @@ export class MobilePairingStore {
     this.persist()
   }
 
+  getSessionTtl(): MobileSessionTtl {
+    return this.ensure().sessionTtl
+  }
+
+  setSessionTtl(sessionTtl: MobileSessionTtl): void {
+    const state = this.ensure()
+    state.sessionTtl = normalizeSessionTtl(sessionTtl)
+    this.persist()
+  }
+
   isWarningAgreed(): boolean {
     return this.ensure().warningAgreedAt !== null
   }
@@ -283,7 +326,8 @@ function toDeviceInfo(device: StoredDevice): MobileDeviceInfo {
     id: device.id,
     name: device.name,
     pairedAt: device.pairedAt,
-    lastActiveAt: device.lastActiveAt
+    lastActiveAt: device.lastActiveAt,
+    expiresAt: device.sessionExpiresAt ?? null
   }
 }
 

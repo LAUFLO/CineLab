@@ -28,7 +28,11 @@ import type { CloudStorageInput } from '../shared/cloud-storage'
 import type { LocalAdapterStatus } from '../shared/local-adapter'
 import type { McpWriteCommand, McpWriteResult } from '../shared/mcp-command'
 import type { TimelineDoc } from '../shared/timeline-schema'
-import type { MobileDeviceInfo, MobileRemoteStatus } from '../shared/mobile-schema'
+import type {
+  MobileDeviceInfo,
+  MobileRemoteStatus,
+  MobileSessionTtl
+} from '../shared/mobile-schema'
 import type { DirectorStageDoc } from '../shared/stage-schema'
 import type { StageExportProgress } from '../shared/ipc-contract'
 import type {
@@ -1105,6 +1109,10 @@ const api: CineApi = {
       invoke('mobile:set-enabled', enabled, agreedWarning ?? false),
     setKeepAwake: (keepAwake: boolean) =>
       invoke('mobile:set-keep-awake', keepAwake),
+    setSessionTtl: (sessionTtl: MobileSessionTtl) =>
+      invoke('mobile:set-session-ttl', sessionTtl),
+    checkConnectionUrl: (url: string) =>
+      invoke('mobile:check-connection-url', url),
     agreeWarning: () => invoke('mobile:agree-warning'),
     changePassword: (input: unknown) => invoke('mobile:change-password', input),
     resetRemote: () => invoke('mobile:reset-remote'),

@@ -178,6 +178,10 @@ export class MobileServer {
       this.handleConnect(req, res, decodeURIComponent(path.slice('/auth/connect/'.length)))
       return
     }
+    if (path === '/api/health' && method === 'GET') {
+      this.sendJson(res, 200, { ok: true, app: 'cinelab' })
+      return
+    }
     if (path === '/api/me' && method === 'GET') {
       const device = this.requireDevice(req, res)
       if (device) this.sendJson(res, 200, device)

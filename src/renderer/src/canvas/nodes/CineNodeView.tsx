@@ -1914,7 +1914,6 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
                         ...(item ? { itemId: item.id } : {})
                       })
                     }}
-                    onExpand={() => {}}
                   />
                 ) : (
                   <div className="flex h-9 max-w-full items-center gap-px overflow-x-auto rounded-card border border-border bg-surface px-1.5 shadow-float">

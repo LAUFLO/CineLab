@@ -69,13 +69,13 @@ export function DepthCaptureDialog({
   }))
 
   return (
-    <Dialog
+    <Dialog mobilePresentation="framed"
       open={open}
       onClose={checking ? () => {} : onClose}
       bare
       ariaLabel={t('depth.aria')}
-      overlayClassName="fixed inset-0 flex items-center justify-center bg-overlay px-6 py-12"
-      panelClassName={`w-[380px] ${DIALOG_PANEL}`}
+      overlayClassName="fixed inset-0 flex items-center justify-center bg-overlay px-6 py-12 max-[720px]:px-3 max-[720px]:py-6"
+      panelClassName={`w-[380px] max-w-full max-h-[calc(100dvh-48px)] ${DIALOG_PANEL}`}
     >
       <div className="flex items-start justify-between gap-3">
         <div>

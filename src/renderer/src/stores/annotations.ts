@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import type {
   AnnotationAnchorType,
   AnnotationRegion,
+  AnnotationsChangedPayload,
   CanvasAnnotation
 } from '@shared/annotation-schema'
 import {
@@ -44,6 +45,7 @@ interface AnnotationState {
   closeList: () => void
   loadLocal: (force?: boolean) => Promise<void>
   refresh: () => Promise<void>
+  applyRemoteAnnotations: (payload: AnnotationsChangedPayload) => void
   saveComposer: (
     body: string,
     mentions: string[]
@@ -163,6 +165,25 @@ export const useAnnotationStore = create<AnnotationState>((set, get) => ({
       return
     }
     await get().loadLocal(true)
+  },
+
+  applyRemoteAnnotations: (payload) => {
+    const project = useProjectStore.getState()
+    if (project.remote || project.path !== payload.path) return
+    const exists = new Set(payload.items.map((item) => item.id))
+    set((state) => ({
+      items: payload.items,
+      loadedPath: payload.path,
+      loading: false,
+      localLoaded: true,
+      error: null,
+      ...(state.detailId && !exists.has(state.detailId)
+        ? { detailId: null }
+        : {}),
+      ...(state.selectedId && !exists.has(state.selectedId)
+        ? { selectedId: null }
+        : {})
+    }))
   },
 
   saveComposer: async (body, mentions) => {

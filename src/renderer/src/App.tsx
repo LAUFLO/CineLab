@@ -8,14 +8,13 @@ import {
   type ReactNode
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import { translateError } from './i18n/translate-error'
 import { BottomBar } from './canvas/BottomBar'
 import { Canvas } from './canvas/Canvas'
 import { StatusBar } from './canvas/StatusBar'
 import { WorkflowSaveDialog } from './canvas/WorkflowSaveDialog'
 import { TopBar } from './canvas/TopBar'
+import { AppBootScreen } from './components/AppBootScreen'
 import { AppTooltip } from './components/AppTooltip'
-import { BrandWordmark } from './components/Brand'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { Toast } from './components/Toast'
 import { ProjectConflictBanner } from './components/ProjectConflictBanner'
@@ -42,6 +41,7 @@ import { initAgentBridge } from './agent/commandHandlers'
 import { initMcpCommandBridge } from './mcp/commandBridge'
 import { shortcutMatches } from './shortcuts/useShortcut'
 import { useAgentStore } from './agent/agentStore'
+import { useAnnotationStore } from './stores/annotations'
 import { useCanvasStore } from './stores/canvas'
 import { useGenerationStore } from './stores/generation'
 import { useGenerationHistoryStore } from './stores/generation-history'
@@ -60,10 +60,10 @@ import {
 } from './stores/stem-tasks'
 import { subscribeVisionTasks } from './stores/vision-tasks'
 import { useTheme } from './theme/useTheme'
+import { isMobileWeb } from './lib/mobile-web'
 import { useStudioStore } from './stores/studio'
 import { useStageStore } from './stage/stageStore'
 import {
-  Button,
   LAYER,
   LayerGroupProvider,
   Toast as ToastView
@@ -77,6 +77,10 @@ export default function App() {
 
   const phase = useProjectStore((state) => state.phase)
   const bootstrap = useProjectStore((state) => state.bootstrap)
+  const retryBootstrap = useProjectStore((state) => state.retryBootstrap)
+  const backToProjectCenter = useProjectStore(
+    (state) => state.backToProjectCenter
+  )
   const scheduleSave = useProjectStore((state) => state.scheduleSave)
   const error = useProjectStore((state) => state.error)
   const canvasId = useProjectStore((state) => state.canvasId)
@@ -161,6 +165,13 @@ export default function App() {
     void bootstrap()
   }, [bootstrap])
 
+  // 移动 Web 端主题按钮通过窗口事件复用这里唯一的主题状态
+  useEffect(() => {
+    const onToggleTheme = (): void => toggle()
+    window.addEventListener('cinelab:toggle-theme', onToggleTheme)
+    return () => window.removeEventListener('cinelab:toggle-theme', onToggleTheme)
+  }, [toggle])
+
   useEffect(() => {
     initUpdate()
   }, [initUpdate])
@@ -191,6 +202,12 @@ export default function App() {
       void useProjectStore.getState().applyRemoteCanvas(payload)
     })
     return off
+  }, [])
+
+  useEffect(() => {
+    return window.api.project.onAnnotationsChanged((payload) => {
+      useAnnotationStore.getState().applyRemoteAnnotations(payload)
+    })
   }, [])
 
   useEffect(() => {
@@ -297,42 +314,23 @@ export default function App() {
 
   if (phase === 'loading') {
     content = (
-      <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-canvas">
-        <BrandWordmark
-          height={22}
-          className="text-[20px] font-bold tracking-[0.02em]"
-        />
-        <div className="text-[13px] text-fg-muted">
-          {t('app.openingProject')}
-        </div>
-      </div>
+      <AppBootScreen
+        mode="loading"
+        onRetry={() => void retryBootstrap()}
+        onBack={backToProjectCenter}
+      />
+    )
+  } else if (phase === 'error') {
+    content = (
+      <AppBootScreen
+        mode="error"
+        error={error}
+        onRetry={() => void retryBootstrap()}
+        onBack={backToProjectCenter}
+      />
     )
   } else if (phase === 'welcome') {
     content = <ProjectCenter />
-  } else if (phase === 'error') {
-    content = (
-      <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-canvas">
-        <BrandWordmark
-          height={22}
-          className="text-[20px] font-bold tracking-[0.02em]"
-        />
-        <div className="text-[13px] text-fg-muted">
-          {t('app.projectOpenFailed')}
-        </div>
-        <div className="max-w-[520px] break-all text-center text-xs text-danger">
-          {translateError(error, t)}
-        </div>
-        <Button
-          type="button"
-          variant="secondary"
-          size="none"
-          className="h-11 gap-2 !rounded-card bg-surface px-4 text-[13px] !font-normal hover:bg-surface-hover"
-          onClick={() => void bootstrap()}
-        >
-          {t('actions.retry')}
-        </Button>
-      </div>
-    )
   } else {
     content = (
       <div className="relative h-full w-full bg-canvas">
@@ -340,8 +338,12 @@ export default function App() {
         <TopBar />
         <ProjectReadOnlyBanner />
         <ProjectConflictBanner />
-        <BottomBar />
-        <StatusBar />
+        {isMobileWeb() ? null : (
+          <>
+            <BottomBar />
+            <StatusBar />
+          </>
+        )}
         <LibraryPanel />
         <ToolbarSettings />
         {projectCenterOpen ? (

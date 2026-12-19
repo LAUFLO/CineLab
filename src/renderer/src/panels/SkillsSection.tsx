@@ -652,7 +652,7 @@ export function SkillsSection() {
             </div>
           ) : (
             <>
-              <header className="flex items-start justify-between gap-3 border-b border-border pb-2.5">
+              <header className="flex items-start justify-between gap-3 pb-0.5">
                 <div className="min-w-0">
                   <div className="overflow-hidden text-ellipsis whitespace-nowrap font-mono text-sm font-semibold">
                     {selected.name}
@@ -826,7 +826,7 @@ export function SkillsSection() {
                 )}
               </div>
 
-              <div className="flex flex-col gap-1.5 border-t border-border pt-2.5">
+              <div className="mt-1 flex flex-col gap-1.5">
                 <div className="flex items-center justify-between text-[11px] font-semibold text-fg-muted">
                   <span>{t('skills.files')}</span>
                   <div className="flex items-center gap-2">
@@ -908,7 +908,7 @@ export function SkillsSection() {
                 </div>
                 {preview ? (
                   <div className="overflow-hidden rounded-md border border-border bg-surface-raised">
-                    <div className="flex items-center justify-between gap-2 border-b border-border px-2 py-[5px] font-mono text-[10px] text-fg-subtle">
+                    <div className="flex items-center justify-between gap-2 bg-surface-hover/45 px-2 py-[5px] font-mono text-[10px] text-fg-subtle">
                       <span>{preview.path}</span>
                       <Button
                         type="button"

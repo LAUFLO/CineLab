@@ -156,6 +156,7 @@ function applyInPlace(doc: TimelineDoc, command: TimelineCommand): void {
       return
 
     case 'addClipsInSequence': {
+      if (trackOf(doc, command.trackId)?.locked) return
       const mode = command.mode ?? 'insert'
       if (mode === 'insert') {
         insertClips(doc, command.trackId, command.atMs, command.clips)
@@ -201,7 +202,7 @@ function applyInPlace(doc: TimelineDoc, command: TimelineCommand): void {
 
     case 'updateClip': {
       const clip = doc.clips.find((item) => item.id === command.clipId)
-      if (!clip) return
+      if (!clip || trackOf(doc, clip.trackId)?.locked) return
       const patch = command.patch
       if (patch.id !== undefined && patch.id !== clip.id) return
       Object.assign(clip, patch, { id: clip.id })
@@ -210,7 +211,7 @@ function applyInPlace(doc: TimelineDoc, command: TimelineCommand): void {
 
     case 'setClipSpeed': {
       const clip = doc.clips.find((item) => item.id === command.clipId)
-      if (!clip) return
+      if (!clip || trackOf(doc, clip.trackId)?.locked) return
       const speed = Math.min(10, Math.max(0.1, command.speed))
       const ratio = clip.speed / speed
       clip.speed = speed
@@ -220,7 +221,7 @@ function applyInPlace(doc: TimelineDoc, command: TimelineCommand): void {
 
     case 'setClipTransform': {
       const clip = doc.clips.find((item) => item.id === command.clipId)
-      if (!clip) return
+      if (!clip || trackOf(doc, clip.trackId)?.locked) return
       clip.transform = { ...(clip.transform ?? defaultTransform()), ...command.transform }
       return
     }
@@ -315,6 +316,7 @@ function defaultTransform(): NonNullable<TimelineClip['transform']> {
 function detachAudio(doc: TimelineDoc, clipId: string): void {
   const source = doc.clips.find((clip) => clip.id === clipId)
   if (!source || source.kind !== 'video' || !source.media) return
+  if (trackOf(doc, source.trackId)?.locked) return
 
   const audioTrack =
     doc.tracks.find((track) => track.kind === 'audio' && !track.locked) ??
@@ -346,21 +348,5 @@ function detachAudio(doc: TimelineDoc, clipId: string): void {
 
   source.muted = true
   doc.clips.push(audio)
-}
-
-/** 时间线摘要，给 AI 读 */
-export interface TimelineSummary {
-  durationMs: number
-  video: { width: number; height: number; fps: number }
-  tracks: { id: string; kind: string; name: string; clips: number }[]
-  clips: {
-    id: string
-    trackId: string
-    kind: string
-    name: string
-    startMs: number
-    durationMs: number
-    text?: string
-  }[]
 }
 

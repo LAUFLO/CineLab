@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>资产库重设计 · CineLab</title>
+<link rel="stylesheet" href="./ui-redesign.css">
+<style>
+  body { padding: 30px 40px 36px; }
+  .stage { border-radius: 20px; padding: 26px; background: var(--canvas-bg); border: 1px solid var(--border); position: relative; overflow: hidden; }
+  .stage::before { content: ''; position: absolute; inset: 0; background-image: radial-gradient(var(--dot) 1px, transparent 1px); background-size: 16px 16px; opacity: .9; pointer-events: none; }
+  .lib-window {
+    position: relative; width: 100%; background: var(--surface-raised); border: 1px solid var(--border-strong);
+    border-radius: 18px; box-shadow: var(--shadow-float), 0 30px 70px rgba(24,24,27,.12); overflow: hidden; display: flex; flex-direction: column;
+  }
+  .lib-head { height: 56px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 14px 0 18px; }
+  .lib-title { display: flex; align-items: center; gap: 9px; font-size: 14px; font-weight: 650; color: var(--text-1); white-space: nowrap; }
+  .lib-title svg.ic { width: 16px; height: 16px; color: var(--text-2); }
+  .lib-head-left { display: flex; align-items: center; gap: 14px; min-width: 0; }
+  .lib-head-right { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .lib-head-right .input-group { width: 318px; }
+  .lib-head-right .ig-btn { padding: 0 12px; }
+  .lib-body { display: flex; min-height: 0; flex: 1; }
+  .lib-side { width: 214px; flex: none; padding: 8px 10px 12px 12px; display: flex; flex-direction: column; border-right: 1px solid var(--divider); }
+  .lib-nav { display: flex; flex-direction: column; gap: 1px; }
+  .lib-nav .list-row { height: 32px; }
+  .lib-nav .list-row svg.ic { width: 14px; height: 14px; }
+  .lib-side-foot { margin-top: auto; padding: 10px 8px 0; font-size: 10.5px; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lib-main { flex: 1; min-width: 0; padding: 10px 18px 14px 18px; display: flex; flex-direction: column; gap: 10px; }
+  .lib-main-head { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; color: var(--text-2); font-weight: 550; }
+  .lib-main-head small { font-size: 11px; color: var(--text-3); font-weight: 400; }
+  .asset-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 13px; }
+  .asset-card {
+    display: flex; flex-direction: column; min-width: 0; border-radius: 14px; background: var(--surface-raised);
+    border: 1px solid var(--border); box-shadow: var(--shadow-card); padding: 5px 5px 7px;
+    transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease;
+  }
+  .asset-card.is-hover { border-color: var(--ctl-selected-border); box-shadow: 0 0 0 1px var(--ctl-selected-border), var(--shadow-card-hover); }
+  .asset-thumb { position: relative; aspect-ratio: 4 / 3; border-radius: 10px; overflow: hidden; background: var(--surface-hover); display: flex; align-items: center; justify-content: center; }
+  .asset-thumb svg.thumb-svg { width: 100%; height: 100%; display: block; }
+  .asset-info { padding: 8px 4px 0; min-width: 0; }
+  .asset-name { font-size: 12.5px; font-weight: 550; color: var(--text-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.35; }
+  .asset-meta { margin-top: 3px; font-size: 10.5px; color: var(--text-3); display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .asset-meta i { width: 3px; height: 3px; border-radius: 999px; background: var(--text-3); display: inline-block; opacity: .8; }
+  .asset-actions { padding: 8px 4px 0; display: flex; flex-direction: column; gap: 6px; }
+  .asset-actions .btn { width: 100%; height: 28px; font-size: 12px; }
+  .icon-bar { display: flex; align-items: center; gap: 1px; padding: 2px; border-radius: 8px; background: color-mix(in srgb, var(--surface-hover) 82%, transparent); position: relative; }
+  .icon-bar .icon-btn { flex: 1; width: auto; min-width: 0; height: 25px; border-radius: 6px; color: var(--text-2); }
+  .icon-bar .icon-btn svg.ic { width: 13px; height: 13px; }
+  .icon-bar .icon-btn.is-hover { background: var(--surface-raised); color: var(--text-1); box-shadow: var(--ctl-secondary-shadow); }
+  .icon-bar .icon-btn--danger.is-hover { background: color-mix(in srgb, var(--danger) 10%, var(--surface-raised)); color: var(--danger); }
+  .tip {
+    position: absolute; bottom: calc(100% + 7px); left: 50%; transform: translateX(-50%);
+    padding: 5px 8px; border-radius: 6px; background: var(--text-1); color: var(--surface);
+    font-size: 10.5px; font-weight: 500; line-height: 1; white-space: nowrap; box-shadow: var(--shadow-menu); z-index: 3;
+  }
+  .tip::after { content: ''; position: absolute; top: 100%; left: 50%; transform: translateX(-50%); border: 4px solid transparent; border-top-color: var(--text-1); }
+  .lib-foot { height: 54px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 14px 0 16px; background: color-mix(in srgb, var(--surface-raised) 86%, transparent); }
+  .lib-foot-left { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .lib-foot-count { margin-left: 8px; font-size: 11.5px; color: var(--text-3); white-space: nowrap; }
+  .chart-note { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 13px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z"/></symbol>
+  <symbol id="i-folder-plus" viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z"/><path d="M12 11v5M9.5 13.5h5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14"/></symbol>
+  <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M4 13V6.5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2V13"/><path d="M4 13h4l1.5 3h5L16 13h4v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3.8 12.2V5.8a2 2 0 0 1 2-2h6.4l8 8-8.4 8.4Z"/><circle cx="8.3" cy="8.3" r="1.3"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="m14.5 5.5 4 4L9 19l-5 1 1-5Z"/><path d="m12.5 7.5 4 4"/></symbol>
+  <symbol id="i-move" viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z"/><path d="m9.5 12.8 2 2 3.5-4" opacity=".55"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V4.8h5V7M6.5 7l.8 12.2h9.4L17.5 7"/><path d="M10 11v5M14 11v5"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V5M7.5 9.5 12 5l4.5 4.5M5 20h14"/></symbol>
+
+  <symbol id="thumb-sheet" viewBox="0 0 160 120">
+    <rect width="160" height="120" fill="#f4efe4"/>
+    <g fill="#23252a">
+      <!-- row 1: full body x3 + bust x2 -->
+      <g transform="translate(12 14)"><circle cx="8" cy="6" r="4"/><path d="M4 11h8l2 15h-4l-1 30h-3l-1-30h-4z"/><path d="M5 56h7l1 14h-3l-1-10h-1l-1 10h-3z" opacity=".9"/></g>
+      <g transform="translate(33 14)"><circle cx="8" cy="6" r="4"/><path d="M4 11h8l1 16h-3l-1 29h-3l-1-29h-4z"/></g>
+      <g transform="translate(54 14)"><circle cx="8" cy="6" r="4"/><path d="M4 11h8l1 16h-3l-1 29h-3l-1-29h-4z"/></g>
+      <g transform="translate(92 9)"><ellipse cx="17" cy="20" rx="16" ry="18"/><circle cx="9" cy="22" r="5.5" fill="#f4efe4"/><circle cx="25" cy="22" r="5.5" fill="#f4efe4"/><circle cx="9" cy="22" r="2.7"/><circle cx="25" cy="22" r="2.7"/><rect x="13" y="25" width="8" height="2" rx="1" fill="#f4efe4"/><path d="M3 60c1-13 7-21 14-21s13 8 14 21z"/></g>
+      <g transform="translate(126 9)"><ellipse cx="17" cy="20" rx="16" ry="18"/><circle cx="9" cy="22" r="5.5" fill="#f4efe4"/><circle cx="25" cy="22" r="5.5" fill="#f4efe4"/><circle cx="9" cy="22" r="2.7"/><circle cx="25" cy="22" r="2.7"/><rect x="13" y="25" width="8" height="2" rx="1" fill="#f4efe4"/><path d="M3 60c1-13 7-21 14-21s13 8 14 21z"/></g>
+      <!-- row 2: 4 busts -->
+      <g transform="translate(4 66)"><ellipse cx="14" cy="15" rx="12" ry="13"/><circle cx="7.5" cy="16" r="4" fill="#f4efe4"/><circle cx="20.5" cy="16" r="4" fill="#f4efe4"/><circle cx="7.5" cy="16" r="1.8"/><circle cx="20.5" cy="16" r="1.8"/><path d="M1 42c1-9 6-14 13-14s12 5 13 14z"/></g>
+      <g transform="translate(42 66)"><ellipse cx="14" cy="15" rx="12" ry="13"/><circle cx="7.5" cy="16" r="4" fill="#f4efe4"/><circle cx="20.5" cy="16" r="4" fill="#f4efe4"/><circle cx="7.5" cy="16" r="1.8"/><circle cx="20.5" cy="16" r="1.8"/><path d="M1 42c1-9 6-14 13-14s12 5 13 14z"/></g>
+      <g transform="translate(80 66)"><ellipse cx="14" cy="15" rx="12" ry="13"/><circle cx="7.5" cy="16" r="4" fill="#f4efe4"/><circle cx="20.5" cy="16" r="4" fill="#f4efe4"/><circle cx="7.5" cy="16" r="1.8"/><circle cx="20.5" cy="16" r="1.8"/><path d="M1 42c1-9 6-14 13-14s12 5 13 14z"/></g>
+      <g transform="translate(118 66)"><ellipse cx="14" cy="15" rx="12" ry="13"/><circle cx="7.5" cy="16" r="4" fill="#f4efe4"/><circle cx="20.5" cy="16" r="4" fill="#f4efe4"/><circle cx="7.5" cy="16" r="1.8"/><circle cx="20.5" cy="16" r="1.8"/><path d="M1 42c1-9 6-14 13-14s12 5 13 14z"/></g>
+    </g>
+  </symbol>
+  <symbol id="thumb-scene" viewBox="0 0 160 120">
+    <defs>
+      <linearGradient id="tg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fb39a"/><stop offset="1" stop-color="#5e7c57"/></linearGradient>
+    </defs>
+    <rect width="160" height="120" fill="url(#tg1)"/>
+    <g stroke="#3f5d3b" stroke-width="3" opacity=".6"><path d="M24 120V30"/><path d="M44 120V20"/><path d="M66 120V38"/><path d="M88 120V24"/><path d="M112 120V34"/><path d="M136 120V20"/></g>
+    <rect x="0" y="30" width="160" height="10" fill="#7b5d3f"/>
+    <rect x="10" y="40" width="9" height="80" fill="#8b6b48"/>
+    <g fill="#e9e1ca"><path d="M62 96q-12-26-5-44 7 18 11 44Z"/><path d="M72 98q-8-24 0-40 5 17 7 40Z"/></g>
+    <g fill="#b08c5a"><path d="M44 58h15l-3 16H47Z"/><path d="M92 64h17l-3 18H95Z"/><path d="M127 60h15l-2 16h-11Z"/></g>
+    <g><ellipse cx="98" cy="92" rx="12" ry="20" fill="#22262c"/><circle cx="98" cy="68" r="7" fill="#1b1f24"/><path d="M88 88q10 5 20 0l-2 22H90Z" fill="#a97e4e"/></g>
+  </symbol>
+  <symbol id="thumb-video" viewBox="0 0 160 120">
+    <defs><linearGradient id="tg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3e3a37"/><stop offset="1" stop-color="#17181b"/></linearGradient></defs>
+    <rect width="160" height="120" fill="url(#tg2)"/>
+    <circle cx="80" cy="60" r="22" fill="rgba(16,16,18,.55)" stroke="rgba(255,255,255,.55)" stroke-width="1.5"/>
+    <path d="M74 50v20l17-10Z" fill="#fff"/>
+  </symbol>
+</defs></svg>
+
+<header class="board-head">
+  <div>
+    <div class="eyebrow">CineLab · Interface Language 02 / 02</div>
+    <h1>资产库整窗重设计</h1>
+    <div class="sub">顶栏搜索与「选择」合并为同一组合字段；卡片操作收进统一图标条；目录列表与底栏按钮同套控件语言</div>
+  </div>
+  <div class="theme-chip"><i></i><span id="themeLabel">浅色主题</span></div>
+</header>
+
+<div class="stage">
+  <div class="lib-window">
+    <header class="lib-head">
+      <div class="lib-head-left">
+        <div class="lib-title"><svg class="ic"><use href="#i-grid"/></svg>资产库</div>
+        <div class="seg" role="tablist">
+          <button class="is-active">本地</button>
+          <button>团队</button>
+        </div>
+      </div>
+      <div class="lib-head-right">
+        <div class="input-group" style="height:28px">
+          <svg class="ic ig-icon"><use href="#i-search"/></svg>
+          <input placeholder="搜索当前文件夹" aria-label="搜索当前文件夹">
+          <span class="ig-sep"></span>
+          <button class="ig-btn">选择</button>
+        </div>
+        <button class="icon-btn circle-btn circle-btn--secondary" title="在资源管理器中打开"><svg class="ic"><use href="#i-folder"/></svg></button>
+        <button class="icon-btn circle-btn circle-btn--secondary" title="关闭"><svg class="ic"><use href="#i-x"/></svg></button>
+      </div>
+    </header>
+
+    <div class="lib-body">
+      <aside class="lib-side">
+        <div class="lib-nav">
+          <div class="list-row is-active"><svg class="ic"><use href="#i-grid"/></svg><span class="lr-main">全部素材</span></div>
+          <div class="list-row"><svg class="ic"><use href="#i-spark"/></svg><span class="lr-main">配色</span></div>
+          <div class="list-row is-hover"><svg class="ic"><use href="#i-folder"/></svg><span class="lr-main">音频</span></div>
+          <div class="list-row"><svg class="ic"><use href="#i-folder"/></svg><span class="lr-main">角色</span><span class="count-pill">2</span></div>
+          <div class="list-row"><svg class="ic"><use href="#i-folder"/></svg><span class="lr-main">动作姿势</span><span class="count-pill">231</span></div>
+          <div class="list-row"><svg class="ic"><use href="#i-folder"/></svg><span class="lr-main">提示词</span><span class="count-pill">3</span></div>
+          <div class="list-row"><svg class="ic"><use href="#i-folder"/></svg><span class="lr-main">道具</span></div>
+          <div class="list-row"><svg class="ic"><use href="#i-folder"/></svg><span class="lr-main">场景</span><span class="count-pill">13</span></div>
+          <div class="list-row"><svg class="ic"><use href="#i-folder"/></svg><span class="lr-main">风格</span><span class="count-pill">76</span></div>
+        </div>
+        <div class="lib-side-foot" title="C:\Users\LAUFLO\Documents\CineLab Assets">C:\Users\LAUFLO\Documents\CineLab Assets</div>
+      </aside>
+
+      <main class="lib-main">
+        <div class="lib-main-head"><span>全部</span><small>15 个素材 · 3 个模板</small></div>
+        <div class="asset-grid">
+          <!-- card 1 hover + tooltip -->
+          <article class="asset-card is-hover">
+            <div class="asset-thumb"><svg class="thumb-svg"><use href="#thumb-sheet"/></svg></div>
+            <div class="asset-info"><div class="asset-name">都市学者角色表情转面设定稿-1</div><div class="asset-meta"><span>图片</span><i></i><span>1.8 MB</span></div></div>
+            <div class="asset-actions">
+              <button class="btn btn--secondary btn--sm"><svg class="ic"><use href="#i-plus"/></svg>添加到画布</button>
+              <div class="icon-bar">
+                <button class="icon-btn is-hover"><svg class="ic"><use href="#i-down"/></svg></button>
+                <button class="icon-btn"><svg class="ic"><use href="#i-inbox"/></svg></button>
+                <button class="icon-btn"><svg class="ic"><use href="#i-edit"/></svg></button>
+                <button class="icon-btn"><svg class="ic"><use href="#i-tag"/></svg></button>
+                <button class="icon-btn"><svg class="ic"><use href="#i-move"/></svg></button>
+                <button class="icon-btn icon-btn--danger"><svg class="ic"><use href="#i-trash"/></svg></button>
+              </div>
+            </div>
+          </article>
+          <article class="asset-card">
+            <div class="asset-thumb"><svg class="thumb-svg"><use href="#thumb-sheet"/></svg></div>
+            <div class="asset-info"><div class="asset-name">都市学者角色表情转面设定稿-2</div><div class="asset-meta"><span>图片</span><i></i><span>1.8 MB</span></div></div>
+            <div class="asset-actions">
+              <button class="btn btn--secondary btn--sm"><svg class="ic"><use href="#i-plus"/></svg>添加到画布</button>
+              <div class="icon-bar">
+                <button class="icon-btn"><svg class="ic"><use href="#i-down"/></svg></button>
+                <button class="icon-btn"><svg class="ic"><use href="#i-inbox"/></svg></button>
+                <button class="icon-btn"><svg class="ic"><use href="#i-edit"/></svg></button>
+                <button class="icon-btn"><svg class="ic"><use href="#i-tag"/></svg></button>
+                <button class="icon-btn"><svg class="ic"><use href="#i-move"/></svg></button>
+                <button class="icon-btn icon-btn--danger"><svg class="ic"><use href="#i-trash"/></svg></button>
+              </div>
+            </div>
+          </article>
+          <article class="asset-card">
+            <div class="asset-thumb"><svg class="thumb-svg"><use href="#thumb-sheet"/></svg></div>
+            <div class="asset-info"><div class="asset-name">都市学者角色表情转面设定稿-3</div><div class="asset-meta"><span>图片</span><i></i><span>1.8 MB</span></div></div>
+            <div class="asset-actions">
+              <button class="btn btn--secondary btn--sm"><svg class="ic"><use href="#i-plus"/></svg>添加到画布</button>
+              <div class="icon-bar">
+                <button class="icon-btn"><svg class="ic"><use href="#i-down"/></svg></button>
+                <button class="icon-btn"><svg class="ic"><use href="#i-inbox"/></svg></button>
+                <button class="icon-btn"><svg class="ic"><use href="#i-edit"/></svg></button>
+                <button class="icon-btn"><svg class="ic"><use href="#i-tag"/></svg></button>
+                <button class="icon-btn"><svg class="ic"><use href="#i-move"/></svg></button>
+                <button class="icon-btn icon-btn--danger"><svg class="ic"><use href="#i-trash"/></svg></button>
+              </div>
+            </div>
+          </article>
+          <article class="asset-card">
+            <div class="asset-thumb"><svg class="thumb-svg"><use href="#thumb-scene"/></svg></div>
+            <div class="asset-info"><div class="asset-name">竹林木廊参考场景</div><div class="asset-meta"><span>图片</span><i></i><span>2.4 MB</span></div></div>
+            <div class="asset-actions">
+              <button class="btn btn--secondary btn--sm"><svg class="ic"><use href="#i-plus"/></svg>添加到画布</button>
+              <div class="icon-bar">
+                <button class="icon-btn"><svg class="ic"><use href="#i-down"/></svg></button>
+                <button class="icon-btn"><svg class="ic"><use href="#i-inbox"/></svg></button>
+                <button class="icon-btn"><svg class="ic"><use href="#i-edit"/></svg></button>
+                <button class="icon-btn"><svg class="ic"><use href="#i-tag"/></svg></button>
+                <button class="icon-btn"><svg class="ic"><use href="#i-move"/></svg></button>
+                <button class="icon-btn icon-btn--danger"><svg class="ic"><use href="#i-trash"/></svg></button>
+              </div>
+            </div>
+          </article>
+          <article class="asset-card">
+            <div class="asset-thumb"><svg class="thumb-svg"><use href="#thumb-video"/></svg></div>
+            <div class="asset-info"><div class="asset-name">Rendering_U-04 · 镜 11 预览</div><div class="asset-meta"><span>视频</span><i></i><span>6.0 MB</span></div></div>
+            <div class="asset-actions">
+              <button class="btn btn--secondary btn--sm"><svg class="ic"><use href="#i-plus"/></svg>添加到画布</button>
+              <div class="icon-bar">
+                <button class="icon-btn"><svg class="ic"><use href="#i-down"/></svg></button>
+                <button class="icon-btn"><svg class="ic"><use href="#i-inbox"/></svg></button>
+                <button class="icon-btn"><svg class="ic"><use href="#i-edit"/></svg></button>
+                <button class="icon-btn"><svg class="ic"><use href="#i-tag"/></svg></button>
+                <button class="icon-btn"><svg class="ic"><use href="#i-move"/></svg></button>
+                <button class="icon-btn icon-btn--danger"><svg class="ic"><use href="#i-trash"/></svg></button>
+              </div>
+            </div>
+          </article>
+        </div>
+      </main>
+    </div>
+
+    <footer class="lib-foot">
+      <div class="lib-foot-left">
+        <button class="btn btn--primary btn--sm"><svg class="ic"><use href="#i-upload"/></svg>上传</button>
+        <button class="btn btn--secondary btn--sm"><svg class="ic"><use href="#i-folder-plus"/></svg>新建文件夹</button>
+        <span class="lib-foot-count">15 个素材 · 3 个模板</span>
+      </div>
+      <button class="btn btn--secondary btn--sm" style="padding:0 14px">关闭</button>
+    </footer>
+  </div>
+</div>
+
+<div class="chart-note">
+  <span class="note-chip" style="display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border-radius:8px;border:1px solid var(--border);background:var(--surface);font-size:11px;color:var(--text-2)"><b style="color:var(--text-1)">顶栏</b> 搜索与选择共用外壳，8px 圆角与按钮等高</span>
+  <span class="note-chip" style="display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border-radius:8px;border:1px solid var(--border);background:var(--surface);font-size:11px;color:var(--text-2)"><b style="color:var(--text-1)">卡片</b> 4:3 内嵌圆角缩略图；主操作全宽，次级动作收进 6 等分图标条</span>
+  <span class="note-chip" style="display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border-radius:8px;border:1px solid var(--border);background:var(--surface);font-size:11px;color:var(--text-2)"><b style="color:var(--text-1)">列表</b> 32px 行高，选中淡蓝底 + 蓝描边，计数胶囊右对齐</span>
+  <span class="note-chip" style="display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border-radius:8px;border:1px solid var(--border);background:var(--surface);font-size:11px;color:var(--text-2)"><b style="color:var(--text-1)">底栏</b> 上传为唯一主操作，新建文件夹次级，关闭靠右</span>
+</div>
+
+<script>
+  const theme = new URLSearchParams(location.search).get('theme') === 'dark' ? 'dark' : 'light'
+  document.documentElement.dataset.theme = theme
+  document.getElementById('themeLabel').textContent = theme === 'dark' ? '深色主题' : '浅色主题'
+</script>
+</body>
+</html>

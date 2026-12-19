@@ -3,7 +3,8 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js'
 import { assetUrl } from '../../lib/asset-url'
-import { createRobustGltfLoader } from '../../lib/gltf-loader'
+import { createRobustGltfLoader, type RobustGltfLoader } from '../../lib/gltf-loader'
+import { isMobileWeb } from '../../lib/mobile-web'
 import { Icon } from '../../components/Icon'
 import type { ReferenceScope } from '@shared/asset-schema'
 import {
@@ -59,6 +60,29 @@ function isVec3(value: unknown): value is [number, number, number] {
   )
 }
 
+function disposeMaterial(material: THREE.Material): void {
+  const record = material as unknown as Record<string, unknown>
+  for (const value of Object.values(record)) {
+    if (value instanceof THREE.Texture) value.dispose()
+  }
+  material.dispose()
+}
+
+function disposeObject3D(root: THREE.Object3D): void {
+  const geometries = new Set<THREE.BufferGeometry>()
+  const materials = new Set<THREE.Material>()
+  root.traverse((child) => {
+    if (!(child instanceof THREE.Mesh)) return
+    if (child.geometry) geometries.add(child.geometry)
+    const list = Array.isArray(child.material) ? child.material : [child.material]
+    for (const material of list) {
+      if (material) materials.add(material)
+    }
+  })
+  for (const material of materials) disposeMaterial(material)
+  for (const geometry of geometries) geometry.dispose()
+}
+
 export function Model3dViewer(props: Model3dViewerProps) {
   const { path, scope, title } = props
   const containerRef = useRef<HTMLDivElement>(null)
@@ -74,12 +98,14 @@ export function Model3dViewer(props: Model3dViewerProps) {
     let disposed = false
     setStatus('loading')
 
+    const mobile = isMobileWeb()
     const renderer = new THREE.WebGLRenderer({
-      antialias: true,
-      alpha: true,
-      preserveDrawingBuffer: true
+      antialias: !mobile,
+      alpha: true
     })
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+    renderer.setPixelRatio(
+      Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 2)
+    )
     renderer.domElement.style.display = 'block'
     renderer.domElement.style.width = '100%'
     renderer.domElement.style.height = '100%'
@@ -107,6 +133,7 @@ export function Model3dViewer(props: Model3dViewerProps) {
     } | null = null
     let autoPlace: (() => void) | null = null
     let thumbnailSent = false
+    let gltfBundle: RobustGltfLoader | null = null
 
     const pose = (): Model3dView => ({
       path,
@@ -151,16 +178,76 @@ export function Model3dViewer(props: Model3dViewerProps) {
       autoPlace = place
     }
 
+    // 按需渲染：只有交互/阻尼收敛/尺寸变化时才请求动画帧，静止时不占用 GPU。
+    let raf = 0
+    let inFrame = false
+    let interacting = false
+    let visible = true
+
+    const frame = (): void => {
+      raf = 0
+      if (disposed || !visible) return
+      inFrame = true
+      const changed = controls.update()
+      renderer.render(scene, camera)
+      inFrame = false
+      if (changed || interacting) {
+        raf = requestAnimationFrame(frame)
+      }
+    }
+
+    const requestRender = (): void => {
+      if (disposed || raf || !visible) return
+      raf = requestAnimationFrame(frame)
+    }
+
+    const onControlsChange = (): void => {
+      if (!inFrame) requestRender()
+    }
+    const onControlsStart = (): void => {
+      interacting = true
+      requestRender()
+    }
+    const onControlsEnd = (): void => {
+      interacting = false
+      requestRender()
+    }
+    controls.addEventListener('change', onControlsChange)
+    controls.addEventListener('start', onControlsStart)
+    controls.addEventListener('end', onControlsEnd)
+
+    const visibilityObserver = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0]
+        if (!entry) return
+        visible = entry.isIntersecting
+        if (!visible) {
+          if (raf) {
+            cancelAnimationFrame(raf)
+            raf = 0
+          }
+        } else {
+          requestRender()
+        }
+      },
+      { threshold: 0.01 }
+    )
+    visibilityObserver.observe(container)
+
     const url = assetUrl(path, scope ?? 'project')
-    const load =
-      normalizedExt === 'obj'
-        ? new OBJLoader().loadAsync(url)
-        : createRobustGltfLoader(renderer)
-            .loadAsync(url)
-            .then((gltf) => gltf.scene)
+    let load: Promise<THREE.Object3D>
+    if (normalizedExt === 'obj') {
+      load = new OBJLoader().loadAsync(url)
+    } else {
+      gltfBundle = createRobustGltfLoader(renderer)
+      load = gltfBundle.loader.loadAsync(url).then((gltf) => gltf.scene)
+    }
     load
       .then((obj) => {
-        if (disposed) return
+        if (disposed) {
+          disposeObject3D(obj)
+          return
+        }
         scene.add(obj)
         frameObject(obj)
         renderer.render(scene, camera)
@@ -177,6 +264,7 @@ export function Model3dViewer(props: Model3dViewerProps) {
         }
         ready = true
         setStatus('ready')
+        requestRender()
       })
       .catch(() => {
         if (!disposed) setStatus('error')
@@ -240,6 +328,7 @@ export function Model3dViewer(props: Model3dViewerProps) {
         if (!ready || !autoPlace) return
         autoPlace()
         propsRef.current.onViewChange?.(pose())
+        requestRender()
       }
     }
     const apiRef = propsRef.current.apiRef
@@ -251,35 +340,26 @@ export function Model3dViewer(props: Model3dViewerProps) {
       renderer.setSize(w, h, false)
       camera.aspect = w / h
       camera.updateProjectionMatrix()
+      if (ready) requestRender()
     }
     resize()
-    const observer = new ResizeObserver(resize)
-    observer.observe(container)
-
-    let raf = 0
-    const loop = (): void => {
-      raf = requestAnimationFrame(loop)
-      controls.update()
-      renderer.render(scene, camera)
-    }
-    loop()
+    const resizeObserver = new ResizeObserver(resize)
+    resizeObserver.observe(container)
 
     return () => {
       disposed = true
-      cancelAnimationFrame(raf)
-      observer.disconnect()
+      if (raf) cancelAnimationFrame(raf)
+      visibilityObserver.disconnect()
+      resizeObserver.disconnect()
+      controls.removeEventListener('change', onControlsChange)
+      controls.removeEventListener('start', onControlsStart)
+      controls.removeEventListener('end', onControlsEnd)
       controls.removeEventListener('end', onEnd)
       controls.dispose()
-      scene.traverse((child) => {
-        if (child instanceof THREE.Mesh) {
-          child.geometry.dispose()
-          const materials = Array.isArray(child.material)
-            ? child.material
-            : [child.material]
-          for (const m of materials) m.dispose()
-        }
-      })
+      disposeObject3D(scene)
+      gltfBundle?.dispose()
       renderer.dispose()
+      renderer.forceContextLoss()
       renderer.domElement.remove()
       if (apiRef && apiRef.current === api) apiRef.current = null
     }

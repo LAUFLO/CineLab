@@ -186,7 +186,7 @@ export function ShotInspector() {
 
   return (
     <section className="flex flex-col gap-2">
-      <header className="mb-1 flex flex-col gap-0.5 border-b border-border pb-2">
+      <header className="mb-1 flex flex-col gap-0.5 pb-1">
         <span className="text-[10px] text-fg-subtle">
           {t('shot.semantics')}
         </span>

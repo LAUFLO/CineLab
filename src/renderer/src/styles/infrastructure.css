@@ -1,5 +1,18 @@
 @import './tokens.css';
 
+/* 跨端可见性工具：移动端专属入口在桌面默认隐藏；仅桌面入口只在移动 Web 端隐藏 */
+.cm-mobile-only {
+  display: none !important;
+}
+[data-mobile-web] .cm-mobile-only {
+  display: inline-flex !important;
+}
+@layer utilities {
+  [data-mobile-web] .cm-desktop-only {
+    display: none !important;
+  }
+}
+
 /* ===== 基础设施样式（infrastructure） =====
  * 组件样式已全部迁到 Tailwind utility。本文件不是「全局样式文件」，
  * 只允许以下五类内容，新增其它规则前必须在 PR 里说明 utility 为什么做不到：
@@ -210,6 +223,7 @@ body[data-node-dragging] .react-flow__edge-flow-band,
   border-radius: 14px;
   border: 1px solid color-mix(in srgb, var(--group-blue) 65%, transparent);
   background: color-mix(in srgb, var(--group-blue) 10%, transparent);
+  animation: dialog-overlay-in 120ms ease-out;
 }
 
 .react-flow[data-single-group] .react-flow__nodesselection-rect::before {
@@ -400,7 +414,7 @@ body[data-node-dragging] .react-flow__edge-flow-band,
 @keyframes node-in {
   from {
     opacity: 0;
-    transform: scale(0.97);
+    transform: scale(0.92);
   }
   to {
     opacity: 1;
@@ -429,6 +443,86 @@ body[data-node-dragging] .react-flow__edge-flow-band,
 
 .node-connect-pulse {
   animation: node-connect-pulse 350ms ease-out;
+}
+
+@keyframes dialog-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+}
+
+@keyframes dialog-overlay-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes workspace-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes list-item-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes node-out {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+@keyframes busy-slide {
+  from {
+    transform: translateX(-120%);
+  }
+  to {
+    transform: translateX(320%);
+  }
+}
+
+@keyframes connection-dash-flow {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -28;
+  }
 }
 
 @keyframes edge-flow {
@@ -462,6 +556,19 @@ body[data-picking] .react-flow__node:hover [data-node-card] {
   outline-offset: 2px;
 }
 
+/* 主题切换的短暂颜色过渡：仅 setMode 时挂载 .theme-switching，停留后自动移除。
+   必须位于减少动效规则之前，保证开关开启时被其覆盖。 */
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition:
+    background-color 220ms ease,
+    border-color 220ms ease,
+    color 220ms ease,
+    fill 220ms ease,
+    stroke 220ms ease !important;
+}
+
 [data-reduce-motion='true'] *,
 [data-reduce-motion='true'] *::before,
 [data-reduce-motion='true'] *::after {
@@ -469,6 +576,20 @@ body[data-picking] .react-flow__node:hover [data-node-card] {
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
   scroll-behavior: auto !important;
+}
+
+/* 状态指示动画在减少动效时仅降频，不全关（与 ui-spec §12 一致） */
+[data-reduce-motion='true'] .react-flow__edge-flow-band,
+[data-reduce-motion='true'] .connection-flow-band {
+  animation-duration: 3.6s !important;
+  animation-iteration-count: infinite !important;
+}
+
+[data-reduce-motion='true'] .animate-spin,
+[data-reduce-motion='true'] .animate-pulse,
+[data-reduce-motion='true'] .node-busy-bar {
+  animation-duration: 2.4s !important;
+  animation-iteration-count: infinite !important;
 }
 
 /* 项目中心入场动画（ProjectCenter 使用 animate-[welcome-in_220ms_ease-out]） */
@@ -480,6 +601,26 @@ body[data-picking] .react-flow__node:hover [data-node-card] {
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+/* 启动加载页：品牌簇淡入与不确定进度滑块（无法写成 utility 的 keyframes，沿用 index.html 占位同名节奏） */
+@keyframes boot-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes boot-progress-slide {
+  0%,
+  100% {
+    left: 12%;
+  }
+  50% {
+    left: 50%;
   }
 }
 

@@ -9,6 +9,7 @@ const so = i18n.getFixedT(null, 'canvas-overlays') as unknown as (
 import type { ModelDef } from '@shared/provider-schema'
 import { modelInputs } from '@shared/provider-schema'
 import { Icon } from '../../components/Icon'
+import { mobileWebText } from '../../lib/mobile-web'
 import { useSettingsStore } from '../../stores/settings'
 import {
   Button,
@@ -168,15 +169,15 @@ export function SphereDialog({
     : false
 
   return (
-    <Dialog
+    <Dialog mobilePresentation="framed"
       open={open}
       onClose={busy ? () => {} : onClose}
       bare
       ariaLabel={
         mode === 'light' ? t('sphere.lightTitle') : t('sphere.cameraTitle')
       }
-      overlayClassName="fixed inset-0 flex items-center justify-center bg-overlay px-6 py-12"
-      panelClassName={`w-[520px] ${DIALOG_PANEL}`}
+      overlayClassName="fixed inset-0 flex items-center justify-center bg-overlay px-6 py-12 max-[720px]:px-3 max-[720px]:py-6"
+      panelClassName={`w-[520px] max-w-full max-h-[calc(100dvh-48px)] ${DIALOG_PANEL}`}
     >
       <div className="flex items-start justify-between gap-3">
         <div>
@@ -309,7 +310,7 @@ export function SphereDialog({
                 type="button"
                 variant="secondary"
                 size="none"
-                className="h-7 !rounded-md bg-surface-hover px-3 text-xs data-[active]:border-border-selected data-[active]:bg-surface-raised data-[active]:text-fg"
+                className="h-7 !rounded-md px-3 text-xs data-[active]:border-border-selected data-[active]:bg-surface-raised data-[active]:text-fg"
                 data-active={temperature === value ? '' : undefined}
                 onClick={() => setTemperature(value)}
               >
@@ -333,7 +334,7 @@ export function SphereDialog({
                 type="button"
                 variant="secondary"
                 size="none"
-                className="h-7 !rounded-md bg-surface-hover px-3 text-xs data-[active]:border-border-selected data-[active]:bg-surface-raised data-[active]:text-fg"
+                className="h-7 !rounded-md px-3 text-xs data-[active]:border-border-selected data-[active]:bg-surface-raised data-[active]:text-fg"
                 data-active={shotSize === value ? '' : undefined}
                 onClick={() => setShotSize(value)}
               >
@@ -350,7 +351,7 @@ export function SphereDialog({
           <Button
             type="button"
             variant="primary"
-            className="mt-1 self-start"
+            className="mt-1 self-start cm-desktop-only"
             onClick={() => {
               onClose()
               openSettings()
@@ -358,6 +359,9 @@ export function SphereDialog({
           >
             {t('sphere.openSettings')}
           </Button>
+          <span className="cm-mobile-only text-[11px] leading-relaxed text-fg-subtle">
+            {mobileWebText('settingsDesktopOnly')}
+          </span>
         </div>
       ) : (
         <label className="flex flex-col gap-1.5 text-xs text-fg-muted">

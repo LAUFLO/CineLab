@@ -29,14 +29,14 @@ export function UploadMenu({
       className="!p-1.5"
     >
       <MenuItem
-        className="!h-[34px] gap-2 !rounded-md !px-2.5 !py-0 !text-[13px] !text-fg-muted hover:!text-fg [&>span:first-child]:!text-current"
+        className="!h-8 gap-2 !rounded-md !px-2.5 !py-0 !text-[13px] !text-fg-muted hover:!text-fg [&>span:first-child]:!text-current"
         icon={<Icon name="folder-plus" size={14} />}
         onSelect={onLocalUpload}
       >
         {t('uploadMenu.local')}
       </MenuItem>
       <MenuItem
-        className="!h-[34px] gap-2 !rounded-md !px-2.5 !py-0 !text-[13px] !text-fg-muted hover:!text-fg [&>span:first-child]:!text-current"
+        className="!h-8 gap-2 !rounded-md !px-2.5 !py-0 !text-[13px] !text-fg-muted hover:!text-fg [&>span:first-child]:!text-current"
         icon={<Icon name="library" size={14} />}
         onSelect={onLibraryUpload}
       >

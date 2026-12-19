@@ -1,13 +1,47 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import QRCode from 'qrcode'
-import type { MobileDeviceInfo, MobileRemoteStatus } from '@shared/mobile-schema'
-import { Button, Dialog, Field, Input, SettingRow, Switch } from '../components/ui'
+import type {
+  MobileDeviceInfo,
+  MobileRemoteStatus,
+  MobileSessionTtl
+} from '@shared/mobile-schema'
+import { Button, Dialog, Field, Input, Select, SettingRow, Switch } from '../components/ui'
 import { useUIStore } from '../stores/ui'
 import { SectionShell } from './SectionShell'
 
 function formatTime(ts: number): string {
   return new Date(ts).toLocaleString()
+}
+
+function stripPairPath(url: string): string {
+  try {
+    const parsed = new URL(url)
+    parsed.pathname = parsed.pathname
+      .replace(/\/auth\/connect\/.*$/i, '')
+      .replace(/\/+$/, '')
+    parsed.search = ''
+    parsed.hash = ''
+    return parsed.toString().replace(/\/+$/, '')
+  } catch {
+    return ''
+  }
+}
+
+function normalizePairBaseUrl(input: string): string | null {
+  const trimmed = input.trim()
+  if (!trimmed) return null
+  try {
+    const parsed = new URL(trimmed)
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null
+    return stripPairPath(parsed.toString())
+  } catch {
+    return null
+  }
+}
+
+function buildPairUrl(base: string, code: string): string {
+  return `${base.replace(/\/+$/, '')}/auth/connect/${encodeURIComponent(code)}`
 }
 
 export function MobilePairingSection() {
@@ -21,10 +55,17 @@ export function MobilePairingSection() {
   const [bannerShown, setBannerShown] = useState(false)
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null)
   const [pairUrl, setPairUrl] = useState<string | null>(null)
+  const [pairCode, setPairCode] = useState<string | null>(null)
+  const [pairBaseUrl, setPairBaseUrl] = useState('')
+  const [customBaseUrl, setCustomBaseUrl] = useState<string | null>(null)
+  const [baseDraft, setBaseDraft] = useState('')
+  const [baseError, setBaseError] = useState<string | null>(null)
+  const [editingBase, setEditingBase] = useState(false)
   const [pairExpiresAt, setPairExpiresAt] = useState<number | null>(null)
   const [countdown, setCountdown] = useState<string>('')
-  const [linkEditable, setLinkEditable] = useState(false)
   const [pairDialogOpen, setPairDialogOpen] = useState(false)
+  const [pairTtl, setPairTtl] = useState<MobileSessionTtl>('30d')
+  const [deviceTtlBusy, setDeviceTtlBusy] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [oldPassword, setOldPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
@@ -58,8 +99,11 @@ export function MobilePairingSection() {
     const off = window.api.mobile.onPaired((device) => {
       setPairDialogOpen(false)
       setPairUrl(null)
+      setPairCode(null)
       setPairExpiresAt(null)
       setQrDataUrl(null)
+      setBaseError(null)
+      setEditingBase(false)
       showToast(t('mobilePairing.pairedToast', { name: device.name }), 'info')
       void refreshStatus()
     })
@@ -85,27 +129,36 @@ export function MobilePairingSection() {
 
   const tunnelReady = status?.tunnelState === 'ready' && Boolean(status?.tunnelUrl)
 
-  const handleCreateCode = useCallback(async () => {
+  const handleCreateCode = useCallback(async (ttl: MobileSessionTtl) => {
     setBusy(true)
     try {
-      const result = await window.api.mobile.createPairingCode()
-      setPairUrl(result.url)
+      const result = await window.api.mobile.createPairingCode(ttl)
+      setPairTtl(result.sessionTtl)
+      const defaultBase = stripPairPath(result.url)
+      const base = customBaseUrl ?? defaultBase
+      const url = buildPairUrl(base, result.code)
+      setPairCode(result.code)
+      setPairBaseUrl(base)
+      setBaseDraft(base)
+      setBaseError(null)
+      setEditingBase(false)
+      setPairUrl(url)
       setPairExpiresAt(result.expiresAt)
-      setLinkEditable(false)
-      const qr = await QRCode.toDataURL(result.url, { width: 280, margin: 1 })
+      const qr = await QRCode.toDataURL(url, { width: 300, margin: 1 })
       setQrDataUrl(qr)
     } catch {
       setQrDataUrl(null)
     } finally {
       setBusy(false)
     }
-  }, [])
+  }, [customBaseUrl])
 
   // 对标 OpenCode：点「配对设备」直接开远程并弹二维码浮窗，隧道就绪后自动出码
   const handlePairButton = useCallback(async () => {
     // 打开时若旧码已过期，先清掉旧码状态以便自动换新码
     if (pairExpiresAt && pairExpiresAt < Date.now()) {
       setPairUrl(null)
+      setPairCode(null)
       setPairExpiresAt(null)
       setQrDataUrl(null)
     }
@@ -133,9 +186,19 @@ export function MobilePairingSection() {
 
   useEffect(() => {
     if (pairDialogOpen && status?.tunnelState === 'ready' && !pairUrl && !busy) {
-      void handleCreateCode()
+      void handleCreateCode(pairTtl)
     }
-  }, [pairDialogOpen, status?.tunnelState, pairUrl, busy, handleCreateCode])
+  }, [pairDialogOpen, status?.tunnelState, pairUrl, busy, handleCreateCode, pairTtl])
+
+  const handlePairTtlChange = useCallback(
+    (ttl: MobileSessionTtl) => {
+      setPairTtl(ttl)
+      if (pairDialogOpen && status?.enabled && status?.tunnelState === 'ready') {
+        void handleCreateCode(ttl)
+      }
+    },
+    [handleCreateCode, pairDialogOpen, status?.enabled, status?.tunnelState]
+  )
 
   const handleToggleRemote = useCallback(
     async (enabled: boolean) => {
@@ -176,6 +239,28 @@ export function MobilePairingSection() {
     [refreshStatus]
   )
 
+  const handleDeviceSessionTtl = useCallback(
+    async (device: MobileDeviceInfo, value: MobileSessionTtl) => {
+      setDeviceTtlBusy(device.id)
+      try {
+        await window.api.mobile.setDeviceSessionTtl(device.id, value)
+        await refreshStatus()
+        showToast(
+          t('mobilePairing.devices.ttlUpdated', { name: device.name }),
+          'info'
+        )
+      } catch (error) {
+        showToast(
+          error instanceof Error ? error.message : String(error),
+          'error'
+        )
+      } finally {
+        setDeviceTtlBusy(null)
+      }
+    },
+    [refreshStatus, showToast, t]
+  )
+
   const handleChangePassword = useCallback(async () => {
     setPasswordError(null)
     try {
@@ -201,14 +286,88 @@ export function MobilePairingSection() {
     })
   }, [refreshStatus, requestConfirm, t])
 
+  const handleRevokeDevice = useCallback(
+    (device: MobileDeviceInfo) => {
+      requestConfirm({
+        title: t('mobilePairing.devices.revokeTitle'),
+        message: t('mobilePairing.devices.revokeMessage', {
+          name: device.name
+        }),
+        confirmLabel: t('mobilePairing.devices.revokeConfirm'),
+        danger: true,
+        onConfirm: async () => {
+          try {
+            await window.api.mobile.revokeDevice(device.id)
+            await refreshStatus()
+          } catch {
+            // 撤销失败保持当前列表，下一次刷新再校正
+          }
+        }
+      })
+    },
+    [refreshStatus, requestConfirm, t]
+  )
+
   const handleCopyLink = useCallback(async () => {
     if (!pairUrl) return
     try {
       await window.api.clipboard.write(pairUrl)
     } catch {
-      setLinkEditable(true)
+      setBaseDraft(pairUrl)
+      setBaseError(null)
+      setEditingBase(true)
     }
   }, [pairUrl])
+
+  const handleStartEditBase = useCallback(() => {
+    setBaseDraft(pairBaseUrl || stripPairPath(pairUrl ?? ''))
+    setBaseError(null)
+    setEditingBase(true)
+  }, [pairBaseUrl, pairUrl])
+
+  const handleCancelEditBase = useCallback(() => {
+    setEditingBase(false)
+    setBaseDraft(pairBaseUrl)
+    setBaseError(null)
+  }, [pairBaseUrl])
+
+  const closePairDialog = useCallback(() => {
+    setPairDialogOpen(false)
+    setEditingBase(false)
+    setBaseError(null)
+  }, [])
+
+  const handleSaveBase = useCallback(async () => {
+    if (!pairCode) return
+    const normalized = normalizePairBaseUrl(baseDraft)
+    if (!normalized) {
+      setBaseError(t('mobilePairing.dialog.invalidUrl'))
+      return
+    }
+    setBusy(true)
+    try {
+      const check = await window.api.mobile.checkConnectionUrl(normalized)
+      if (!check.ok) {
+        setBaseError(t('mobilePairing.dialog.unreachableUrl'))
+        return
+      }
+      const defaultBase = stripPairPath(status?.tunnelUrl ?? '')
+      setBaseError(null)
+      setCustomBaseUrl(defaultBase && normalized === defaultBase ? null : normalized)
+      setPairBaseUrl(normalized)
+      setBaseDraft(normalized)
+      const url = buildPairUrl(normalized, pairCode)
+      setPairUrl(url)
+      const qr = await QRCode.toDataURL(url, { width: 280, margin: 1 })
+      setQrDataUrl(qr)
+      setEditingBase(false)
+      showToast(t('mobilePairing.dialog.saved'), 'info')
+    } catch {
+      setBaseError(t('mobilePairing.dialog.unreachableUrl'))
+    } finally {
+      setBusy(false)
+    }
+  }, [baseDraft, pairCode, showToast, status?.tunnelUrl, t])
 
   const dismissBanner = useCallback(() => {
     setBannerVisible(false)
@@ -313,6 +472,59 @@ export function MobilePairingSection() {
             onChange={(value) => void handleKeepAwake(value)}
           />
         </SettingRow>
+
+      </SectionShell>
+
+      <SectionShell title={t('mobilePairing.cards.devices')}>
+        {devices.length === 0 ? (
+          <div className="px-3 py-4 text-xs text-fg-subtle">
+            {t('mobilePairing.devices.empty')}
+          </div>
+        ) : (
+          devices.map((device) => (
+            <SettingRow
+              key={device.id}
+              className="[&_button[aria-haspopup=listbox]]:!w-[108px] [&_button[aria-haspopup=listbox]]:!text-xs"
+              title={device.name}
+              hint={`${t('mobilePairing.devices.meta', {
+                pairedAt: formatTime(device.pairedAt),
+                lastActiveAt: formatTime(device.lastActiveAt)
+              })} · ${
+                device.expiresAt === null
+                  ? t('mobilePairing.devices.neverExpires')
+                  : device.expiresAt > 0
+                    ? t('mobilePairing.devices.expiresAt', {
+                        time: formatTime(device.expiresAt)
+                      })
+                    : t('mobilePairing.devices.expired')
+              }`}
+            >
+              <div className="flex shrink-0 items-center gap-2">
+                <Select<MobileSessionTtl>
+                  size="sm"
+                  value={device.sessionTtl}
+                  disabled={deviceTtlBusy === device.id}
+                  ariaLabel={t('mobilePairing.devices.ttlLabel')}
+                  options={[
+                    { value: '7d', label: t('mobilePairing.sessionTtl.days7') },
+                    { value: '30d', label: t('mobilePairing.sessionTtl.days30') },
+                    { value: 'never', label: t('mobilePairing.sessionTtl.never') }
+                  ]}
+                  onChange={(value) =>
+                    void handleDeviceSessionTtl(device, value)
+                  }
+                />
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => handleRevokeDevice(device)}
+                >
+                  {t('mobilePairing.devices.revoke')}
+                </Button>
+              </div>
+            </SettingRow>
+          ))
+        )}
       </SectionShell>
 
       <SectionShell title={t('mobilePairing.cards.password')}>
@@ -346,7 +558,7 @@ export function MobilePairingSection() {
             >
               {t('mobilePairing.password.change')}
             </Button>
-          <div className="mt-1 flex flex-col gap-2 border-t border-border pt-3">
+          <div className="mt-3 flex flex-col gap-2">
           <p className="text-[13px] font-medium text-fg">{t('mobilePairing.reset.forgot')}</p>
           <p className="text-xs leading-relaxed text-fg-muted">
             {t('mobilePairing.reset.description')}
@@ -376,75 +588,122 @@ export function MobilePairingSection() {
         </div>
       </SectionShell>
 
-      <SectionShell title={t('mobilePairing.cards.devices')}>
-        {devices.length === 0 ? (
-          <div className="px-3 py-4 text-xs text-fg-subtle">
-            {t('mobilePairing.devices.empty')}
-          </div>
-        ) : (
-          devices.map((device) => (
-            <SettingRow
-              key={device.id}
-              title={device.name}
-              hint={t('mobilePairing.devices.meta', {
-                pairedAt: formatTime(device.pairedAt),
-                lastActiveAt: formatTime(device.lastActiveAt)
-              })}
-            >
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => {
-                  void window.api.mobile
-                    .revokeDevice(device.id)
-                    .then(() => refreshStatus())
-                    .catch(() => undefined)
-                }}
-              >
-                {t('mobilePairing.devices.revoke')}
-              </Button>
-            </SettingRow>
-          ))
-        )}
-      </SectionShell>
-
 
 
       <Dialog
         open={pairDialogOpen}
-        onClose={() => setPairDialogOpen(false)}
+        onClose={closePairDialog}
         title={t('mobilePairing.dialog.title')}
         description={t('mobilePairing.dialog.description')}
-        size="sm"
+        size="md"
+        className="!max-w-[400px]"
         footer={
-          <div className="flex w-full items-center justify-between gap-3">
-            <span className="text-[13px] text-fg-muted">
+          <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <span className="shrink-0 whitespace-nowrap text-[13px] text-fg-muted">
               {t('mobilePairing.dialog.expiresIn', { time: countdown })}
             </span>
-            <div className="flex gap-2">
-              <Button type="button" variant="ghost" onClick={() => setLinkEditable((v) => !v)}>
-                {t('mobilePairing.dialog.edit')}
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                disabled={busy || !tunnelReady}
-                onClick={() => void handleCreateCode()}
-              >
-                {t('mobilePairing.dialog.refresh')}
-              </Button>
-              <Button type="button" variant="secondary" onClick={() => void handleCopyLink()}>
-                {t('mobilePairing.dialog.copyLink')}
-              </Button>
-            </div>
+            {editingBase ? (
+              <div className="flex flex-wrap items-center justify-end gap-0.5">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  className="!px-2"
+                  onClick={handleCancelEditBase}
+                >
+                  {t('mobilePairing.dialog.cancel')}
+                </Button>
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  className="!px-2"
+                  disabled={busy}
+                  onClick={() => void handleSaveBase()}
+                >
+                  {t('mobilePairing.dialog.save')}
+                </Button>
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-center justify-end gap-0.5">
+                <Select<MobileSessionTtl>
+                  size="xs"
+                  className="!w-[84px] shrink-0"
+                  value={pairTtl}
+                  disabled={busy}
+                  title={t('mobilePairing.dialog.deviceTtlLabel')}
+                  ariaLabel={t('mobilePairing.dialog.deviceTtlLabel')}
+                  options={[
+                    { value: '7d', label: t('mobilePairing.sessionTtl.days7') },
+                    { value: '30d', label: t('mobilePairing.sessionTtl.days30') },
+                    { value: 'never', label: t('mobilePairing.sessionTtl.never') }
+                  ]}
+                  onChange={handlePairTtlChange}
+                />
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  className="!px-2"
+                  disabled={!pairUrl}
+                  onClick={handleStartEditBase}
+                >
+                  {t('mobilePairing.dialog.edit')}
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  className="!px-2"
+                  disabled={busy || !tunnelReady}
+                  onClick={() => void handleCreateCode(pairTtl)}
+                >
+                  {t('mobilePairing.dialog.refresh')}
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  className="!px-2"
+                  onClick={() => void handleCopyLink()}
+                >
+                  {t('mobilePairing.dialog.copyLink')}
+                </Button>
+              </div>
+            )}
           </div>
         }
       >
         {qrDataUrl ? (
           <div className="flex flex-col items-center gap-3">
-            <img src={qrDataUrl} alt={t('mobilePairing.dialog.title')} className="h-[280px] w-[280px]" />
-            {linkEditable && pairUrl ? (
-              <Input readOnly value={pairUrl} onFocus={(event) => event.target.select()} />
+            <img src={qrDataUrl} alt={t('mobilePairing.dialog.title')} className="h-[240px] w-[240px]" />
+            {editingBase && pairCode ? (
+              <div className="flex w-full flex-col gap-1">
+                <Input
+                  autoFocus
+                  value={baseDraft}
+                  onChange={(event) => {
+                    setBaseDraft(event.target.value)
+                    setBaseError(null)
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') void handleSaveBase()
+                  }}
+                  placeholder={t('mobilePairing.dialog.urlPlaceholder')}
+                  aria-label={t('mobilePairing.dialog.urlLabel')}
+                  autoComplete="off"
+                  spellCheck={false}
+                />
+                {baseError ? (
+                  <p className="text-xs leading-relaxed text-danger">
+                    {baseError}
+                  </p>
+                ) : (
+                  <p className="text-xs leading-relaxed text-fg-subtle">
+                    {t('mobilePairing.dialog.urlHint')}
+                  </p>
+                )}
+              </div>
             ) : null}
           </div>
         ) : (

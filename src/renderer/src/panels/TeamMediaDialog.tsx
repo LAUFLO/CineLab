@@ -133,7 +133,7 @@ export function TeamMediaDialog({
   const active = task && ACTIVE.includes(task.status)
 
   return (
-    <Dialog
+    <Dialog mobilePresentation="framed"
       open={open}
       onClose={onClose}
       title={t('teamMedia.title', { name: projectName })}

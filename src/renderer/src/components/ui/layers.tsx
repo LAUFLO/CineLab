@@ -1,8 +1,16 @@
 import { createContext, useContext, useLayoutEffect, useState, type ReactNode } from 'react'
 import { LAYER_GROUPS, createLayerStackManager, type LayerGroup } from './layer-stack'
+import { isMobileWeb } from '../../lib/mobile-web'
 
 /** 应用级唯一组内打开顺序栈。 */
 export const layerStack = createLayerStackManager()
+
+/** 移动端固定浮层（dock、抽屉、媒体预览等）占用 700–10000 区间，层栈在移动端整体上移。 */
+export const MOBILE_LAYER_OFFSET = 1000
+
+export function mobileLayerZ(z: number): number {
+  return isMobileWeb() ? z + MOBILE_LAYER_OFFSET : z
+}
 
 const LayerGroupContext = createContext<LayerGroup>('canvas')
 
@@ -35,5 +43,5 @@ export function useLayerStackZ(open: boolean, groupOverride?: LayerGroup): numbe
     return layerStack.register(group, setZ)
   }, [open, group])
 
-  return z
+  return mobileLayerZ(z)
 }

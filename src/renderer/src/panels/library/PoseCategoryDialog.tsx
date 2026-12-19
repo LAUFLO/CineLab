@@ -103,13 +103,13 @@ export function PoseCategoryDialog({
   const user = categories.filter((item) => item.source === 'user')
 
   return (
-    <Dialog
+    <Dialog mobilePresentation="framed"
       open
       onClose={onClose}
       bare
       ariaLabel={t('pose.categoryTitle')}
       overlayClassName="fixed inset-0 flex items-center justify-center bg-overlay"
-      panelClassName={`w-[520px] ${DIALOG_PANEL}`}
+      panelClassName={`w-[520px] max-w-[calc(100vw-24px)] max-h-[calc(100dvh-24px)] ${DIALOG_PANEL}`}
     >
       <div className="mb-1 text-sm text-fg">{t('pose.categoryTitle')}</div>
       <div className="mb-[14px] text-xs leading-[1.6] text-fg-subtle">

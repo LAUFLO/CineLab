@@ -40,10 +40,11 @@ interface PreferencesState {
 /** 串行写盘，避免快速切换多个开关时旧值覆盖新值 */
 let saveChain: Promise<void> = Promise.resolve()
 
+let systemReduceMotion = false
+
 function applySideEffects(preferences: Preferences): void {
-  document.documentElement.dataset.reduceMotion = preferences.canvas.reduceMotion
-    ? 'true'
-    : 'false'
+  document.documentElement.dataset.reduceMotion =
+    preferences.canvas.reduceMotion || systemReduceMotion ? 'true' : 'false'
   useUIStore.setState({
     snapToGrid: preferences.canvas.snapToGrid,
     minimapVisible: preferences.canvas.minimapVisible,
@@ -305,3 +306,16 @@ export const usePreferencesStore = create<PreferencesState>((set, get) => {
     }
   }
 })
+
+// 系统「减少动效」偏好与应用开关合并：任一开启即减少动效
+if (typeof window !== 'undefined') {
+  const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
+  systemReduceMotion = motionQuery.matches
+  if (systemReduceMotion) {
+    document.documentElement.dataset.reduceMotion = 'true'
+  }
+  motionQuery.addEventListener('change', (event) => {
+    systemReduceMotion = event.matches
+    applySideEffects(usePreferencesStore.getState().preferences)
+  })
+}

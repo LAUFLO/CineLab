@@ -38,7 +38,8 @@ import {
   Select,
   SettingRow,
   Switch,
-  WindowDragStrip
+  WindowDragStrip,
+  useExitAnimation
 } from '../components/ui'
 
 type SectionId =
@@ -705,6 +706,8 @@ export function SettingsPanel() {
   const { t } = useTranslation('settings')
   const { t: pt } = useTranslation('panels')
   const open = useSettingsStore((state) => state.panelOpen)
+  const { rendered: settingsRendered, closing: settingsClosing } =
+    useExitAnimation(open, 140)
   const close = useSettingsStore((state) => state.closePanel)
   const [active, setActive] = useState<SectionId>('general')
   const panelSection = useSettingsStore((state) => state.panelSection)
@@ -786,30 +789,43 @@ export function SettingsPanel() {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [open, close])
 
-  if (!open) return null
+  if (!settingsRendered) return null
 
   return (
     <div
       data-shortcut-block
-      className="fixed inset-0 flex items-center justify-center bg-overlay backdrop-blur-[2px] [-webkit-app-region:no-drag]"
-      style={{ zIndex: LAYER.settingsWindow }}
+      className="fixed inset-0 flex animate-[dialog-overlay-in_150ms_ease-out] items-center justify-center bg-overlay backdrop-blur-[2px] [-webkit-app-region:no-drag]"
+      style={{
+        zIndex: LAYER.settingsWindow,
+        ...(settingsClosing
+          ? {
+              animation: 'dialog-overlay-out 130ms ease-in forwards',
+              pointerEvents: 'none' as const
+            }
+          : {})
+      }}
       onPointerDown={close}
     >
       <WindowDragStrip />
       <div
-        className="flex h-[min(760px,calc(100vh-64px))] w-[min(1160px,calc(100vw-48px))] flex-col overflow-hidden rounded-panel border border-border bg-surface-raised shadow-float [-webkit-app-region:no-drag]"
+        className="flex h-[min(760px,calc(100vh-64px))] w-[min(1160px,calc(100vw-48px))] flex-col overflow-hidden rounded-panel border border-border bg-surface-raised shadow-float animate-[dialog-in_180ms_ease-out] [-webkit-app-region:no-drag] max-[720px]:h-[calc(100dvh-24px)] max-[720px]:w-[calc(100vw-24px)]"
+        style={
+          settingsClosing
+            ? { animation: 'dialog-out 140ms ease-in forwards' }
+            : undefined
+        }
         onPointerDown={(event) => event.stopPropagation()}
       >
-        <header className="flex h-14 shrink-0 items-center justify-between pl-5 pr-4 text-[15px] font-semibold">
+        <header className="flex h-14 shrink-0 items-center justify-between pl-5 pr-4 text-[15px] font-semibold max-[720px]:h-12 max-[720px]:pl-4">
           <span>{pt('settings.title')}</span>
           <IconButton label={pt('settings.close')} size="sm" onClick={close}>
             <Icon name="close" size={14} />
           </IconButton>
         </header>
 
-        <div className="flex min-h-0 flex-1">
-          <nav className="flex w-[228px] shrink-0 flex-col overflow-y-auto border-r border-divider bg-[color-mix(in_srgb,var(--surface-raised)_60%,transparent)] px-2 py-3">
-            <div className="px-1 pb-2">
+        <div className="flex min-h-0 flex-1 max-[720px]:flex-col">
+          <nav className="flex w-[228px] shrink-0 flex-col overflow-y-auto border-r border-divider bg-[color-mix(in_srgb,var(--surface-raised)_60%,transparent)] px-2 py-3 max-[720px]:w-full max-[720px]:flex-row max-[720px]:items-center max-[720px]:gap-1 max-[720px]:overflow-x-auto max-[720px]:overflow-y-hidden max-[720px]:border-r-0 max-[720px]:px-2 max-[720px]:py-2 max-[720px]:[scrollbar-width:none] max-[720px]:[&::-webkit-scrollbar]:hidden">
+            <div className="px-1 pb-2 max-[720px]:hidden">
               <Input
                 value={query}
                 placeholder={t('shell.searchPlaceholder')}
@@ -861,8 +877,11 @@ export function SettingsPanel() {
               ) : null}
             </div>
             {NAV_GROUPS.map((group) => (
-              <div key={group.id} className="mb-1 flex flex-col gap-0.5">
-                <div className="px-2.5 pb-1 pt-2 text-[11px] text-fg-subtle">
+              <div
+                key={group.id}
+                className="mb-1 flex flex-col gap-0.5 max-[720px]:mb-0 max-[720px]:shrink-0 max-[720px]:flex-row max-[720px]:items-center max-[720px]:gap-1"
+              >
+                <div className="px-2.5 pb-1 pt-2 text-[11px] text-fg-subtle max-[720px]:hidden">
                   {t(group.labelKey)}
                 </div>
                 {SECTIONS.filter((section) => section.group === group.id).map(
@@ -872,7 +891,7 @@ export function SettingsPanel() {
                       type="button"
                       variant="ghost"
                       size="none"
-                      className={`h-9 w-full !justify-start gap-[9px] rounded-card px-2.5 text-[13px] !font-normal ${
+                      className={`h-9 w-full !justify-start gap-[9px] rounded-card px-2.5 text-[13px] !font-normal max-[720px]:w-auto max-[720px]:shrink-0 ${
                         active === section.id
                           ? 'bg-accent !text-accent-text hover:!bg-accent-hover hover:!text-accent-text'
                           : ''
@@ -906,9 +925,12 @@ export function SettingsPanel() {
           <div
             ref={contentRef}
             data-settings-scroll
-            className="min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-6 pb-5 [scrollbar-gutter:stable]"
+            className="min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-6 pb-5 [scrollbar-gutter:stable] max-[720px]:px-3 max-[720px]:pb-4"
           >
-            <div className="mx-auto w-full max-w-[760px] pt-5">
+            <div
+              key={active}
+              className="mx-auto w-full max-w-[760px] animate-[panel-in_180ms_ease-out] pt-5 max-[720px]:pt-3"
+            >
             {active === 'general' ? (
               <GeneralSettingsSection part="general" />
             ) : null}

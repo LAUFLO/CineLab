@@ -1,4 +1,6 @@
 import { create } from 'zustand'
+import { isMobileWeb, mobileWebText } from '../lib/mobile-web'
+import { useUIStore } from './ui'
 import type {
   ConnectionTestInput,
   ConnectionTestResult,
@@ -55,8 +57,14 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
 
   test: (input) => window.api.settings.testConnection(input),
 
-  openPanel: (section) =>
-    set({ panelOpen: true, panelSection: section ?? null }),
+  openPanel: (section) => {
+    // 移动端定位为画布遥控器，桌面级设置统一只在桌面端操作
+    if (isMobileWeb()) {
+      useUIStore.getState().showToast(mobileWebText('settingsDesktopOnly'))
+      return
+    }
+    set({ panelOpen: true, panelSection: section ?? null })
+  },
   closePanel: () => set({ panelOpen: false, panelSection: null })
 }))
 if (import.meta.env.DEV) {

@@ -89,6 +89,45 @@ import type { CanvasStore } from '../../canvas'
 
 type HistorySlice = Pick<CanvasStore, 'arrangeNodes' | 'arrangeSelection' | 'pushHistory' | 'undo' | 'redo' | 'copySelection' | 'pasteNodes' | 'duplicateSelection' | 'removeNodesByIds'>
 
+type CanvasGetter = () => CanvasStore
+type CanvasSetter = (partial: Partial<CanvasStore>) => void
+
+const pendingRemovalTimers = new Set<number>()
+
+/** 节点删除退场窗口结束后执行真正删除；与当前 nodes 无交集（如已切换画布）时跳过 */
+function performRemoveNodesByIds(
+  get: CanvasGetter,
+  set: CanvasSetter,
+  nodeIds: string[]
+): number {
+  if (nodeIds.length === 0) return 0
+  const ids = new Set(nodeIds)
+
+  for (const node of get().nodes) {
+    if (!ids.has(node.id) || !isGroupNode(node)) continue
+    for (const child of childrenOf(get().nodes, node.id)) ids.add(child.id)
+  }
+  if (!get().nodes.some((node) => ids.has(node.id))) return 0
+
+  get().pushHistory()
+
+  set({
+    nodes: get().nodes.filter((node) => !ids.has(node.id)),
+    edges: get().edges.filter(
+      (edge) => !ids.has(edge.source) && !ids.has(edge.target)
+    )
+  })
+
+  return ids.size
+}
+
+/** 撤销/重做时取消正在退场等待的删除，避免误删刚恢复的操作结果 */
+function cancelPendingRemovals(get: CanvasGetter, set: CanvasSetter): void {
+  for (const timer of pendingRemovalTimers) window.clearTimeout(timer)
+  pendingRemovalTimers.clear()
+  if (get().removingIds.size > 0) set({ removingIds: new Set() })
+}
+
 export const createHistorySlice: StateCreator<
   CanvasStore,
   [],
@@ -306,6 +345,7 @@ pushHistory: () => {
     set({ past: next, future: [] })
   },
 undo: () => {
+    cancelPendingRemovals(get, set)
     const { past, future, nodes, edges } = get()
     const previous = past[past.length - 1]
     if (!previous) return
@@ -318,6 +358,7 @@ undo: () => {
     })
   },
 redo: () => {
+    cancelPendingRemovals(get, set)
     const { past, future, nodes, edges } = get()
     const next = future[future.length - 1]
     if (!next) return
@@ -578,15 +619,28 @@ removeNodesByIds: (nodeIds) => {
       for (const child of childrenOf(get().nodes, node.id)) ids.add(child.id)
     }
 
-    get().pushHistory()
+    const reduceMotion =
+      typeof document !== 'undefined' &&
+      document.documentElement.dataset.reduceMotion === 'true'
+    // 退场窗口：先标 removing 播 node-out（160ms），窗口结束再真删；
+    // 期间重复删除同一节点直接执行；减少动效时立即删除
+    if (!reduceMotion) {
+      const current = get().removingIds
+      const hasFresh = [...ids].some((id) => !current.has(id))
+      if (hasFresh) {
+        set({ removingIds: new Set([...current, ...ids]) })
+        const timer = window.setTimeout(() => {
+          pendingRemovalTimers.delete(timer)
+          const pending = new Set(get().removingIds)
+          for (const id of ids) pending.delete(id)
+          set({ removingIds: pending })
+          performRemoveNodesByIds(get, set, [...ids])
+        }, 160)
+        pendingRemovalTimers.add(timer)
+        return ids.size
+      }
+    }
 
-    set({
-      nodes: get().nodes.filter((node) => !ids.has(node.id)),
-      edges: get().edges.filter(
-        (edge) => !ids.has(edge.source) && !ids.has(edge.target)
-      )
-    })
-
-    return ids.size
+    return performRemoveNodesByIds(get, set, [...ids])
   },
 })

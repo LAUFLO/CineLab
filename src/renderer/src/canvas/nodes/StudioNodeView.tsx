@@ -624,7 +624,7 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
             ) : null}
           </div>
 
-          <div className="flex h-7 shrink-0 items-center justify-between gap-2 border-t border-divider px-3 text-[11px] text-fg-subtle">
+          <div className="flex h-7 shrink-0 items-center justify-between gap-2 px-3 text-[11px] text-fg-subtle">
             <span className="flex min-w-0 items-center gap-1.5 overflow-hidden truncate whitespace-nowrap">
               {clipCount > 0
                 ? t('studioNode.clipCount', { count: clipCount })
@@ -764,7 +764,7 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
       {previewOpen && (current || (previewDoc && previewDoc.clips.length > 0))
         ? createPortal(
             <div
-              className="fixed inset-0 flex items-center justify-center bg-overlay p-12"
+              className="cm-mobile-media-overlay fixed inset-0 flex items-center justify-center bg-overlay p-12"
               style={{ zIndex: previewZ }}
               onPointerDown={() => setPreviewOpen(false)}
             >

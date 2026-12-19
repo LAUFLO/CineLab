@@ -20,6 +20,10 @@ describe('mobile server 本机链路冒烟', () => {
     const port = await server.start()
     const base = `http://127.0.0.1:${port}`
     try {
+      const health = await fetch(`${base}/api/health`)
+      expect(health.status).toBe(200)
+      expect(await health.json()).toEqual({ ok: true, app: 'cinelab' })
+
       const unauth = await fetch(`${base}/api/me`)
       expect(unauth.status).toBe(401)
 

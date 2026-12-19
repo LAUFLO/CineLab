@@ -5,6 +5,7 @@ import { AppError } from '../../shared/errors'
 import type {
   MobilePairingCodeResult,
   MobileRemoteStatus,
+  MobileSessionTtl,
   MobileTunnelState
 } from '../../shared/mobile-schema'
 import { MobilePairingStore, mobileStateFilePath, isStrongPassword } from './pairing'
@@ -80,6 +81,7 @@ export class MobileRuntime {
       keepAwake: this.pairing.isKeepAwake(),
       warningAgreed: this.pairing.isWarningAgreed(),
       deviceCount: this.pairing.listDevices().length,
+      sessionTtl: this.pairing.getSessionTtl(),
       port: this.server.port,
       initialPassword
     }
@@ -162,15 +164,23 @@ export class MobileRuntime {
     return this.getStatus()
   }
 
-  createPairingCode(): MobilePairingCodeResult {
+  setSessionTtl(sessionTtl: MobileSessionTtl): MobileRemoteStatus {
+    this.pairing.setSessionTtl(sessionTtl)
+    this.pushStatus()
+    return this.getStatus()
+  }
+
+  createPairingCode(sessionTtl?: MobileSessionTtl): MobilePairingCodeResult {
     if (!this.pairing.isEnabled() || !this.tunnelUrl) {
       throw new AppError('mobile.tunnelNotReady')
     }
-    const { code, expiresAt } = this.pairing.createPairingCode()
+    const { code, expiresAt, sessionTtl: resolvedTtl } =
+      this.pairing.createPairingCode(sessionTtl)
     return {
       url: `${this.tunnelUrl.replace(/\/$/, '')}/auth/connect/${encodeURIComponent(code)}`,
       code,
-      expiresAt
+      expiresAt,
+      sessionTtl: resolvedTtl
     }
   }
 
@@ -182,6 +192,10 @@ export class MobileRuntime {
     const revoked = this.pairing.revokeDevice(deviceId)
     if (revoked) this.server.disconnectDevice(deviceId)
     return revoked
+  }
+
+  setDeviceSessionTtl(deviceId: string, sessionTtl: MobileSessionTtl) {
+    return this.pairing.setDeviceSessionTtl(deviceId, sessionTtl)
   }
 
   changePassword(oldPassword: string, newPassword: string): boolean {

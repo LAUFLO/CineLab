@@ -2,7 +2,7 @@
 import { act, createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { LayerGroupProvider, useLayerStackZ } from '../layers'
+import { LayerGroupProvider, MOBILE_LAYER_OFFSET, useLayerStackZ } from '../layers'
 import { LAYER_GROUPS, type LayerGroup } from '../layer-stack'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -69,6 +69,19 @@ describe('useLayerStackZ', () => {
     // 后重新打开 A：A 在已打开的 B 之上
     act(() => root.render(createElement(Host, { a: true, b: true })))
     expect(zOf('a')).toBeGreaterThan(zOf('b'))
+  })
+
+  it('shifts the stack above mobile chrome while keeping open order', () => {
+    document.documentElement.dataset.mobileWeb = '1'
+    try {
+      act(() => root.render(createElement(Host, { a: true, b: true })))
+      expect(zOf('a')).toBe(LAYER_GROUPS.canvas.base + MOBILE_LAYER_OFFSET)
+      expect(zOf('b')).toBe(
+        LAYER_GROUPS.canvas.base + LAYER_GROUPS.canvas.step + MOBILE_LAYER_OFFSET
+      )
+    } finally {
+      delete document.documentElement.dataset.mobileWeb
+    }
   })
 
   it('uses the group band from the nearest provider', () => {

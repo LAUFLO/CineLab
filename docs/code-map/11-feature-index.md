@@ -3,10 +3,26 @@
 日期：2026-12-14
 状态：现行
 适用版本：v0.7.2
-最后核对：2026-12-17
-> 2026-12-15：跨端画布同步、移动端工具栏抽屉/空状态自适应/打开与新建项目表单已落地。
+最后核对：2026-12-19
+> 2026-12-19：死代码与交互门禁清理——删除无引用旧组件 `MobileSheet.tsx` 与未使用 `TimelineSummary` 导出，移除 `CineNodeView` 预览工具条空 `onExpand` 回调，仅清理无行为变化；`map:code` 同步文件与导出清单，`check:dead-code --strict` 新增 0、`check:interaction --strict` 0 条、`verify:ci` 通过。
+> 2026-12-19：启动加载页与失败页——`AppBootScreen`（loading / error）：图标 + 字标 + 进度滑块 + `--boot-*` 光晕点阵；8s 慢网提示 / 30s 超时与重试、返回项目中心；`project.ts` `retryBootstrap` / `backToProjectCenter` / `bootstrapSeq` 与 `phase: 'error'` 接入；两个 `index.html` 静态首帧占位、`theme-init.js` 首帧主题、`window.ts` 底色随主题、`main.tsx` 偏好与语言并行。
+> 2026-12-19：移动端剪辑室工具栏与素材区优化——移除时间线上方横向工具条 `.tools-row`，底部 dock 改「素材 / 属性 / 工具 / 导出」+ CineBot，「工具」在 dock 上方锚定 `MobileStudioToolsPanel`（编辑/字幕/时间线三组，按钮 32px、选中淡蓝底主题蓝字，开关/缩放保持打开、动作类关闭、Esc/点外关闭，`useMobileTimelineTools` 集中工具状态）；`MobileStudioTimeline` 改 `forwardRef` 暴露 `zoomBy(factor)`；预览卡片 stage 上限 `21dvh`，时间线外框与左侧固定添加列共享 `max-h-[min(214px,28dvh)]` 且纵向滚动同步，工作面板 `min-h-[160px]` 保证素材卡完整显示；素材横向列表支持鼠标拖动/Shift+滚轮横滑与右侧渐隐遮罩；新增 `mobile.tools` / `mobile.toolsEdit` 中英文案。真实移动 Web 验证：392×665/846、392×640、360×640 素材卡 96×81 完整可见，工具面板 332×301 距 dock 8px 不遮挡预览，时间线滚动同步 `addY 273→249`，吸附/磁性/缩放 100%→160%/切割 active/选择/Esc 均通过，素材拖动 0→100、Shift+滚轮 100→60、点击添加与撤销重做 1→2→1→2→1，`ERRORS []`。
+> 2026-12-19：移动端剪辑室（对齐桌面全功能，导演台仍拦截）——`StudioWindow` 在移动 Web 下渲染竖屏布局（`studio/mobile/`）：顶栏（返回/标题/已保存/更多：画幅比、导出编码、导出字幕 VTT）、预览卡片（surface 卡片内按画幅比居中比例盒，9:16/16:9 等真实缩放留白；空态同比例虚线框；`renderer.ts` `ensureVideo` 改用 `getAttribute('src')` 比较修复移动 Web 相对 URL 视频预览黑屏）+ 播放条、底部 dock 复用画布 `.cm-mobile-dock`（40px/32px/14px）、时间线（工具行横滑：选择/切割/播放头分割/字幕/自动字幕/导入字幕/撤销/重做/吸附/磁性/缩放；左侧固定列每条轨道一枚着色「＋」添加按钮且横滑不动；右侧横滑标尺/轨道/片段/播放头/标记，奇偶底色交替、无横向分隔线；触控点选、选中片段大裁剪把手、长按拖动、切刀点按分割、纵向多轨）、工作面板（`flex-1` 填满、与 dock 8px 间距：素材四来源点击添加到目标轨道/主轨/音频轨；属性嵌入 `InspectorPane` 全量内容可展开/收起）、底部 dock（素材/属性/字幕/分割/导出 + CineBot）；导出成片复用 `StudioNodeView` 同链路（进度/取消/成片回写），支持导出 VTT；移除 `openStudio` 移动端拦截并恢复新增菜单、长按空白菜单、多选/分镜、剪辑室节点按钮与移动节点工具栏「剪辑室」入口；移除 `mobileWeb.studioDesktopOnly`。
+> 2026-12-19：双击预览重做与空白双击菜单修复——图片/视频双击预览统一走 React 预览（媒体占满中部舞台、顶部标题+关闭、下方节点工具 dock：下载/主操作/入画布库/更多，操作经 `runNodeCommand` 复用 NodeToolbar，带菜单操作移动端转既有工具表，桌面端走 activate 默认流程），移动手势层双击节点改经 `requestNodePreview` 触发（音频/文本等仍走原生预览）；空白双击松开由 touchend 未移动分支显式打开建节点菜单（120ms 延迟避合成 click 关闭、菜单已开不重复，第二下按住拖动仍框选）。
+> 2026-12-19：移动端选中已创建分组/分镜组时，分组工具栏统一迁入底部 dock 行（重命名/排列/颜色/解组/批注/复制/删除，分镜组同步补批注/复制/删除，图标+文字 40px 卡片可横滑），节点上方浮动的批注按钮并入底部 dock 不再显示，不再浮在画布节点上方造成偏移裁切。
+> 2026-12-19：项目中心打开首屏加速——本地最近项目先渲染，服务器列表与团队项目列表后台异步加载，不可达团队服务器的 5 秒超时不再阻塞项目卡片（`loadServers({ refreshProjects: false })`）。
+> 2026-12-19：同步 3D 模型节点与浮层层级治理，移动端层栈整体上移保证弹窗/菜单/选择器/节点原位编辑高于移动端固定浮层。
+> 2026-12-19：移动端远程适配与体验修复——补齐二进制上传/下载 Web 适配并收紧 RPC 门禁；配对会话有效期改为按设备独立设置（配对弹窗选择+设备行下拉）；姿势库圆点单行主题蓝、轻点空白取消选中、双击空白拖动框选；隐藏重复顶部控件与资产卡加号；底部 dock 按可视视口定位，历史/资产库/项目中心浮窗修正居中、安全区、留白与横向滚动；姿势库分类单行横滑且管理分类固定右侧；移动 Web 补充 favicon/app-icon/manifest 展示 CineLab 图标；框选无提示 toast、松手显示统一多选 dock 与选区外框。
+> 2026-12-17：移动端控件高度由 36px 收紧为 32px（Button/IconButton/Input/Select、导航胶囊、路径/目录按钮、菜单项与移动 Web 新建项目/打开项目表单）；项目中心「选择工作流」弹窗移动端改为一排 2 列 16:9 紧凑卡片（操作按钮 24px）；移动 Web 新建项目表单支持可选「保存目录」（`parentDir`），项目中心头部移动端按钮移至品牌 logo 右侧单行并隐藏「打开已有项目」、刷新/主题按钮补边框（桌面端刷新同步为边框按钮）；移动 Web 修复项目封面（补齐 cover RPC 别名，本地选图上传临时文件后经 `project:cover-set-local` 写封面），移动端禁用 `AppTooltip` 提示避免滞留；选择工作流弹窗的空白项目预览区与工作流卡片预览区支持点击直接新建项目（桌面/移动端一致）；设置「移动端配对」分区调整为 配对与远程访问 → 已配对设备 → 服务器密码，设备「撤销」增加危险二次确认弹窗；新增新设备会话有效期设置（7 天 / 30 天默认 / 永久），仅影响后续配对，设备列表展示到期时间；配对弹窗点击「编辑」后显示连接地址输入框与取消/保存（默认隧道 URL，可改自定义域名/反向代理并重建二维码，非法地址提示，保存前经 `/api/health` 校验地址可达且为 CineLab 服务，并提示可使用自己的中继服务器/反向代理（需支持 WebSocket））。
+> 2026-12-17：移动端浮窗全屏清理与资产库重做——资产库移动端改为四周留白 16px + 圆角 16px + 边框阴影 + 模糊遮罩的 framed 浮窗（头部两行：标题/本地·团队分段/选择/关闭 + 全宽搜索与清空；顶层分类胶囊 + 面包屑 + 「目录」弹窗；2 列 4:3 圆角缩略图卡片 + 「添加到画布」+ 锚定「更多」菜单；底部计数 + 上传素材主按钮、多选两层操作条），团队资产卡同步精简；CineBot 面板、双击节点预览改为 framed 浮窗；移动 Web 适配层新建项目/打开已有项目表单由底部抽屉改为居中 framed 弹窗；媒体预览遮罩补 safe-area 与模糊。
+> 2026-12-16：移动端专属触屏交互重构（并同步上游项目中心新版头部/动效）——底部 dock 上下文切换（全局 / 单节点固定「提示词/工具栏/复制/断开连接/删除」含置灰 / 多选条横向滚动），文本节点额外提供「编辑文本」；仅 PromptBar 提示词输入使用底部编辑抽屉（文本节点「提示词」走 PromptBar，独立「编辑文本」打开文本编辑器）；节点工具栏为底部单行横向滚动工具栏 + 二级锚定小菜单；CineBot 仅在未选中节点的全局工具栏右侧同一行出现；其余浮窗均不使用底部抽屉：库/历史/批注/协作/通知/文本与媒体编辑/大型表单列表改为四周留白、圆角边框与模糊遮罩的 framed 浮窗面板，独立表单/确认/项目模板/目录管理居中模态或居中浮窗卡片，顶部菜单/模型/参数/提及/二级菜单/项目卡更多/上下文菜单均保持锚定；节点搜索为顶部浮窗搜索面板；添加节点为与客户端一致的纵向列表 + 搜索锚定浮层，节点搜索为顶部浮窗；移动端 Button/IconButton/Input/Select 标准控件统一 32px（显式 `!h-*` 紧凑控件保留），卡片常规操作 28px、角度点 18px 触控/8px 圆点；动作姿势库卡片左右滑动切换视角，资产库姿势封面同步修复角度点；项目中心同步新版左品牌右动作头部，移动端隐藏团队服务器与需桌面设置的入口（团队来源/连接、未配置模型去设置、管理技能、检查配置/组件、内联配置按钮、只读登录/升级）；桌面 hover-only 常显、搜索/历史/模板表单与媒体预览适配；全局工具栏移除桌面选择/移动工具切换按钮。
 > 2026-12-15：远端 Agent 回合与手机会话绑定；媒体 scoped URL、拖拽、双指缩放、长按菜单已完成端到端验收。
 > 2026-12-15：移动端完整渲染端复用落地；事件订阅通道推导修复后，流式输出与进度事件在移动端实时同步。
+> 2026-12-15：移动端 UI 与客户端对齐——项目中心圆角卡片、画布悬浮入口仅画布显示且低于遮罩、设置/主题移动入口与窄屏设置页、模板/表单/CineBot 窄屏适配；提示词输入条与节点操作栏视口自适应、状态栏抽屉内容宽度、模型配置弹窗层级与窄屏适配。
+> 2026-12-15：移动端按“画布遥控器”收口——设置入口退场（桌面级设置统一拦截提示去桌面端）、剪辑室/导演台入口隐藏并拦截、桌面路径导出/工作流导入导出/批量导出隐藏（保留单素材与文字下载）、快捷键与更新提示等桌面专属入口隐藏。
+> 2026-12-15：移动端触屏补齐与窄屏弹窗适配——撤销/重做按钮、空白长按画布菜单（粘贴/上传/标注/撤销重做）、多选条窄屏换行、端口与按钮热区放大；ToolbarSettings/AiOperationDialog/SphereDialog、PromptBar 风格/配色/动作/预设弹窗、资产库 LibraryWindow 窄屏适配。
+> 2026-12-15：移动端软键盘可视视口适配（`--app-height` / `--keyboard-inset`，底部入口/抽屉避让键盘、PromptBar 按可见视口夹取）；补全其余固定宽高弹窗与节点原位编辑覆盖层的窄屏约束。
+> 2026-12-15：跨端画布同步、移动端工具栏抽屉/空状态自适应/打开与新建项目表单已落地。
 
 > 2026-12-13：v0.7.0 集成——团队协作服务器与资产库同构、设置页两列重做、逐帧拉片完善（VLM 提示词兜底拼装、音轨转录词级时间并入镜头台词、拉片卡完整度预检、音效峰值事件）；时间线渲染在无 drawtext 的 ffmpeg 上跳过水印降级。
 > 用途：出方案前先按关键词搜这张表，判断「已有实现」还是「需要新建」。
@@ -42,10 +58,10 @@
 | 提示词栏、参数面板 | PromptBar、ModelMenu、ParamPanel | `src/renderer/src/canvas/PromptBar.tsx` | 已实现 |
 | 节点生成配置持久化 | `modelKey` / `params` 随节点保存，切换节点恢复 | `src/shared/canvas-schema.ts`、`PromptBar.tsx` | 已实现 |
 | 工作流模板、占位节点 | 画布子图保存为资产库 `工作流/` 目录包；`workflowSlot` 占位；导演台打包、拉片/剪辑室占位；导入导出 | `src/main/workflows/`、`src/main/library/workflows.ts`、`src/renderer/src/canvas/WorkflowSaveDialog.tsx`、`panels/library/WorkflowGrid.tsx` | 已实现 |
-| 画布批注 | 单击节点不显示批注；框选/多选显示统一选区工具栏；460px 就地时间线卡片、任意评论/回复可回复、回复通知父级作者、每条顶部回复按钮、引用摘要与「回复 @」同行并可点击定位、单条回复可删除且确认条内嵌卡片、回复与删除按钮右对齐、打开详情收起节点工具栏与提示词输入框、新建批注期间同样隐藏工具栏但保留选区、输入框按需出现、线程区约 3 条评论滚动、底部操作常驻、列表含头像/回复摘要；节点框外扩 8px、区域固定、节点编号在虚线框外靠上/区域编号右上角、越界回退、编号/虚线层、视口裁剪、重叠偏移、作者配色；本地列表定位/解决/删除 | `src/shared/annotation-schema.ts`、`src/renderer/src/canvas/annotation-model.ts`、`CanvasAnnotationLayer.tsx`、`MultiSelectBar.tsx`、`Canvas.tsx`、`CineNodeView.tsx`、`AnnotationComposer.tsx`、`AnnotationDetailDialog.tsx`、`AnnotationListDialog.tsx`、`src/renderer/src/stores/annotations.ts`、`src/main/project/manager.ts` | 已实现 |
+| 画布批注 | 单击节点不显示批注；框选/多选显示统一选区工具栏；460px 就地时间线卡片、任意评论/回复可回复、回复通知父级作者、每条顶部回复按钮、引用摘要与「回复 @」同行并可点击定位、单条回复可删除且确认条内嵌卡片、回复与删除按钮右对齐、打开详情收起节点工具栏与提示词输入框、新建批注期间同样隐藏工具栏但保留选区、输入框按需出现、线程区约 3 条评论滚动、底部操作常驻、列表含头像/回复摘要；节点框外扩 8px、区域固定、节点编号在虚线框外靠上/区域编号右上角、越界回退、编号/虚线层、视口裁剪、重叠偏移、作者配色；本地列表定位/解决/删除；本地批注写入广播 `project:annotations-changed` 跨端实时同步（桌面窗口与移动端互见新增/回复/解决/删除） | `src/shared/annotation-schema.ts`、`src/renderer/src/canvas/annotation-model.ts`、`CanvasAnnotationLayer.tsx`、`MultiSelectBar.tsx`、`Canvas.tsx`、`CineNodeView.tsx`、`AnnotationComposer.tsx`、`AnnotationDetailDialog.tsx`、`AnnotationListDialog.tsx`、`src/renderer/src/stores/annotations.ts`、`src/main/project/manager.ts`、`src/main/ipc/project.ts`、`src/preload/index.ts`、`App.tsx` | 已实现 |
 | 团队批注/区域评论 | 评论中心全部/当前画布/未解决/@我；`Canvas 1 · 区域` 与「定位区域」；回复线程、正文编辑；`comment-created/updated/resolved/deleted` 实时；通知点击定位；Viewer 可批注 | `src/shared/team-schema.ts`、`src/server/collab.ts`、`src/server/http.ts`、`src/renderer/src/stores/team.ts`、`ProjectCollabDialog.tsx`、`annotate-locate.ts` | 已实现 |
 | Server 管理端 SPA | 侧边栏 7 Tab、hash 深链、独立加载、搜索/分页、深浅主题、中英、dirty 守卫、应用内确认、静态资源托管、旧页 fallback | `src/admin/`、`src/shared/admin-schema.ts`、`vite.admin.config.ts`、`src/server/http.ts`、`e2e/server-admin.spec.ts` | 已实现 |
-| 移动端远程操控（完整渲染端） | 浏览器加载与桌面同一套渲染端；配对后经 RPC 全量直通主进程，事件全量转发；媒体 range/缩略图、上传、下载；窄屏自适应与触控手势（双击建节点/双击全屏/长按菜单）；`check:mobile-rpc` 门禁覆盖全部 preload 通道 | `src/mobile-web/`、`src/main/mobile/rpc*.ts`、`event-tap.ts`、`uploads.ts`、`media-scope.ts` | 已实现 |
+| 移动端远程操控（完整渲染端） | 浏览器加载与桌面同一套渲染端；配对后经 RPC 全量直通主进程，事件全量转发；媒体 range/缩略图、上传、下载；移动端专属触屏交互：底部 dock（全局画布操作/节点固定提示词·工具栏·复制·断开连接·删除并置灰不支持项、文本节点另带编辑文本/多选条横向滚动）、底部编辑浮窗（复用 PromptBar，画布引用时收起浮窗）、底部单行横向滚动节点工具栏（复用 NodeToolbar 操作与固定动作，二级项锚定小菜单，不再提供自定义工具栏入口）、仅 PromptBar 输入为底部抽屉，其余库/历史/批注/协作/通知/大型表单媒体编辑为四周留白 + 圆角 + 模糊遮罩的 framed 浮窗面板、顶栏下拉/上传/高级设置/多选分组/模型/参数/提及/上下文菜单保持锚定浮层、Dialog 默认居中模态（媒体编辑/列表选择类显式 framed）、Menu 上下文菜单锚定；全局 dock 不含桌面工具切换按钮；顶栏与底部工具栏统一 40px 高与圆角；CineBot 位于全局底部工具栏右侧同一行，加号按钮 accent 强调背景；标准控件统一 32px、动作姿势库支持左右滑动切换视角、隐藏需桌面设置的入口；添加节点为与客户端一致的纵向列表 + 搜索锚定浮层；桌面 hover-only 操作在移动端常显项目中心卡片网格与模板浮层（选择工作流弹窗移动端 2 列 16:9 卡片）、资产库 framed 浮窗（顶部顶层分类胶囊 + 面包屑/目录弹层、2 列 4:3 资产卡 + 更多锚定菜单）、CineBot framed 浮窗、搜索/历史/自定义工具栏底部浮层；触控手势（双击建节点/双击 framed 预览/长按菜单）、端口与按钮热区放大、软键盘 visualViewport 避让；`check:mobile-rpc` 门禁覆盖全部 preload 通道 | `src/mobile-web/`、`src/main/mobile/rpc*.ts`、`event-tap.ts`、`uploads.ts`、`media-scope.ts`、`src/renderer/src/stores/mobile-canvas.ts`、`src/renderer/src/canvas/mobile/`、`src/renderer/src/components/ui/{Dialog,Popover,Menu}.tsx`、`src/renderer/src/components/MobileWebActions.tsx` | 已实现 |
 
 ## 生成与模型
 
@@ -93,8 +109,10 @@
 | 字幕 | 字幕轨 + VTT 导出 | `src/shared/subtitles.ts`、`src/main/timeline/vtt.ts` | 已实现 |
 | 自动字幕模型 | 默认 Whisper large-v3-turbo q5_0（574 MB），替换原 base（148 MB）；老用户识别旧版并提示更新，安装后清理旧权重 | `src/main/components/manifest.ts`、`src/main/components/installer.ts`、`src/main/components/service.ts`、`src/main/timeline/transcribe.ts` | 已实现（待真实转写验收） |
 | 音频 | 音量/淡入淡出/变速/音效 | `src/shared/audio-fx.ts`、`src/main/timeline/audio-mix.ts` | 已实现 |
+| 轨道显示/静音/锁定 | 轨道头按钮换为 `eye/eye-off`（隐藏轨道预览跳过+片段降透明）、音频轨 `volume/volume-mute`（`muted` 生效于预览与导出）、`lock/unlock`（锁定轨 UI 禁拖动/裁剪/切刀/拖入且命令层 `updateClip/setClipSpeed/setClipTransform/detachAudio/addClipsInSequence` 校验 locked）；顶栏移除素材池/检查器切换按钮，左右面板固定显示 | `TimelinePane.tsx`、`timeline-commands.ts`、`Icon.tsx`、`StudioTopBar.tsx`、`StudioWindow.tsx`、`stores/studio.ts`、`studio/persist.ts`、`MobileStudioTimeline.tsx` | 已实现 |
 | 成片导出 | fast-path、stream-copy、滤镜 | `src/main/timeline/export.ts` | 已实现 |
 | 转录、静音、节拍 | 时间线分析 | `src/main/timeline/transcribe.ts`、`analysis.ts` | 已实现 |
+| 移动端剪辑室 | 竖屏布局（顶栏/预览+播放条/时间线/工作面板/底部 dock 素材·属性·工具·导出）；左侧固定列按轨道类型着色「＋」添加按钮（横滑与纵滚同步不动）；右侧横滑/纵滚标尺/轨道/片段/播放头/标记（奇偶底色交替无横线、触控点选/裁剪把手/长按拖动/切刀分割/纵向多轨）；dock「工具」上方锚定分组面板（选择/切割/分割/撤销/重做/字幕/自动字幕/导入字幕/吸附/磁性/缩放）；素材四来源点击添加到目标轨道（主轨/音频轨兜底，横向支持鼠标拖动/Shift+滚轮/渐隐遮罩）；属性嵌入 `InspectorPane`（展开/收起）；导出成片（进度/取消/成片回写）与 VTT；画幅比/导出编码；适配 `--app-top`/`--app-height` 与安全区；导演台仍移动端拦截 | `src/renderer/src/studio/mobile/MobileStudioLayout.tsx`、`MobileStudioTimeline.tsx`、`MobileStudioPanel.tsx`、`MobileStudioToolsPanel.tsx`、`useMobileTimelineTools.ts`、`useMobileStudioExport.ts`、`mobile-studio-utils.ts`、`StudioWindow.tsx`、`InspectorPane.tsx`、`stores/studio.ts` | 已实现 |
 
 ## 导演台与白模预演
 
@@ -198,7 +216,7 @@
 | 技能导入 | 文件夹/ZIP、SKILL.md 校验（含 YAML 多行 description）、同名覆盖、原子安装 | `src/main/agent/skills-import.ts`、`SkillImportDialog.tsx` | 已实现 |
 | 快捷键自定义 | 27 动作、录制、冲突检测、恢复默认 | `src/shared/shortcuts.ts`、`ShortcutsSettingsSection.tsx` | 已实现 |
 | 设置页分区 | 9 分区、旧 library/components/objectPresets 别名、页签与导航选中蓝底 | `SettingsPanel.tsx`、`SettingsTabs.tsx` | 已实现 |
-| 团队项目统一中心 | 居中文字 logo、本地/团队最近项目混排、1:1 封面、当前项目作为首张卡片、顶部团队菜单、页头单行左品牌右动作（新建/打开/刷新幽灵按钮，无横向分隔线）、统一团队创建弹窗（空白/模板/导入 + 可见范围）、本地/团队封面更换（任意画布、未打开项目可选、移除）、CineLab 图标占位、来源/角色/当前/只读/离线徽标、画布内覆盖层、安全切换 | `ProjectCenter.tsx`、`ProjectListCard.tsx`、`ProjectCoverPickerDialog.tsx`、`TeamProjectCreateDialog.tsx`、`project-center-model.ts`、`switch-project.ts`、`TopBar.tsx` | 已实现 |
+| 团队项目统一中心 | 居中文字 logo、本地/团队最近项目混排、1:1 封面、当前项目作为首张卡片、顶部团队菜单、页头单行左品牌右动作（新建/打开/刷新边框按钮，无横向分隔线；移动端隐藏「打开已有项目」，保留新建项目/刷新/主题/关闭单行并统一边框）、统一团队创建弹窗（空白/模板/导入 + 可见范围）、本地/团队封面更换（任意画布、未打开项目可选、移除）、CineLab 图标占位、来源/角色/当前/只读/离线徽标、画布内覆盖层、安全切换；移动端新建项目弹窗支持本地/团队来源切换与团队项目创建（空白项目/团队模板），关闭按钮固定在弹窗右上角，项目中心头部固定展示；团队新建面板空白项目卡片内嵌名称/可见范围表单，模板卡片整卡可点，客户端导入本地改为底部按钮 | `ProjectCenter.tsx`、`ProjectListCard.tsx`、`ProjectCoverPickerDialog.tsx`、`TeamProjectCreateDialog.tsx`、`TeamProjectCreatePanel.tsx`、`project-center-model.ts`、`switch-project.ts`、`TopBar.tsx` | 已实现 |
 | 团队权限实时同步 | `team_updated`/`lease_updated`/`member_removed`/`project_deleted`/`project_renamed`、只读原因、刷新权限 | `src/server/http.ts`、`src/server/ws.ts`、`stores/team.ts`、`stores/team/access.ts`、`ProjectReadOnlyBanner.tsx` | 已实现 |
 | 团队角色与所有权 | 两档可见性 + Owner/Manager/Editor/Viewer；Owner/admin 任命项目管理员、转让所有权（原 Owner 降级可选 editor/manager）；Manager 管理 editor/viewer 与可见性；管理端分配/取消服务器管理员 | `src/server/acl.ts`、`src/server/projects.ts`、`src/server/http.ts`、`src/server/auth.ts`、`ProjectMembersPanel.tsx`、`MembersPage.tsx`、`TeamSettingsSection.tsx` | 已实现 |
 | 团队服务器部署 SOP | 设置页下载 Markdown、复制 Agent 部署指令、打开所在文件夹、安装包内置文档 | `TeamSettingsSection.tsx`、`DeploymentGuideDialog.tsx`、`src/main/team/deployment-sop.ts`、`docs/server-deployment-sop.md` | 已实现 |
@@ -207,6 +225,7 @@
 | 安全/更新/组件 | 外部链接、导航、更新、运行时组件 | `src/main/security/`、`update/`、`components/` | 已实现 |
 | 版本更新内容 | CHANGELOG 当前版本段落写入 `latest*.yml` 与 GitHub / CNB 两处 Release；设置页 Markdown 展示 | `scripts/release-notes.mjs`、`scripts/cnb-upload.mjs`、`electron-builder*.yml`、`SettingsPanel.tsx` | 已实现 |
 | 国内更新源 | CNB 与 GitHub 双源并行探测 `latest.yml`、先到者胜、10 分钟缓存、网络错误后失效重探 | `src/main/update/sources.ts`、`src/main/update/service.ts`、`.github/workflows/mirror-cnb.yml` | 已实现 |
+| 顶栏更新入口 | 发现新版本/下载中/已下载时显示主题蓝旋转圆环（未悬浮浅蓝圆底圆圈，悬浮展开胶囊显示「正在更新 N%」/点击更新/点击重启安装），点击直接下载或重启安装，不跳设置页；顶栏导出按钮为托盘向上箭头图标 | `src/renderer/src/canvas/TopBar.tsx`、`src/renderer/src/components/Icon.tsx`、`src/shared/i18n/locales/*/canvas.json` | 已实现 |
 | UI 组件库 | Button/Select/Menu/Popover/Dialog 等 | `src/renderer/src/components/ui/` | 已实现 |
 | 浮层层级与归属分组栈 | 按归属分组（画布工具栏/工作台/设置）+ 组内打开顺序栈：后开浮层永远在上；顶层 Toast 1500 / Confirm 1600 / Tooltip 1700 / WindowControls 2000；禁止裸 `z-[≥20]` | `src/renderer/src/components/ui/layer-stack.ts`、`layers.tsx`、`scripts/check-ui.mjs` | 已实现 |
 | 主题 | `tokens.css` | `src/renderer/src/styles/tokens.css` | 已实现 |

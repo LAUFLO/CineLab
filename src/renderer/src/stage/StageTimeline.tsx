@@ -337,7 +337,7 @@ export function StageTimeline() {
 
   return (
     <section className="flex min-h-0 flex-col overflow-hidden rounded-card border border-border bg-surface [grid-area:timeline]">
-      <header className="flex shrink-0 items-center gap-3 border-b border-border px-2.5 py-1.5">
+      <header className="flex shrink-0 items-center gap-3 px-2.5 py-1.5">
         <div className="flex min-w-0 items-center gap-1.5">
           <span className="text-[11px] text-fg-subtle">{t('timeline.shot')}</span>
           <NativeSelect
@@ -605,7 +605,7 @@ export function StageTimeline() {
           )}
 
           {library.length > 0 ? (
-            <div className="mt-1 border-t border-border pt-1">
+            <div className="mt-1.5 pt-0.5">
               <Button
                 type="button"
                 variant="ghost"

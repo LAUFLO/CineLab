@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ProjectCoverCandidate } from '@shared/ipc-contract'
-import { Button, Popover } from '../components/ui'
+import { Button, Popover, cn } from '../components/ui'
 import { BrandIcon } from '../components/Brand'
 import { useUIStore } from '../stores/ui'
 import { ProjectCoverPickerDialog } from './ProjectCoverPickerDialog'
@@ -10,6 +10,8 @@ import type { ProjectListItem } from './project-center-model'
 export interface ProjectListCardProps {
   item: ProjectListItem
   busy: boolean
+  style?: CSSProperties
+  className?: string
   onOpen: (item: ProjectListItem) => void
   onReveal?: (item: ProjectListItem) => void
   onMembers?: (item: ProjectListItem) => void
@@ -27,6 +29,8 @@ function formatTime(value: string): string {
 export function ProjectListCard({
   item,
   busy,
+  style,
+  className,
   onOpen,
   onReveal,
   onMembers,
@@ -302,7 +306,7 @@ export function ProjectListCard({
             <Button
               size="xs"
               variant="ghost"
-              className="w-full !justify-start"
+              className="w-full !justify-start cm-desktop-only"
               onClick={() => {
                 setMenuOpen(false)
                 onReveal(item)
@@ -318,7 +322,7 @@ export function ProjectListCard({
                   <Button
                     size="xs"
                     variant="ghost"
-                    className="w-full !justify-start"
+                    className="w-full !justify-start cm-desktop-only"
                     onClick={() => {
                       setMenuOpen(false)
                       onMembers(item)
@@ -345,7 +349,7 @@ export function ProjectListCard({
                 <Button
                   size="xs"
                   variant="ghost"
-                  className="w-full !justify-start"
+                  className="w-full !justify-start cm-desktop-only"
                   onClick={() => {
                     setMenuOpen(false)
                     onExport(item)
@@ -358,7 +362,7 @@ export function ProjectListCard({
                 <Button
                   size="xs"
                   variant="ghost"
-                  className="w-full !justify-start"
+                  className="w-full !justify-start cm-desktop-only"
                   onClick={() => {
                     setMenuOpen(false)
                     onShareTemplate(item)
@@ -377,7 +381,8 @@ export function ProjectListCard({
   return (
     <div
       data-testid="unified-project-card"
-      className="group flex min-w-0 flex-col"
+      style={style}
+      className={cn('group flex min-w-0 flex-col', className)}
     >
       <Button
         type="button"
@@ -390,7 +395,7 @@ export function ProjectListCard({
         title={t('projectCenter.open')}
       >
         {coverContent}
-        <span className="absolute inset-0 flex items-center justify-center bg-overlay/0 opacity-0 transition group-hover:bg-overlay/50 group-hover:opacity-100 group-focus-within:bg-overlay/50 group-focus-within:opacity-100">
+        <span className="cm-desktop-only absolute inset-0 flex items-center justify-center bg-overlay/0 opacity-0 transition group-hover:bg-overlay/50 group-hover:opacity-100 group-focus-within:bg-overlay/50 group-focus-within:opacity-100">
           <span className="rounded-full bg-surface/95 px-3 py-1 text-xs font-medium text-fg shadow-float">
             {openLabel}
           </span>

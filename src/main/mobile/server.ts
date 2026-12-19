@@ -1,15 +1,28 @@
 import { createServer, type IncomingMessage, type Server as HttpServer, type ServerResponse } from 'node:http'
-import { createReadStream, existsSync, statSync } from 'node:fs'
+import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs'
+import { readFile, rm } from 'node:fs/promises'
 import { extname, join, normalize } from 'node:path'
+import { gzipSync } from 'node:zlib'
 import { WebSocketServer, type WebSocket } from 'ws'
+import { AppError } from '../../shared/errors'
 import { log } from '../logger'
+import { getCurrentProjectRoot } from '../project/manager'
+import { ingestAsset, saveModelThumbnail } from '../assets/ingest'
+import { importFiles } from '../library/store'
 import { MobilePairingStore } from './pairing'
 import type { MobileBridge } from './bridge'
 import type { MobileDeviceInfo } from '../../shared/mobile-schema'
 import { dispatchRpc, dispatchRpcSend } from './rpc'
 import { listRpcChannels } from './rpc-registry'
 import { resolveScopedMedia, type MediaScope } from './media-scope'
-import { ingestIntoProject, keepTempForPath, saveRequestToTemp } from './uploads'
+import {
+  ingestIntoProject,
+  keepTempForPath,
+  removeTempDir,
+  saveRequestToNamedTemp,
+  saveRequestToTemp
+} from './uploads'
+import { resolveRemoteDownload } from './downloads'
 
 const COOKIE_NAME = 'cinelab_mobile'
 const SESSION_COOKIE_MAX_AGE = 30 * 24 * 60 * 60
@@ -17,6 +30,7 @@ const MAX_BODY_BYTES = 4 * 1024 * 1024
 const MIME_TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.png': 'image/png',
@@ -25,7 +39,33 @@ const MIME_TYPES: Record<string, string> = {
   '.webp': 'image/webp',
   '.svg': 'image/svg+xml',
   '.ico': 'image/x-icon',
-  '.webmanifest': 'application/manifest+json'
+  '.webmanifest': 'application/manifest+json',
+  '.wasm': 'application/wasm',
+  '.glb': 'model/gltf-binary',
+  '.gltf': 'model/gltf+json',
+  '.bin': 'application/octet-stream',
+  '.obj': 'text/plain; charset=utf-8'
+}
+const COMPRESSIBLE_EXTS = new Set([
+  '.html',
+  '.js',
+  '.mjs',
+  '.css',
+  '.json',
+  '.svg',
+  '.webmanifest',
+  '.gltf'
+])
+const MAX_GZIP_CACHE_ENTRIES = 32
+const gzipCache = new Map<string, { mtimeMs: number; size: number; data: Buffer }>()
+
+function acceptsGzip(req: IncomingMessage): boolean {
+  const header = req.headers['accept-encoding']
+  return typeof header === 'string' && /\bgzip\b/i.test(header)
+}
+
+function etagOf(stat: { size: number; mtimeMs: number }, suffix = ''): string {
+  return `W/"${stat.size.toString(16)}-${Math.floor(stat.mtimeMs).toString(16)}${suffix}"`
 }
 
 export interface MobileServerDeps {
@@ -178,6 +218,10 @@ export class MobileServer {
       this.handleConnect(req, res, decodeURIComponent(path.slice('/auth/connect/'.length)))
       return
     }
+    if (path === '/api/health' && method === 'GET') {
+      this.sendJson(res, 200, { ok: true, app: 'cinelab' })
+      return
+    }
     if (path === '/api/me' && method === 'GET') {
       const device = this.requireDevice(req, res)
       if (device) this.sendJson(res, 200, device)
@@ -236,9 +280,142 @@ export class MobileServer {
       const name = req.headers['x-cinelab-name']
       const temp = await saveRequestToTemp(
         req,
-        typeof name === 'string' && name ? name : 'upload.bin'
+        typeof name === 'string' && name ? decodeURIComponent(name) : 'upload.bin'
       )
       this.sendJson(res, 200, await keepTempForPath(temp))
+      return
+    }
+    if (path === '/api/upload/asset' && method === 'POST') {
+      if (!this.requireDevice(req, res)) return
+      try {
+        const kind = url.searchParams.get('kind') ?? 'image'
+        if (!['image', 'video', 'audio', 'model'].includes(kind)) {
+          this.sendJson(res, 400, { error: '不支持的素材类型' })
+          return
+        }
+        const mime = url.searchParams.get('mime') ?? ''
+        const model = url.searchParams.get('model') ?? '本地上传'
+        const rawName = req.headers['x-cinelab-name']
+        const fallbackExt =
+          kind === 'image' ? 'png' : kind === 'video' ? 'mp4' : kind === 'audio' ? 'mp3' : 'glb'
+        const name =
+          typeof rawName === 'string' && rawName
+            ? decodeURIComponent(rawName)
+            : `upload-${kind}.${fallbackExt}`
+        const temp = await saveRequestToTemp(req, name)
+        try {
+          const root = getCurrentProjectRoot()
+          if (!root) throw new AppError('project.notOpenCurrent')
+          const data = await readFile(temp.path)
+          const asset = await ingestAsset({
+            projectPath: root,
+            data,
+            kind: kind as 'image' | 'video' | 'audio' | 'model',
+            mime:
+              mime ||
+              (kind === 'image'
+                ? 'image/png'
+                : kind === 'video'
+                  ? 'video/mp4'
+                  : kind === 'audio'
+                    ? 'audio/mpeg'
+                    : 'model/gltf-binary'),
+            model,
+            filename: temp.name
+          })
+          this.sendJson(res, 200, asset)
+        } finally {
+          await rm(temp.path, { force: true }).catch(() => undefined)
+        }
+      } catch (error) {
+        log.warn(`mobile asset upload failed: ${String(error)}`)
+        if (!res.headersSent) {
+          this.sendJson(res, 500, {
+            error: error instanceof Error ? error.message : '上传失败'
+          })
+        }
+      }
+      return
+    }
+    if (path === '/api/upload/library' && method === 'POST') {
+      if (!this.requireDevice(req, res)) return
+      try {
+        const folder = url.searchParams.get('folder') ?? ''
+        const rawName = req.headers['x-cinelab-name']
+        const name =
+          typeof rawName === 'string' && rawName
+            ? decodeURIComponent(rawName)
+            : 'upload.bin'
+        const temp = await saveRequestToNamedTemp(req, name)
+        try {
+          const imported = await importFiles(folder, [temp.path])
+          this.sendJson(res, 200, imported)
+        } finally {
+          await removeTempDir(temp.dir)
+        }
+      } catch (error) {
+        log.warn(`mobile library upload failed: ${String(error)}`)
+        if (!res.headersSent) {
+          this.sendJson(res, 500, {
+            error: error instanceof Error ? error.message : '上传失败'
+          })
+        }
+      }
+      return
+    }
+    if (path === '/api/scene/model-thumb' && method === 'POST') {
+      if (!this.requireDevice(req, res)) return
+      try {
+        const modelPath = url.searchParams.get('path') ?? ''
+        if (!modelPath) {
+          this.sendJson(res, 400, { error: '缺少模型路径' })
+          return
+        }
+        const temp = await saveRequestToTemp(req, 'model-thumb.png')
+        try {
+          const root = getCurrentProjectRoot()
+          if (!root) throw new AppError('project.notOpenCurrent')
+          const png = await readFile(temp.path)
+          const thumbPath = await saveModelThumbnail(root, modelPath, png)
+          this.sendJson(res, 200, { thumbPath })
+        } finally {
+          await rm(temp.path, { force: true }).catch(() => undefined)
+        }
+      } catch (error) {
+        log.warn(`mobile model thumb upload failed: ${String(error)}`)
+        if (!res.headersSent) {
+          this.sendJson(res, 500, {
+            error: error instanceof Error ? error.message : '保存缩略图失败'
+          })
+        }
+      }
+      return
+    }
+    if (path.startsWith('/api/download/') && method === 'GET') {
+      if (!this.requireDevice(req, res)) return
+      const token = path.slice('/api/download/'.length)
+      const entry = resolveRemoteDownload(token)
+      if (!entry) {
+        this.sendJson(res, 404, { error: '下载内容不存在或已过期' })
+        return
+      }
+      let stat
+      try {
+        stat = statSync(entry.filePath)
+      } catch {
+        this.sendJson(res, 404, { error: '文件不存在' })
+        return
+      }
+      const contentType =
+        MIME_TYPES[extname(entry.fileName).toLowerCase()] ?? 'application/octet-stream'
+      res.writeHead(200, {
+        'Content-Type': contentType,
+        'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(entry.fileName)}`,
+        'Content-Length': stat.size,
+        'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff'
+      })
+      createReadStream(entry.filePath).pipe(res)
       return
     }
     if (path.startsWith('/api/media/')) {
@@ -274,7 +451,7 @@ export class MobileServer {
           })
           return
         }
-        this.serveFile(res, resolved.path, req.headers.range)
+        this.serveFile(req, res, resolved.path)
         return
       }
       this.sendJson(res, 404, { error: '媒体不存在' })
@@ -284,7 +461,7 @@ export class MobileServer {
       this.sendJson(res, 404, { error: '接口不存在' })
       return
     }
-    this.serveStatic(req, res, path)
+    await this.serveStatic(req, res, path)
   }
 
   private handleConnect(req: IncomingMessage, res: ServerResponse, code: string): void {
@@ -305,7 +482,17 @@ export class MobileServer {
     res.end()
   }
 
-  private serveFile(res: ServerResponse, filePath: string, rangeHeader?: string): void {
+  private matchesEtag(req: IncomingMessage, etag: string): boolean {
+    const header = req.headers['if-none-match']
+    if (!header) return false
+    const raw = Array.isArray(header) ? header.join(',') : header
+    return raw
+      .split(',')
+      .map((value) => value.trim())
+      .some((value) => value === etag || value === '*')
+  }
+
+  private serveFile(req: IncomingMessage, res: ServerResponse, filePath: string): void {
     let stat
     try {
       stat = statSync(filePath)
@@ -315,7 +502,25 @@ export class MobileServer {
     }
     const ext = extname(filePath).toLowerCase()
     const contentType = MIME_TYPES[ext] ?? 'application/octet-stream'
+    const etag = etagOf(stat)
+    const lastModified = stat.mtime.toUTCString()
+    const posixPath = filePath.replace(/\\/g, '/').toLowerCase()
+    const cacheControl = posixPath.includes('/assets/thumb/')
+      ? 'public, max-age=31536000, immutable'
+      : 'private, no-cache'
+    const rangeHeader = req.headers.range
     const rangeMatch = typeof rangeHeader === 'string' ? /^bytes=(\d*)-(\d*)$/.exec(rangeHeader) : null
+    if (!rangeMatch && this.matchesEtag(req, etag)) {
+      res.writeHead(304, {
+        ETag: etag,
+        'Last-Modified': lastModified,
+        'Cache-Control': cacheControl,
+        'Accept-Ranges': 'bytes',
+        'X-Content-Type-Options': 'nosniff'
+      })
+      res.end()
+      return
+    }
     if (rangeMatch) {
       const start = rangeMatch[1] ? Number(rangeMatch[1]) : 0
       const end = rangeMatch[2] ? Number(rangeMatch[2]) : stat.size - 1
@@ -329,7 +534,10 @@ export class MobileServer {
         'Content-Range': `bytes ${start}-${end}/${stat.size}`,
         'Accept-Ranges': 'bytes',
         'Content-Length': end - start + 1,
-        'Cache-Control': 'no-store'
+        'Cache-Control': cacheControl,
+        ETag: etag,
+        'Last-Modified': lastModified,
+        'X-Content-Type-Options': 'nosniff'
       })
       createReadStream(filePath, { start, end }).pipe(res)
       return
@@ -338,23 +546,93 @@ export class MobileServer {
       'Content-Type': contentType,
       'Content-Length': stat.size,
       'Accept-Ranges': 'bytes',
-      'Cache-Control': 'no-store'
+      'Cache-Control': cacheControl,
+      ETag: etag,
+      'Last-Modified': lastModified,
+      'X-Content-Type-Options': 'nosniff'
     })
     createReadStream(filePath).pipe(res)
   }
 
-  private serveStatic(req: IncomingMessage, res: ServerResponse, path: string): void {
+  private gzipStaticFile(
+    filePath: string,
+    stat: { size: number; mtimeMs: number }
+  ): Buffer {
+    const cached = gzipCache.get(filePath)
+    if (cached && cached.mtimeMs === stat.mtimeMs && cached.size === stat.size) {
+      return cached.data
+    }
+    const data = gzipSync(readFileSync(filePath))
+    if (gzipCache.size >= MAX_GZIP_CACHE_ENTRIES) {
+      const oldest = gzipCache.keys().next().value
+      if (oldest) gzipCache.delete(oldest)
+    }
+    gzipCache.set(filePath, { mtimeMs: stat.mtimeMs, size: stat.size, data })
+    return data
+  }
+
+  private async serveStatic(
+    req: IncomingMessage,
+    res: ServerResponse,
+    path: string
+  ): Promise<void> {
     const staticDir = this.deps.staticDir
     const clean = normalize(path).replace(/^(\.\.(\/|\\|$))+/, '')
     const filePath = join(staticDir, clean === '.' || clean === sepSafe() ? 'index.html' : clean)
     if (existsSync(filePath) && statSync(filePath).isFile()) {
+      const stat = statSync(filePath)
       const ext = extname(filePath).toLowerCase()
-      res.writeHead(200, {
+      const posixPath = clean.replace(/\\/g, '/').replace(/^\/+/, '')
+      const isHtml = ext === '.html'
+      const cacheControl = isHtml
+        ? 'no-store'
+        : posixPath === 'sw.js'
+          ? 'no-cache'
+          : posixPath.startsWith('assets/')
+            ? 'public, max-age=31536000, immutable'
+            : 'public, max-age=3600'
+      const compressible = COMPRESSIBLE_EXTS.has(ext) && stat.size > 512
+      const useGzip = compressible && acceptsGzip(req)
+      const etag = etagOf(stat, useGzip ? '-gz' : '')
+      if (!isHtml && this.matchesEtag(req, etag)) {
+        res.writeHead(304, {
+          ETag: etag,
+          'Cache-Control': cacheControl,
+          Vary: 'Accept-Encoding'
+        })
+        res.end()
+        return
+      }
+      const headers: Record<string, string | number> = {
         'Content-Type': MIME_TYPES[ext] ?? 'application/octet-stream',
-        'Cache-Control': ext === '.html' ? 'no-store' : 'public, max-age=3600',
+        'Cache-Control': cacheControl,
         'X-Content-Type-Options': 'nosniff'
-      })
+      }
+      if (compressible) headers['Vary'] = 'Accept-Encoding'
+      if (!isHtml) {
+        headers['ETag'] = etag
+        headers['Last-Modified'] = stat.mtime.toUTCString()
+      }
+      if (useGzip) {
+        const data = this.gzipStaticFile(filePath, stat)
+        headers['Content-Encoding'] = 'gzip'
+        headers['Content-Length'] = data.length
+        res.writeHead(200, headers)
+        res.end(data)
+        return
+      }
+      headers['Content-Length'] = stat.size
+      res.writeHead(200, headers)
       createReadStream(filePath).pipe(res)
+      return
+    }
+    // 带扩展名的静态资源缺失时明确返回 404，避免把 index.html 当作解码器等资源返回
+    if (extname(clean.replace(/\\/g, '/'))) {
+      res.writeHead(404, {
+        'Content-Type': 'text/plain; charset=utf-8',
+        'Cache-Control': 'no-store'
+      })
+      res.end('Not Found')
       return
     }
     const indexPath = join(staticDir, 'index.html')

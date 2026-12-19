@@ -40,7 +40,7 @@ export function NameDialog({
       bare
       ariaLabel={title}
       overlayClassName="fixed inset-0 flex items-center justify-center bg-overlay"
-      panelClassName={`w-[420px] ${DIALOG_PANEL}`}
+      panelClassName={`w-[420px] max-w-[calc(100vw-24px)] max-h-[calc(100dvh-24px)] ${DIALOG_PANEL}`}
     >
       <div className="mb-[14px] text-sm text-fg">{title}</div>
 
@@ -54,7 +54,7 @@ export function NameDialog({
           onKeyDown={(event) => {
             if (event.key === 'Enter') submit()
           }}
-          className="!h-[34px] !rounded-md !bg-surface-hover !px-2.5 !text-[13px]"
+          className="!rounded-md !bg-surface-hover !px-2.5 !text-[13px]"
         />
       </label>
 

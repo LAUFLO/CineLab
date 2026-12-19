@@ -874,13 +874,13 @@ export function ModelConfigDialog({
   }
 
   return (
-    <Dialog
+    <Dialog mobilePresentation="framed"
       open
       onClose={onCancel}
       bare
       ariaLabel={t('modelConfig.modelConfig')}
       overlayClassName="fixed inset-0 flex items-center justify-center bg-overlay backdrop-blur-[2px] [-webkit-app-region:no-drag]"
-      panelClassName={`flex max-h-[82vh] w-[720px] max-w-[calc(100vw_-_48px)] flex-col gap-3 overflow-hidden ${DIALOG_PANEL}`}
+      panelClassName={`flex max-h-[82vh] w-[720px] max-w-[calc(100vw_-_48px)] flex-col gap-3 overflow-hidden max-[720px]:max-h-[calc(100dvh-24px)] max-[720px]:max-w-[calc(100vw-24px)] ${DIALOG_PANEL}`}
     >
       <header className="flex shrink-0 items-start justify-between gap-3">
         <div>
@@ -1085,7 +1085,7 @@ export function ModelConfigDialog({
 
       <div className="flex flex-col gap-2 rounded-card border border-border bg-surface p-3">
         <div className="text-[13px] font-medium text-fg">{t('modelConfig.inputCapabilities')}</div>
-        <div className="grid grid-cols-4 gap-2">
+        <div className="grid grid-cols-4 gap-2 max-[720px]:grid-cols-2">
           {MEDIA_INPUTS.map((input) => {
             const checked = inputs.includes(input)
             const locked = input === 'text'
@@ -1381,10 +1381,10 @@ export function ModelConfigDialog({
                 </div>
 
                 {expanded ? (
-                  <div className="flex flex-col gap-2 border-t border-divider pt-2">
+                  <div className="flex flex-col gap-2 pt-2">
                     <div className="flex items-center gap-2">
                       <Input
-                        className="!h-8 min-w-0 flex-1 !rounded-md border-border-strong bg-surface !px-[9px] !text-[13px] font-medium focus:!border-border-selected"
+                        className="min-w-0 flex-1 !rounded-md border-border-strong bg-surface !px-[9px] !text-[13px] font-medium focus:!border-border-selected"
                         value={row.label}
                         placeholder={t('modelConfig.paramNamePlaceholder')}
                         onChange={(event) =>
@@ -1392,7 +1392,7 @@ export function ModelConfigDialog({
                         }
                       />
                       <Select
-                        className="!h-8 !min-w-[104px] !px-2.5 !text-[13px]"
+                        className="!min-w-[104px] !px-2.5 !text-[13px]"
                         value={row.type}
                         options={[
                           { value: 'select', label: typeLabel('select', t) },
@@ -1412,7 +1412,7 @@ export function ModelConfigDialog({
                     <label className="mt-0.5 flex flex-col gap-1 text-[10.5px] text-fg-subtle">
                       <span>{t('modelConfig.fieldName')}</span>
                       <Input
-                        className="!h-[30px] !rounded-md border-border-strong bg-surface !px-2 !text-xs focus:!border-border-selected"
+                        className="!rounded-md border-border-strong bg-surface !px-2 !text-xs focus:!border-border-selected"
                         value={row.wirePath ?? row.key}
                         placeholder={t('modelConfig.fieldExample')}
                         onChange={(event) =>
@@ -1445,7 +1445,7 @@ export function ModelConfigDialog({
                           type="button"
                           variant="secondary"
                           size="none"
-                          className="!h-[26px] flex-none !rounded-md bg-surface-hover px-[9px] !text-[10.5px] text-fg-muted hover:!border-border-selected hover:text-fg"
+                          className="flex-none !rounded-md px-[9px] !text-[10.5px] text-fg-muted hover:!border-border-selected hover:text-fg"
                           onClick={() => convertDurationToRange(index)}
                         >
                           {t('modelConfig.durationSlider')}
@@ -1461,7 +1461,7 @@ export function ModelConfigDialog({
                             type="button"
                             variant="secondary"
                             size="none"
-                            className="!h-6 !rounded-md bg-surface-hover px-2 !text-[10.5px] text-fg-muted hover:!border-border-selected hover:text-fg"
+                            className="!rounded-md px-2 !text-[10.5px] text-fg-muted hover:!border-border-selected hover:text-fg"
                             onClick={() => addOption(index)}
                           >
                             {t('modelConfig.addOption')}
@@ -1544,7 +1544,7 @@ export function ModelConfigDialog({
                           <span>{t('modelConfig.defaultValue')}</span>
                           <Input
                             type="number"
-                            className="!h-[30px] !rounded-md border-border-strong bg-surface !px-2 !text-xs focus:!border-border-selected"
+                            className="!rounded-md border-border-strong bg-surface !px-2 !text-xs focus:!border-border-selected"
                             value={String(row.defaultValue ?? '')}
                             placeholder={t('modelConfig.defaultValue')}
                             onChange={(event) =>
@@ -1558,7 +1558,7 @@ export function ModelConfigDialog({
                           <span>{t('modelConfig.minValue')}</span>
                           <Input
                             type="number"
-                            className="!h-[30px] !rounded-md border-border-strong bg-surface !px-2 !text-xs focus:!border-border-selected"
+                            className="!rounded-md border-border-strong bg-surface !px-2 !text-xs focus:!border-border-selected"
                             value={row.min ?? ''}
                             placeholder={t('modelConfig.minValue')}
                             onChange={(event) =>
@@ -1575,7 +1575,7 @@ export function ModelConfigDialog({
                           <span>{t('modelConfig.maxValue')}</span>
                           <Input
                             type="number"
-                            className="!h-[30px] !rounded-md border-border-strong bg-surface !px-2 !text-xs focus:!border-border-selected"
+                            className="!rounded-md border-border-strong bg-surface !px-2 !text-xs focus:!border-border-selected"
                             value={row.max ?? ''}
                             placeholder={t('modelConfig.maxValue')}
                             onChange={(event) =>
@@ -1595,7 +1595,7 @@ export function ModelConfigDialog({
                       <div className="flex items-center gap-2 text-[11px] text-fg-subtle">
                         <span>{t('modelConfig.defaultValue')}</span>
                         <Input
-                          className="!h-[30px] flex-1 !rounded-md border-border-strong bg-surface !px-2 !text-xs"
+                          className="flex-1 !rounded-md border-border-strong bg-surface !px-2 !text-xs"
                           value={String(row.defaultValue ?? '')}
                           placeholder={t('modelConfig.defaultText')}
                           onChange={(event) =>
@@ -1611,7 +1611,7 @@ export function ModelConfigDialog({
                       <div className="flex items-center gap-2 text-[11px] text-fg-subtle">
                         <span>{t('modelConfig.defaultValue')}</span>
                         <Select
-                          className="!h-[30px] !min-w-[120px] !px-2 !text-xs"
+                          className="!min-w-[120px] !px-2 !text-xs"
                           value={row.defaultValue === true ? 'true' : 'false'}
                           options={[
                             { value: 'false', label: t('modelConfig.booleanOff') },
@@ -1649,7 +1649,7 @@ export function ModelConfigDialog({
       ) : null}
       </div>
 
-      <footer className="flex shrink-0 items-center gap-2 border-t border-divider pt-3">
+      <footer className="flex shrink-0 items-center gap-2 pt-3">
         {!preset || capabilitiesOpen ? (
           <Button type="button" variant="secondary" onClick={addCustom}>
             {t('modelConfig.customParam')}

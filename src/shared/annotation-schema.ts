@@ -42,6 +42,14 @@ export const localAnnotationsFileSchema = z.object({
 
 export type LocalAnnotationsFile = z.infer<typeof localAnnotationsFileSchema>
 
+/** 本地批注文件写入后广播给所有渲染端与移动端的变更事件载荷。 */
+export interface AnnotationsChangedPayload {
+  path: string
+  items: CanvasAnnotation[]
+  at: number
+  sourceDeviceId?: string
+}
+
 export const ANNOTATION_MAX_BODY = 4000
 export const LOCAL_ANNOTATION_AUTHOR_ID = 'local'
 

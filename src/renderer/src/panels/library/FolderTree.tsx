@@ -68,8 +68,10 @@ function TreeRow({
   return (
     <div>
       <div
-        className={`group flex h-[30px] items-center gap-0.5 rounded-md pr-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg ${
-          current === node.path ? 'bg-surface-hover text-fg' : ''
+        className={`cm-mobile-folder-row group flex h-8 items-center gap-0.5 rounded-md pr-1.5 text-fg-muted transition-colors hover:bg-[var(--ctl-ghost-hover)] hover:text-fg ${
+          current === node.path
+            ? 'bg-[var(--ctl-selected-bg)] font-medium text-fg shadow-[inset_0_0_0_1px_var(--ctl-selected-border)]'
+            : ''
         }`}
         style={{ paddingLeft: `${8 + depth * 14}px` }}
       >
@@ -96,17 +98,21 @@ function TreeRow({
           onClick={() => onSelect(node.path)}
           onDoubleClick={() => toggle(node.path)}
         >
-          <Icon name="folder" size={14} />
+          <Icon
+            name="folder"
+            size={14}
+            className={current === node.path ? 'text-accent' : 'text-fg-subtle'}
+          />
           <span className="min-w-0 flex-1 truncate">{folderLabel(node.name, t)}</span>
         </Button>
 
         {readOnly || special ? null : (
-          <div className="flex shrink-0 gap-px opacity-0 transition-opacity duration-[120ms] group-hover:opacity-100">
+          <div className="cm-mobile-folder-actions flex shrink-0 gap-px opacity-0 transition-opacity duration-[120ms] group-hover:opacity-100">
             {onCreate ? (
               <IconButton
                 label={t('folders.createChild')}
                 size="xs"
-                className="!h-[21px] !w-[21px] !rounded-md cursor-pointer !text-fg-subtle hover:!bg-surface hover:!text-fg"
+                className="cursor-pointer"
                 onClick={() => onCreate(node.path)}
               >
                 <Icon name="folder-plus" size={13} />
@@ -118,7 +124,7 @@ function TreeRow({
                   <IconButton
                     label={t('common.rename')}
                     size="xs"
-                    className="!h-[21px] !w-[21px] !rounded-md cursor-pointer !text-fg-subtle hover:!bg-surface hover:!text-fg"
+                    className="cursor-pointer"
                     onClick={() => onRename(node)}
                   >
                     <Icon name="edit" size={13} />
@@ -128,7 +134,7 @@ function TreeRow({
                   <IconButton
                     label={t('folders.deleteEmpty')}
                     size="xs"
-                    className="!h-[21px] !w-[21px] !rounded-md cursor-pointer !text-fg-subtle hover:!bg-surface hover:!text-danger"
+                    className="cursor-pointer hover:!text-danger"
                     onClick={() => onDelete(node)}
                   >
                     <Icon name="trash" size={13} />
@@ -140,9 +146,11 @@ function TreeRow({
         )}
 
         <span
-          className={`flex h-4 w-7 shrink-0 items-center justify-center rounded-md text-[10px] leading-[14px] ${
+          className={`flex h-[18px] min-w-[22px] shrink-0 items-center justify-center rounded-full px-1.5 text-[10px] font-medium leading-none tabular-nums ${
             node.assetCount > 0
-              ? 'border border-border bg-surface text-fg-subtle'
+              ? current === node.path
+                ? 'bg-[color-mix(in_srgb,var(--accent)_16%,transparent)] text-accent'
+                : 'bg-[var(--ctl-ghost-hover)] text-fg-subtle'
               : 'text-transparent'
           }`}
         >
@@ -202,8 +210,10 @@ export function FolderTree(props: FolderTreeProps) {
   return (
     <div className="min-h-0 flex-1 overflow-y-auto px-1.5 py-2">
       <div
-        className={`group flex h-[30px] items-center gap-0.5 rounded-md pr-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg ${
-          current === '' ? 'bg-surface-hover text-fg' : ''
+        className={`cm-mobile-folder-row group flex h-8 items-center gap-0.5 rounded-md pr-1.5 text-fg-muted transition-colors hover:bg-[var(--ctl-ghost-hover)] hover:text-fg ${
+          current === ''
+            ? 'bg-[var(--ctl-selected-bg)] font-medium text-fg shadow-[inset_0_0_0_1px_var(--ctl-selected-border)]'
+            : ''
         }`}
       >
         <span className="flex h-full w-5 shrink-0 items-center justify-center">
@@ -216,15 +226,19 @@ export function FolderTree(props: FolderTreeProps) {
           className="h-full min-w-0 flex-1 cursor-pointer !justify-start gap-[7px] !p-0 text-left text-[12.5px] !text-inherit hover:!bg-transparent hover:!text-inherit"
           onClick={() => onSelect('')}
         >
-          <Icon name="grid" size={13} />
+          <Icon
+            name="grid"
+            size={13}
+            className={current === '' ? 'text-accent' : 'text-fg-subtle'}
+          />
           <span className="min-w-0 flex-1 truncate">{t('folders.root')}</span>
         </Button>
         {props.readOnly || !props.onCreate ? null : (
-          <div className="flex gap-px opacity-0 transition-opacity duration-[120ms] group-hover:opacity-100">
+          <div className="cm-mobile-folder-actions flex gap-px opacity-0 transition-opacity duration-[120ms] group-hover:opacity-100">
             <IconButton
               label={t('folders.createRoot')}
               size="xs"
-              className="!h-[21px] !w-[21px] !rounded-md cursor-pointer !text-fg-subtle hover:!bg-surface hover:!text-fg"
+              className="cursor-pointer"
               onClick={() => props.onCreate?.('')}
             >
               <Icon name="folder-plus" size={13} />

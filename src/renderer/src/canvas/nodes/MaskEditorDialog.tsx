@@ -235,7 +235,7 @@ export function MaskEditorDialog({
   }
 
   return (
-    <Dialog
+    <Dialog mobilePresentation="framed"
       open={open}
       onClose={busy ? () => {} : onClose}
       bare
@@ -266,7 +266,7 @@ export function MaskEditorDialog({
           type="button"
           variant="secondary"
           size="none"
-          className="h-[30px] !rounded-md bg-surface-hover px-3 text-xs disabled:!opacity-45 data-[active]:border-border-selected data-[active]:bg-surface-raised data-[active]:text-fg"
+          className="h-[30px] !rounded-md px-3 text-xs disabled:!opacity-45 data-[active]:border-border-selected data-[active]:bg-surface-raised data-[active]:text-fg"
           data-active={tool === 'brush' ? '' : undefined}
           onClick={() => setTool('brush')}
         >
@@ -276,7 +276,7 @@ export function MaskEditorDialog({
           type="button"
           variant="secondary"
           size="none"
-          className="h-[30px] !rounded-md bg-surface-hover px-3 text-xs disabled:!opacity-45 data-[active]:border-border-selected data-[active]:bg-surface-raised data-[active]:text-fg"
+          className="h-[30px] !rounded-md px-3 text-xs disabled:!opacity-45 data-[active]:border-border-selected data-[active]:bg-surface-raised data-[active]:text-fg"
           data-active={tool === 'rect' ? '' : undefined}
           onClick={() => setTool('rect')}
         >
@@ -286,7 +286,7 @@ export function MaskEditorDialog({
           type="button"
           variant="secondary"
           size="none"
-          className="h-[30px] !rounded-md bg-surface-hover px-3 text-xs disabled:!opacity-45 data-[active]:border-border-selected data-[active]:bg-surface-raised data-[active]:text-fg"
+          className="h-[30px] !rounded-md px-3 text-xs disabled:!opacity-45 data-[active]:border-border-selected data-[active]:bg-surface-raised data-[active]:text-fg"
           data-active={tool === 'eraser' ? '' : undefined}
           onClick={() => setTool('eraser')}
         >
@@ -308,7 +308,7 @@ export function MaskEditorDialog({
           type="button"
           variant="secondary"
           size="none"
-          className="h-[30px] !rounded-md bg-surface-hover px-3 text-xs disabled:!opacity-45"
+          className="h-[30px] !rounded-md px-3 text-xs disabled:!opacity-45"
           disabled={historySize === 0}
           onClick={undo}
         >
@@ -318,7 +318,7 @@ export function MaskEditorDialog({
           type="button"
           variant="secondary"
           size="none"
-          className="h-[30px] !rounded-md bg-surface-hover px-3 text-xs disabled:!opacity-45"
+          className="h-[30px] !rounded-md px-3 text-xs disabled:!opacity-45"
           disabled={!hasMask}
           onClick={clear}
         >

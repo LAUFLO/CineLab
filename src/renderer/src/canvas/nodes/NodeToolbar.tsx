@@ -14,11 +14,14 @@ import {
 } from '../../components/ui'
 import i18n from '../../i18n'
 import { assetUrl } from '../../lib/asset-url'
+import { isMobileWeb } from '../../lib/mobile-web'
 import {
   absolutePosition,
   isGroupNode,
   useCanvasStore
 } from '../../stores/canvas'
+import { useMobileCanvasStore } from '../../stores/mobile-canvas'
+import { MobileNodeToolsBar } from '../mobile/MobileNodeToolsBar'
 import { useGenerationStore } from '../../stores/generation'
 import {
   TOOLBAR_MAX_PRIMARY,
@@ -112,6 +115,21 @@ export function NodeToolbar({
   libraryAction
 }: NodeToolbarProps) {
   const { t } = useTranslation('canvas')
+  const mobile = isMobileWeb()
+  const mobileSheet = useMobileCanvasStore((state) => state.sheet)
+  const mobileSheetNodeId = useMobileCanvasStore((state) => state.sheetNodeId)
+  const closeMobileSheet = useMobileCanvasStore((state) => state.closeSheet)
+  const mobileToolsOpen =
+    mobile && mobileSheet === 'tools' && mobileSheetNodeId === nodeId
+  useEffect(() => {
+    if (!mobile || !mobileToolsOpen) return
+    return () => {
+      const state = useMobileCanvasStore.getState()
+      if (state.sheet === 'tools' && state.sheetNodeId === nodeId) {
+        state.closeSheet()
+      }
+    }
+  }, [mobile, mobileToolsOpen, nodeId])
   const pinned = useToolbarStore((state) => state.pinned)
   const openSettings = useToolbarStore((state) => state.openSettings)
   const showToast = useUIStore((state) => state.showToast)
@@ -1280,8 +1298,53 @@ export function NodeToolbar({
 
   return (
     <>
+      {mobile ? (
+        <MobileNodeToolsBar
+          open={mobileToolsOpen}
+          onClose={closeMobileSheet}
+          kind={kind}
+          onStudio={openStudioFromNode}
+          ops={[...primaryOps, ...moreOps]}
+          opLabel={opLabel}
+          itemLabel={itemLabel}
+          itemHint={itemHint}
+          disabledReasonOf={disabledReasonOf}
+          onActivate={(op, item) => {
+            closeMobileSheet()
+            activate(op, item)
+          }}
+          running={running}
+          onEdit={
+            onEdit
+              ? () => {
+                  closeMobileSheet()
+                  onEdit()
+                }
+              : undefined
+          }
+          onAudioTrim={
+            onAudioTrim
+              ? () => {
+                  closeMobileSheet()
+                  onAudioTrim()
+                }
+              : undefined
+          }
+          onAudioSpeed={
+            onAudioSpeed
+              ? () => {
+                  closeMobileSheet()
+                  onAudioSpeed()
+                }
+              : undefined
+          }
+        />
+      ) : null}
+      {mobile ? null : (
+        <>
       <div
         data-node-chrome
+        data-slot="node-toolbar"
         style={
           layerDialog || portraitDialog || emotionDialog || inlineActive
             ? { display: 'none' }
@@ -1479,7 +1542,7 @@ export function NodeToolbar({
                   </div>
                 ))}
 
-                <div className="mt-1 border-t border-divider pt-1">
+                <div className="mt-1.5 pt-0.5">
                   <MenuItem
                     className={TOOLBAR_MENU_ITEM}
                     icon={<Icon name="settings" size={14} />}
@@ -1559,7 +1622,7 @@ export function NodeToolbar({
           type="button"
           variant="ghost"
           size="none"
-          className={TOOLBAR_BTN}
+          className={`${TOOLBAR_BTN} cm-desktop-only`}
           title={t('nodeToolbar.studioTitle')}
           onClick={(event) => {
             event.stopPropagation()
@@ -1654,6 +1717,8 @@ export function NodeToolbar({
             document.body
           )
         : null}
+        </>
+      )}
 
       <DepthCaptureDialog
         open={Boolean(depthDialog)}

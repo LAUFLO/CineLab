@@ -141,7 +141,7 @@ export function ShortcutsSettingsSection() {
         </div>
         <div className="w-[190px] shrink-0">
           <Input
-            className="!h-8 !rounded-md !border-border !bg-surface !px-2.5 !text-xs"
+            className="!rounded-md !border-border !bg-surface !px-2.5 !text-xs"
             value={search}
             placeholder={t('shortcuts.searchPlaceholder')}
             onChange={(event) => setSearch(event.target.value)}
@@ -227,7 +227,7 @@ export function ShortcutsSettingsSection() {
         ) : null}
       </div>
 
-      <div className="flex items-center justify-between gap-3 border-t border-divider pt-3">
+      <div className="mt-1 flex items-center justify-between gap-3">
         <div className="text-[11px] leading-[1.6] text-fg-subtle">
           {t('shortcuts.fixedHint')}
           <div className="mt-1 flex flex-col gap-0.5">

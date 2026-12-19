@@ -63,7 +63,7 @@ export function SettingRow({
     <div
       onClick={handleRowClick}
       className={cn(
-        'flex min-h-14 items-center justify-between gap-[18px] border-b border-divider px-[14px] py-[10px] last:border-b-0',
+        'mx-1 my-0.5 flex min-h-14 items-center justify-between gap-[18px] rounded-md px-3 py-[10px] transition-colors first:mt-1 last:mb-1 hover:bg-[var(--ctl-ghost-hover)]',
         className
       )}
     >
@@ -75,7 +75,7 @@ export function SettingRow({
           </div>
         ) : null}
       </div>
-      <div className="shrink-0 flex items-center gap-2 [&_button[aria-haspopup=listbox]]:h-[30px] [&_button[aria-haspopup=listbox]]:w-[210px] [&_button[aria-haspopup=listbox]]:text-xs">
+      <div className="shrink-0 flex items-center gap-2 [&_button[aria-haspopup=listbox]]:w-[210px] [&_button[aria-haspopup=listbox]]:text-xs">
         {children}
       </div>
     </div>

@@ -8,22 +8,18 @@ import { cn } from './cn'
 export type ControlSize = 'xs' | 'sm' | 'md' | 'lg'
 
 const FIELD_CLASS =
-  'w-full rounded-md border border-border bg-surface text-fg placeholder:text-fg-subtle outline-none transition-colors focus:border-border-strong disabled:opacity-50'
+  'w-full rounded-md border border-[var(--ctl-input-border)] bg-[var(--ctl-input-bg)] text-fg placeholder:text-fg-subtle outline-none transition-[background-color,border-color,box-shadow] duration-150 hover:border-[var(--ctl-input-border-hover)] hover:bg-[var(--ctl-input-bg-hover)] focus:border-[var(--ctl-ring-border)] focus:bg-surface focus:shadow-[0_0_0_3px_var(--ctl-input-ring)] aria-invalid:border-danger/60 disabled:opacity-50'
 
 const INPUT_SIZES: Record<ControlSize, string> = {
-  // 全客户端控件统一高度 28px（与 sm 一致），尺寸差异只体现在内边距/字号
-  xs: 'h-7 px-2 text-xs',
-  sm: 'h-7 px-2 text-xs',
-  md: 'h-7 px-3 text-sm',
-  lg: 'h-7 px-4 text-sm'
+  // 全客户端控件统一高度 28px（桌面）/ 32px（移动），尺寸差异只体现在内边距/字号
+  xs: 'h-7 [[data-mobile-web]_&]:h-8 px-2 text-xs',
+  sm: 'h-7 [[data-mobile-web]_&]:h-8 px-2 text-xs',
+  md: 'h-7 [[data-mobile-web]_&]:h-8 px-3 text-[13px]',
+  lg: 'h-7 [[data-mobile-web]_&]:h-8 px-3.5 text-sm'
 }
 
-const TEXTAREA_SIZES: Record<ControlSize, string> = {
-  xs: 'px-2 py-1.5 text-xs',
-  sm: 'px-2 py-1.5 text-xs',
-  md: 'px-3 py-2 text-sm',
-  lg: 'px-4 py-2 text-sm'
-}
+const TEXTAREA_CLASS =
+  'w-full resize-none rounded-[10px] border border-[var(--ctl-input-border)] bg-[var(--ctl-input-bg)] px-3 py-2 text-[13px] leading-[1.6] text-fg placeholder:text-fg-subtle outline-none transition-[background-color,border-color,box-shadow] duration-150 hover:border-[var(--ctl-input-border-hover)] hover:bg-[var(--ctl-input-bg-hover)] focus:border-[var(--ctl-ring-border)] focus:bg-surface focus:shadow-[0_0_0_3px_var(--ctl-input-ring)] disabled:opacity-50'
 
 export interface InputProps
   extends Omit<InputHTMLAttributes<HTMLInputElement>, 'size'> {
@@ -63,9 +59,10 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
           unstyled
             ? className
             : cn(
-                'min-h-24 resize-none overflow-y-auto',
-                FIELD_CLASS,
-                TEXTAREA_SIZES[size],
+                'min-h-[74px] overflow-y-auto',
+                TEXTAREA_CLASS,
+                size === 'sm' || size === 'xs' ? 'px-2 py-1.5 text-xs' : '',
+                size === 'lg' ? 'px-3.5 py-2.5 text-sm' : '',
                 className
               )
         }

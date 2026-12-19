@@ -3,9 +3,17 @@
  * 安装顺序要求：本模块必须先于渲染端入口执行。
  */
 
+import i18n from '../renderer/src/i18n'
+
 declare const __MOBILE_VERSION__: string
 
 type AnyFn = (...args: unknown[]) => unknown
+
+/** 运行期取渲染端 i18n 文案（本模块早于 i18n 初始化加载，弹窗调用时已就绪） */
+function tm(key: string, options?: Record<string, unknown>): string {
+  const t = i18n.t as unknown as (k: string, o?: Record<string, unknown>) => string
+  return t(`mobileWeb.${key}`, { ns: 'common', ...(options ?? {}) })
+}
 
 const NAMESPACE_PREFIX: Record<string, string> = {
   filmStudy: 'film-study',
@@ -14,6 +22,11 @@ const NAMESPACE_PREFIX: Record<string, string> = {
 
 const INVOKE_ALIASES: Record<string, string> = {
   'export.saveText': 'export:text',
+  'project.readCover': 'project:cover-read',
+  'project.coverCandidates': 'project:cover-candidates',
+  'project.setCoverFromLocal': 'project:cover-set-local',
+  'project.setCoverFromAsset': 'project:cover-set-asset',
+  'project.removeCover': 'project:cover-remove',
   'settings.getOperationBindings': 'settings:operation-bindings',
   'settings.saveOperationBindings': 'settings:save-operation-bindings'
 }
@@ -105,7 +118,7 @@ async function rpcInvoke(ns: string, method: string, args: unknown[]): Promise<u
     body: JSON.stringify({ channel, args })
   })
   if (res.status === 401) {
-    throw new RpcError({ code: 'mobile.sessionExpired', message: '配对会话已失效，请重新扫码' })
+    throw new RpcError({ code: 'mobile.sessionExpired', message: tm('sessionExpired') })
   }
   const envelope = (await res.json()) as
     | { ok: true; data: unknown }
@@ -219,7 +232,7 @@ function readDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
     reader.onload = () => resolve(String(reader.result ?? ''))
-    reader.onerror = () => reject(reader.error ?? new Error('读取文件失败'))
+    reader.onerror = () => reject(reader.error ?? new Error(tm('fileReadFailed')))
     reader.readAsDataURL(file)
   })
 }
@@ -239,7 +252,7 @@ async function uploadFile(endpoint: string, file: File): Promise<unknown> {
   if (!res.ok) {
     throw new RpcError({
       code: 'mobile.uploadFailed',
-      message: payload?.error ?? `上传失败（${res.status}）`
+      message: payload?.error ?? tm('uploadFailed', { status: res.status })
     })
   }
   const data = payload as { name?: string } | null
@@ -260,6 +273,9 @@ function buildPanel(title: string): {
   overlay.className = 'cm-ask-overlay'
   const panel = document.createElement('div')
   panel.className = 'cm-ask-panel'
+  panel.setAttribute('role', 'dialog')
+  panel.setAttribute('aria-modal', 'true')
+  panel.setAttribute('aria-label', title)
   const heading = document.createElement('div')
   heading.className = 'cm-ask-title'
   heading.textContent = title
@@ -272,7 +288,15 @@ function buildPanel(title: string): {
   panel.append(heading, body, actions)
   overlay.append(panel)
   document.body.append(overlay)
-  const close = (): void => overlay.remove()
+  const close = (): void => {
+    if (overlay.dataset.closing === '1') return
+    overlay.dataset.closing = '1'
+    overlay.style.animation = 'cm-mobile-fade-out 140ms ease-in forwards'
+    panel.style.animation = 'cm-mobile-dialog-out 140ms ease-in forwards'
+    const delay =
+      document.documentElement.dataset.reduceMotion === 'true' ? 0 : 145
+    window.setTimeout(() => overlay.remove(), delay)
+  }
   overlay.onclick = (event) => {
     if (event.target === overlay) close()
   }
@@ -302,13 +326,13 @@ async function openRecentProject(): Promise<unknown> {
     recent = []
   }
   return new Promise((resolve) => {
-    const { body, actions, close } = buildPanel('打开已有项目')
+    const { body, actions, close } = buildPanel(tm('openProjectTitle'))
     const list = document.createElement('div')
     list.className = 'cm-picker-list'
     if (!Array.isArray(recent) || recent.length === 0) {
       const empty = document.createElement('div')
       empty.className = 'cm-form-note'
-      empty.textContent = '暂无最近项目。请先在客户端电脑打开一次项目，或新建项目。'
+      empty.textContent = tm('openProjectEmpty')
       body.append(empty)
     } else {
       for (const item of recent) {
@@ -330,7 +354,7 @@ async function openRecentProject(): Promise<unknown> {
       }
       body.append(list)
     }
-    const cancel = makeButton('取消', false)
+    const cancel = makeButton(tm('cancel'), false)
     cancel.onclick = () => {
       close()
       resolve(null)
@@ -339,20 +363,25 @@ async function openRecentProject(): Promise<unknown> {
   })
 }
 
-/** 新建项目：移动端表单（项目创建在客户端电脑） */
+/** 新建项目：移动端表单（项目创建在客户端电脑，可选自定义保存目录） */
 function createProjectForm(): Promise<unknown> {
   return new Promise((resolve) => {
-    const { body, actions, close } = buildPanel('新建项目')
+    const { body, actions, close } = buildPanel(tm('createProjectTitle'))
     const input = document.createElement('input')
     input.className = 'cm-ask-input'
-    input.placeholder = '项目名称'
+    input.placeholder = tm('projectNamePlaceholder')
+    const dirInput = document.createElement('input')
+    dirInput.className = 'cm-ask-input'
+    dirInput.placeholder = tm('projectDirPlaceholder')
+    dirInput.autocomplete = 'off'
+    dirInput.spellcheck = false
     const note = document.createElement('div')
     note.className = 'cm-form-note'
-    note.textContent = '项目将创建在客户端电脑的文档目录（Documents/CineLab），手机只负责远程操作。'
-    body.append(input, note)
+    note.textContent = tm('createProjectNote')
+    body.append(input, dirInput, note)
 
-    const cancel = makeButton('取消', false)
-    const create = makeButton('创建', true)
+    const cancel = makeButton(tm('cancel'), false)
+    const create = makeButton(tm('create'), true)
     cancel.onclick = () => {
       close()
       resolve(null)
@@ -360,24 +389,27 @@ function createProjectForm(): Promise<unknown> {
     const submit = (): void => {
       const name = input.value.trim()
       if (!name) return
+      const parentDir = dirInput.value.trim()
       create.disabled = true
-      note.textContent = '正在创建…'
-      void rpcInvoke('project', 'create', [name])
+      note.textContent = tm('creating')
+      void rpcInvoke('project', 'create', parentDir ? [name, parentDir] : [name])
         .then((snapshot) => {
           close()
           resolve(snapshot)
         })
         .catch((error: unknown) => {
           create.disabled = false
-          note.textContent = error instanceof Error ? error.message : '创建失败'
+          note.textContent = error instanceof Error ? error.message : tm('createFailed')
         })
     }
     create.onclick = submit
-    input.onkeydown = (event) => {
-      if (event.key === 'Enter') submit()
-      if (event.key === 'Escape') {
-        close()
-        resolve(null)
+    for (const field of [input, dirInput]) {
+      field.onkeydown = (event) => {
+        if (event.key === 'Enter') submit()
+        if (event.key === 'Escape') {
+          close()
+          resolve(null)
+        }
       }
     }
     actions.append(cancel, create)
@@ -393,7 +425,7 @@ async function downloadAsset(relPath: unknown, fileName: unknown, scope: unknown
     .map((segment) => encodeURIComponent(segment))
     .join('/')
   const res = await fetch(`/api/media/${host}/${encoded}`, { credentials: 'same-origin' })
-  if (!res.ok) return { ok: false, error: `下载失败（${res.status}）` }
+  if (!res.ok) return { ok: false, error: tm('downloadFailed', { status: res.status }) }
   const blob = await res.blob()
   const name = String(fileName || 'asset')
   downloadBlob(name, blob)
@@ -407,6 +439,88 @@ function downloadBlob(name: string, blob: Blob): void {
   anchor.download = name
   anchor.click()
   setTimeout(() => URL.revokeObjectURL(url), 10_000)
+}
+
+async function postUpload(
+  endpoint: string,
+  body: Blob | ArrayBuffer,
+  name: string
+): Promise<unknown> {
+  const res = await fetch(endpoint, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: {
+      'Content-Type': 'application/octet-stream',
+      'x-cinelab-name': encodeURIComponent(name)
+    },
+    body
+  })
+  const text = await res.text()
+  let payload: unknown = null
+  try {
+    payload = text ? JSON.parse(text) : null
+  } catch {
+    payload = null
+  }
+  if (!res.ok) {
+    const message =
+      payload && typeof payload === 'object' && 'error' in payload
+        ? String((payload as { error?: unknown }).error)
+        : tm('uploadFailed', { status: res.status })
+    throw new RpcError({ code: 'mobile.uploadFailed', message })
+  }
+  return payload
+}
+
+function fileExtensionForMime(mime: string, fallback: string): string {
+  const map: Record<string, string> = {
+    'image/png': 'png',
+    'image/jpeg': 'jpg',
+    'image/webp': 'webp',
+    'image/gif': 'gif',
+    'image/bmp': 'bmp',
+    'video/mp4': 'mp4',
+    'video/webm': 'webm',
+    'audio/mpeg': 'mp3',
+    'audio/mp4': 'm4a',
+    'audio/wav': 'wav',
+    'model/gltf-binary': 'glb',
+    'model/gltf+json': 'gltf',
+    'model/obj': 'obj'
+  }
+  return map[mime] ?? fallback
+}
+
+interface RemoteDownloadPayload {
+  ok?: boolean
+  path?: string
+  fileName?: string
+  downloadUrl?: string
+  canceled?: boolean
+  error?: string
+}
+
+async function remoteDownload(
+  ns: string,
+  method: string,
+  args: unknown[],
+  fallbackName: string
+): Promise<RemoteDownloadPayload> {
+  const data = (await rpcInvoke(ns, method, args)) as RemoteDownloadPayload | null
+  if (!data) return { ok: true, path: fallbackName }
+  if (data.canceled) return { ok: false, canceled: true }
+  if (data.ok === false) return data
+  const fileName = data.fileName ?? data.path ?? fallbackName
+  if (data.downloadUrl) {
+    const anchor = document.createElement('a')
+    anchor.href = data.downloadUrl
+    anchor.download = fileName
+    anchor.style.display = 'none'
+    document.body.append(anchor)
+    anchor.click()
+    anchor.remove()
+  }
+  return { ...data, ok: true, path: fileName, fileName }
 }
 
 const ADAPTERS: Record<string, AnyFn> = {
@@ -454,6 +568,20 @@ const ADAPTERS: Record<string, AnyFn> = {
     }
     return imported
   },
+  'project.setCoverFromLocal': async (path: unknown) => {
+    const projectPath = String(path ?? '')
+    if (!projectPath) return { ok: false, canceled: true }
+    const [file] = await pickFiles('image/*', false)
+    if (!file) return { ok: false, canceled: true }
+    const uploaded = (await uploadFile('/api/upload/temp', file)) as {
+      path?: string
+    } | null
+    if (!uploaded?.path) return { ok: false }
+    return rpcInvoke('project', 'setCoverFromLocal', [
+      projectPath,
+      uploaded.path
+    ])
+  },
   'project.pickOpen': () => openRecentProject(),
   'project.pickCreate': () => createProjectForm(),
   'export.asset': (relPath: unknown, fileName: unknown, scope: unknown) =>
@@ -490,7 +618,124 @@ const ADAPTERS: Record<string, AnyFn> = {
     const name = String(title || 'export.txt')
     downloadBlob(name, new Blob([String(text ?? '')], { type: 'text/plain;charset=utf-8' }))
     return { ok: true, path: name }
-  }
+  },
+  'scene.uploadImage': (input: unknown) => {
+    const { name, mime, data } = (input ?? {}) as {
+      name?: string
+      mime?: string
+      data?: ArrayBuffer
+    }
+    const resolvedMime = mime || 'image/png'
+    return postUpload(
+      `/api/upload/asset?kind=image&mime=${encodeURIComponent(resolvedMime)}&model=${encodeURIComponent('拖入')}`,
+      data ?? new ArrayBuffer(0),
+      name || `image.${fileExtensionForMime(resolvedMime, 'png')}`
+    )
+  },
+  'scene.uploadAsset': (input: unknown) => {
+    const { kind, mime, data } = (input ?? {}) as {
+      kind?: 'image' | 'video' | 'audio' | 'model'
+      mime?: string
+      data?: ArrayBuffer
+    }
+    const resolvedKind = kind ?? 'image'
+    const resolvedMime =
+      mime ||
+      (resolvedKind === 'image'
+        ? 'image/png'
+        : resolvedKind === 'video'
+          ? 'video/mp4'
+          : resolvedKind === 'audio'
+            ? 'audio/mpeg'
+            : 'model/gltf-binary')
+    return postUpload(
+      `/api/upload/asset?kind=${resolvedKind}&mime=${encodeURIComponent(resolvedMime)}&model=${encodeURIComponent('本地上传')}`,
+      data ?? new ArrayBuffer(0),
+      `upload-${resolvedKind}.${fileExtensionForMime(resolvedMime, resolvedKind === 'model' ? 'glb' : 'bin')}`
+    )
+  },
+  'scene.pickImage': async () => {
+    const [file] = await pickFiles('image/*', false)
+    if (!file) return null
+    const mime = file.type || 'image/png'
+    return postUpload(
+      `/api/upload/asset?kind=image&mime=${encodeURIComponent(mime)}&model=${encodeURIComponent('导入')}`,
+      file,
+      file.name || `image.${fileExtensionForMime(mime, 'png')}`
+    )
+  },
+  'scene.pickModel': async () => {
+    const [file] = await pickFiles('.glb,.gltf', false)
+    if (!file) return null
+    const mime = /\.gltf$/i.test(file.name) ? 'model/gltf+json' : 'model/gltf-binary'
+    return postUpload(
+      `/api/upload/asset?kind=model&mime=${encodeURIComponent(mime)}&model=${encodeURIComponent('导入')}`,
+      file,
+      file.name
+    )
+  },
+  'scene.saveModelThumb': async (input: unknown) => {
+    const { path, data } = (input ?? {}) as { path?: string; data?: ArrayBuffer }
+    if (!path || !data) return ''
+    const res = await fetch(
+      `/api/scene/model-thumb?path=${encodeURIComponent(path)}`,
+      {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'image/png' },
+        body: data
+      }
+    )
+    if (!res.ok) return ''
+    const payload = (await res.json().catch(() => null)) as { thumbPath?: string } | null
+    return payload?.thumbPath ?? ''
+  },
+  'library.importAssets': async (folder: unknown) => {
+    const files = await pickFiles('', true)
+    const imported: unknown[] = []
+    for (const file of files) {
+      const result = await postUpload(
+        `/api/upload/library?folder=${encodeURIComponent(String(folder ?? ''))}`,
+        file,
+        file.name
+      )
+      if (Array.isArray(result)) imported.push(...result)
+    }
+    return imported
+  },
+  'team.exportLibraryAsset': (serverId: unknown, assetId: unknown) =>
+    remoteDownload('team', 'exportLibraryAsset', [serverId, assetId], 'asset'),
+  'team.exportProject': (
+    serverId: unknown,
+    projectId: unknown,
+    projectName: unknown
+  ) =>
+    remoteDownload(
+      'team',
+      'exportProject',
+      [serverId, projectId, projectName],
+      `${String(projectName || 'project')}.zip`
+    ),
+  'team.downloadMediaTask': (serverId: unknown, taskId: unknown) =>
+    remoteDownload('team', 'downloadMediaTask', [serverId, taskId], 'media-task'),
+  'team.downloadDeploymentSop': () =>
+    remoteDownload(
+      'team',
+      'downloadDeploymentSop',
+      [],
+      'CineLab-Server-Deployment-SOP.md'
+    ),
+  // 以下为桌面专属能力（移动端入口已隐藏），返回取消/空值避免误报 RPC 错误
+  'skills.pickImport': async () => null,
+  'skills.importInstall': async () => null,
+  'skills.uploadFiles': async () => null,
+  'settings.chooseProjectDir': async () => null,
+  'settings.importPreferences': async () => null,
+  'settings.exportPreferences': async () => ({ ok: false, canceled: true }),
+  'settings.downloadModelSkill': async () => ({ ok: false, canceled: true }),
+  'filmStudy.exportBundle': async () => ({ canceled: true }),
+  'workflow.import': async () => null,
+  'team.importProject': async () => null
 }
 
 // ---------------- window.api 构建 ----------------

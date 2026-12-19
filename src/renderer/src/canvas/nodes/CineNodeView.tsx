@@ -37,7 +37,7 @@ import {
 import { useGenerationStore } from '../../stores/generation'
 import { useGenerationHistoryStore } from '../../stores/generation-history'
 import { syncNodeSizeToMedia } from '../media-size'
-import { consumeNodeJustCreated } from '../node-motion'
+import { consumeNodeJustCreated, motionDuration } from '../node-motion'
 import { useStageStore } from '../../stage/stageStore'
 import { cancelStemTaskFromNode, retryStemTask } from '../../stores/stem-tasks'
 import { cancelVisionTaskFromNode } from '../../stores/vision-tasks'
@@ -57,6 +57,7 @@ import { MARKDOWN_CLASS, renderMarkdown } from './text-markdown'
 import { createStudioFromNode } from '../../studio/nodes'
 import { colorForPresence } from '../RemotePresenceOverlay'
 import { assetUrl } from '../../lib/asset-url'
+import { isMobileWeb } from '../../lib/mobile-web'
 import { AudioPlayer, timeLabel } from './AudioPlayer'
 import {
   AudioActionBar,
@@ -64,6 +65,16 @@ import {
   type AudioActionMode
 } from './AudioActionBar'
 import { NodeToolbar } from './NodeToolbar'
+import {
+  defaultPrimaryForKind,
+  operationsForKind,
+  type NodeOperation,
+  type OperationMenuItem
+} from './node-operations'
+import { MobileNodeToolsBar } from '../mobile/MobileNodeToolsBar'
+import { useMobileCanvasStore } from '../../stores/mobile-canvas'
+import { TOOLBAR_MAX_PRIMARY, useToolbarStore } from '../../stores/toolbar'
+import i18n from '../../i18n'
 import { executeNodeOperation } from './node-operation-runner'
 import { PanoramaViewer } from './PanoramaViewer'
 import { VideoPlayer } from './VideoPlayer'
@@ -75,7 +86,18 @@ import { LayerEditorOverlay } from './LayerEditorOverlay'
 import { LayerEditorPanel } from './LayerEditorPanel'
 import { Model3dNodeBody } from './Model3dNodeBody'
 import { resolveLayerGroup } from './layer-compose'
-import { Button, Dialog, Input, useLayerStackZ } from '../../components/ui'
+import {
+  Button,
+  Dialog,
+  IconButton,
+  Input,
+  useLayerStackZ
+} from '../../components/ui'
+
+const nt = i18n.getFixedT(null, 'node-operations') as unknown as (
+  key: string,
+  options?: Record<string, unknown>
+) => string
 
 const NODE_ICON: Record<NodeKind, IconName> = {
   text: 'text',
@@ -132,6 +154,7 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
   const { t: tn } = useTranslation('canvas-node-runner')
   const { t: tAssetSync } = useTranslation('canvas-overlays')
   const { t: tDoc } = useTranslation('canvas-doc')
+  const { t: tCommon } = useTranslation('common')
   const meta = NODE_META[data.kind]
   const { screenToFlowPosition, fitView } = useReactFlow()
   const openMenu = useUIStore((state) => state.openMenu)
@@ -159,6 +182,7 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
   )
   const multiSelected = useUIStore((state) => state.selectedCount > 1)
   const selectionSource = useCanvasStore((state) => state.selectionSource)
+  const removing = useCanvasStore((state) => state.removingIds.has(id))
   // 低于 30% 缩放时简化节点内容与合成效果；图片/视频仍保留缩略图或首帧预览。
   // 选中的 3D 模型节点保持完整查看器，否则低缩放时工具栏的截图/环拍/导演台机位拿不到相机姿态。
   const zoom = useViewportStore((state) => state.transform[2])
@@ -196,6 +220,50 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
   const [titleDraft, setTitleDraft] = useState(data.title)
   const [previewOpen, setPreviewOpen] = useState(false)
   const previewZ = useLayerStackZ(previewOpen)
+  const previewRequest = useUIStore((state) => state.previewRequest)
+  const clearNodePreviewRequest = useUIStore(
+    (state) => state.clearNodePreviewRequest
+  )
+  const pinnedToolbar = useToolbarStore((state) => state.pinned)
+  const previewOpenTimer = useRef<number | null>(null)
+  useEffect(
+    () => () => {
+      if (previewOpenTimer.current !== null) {
+        window.clearTimeout(previewOpenTimer.current)
+      }
+    },
+    []
+  )
+  useEffect(() => {
+    if (previewRequest?.nodeId !== id) return
+    clearNodePreviewRequest()
+    // 移动端发起的预览先选中并聚焦该节点（与客户端双击一致），聚焦完成再打开预览
+    const store = useCanvasStore.getState()
+    store.onNodesChange(
+      store.nodes.map((entry) => ({
+        type: 'select' as const,
+        id: entry.id,
+        selected: entry.id === id
+      }))
+    )
+    store.setSelectionSource(null)
+    void fitView({
+      nodes: currentNode ? [currentNode] : [{ id }],
+      padding: '19%',
+      duration: motionDuration(300),
+      maxZoom: 2
+    })
+    if (previewOpenTimer.current !== null) {
+      window.clearTimeout(previewOpenTimer.current)
+    }
+    previewOpenTimer.current = window.setTimeout(() => {
+      previewOpenTimer.current = null
+      setPreviewOpen(true)
+    }, motionDuration(300) + 30)
+    // 只在新的预览请求到达时处理：currentNode/fitView 取请求到达那次渲染的闭包值；
+    // 清空请求与选中态变化都会触发重渲染，但不应取消这次打开（不能用 cleanup 清 timer）
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [previewRequest, id, clearNodePreviewRequest])
   const [panoramaOpen, setPanoramaOpen] = useState(false)
   const [ocrOpen, setOcrOpen] = useState(false)
   const textEditorOpen = useUIStore((state) => state.textEditorNodeId === id)
@@ -225,7 +293,7 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
       void fitView({
         nodes: [target],
         padding: '19%',
-        duration: 300,
+        duration: motionDuration(300),
         maxZoom: 2
       })
     }
@@ -401,6 +469,7 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
     ? assetUrl(current.path, current.scope)
     : data.outputUrl
   const [imageThumbFailed, setImageThumbFailed] = useState(false)
+  const [imageLoaded, setImageLoaded] = useState(false)
   // 画布缩放 <60% 时加载 512px 缩略图；≥60% 加载原图，保证放大后清晰。
   // 旧资产没有 thumbPath 时按 assets/img/<hash> 推导，缩略图缺失则在 onError 回退原图。
   // 预览/图层编辑始终使用原图。
@@ -419,6 +488,9 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
   useEffect(() => {
     setImageThumbFailed(false)
   }, [current?.id, current?.thumbPath])
+  useEffect(() => {
+    setImageLoaded(false)
+  }, [imageSrc])
   const layerGroup = current?.layerGroupId
     ? resolveLayerGroup(outputs, current.id)
     : null
@@ -798,6 +870,68 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
     return () => document.removeEventListener('keydown', onKeyDown)
   }, [previewOpen])
 
+  // 预览底部 dock：复用节点工具栏的主操作，经 NodeToolbar 的命令通道执行；
+  // 带二级菜单的操作在移动端转既有移动工具表，桌面端由 activate 默认流程处理
+  const previewVisibleOps = current
+    ? operationsForKind(data.kind).filter((op) => !op.uiHidden)
+    : []
+  const previewPinnedIds =
+    pinnedToolbar?.[data.kind] ?? defaultPrimaryForKind(data.kind)
+  const previewPrimaryOps = previewVisibleOps
+    .filter((op) => previewPinnedIds.includes(op.id))
+    .slice(0, TOOLBAR_MAX_PRIMARY)
+  const previewOpCtx = {
+    kind: data.kind,
+    hasOutput: true,
+    hasAudio: current?.hasAudio,
+    modelKey: data.modelKey
+  }
+  const previewOpLabel = (op: NodeOperation): string =>
+    op.labelKey ? nt(op.labelKey) : op.label
+  const previewItemLabel = (item?: OperationMenuItem): string =>
+    item ? (item.labelKey ? nt(item.labelKey) : item.label) : ''
+  const previewItemHint = (item: OperationMenuItem): string | undefined =>
+    item.hintKey ? nt(item.hintKey) : item.hint
+  const previewOpReason = (op: NodeOperation): string | null => {
+    const reason = op.disabledReason?.(previewOpCtx) ?? null
+    if (!reason) return null
+    return op.disabledReasonKey ? nt(op.disabledReasonKey) : reason
+  }
+  const selectOnlyPreviewNode = (): void => {
+    const store = useCanvasStore.getState()
+    store.onNodesChange(
+      store.nodes.map((entry) => ({
+        type: 'select' as const,
+        id: entry.id,
+        selected: entry.id === id
+      }))
+    )
+    store.setSelectionSource(null)
+  }
+  const activatePreviewOp = (op: NodeOperation): void => {
+    const reason = previewOpReason(op)
+    if (reason) {
+      showToast(reason, 'error')
+      return
+    }
+    setPreviewOpen(false)
+    selectOnlyPreviewNode()
+    if (op.menu?.length && isMobileWeb()) {
+      useMobileCanvasStore.getState().openSheet('tools', id)
+      return
+    }
+    useUIStore
+      .getState()
+      .runNodeCommand({ nodeId: id, action: 'operation', opId: op.id })
+  }
+  const openPreviewMoreTools = (): void => {
+    setPreviewOpen(false)
+    selectOnlyPreviewNode()
+    if (isMobileWeb()) {
+      useMobileCanvasStore.getState().openSheet('tools', id)
+    }
+  }
+
   return (
     <>
       <div
@@ -816,7 +950,7 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
           void fitView({
             nodes: currentNode ? [currentNode] : [{ id }],
             padding: '19%',
-            duration: 300,
+            duration: motionDuration(300),
             maxZoom: 2
           })
         }}
@@ -872,7 +1006,8 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
         !multiSelected &&
         selectionSource !== 'box' &&
         !current &&
-        !isBusy ? (
+        !isBusy &&
+        !isMobileWeb() ? (
           <div
             data-node-chrome
             className="nodrag nopan [-webkit-app-region:no-drag] absolute bottom-[calc(100%+var(--node-toolbar-offset,10px))] left-1/2 z-10 flex h-9 items-center gap-px rounded-card border border-border bg-surface px-1.5 text-fg whitespace-nowrap shadow-float [translate:-50%_0] [transform:scale(var(--canvas-zoom-inverse,1))] [transform-origin:bottom_center]"
@@ -1117,7 +1252,7 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
             selected && !nodeEditorActive
               ? 'border-[1.5px] border-border-selected'
               : 'border border-border group-hover:border-border-strong'
-          } ${attachTargetNodeId === id ? 'ring-2 ring-accent ring-offset-2 ring-offset-canvas' : ''}${enterAnimation ? ' node-enter' : ''}`}
+          } ${attachTargetNodeId === id ? 'ring-2 ring-accent ring-offset-2 ring-offset-canvas' : ''}${enterAnimation ? ' node-enter' : ''}${removing ? ' animate-[node-out_160ms_ease-in_forwards]' : ''}`}
         >
           <div
             className={`relative flex min-h-0 flex-1 ${
@@ -1162,9 +1297,10 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
                 <img
                   src={imageSrc}
                   alt=""
-                  className="transparent-checker h-full w-full object-cover"
+                  className={`transparent-checker h-full w-full object-cover transition-opacity duration-200 ${imageLoaded ? 'opacity-100' : 'opacity-0'}`}
                   loading="lazy"
                   decoding="async"
+                  onLoad={() => setImageLoaded(true)}
                   onError={() => {
                     if (imageSrc !== assetSrc) setImageThumbFailed(true)
                   }}
@@ -1263,16 +1399,17 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
                     <img
                       src={imageSrc}
                       alt=""
-                      className="transparent-checker h-full w-full object-cover"
+                      className={`transparent-checker h-full w-full object-cover transition-opacity duration-200 ${imageLoaded ? 'opacity-100' : 'opacity-0'}`}
                       loading="lazy"
                       decoding="async"
-                      onLoad={(event) =>
+                      onLoad={(event) => {
+                        setImageLoaded(true)
                         syncNodeSizeToMedia(
                           id,
                           event.currentTarget.naturalWidth,
                           event.currentTarget.naturalHeight
                         )
-                      }
+                      }}
                       onError={() => {
                         if (imageSrc !== assetSrc) setImageThumbFailed(true)
                       }}
@@ -1371,6 +1508,18 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
                     >
                       {t('node.cancelTask')}
                     </Button>
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] overflow-hidden bg-link/15">
+                      {taskProgress !== null ? (
+                        <div
+                          className="h-full w-full origin-left bg-accent transition-transform duration-300 ease-out"
+                          style={{
+                            transform: `scaleX(${taskProgress / 100})`
+                          }}
+                        />
+                      ) : (
+                        <div className="node-busy-bar h-full w-1/3 bg-accent/70 [animation:busy-slide_1.4s_ease-in-out_infinite]" />
+                      )}
+                    </div>
                   </div>
                 ) : null}
 
@@ -1657,16 +1806,37 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
       (current.kind === 'image' || current.kind === 'video')
         ? createPortal(
             <div
-              className="fixed inset-0 flex items-center justify-center bg-overlay p-12 [&_img]:max-h-full [&_img]:max-w-full [&_img]:object-contain [&_img]:shadow-float [&_video]:max-h-full [&_video]:max-w-full [&_video]:object-contain [&_video]:shadow-float"
+              className="cm-mobile-media-overlay fixed inset-0 flex flex-col bg-overlay"
               style={{ zIndex: previewZ }}
               onPointerDown={() => setPreviewOpen(false)}
             >
+              <div
+                className="flex h-12 shrink-0 items-center justify-between gap-3 px-4"
+                onPointerDown={(event) => event.stopPropagation()}
+              >
+                <div className="min-w-0 truncate text-sm font-medium text-white">
+                  {data.title}
+                </div>
+                <IconButton
+                  label={tCommon('actions.close')}
+                  size="sm"
+                  className="!bg-black/45 !text-white backdrop-blur-[8px] hover:!bg-black/65 hover:!text-white"
+                  onClick={() => setPreviewOpen(false)}
+                >
+                  <Icon name="close" size={16} />
+                </IconButton>
+              </div>
+
+              <div
+                className="relative flex min-h-0 flex-1 items-center justify-center px-3 pb-3"
+                onPointerDown={() => setPreviewOpen(false)}
+              >
               {canPanorama ? (
                 <Button
                   type="button"
                   variant="ghost"
                   size="none"
-                  className="absolute top-14 right-5 z-[2] !h-[34px] !rounded-md !border !border-white/24 !bg-black/55 !px-3.5 !text-xs !font-normal !text-white backdrop-blur-[8px] [-webkit-app-region:no-drag] hover:!bg-black/[0.72] hover:!text-white"
+                  className="absolute top-2 right-3 z-[2] !h-[34px] !rounded-md !border !border-white/24 !bg-black/55 !px-3.5 !text-xs !font-normal !text-white backdrop-blur-[8px] [-webkit-app-region:no-drag] hover:!bg-black/[0.72] hover:!text-white"
                   onPointerDown={(event) => event.stopPropagation()}
                   onClick={() => {
                     setPreviewOpen(false)
@@ -1680,6 +1850,7 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
                 <img
                   src={assetUrl(current.path, current.scope)}
                   alt=""
+                  className="max-h-full max-w-full object-contain shadow-float"
                   onLoad={(event) => {
                     const image = event.currentTarget
                     setPreviewRatio(
@@ -1692,13 +1863,13 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
                 />
               ) : (
                 <div
-                  className="max-h-[calc(100vh-96px)] overflow-hidden bg-media-bg shadow-float"
+                  className="max-h-full max-w-full overflow-hidden bg-media-bg shadow-float"
                   style={{
                     aspectRatio:
                       current.width && current.height
                         ? `${current.width} / ${current.height}`
                         : '16 / 9',
-                    width: `min(1280px, calc(100vw - 96px), calc((100vh - 96px) * ${
+                    width: `min(1280px, calc(100vw - 24px), calc((100dvh - 215px) * ${
                       current.width && current.height
                         ? current.width / current.height
                         : 16 / 9
@@ -1713,6 +1884,76 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
                   />
                 </div>
               )}
+              </div>
+
+              <div
+                className="flex shrink-0 justify-center px-3 pt-1 pb-[max(12px,env(safe-area-inset-bottom))]"
+                onPointerDown={(event) => event.stopPropagation()}
+              >
+                {isMobileWeb() ? (
+                  <MobileNodeToolsBar
+                    inline
+                    showBack={false}
+                    hideExpand
+                    open
+                    onClose={() => setPreviewOpen(false)}
+                    kind={data.kind}
+                    ops={previewVisibleOps}
+                    opLabel={previewOpLabel}
+                    itemLabel={previewItemLabel}
+                    itemHint={previewItemHint}
+                    disabledReasonOf={previewOpReason}
+                    running={isBusy}
+                    onActivate={(op, item) => {
+                      setPreviewOpen(false)
+                      selectOnlyPreviewNode()
+                      useUIStore.getState().runNodeCommand({
+                        nodeId: id,
+                        action: 'operation',
+                        opId: op.id,
+                        ...(item ? { itemId: item.id } : {})
+                      })
+                    }}
+                  />
+                ) : (
+                  <div className="flex h-9 max-w-full items-center gap-px overflow-x-auto rounded-card border border-border bg-surface px-1.5 shadow-float">
+                    {previewPrimaryOps.map((op) => {
+                      const reason = previewOpReason(op)
+                      const disabled = Boolean(reason) || isBusy || readOnly
+                      return (
+                        <Button
+                          key={op.id}
+                          type="button"
+                          variant="ghost"
+                          size="none"
+                          className="!h-7 gap-[3px] !rounded-md !px-[5px] !text-xs !font-normal"
+                          disabled={disabled}
+                          title={reason ?? previewOpLabel(op)}
+                          aria-haspopup={op.menu?.length ? 'menu' : undefined}
+                          onClick={() => activatePreviewOp(op)}
+                        >
+                          <Icon name={op.icon} size={13} />
+                          {previewOpLabel(op)}
+                          {op.menu?.length ? (
+                            <Icon name="chevron-down" size={10} />
+                          ) : null}
+                        </Button>
+                      )
+                    })}
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="none"
+                      className="!h-7 gap-[3px] !rounded-md !px-[5px] !text-xs !font-normal"
+                      title={t('nodeToolbar.more')}
+                      onClick={openPreviewMoreTools}
+                    >
+                      <Icon name="more" size={13} />
+                      {t('nodeToolbar.more')}
+                    </Button>
+                  </div>
+                )}
+              </div>
             </div>,
             document.body
           )

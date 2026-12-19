@@ -14,7 +14,10 @@ import {
 import { promises as fs } from 'node:fs'
 import { basename, dirname, extname, join } from 'node:path'
 import type { CanvasData } from '@shared/project-schema'
-import type { LocalAnnotationsFile } from '@shared/annotation-schema'
+import type {
+  AnnotationsChangedPayload,
+  LocalAnnotationsFile
+} from '@shared/annotation-schema'
 import type { ProjectTemplateId } from '@shared/project-templates'
 import { ingestAssetFile } from '../assets/ingest'
 import { ASSET_FILTERS } from './library'
@@ -149,26 +152,38 @@ export function registerProjectIpc(): void {
     listProjectCoverCandidates(path)
   )
 
-  handle('project:cover-set-local', async (event, path: string) => {
-    const win = BrowserWindow.fromWebContents(event.sender)
-    const options: OpenDialogOptions = {
-      title: dialogText('chooseProjectCover'),
-      properties: ['openFile'],
-      filters: [
-        { name: dialogText('filters.image'), extensions: ['png', 'jpg', 'jpeg', 'webp', 'bmp'] }
-      ]
-    }
-    const result = win
-      ? await dialog.showOpenDialog(win, options)
-      : await dialog.showOpenDialog(options)
+  handle(
+    'project:cover-set-local',
+    async (event, path: string, filePath?: string) => {
+      // 移动 Web 适配层先在浏览器选图并上传为临时文件，再带绝对路径写入封面
+      if (typeof filePath === 'string' && filePath.trim()) {
+        try {
+          await writeProjectCover(path, await fs.readFile(filePath))
+        } finally {
+          await fs.unlink(filePath).catch(() => undefined)
+        }
+        return { ok: true }
+      }
+      const win = BrowserWindow.fromWebContents(event.sender)
+      const options: OpenDialogOptions = {
+        title: dialogText('chooseProjectCover'),
+        properties: ['openFile'],
+        filters: [
+          { name: dialogText('filters.image'), extensions: ['png', 'jpg', 'jpeg', 'webp', 'bmp'] }
+        ]
+      }
+      const result = win
+        ? await dialog.showOpenDialog(win, options)
+        : await dialog.showOpenDialog(options)
 
-    if (result.canceled || result.filePaths.length === 0) {
-      return { ok: false, canceled: true }
-    }
+      if (result.canceled || result.filePaths.length === 0) {
+        return { ok: false, canceled: true }
+      }
 
-    await writeProjectCover(path, await fs.readFile(result.filePaths[0]))
-    return { ok: true }
-  })
+      await writeProjectCover(path, await fs.readFile(result.filePaths[0]))
+      return { ok: true }
+    }
+  )
 
   handle(
     'project:cover-set-asset',
@@ -267,8 +282,26 @@ export function registerProjectIpc(): void {
 
   handle(
     'project:write-annotations',
-    (_event, path: string, data: LocalAnnotationsFile) =>
-      writeLocalAnnotations(path, data)
+    async (event, path: string, data: LocalAnnotationsFile) => {
+      await writeLocalAnnotations(path, data)
+      const payload: AnnotationsChangedPayload = {
+        path,
+        items: data.items,
+        at: Date.now(),
+        ...((event as unknown as { __cinelabDeviceId?: string })
+          .__cinelabDeviceId
+          ? {
+              sourceDeviceId: (event as unknown as { __cinelabDeviceId?: string })
+                .__cinelabDeviceId
+            }
+          : {})
+      }
+      for (const win of BrowserWindow.getAllWindows()) {
+        if (!win.isDestroyed()) {
+          win.webContents.send('project:annotations-changed', payload)
+        }
+      }
+    }
   )
 
   handle('project:close', () => {

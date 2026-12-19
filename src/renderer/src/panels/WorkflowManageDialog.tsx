@@ -40,7 +40,7 @@ export function WorkflowManageDialog({
   }
 
   return (
-    <Dialog
+    <Dialog mobilePresentation="framed"
       open
       onClose={onClose}
       title={t('workflowManage.title')}
@@ -98,7 +98,7 @@ export function WorkflowManageDialog({
               <Button
                 variant="ghost"
                 size="none"
-                className="!h-7 !w-7"
+                className="!h-7 !w-7 cm-desktop-only"
                 title={t('workflowManage.export')}
                 onClick={() => {
                   void window.api.workflow

@@ -1,0 +1,738 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CineLab · 移动端剪辑室 UI 设计稿</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background-color: #f0f1f4;
+    background-image: radial-gradient(rgba(24,24,27,.06) 1px, transparent 1px);
+    background-size: 16px 16px;
+    color: #18181b;
+    font-family: 'Inter', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .board { width: 1728px; margin: 0 auto; padding: 32px 38px 40px; }
+  .board-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 20px; }
+  .eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #4867f7; }
+  h1 { margin: 6px 0 7px; font-size: 23px; font-weight: 720; letter-spacing: -.02em; }
+  .sub { margin: 0; font-size: 12px; color: #6b6b73; line-height: 1.6; }
+  .head-tags { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  .head-tag { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 999px; background: #fff; border: 1px solid rgba(24,24,27,.09); box-shadow: 0 1px 2px rgba(24,24,27,.04); font-size: 10.5px; font-weight: 550; color: #52525b; white-space: nowrap; }
+  .screens { display: flex; gap: 26px; align-items: flex-start; }
+  .screen-col { width: 392px; flex: none; }
+  .phone { width: 392px; height: 846px; border-radius: 46px; padding: 9px; background: #17181b; box-shadow: 0 24px 56px rgba(20,20,30,.22), inset 0 0 0 1px rgba(255,255,255,.08); }
+  .caption { margin-top: 14px; padding: 0 4px; }
+  .caption h3 { margin: 0 0 5px; display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 660; color: #18181b; }
+  .cap-no { display: inline-flex; align-items: center; justify-content: center; height: 18px; padding: 0 6px; border-radius: 6px; background: rgba(72,103,247,.1); color: #4867f7; font-size: 9.5px; font-weight: 700; letter-spacing: .03em; }
+  .caption p { margin: 0; font-size: 11px; line-height: 1.65; color: #6b6b73; }
+  .caption p em { font-style: normal; color: #4867f7; font-weight: 600; }
+
+  /* ============================================================
+   * 手机屏幕（内部所有颜色来自变量，浅色默认 / .t-dark 覆盖）
+   * ============================================================ */
+  .screen {
+    --canvas-bg: #f4f4f6;
+    --surface: #ffffff;
+    --surface-raised: #ffffff;
+    --surface-hover: #f4f4f5;
+    --border: rgba(24,24,27,.09);
+    --border-strong: rgba(24,24,27,.16);
+    --divider: rgba(24,24,27,.08);
+    --text-1: #18181b;
+    --text-2: #6b6b73;
+    --text-3: #9d9da6;
+    --accent: #4867f7;
+    --accent-text: #ffffff;
+    --success: #16a34a;
+    --ctl-primary-bg: #4867f7;
+    --ctl-primary-border: #3f5ae4;
+    --ctl-primary-shadow: inset 0 1px 0 rgba(255,255,255,.26), 0 1px 2px rgba(35,55,180,.32), 0 3px 10px rgba(72,103,247,.2);
+    --ctl-secondary-bg: #ffffff;
+    --ctl-secondary-border: rgba(24,24,27,.13);
+    --ctl-secondary-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 1px 2px rgba(24,24,27,.06);
+    --ctl-ghost-hover: rgba(24,24,27,.055);
+    --ctl-glass: rgba(255,255,255,.84);
+    --ctl-selected-bg: color-mix(in srgb, var(--accent) 10%, transparent);
+    --ctl-selected-border: color-mix(in srgb, var(--accent) 34%, transparent);
+    --ctl-input-bg: #f5f5f7;
+    --ctl-input-border: rgba(24,24,27,.08);
+    --ctl-ring-color: rgba(72,103,247,.2);
+    --shadow-card: 0 1px 2px rgba(24,24,27,.04), 0 2px 8px rgba(24,24,27,.04);
+    --dot: rgba(0,0,0,.055);
+    --pick-bar: #18181b;
+    --trk-video: #0e7490;
+    --trk-audio: #4d7c0f;
+    --trk-sub: #a16207;
+
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: 37px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    background-color: var(--canvas-bg);
+    background-image: radial-gradient(var(--dot) 1px, transparent 1px);
+    background-size: 16px 16px;
+    color: var(--text-1);
+    font-size: 11px;
+    line-height: 1.2;
+  }
+  .screen.t-dark {
+    --canvas-bg: #0a0a0a;
+    --surface: #161618;
+    --surface-raised: #1c1c1e;
+    --surface-hover: #232325;
+    --border: rgba(255,255,255,.08);
+    --border-strong: rgba(255,255,255,.16);
+    --divider: rgba(255,255,255,.1);
+    --text-1: #e8e8ea;
+    --text-2: #8b8b90;
+    --text-3: #64646b;
+    --accent: #4a68f8;
+    --accent-text: #ffffff;
+    --success: #4ade80;
+    --ctl-primary-bg: #4a68f8;
+    --ctl-primary-border: rgba(138,159,255,.55);
+    --ctl-primary-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 1px 2px rgba(0,0,0,.45), 0 4px 14px rgba(72,103,247,.26);
+    --ctl-secondary-bg: #252529;
+    --ctl-secondary-border: rgba(255,255,255,.11);
+    --ctl-secondary-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 1px 2px rgba(0,0,0,.35);
+    --ctl-ghost-hover: rgba(255,255,255,.07);
+    --ctl-glass: rgba(28,28,30,.84);
+    --ctl-selected-bg: color-mix(in srgb, var(--accent) 18%, transparent);
+    --ctl-selected-border: color-mix(in srgb, var(--accent) 45%, transparent);
+    --ctl-input-bg: #141416;
+    --ctl-input-border: rgba(255,255,255,.08);
+    --ctl-ring-color: rgba(72,103,247,.32);
+    --shadow-card: inset 0 1px 0 rgba(255,255,255,.03), 0 1px 2px rgba(0,0,0,.3);
+    --dot: rgba(255,255,255,.055);
+    --pick-bar: #e8e8ea;
+    --trk-video: #22d3ee;
+    --trk-audio: #a3e635;
+    --trk-sub: #fbbf24;
+  }
+  .spacer { flex: 1; min-width: 0; }
+  .ic { flex: none; display: block; }
+
+  /* ---------- 状态栏 ---------- */
+  .status { height: 34px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 10px 24px 0; font-size: 11px; font-weight: 650; position: relative; z-index: 2; }
+  .status-right { display: inline-flex; align-items: center; gap: 5px; }
+  .sig-bars { display: inline-flex; align-items: flex-end; gap: 1.5px; height: 9px; }
+  .sig-bars b { display: block; width: 2.5px; border-radius: .5px; background: var(--text-1); }
+  .sig-bars b:nth-child(1) { height: 3px; }
+  .sig-bars b:nth-child(2) { height: 5px; }
+  .sig-bars b:nth-child(3) { height: 7px; }
+  .sig-bars b:nth-child(4) { height: 9px; opacity: .35; }
+  .bat { position: relative; display: inline-block; width: 20px; height: 10px; border: 1.2px solid var(--text-1); border-radius: 3px; }
+  .bat::after { content: ''; position: absolute; right: -3px; top: 2.5px; width: 1.6px; height: 4px; border-radius: 0 1px 1px 0; background: var(--text-1); opacity: .55; }
+  .bat b { position: absolute; inset: 1.4px 5px 1.4px 1.4px; border-radius: 1.4px; background: var(--text-1); }
+
+  /* ---------- 顶栏 ---------- */
+  .top-row { flex: none; display: flex; align-items: center; gap: 8px; height: 40px; margin: 2px 10px 0; position: relative; z-index: 2; }
+  .glass-round { flex: none; width: 36px; height: 36px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; background: var(--ctl-glass); border: 1px solid var(--ctl-secondary-border); box-shadow: var(--ctl-secondary-shadow); color: var(--text-1); cursor: pointer; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); padding: 0; }
+  .glass-round svg { width: 16px; height: 16px; }
+  .title-pill { flex: 1; min-width: 0; height: 38px; display: flex; align-items: center; gap: 6px; padding: 0 10px 0 11px; border-radius: 12px; background: var(--ctl-glass); border: 1px solid var(--ctl-secondary-border); box-shadow: var(--ctl-secondary-shadow); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+  .title-icon { color: var(--text-2); }
+  .title-icon svg { width: 14px; height: 14px; }
+  .title-text { font-size: 12.5px; font-weight: 640; color: var(--text-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -.01em; }
+  .saved { display: inline-flex; align-items: center; gap: 4px; font-size: 9.5px; color: var(--text-3); white-space: nowrap; flex: none; }
+  .saved i { width: 5px; height: 5px; border-radius: 999px; background: var(--success); display: block; }
+
+  /* ---------- 预览 ---------- */
+  .preview { flex: none; position: relative; height: 199px; margin: 8px 10px 0; border-radius: 12px; overflow: hidden; background: #1e1b33; box-shadow: 0 2px 10px rgba(10,10,25,.12); }
+  .preview svg.scene { display: block; width: 100%; height: 100%; }
+  .ratio-chip { position: absolute; top: 8px; right: 8px; display: inline-flex; align-items: center; gap: 2px; height: 20px; padding: 0 5px 0 7px; border-radius: 6px; background: rgba(15,15,22,.42); border: 1px solid rgba(255,255,255,.16); color: #fff; font-size: 9.5px; font-weight: 600; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+  .ratio-chip svg { width: 9px; height: 9px; opacity: .8; }
+  .subtitle-overlay { position: absolute; left: 0; right: 0; bottom: 12px; text-align: center; padding: 0 12px; font-size: 14.5px; font-weight: 650; letter-spacing: .02em; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.85), 0 0 8px rgba(0,0,0,.45); }
+
+  /* ---------- 播放条 ---------- */
+  .player-row { flex: none; height: 34px; margin: 4px 10px 0; padding: 0 2px; display: flex; align-items: center; gap: 6px; }
+  .icon-btn-28 { flex: none; width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border: 0; background: transparent; border-radius: 8px; color: var(--text-2); cursor: pointer; padding: 0; }
+  .icon-btn-28 svg { width: 15px; height: 15px; }
+  .play-btn { flex: none; width: 32px; height: 32px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--ctl-primary-border); background: var(--ctl-primary-bg); color: #fff; box-shadow: var(--ctl-primary-shadow); cursor: pointer; padding: 0; }
+  .play-btn svg { width: 14px; height: 14px; margin-left: 1px; }
+  .tc { margin-left: 4px; font-size: 11px; font-weight: 650; color: var(--text-1); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tc span { color: var(--text-3); font-weight: 500; }
+  .player-chip { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 6px; background: var(--ctl-selected-bg); border: 1px solid var(--ctl-selected-border); color: var(--accent); font-size: 9px; font-weight: 620; white-space: nowrap; }
+
+  /* ---------- 时间线卡片 ---------- */
+  .timeline-card { flex: none; margin: 8px 10px 0; border-radius: 12px; background: var(--surface-raised); border: 1px solid var(--border); box-shadow: var(--shadow-card); overflow: hidden; position: relative; z-index: 1; }
+  .tools-row { height: 34px; display: flex; align-items: center; gap: 2px; padding: 0 5px; overflow-x: auto; scrollbar-width: none; }
+  .tools-row::-webkit-scrollbar { display: none; }
+  .tool-btn { flex: none; height: 28px; padding: 0 4px; border: 0; border-radius: 7px; background: transparent; color: var(--text-2); display: inline-flex; align-items: center; gap: 6px; font-family: inherit; font-size: 10px; font-weight: 540; line-height: 1; white-space: nowrap; cursor: pointer; }
+  .tool-btn svg { width: 13px; height: 13px; }
+  .tool-btn--icon { width: 28px; padding: 0; gap: 0; justify-content: center; }
+  .tool-btn--icon svg { width: 14px; height: 14px; }
+  .tool-btn.is-dim { opacity: .45; }
+  .tool-sep { flex: none; width: 1px; height: 14px; margin: 0 3px; background: var(--divider); }
+  .tool-spacer { flex: 1; min-width: 2px; }
+  .zoom-pct { flex: none; min-width: 29px; text-align: center; font-size: 9.5px; font-weight: 550; color: var(--text-3); font-variant-numeric: tabular-nums; }
+
+  .track-wrap { display: flex; align-items: stretch; }
+  .track-fixed { flex: none; width: 52px; position: relative; z-index: 3; background: var(--surface-raised); border-right: 1px solid var(--divider); box-shadow: 6px 0 8px -8px rgba(0,0,0,.45); }
+  .fixed-ruler { height: 18px; }
+  .fixed-lanes { display: flex; flex-direction: column; gap: 4px; padding: 4px 0; }
+  .fixed-lane { height: 52px; display: flex; align-items: center; justify-content: center; }
+  .add-btn {
+    position: relative; width: 42px; height: 42px; border-radius: 11px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border: 1px solid color-mix(in srgb, var(--tb) 30%, transparent);
+    background: color-mix(in srgb, var(--tb) 10%, var(--surface));
+    color: var(--tb);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.42);
+    cursor: pointer; padding: 0; font-family: inherit;
+  }
+  .t-dark .add-btn { background: color-mix(in srgb, var(--tb) 14%, var(--surface)); border-color: color-mix(in srgb, var(--tb) 38%, transparent); box-shadow: inset 0 1px 0 rgba(255,255,255,.07); }
+  .add-btn--v { --tb: var(--trk-video); }
+  .add-btn--a { --tb: var(--trk-audio); }
+  .add-btn--s { --tb: var(--trk-sub); }
+  .add-btn svg { width: 16px; height: 16px; }
+  .add-letter { position: absolute; top: 3px; left: 5px; font-size: 7.5px; font-weight: 800; letter-spacing: .02em; opacity: .8; line-height: 1; }
+  .add-btn.is-active { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); color: var(--accent); box-shadow: 0 0 0 3px var(--ctl-ring-color), inset 0 1px 0 rgba(255,255,255,.42); }
+  .t-dark .add-btn.is-active { background: color-mix(in srgb, var(--accent) 18%, var(--surface)); box-shadow: 0 0 0 3px var(--ctl-ring-color); }
+
+  .track-scroll-wrap { flex: 1; min-width: 0; position: relative; overflow: hidden; }
+  .track-scroll-wrap::after { content: ''; position: absolute; top: 0; right: 0; bottom: 0; width: 26px; pointer-events: none; z-index: 5; background: linear-gradient(to right, transparent, var(--surface-raised)); transition: opacity .2s ease; }
+  .track-scroll-wrap.at-end::after { opacity: 0; }
+  .track-scroll-wrap::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 16px; pointer-events: none; z-index: 5; opacity: 0; background: linear-gradient(to left, transparent, color-mix(in srgb, var(--surface-raised) 78%, transparent)); transition: opacity .2s ease; }
+  .track-scroll-wrap.has-left-fade::before { opacity: 1; }
+  .track-scroll { width: 100%; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -ms-overflow-style: none; cursor: grab; user-select: none; -webkit-user-select: none; touch-action: pan-x; }
+  .track-scroll::-webkit-scrollbar { display: none; }
+  .track-scroll.is-dragging { cursor: grabbing; }
+  .track-content { position: relative; height: 190px; }
+  .ruler { position: relative; height: 18px; }
+  .tick { position: absolute; top: 0; height: 100%; display: flex; align-items: center; padding-left: 3px; border-left: 1px solid var(--divider); font-size: 8px; font-weight: 500; color: var(--text-3); font-variant-numeric: tabular-nums; transform: translateX(-.5px); }
+  .lanes { display: flex; flex-direction: column; gap: 4px; padding: 4px 0; position: relative; }
+  .lane { position: relative; height: 52px; }
+  /* 轨道用奇偶底色交替分组（不使用横向分隔线） */
+  .lanes .lane:nth-child(odd), .fixed-lanes .fixed-lane:nth-child(odd) { background: color-mix(in srgb, var(--text-1) 4%, transparent); }
+
+  .clip { position: absolute; top: 3px; height: 46px; border-radius: 8px; overflow: hidden; border: 1px solid transparent; }
+  .clip-name { position: absolute; left: 6px; top: 3px; z-index: 2; font-size: 9px; font-weight: 600; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: calc(100% - 14px); pointer-events: none; }
+  .clip-dur { position: absolute; right: 3px; bottom: 2px; z-index: 2; font-size: 8px; font-variant-numeric: tabular-nums; line-height: 1.2; pointer-events: none; }
+
+  .clip--v { background: color-mix(in srgb, var(--trk-video) 14%, var(--surface)); border-color: color-mix(in srgb, var(--trk-video) 28%, transparent); }
+  .filmstrip { position: absolute; inset: 0; display: flex; z-index: 0; }
+  .filmstrip .th { flex: 1; min-width: 0; display: block; border-right: 1px solid rgba(0,0,0,.14); }
+  .filmstrip .th:last-child { border-right: 0; }
+  .th-1 { background: radial-gradient(circle at 72% 32%, #ffe2a6 0 7%, transparent 8%), linear-gradient(180deg, #262e58 0 44%, #b9626c 66%, #231d3d 67%); }
+  .th-2 { background: radial-gradient(circle at 28% 38%, #ffd48a 0 6%, transparent 7%), linear-gradient(180deg, #1f294c 0 42%, #6a5586 64%, #19162e 65%); }
+  .th-3 { background: radial-gradient(circle at 78% 36%, #ffd48a 0 6%, transparent 7%), linear-gradient(180deg, #263158 0 42%, #c77a5f 64%, #1e1934 65%); }
+  .th-4 { background: radial-gradient(circle at 70% 34%, #ffe2a6 0 6%, transparent 7%), linear-gradient(180deg, #22305a 0 46%, #3a5f7a 68%, #151a30 69%); }
+  .clip-shade { position: absolute; inset: 0; z-index: 1; background: linear-gradient(to bottom, rgba(0,0,0,.46) 0, rgba(0,0,0,0) 44%, rgba(0,0,0,.2) 100%); pointer-events: none; }
+  .clip--v .clip-name { color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.65); }
+  .clip--v .clip-dur { color: rgba(255,255,255,.86); text-shadow: 0 1px 1px rgba(0,0,0,.6); }
+
+  .clip--a { background: color-mix(in srgb, var(--trk-audio) 11%, var(--surface)); border-color: color-mix(in srgb, var(--trk-audio) 28%, transparent); }
+  .clip--a .clip-name { left: 6px; top: 4px; color: var(--text-1); }
+  .clip--a .clip-dur { right: 4px; top: 4px; bottom: auto; color: var(--text-3); }
+  .clip--a .wave { position: absolute; left: 5px; right: 5px; bottom: 3px; width: calc(100% - 10px); height: 23px; color: color-mix(in srgb, var(--trk-audio) 80%, transparent); opacity: .85; z-index: 1; }
+
+  .clip--s { background: color-mix(in srgb, var(--trk-sub) 14%, var(--surface)); border-color: color-mix(in srgb, var(--trk-sub) 30%, transparent); }
+  .sub-badge { position: absolute; left: 6px; top: 50%; transform: translateY(-50%); width: 14px; height: 14px; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--trk-sub) 22%, var(--surface)); color: var(--trk-sub); font-size: 8px; font-weight: 800; z-index: 2; }
+  .clip--s .clip-name { left: 24px; top: 50%; transform: translateY(-50%); color: var(--text-1); font-size: 9.5px; font-weight: 560; max-width: calc(100% - 28px); }
+
+  .clip.is-selected { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 26%, transparent); z-index: 2; }
+  .clip.is-selected .clip-dur { right: 14px; }
+  .trim { position: absolute; top: 0; bottom: 0; width: 10px; z-index: 3; background: rgba(255,255,255,.92); display: flex; align-items: center; justify-content: center; }
+  .trim::after { content: ''; width: 2px; height: 12px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 70%, #555); }
+  .trim--l { left: 0; border-radius: 7px 0 0 7px; }
+  .trim--r { right: 0; border-radius: 0 7px 7px 0; }
+
+  .playhead { position: absolute; top: 0; bottom: 0; width: 1.5px; background: var(--pick-bar); z-index: 6; pointer-events: none; }
+  .playhead::before { content: ''; position: absolute; top: 0; left: 50%; transform: translateX(-50%); border-left: 4.5px solid transparent; border-right: 4.5px solid transparent; border-top: 7px solid var(--pick-bar); }
+
+  /* ---------- 工作面板（素材 / 属性） ---------- */
+  .panel { flex: 1 1 auto; min-height: 140px; margin: 8px 10px 0; border-radius: 12px; background: var(--surface-raised); border: 1px solid var(--border); box-shadow: var(--shadow-card); overflow: hidden; display: flex; flex-direction: column; position: relative; z-index: 1; }
+  .panel-head { flex: none; height: 28px; display: flex; align-items: center; gap: 6px; padding: 0 6px 0 9px; }
+  .grip { width: 18px; height: 4px; border-radius: 999px; background: var(--border-strong); opacity: .8; flex: none; margin-right: 1px; }
+  .panel-title { flex: none; font-size: 11px; font-weight: 660; color: var(--text-1); white-space: nowrap; }
+  .count-chip { flex: none; display: inline-flex; align-items: center; height: 18px; padding: 0 7px; border-radius: 999px; background: var(--surface-hover); color: var(--text-2); font-size: 8.5px; font-weight: 550; white-space: nowrap; }
+  .target-chip { flex: none; display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 5px 0 4px; border-radius: 7px; background: var(--ctl-selected-bg); border: 1px solid var(--ctl-selected-border); color: var(--accent); font-size: 9.5px; font-weight: 620; white-space: nowrap; }
+  .target-chip .t-letter { width: 13px; height: 13px; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--trk-video) 18%, transparent); color: var(--trk-video); font-size: 7.5px; font-weight: 800; }
+  .target-chip svg { width: 10px; height: 10px; opacity: .8; }
+  .mini-icon-btn { flex: none; width: 26px; height: 26px; border-radius: 7px; border: 0; background: transparent; color: var(--text-3); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
+  .mini-icon-btn svg { width: 14px; height: 14px; }
+
+  .seg-row { flex: none; height: 28px; display: flex; align-items: center; gap: 4px; padding: 0 8px; overflow-x: auto; scrollbar-width: none; }
+  .seg-row::-webkit-scrollbar { display: none; }
+  .seg { flex: none; height: 24px; padding: 0 9px; border-radius: 7px; display: inline-flex; align-items: center; gap: 4px; border: 1px solid transparent; background: transparent; color: var(--text-2); font-family: inherit; font-size: 10px; font-weight: 540; white-space: nowrap; cursor: pointer; }
+  .seg svg { width: 11px; height: 11px; }
+  .seg.is-active { background: var(--ctl-selected-bg); border-color: var(--ctl-selected-border); color: var(--accent); font-weight: 640; }
+
+  .asset-row { flex: 1; min-height: 0; display: flex; align-items: stretch; gap: 6px; padding: 4px 8px 8px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+  .asset-row::-webkit-scrollbar { display: none; }
+  .asset-card { flex: none; width: 96px; display: flex; flex-direction: column; min-height: 0; }
+  .asset-thumb { position: relative; flex: 1 1 auto; min-height: 50px; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); }
+  .asset-dur { position: absolute; right: 3px; bottom: 3px; height: 13px; padding: 0 3px; display: inline-flex; align-items: center; border-radius: 4px; background: rgba(12,12,20,.5); color: #fff; font-size: 7.5px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1; -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+  .asset-add { position: absolute; right: 3px; top: 3px; width: 17px; height: 17px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; background: var(--accent); color: #fff; border: 1px solid rgba(255,255,255,.45); box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+  .asset-add svg { width: 9px; height: 9px; }
+  .asset-name { margin-top: 3px; font-size: 9.5px; font-weight: 600; color: var(--text-1); line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .asset-meta { margin-top: 1px; font-size: 8.5px; color: var(--text-3); line-height: 1.15; white-space: nowrap; }
+  .th-audio { background: color-mix(in srgb, var(--trk-audio) 9%, var(--surface)); border-color: color-mix(in srgb, var(--trk-audio) 22%, transparent); }
+  .thumb-wave { position: absolute; left: 4px; right: 4px; top: 50%; transform: translateY(-50%); height: 24px; color: var(--trk-audio); opacity: .8; display: block; }
+  .thumb-wave svg { width: 100%; height: 100%; display: block; }
+
+  /* 属性面板内容 */
+  .prop-body { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; padding: 4px 8px 8px; overflow: hidden; }
+  .prop-row { display: flex; align-items: flex-end; gap: 6px; }
+  .prop-row--center { align-items: center; }
+  .mini-field { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: none; }
+  .mini-field.grow { flex: 1; }
+  .mini-field .lbl { font-size: 8.5px; color: var(--text-3); line-height: 1.1; }
+  .mini-input { height: 32px; padding: 0 8px; border-radius: 8px; background: var(--ctl-input-bg); border: 1px solid var(--ctl-input-border); display: flex; align-items: center; gap: 3px; font-size: 10.5px; font-weight: 550; color: var(--text-1); white-space: nowrap; overflow: hidden; }
+  .mini-input.mono { font-variant-numeric: tabular-nums; }
+  .mini-input svg { width: 10px; height: 10px; color: var(--text-3); margin-left: auto; }
+  .prop-row .lbl { font-size: 9.5px; color: var(--text-2); flex: none; }
+  .slider { position: relative; flex: 1; height: 32px; display: flex; align-items: center; min-width: 0; }
+  .slider::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 3px; margin-top: -1.5px; border-radius: 999px; background: var(--surface-hover); }
+  .slider .fill { position: absolute; left: 0; top: 50%; height: 3px; margin-top: -1.5px; border-radius: 999px; background: var(--accent); width: 78%; }
+  .slider .thumb { position: absolute; left: 78%; top: 50%; width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; border-radius: 999px; background: #fff; border: 1px solid var(--ctl-secondary-border); box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+  .t-dark .slider .thumb { background: #f4f4f5; }
+  .val { flex: none; font-size: 10px; font-weight: 600; color: var(--text-1); font-variant-numeric: tabular-nums; }
+  .prop-hint { margin-top: 1px; display: flex; align-items: center; gap: 4px; font-size: 8.5px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; }
+  .prop-hint svg { width: 10px; height: 10px; }
+
+  /* ---------- 底部 dock ---------- */
+  .dock-row { flex: none; margin-top: 8px; height: 44px; padding: 0 10px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .dock { height: 44px; padding: 4px 5px; border-radius: 14px; display: flex; align-items: center; gap: 1px; background: var(--ctl-glass); border: 1px solid var(--ctl-secondary-border); box-shadow: var(--ctl-secondary-shadow), 0 10px 24px rgba(15,15,25,.12); -webkit-backdrop-filter: blur(14px) saturate(1.05); backdrop-filter: blur(14px) saturate(1.05); }
+  .dock-btn { flex: none; height: 34px; min-width: 44px; padding: 0 6px; border-radius: 8px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5px; border: 0; background: transparent; color: var(--text-1); font-family: inherit; font-size: 8.5px; font-weight: 540; line-height: 1.05; cursor: pointer; white-space: nowrap; }
+  .dock-btn svg { width: 15px; height: 15px; }
+  .dock-btn.is-active { background: var(--ctl-selected-bg); color: var(--accent); }
+  .dock-btn.is-active svg { color: var(--accent); }
+  .dock-sep { flex: none; width: 1px; height: 18px; background: var(--divider); margin: 0 3px; }
+  .dock-primary { flex: none; height: 32px; padding: 0 10px 0 8px; border-radius: 8px; display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--ctl-primary-border); background: var(--ctl-primary-bg); color: #fff; box-shadow: var(--ctl-primary-shadow); font-family: inherit; font-size: 10.5px; font-weight: 630; line-height: 1; white-space: nowrap; cursor: pointer; }
+  .dock-primary svg { width: 13px; height: 13px; }
+  .orb { flex: none; position: relative; width: 40px; height: 40px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; background: var(--surface-raised); border: 1px solid var(--ctl-secondary-border); box-shadow: var(--ctl-secondary-shadow), 0 6px 16px rgba(24,24,27,.12); cursor: pointer; padding: 0; }
+  .orb::before { content: ''; position: absolute; inset: 3px; border-radius: 999px; background: linear-gradient(140deg, #e4e1ff 0%, #cfd6ff 42%, #bfe7ff 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,.7); }
+  .orb-face { position: relative; width: 20px; height: 13px; border-radius: 999px; background: #67c6f2; border: 1.5px solid #2a3147; display: inline-flex; align-items: center; justify-content: center; gap: 3px; }
+  .orb-face i { display: block; width: 4px; height: 2px; border-radius: 2px; background: #2a3147; }
+
+  .home-indicator { flex: none; height: 16px; display: flex; align-items: center; justify-content: center; }
+  .home-indicator i { display: block; width: 118px; height: 4px; border-radius: 999px; background: color-mix(in srgb, var(--text-1) 26%, transparent); }
+</style>
+</head>
+<body>
+<div class="board">
+  <header class="board-head">
+    <div>
+      <div class="eyebrow">CineLab · Mobile Studio</div>
+      <h1>移动端剪辑室 · 竖屏方案 A</h1>
+      <p class="sub">预览 → 三轨时间线（左列 ＋ 按轨道添加素材、固定不动；右侧轨道横向滑动）→ 工作面板（素材 / 属性）→ 底部 dock。与桌面剪辑室功能对齐。</p>
+    </div>
+    <div class="head-tags">
+      <span class="head-tag">浅色 / 深色双主题</span>
+      <span class="head-tag">轨道横滑 · 添加按钮固定</span>
+      <span class="head-tag">素材 / 属性工作面板</span>
+    </div>
+  </header>
+  <div class="screens" id="screens"></div>
+</div>
+
+<script>
+  const ICONS = {
+    back: '<path d="M15 5 8 12l7 7"/>',
+    more: '<circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    minus: '<path d="M5 12h14"/>',
+    chevUp: '<path d="m6 15 6-6 6 6"/>',
+    chevDown: '<path d="m6 9 6 6 6-6"/>',
+    play: '<path d="M8.5 5.5v13l11-6.5Z" fill="currentColor" stroke="none"/>',
+    stepBack: '<path d="M6 5v14"/><path d="M19 5 8 12l11 7Z" fill="currentColor" stroke="none"/>',
+    volume: '<path d="M4 9.5v5h3.5l4.5 3.8V5.7L7.5 9.5Z"/><path d="M15.5 9a4.4 4.4 0 0 1 0 6"/>',
+    film: '<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M8 5v14M16 5v14M3.5 9.5H8M3.5 14.5H8M16 9.5h4.5M16 14.5h4.5"/>',
+    scissors: '<circle cx="6" cy="7" r="2.6"/><circle cx="6" cy="17" r="2.6"/><path d="M8.2 8.4 20 16M8.2 15.6 20 8"/>',
+    text: '<path d="M5 6.5h14M12 6.5V19M9 19h6"/>',
+    sparkles: '<path d="m11 4 1.6 4.6L17 10.2l-4.4 1.6L11 16.4l-1.6-4.6L5 10.2l4.4-1.6Z"/><path d="m18 15 .8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8Z"/>',
+    undo: '<path d="M8 5 4 9l4 4"/><path d="M4 9h9a6 6 0 0 1 0 12h-3"/>',
+    redo: '<path d="m16 5 4 4-4 4"/><path d="M20 9h-9a6 6 0 0 0 0 12h3"/>',
+    grid: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/>',
+    sliders: '<path d="M4 7h8M17 7h3M4 17h3M12 17h8"/><circle cx="14.5" cy="7" r="2.2"/><circle cx="9.5" cy="17" r="2.2"/>',
+    exportIcon: '<path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 20h14"/>',
+    x: '<path d="M6 6l12 12M18 6 6 18"/>',
+    upload: '<path d="M12 16V5M7.5 9.5 12 5l4.5 4.5M5 20h14"/>',
+    link: '<path d="M10 14a4 4 0 0 0 5.6 0l3-3A4 4 0 0 0 13 5.4l-1.5 1.5"/><path d="M14 10a4 4 0 0 0-5.6 0l-3 3A4 4 0 0 0 11 18.6l1.5-1.5"/>',
+    music: '<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',
+    keyframe: '<path d="m12 4 7 8-7 8-7-8Z"/>'
+  };
+  function icon(name, size = 14) {
+    return `<svg class="ic" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
+  }
+
+  /* ---------- 数据 ---------- */
+  const V_CLIPS = [
+    { name: '镜头 01', left: 0, width: 112, dur: '5.6s', thumbs: ['th-1', 'th-2', 'th-3', 'th-1'] },
+    { name: '镜头 02', left: 114, width: 150, dur: '7.5s', selected: true, thumbs: ['th-2', 'th-3', 'th-4', 'th-2', 'th-1'] },
+    { name: '镜头 03', left: 266, width: 118, dur: '5.9s', thumbs: ['th-3', 'th-1', 'th-2', 'th-4'] },
+    { name: '镜头 04', left: 386, width: 100, dur: '5.0s', thumbs: ['th-4', 'th-2', 'th-3'] },
+    { name: '镜头 05', left: 488, width: 140, dur: '7.0s', thumbs: ['th-1', 'th-4', 'th-2', 'th-3', 'th-1'] }
+  ];
+  const A_CLIPS = [
+    { name: '环境音 · 海浪', left: 0, width: 214, dur: '10.7s', seed: 3 },
+    { name: '配乐 · 黄昏钢琴', left: 216, width: 230, dur: '11.5s', seed: 7 },
+    { name: '旁白 · 独白', left: 448, width: 180, dur: '9.0s', seed: 11 }
+  ];
+  const S_CLIPS = [
+    { name: '我们终于到了', left: 14, width: 92 },
+    { name: '别回头，往前走', left: 120, width: 110 },
+    { name: '天快黑了', left: 270, width: 82 },
+    { name: '回家吧', left: 492, width: 68 }
+  ];
+  const ASSETS = [
+    { name: '镜头 03', meta: '视频 · 5.9s', dur: '5.9s', th: 'th-2' },
+    { name: '镜头 04', meta: '视频 · 5.0s', dur: '5.0s', th: 'th-3' },
+    { name: '空镜 · 海面', meta: '视频 · 6.0s', dur: '6.0s', th: 'th-4' },
+    { name: '旁白 03', meta: '音频 · 5.1s', dur: '5.1s', th: 'th-audio', seed: 5 },
+    { name: '镜头 05', meta: '视频 · 7.0s', dur: '7.0s', th: 'th-1' }
+  ];
+  const ADD_ASSETS = [
+    { name: '空镜 · 海面', meta: '视频 · 6.0s', dur: '6.0s', th: 'th-4' },
+    { name: '镜头 03', meta: '视频 · 5.9s', dur: '5.9s', th: 'th-2' },
+    { name: '镜头 04', meta: '视频 · 5.0s', dur: '5.0s', th: 'th-3' },
+    { name: '镜头 05', meta: '视频 · 7.0s', dur: '7.0s', th: 'th-1' },
+    { name: '镜头 01', meta: '视频 · 5.6s', dur: '5.6s', th: 'th-2' }
+  ];
+  const WAVE = [5, 11, 8, 15, 10, 6, 13, 9, 17, 7, 12, 6, 14, 10, 8, 16, 9, 5, 12, 7, 15, 9, 6, 11, 8, 14, 10, 6, 13, 8, 16, 7, 11, 9, 6, 13, 10, 7, 12, 9, 15, 8, 11, 6, 14, 9, 7, 12, 10, 6];
+
+  function wave(seed, w = 100, h = 20) {
+    const n = 44;
+    let pts = '';
+    for (let i = 0; i <= n; i++) {
+      const v = WAVE[(i + seed * 7) % WAVE.length];
+      const x = (i / n) * w;
+      const y = h / 2 - (v - 10) * 0.62;
+      pts += `${i === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)} `;
+    }
+    return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><path d="${pts}" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+  }
+
+  /* ---------- 预览插画（海边黄昏 + 两个人物剪影） ---------- */
+  function sceneSvg(uid) {
+    return `<svg class="scene" viewBox="0 0 354 199" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="${uid}sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#232a4d"/><stop offset=".35" stop-color="#5b4270"/>
+          <stop offset=".62" stop-color="#c06a6a"/><stop offset=".8" stop-color="#eda469"/><stop offset="1" stop-color="#f6c07c"/>
+        </linearGradient>
+        <linearGradient id="${uid}sea" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#8a5a78"/><stop offset=".25" stop-color="#4f3d66"/><stop offset="1" stop-color="#201a33"/>
+        </linearGradient>
+        <radialGradient id="${uid}sun" cx=".5" cy=".5" r=".5">
+          <stop offset="0" stop-color="#fff0c4"/><stop offset=".55" stop-color="#ffd08a"/><stop offset="1" stop-color="#ffb35c" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="${uid}vig" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#000" stop-opacity=".24"/><stop offset=".3" stop-color="#000" stop-opacity="0"/>
+          <stop offset=".75" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".4"/>
+        </linearGradient>
+      </defs>
+      <rect width="354" height="199" fill="url(#${uid}sky)"/>
+      <circle cx="248" cy="112" r="46" fill="url(#${uid}sun)"/>
+      <circle cx="248" cy="112" r="17" fill="#ffe2a6"/>
+      <path d="M0 94 C40 86 70 90 104 94 C140 98 170 90 210 95 L210 100 L0 100Z" fill="#2c2a52" opacity=".35"/>
+      <path d="M0 126 L38 104 L74 122 L108 98 L146 124 L186 108 L224 126 L268 110 L310 128 L354 114 L354 132 L0 132 Z" fill="#3a3560" opacity=".9"/>
+      <rect y="128" width="354" height="71" fill="url(#${uid}sea)"/>
+      <g fill="#ffcf8e" opacity=".55">
+        <rect x="222" y="134" width="52" height="2.4" rx="1.2" opacity=".5"/>
+        <rect x="230" y="141" width="36" height="2" rx="1" opacity=".42"/>
+        <rect x="236" y="148" width="24" height="2" rx="1" opacity=".34"/>
+        <rect x="240" y="156" width="16" height="1.8" rx=".9" opacity=".26"/>
+      </g>
+      <path d="M0 131 C24 125 42 127 62 130 L62 144 C36 142 18 140 0 142Z" fill="#211c36"/>
+      <path d="M354 131 C330 126 310 128 292 130 L292 142 C316 140 336 140 354 142Z" fill="#1c1830"/>
+      <path d="M0 199 L0 156 C26 150 44 151 64 156 C80 160 92 166 100 172 C86 176 78 182 74 186 C60 184 40 186 26 191 L18 199Z" fill="#171327"/>
+      <g fill="#110e1f">
+        <circle cx="48" cy="147" r="4.2"/>
+        <path d="M42 170 C42 160 44 154 48 153 C52 154 54 160 54 170Z"/>
+        <circle cx="62" cy="150" r="3.6"/>
+        <path d="M57 170 C57 162 58.5 157 62 156 C65.5 157 67 162 67 170Z"/>
+      </g>
+      <g stroke="#1f1b33" stroke-width="1.4" fill="none" stroke-linecap="round" opacity=".8">
+        <path d="M120 64 q4 -4 8 0 q4 -4 8 0"/>
+        <path d="M146 54 q3 -3 6 0 q3 -3 6 0"/>
+        <path d="M98 76 q3 -3 5.5 0 q2.5 -3 5.5 0"/>
+      </g>
+      <rect width="354" height="199" fill="url(#${uid}vig)"/>
+    </svg>`;
+  }
+
+  /* ---------- 轨道区 ---------- */
+  function addButton(kind, letter, target, active) {
+    return `<div class="fixed-lane">
+      <button class="add-btn add-btn--${kind}${active ? ' is-active' : ''}" title="添加素材到 ${target}" aria-label="添加素材到 ${target}">
+        <span class="add-letter">${letter}</span>${icon('plus', 16)}
+      </button>
+    </div>`;
+  }
+
+  function renderTracks(scroll, uid, addMode) {
+    let ticks = '';
+    for (let s = 0; s <= 32; s += 4) {
+      const label = `00:${String(s).padStart(2, '0')}`;
+      ticks += `<span class="tick" style="left:${s * 20}px">${label}</span>`;
+    }
+    const clipsV = V_CLIPS.map((c) => {
+      const thumbs = c.thumbs.map((t) => `<i class="th ${t}"></i>`).join('');
+      return `<div class="clip clip--v${c.selected ? ' is-selected' : ''}" style="left:${c.left}px;width:${c.width}px">
+        <span class="filmstrip">${thumbs}</span>
+        <span class="clip-shade"></span>
+        <span class="clip-name">${c.name}</span>
+        <span class="clip-dur">${c.dur}</span>
+        ${c.selected ? '<span class="trim trim--l"></span><span class="trim trim--r"></span>' : ''}
+      </div>`;
+    }).join('');
+    const clipsA = A_CLIPS.map((c) => `<div class="clip clip--a" style="left:${c.left}px;width:${c.width}px">
+        <span class="clip-name">${c.name}</span>
+        ${wave(c.seed)}
+        <span class="clip-dur">${c.dur}</span>
+      </div>`).join('');
+    const clipsS = S_CLIPS.map((c) => `<div class="clip clip--s" style="left:${c.left}px;width:${c.width}px">
+        <span class="sub-badge">T</span>
+        <span class="clip-name">${c.name}</span>
+      </div>`).join('');
+
+    const tools = `
+      <button class="tool-btn">${icon('scissors', 13)}<span>分割</span></button>
+      <button class="tool-btn">${icon('text', 13)}<span>字幕</span></button>
+      <button class="tool-btn">${icon('sparkles', 13)}<span>自动字幕</span></button>
+      <span class="tool-sep"></span>
+      <button class="tool-btn tool-btn--icon">${icon('undo', 14)}</button>
+      <button class="tool-btn tool-btn--icon is-dim">${icon('redo', 14)}</button>
+      <span class="tool-spacer"></span>
+      <button class="tool-btn tool-btn--icon">${icon('minus', 12)}</button>
+      <span class="zoom-pct">100%</span>
+      <button class="tool-btn tool-btn--icon">${icon('plus', 12)}</button>`;
+
+    return `<section class="timeline-card">
+      <div class="tools-row">${tools}</div>
+      <div class="track-wrap">
+        <div class="track-fixed">
+          <div class="fixed-ruler"></div>
+          <div class="fixed-lanes">
+            ${addButton('v', 'V', 'V1 视频轨', addMode)}
+            ${addButton('a', 'A', 'A1 音频轨', false)}
+            ${addButton('s', 'S', 'S1 字幕轨', false)}
+          </div>
+        </div>
+        <div class="track-scroll-wrap${scroll > 0 ? ' has-left-fade' : ''}">
+          <div class="track-scroll" data-scroll="${scroll}">
+            <div class="track-content" style="width:672px">
+              <div class="ruler">${ticks}</div>
+              <div class="lanes">
+                <div class="lane">${clipsV}</div>
+                <div class="lane">${clipsA}</div>
+                <div class="lane">${clipsS}</div>
+              </div>
+              <div class="playhead" style="left:244px"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>`;
+  }
+
+  /* ---------- 工作面板 ---------- */
+  function assetCard(a, addMode) {
+    const waveHtml = a.th === 'th-audio' ? `<span class="thumb-wave">${wave(a.seed || 5)}</span>` : '';
+    return `<div class="asset-card">
+      <div class="asset-thumb ${a.th}">
+        ${waveHtml}
+        ${a.dur ? `<span class="asset-dur">${a.dur}</span>` : ''}
+        ${addMode ? `<span class="asset-add">${icon('plus', 9)}</span>` : ''}
+      </div>
+      <div class="asset-name">${a.name}</div>
+      <div class="asset-meta">${a.meta}</div>
+    </div>`;
+  }
+
+  function renderPanel(mode) {
+    if (mode === 'props') {
+      return `<section class="panel">
+        <div class="panel-head">
+          <span class="grip"></span>
+          <span class="panel-title">属性</span>
+          <span class="count-chip">镜头 02</span>
+          <span class="spacer"></span>
+          <button class="mini-icon-btn" title="上拉展开全部属性">${icon('chevUp', 14)}</button>
+        </div>
+        <div class="seg-row">
+          <button class="seg is-active">属性</button>
+          <button class="seg">画面</button>
+          <button class="seg">音频</button>
+        </div>
+        <div class="prop-body">
+          <div class="prop-row">
+            <div class="mini-field grow"><span class="lbl">名称</span><div class="mini-input">镜头 02</div></div>
+            <div class="mini-field"><span class="lbl">时长</span><div class="mini-input mono">00:07:15</div></div>
+            <div class="mini-field"><span class="lbl">速度</span><div class="mini-input mono">1.0× ${icon('chevDown', 10)}</div></div>
+          </div>
+          <div class="prop-row prop-row--center">
+            <span class="lbl">音量</span>
+            <div class="slider"><span class="fill"></span><span class="thumb"></span></div>
+            <span class="val">78%</span>
+          </div>
+          <div class="prop-hint">${icon('chevUp', 10)}<span>上拉展开全部属性 · 画面 / 音频 / 关键帧 / 转场 / AI 分析</span></div>
+        </div>
+      </section>`;
+    }
+
+    const isAdd = mode === 'add';
+    const assets = (isAdd ? ADD_ASSETS : ASSETS).map((a) => assetCard(a, isAdd)).join('');
+    const segs = isAdd
+      ? `<button class="seg is-active">关联</button><button class="seg">资产库</button><button class="seg">${icon('upload', 11)}上传</button>`
+      : `<button class="seg is-active">关联</button><button class="seg">资产库</button><button class="seg">音频</button><button class="seg">${icon('upload', 11)}上传</button>`;
+
+    const head = isAdd
+      ? `<span class="grip"></span>
+         <span class="panel-title">添加到</span>
+         <span class="target-chip"><span class="t-letter">V</span>V1 · 视频轨 ${icon('chevDown', 10)}</span>
+         <span class="spacer"></span>
+         <button class="mini-icon-btn" title="取消">${icon('x', 14)}</button>
+         <button class="mini-icon-btn" title="展开">${icon('chevUp', 14)}</button>`
+      : `<span class="grip"></span>
+         <span class="panel-title">素材</span>
+         <span class="count-chip">关联 3</span>
+         <span class="spacer"></span>
+         <button class="mini-icon-btn" title="展开">${icon('chevUp', 14)}</button>`;
+
+    return `<section class="panel">
+      <div class="panel-head">${head}</div>
+      <div class="seg-row">${segs}</div>
+      <div class="asset-row">${assets}</div>
+    </section>`;
+  }
+
+  /* ---------- 底部 dock ---------- */
+  function renderDock(active) {
+    const item = (key, label, iconName) =>
+      `<button class="dock-btn${active === key ? ' is-active' : ''}">${icon(iconName, 15)}<span>${label}</span></button>`;
+    return `<div class="dock-row">
+      <div class="dock">
+        ${item('assets', '素材', 'grid')}
+        ${item('props', '属性', 'sliders')}
+        ${item('subs', '字幕', 'text')}
+        ${item('split', '分割', 'scissors')}
+        <span class="dock-sep"></span>
+        <button class="dock-primary">${icon('exportIcon', 13)}<span>导出</span></button>
+      </div>
+      <button class="orb" title="CineBot" aria-label="CineBot"><span class="orb-face"><i></i><i></i></span></button>
+    </div>`;
+  }
+
+  /* ---------- 组装整屏 ---------- */
+  function renderScreen(cfg, index) {
+    const uid = `s${index}-`;
+    const dark = cfg.theme === 'dark';
+    const addMode = cfg.panel === 'add';
+    const dockActive = cfg.panel === 'props' ? 'props' : 'assets';
+    return `<div class="phone"><div class="screen${dark ? ' t-dark' : ''}">
+      <div class="status">
+        <span>9:41</span>
+        <span class="status-right"><i class="sig-bars"><b></b><b></b><b></b><b></b></i><i class="bat"><b></b></i></span>
+      </div>
+      <div class="top-row">
+        <button class="glass-round" title="返回画布" aria-label="返回画布">${icon('back', 16)}</button>
+        <div class="title-pill">
+          <span class="title-icon">${icon('film', 14)}</span>
+          <span class="title-text">剪辑室 · 成片 1</span>
+          <span class="spacer"></span>
+          <span class="saved"><i></i>已保存</span>
+        </div>
+        <button class="glass-round" title="更多（画幅比 / 帧率 / 吸附 / 导入字幕）" aria-label="更多">${icon('more', 16)}</button>
+      </div>
+      <div class="preview">
+        ${sceneSvg(uid)}
+        <span class="ratio-chip">16:9 ${icon('chevDown', 9)}</span>
+        <span class="subtitle-overlay">别回头，往前走</span>
+      </div>
+      <div class="player-row">
+        <button class="icon-btn-28" title="回到开头" aria-label="回到开头">${icon('stepBack', 15)}</button>
+        <button class="play-btn" title="播放" aria-label="播放">${icon('play', 14)}</button>
+        <span class="tc">00:12:08 <span>/ 00:33:12</span></span>
+        <span class="spacer"></span>
+        <span class="player-chip">镜头 02</span>
+        <button class="icon-btn-28" title="静音" aria-label="静音">${icon('volume', 15)}</button>
+      </div>
+      ${renderTracks(cfg.scroll, uid, addMode)}
+      ${renderPanel(cfg.panel)}
+      ${renderDock(dockActive)}
+      <div class="home-indicator"><i></i></div>
+    </div></div>`;
+  }
+
+  const SCENES = [
+    {
+      theme: 'light', panel: 'assets', scroll: 0,
+      title: '主界面 · 浅色',
+      desc: '顶部预览与播放条；中部三轨时间线，每行左侧是 <em>按轨道类型着色的 ＋ 添加按钮</em>（视频 / 音频 / 字幕），右侧片段可横向滑动；下方「素材」工作面板；底部 dock。'
+    },
+    {
+      theme: 'dark', panel: 'assets', scroll: 150,
+      title: '轨道横向滑动 · 深色',
+      desc: '三轨同步左右滑动，<em>左侧三枚添加按钮固定不动</em>；标尺、播放头、片段一起滚动，右缘渐隐提示后面还有素材。'
+    },
+    {
+      theme: 'light', panel: 'props', scroll: 0,
+      title: '选中片段 · 属性面板',
+      desc: '选中 V1「镜头 02」（两侧出现裁剪把手）；下方切到「属性」，属性 / 画面 / 音频三页签对齐桌面 Inspector，上拉可展开全部桌面属性。'
+    },
+    {
+      theme: 'light', panel: 'add', scroll: 0,
+      title: '点击 ＋ 添加素材',
+      desc: '点 V1 的 ＋ 后按钮进入激活态，下方工作面板变为「添加到 V1 · 视频轨」，素材卡右上角出现 ＋ 一点即插入；A / S 轨同理（音频 / 字幕）。'
+    }
+  ];
+
+  const root = document.getElementById('screens');
+  root.innerHTML = SCENES.map((cfg, i) => `<div class="screen-col">
+    ${renderScreen(cfg, i)}
+    <div class="caption">
+      <h3><span class="cap-no">${String(i + 1).padStart(2, '0')}</span>${cfg.title}</h3>
+      <p>${cfg.desc}</p>
+    </div>
+  </div>`).join('');
+
+  /* ---------- 初始化：横向滚动位置、渐隐、鼠标拖拽滚动 ---------- */
+  function syncFade(el) {
+    const wrap = el.closest('.track-scroll-wrap');
+    if (!wrap) return;
+    wrap.classList.toggle('has-left-fade', el.scrollLeft > 2);
+    wrap.classList.toggle('at-end', el.scrollLeft + el.clientWidth >= el.scrollWidth - 2);
+  }
+  document.querySelectorAll('.track-scroll').forEach((el) => {
+    el.scrollLeft = Number(el.dataset.scroll || 0);
+    syncFade(el);
+    el.addEventListener('scroll', () => syncFade(el), { passive: true });
+  });
+  window.addEventListener('load', () => {
+    document.querySelectorAll('.track-scroll').forEach((el) => {
+      el.scrollLeft = Number(el.dataset.scroll || 0);
+      syncFade(el);
+    });
+  });
+  document.querySelectorAll('.track-scroll, .asset-row').forEach((el) => {
+    el.addEventListener('pointerdown', (event) => {
+      if (event.pointerType === 'touch') return;
+      let startX = event.clientX;
+      const startLeft = el.scrollLeft;
+      el.classList.add('is-dragging');
+      try { el.setPointerCapture(event.pointerId); } catch (_) {}
+      const onMove = (ev) => { el.scrollLeft = startLeft - (ev.clientX - startX); };
+      const onUp = () => {
+        el.classList.remove('is-dragging');
+        el.removeEventListener('pointermove', onMove);
+        el.removeEventListener('pointerup', onUp);
+        el.removeEventListener('pointercancel', onUp);
+      };
+      el.addEventListener('pointermove', onMove);
+      el.addEventListener('pointerup', onUp);
+      el.addEventListener('pointercancel', onUp);
+    });
+  });
+</script>
+</body>
+</html>

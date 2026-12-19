@@ -6,11 +6,12 @@ import type { ControlSize } from './Input'
 import { useLayerStackZ } from './layers'
 
 const SELECT_SIZES: Record<ControlSize, string> = {
-  // 全客户端控件统一高度 28px（与 sm 一致），尺寸差异只体现在最小宽度/字号
-  xs: 'h-7 min-w-[88px] px-2 text-[11px]',
-  sm: 'h-7 min-w-[96px] px-2 text-xs',
-  md: 'h-7 min-w-[120px] px-3 text-sm',
-  lg: 'h-7 min-w-[140px] px-4 text-sm'
+  // 全客户端控件统一高度 28px（与按钮一致），尺寸差异只体现在最小宽度/字号；
+  // 移动 Web 端标准下拉框统一 32px；显式 !h-* 的紧凑下拉保持原尺寸
+  xs: 'h-7 [[data-mobile-web]_&]:h-8 min-w-[88px] pl-2 pr-1.5 text-[11px]',
+  sm: 'h-7 [[data-mobile-web]_&]:h-8 min-w-[96px] pl-2.5 pr-1.5 text-xs',
+  md: 'h-7 [[data-mobile-web]_&]:h-8 min-w-[120px] pl-3 pr-1.5 text-[13px]',
+  lg: 'h-7 [[data-mobile-web]_&]:h-8 min-w-[140px] pl-3.5 pr-2 text-sm'
 }
 
 export interface SelectOption<T extends string> {
@@ -164,10 +165,13 @@ export function Select<T extends string>({
         ref={triggerRef}
         type="button"
         className={cn(
-          'inline-flex items-center justify-between gap-2 rounded-md border border-border bg-surface text-fg transition-colors',
+          'group inline-flex items-center justify-between gap-2 rounded-md border border-[var(--ctl-secondary-border)] bg-[var(--ctl-secondary-bg)] text-fg shadow-[var(--ctl-secondary-shadow)] transition-[background-color,border-color,box-shadow,color] duration-150',
           SELECT_SIZES[size],
-          'hover:border-border-selected hover:bg-surface-hover focus-visible:border-border-selected focus-visible:outline-none',
-          'disabled:pointer-events-none disabled:opacity-55',
+          'hover:border-[var(--ctl-secondary-border-hover)] hover:bg-[var(--ctl-secondary-bg-hover)] hover:shadow-[var(--ctl-secondary-shadow-hover)]',
+          'focus-visible:border-[var(--ctl-ring-border)] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ctl-ring-color)]',
+          'disabled:pointer-events-none disabled:opacity-[0.42] disabled:shadow-none',
+          open &&
+            'border-[var(--ctl-ring-border)] ring-[3px] ring-[var(--ctl-ring-color)] hover:border-[var(--ctl-ring-border)]',
           className
         )}
         id={id}
@@ -180,14 +184,15 @@ export function Select<T extends string>({
         onClick={() => setOpen((current) => !current)}
       >
         <span className="truncate">{selected?.label}</span>
-        <Icon
-          name="chevron-down"
-          size={12}
+        <span
           className={cn(
-            'text-fg-muted transition-transform duration-150',
-            open && 'rotate-180'
+            'inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[5px] text-[var(--ctl-icon)] transition-[transform,background-color,color] duration-150 group-hover:bg-[var(--ctl-ghost-hover)] group-hover:text-fg',
+            open &&
+              'rotate-180 group-hover:bg-[color-mix(in_srgb,var(--accent)_12%,transparent)] group-hover:text-accent'
           )}
-        />
+        >
+          <Icon name="chevron-down" size={12} />
+        </span>
       </button>
 
       {open
@@ -195,7 +200,7 @@ export function Select<T extends string>({
             <div
               ref={menuRef}
               className={cn(
-                'fixed max-h-[280px] overflow-y-auto rounded-card border border-border bg-surface-raised p-1 shadow-menu',
+                'fixed max-h-[280px] overflow-y-auto rounded-card border border-border-strong bg-surface-raised p-[5px] shadow-menu',
                 position?.placement === 'top' ? 'is-top' : ''
               )}
               role="listbox"
@@ -218,11 +223,10 @@ export function Select<T extends string>({
                   role="option"
                   aria-selected={option.value === value}
                   className={cn(
-                    'flex min-h-8 w-full items-center rounded-md px-2 text-left text-sm leading-8 transition-colors',
-                    'hover:bg-surface-hover hover:text-fg',
+                    'flex min-h-8 w-full items-center gap-2 rounded-md px-2.5 text-left text-[13px] leading-8 transition-colors',
                     option.value === value
-                      ? 'bg-surface-hover font-medium text-fg'
-                      : 'text-fg-muted',
+                      ? 'bg-[var(--ctl-selected-bg)] font-medium text-fg shadow-[inset_0_0_0_1px_var(--ctl-selected-border)] hover:bg-[var(--ctl-selected-bg)]'
+                      : 'text-fg-muted hover:bg-[var(--ctl-menu-item-hover)] hover:text-fg',
                     'disabled:pointer-events-none disabled:opacity-50'
                   )}
                   disabled={option.disabled}
@@ -232,7 +236,15 @@ export function Select<T extends string>({
                     setOpen(false)
                   }}
                 >
-                  <span className="truncate">{option.label}</span>
+                  <span className="min-w-0 flex-1 truncate">{option.label}</span>
+                  <Icon
+                    name="check"
+                    size={14}
+                    className={cn(
+                      'ml-auto shrink-0',
+                      option.value === value ? 'text-accent' : 'invisible'
+                    )}
+                  />
                 </button>
               ))}
             </div>,

@@ -4,7 +4,9 @@ import type { RecentProject } from '@shared/project-schema'
 import type { ServerProject } from '@shared/team-schema'
 import type { WorkflowSummary } from '@shared/workflow-schema'
 import { BrandWordmark } from '../components/Brand'
+import { isMobileWeb } from '../lib/mobile-web'
 import { Icon } from '../components/Icon'
+import { MobileWebActions } from '../components/MobileWebActions'
 import {
   Button,
   IconButton,
@@ -46,6 +48,7 @@ export function ProjectCenter({
   onClose?: () => void
 }) {
   const { t } = useTranslation()
+  const mobile = isMobileWeb()
   const overlayZ = useLayerStackZ(Boolean(overlay))
   const startNew = useProjectStore((state) => state.startNew)
   const openExisting = useProjectStore((state) => state.openExisting)
@@ -122,14 +125,10 @@ export function ProjectCenter({
     setTeamEntries(Object.fromEntries(entries))
   }
 
-  const loadAll = async (): Promise<void> => {
+  const loadRecentOnly = async (): Promise<void> => {
     setLoading(true)
     try {
-      const [recentList] = await Promise.all([
-        window.api.project.recent(),
-        loadTeamEntries()
-      ])
-      setRecent(recentList)
+      setRecent(await window.api.project.recent())
     } catch (error) {
       showToast(error instanceof Error ? error.message : String(error), 'error')
     } finally {
@@ -137,11 +136,30 @@ export function ProjectCenter({
     }
   }
 
+  const loadAll = async (): Promise<void> => {
+    setLoading(true)
+    const teamTask = loadTeamEntries()
+    try {
+      setRecent(await window.api.project.recent())
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : String(error), 'error')
+    } finally {
+      setLoading(false)
+    }
+    void teamTask
+  }
+
   useEffect(() => {
     if (!settingsLoaded) void loadSettings().catch(() => undefined)
+    // 本地最近项目先渲染；服务器列表和团队项目在后台加载，避免服务器不可达时骨架屏阻塞十余秒
+    void loadRecentOnly()
     void (async () => {
-      await loadServers()
-      await loadAll()
+      const previousActive = useTeamStore.getState().activeServerId
+      await loadServers({ refreshProjects: false })
+      // activeServerId 变化时由下方 authKey effect 刷新；未变化时这里补充加载一次
+      if (useTeamStore.getState().activeServerId === previousActive) {
+        void loadTeamEntries()
+      }
     })()
     loadWorkflows()
   }, [])
@@ -358,6 +376,14 @@ export function ProjectCenter({
     return true
   }
 
+  /** 模板/工作流选择弹窗：点卡片预览或「新建项目」都直接按该模板建项目 */
+  const createFromTemplate = (templateId: string): void => {
+    setTemplateOpen(false)
+    void preparePick().then((ok) => {
+      if (ok) void startNew(templateId)
+    })
+  }
+
   const importWorkflow = async (): Promise<void> => {
     setImporting(true)
     try {
@@ -403,6 +429,7 @@ export function ProjectCenter({
   return (
     <div
       data-testid="project-center"
+      data-slot="project-center-page"
       className={
         overlay
           ? 'fixed inset-0 flex items-start justify-center overflow-y-auto bg-overlay p-8 [-webkit-app-region:no-drag]'
@@ -413,17 +440,19 @@ export function ProjectCenter({
       <WindowDragStrip />
       <div
         data-slot="project-center"
-        className={`my-auto rounded-panel border border-border bg-surface p-[34px_38px] text-left shadow-float animate-[welcome-in_220ms_ease-out] max-[720px]:p-[24px_20px] ${
+        className={`my-auto rounded-panel border border-border bg-surface p-[34px_38px] text-left shadow-float animate-[welcome-in_220ms_ease-out] max-[720px]:flex max-[720px]:flex-col max-[720px]:p-[20px_16px] ${
           overlay
             ? 'h-[min(840px,100%)] w-[min(1320px,100%)] overflow-y-auto'
             : 'h-[min(840px,100%)] w-[min(1180px,100%)] overflow-y-auto'
         }`}
       >
-        <header className="flex flex-wrap items-center justify-between gap-3">
-          <BrandWordmark height={20} />
-          <div className="flex flex-wrap items-center gap-2">
+        <header className="flex flex-wrap items-center justify-between gap-3 max-[720px]:shrink-0 max-[720px]:flex-nowrap max-[720px]:gap-2 max-[720px]:pb-2">
+          <BrandWordmark height={20} className="shrink-0" />
+          <div className="flex flex-wrap items-center gap-2 max-[720px]:ml-auto max-[720px]:flex-nowrap max-[720px]:justify-end max-[720px]:gap-1">
             <Button
               size="sm"
+              variant="primary"
+              className="shrink-0 whitespace-nowrap max-[720px]:!px-1 max-[720px]:!text-[11px]"
               onClick={() => {
                 setCreateSource('local')
                 setTemplateOpen(true)
@@ -432,30 +461,36 @@ export function ProjectCenter({
               <Icon name="plus" size={14} />
               {t('projectCenter.createProject')}
             </Button>
+            {!mobile ? (
+              <Button
+                size="sm"
+                variant="secondary"
+                className="shrink-0 whitespace-nowrap max-[720px]:!px-1 max-[720px]:!text-[11px]"
+                onClick={() => {
+                  void preparePick().then((ok) => {
+                    if (ok) void openExisting()
+                  })
+                }}
+              >
+                {t('projectCenter.openProject')}
+              </Button>
+            ) : null}
             <Button
               size="sm"
               variant="secondary"
-              onClick={() => {
-                void preparePick().then((ok) => {
-                  if (ok) void openExisting()
-                })
-              }}
-            >
-              {t('projectCenter.openProject')}
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
+              className="shrink-0 whitespace-nowrap max-[720px]:!px-1 max-[720px]:!text-[11px]"
               disabled={loading}
               onClick={() => void loadAll()}
             >
               <Icon name="refresh" size={14} />
               {t('projectCenter.refresh')}
             </Button>
+            <MobileWebActions />
             {overlay ? (
               <IconButton
                 label={t('projectCenter.close')}
                 size="sm"
+                className="ml-auto"
                 onClick={() => onClose?.()}
               >
                 <Icon name="close" size={14} />
@@ -464,124 +499,139 @@ export function ProjectCenter({
           </div>
         </header>
 
-        {projectError ? (
-          <div className="mt-4 break-all rounded-md border border-border px-2.5 py-2 text-xs leading-[1.6] text-danger">
-            {projectError}
-          </div>
-        ) : null}
-
-        <div className="mt-8 space-y-8">
-          <section>
-            <div className="mb-3 flex items-center justify-between gap-3">
-              <h2 className="text-[12px] font-medium text-fg-subtle">
-                {t('projectCenter.recentProjects')}
-              </h2>
-            </div>
-            {loading ? (
-              skeleton
-            ) : items.length > 0 ? (
-              <div className="grid grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-4">
-                {items.map((item) => (
-                  <ProjectListCard
-                    key={item.key}
-                    item={item}
-                    busy={busyKey === item.key}
-                    {...cardHandlers}
-                  />
-                ))}
-              </div>
-            ) : (
-              <div className="flex flex-wrap items-center gap-2 rounded-card border border-dashed border-border px-3 py-2.5 text-xs">
-                <Icon name="folder" size={15} className="text-fg-subtle" />
-                <span className="min-w-0 flex-1 text-fg-muted">
-                  {t('projectCenter.empty')}
-                </span>
-                <Button
-                  size="xs"
-                  variant="secondary"
-                  onClick={() => {
-                    setCreateSource('local')
-                    setTemplateOpen(true)
-                  }}
-                >
-                  {t('projectCenter.createProject')}
-                </Button>
-              </div>
-            )}
-          </section>
-
-          {teamStatus.length > 0 ? (
-            <div className="space-y-1.5">
-              {teamStatus.map(({ server, entry }) => (
-                <div
-                  key={server.id}
-                  className="flex flex-wrap items-center gap-2 text-[10.5px] text-fg-subtle"
-                >
-                  {entry?.offline ? (
-                    <>
-                      <span className="text-danger">
-                        {server.name} · {t('projectCenter.serverOffline')}
-                      </span>
-                      {entry.error ? (
-                        <span className="min-w-0 max-w-[420px] truncate text-fg-subtle">
-                          {entry.error}
-                        </span>
-                      ) : null}
-                      <Button
-                        size="xs"
-                        variant="ghost"
-                        onClick={() => void loadAll()}
-                      >
-                        {t('projectCenter.retry')}
-                      </Button>
-                    </>
-                  ) : !entry?.authenticated ? (
-                    <>
-                      <span>
-                        {server.name} · {t('projectCenter.teamLoginRequired')}
-                      </span>
-                      <Button
-                        size="xs"
-                        variant="ghost"
-                        onClick={() => openSettings('team')}
-                      >
-                        {t('projectCenter.goTeamSettings')}
-                      </Button>
-                    </>
-                  ) : (
-                    <>
-                      <span>
-                        {server.name} · {t('projectCenter.teamNoAccessLine')}
-                      </span>
-                      <Button
-                        size="xs"
-                        variant="ghost"
-                        onClick={() => openTeamCreate(server.id)}
-                      >
-                        {t('projectCenter.newTeamProject')}
-                      </Button>
-                    </>
-                  )}
-                </div>
-              ))}
+        <div
+          data-slot="project-center-scroll"
+          className="max-[720px]:min-h-0 max-[720px]:flex-1 max-[720px]:overflow-y-auto"
+        >
+          {projectError ? (
+            <div className="mt-4 break-all rounded-md border border-border px-2.5 py-2 text-xs leading-[1.6] text-danger">
+              {projectError}
             </div>
           ) : null}
+
+          <div className="mt-8 space-y-8">
+            <section>
+              <div className="mb-3 flex items-center justify-between gap-3">
+                <h2 className="text-[12px] font-medium text-fg-subtle">
+                  {t('projectCenter.recentProjects')}
+                </h2>
+              </div>
+              {loading ? (
+                skeleton
+              ) : items.length > 0 ? (
+                <div className="grid grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-4 max-[720px]:grid-cols-2 max-[720px]:gap-3">
+                  {items.map((item, index) => (
+                    <ProjectListCard
+                      key={item.key}
+                      item={item}
+                      busy={busyKey === item.key}
+                      {...cardHandlers}
+                      {...(index < 8 &&
+                      document.documentElement.dataset.reduceMotion !== 'true'
+                        ? {
+                            className:
+                              'animate-[list-item-in_220ms_ease-out] [animation-fill-mode:backwards]',
+                            style: { animationDelay: `${index * 40}ms` }
+                          }
+                        : {})}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <div className="flex flex-wrap items-center gap-2 rounded-card border border-dashed border-border px-3 py-2.5 text-xs">
+                  <Icon name="folder" size={15} className="text-fg-subtle" />
+                  <span className="min-w-0 flex-1 text-fg-muted">
+                    {t('projectCenter.empty')}
+                  </span>
+                  <Button
+                    size="xs"
+                    variant="secondary"
+                    onClick={() => {
+                      setCreateSource('local')
+                      setTemplateOpen(true)
+                    }}
+                  >
+                    {t('projectCenter.createProject')}
+                  </Button>
+                </div>
+              )}
+            </section>
+  
+            {!mobile && teamStatus.length > 0 ? (
+              <div className="space-y-1.5">
+                {teamStatus.map(({ server, entry }) => (
+                  <div
+                    key={server.id}
+                    className="flex flex-wrap items-center gap-2 text-[10.5px] text-fg-subtle"
+                  >
+                    {entry?.offline ? (
+                      <>
+                        <span className="text-danger">
+                          {server.name} · {t('projectCenter.serverOffline')}
+                        </span>
+                        {entry.error ? (
+                          <span className="min-w-0 max-w-[420px] truncate text-fg-subtle">
+                            {entry.error}
+                          </span>
+                        ) : null}
+                        <Button
+                          size="xs"
+                          variant="ghost"
+                          onClick={() => void loadAll()}
+                        >
+                          {t('projectCenter.retry')}
+                        </Button>
+                      </>
+                    ) : !entry?.authenticated ? (
+                      <>
+                        <span>
+                          {server.name} · {t('projectCenter.teamLoginRequired')}
+                        </span>
+                        <Button
+                          size="xs"
+                          variant="ghost"
+                          onClick={() => openSettings('team')}
+                        >
+                          {t('projectCenter.goTeamSettings')}
+                        </Button>
+                      </>
+                    ) : (
+                      <>
+                        <span>
+                          {server.name} · {t('projectCenter.teamNoAccessLine')}
+                        </span>
+                        <Button
+                          size="xs"
+                          variant="ghost"
+                          onClick={() => openTeamCreate(server.id)}
+                        >
+                          {t('projectCenter.newTeamProject')}
+                        </Button>
+                      </>
+                    )}
+                  </div>
+                ))}
+              </div>
+            ) : null}
+          </div>
         </div>
       </div>
 
       {templateOpen ? (
         <div
-          className="fixed inset-0 flex items-center justify-center bg-overlay p-4 backdrop-blur-[2px] [-webkit-app-region:no-drag]"
+          className="fixed inset-0 flex items-center justify-center bg-overlay p-4 backdrop-blur-[6px] [-webkit-app-region:no-drag]"
           style={{ zIndex: LAYER.projectCenterInnerModal }}
           onPointerDown={() => setTemplateOpen(false)}
         >
           <WindowDragStrip />
           <div
-            className="w-[840px] max-w-[calc(100vw-48px)] rounded-panel border border-border bg-surface-raised p-5 shadow-float"
+            className={`w-[840px] max-w-[calc(100vw-48px)] rounded-panel border border-border bg-surface-raised p-5 shadow-float max-[720px]:max-h-[calc(100dvh-24px)] max-[720px]:max-w-full max-[720px]:overflow-y-auto max-[720px]:p-4 ${
+              mobile ? 'cm-mobile-template-panel' : ''
+            }`}
             onPointerDown={(event) => event.stopPropagation()}
           >
-            <header className="mb-4 flex items-start justify-between gap-4">
-              <div>
+            <header className="mb-4 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-3">
+              <div className="min-w-0">
                 <div className="text-[15px] font-semibold text-fg">
                   {createSource === 'team'
                     ? t('teamProjects.title')
@@ -593,19 +643,20 @@ export function ProjectCenter({
                     : t('projectCenter.selectWorkflowHint')}
                 </div>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 max-[720px]:contents">
                 {createSource === 'local' ? (
                   <Input
                     size="sm"
                     value={templateQuery}
                     onChange={(event) => setTemplateQuery(event.target.value)}
                     placeholder={t('projectCenter.searchWorkflow')}
-                    className="!w-[180px]"
+                    className="!w-[180px] max-[720px]:col-span-2 max-[720px]:row-start-2 max-[720px]:!w-full"
                   />
                 ) : null}
                 <IconButton
                   label={t('projectCenter.close')}
                   size="sm"
+                  className="shrink-0 max-[720px]:col-start-2 max-[720px]:row-start-1 max-[720px]:justify-self-end"
                   onClick={() => setTemplateOpen(false)}
                 >
                   <Icon name="close" size={14} />
@@ -613,10 +664,11 @@ export function ProjectCenter({
               </div>
             </header>
 
-            <div className="mb-4 flex items-center gap-1.5">
+            <div className="mb-4 flex flex-wrap items-center gap-1.5">
               <Button
                 size="sm"
                 variant={createSource === 'local' ? 'primary' : 'secondary'}
+                className="shrink-0 whitespace-nowrap"
                 onClick={() => setCreateSource('local')}
               >
                 {t('projectCenter.createLocalSource')}
@@ -624,6 +676,7 @@ export function ProjectCenter({
               <Button
                 size="sm"
                 variant={createSource === 'team' ? 'primary' : 'secondary'}
+                className="shrink-0 whitespace-nowrap"
                 disabled={servers.length === 0}
                 onClick={() => {
                   setTeamCreateServerId(servers[0]?.id ?? '')
@@ -632,16 +685,16 @@ export function ProjectCenter({
               >
                 {t('projectCenter.createTeamSource')}
               </Button>
-              {servers.length === 0 ? (
+              {!mobile && servers.length === 0 ? (
                 <>
-                  <span className="text-[11px] text-fg-subtle">
+                  <span className="text-[11px] text-fg-subtle max-[720px]:basis-full max-[720px]:leading-relaxed">
                     {t('teamProjects.noServer')}
                   </span>
                   <Button
                     type="button"
                     variant="ghost"
                     size="xs"
-                    className="text-[11px] text-fg-subtle"
+                    className="shrink-0 whitespace-nowrap text-[11px] text-fg-subtle"
                     onClick={() => openSettings('team')}
                   >
                     {t('projectCenter.connectTeamServer')}
@@ -663,30 +716,34 @@ export function ProjectCenter({
                       <span className="min-w-0 flex-1 truncate text-[12.5px] text-fg">
                         {t('projectCenter.blank')}
                       </span>
-                      <span className="shrink-0 text-[10.5px] text-fg-subtle">
+                      <span className="shrink-0 text-[10.5px] text-fg-subtle max-[720px]:hidden">
                         {t('projectCenter.blankHint')}
                       </span>
                     </div>
-                    <div className="flex aspect-video w-full items-center justify-center bg-surface">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="none"
+                      className="flex aspect-video w-full items-center justify-center !rounded-none bg-surface p-0 hover:!bg-surface-hover"
+                      aria-label={t('projectCenter.createProject')}
+                      title={t('projectCenter.createProject')}
+                      onClick={() => createFromTemplate('blank')}
+                    >
                       <Icon name="plus" size={28} className="text-fg-subtle" />
-                    </div>
+                    </Button>
                     <div className="flex items-center px-1.5 py-1">
                       <Button
                         variant="ghost"
                         size="xs"
-                        onClick={() => {
-                          setTemplateOpen(false)
-                          void preparePick().then((ok) => {
-                            if (ok) void startNew('blank')
-                          })
-                        }}
+                        className="max-[720px]:!h-6 max-[720px]:!px-1.5 max-[720px]:!text-[10.5px] max-[720px]:!font-normal"
+                        onClick={() => createFromTemplate('blank')}
                       >
                         {t('projectCenter.createProject')}
                       </Button>
                     </div>
                   </div>
                 }
-                onAddToCanvas={() => undefined}
+                onAddToCanvas={(workflow) => createFromTemplate(workflow.slug)}
                 onRename={(slug, name) => {
                   void window.api.workflow.rename(slug, name).then(loadWorkflows)
                 }}
@@ -716,12 +773,7 @@ export function ProjectCenter({
                         )
                     })
                 }}
-                onCreateProject={(workflow) => {
-                  setTemplateOpen(false)
-                  void preparePick().then((ok) => {
-                    if (ok) void startNew(workflow.slug)
-                  })
-                }}
+                onCreateProject={(workflow) => createFromTemplate(workflow.slug)}
               />
             </div>
 
@@ -731,7 +783,7 @@ export function ProjectCenter({
               </div>
             ) : null}
 
-            <div className="mt-4 flex justify-end gap-2">
+            <div className="mt-4 flex flex-wrap justify-end gap-2">
               <Button
                 variant="secondary"
                 size="sm"
@@ -742,6 +794,7 @@ export function ProjectCenter({
               <Button
                 variant="secondary"
                 size="sm"
+                className="cm-desktop-only"
                 disabled={importing}
                 onClick={() => void importWorkflow()}
               >
@@ -760,10 +813,14 @@ export function ProjectCenter({
                   void loadAll()
                 }}
                 onCancel={() => setTemplateOpen(false)}
-                onConnectServer={() => {
-                  setTemplateOpen(false)
-                  openSettings('team')
-                }}
+                onConnectServer={
+                  mobile
+                    ? undefined
+                    : () => {
+                        setTemplateOpen(false)
+                        openSettings('team')
+                      }
+                }
               />
             )}
           </div>

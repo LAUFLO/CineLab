@@ -1,12 +1,14 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { createPortal } from 'react-dom'
+import { isMobileWeb } from '../../lib/mobile-web'
 import { Icon } from '../Icon'
 import { IconButton } from './IconButton'
 import { WindowDragStrip } from './WindowDragStrip'
 import { cn } from './cn'
 import { LAYER } from './layer-stack'
-import { useLayerStackZ } from './layers'
+import { useLayerStackZ, mobileLayerZ } from './layers'
+import { useExitAnimation } from './use-exit-animation'
 
 export interface DialogProps {
   open: boolean
@@ -25,6 +27,8 @@ export interface DialogProps {
   ariaLabel?: string
   /** 点击遮罩是否关闭；表单类弹窗可传 false 防止误关，默认 true。 */
   closeOnOverlayClick?: boolean
+  /** 移动端呈现：默认居中模态；媒体编辑/内容浏览类可显式使用 framed（四周留白、圆角、背景模糊的浮窗）。 */
+  mobilePresentation?: 'centered' | 'framed'
   /** confirm：全局确认框，固定位于所有组栈与 Toast 之上。 */
   priority?: 'confirm'
 }
@@ -61,6 +65,7 @@ export function Dialog({
   panelClassName,
   ariaLabel,
   closeOnOverlayClick = true,
+  mobilePresentation = 'centered',
   priority
 }: DialogProps) {
   const { t } = useTranslation('common')
@@ -71,8 +76,9 @@ export function Dialog({
   const onCloseRef = useRef(onClose)
   onCloseRef.current = onClose
   const isConfirm = priority === 'confirm'
-  const stackedZ = useLayerStackZ(open && !isConfirm)
-  const overlayZ = isConfirm ? LAYER.confirm : stackedZ
+  const { rendered, closing } = useExitAnimation(open, 140)
+  const stackedZ = useLayerStackZ(rendered && !isConfirm)
+  const overlayZ = isConfirm ? mobileLayerZ(LAYER.confirm) : stackedZ
 
   useEffect(() => {
     if (!open) return
@@ -157,8 +163,11 @@ export function Dialog({
     }
   }, [open])
 
-  if (!open) return null
+  if (!rendered) return null
 
+  const mobile = isMobileWeb()
+  const mobileFramedMode = mobile && mobilePresentation === 'framed'
+  const mobileCenteredMode = mobile && mobilePresentation === 'centered'
   const handleOverlayPointerDown = (): void => {
     if (closeOnOverlayClick) onClose()
   }
@@ -168,9 +177,22 @@ export function Dialog({
       <div
         className={cn(
           overlayClassName,
-          'animate-[dialog-overlay-in_150ms_ease-out]'
+          'animate-[dialog-overlay-in_150ms_ease-out]',
+          mobileFramedMode
+            ? 'cm-mobile-framed-layer'
+            : mobileCenteredMode
+              ? 'cm-mobile-centered-overlay'
+              : null
         )}
-        style={{ zIndex: overlayZ }}
+        style={{
+          zIndex: overlayZ,
+          ...(closing
+            ? {
+                animation: 'dialog-overlay-out 130ms ease-in forwards',
+                pointerEvents: 'none' as const
+              }
+            : {})
+        }}
         data-shortcut-block
         onPointerDown={handleOverlayPointerDown}
       >
@@ -180,7 +202,20 @@ export function Dialog({
           role="dialog"
           aria-modal="true"
           aria-label={ariaLabel}
-          className={cn(panelClassName, 'animate-[dialog-in_180ms_ease-out]')}
+          style={
+            closing
+              ? { animation: 'dialog-out 140ms ease-in forwards' }
+              : undefined
+          }
+          className={cn(
+            panelClassName,
+            'animate-[dialog-in_180ms_ease-out]',
+            mobileFramedMode
+              ? 'cm-mobile-framed-panel'
+              : mobileCenteredMode
+                ? 'cm-mobile-centered-panel'
+                : null
+          )}
           onPointerDown={(event) => event.stopPropagation()}
         >
           {children}
@@ -194,7 +229,12 @@ export function Dialog({
     <div
       className={cn(
         'fixed inset-0 flex items-center justify-center bg-overlay p-4 animate-[dialog-overlay-in_150ms_ease-out]',
-        overlayClassName
+        overlayClassName,
+        mobileFramedMode
+          ? 'cm-mobile-framed-layer'
+          : mobileCenteredMode
+            ? 'cm-mobile-centered-overlay'
+            : null
       )}
       style={{ zIndex: overlayZ }}
       data-shortcut-block
@@ -207,29 +247,40 @@ export function Dialog({
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
+        style={
+          closing
+            ? { animation: 'dialog-out 140ms ease-in forwards' }
+            : undefined
+        }
         className={cn(
           'flex max-h-[calc(100dvh-32px)] w-full flex-col animate-[dialog-in_180ms_ease-out]',
           DIALOG_PANEL,
           SIZES[size],
-          className
+          className,
+          mobileFramedMode
+            ? 'cm-mobile-framed-panel'
+            : mobileCenteredMode
+              ? 'cm-mobile-centered-panel'
+              : null
         )}
         onPointerDown={(event) => event.stopPropagation()}
       >
         <div className="flex shrink-0 items-start justify-between gap-4">
           <div className="min-w-0">
-            <h2 id={titleId} className="text-base font-medium text-fg">
+            <h2 id={titleId} className="text-[15px] font-semibold text-fg">
               {title}
             </h2>
             {description ? (
-              <p id={descriptionId} className="mt-2 text-sm text-fg-muted">
+              <p id={descriptionId} className="mt-1.5 text-xs leading-[1.6] text-fg-muted">
                 {description}
               </p>
             ) : null}
           </div>
           <IconButton
             label={closeLabel ?? t('actions.close')}
+            variant="secondary"
+            shape="circle"
             size="sm"
-            className="hover:!bg-danger hover:!text-fg-inverse"
             onClick={onClose}
           >
             <Icon name="close" size={15} />
@@ -240,7 +291,7 @@ export function Dialog({
           <div className="mt-4 min-h-0 overflow-y-auto">{children}</div>
         ) : null}
         {footer ? (
-          <div className="mt-5 flex shrink-0 flex-wrap justify-end gap-2">
+          <div className="mt-4 flex shrink-0 flex-wrap justify-end gap-1.5">
             {footer}
           </div>
         ) : null}

@@ -11,6 +11,9 @@ describe('mobile rpc policy', () => {
   it('Web 适配通道与 no-op 通道分类正确', () => {
     expect(channelKind('project:import-assets')).toBe('web-adapter')
     expect(channelKind('library:pick-image-data-url')).toBe('web-adapter')
+    expect(channelKind('scene:save-model-thumb')).toBe('web-adapter')
+    expect(channelKind('team:download-library-asset')).toBe('passthrough')
+    expect(channelKind('team:export-project')).toBe('passthrough')
     expect(channelKind('app:set-zoom')).toBe('noop')
     expect(channelKind('window:minimize')).toBe('noop')
   })

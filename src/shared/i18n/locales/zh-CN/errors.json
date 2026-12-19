@@ -414,6 +414,7 @@
     "rpcChannelMissing": "未知的远程接口：{{channel}}",
     "runtimeNotReady": "移动端服务未就绪",
     "sessionExpired": "配对会话已失效，请重新扫码",
+    "sessionTtlInvalid": "会话有效期设置无效",
     "tunnelNotReady": "远程通道尚未就绪，请稍候再试",
     "uploadFailed": "上传失败",
     "uploadTooLarge": "上传文件超过 {{maxMb}}MB",

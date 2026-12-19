@@ -2,11 +2,17 @@ import { useRef, useState, type MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Icon } from '../components/Icon'
 import { useUIStore } from '../stores/ui'
+import { useCanvasStore } from '../stores/canvas'
 import { Button, LAYER, Popover } from '../components/ui'
 import { useShortcutLabel } from '../shortcuts/useShortcut'
 
 export function BottomBar() {
   const { t } = useTranslation('canvas')
+  const { t: tMenu } = useTranslation('canvas-menu')
+  const canUndo = useCanvasStore((state) => state.past.length > 0)
+  const canRedo = useCanvasStore((state) => state.future.length > 0)
+  const undo = useCanvasStore((state) => state.undo)
+  const redo = useCanvasStore((state) => state.redo)
   const tool = useUIStore((state) => state.tool)
   const setTool = useUIStore((state) => state.setTool)
   const requestAddMenu = useUIStore((state) => state.requestAddMenu)
@@ -35,6 +41,29 @@ export function BottomBar() {
       className="absolute bottom-4 left-1/2 flex h-10 -translate-x-1/2 items-center gap-0.5 rounded-card border border-border bg-surface p-1 shadow-float"
       style={{ zIndex: LAYER.bottomBar }}
     >
+      <Button
+        type="button"
+        variant="ghost"
+        size="none"
+        className="cm-mobile-only h-7 w-7 rounded-md"
+        title={tMenu('canvasMenu.undo')}
+        disabled={!canUndo}
+        onClick={() => undo()}
+      >
+        <Icon name="undo" />
+      </Button>
+      <Button
+        type="button"
+        variant="ghost"
+        size="none"
+        className="cm-mobile-only h-7 w-7 rounded-md"
+        title={tMenu('canvasMenu.redo')}
+        disabled={!canRedo}
+        onClick={() => redo()}
+      >
+        <Icon name="redo" />
+      </Button>
+      <div className="cm-mobile-only mx-1 h-4 w-px bg-divider" />
       <Button
         type="button"
         variant="ghost"
@@ -135,7 +164,7 @@ export function BottomBar() {
         type="button"
         variant="ghost"
         size="none"
-        className="h-7 w-7 rounded-md"
+        className="h-7 w-7 rounded-md cm-desktop-only"
         title={t('bottomBar.shortcuts')}
         onClick={openShortcuts}
       >

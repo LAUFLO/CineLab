@@ -3,7 +3,8 @@
 日期：2026-11-30
 状态：现行
 适用版本：v0.7.2
-最后核对：2026-12-17
+最后核对：2026-12-19
+> 2026-12-19：生成资产入库缩略图最大宽度由 512px 调整为 320px（输出 `assets/thumb/<hash>.png`），降低缩略图体积；同步 `01-canvas` 图片缩略图说明。
 
 ## 这个模块负责什么
 
@@ -91,7 +92,7 @@
 - `audio.ts`/`audio-peaks.ts`/`sound-library.ts` 音频；
 - `paths.ts` 媒体路径解析；`ffmpeg.ts` 进程封装。
 
-`main/assets/ingest.ts` 把生成结果写入项目资产并返回 `GeneratedAsset`。
+`main/assets/ingest.ts` 把生成结果写入项目资产并返回 `GeneratedAsset`；缩略图写入 `assets/thumb/<hash>.png`，最大宽度 320px（原 512px）。
 
 ## 数据流
 

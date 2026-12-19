@@ -19,7 +19,9 @@ import {
   WindowDragStrip,
   useLayerStackZ
 } from '../components/ui'
+import { isMobileWeb } from '../lib/mobile-web'
 import i18n from '../i18n'
+import { isReduceMotion, motionDuration } from '../canvas/node-motion'
 
 interface HistoryItem {
   key: string
@@ -39,15 +41,17 @@ function formatTime(value: string): string {
   })
 }
 
-const ACTION_BAR = 'flex gap-0.5 opacity-0 group-hover:opacity-100'
-const ACTION_BAR_STATIC = 'flex gap-0.5 opacity-100'
+const ACTION_BAR =
+  'cm-mobile-history-actions cm-mobile-always-visible flex gap-0.5 opacity-0 group-hover:opacity-100'
+const ACTION_BAR_STATIC =
+  'cm-mobile-history-actions cm-mobile-always-visible flex gap-0.5 opacity-100'
 const ACTION_BUTTON =
   'h-7 w-7 !rounded-md hover:!bg-surface hover:!text-fg'
 const THUMB =
   'flex h-11 w-16 shrink-0 items-center justify-center overflow-hidden rounded-card'
 const THUMB_ERROR =
   'bg-[color-mix(in_srgb,var(--danger)_12%,transparent)] text-danger'
-const ROW_SUB = 'mt-[3px] flex gap-2.5 text-[11px]'
+const ROW_SUB = 'mt-[3px] flex items-center gap-2.5 text-[11px] whitespace-nowrap'
 
 function toAsset(output: OutputRef): GeneratedAsset {
   return {
@@ -66,6 +70,7 @@ function toAsset(output: OutputRef): GeneratedAsset {
 
 export function HistoryPanel() {
   const { t } = useTranslation('panels')
+  const mobile = isMobileWeb()
   const open = useUIStore((state) => state.historyOpen)
   const layerZ = useLayerStackZ(open)
   const close = useUIStore((state) => state.closeHistory)
@@ -114,7 +119,12 @@ export function HistoryPanel() {
   const locate = (item: HistoryItem): void => {
     const node = nodes.find((entry) => entry.id === item.nodeId)
     if (!node) return
-    void fitView({ nodes: [node], padding: '22%', duration: 300, maxZoom: 1.5 })
+    void fitView({
+      nodes: [node],
+      padding: '22%',
+      duration: motionDuration(300),
+      maxZoom: 1.5
+    })
     close()
   }
 
@@ -171,16 +181,20 @@ export function HistoryPanel() {
 
   return (
     <div
-      className="fixed inset-0 flex items-center justify-center bg-overlay backdrop-blur-[2px] [-webkit-app-region:no-drag]"
+      className={`fixed inset-0 flex items-center justify-center bg-overlay backdrop-blur-[2px] [-webkit-app-region:no-drag] ${
+        mobile ? 'cm-mobile-framed-layer' : ''
+      }`}
       style={{ zIndex: layerZ }}
       onPointerDown={close}
     >
       <WindowDragStrip />
       <div
-        className="flex max-h-[min(680px,calc(100vh-96px))] w-[760px] max-w-[calc(100vw-48px)] flex-col overflow-hidden rounded-panel border border-border bg-surface-raised shadow-float"
+        className={`flex max-h-[min(680px,calc(100vh-96px))] w-[760px] max-w-[calc(100vw-48px)] flex-col overflow-hidden rounded-panel border border-border bg-surface-raised shadow-float ${
+          mobile ? 'cm-mobile-framed-panel' : ''
+        }`}
         onPointerDown={(event) => event.stopPropagation()}
       >
-        <header className="flex h-[54px] shrink-0 items-center gap-2.5 border-b border-divider pl-5 pr-3.5 text-[15px] font-semibold">
+        <header className="flex h-[54px] shrink-0 items-center gap-2.5 pl-5 pr-3.5 text-[15px] font-semibold">
           <span>{t('history.title')}</span>
           <span className="mr-auto text-xs font-normal text-fg-subtle">
             {t('history.count', { count: items.length + failures.length })}
@@ -188,24 +202,33 @@ export function HistoryPanel() {
           <IconButton
             label={t('history.close')}
             size="sm"
-            className="!h-[30px] !w-[30px]"
+            className={mobile ? undefined : '!h-[30px] !w-[30px]'}
             onClick={close}
           >
             <Icon name="close" size={14} />
           </IconButton>
         </header>
 
-        <div className="grid gap-1.5 overflow-y-auto p-2.5">
+        <div
+          className={`grid min-h-0 min-w-0 flex-1 grid-cols-1 content-start gap-1.5 overflow-y-auto overflow-x-hidden p-2.5 ${
+            mobile ? 'pb-[calc(10px+env(safe-area-inset-bottom))]' : ''
+          }`}
+        >
           {items.length === 0 && failures.length === 0 ? (
             <div className="px-3 py-8 text-center text-[13px] text-fg-subtle">
               {t('history.empty')}
             </div>
           ) : (
             <>
-              {failures.map((entry) => (
+              {failures.map((entry, index) => (
                 <div
                   key={`fail:${entry.nodeId}:${entry.createdAt}`}
-                  className="flex items-center gap-3 rounded-card px-2.5 py-2 hover:bg-surface-hover"
+                  style={
+                    index < 12 && !isReduceMotion()
+                      ? { animationDelay: `${index * 30}ms` }
+                      : undefined
+                  }
+                  className={`flex w-full min-w-0 items-center gap-3 rounded-card px-2.5 py-2 hover:bg-surface-hover${index < 12 && !isReduceMotion() ? ' animate-[list-item-in_220ms_ease-out] [animation-fill-mode:backwards]' : ''}`}
                 >
                   <div className={`${THUMB} ${THUMB_ERROR}`}>
                     <Icon
@@ -218,16 +241,16 @@ export function HistoryPanel() {
                       {entry.title}
                     </div>
                     <div className={`${ROW_SUB} overflow-hidden text-danger`}>
-                      <span className="truncate">
+                      <span className="min-w-0 truncate">
                         {entry.status === 'cancelled'
                           ? t('history.cancelled')
                           : (entry.error ?? t('history.failed'))}
                       </span>
                     </div>
-                    <div className={`${ROW_SUB} text-fg-subtle`}>
-                      <span>{formatTime(entry.createdAt)}</span>
+                    <div className={`${ROW_SUB} overflow-hidden text-fg-subtle`}>
+                      <span className="shrink-0">{formatTime(entry.createdAt)}</span>
                       {entry.retryable ? (
-                        <span>{t('history.retryable')}</span>
+                        <span className="shrink-0">{t('history.retryable')}</span>
                       ) : null}
                     </div>
                   </div>
@@ -257,10 +280,15 @@ export function HistoryPanel() {
                   </div>
                 </div>
               ))}
-              {items.map((item) => (
+              {items.map((item, index) => (
                 <div
                   key={item.key}
-                  className="group flex items-center gap-3 rounded-card px-2.5 py-2 hover:bg-surface-hover"
+                  style={
+                    index < 12 && !isReduceMotion()
+                      ? { animationDelay: `${index * 30}ms` }
+                      : undefined
+                  }
+                  className={`group flex w-full min-w-0 items-center gap-3 rounded-card px-2.5 py-2 hover:bg-surface-hover${index < 12 && !isReduceMotion() ? ' animate-[list-item-in_220ms_ease-out] [animation-fill-mode:backwards]' : ''}`}
                 >
                   <div className={`${THUMB} bg-surface-hover text-fg-subtle`}>
                     {item.output.kind === 'image' ? (
@@ -288,10 +316,10 @@ export function HistoryPanel() {
                     <div className="truncate text-[13px] text-fg">
                       {item.title}
                     </div>
-                    <div className={`${ROW_SUB} text-fg-subtle`}>
-                      <span>{item.output.kind}</span>
-                      <span>{item.output.model}</span>
-                      <span>{formatTime(item.output.createdAt)}</span>
+                    <div className={`${ROW_SUB} overflow-hidden text-fg-subtle`}>
+                      <span className="shrink-0">{item.output.kind}</span>
+                      <span className="min-w-0 truncate" title={item.output.model}>{item.output.model}</span>
+                      <span className="shrink-0">{formatTime(item.output.createdAt)}</span>
                     </div>
                   </div>
 
@@ -328,7 +356,7 @@ export function HistoryPanel() {
                     </Button>
                     <Button
                       type="button"
-                      className={ACTION_BUTTON}
+                      className={`${ACTION_BUTTON} cm-desktop-only`}
                       title={t('history.export')}
                       onClick={() => void exportItem(item)}
                       variant="ghost"

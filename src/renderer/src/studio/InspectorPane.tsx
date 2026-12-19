@@ -61,7 +61,7 @@ const FIELD_LABEL = 'w-16 shrink-0 text-[11px] text-fg-subtle'
 const FIELD_INPUT =
   '!h-7 min-w-0 flex-1 !rounded-md !bg-surface-raised !px-2 !py-0 !text-xs'
 const FIELD_SELECT =
-  '!h-[30px] !w-auto min-w-0 !rounded-md !bg-surface-raised !px-1.5 !py-0 !text-xs'
+  '!h-7 !w-auto min-w-0 !rounded-md !bg-surface-raised !px-1.5 !py-0 !text-xs'
 const FIELD_ROW = 'flex items-center gap-3.5 pb-2 pt-1'
 const FIELD_HINT = '-mt-0.5 mb-2 block text-[10px] text-fg-subtle'
 const CHECK_ROW = 'inline-flex items-center gap-[5px] text-xs text-fg-muted'
@@ -69,10 +69,10 @@ const CHECKBOX =
   '!h-[13px] !w-[13px] !rounded-none !border-0 !bg-transparent !p-0 accent-pick-bar'
 const INSPECTOR_BTN =
   'h-7 justify-start gap-1 !rounded-md !font-normal whitespace-nowrap bg-surface-raised px-2 text-xs'
-const TAB_BTN =
-  '!justify-center !rounded-none !border-x-0 !border-t-0 !border-b-2 px-2.5 text-xs !font-normal hover:!bg-transparent'
-const TAB_IDLE = '!border-b-transparent !text-fg-subtle'
-const TAB_ACTIVE = '!border-b-pick-bar !font-semibold !text-fg'
+const TAB_BTN = '!justify-center !font-normal'
+const TAB_IDLE = '!text-fg-subtle'
+const TAB_ACTIVE =
+  '!bg-[var(--ctl-selected-bg)] !font-semibold !text-accent'
 const KEYFRAME_INPUT =
   '!h-6 !w-[52px] shrink-0 !rounded-md !bg-surface-raised !px-1 !py-0 !text-[11px]'
 const KEYFRAME_SELECT =
@@ -84,6 +84,9 @@ const RATIO_BTN =
 const RATIO_BTN_ACTIVE = '!border-border-selected !bg-surface-hover !text-fg'
 const PANE =
   'min-h-0 min-w-0 overflow-x-hidden overflow-y-auto rounded-card border border-border bg-surface [grid-area:right]'
+/** 移动端工作面板内嵌模式：去掉桌面卡片边框与 grid-area，由外层工作面板负责外观 */
+const EMBEDDED_PANE =
+  'min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto bg-surface text-fg'
 
 function Field({ label, value }: { label: string; value: string }) {
   return (
@@ -96,7 +99,7 @@ function Field({ label, value }: { label: string; value: string }) {
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <details className="border-b border-divider" open>
+    <details className="mb-1.5 pb-1 last:mb-0" open>
       <summary className="flex h-[34px] cursor-pointer list-none items-center px-3 text-xs text-fg-muted [&::-webkit-details-marker]:hidden after:ml-auto after:text-[10px] after:text-fg-subtle after:content-['▾']">
         {title}
       </summary>
@@ -651,7 +654,11 @@ function KeyframeSection({
   )
 }
 
-export function InspectorPane() {
+export function InspectorPane({
+  embedded = false
+}: {
+  embedded?: boolean
+} = {}) {
   const { t } = useTranslation('studio')
   const undoShortcut = useShortcutLabel('timeline.undo')
   const doc = useTimelineStore((state) => state.doc)
@@ -914,17 +921,19 @@ export function InspectorPane() {
     })
   }
 
+  const rootClass = embedded ? EMBEDDED_PANE : PANE
+
   if (!doc) {
-    return <aside className={PANE} />
+    return <aside className={rootClass} />
   }
 
   return (
-    <aside className={PANE}>
-      <div className="sticky top-0 z-[2] flex h-[38px] items-stretch gap-0.5 border-b border-divider bg-surface px-2">
+    <aside className={rootClass}>
+      <div className="sticky top-0 z-[2] flex items-center gap-1.5 bg-surface px-2 py-1">
         <Button
           type="button"
           variant="ghost"
-          size="none"
+          size="xs"
           className={`${TAB_BTN} ${pane === 'props' ? TAB_ACTIVE : TAB_IDLE}`}
           onClick={() => setPane('props')}
         >
@@ -933,7 +942,7 @@ export function InspectorPane() {
         <Button
           type="button"
           variant="ghost"
-          size="none"
+          size="xs"
           className={`${TAB_BTN} ${pane === 'visual' ? TAB_ACTIVE : TAB_IDLE}`}
           onClick={() => setPane('visual')}
         >
@@ -942,7 +951,7 @@ export function InspectorPane() {
         <Button
           type="button"
           variant="ghost"
-          size="none"
+          size="xs"
           className={`${TAB_BTN} ${pane === 'audio' ? TAB_ACTIVE : TAB_IDLE}`}
           onClick={() => setPane('audio')}
         >

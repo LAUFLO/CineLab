@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { TeamAssetGrid } from './TeamAssetGrid'
 import { TeamConfigShareDialog } from './TeamConfigShareDialog'
 import { useTeamStore } from '../../stores/team'
@@ -32,9 +32,14 @@ import {
   Dialog,
   IconButton,
   Input,
+  InputGroup,
+  InputGroupButton,
+  InputGroupInput,
+  InputGroupSeparator,
   useLayerStackZ
 } from '../../components/ui'
 import { isGroupNode, useCanvasStore } from '../../stores/canvas'
+import { isMobileWeb } from '../../lib/mobile-web'
 import { fitNodeToMedia, probeMediaSize } from '../../canvas/media-size'
 import { useLibraryStore } from '../../stores/library'
 import { useUIStore } from '../../stores/ui'
@@ -195,12 +200,18 @@ function syncCanvasAssetPath(oldPath: string, nextPath: string): void {
 
 export function LibraryWindow() {
   const { t } = useTranslation('library')
+  const mobile = isMobileWeb()
   const [teamCategoryPath, setTeamCategoryPath] = useState('')
   const [shareOpen, setShareOpen] = useState(false)
   const [source, setSource] = useState<'local' | 'team'>('local')
+  const [folderSheetOpen, setFolderSheetOpen] = useState(false)
   const activeServerId = useTeamStore((state) => state.activeServerId)
   const open = useLibraryStore((state) => state.panelOpen)
   const layerZ = useLayerStackZ(open)
+  useEffect(() => {
+    // 每次打开资产库默认回到全部素材（团队分类同步重置；本地 folder 由 openPanel 决定）
+    if (open) setTeamCategoryPath('')
+  }, [open])
   const mode = useLibraryStore((state) => state.mode)
   const root = useLibraryStore((state) => state.root)
   const tree = useLibraryStore((state) => state.tree)
@@ -301,6 +312,7 @@ export function LibraryWindow() {
     target: 'local' | 'team'
   } | null>(null)
   const paletteAnchorRef = useRef<HTMLElement | null>(null)
+  const folderTabsRef = useRef<HTMLDivElement>(null)
   const [moveTargets, setMoveTargets] = useState<LibraryAsset[]>([])
   const [moveFolder, setMoveFolder] = useState('')
   const [selectionMode, setSelectionMode] = useState(false)
@@ -548,6 +560,13 @@ export function LibraryWindow() {
       setPoseCategory('全部')
     }
   }, [poseCategories, poseCategory])
+
+  useEffect(() => {
+    if (!open || !mobile) return
+    const active =
+      folderTabsRef.current?.querySelector<HTMLElement>('.is-active')
+    active?.scrollIntoView({ inline: 'center', block: 'nearest' })
+  }, [open, mobile, source, folder, teamCategoryPath])
 
   useEffect(() => {
     if (!open || !isWorkflowFolder) return
@@ -804,6 +823,20 @@ export function LibraryWindow() {
     setSelectedPaths(new Set())
     setSelectionMode(false)
     void setFolder(path)
+  }
+
+  const mobileFolderReadOnly =
+    source === 'local' &&
+    (folder === STYLE_FOLDER ||
+      folder === POSES_FOLDER ||
+      folder === PROMPT_FOLDER ||
+      folder === WORKFLOW_FOLDER ||
+      folder === PALETTE_FOLDER)
+  const mobileCurrentFolder = source === 'team' ? teamCategoryPath : folder
+  const mobileFolderTree = source === 'team' ? teamTree : displayTree
+  const selectMobileFolder = (path: string): void => {
+    if (source === 'team') setTeamCategoryPath(path)
+    else handleSelectFolder(path)
   }
 
   const toggleSelect = (asset: LibraryAsset): void => {
@@ -1069,35 +1102,176 @@ export function LibraryWindow() {
     concatNarration ? t('window.concatNoteNarration') : null,
     concatSubtitle ? t('window.concatNoteSubtitle') : null
   ].filter((note): note is string => Boolean(note))
+  const searchPlaceholder =
+    source === 'team'
+      ? teamIsWorkflowFolder
+        ? t('window.searchWorkflow')
+        : teamIsStyleFolder
+          ? t('window.searchStyle')
+          : teamIsPoseFolder
+            ? t('window.searchPose')
+            : t('window.searchCurrent')
+      : isWorkflowFolder
+        ? t('window.searchWorkflow')
+        : isStyleFolder
+          ? t('window.searchStyle')
+          : isPoseFolder
+            ? t('window.searchPose')
+            : t('window.searchCurrent')
+  const mobilePathSegments = mobileCurrentFolder
+    ? mobileCurrentFolder.split('/')
+    : []
+  const mobileCountLabel = isStyleFolder
+    ? t('window.styleCount', {
+        count: filteredStyles.length,
+        official: styles.filter((style) => style.source === 'official').length,
+        custom: styles.filter((style) => style.source === 'user').length
+      })
+    : isPoseFolder
+      ? t('window.poseCount', {
+          count: filteredPoses.length,
+          official: poses.filter((pose) => pose.source === 'official').length,
+          custom: poses.filter((pose) => pose.source === 'user').length
+        })
+      : isWorkflowFolder
+        ? t('window.workflowCount', { count: workflows.length })
+        : isPaletteFolder
+          ? t('window.paletteCount', {
+              count: filteredPalettes.length,
+              official: palettes.filter((palette) => palette.source === 'official')
+                .length,
+              custom: palettes.filter((palette) => palette.source === 'user')
+                .length
+            })
+          : t('window.assetCount', {
+              count: assets.length,
+              templates: templates.length
+            })
 
   return createPortal(
     <div
-      className="fixed inset-0 flex items-center justify-center bg-overlay"
+      className="cm-library-overlay fixed inset-0 flex items-center justify-center bg-overlay"
       style={{ zIndex: layerZ }}
       onPointerDown={close}
     >
       <div
         data-testid="library-window"
-        className="flex h-[min(720px,calc(100vh-80px))] w-[min(1120px,calc(100vw-64px))] flex-col overflow-hidden rounded-panel border border-border bg-surface-raised shadow-float"
+        className="flex h-[min(720px,calc(100vh-80px))] w-[min(1120px,calc(100vw-64px))] flex-col overflow-hidden rounded-panel border border-border bg-surface-raised shadow-float max-[720px]:h-[calc(100dvh-24px)] max-[720px]:w-[calc(100vw-24px)]"
         onPointerDown={(event) => event.stopPropagation()}
       >
-        <header className="flex h-[52px] shrink-0 items-center justify-between gap-4 border-b border-divider pl-[18px] pr-3">
+        {mobile ? (
+          <header className="cm-mobile-lib-header">
+            <div className="cm-mobile-lib-headrow">
+              <div className="cm-mobile-lib-title">
+                <Icon name="library" size={15} />
+                <span>
+                  {mode === 'pick'
+                    ? t('window.chooseFolder')
+                    : t('window.title')}
+                </span>
+              </div>
+              <div className="cm-mobile-lib-source" role="tablist">
+                <Button
+                  type="button"
+                  role="tab"
+                  aria-selected={source === 'local'}
+                  variant="ghost"
+                  size="none"
+                  onClick={() => setSource('local')}
+                >
+                  {t('window.sourceLocal')}
+                </Button>
+                <Button
+                  type="button"
+                  role="tab"
+                  aria-selected={source === 'team'}
+                  variant="ghost"
+                  size="none"
+                  onClick={() => setSource('team')}
+                >
+                  {t('window.sourceTeam')}
+                </Button>
+              </div>
+              {source === 'local' &&
+              mode === 'browse' &&
+              !isTemplateFolder &&
+              !isStyleFolder &&
+              !isWorkflowFolder &&
+              !isPoseFolder ? (
+                <Button
+                  type="button"
+                  variant={selectionMode ? 'primary' : 'secondary'}
+                  size="sm"
+                  className="shrink-0 whitespace-nowrap"
+                  onClick={() => {
+                    setSelectionMode((current) => !current)
+                    setSelectedPaths(new Set())
+                  }}
+                >
+                  {selectionMode ? t('window.selectExit') : t('window.select')}
+                </Button>
+              ) : null}
+              <IconButton
+                label={t('common.close')}
+                size="sm"
+                onClick={close}
+              >
+                <Icon name="close" size={16} />
+              </IconButton>
+            </div>
+            <div className="relative min-w-0">
+              <Icon
+                name="search"
+                size={14}
+                className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-fg-subtle"
+              />
+              <Input
+                size="sm"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder={searchPlaceholder}
+                className="!rounded-card !pl-8 !pr-10"
+              />
+              {query ? (
+                <IconButton
+                  label={t('window.clear')}
+                  size="sm"
+                  className="!absolute right-1 top-1/2 -translate-y-1/2 !text-fg-subtle"
+                  onClick={() => setQuery('')}
+                >
+                  <Icon name="close" size={13} />
+                </IconButton>
+              ) : null}
+            </div>
+          </header>
+        ) : (
+        <header className="flex h-[52px] shrink-0 items-center justify-between gap-4 pl-[18px] pr-3 max-[720px]:h-auto max-[720px]:flex-wrap max-[720px]:gap-2 max-[720px]:py-2">
           <div className="flex min-w-0 items-center gap-2 text-sm text-fg">
             <Icon name="library" size={16} />
             <span>
               {mode === 'pick' ? t('window.chooseFolder') : t('window.title')}
             </span>
-            <div className="ml-2 flex items-center gap-1">
+            <div className="ml-1 inline-flex h-7 items-center gap-0.5 rounded-md bg-[var(--ctl-ghost-hover)] p-0.5">
               <Button
-                size="sm"
-                variant={source === 'local' ? 'primary' : 'secondary'}
+                unstyled
+                type="button"
+                className={`h-full rounded-md px-2.5 text-xs font-medium transition-colors ${
+                  source === 'local'
+                    ? 'bg-surface text-fg shadow-[var(--ctl-secondary-shadow)]'
+                    : 'text-fg-muted hover:text-fg'
+                }`}
                 onClick={() => setSource('local')}
               >
                 {t('window.sourceLocal')}
               </Button>
               <Button
-                size="sm"
-                variant={source === 'team' ? 'primary' : 'secondary'}
+                unstyled
+                type="button"
+                className={`h-full rounded-md px-2.5 text-xs font-medium transition-colors ${
+                  source === 'team'
+                    ? 'bg-surface text-fg shadow-[var(--ctl-secondary-shadow)]'
+                    : 'text-fg-muted hover:text-fg'
+                }`}
                 onClick={() => setSource('team')}
               >
                 {t('window.sourceTeam')}
@@ -1114,56 +1288,60 @@ export function LibraryWindow() {
           </div>
 
           <div className="flex items-center gap-1.5">
-            <div className="flex h-7 items-center gap-1.5 rounded-md border border-border bg-surface-raised px-[9px] text-fg-subtle focus-within:border-border-strong">
-              <Icon name="search" size={13} />
-              <Input
-                size="sm"
+            <InputGroup className="w-[300px]">
+              <InputGroupInput
+                icon="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder={
-                  source === 'team'
-                    ? teamIsWorkflowFolder
-                      ? t('window.searchWorkflow')
-                      : teamIsStyleFolder
-                        ? t('window.searchStyle')
-                        : teamIsPoseFolder
-                          ? t('window.searchPose')
-                          : t('window.searchCurrent')
-                    : isWorkflowFolder
-                      ? t('window.searchWorkflow')
-                      : isStyleFolder
-                        ? t('window.searchStyle')
-                        : isPoseFolder
-                          ? t('window.searchPose')
-                          : t('window.searchCurrent')
-                }
-                className="!w-[180px] !rounded-none !border-0 !bg-transparent !p-0 focus:!border-0"
+                placeholder={searchPlaceholder}
+                aria-label={searchPlaceholder}
               />
-            </div>
-            {source === 'local' && mode === 'browse' && !isTemplateFolder && !isStyleFolder && !isWorkflowFolder && !isPoseFolder ? (
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => {
-                  setSelectionMode((current) => !current)
-                  setSelectedPaths(new Set())
-                }}
-              >
-                {selectionMode ? t('window.selectExit') : t('window.select')}
-              </Button>
-            ) : null}
+              {query ? (
+                <IconButton
+                  label={t('window.clear')}
+                  size="xs"
+                  className="!mr-1"
+                  onClick={() => setQuery('')}
+                >
+                  <Icon name="close" size={12} />
+                </IconButton>
+              ) : null}
+              {source === 'local' && mode === 'browse' && !isTemplateFolder && !isStyleFolder && !isWorkflowFolder && !isPoseFolder ? (
+                <>
+                  <InputGroupSeparator />
+                  <InputGroupButton
+                    onClick={() => {
+                      setSelectionMode((current) => !current)
+                      setSelectedPaths(new Set())
+                    }}
+                  >
+                    {selectionMode ? t('window.selectExit') : t('window.select')}
+                  </InputGroupButton>
+                </>
+              ) : null}
+            </InputGroup>
             <IconButton
               label={t('window.openRoot')}
+              variant="secondary"
+              shape="circle"
               size="sm"
+              className="cm-desktop-only"
               onClick={() => void revealRoot()}
             >
               <Icon name="folder" size={14} />
             </IconButton>
-            <IconButton label={t('common.close')} size="sm" onClick={close}>
+            <IconButton
+              label={t('common.close')}
+              variant="secondary"
+              shape="circle"
+              size="sm"
+              onClick={close}
+            >
               <Icon name="close" size={14} />
             </IconButton>
           </div>
         </header>
+        )}
 
         {shareCategory ? (
           <TeamConfigShareDialog
@@ -1179,8 +1357,99 @@ export function LibraryWindow() {
           />
         ) : null}
 
-        <div className="flex min-h-0 flex-1">
-          <aside className="flex w-[248px] shrink-0 flex-col border-r border-divider bg-surface-raised">
+        <div className="flex min-h-0 flex-1 max-[720px]:flex-col">
+          {mobile ? (
+            <div className="cm-mobile-folder-nav">
+              <div
+                ref={folderTabsRef}
+                className="cm-mobile-folder-tabs"
+                role="tablist"
+                aria-label={t('folders.root')}
+              >
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="none"
+                  role="tab"
+                  aria-selected={mobileCurrentFolder === ''}
+                  className={`cm-mobile-folder-tab ${
+                    mobileCurrentFolder === '' ? 'is-active' : ''
+                  }`}
+                  onClick={() => selectMobileFolder('')}
+                >
+                  <Icon name="grid" size={13} />
+                  {t('folders.root')}
+                </Button>
+                {mobileFolderTree.map((node) => (
+                  <Button
+                    key={node.path}
+                    type="button"
+                    variant="ghost"
+                    size="none"
+                    role="tab"
+                    aria-selected={mobileCurrentFolder === node.path}
+                    title={node.path}
+                    className={`cm-mobile-folder-tab ${
+                      mobileCurrentFolder === node.path ? 'is-active' : ''
+                    }`}
+                    onClick={() => selectMobileFolder(node.path)}
+                  >
+                    {folderLabel(node.name, t)}
+                  </Button>
+                ))}
+              </div>
+              <div className="cm-mobile-path-row">
+                <div className="cm-mobile-path-crumbs">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="none"
+                    className={`cm-mobile-path-crumb ${
+                      mobileCurrentFolder === '' ? 'is-current' : ''
+                    }`}
+                    onClick={() => selectMobileFolder('')}
+                  >
+                    {t('folders.root')}
+                  </Button>
+                  {mobilePathSegments.map((segment, index) => {
+                    const path = mobilePathSegments
+                      .slice(0, index + 1)
+                      .join('/')
+                    const isLast = index === mobilePathSegments.length - 1
+                    return (
+                      <Fragment key={path}>
+                        <span className="cm-mobile-path-sep" aria-hidden>
+                          <Icon name="chevron-right" size={10} />
+                        </span>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="none"
+                          className={`cm-mobile-path-crumb ${
+                            isLast ? 'is-current' : ''
+                          }`}
+                          onClick={() => selectMobileFolder(path)}
+                        >
+                          {folderLabel(segment, t)}
+                        </Button>
+                      </Fragment>
+                    )
+                  })}
+                </div>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  className="cm-mobile-path-dir-btn shrink-0 whitespace-nowrap"
+                  onClick={() => setFolderSheetOpen(true)}
+                >
+                  <Icon name="folder" size={13} />
+                  {t('window.directory')}
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <aside className="flex w-[248px] shrink-0 flex-col border-r border-divider bg-surface-raised">
             {source === 'team' ? (
               <FolderTree
                 tree={teamTree}
@@ -1213,14 +1482,14 @@ export function LibraryWindow() {
             )}
             {source === 'local' ? (
               <div
-                className="shrink-0 truncate border-t border-divider px-3 py-[9px] text-[10.5px] text-fg-subtle"
+                className="shrink-0 truncate px-3 py-[9px] text-[10.5px] text-fg-subtle"
                 title={root}
               >
                 {root}
               </div>
             ) : null}
             {source === 'team' ? (
-              <div className="shrink-0 border-t border-divider px-3 py-[9px]">
+              <div className="shrink-0 px-3 py-[9px]">
                 <Button
                   variant="secondary"
                   size="xs"
@@ -1233,11 +1502,18 @@ export function LibraryWindow() {
               </div>
             ) : null}
           </aside>
+          )}
 
           <main className="min-w-0 flex-1 overflow-y-auto px-[18px] pb-5 pt-[14px]">
             {source === 'team' ? (
               <>
+                {!mobile ||
+                teamIsTemplateFolder ||
+                teamIsPaletteFolder ||
+                teamIsPoseFolder ? (
                 <div className="mb-[14px] flex items-center gap-0.5 text-xs text-fg-subtle">
+                  {!mobile ? (
+                    <>
                   <Button
                     type="button"
                     variant="ghost"
@@ -1266,6 +1542,8 @@ export function LibraryWindow() {
                       )
                     }
                   )}
+                    </>
+                  ) : null}
                   {teamIsTemplateFolder ? (
                     <>
                       <div className="flex-1" />
@@ -1325,6 +1603,7 @@ export function LibraryWindow() {
                     </>
                   ) : null}
                 </div>
+                ) : null}
                 {teamIsTemplateFolder ? (
                   <TemplateGrid
                     templates={teamTemplates}
@@ -1451,7 +1730,14 @@ export function LibraryWindow() {
             ) : null}
             <div className={source === 'team' ? 'hidden' : 'contents'}>
 
+            {!mobile ||
+            isTemplateFolder ||
+            isPoseFolder ||
+            isPaletteFolder ||
+            Boolean(shareCategory && activeServerId) ? (
             <div className="mb-[14px] flex items-center gap-0.5 text-xs text-fg-subtle">
+              {!mobile ? (
+                <>
               <Button
                 type="button"
                 variant="ghost"
@@ -1478,6 +1764,8 @@ export function LibraryWindow() {
                   </span>
                 )
               })}
+                </>
+              ) : null}
               {isTemplateFolder ? (
                 <>
                   <div className="flex-1" />
@@ -1544,6 +1832,7 @@ export function LibraryWindow() {
                 </Button>
               ) : null}
             </div>
+            ) : null}
 
             {error ? (
               <div className="mb-3 break-all rounded-md bg-danger/8 px-2.5 py-2 text-xs leading-[1.6] text-danger">
@@ -1696,7 +1985,143 @@ export function LibraryWindow() {
           </main>
         </div>
 
-        <footer className={`flex h-14 shrink-0 items-center justify-between gap-3 border-t border-divider px-[18px] ${source === 'team' ? 'hidden' : ''}`}>
+        {mobile ? (
+          source === 'team' ? null : (
+            <footer className="cm-mobile-lib-footer">
+              {selectionMode ? (
+                <>
+                  <div className="cm-mobile-lib-footer-row">
+                    <span className="cm-mobile-lib-count">
+                      {t('window.selectedCount', {
+                        count: selectedAssets.length
+                      })}
+                    </span>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      className="shrink-0 whitespace-nowrap"
+                      onClick={() =>
+                        setSelectedPaths(
+                          new Set(assets.map((asset) => asset.path))
+                        )
+                      }
+                    >
+                      {t('window.selectAll')}
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      className="shrink-0 whitespace-nowrap"
+                      onClick={() => setSelectedPaths(new Set())}
+                    >
+                      {t('window.clear')}
+                    </Button>
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      className="shrink-0 whitespace-nowrap"
+                      onClick={() => {
+                        setSelectionMode(false)
+                        setSelectedPaths(new Set())
+                      }}
+                    >
+                      {t('window.done')}
+                    </Button>
+                  </div>
+                  <div className="cm-mobile-lib-footer-row">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      className="min-w-0 flex-1 whitespace-nowrap"
+                      disabled={selectedAssets.length === 0}
+                      onClick={() => {
+                        setMoveTargets(selectedAssets)
+                        setMoveFolder('')
+                      }}
+                    >
+                      {t('window.moveTo')}
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      className="min-w-0 flex-1 whitespace-nowrap"
+                      disabled={!canConcat}
+                      onClick={() => setConcatOpen(true)}
+                    >
+                      {t('window.concatTitle')}
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      className="min-w-0 flex-1 whitespace-nowrap !text-danger hover:!text-danger"
+                      disabled={selectedAssets.length === 0}
+                      onClick={handleBatchDelete}
+                    >
+                      {t('common.delete')}
+                    </Button>
+                  </div>
+                </>
+              ) : mode === 'pick' ? (
+                <>
+                  {pendingAdds.length > 0 ? (
+                    <div className="cm-mobile-lib-footer-row">
+                      <span className="cm-mobile-lib-count">
+                        {pendingAdds.length === 1
+                          ? pendingAdds[0].name
+                          : t('window.pendingCount', {
+                              count: pendingAdds.length
+                            })}
+                      </span>
+                    </div>
+                  ) : null}
+                  <div className="cm-mobile-lib-footer-row">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      className="min-w-0 flex-1 whitespace-nowrap"
+                      onClick={close}
+                    >
+                      {t('common.cancel')}
+                    </Button>
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      className="min-w-0 flex-1 whitespace-nowrap"
+                      disabled={
+                        !folder || pendingAdds.length === 0 || isStyleFolder
+                      }
+                      onClick={handleConfirmAdd}
+                    >
+                      {t('window.confirmAdd')}
+                    </Button>
+                  </div>
+                </>
+              ) : (
+                <div className="cm-mobile-lib-footer-row">
+                  <span className="cm-mobile-lib-count">
+                    {mobileCountLabel}
+                  </span>
+                  {mode === 'browse' &&
+                  !isStyleFolder &&
+                  !isWorkflowFolder &&
+                  !isPoseFolder &&
+                  !isPaletteFolder ? (
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      className="shrink-0 whitespace-nowrap"
+                      onClick={handleImport}
+                    >
+                      <Icon name="plus" size={13} />
+                      {t('window.uploadAssets')}
+                    </Button>
+                  ) : null}
+                </div>
+              )}
+            </footer>
+          )
+        ) : (
+        <footer className={`flex h-14 shrink-0 items-center justify-between gap-3 px-[18px] ${source === 'team' ? 'hidden' : ''}`}>
           <div className="flex min-w-0 items-center gap-2">
             {selectionMode ? (
               <>
@@ -1726,17 +2151,19 @@ export function LibraryWindow() {
               <>
                 {mode === 'browse' && !isStyleFolder && !isWorkflowFolder && !isPoseFolder && !isPaletteFolder ? (
                   <Button
-                    variant="secondary"
+                    variant="primary"
+                    size="sm"
                     className="shrink-0 whitespace-nowrap"
                     onClick={handleImport}
                   >
-                    <Icon name="plus" size={13} />
+                    <Icon name="upload" size={13} />
                     {t('window.upload')}
                   </Button>
                 ) : null}
                 {!isStyleFolder && !isWorkflowFolder && !isPoseFolder && !isPaletteFolder ? (
                   <Button
                     variant="secondary"
+                    size="sm"
                     className="shrink-0 whitespace-nowrap"
                     onClick={() => handleCreateFolder(folder)}
                   >
@@ -1858,6 +2285,7 @@ export function LibraryWindow() {
             )}
           </div>
         </footer>
+        )}
       </div>
 
       {moveTargets.length > 0 ? (
@@ -1866,8 +2294,9 @@ export function LibraryWindow() {
           onClose={() => setMoveTargets([])}
           bare
           ariaLabel={t('window.moveTitle')}
+          mobilePresentation="framed"
           overlayClassName="fixed inset-0 flex items-center justify-center bg-overlay"
-          panelClassName={`w-[420px] ${DIALOG_PANEL}`}
+          panelClassName={`w-[420px] max-w-[calc(100vw-24px)] max-h-[calc(100dvh-24px)] ${DIALOG_PANEL}`}
         >
           <div className="mb-[14px] text-sm text-fg">
             {moveTargets.length === 1
@@ -1918,8 +2347,8 @@ export function LibraryWindow() {
                     key={value}
                     type="button"
                     variant="secondary"
-                    size="none"
-                    className={`h-[34px] min-w-20 rounded-md bg-surface-hover px-[14px] text-xs ${
+                    size="sm"
+                    className={`min-w-20 rounded-md px-[14px] text-xs ${
                       concatResolution === value
                         ? '!border-border-selected !bg-surface-raised !text-fg'
                         : ''
@@ -1945,8 +2374,8 @@ export function LibraryWindow() {
                     key={value}
                     type="button"
                     variant="secondary"
-                    size="none"
-                    className={`h-[34px] min-w-20 rounded-md bg-surface-hover px-[14px] text-xs ${
+                    size="sm"
+                    className={`min-w-20 rounded-md px-[14px] text-xs ${
                       concatQuality === value
                         ? '!border-border-selected !bg-surface-raised !text-fg'
                         : ''
@@ -1965,8 +2394,8 @@ export function LibraryWindow() {
                 <Button
                   type="button"
                   variant="secondary"
-                  size="none"
-                  className="h-[30px] shrink-0 rounded-md bg-surface-hover px-[10px] text-[11px] text-fg"
+                  size="sm"
+                  className="shrink-0 rounded-md px-[10px] text-[11px] text-fg"
                   onClick={() =>
                     void window.api.export
                       .pickFile('subtitle')
@@ -1989,8 +2418,8 @@ export function LibraryWindow() {
                   <Button
                     type="button"
                     variant="secondary"
-                    size="none"
-                    className="h-[30px] shrink-0 rounded-md bg-surface-hover px-[10px] text-[11px] text-fg"
+                    size="sm"
+                    className="shrink-0 rounded-md px-[10px] text-[11px] text-fg"
                     onClick={() => setConcatSubtitle(null)}
                   >
                     {t('window.concatClear')}
@@ -2005,8 +2434,8 @@ export function LibraryWindow() {
                 <Button
                   type="button"
                   variant="secondary"
-                  size="none"
-                  className="h-[30px] shrink-0 rounded-md bg-surface-hover px-[10px] text-[11px] text-fg"
+                  size="sm"
+                  className="shrink-0 rounded-md px-[10px] text-[11px] text-fg"
                   onClick={() =>
                     void window.api.export
                       .pickFile('audio')
@@ -2029,8 +2458,8 @@ export function LibraryWindow() {
                   <Button
                     type="button"
                     variant="secondary"
-                    size="none"
-                    className="h-[30px] shrink-0 rounded-md bg-surface-hover px-[10px] text-[11px] text-fg"
+                    size="sm"
+                    className="shrink-0 rounded-md px-[10px] text-[11px] text-fg"
                     onClick={() => setConcatBgm(null)}
                   >
                     {t('window.concatClear')}
@@ -2045,8 +2474,8 @@ export function LibraryWindow() {
                 <Button
                   type="button"
                   variant="secondary"
-                  size="none"
-                  className="h-[30px] shrink-0 rounded-md bg-surface-hover px-[10px] text-[11px] text-fg"
+                  size="sm"
+                  className="shrink-0 rounded-md px-[10px] text-[11px] text-fg"
                   onClick={() =>
                     void window.api.export
                       .pickFile('audio')
@@ -2069,8 +2498,8 @@ export function LibraryWindow() {
                   <Button
                     type="button"
                     variant="secondary"
-                    size="none"
-                    className="h-[30px] shrink-0 rounded-md bg-surface-hover px-[10px] text-[11px] text-fg"
+                    size="sm"
+                    className="shrink-0 rounded-md px-[10px] text-[11px] text-fg"
                     onClick={() => setConcatNarration(null)}
                   >
                     {t('window.concatClear')}
@@ -2168,13 +2597,13 @@ export function LibraryWindow() {
           bare
           ariaLabel={t('window.tagDialogTitle', { name: tagTarget.name })}
           overlayClassName="fixed inset-0 flex items-center justify-center bg-overlay"
-          panelClassName={`w-[420px] ${DIALOG_PANEL}`}
+          panelClassName={`w-[420px] max-w-[calc(100vw-24px)] max-h-[calc(100dvh-24px)] ${DIALOG_PANEL}`}
         >
           <div className="mb-[14px] text-sm text-fg">
             {t('window.tagDialogTitle', { name: tagTarget.name })}
           </div>
           <Input
-            className="!mt-[14px] !h-[38px] !rounded-card !border-border-strong !bg-surface-hover !px-2.5 !text-[13px] focus:!border-border-selected"
+            className="!mt-[14px] !rounded-card !border-border-strong !bg-surface-hover !px-2.5 !text-[13px] focus:!border-border-selected"
             value={tagDraft}
             placeholder={t('window.tagPlaceholder')}
             autoFocus
@@ -2194,6 +2623,60 @@ export function LibraryWindow() {
             <Button variant="primary" onClick={() => void handleSaveTags()}>
               {t('window.tagsSave')}
             </Button>
+          </div>
+        </Dialog>
+      ) : null}
+
+      {mobile ? (
+        <Dialog
+          open={folderSheetOpen}
+          onClose={() => setFolderSheetOpen(false)}
+          title={t('window.directory')}
+          ariaLabel={t('window.directory')}
+        >
+          <div className="cm-mobile-folder-sheet-body">
+            <div className="flex items-center gap-1.5 text-[11px] text-fg-subtle">
+              <Icon name="folder" size={12} />
+              <span className="min-w-0 flex-1 truncate">
+                {mobilePathSegments.length > 0
+                  ? mobilePathSegments
+                      .map((segment) => folderLabel(segment, t))
+                      .join(' / ')
+                  : t('folders.root')}
+              </span>
+            </div>
+            <div className="cm-mobile-folder-sheet-tree">
+              <FolderTree
+                tree={mobileFolderTree}
+                current={mobileCurrentFolder}
+                onSelect={(path) => {
+                  selectMobileFolder(path)
+                  setFolderSheetOpen(false)
+                }}
+                onCreate={handleCreateFolder}
+                onRename={(node) =>
+                  setNameDialog({ kind: 'rename-folder', node })
+                }
+                onDelete={handleDeleteFolder}
+              />
+            </div>
+            {source === 'team' || !mobileFolderReadOnly ? (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                className="w-full shrink-0 justify-center whitespace-nowrap"
+                onClick={() => handleCreateFolder(mobileCurrentFolder)}
+              >
+                <Icon name="folder-plus" size={13} />
+                {t('window.createFolder')}
+              </Button>
+            ) : null}
+            {source === 'local' && root ? (
+              <div className="break-all text-[10.5px] leading-[1.5] text-fg-subtle">
+                {root}
+              </div>
+            ) : null}
           </div>
         </Dialog>
       ) : null}
@@ -2264,6 +2747,7 @@ export function LibraryWindow() {
           bare
           size="lg"
           ariaLabel={t('pose.title')}
+          mobilePresentation="framed"
           overlayClassName="fixed inset-0 flex items-center justify-center bg-overlay"
           panelClassName={`${DIALOG_SURFACE} !max-w-[720px] !p-0`}
         >

@@ -27,7 +27,7 @@ export function TeamAuditDialog({
   }, [open, activeServerId])
 
   return (
-    <Dialog
+    <Dialog mobilePresentation="framed"
       open={open}
       onClose={onClose}
       title={t('audit.title')}
@@ -51,7 +51,7 @@ export function TeamAuditDialog({
             </thead>
             <tbody>
               {entries.map((entry) => (
-                <tr key={entry.id} className="border-t border-divider">
+                <tr key={entry.id} className="transition-colors hover:bg-surface-hover/45">
                   <td className="py-1.5 pr-2 text-fg-subtle">
                     {new Date(entry.at).toLocaleString()}
                   </td>

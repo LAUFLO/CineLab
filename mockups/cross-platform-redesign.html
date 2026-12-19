@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>移动端与管理端 · 统一设计稿</title>
+<link rel="stylesheet" href="./ui-redesign.css">
+<style>
+  body { padding: 30px 40px 36px; }
+  .cross { display: grid; grid-template-columns: 392px minmax(0, 1fr); gap: 26px; align-items: start; }
+  .col-title { display: flex; align-items: baseline; gap: 8px; margin-bottom: 10px; }
+  .col-title h2 { font-size: 14px; font-weight: 650; color: var(--text-1); }
+  .col-title span { font-size: 11.5px; color: var(--text-3); }
+
+  /* ---------------- 移动端 ---------------- */
+  .phone {
+    width: 392px; height: 792px; border-radius: 44px; padding: 9px; background: #17181b;
+    box-shadow: 0 24px 60px rgba(0,0,0,.24), inset 0 0 0 1px rgba(255,255,255,.08);
+  }
+  .screen { position: relative; width: 100%; height: 100%; border-radius: 36px; overflow: hidden; background: var(--canvas-bg); display: flex; flex-direction: column; }
+  .screen::before { content: ''; position: absolute; inset: 0; background-image: radial-gradient(var(--dot) 1px, transparent 1px); background-size: 16px 16px; pointer-events: none; }
+  .m-status { height: 34px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 8px 22px 0; font-size: 11px; font-weight: 600; color: var(--text-1); position: relative; z-index: 1; }
+  .m-status .sig { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; color: var(--text-2); }
+  .m-top { position: relative; z-index: 2; display: flex; align-items: center; gap: 8px; padding: 4px 10px 0; }
+  .m-topbar { flex: 1; min-width: 0; height: 38px; display: flex; align-items: center; gap: 0; padding: 0 6px 0 11px; border-radius: 12px; background: var(--ctl-glass); border: 1px solid var(--ctl-secondary-border); box-shadow: var(--ctl-secondary-shadow); backdrop-filter: blur(12px); }
+  .m-brand { font-size: 15px; font-weight: 800; letter-spacing: -.035em; color: var(--text-1); }
+  .m-chev { width: 12px; height: 12px; color: var(--text-3); margin-left: 2px; }
+  .m-div { width: 1px; height: 14px; background: var(--divider); margin: 0 8px; flex: none; }
+  .m-topbar .t1 { font-size: 12.5px; font-weight: 550; color: var(--text-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .m-topbar .t2 { font-size: 12.5px; color: var(--text-2); white-space: nowrap; margin-left: auto; display: inline-flex; align-items: center; gap: 2px; }
+  .m-circle-more { width: 38px; height: 38px; border-radius: 999px; background: var(--ctl-glass); border: 1px solid var(--ctl-secondary-border); box-shadow: var(--ctl-secondary-shadow); display: inline-flex; align-items: center; justify-content: center; color: var(--text-1); flex: none; }
+  .m-circle-more svg { width: 17px; height: 17px; }
+
+  .m-canvas { position: relative; flex: 1; min-height: 0; padding: 22px 18px 0; }
+  .m-node { position: absolute; background: var(--surface-raised); border-radius: 12px; border: 1px solid var(--ctl-secondary-border); box-shadow: var(--ctl-secondary-shadow), 0 8px 22px rgba(24,24,27,.08); padding: 5px; }
+  .m-node .n-title { display: flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 550; color: var(--text-1); margin: 1px 2px 4px; white-space: nowrap; }
+  .m-node .n-title svg { width: 10px; height: 10px; color: var(--text-3); }
+  .m-node .n-title em { font-style: normal; font-size: 9px; color: var(--success); font-weight: 500; margin-left: 2px; }
+  .m-node .n-thumb { width: 132px; height: 92px; border-radius: 8px; overflow: hidden; }
+  .m-node .n-thumb svg { width: 100%; height: 100%; display: block; }
+  .m-node--selected { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 24%, transparent), 0 10px 24px rgba(24,24,27,.1); }
+  .m-connector { position: absolute; width: 18px; height: 18px; border-radius: 999px; background: var(--surface-raised); border: 1.5px solid var(--accent); color: var(--accent); display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 1px 3px rgba(24,24,27,.1); }
+  .m-connector svg { width: 10px; height: 10px; stroke-width: 2.2; }
+  .m-line { position: absolute; height: 1.5px; background: color-mix(in srgb, var(--text-3) 40%, transparent); transform-origin: left center; }
+
+  .m-bottom { position: relative; z-index: 3; padding: 0 12px 18px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .m-dock { display: flex; align-items: center; gap: 2px; height: 50px; padding: 5px 6px; border-radius: 16px; background: var(--ctl-glass); border: 1px solid var(--ctl-secondary-border); box-shadow: var(--ctl-secondary-shadow), 0 12px 28px rgba(24,24,27,.14); backdrop-filter: blur(14px); }
+  .m-dock-btn { width: 38px; height: 38px; border-radius: 11px; display: inline-flex; align-items: center; justify-content: center; color: var(--text-1); background: transparent; border: 0; }
+  .m-dock-btn svg { width: 19px; height: 19px; stroke-width: 1.7; }
+  .m-dock-btn.is-hover { background: var(--ctl-ghost-hover); }
+  .m-dock-btn--accent { width: 38px; height: 38px; border-radius: 999px; background: var(--ctl-primary-bg); color: #fff; box-shadow: var(--ctl-primary-shadow); border: 1px solid var(--ctl-primary-border); }
+  .m-dock-btn--accent svg { stroke-width: 2; }
+  .m-orb { width: 46px; height: 46px; border-radius: 999px; background: var(--surface-raised); border: 1px solid var(--ctl-secondary-border); box-shadow: var(--ctl-secondary-shadow), 0 8px 20px rgba(24,24,27,.12); display: inline-flex; align-items: center; justify-content: center; position: relative; flex: none; }
+  .m-orb::before { content: ''; position: absolute; inset: 3px; border-radius: 999px; background: linear-gradient(140deg, #e4e1ff 0%, #cfd6ff 42%, #bfe7ff 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,.7); }
+  .m-orb-face { position: relative; width: 24px; height: 15px; border-radius: 999px; background: #67c6f2; border: 1.5px solid #2a3147; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+  .m-orb-face i { width: 5px; height: 2px; border-radius: 2px; background: #2a3147; display: block; }
+
+  .m-sheet-preview { margin: 0 12px 10px; border-radius: 14px; background: var(--surface-raised); border: 1px solid var(--ctl-secondary-border); box-shadow: var(--ctl-secondary-shadow); padding: 7px 9px; display: flex; align-items: center; gap: 8px; position: relative; z-index: 3; }
+  .m-sheet-preview .grabber { width: 26px; height: 4px; border-radius: 999px; background: var(--border-strong); opacity: .55; flex: none; }
+  .m-sheet-preview .txt { flex: 1; min-width: 0; font-size: 11px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .m-sheet-preview .send { width: 28px; height: 28px; border-radius: 999px; background: var(--ctl-primary-bg); color: white; display: inline-flex; align-items: center; justify-content: center; box-shadow: var(--ctl-primary-shadow); flex: none; }
+  .m-sheet-preview .send svg { width: 14px; height: 14px; }
+  .m-sheet-preview .kick { width: 28px; height: 28px; border-radius: 999px; background: var(--ctl-ghost-hover); display: inline-flex; align-items: center; justify-content: center; color: var(--text-2); flex: none; }
+  .m-sheet-preview .kidx { font-size: 10px; color: var(--text-3); border: 1px solid var(--border); border-radius: 999px; padding: 2px 6px; flex: none; }
+
+  /* ---------------- 管理端 ---------------- */
+  .adm-window { background: var(--surface-raised); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow-card), 0 20px 50px rgba(24,24,27,.08); overflow: hidden; display: flex; min-height: 724px; }
+  .adm-side { width: 158px; flex: none; background: color-mix(in srgb, var(--surface-hover) 55%, var(--surface-raised)); border-right: 1px solid var(--divider); padding: 14px 10px; display: flex; flex-direction: column; }
+  .adm-brand { display: flex; align-items: center; gap: 6px; padding: 2px 8px 14px; }
+  .adm-brand b { font-size: 15px; font-weight: 800; letter-spacing: -.04em; color: var(--text-1); }
+  .adm-brand span { font-size: 9.5px; padding: 2px 5px; border-radius: 5px; background: var(--ctl-selected-bg); color: var(--accent); font-weight: 600; }
+  .adm-nav { display: flex; flex-direction: column; gap: 1px; }
+  .adm-nav .list-row { height: 32px; font-size: 12px; padding: 0 8px; }
+  .adm-side-foot { margin-top: auto; padding: 10px 8px 0; display: flex; align-items: center; gap: 7px; font-size: 10.5px; color: var(--text-3); }
+  .adm-dot { width: 6px; height: 6px; border-radius: 999px; background: var(--success); box-shadow: 0 0 0 3px color-mix(in srgb, var(--success) 16%, transparent); }
+  .adm-main { flex: 1; min-width: 0; padding: 14px 18px 16px; display: flex; flex-direction: column; gap: 12px; }
+  .adm-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .adm-top h3 { font-size: 15px; font-weight: 650; color: var(--text-1); }
+  .adm-top small { display: block; margin-top: 2px; font-size: 10.5px; color: var(--text-3); font-weight: 400; }
+  .adm-top .tools { display: flex; align-items: center; gap: 6px; }
+  .adm-top .input-group { width: 190px; }
+  .adm-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .adm-stat { background: var(--surface-raised); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; box-shadow: var(--shadow-card); }
+  .adm-stat .lbl { font-size: 10.5px; color: var(--text-3); }
+  .adm-stat .val { margin-top: 4px; font-size: 18px; font-weight: 650; color: var(--text-1); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+  .adm-stat .delta { margin-left: 4px; font-size: 10px; font-weight: 500; color: var(--success); }
+  .adm-table-card { border: 1px solid var(--border); border-radius: 12px; background: var(--surface-raised); box-shadow: var(--shadow-card); overflow: hidden; flex: 1; display: flex; flex-direction: column; }
+  .adm-table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+  .adm-table th { text-align: left; font-weight: 550; font-size: 10.5px; color: var(--text-3); padding: 9px 10px; background: color-mix(in srgb, var(--surface-hover) 55%, transparent); border-bottom: 1px solid var(--divider); }
+  .adm-table td { padding: 9px 10px; border-bottom: 1px solid color-mix(in srgb, var(--divider) 70%, transparent); color: var(--text-2); vertical-align: middle; }
+  .adm-table tr:last-child td { border-bottom: 0; }
+  .adm-table tbody tr.is-hover td { background: color-mix(in srgb, var(--surface-hover) 50%, transparent); }
+  .adm-table .pname { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .adm-table .pname .ico { width: 26px; height: 26px; border-radius: 7px; background: var(--ctl-selected-bg); color: var(--accent); display: inline-flex; align-items: center; justify-content: center; flex: none; }
+  .adm-table .pname .ico svg { width: 13px; height: 13px; }
+  .adm-table .pname b { display: block; font-size: 12px; font-weight: 550; color: var(--text-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .adm-table .pname small { display: block; font-size: 10px; color: var(--text-3); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .adm-avatars { display: inline-flex; align-items: center; }
+  .adm-avatars span { width: 20px; height: 20px; border-radius: 999px; border: 1.5px solid var(--surface-raised); margin-left: -5px; display: inline-flex; align-items: center; justify-content: center; font-size: 8.5px; font-weight: 600; color: #fff; background: var(--accent); }
+  .adm-avatars span:first-child { margin-left: 0; }
+  .adm-avatars span:nth-child(2) { background: #8b5cf6; }
+  .adm-avatars span:nth-child(3) { background: #0d9488; }
+  .adm-avatars span.more { background: var(--surface-hover); color: var(--text-2); }
+  .adm-row-actions { display: inline-flex; align-items: center; gap: 2px; justify-content: flex-end; }
+  .adm-row-actions .icon-btn { width: 24px; height: 24px; border-radius: 6px; }
+  .adm-row-actions .icon-btn svg { width: 13px; height: 13px; }
+  .adm-foot { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px 0; font-size: 10.5px; color: var(--text-3); }
+  .adm-pager { display: inline-flex; align-items: center; gap: 4px; }
+  .adm-pager button { width: 24px; height: 24px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text-2); display: inline-flex; align-items: center; justify-content: center; font-size: 10.5px; }
+  .adm-pager button.is-active { background: var(--ctl-selected-bg); border-color: var(--ctl-selected-border); color: var(--accent); font-weight: 600; }
+  .adm-chip-line { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+  .mini-note { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 7px; border: 1px solid var(--border); background: var(--surface); font-size: 10.5px; color: var(--text-2); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M8 5 4 9l4 4"/><path d="M4 9h9a6 6 0 0 1 0 12h-3"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><path d="m16 5 4 4-4 4"/><path d="M20 9h-9a6 6 0 0 0 0 12h3"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="9.5" r="1.5"/><path d="m4.5 17 5-4.5 3.5 3 3-2.5 3.5 4"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8.5 5.5v13l11-6.5Z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V6M6.5 11.5 12 6l5.5 5.5"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z"/></symbol>
+  <symbol id="i-folder-open" viewBox="0 0 24 24"><path d="M3.5 8V6a2 2 0 0 1 2-2h4l2 2.2h6a2 2 0 0 1 2 2V10"/><path d="M3.5 10h17l-2 9h-15Z"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V5M7.5 9.5 12 5l4.5 4.5M5 20h14"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.6 0l3-3A4 4 0 0 0 13 5.4l-1.5 1.5"/><path d="M14 10a4 4 0 0 0-5.6 0l-3 3A4 4 0 0 0 11 18.6l1.5-1.5"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1.1" fill="currentColor" stroke="none"/><circle cx="4" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="4" cy="18" r="1.1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3.8 12.2V5.8a2 2 0 0 1 2-2h6.4l8 8-8.4 8.4Z"/><circle cx="8.3" cy="8.3" r="1.3"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V4.8h5V7M6.5 7l.8 12.2h9.4L17.5 7"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.5 19 6v5.5c0 4.4-2.8 7.5-7 9-4.2-1.5-7-4.6-7-9V6Z"/></symbol>
+  <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.4-3.2 2.6-5.2 5.5-5.2s5.1 2 5.5 5.2"/><circle cx="17" cy="9.5" r="2.5"/><path d="M16 14.2c2.4.3 4 2 4.4 4.8"/></symbol>
+  <symbol id="i-play-node" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M10 9.3v5.4l4.8-2.7Z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="thumb-scene" viewBox="0 0 160 120">
+    <defs><linearGradient id="tg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fb39a"/><stop offset="1" stop-color="#5e7c57"/></linearGradient></defs>
+    <rect width="160" height="120" fill="url(#tg1)"/>
+    <g stroke="#3f5d3b" stroke-width="3" opacity=".6"><path d="M24 120V30"/><path d="M44 120V20"/><path d="M66 120V38"/><path d="M88 120V24"/><path d="M112 120V34"/><path d="M136 120V20"/></g>
+    <rect x="0" y="30" width="160" height="10" fill="#7b5d3f"/><rect x="10" y="40" width="9" height="80" fill="#8b6b48"/>
+    <g fill="#e9e1ca"><path d="M62 96q-12-26-5-44 7 18 11 44Z"/><path d="M72 98q-8-24 0-40 5 17 7 40Z"/></g>
+    <g fill="#b08c5a"><path d="M44 58h15l-3 16H47Z"/><path d="M92 64h17l-3 18H95Z"/><path d="M127 60h15l-2 16h-11Z"/></g>
+    <g><ellipse cx="98" cy="92" rx="12" ry="20" fill="#22262c"/><circle cx="98" cy="68" r="7" fill="#1b1f24"/><path d="M88 88q10 5 20 0l-2 22H90Z" fill="#a97e4e"/></g>
+  </symbol>
+  <symbol id="thumb-video" viewBox="0 0 160 120">
+    <defs><linearGradient id="tg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3e3a37"/><stop offset="1" stop-color="#17181b"/></linearGradient></defs>
+    <rect width="160" height="120" fill="url(#tg2)"/>
+    <circle cx="80" cy="60" r="19" fill="rgba(16,16,18,.5)" stroke="rgba(255,255,255,.5)" stroke-width="1.5"/>
+    <path d="M75 51v18l15-9Z" fill="#fff"/>
+  </symbol>
+</defs></svg>
+
+<header class="board-head">
+  <div>
+    <div class="eyebrow">CineLab · Interface Language 02 / 03</div>
+    <h1>跨端同步：移动端与管理端</h1>
+    <div class="sub">同一套控件 token 与设计语言 —— 移动端画布悬浮控件 / 底部 dock，管理端（服务端）侧栏、表格、工具栏与弹窗</div>
+  </div>
+  <div class="theme-chip"><i></i><span>浅色主题（深色由 token 自动切换）</span></div>
+</header>
+
+<div class="cross">
+  <div>
+    <div class="col-title"><h2>移动端 · 画布</h2><span>圆形主操作 / 圆形触发 / 玻璃顶栏与 dock</span></div>
+    <div class="phone">
+      <div class="screen">
+        <div class="m-status"><span>17:43</span><span class="sig">5A ▮▮▮▮ 40%</span></div>
+        <div class="m-top">
+          <div class="m-topbar">
+            <span class="m-brand">cinelab</span><svg class="ic m-chev"><use href="#i-chev"/></svg>
+            <span class="m-div"></span>
+            <span class="t1">CineLab-Test</span>
+            <span class="m-div"></span>
+            <span class="t2">画布 1 <svg class="ic" style="width:11px;height:11px"><use href="#i-chev"/></svg></span>
+          </div>
+          <button class="m-circle-more" aria-label="更多"><svg class="ic"><use href="#i-more"/></svg></button>
+        </div>
+
+        <div class="m-canvas">
+          <div class="m-node m-node--selected" style="left:26px; top:34px;">
+            <div class="n-title"><svg class="ic"><use href="#i-image"/></svg>都市学者角色设定<em>已完成</em></div>
+            <div class="n-thumb"><svg><use href="#thumb-scene"/></svg></div>
+          </div>
+          <span class="m-line" style="left:166px; top:114px; width:92px; transform:rotate(15deg);"></span>
+          <span class="m-connector" style="left:178px; top:104px;"><svg class="ic"><use href="#i-plus"/></svg></span>
+          <div class="m-node" style="left:206px; top:128px;">
+            <div class="n-title"><svg class="ic"><use href="#i-play-node"/></svg>镜 11 · 5 秒</div>
+            <div class="n-thumb" style="width:118px; height:82px;"><svg><use href="#thumb-video"/></svg></div>
+          </div>
+        </div>
+
+        <div class="m-sheet-preview">
+          <span class="grabber"></span>
+          <span class="txt">输入 @ 引用素材，输入 / 选择技能</span>
+          <span class="kidx">0%</span>
+          <span class="send"><svg class="ic"><use href="#i-arrow-up"/></svg></span>
+        </div>
+
+        <div class="m-bottom">
+          <div class="m-dock">
+            <button class="m-dock-btn m-dock-btn--accent"><svg class="ic"><use href="#i-plus"/></svg></button>
+            <button class="m-dock-btn"><svg class="ic"><use href="#i-undo"/></svg></button>
+            <button class="m-dock-btn"><svg class="ic"><use href="#i-redo"/></svg></button>
+            <button class="m-dock-btn is-hover"><svg class="ic"><use href="#i-search"/></svg></button>
+            <button class="m-dock-btn"><svg class="ic"><use href="#i-clock"/></svg></button>
+            <button class="m-dock-btn"><svg class="ic"><use href="#i-folder"/></svg></button>
+            <button class="m-dock-btn"><svg class="ic"><use href="#i-more"/></svg></button>
+          </div>
+          <button class="m-orb" aria-label="CineBot"><span class="m-orb-face"><i></i><i></i></span></button>
+        </div>
+      </div>
+    </div>
+    <div class="adm-chip-line">
+      <span class="mini-note">玻璃顶栏与 dock · 8/16px 圆角、28/32px 控件</span>
+      <span class="mini-note">新建为圆形主按钮，其余为圆角方形</span>
+      <span class="mini-note">CineBot 圆形入口 · 柔和渐变</span>
+    </div>
+  </div>
+
+  <div>
+    <div class="col-title"><h2>管理端（服务端）</h2><span>侧栏列表 / 工具栏输入组合 / 表格 / 状态与操作</span></div>
+    <div class="adm-window">
+      <aside class="adm-side">
+        <div class="adm-brand"><b>cinelab</b><span>管理端</span></div>
+        <div class="adm-nav">
+          <div class="list-row is-active"><svg class="ic"><use href="#i-grid"/></svg><span class="lr-main">概览</span></div>
+          <div class="list-row"><svg class="ic"><use href="#i-folder"/></svg><span class="lr-main">项目</span></div>
+          <div class="list-row is-hover"><svg class="ic"><use href="#i-users"/></svg><span class="lr-main">成员</span></div>
+          <div class="list-row"><svg class="ic"><use href="#i-db"/></svg><span class="lr-main">备份</span></div>
+          <div class="list-row"><svg class="ic"><use href="#i-folder-open"/></svg><span class="lr-main">存储</span></div>
+          <div class="list-row"><svg class="ic"><use href="#i-spark"/></svg><span class="lr-main">品牌</span></div>
+          <div class="list-row"><svg class="ic"><use href="#i-shield"/></svg><span class="lr-main">安全</span></div>
+        </div>
+        <div class="adm-side-foot"><span class="adm-dot"></span><span>团队服务器在线</span></div>
+      </aside>
+
+      <main class="adm-main">
+        <div class="adm-top">
+          <div><h3>项目 <small>共 24 个项目 · 3 位成员在线</small></h3></div>
+          <div class="tools">
+            <div class="input-group">
+              <svg class="ic ig-icon"><use href="#i-search"/></svg>
+              <input placeholder="搜索项目" aria-label="搜索项目">
+            </div>
+            <button class="icon-btn icon-btn--secondary"><svg class="ic"><use href="#i-down"/></svg></button>
+            <button class="btn btn--primary btn--sm" style="height:28px"><svg class="ic"><use href="#i-plus"/></svg>新建项目</button>
+          </div>
+        </div>
+
+        <div class="adm-stats">
+          <div class="adm-stat"><div class="lbl">项目总数</div><div class="val">24 <span class="delta">+3 本周</span></div></div>
+          <div class="adm-stat"><div class="lbl">存储占用</div><div class="val">12.8 <span style="font-size:11px;font-weight:500;color:var(--text-3)">GB</span></div></div>
+          <div class="adm-stat"><div class="lbl">在线成员</div><div class="val">3 <span class="delta">实时</span></div></div>
+        </div>
+
+        <div class="adm-table-card">
+          <table class="adm-table">
+            <thead>
+              <tr><th style="width:34%">项目</th><th style="width:19%">成员</th><th style="width:15%">状态</th><th style="width:18%">更新时间</th><th style="width:14%;text-align:right">操作</th></tr>
+            </thead>
+            <tbody>
+              <tr class="is-hover">
+                <td><div class="pname"><span class="ico"><svg><use href="#i-folder"/></svg></span><span style="min-width:0"><b>CineLab-Test</b><small>本地项目 · 2 个画布</small></span></div></td>
+                <td><span class="adm-avatars"><span>Z</span><span>L</span><span>W</span><span class="more">+2</span></span></td>
+                <td><span class="tag tag--success">团队可见</span></td>
+                <td>2026/12/19 18:12</td>
+                <td><div class="adm-row-actions"><button class="icon-btn"><svg class="ic"><use href="#i-link"/></svg></button><button class="icon-btn"><svg class="ic"><use href="#i-more"/></svg></button></div></td>
+              </tr>
+              <tr>
+                <td><div class="pname"><span class="ico" style="background:color-mix(in srgb,var(--accent) 10%,transparent)"><svg><use href="#i-list"/></svg></span><span style="min-width:0"><b>雨夜街道预演</b><small>团队项目 · 5 个画布</small></span></div></td>
+                <td><span class="adm-avatars"><span>Z</span><span>W</span><span class="more">+1</span></span></td>
+                <td><span class="tag tag--accent">仅项目成员</span></td>
+                <td>2026/12/19 16:40</td>
+                <td><div class="adm-row-actions"><button class="icon-btn"><svg class="ic"><use href="#i-link"/></svg></button><button class="icon-btn"><svg class="ic"><use href="#i-more"/></svg></button></div></td>
+              </tr>
+              <tr>
+                <td><div class="pname"><span class="ico" style="background:color-mix(in srgb,var(--accent) 10%,transparent)"><svg><use href="#i-folder"/></svg></span><span style="min-width:0"><b>都市学者角色表情设定</b><small>团队项目 · 1 个画布</small></span></div></td>
+                <td><span class="adm-avatars"><span>L</span><span>Z</span></span></td>
+                <td><span class="tag">只读</span></td>
+                <td>2026/12/18 21:05</td>
+                <td><div class="adm-row-actions"><button class="icon-btn"><svg class="ic"><use href="#i-link"/></svg></button><button class="icon-btn icon-btn--danger"><svg class="ic"><use href="#i-trash"/></svg></button></div></td>
+              </tr>
+              <tr>
+                <td><div class="pname"><span class="ico" style="background:color-mix(in srgb,var(--accent) 10%,transparent)"><svg><use href="#i-folder"/></svg></span><span style="min-width:0"><b>竹林木廊参考场景</b><small>本地项目 · 3 个画布</small></span></div></td>
+                <td><span class="adm-avatars"><span>Z</span></span></td>
+                <td><span class="tag tag--success">团队可见</span></td>
+                <td>2026/12/18 15:22</td>
+                <td><div class="adm-row-actions"><button class="icon-btn"><svg class="ic"><use href="#i-link"/></svg></button><button class="icon-btn"><svg class="ic"><use href="#i-more"/></svg></button></div></td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="adm-foot">
+            <span>第 1 / 6 页 · 每页 4 条</span>
+            <span class="adm-pager"><button>‹</button><button class="is-active">1</button><button>2</button><button>3</button><button>›</button></span>
+          </div>
+        </div>
+      </main>
+    </div>
+    <div class="adm-chip-line">
+      <span class="mini-note">统一按钮 / 输入框 / 下拉 / 圆形图标按钮</span>
+      <span class="mini-note">列表与表格：淡蓝选中态、胶囊计数、轻量行悬停</span>
+      <span class="mini-note">浮窗与菜单与管理端弹窗共用 token（含深色）</span>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

@@ -7,14 +7,14 @@
 
 | 编号 | 模块 | 文件 | 行数 |
 |---|---|---|---|
-| 01 | [画布](./01-canvas.md) | 168 | 51243 |
+| 01 | [画布](./01-canvas.md) | 173 | 53400 |
 | 02 | [生成与模型](./02-generation.md) | 122 | 36663 |
-| 03 | [剪辑室](./03-clip-studio.md) | 43 | 9351 |
-| 04 | [导演台与白模预演](./04-director-stage.md) | 51 | 15620 |
+| 03 | [剪辑室](./03-clip-studio.md) | 50 | 12127 |
+| 04 | [导演台与白模预演](./04-director-stage.md) | 51 | 15629 |
 | 05 | [逐帧拉片](./05-film-study.md) | 17 | 6242 |
-| 06 | [CineBot 与 Agent](./06-agent.md) | 78 | 25675 |
-| 07 | [存储、IPC 与安全](./07-storage-ipc.md) | 178 | 46329 |
-| 10 | [UI 组件与面板](./10-ui.md) | 91 | 21228 |
+| 06 | [CineBot 与 Agent](./06-agent.md) | 78 | 25704 |
+| 07 | [存储、IPC 与安全](./07-storage-ipc.md) | 180 | 47708 |
+| 10 | [UI 组件与面板](./10-ui.md) | 97 | 23528 |
 | 12 | [i18n](./12-i18n.md) | 7 | 519 |
 
 > 只统计互斥归属的目录/文件；renderer 的节点组件统一归 01，其他模块在正文中引用。
@@ -23,7 +23,7 @@
 
 | 接口 | 方法 |
 |---|---|
-| `ProjectApi` | `bootstrap`、`create`、`open`、`saveCanvas`、`readCanvas`、`saveCanvasCopy`、`importAssets`、`recent`、`onCanvasChanged`、`readCover`、`coverCandidates`、`setCoverFromLocal`、`setCoverFromAsset`、`removeCover`、`pickCreate`、`pickOpen`、`reveal`、`rename`、`createCanvas`、`switchCanvas`、`renameCanvas`、`deleteCanvas`、`readAnnotations`、`writeAnnotations`、`delete`、`close` |
+| `ProjectApi` | `bootstrap`、`create`、`open`、`saveCanvas`、`readCanvas`、`saveCanvasCopy`、`importAssets`、`recent`、`onCanvasChanged`、`readCover`、`coverCandidates`、`setCoverFromLocal`、`setCoverFromAsset`、`removeCover`、`pickCreate`、`pickOpen`、`reveal`、`rename`、`createCanvas`、`switchCanvas`、`renameCanvas`、`deleteCanvas`、`readAnnotations`、`writeAnnotations`、`onAnnotationsChanged`、`delete`、`close` |
 | `TeamApi` | `listServers`、`addServer`、`removeServer`、`testConnection`、`login`、`register`、`logout`、`session`、`listProjects`、`listUsers`、`listLibrary`、`uploadLibrary`、`listFolders`、`createFolder`、`renameFolder`、`deleteFolder`、`shareLibraryConfig`、`importLibraryConfig`、`shareProjectTemplate`、`createProjectFromTemplate`、`deleteLibrary`、`restoreLibrary`、`updateLibraryAsset`、`libraryFileUrl`、`listTeamPoses`、`saveTeamPose`、`deleteTeamPose`、`listTeamPoseCategories`、`saveTeamPoseCategory`、`renameTeamPoseCategory`、`deleteTeamPoseCategory`、`listTeamStyles`、`saveTeamStyle`、`deleteTeamStyle`、`listTeamTemplates`、`saveTeamTemplate`、`deleteTeamTemplate`、`listTeamPalettes`、`saveTeamPalette`、`deleteTeamPalette`、`listTeamWorkflows`、`createTeamWorkflow`、`updateTeamWorkflow`、`deleteTeamWorkflow`、`downloadTeamWorkflowPackage`、`saveTeamWorkflow`、`instantiateTeamWorkflow`、`shareTeamWorkflow`、`shareTeamPose`、`downloadLibraryAsset`、`exportLibraryAsset`、`getLease`、`acquireLease`、`renewLease`、`releaseLease`、`acquireGenerationLock`、`releaseGenerationLock`、`getTeam`、`setTeam`、`transferProject`、`saveCanvas`、`createProject`、`readProjectCover`、`coverCandidates`、`setProjectCoverFromLocal`、`setProjectCoverFromAsset`、`removeProjectCover`、`importProject`、`renameProject`、`deleteProject`、`exportProject`、`extractRemoteFrame`、`transcodeRemoteVideo`、`createMediaTask`、`getMediaTask`、`cancelMediaTask`、`downloadMediaTask`、`openProject`、`fetchSnapshot`、`createCanvas`、`renameCanvas`、`deleteCanvas`、`downloadDeploymentSop`、`revealDeploymentSop`、`listComments`、`addComment`、`resolveComment`、`deleteComment`、`updateComment`、`listNotifications`、`markNotificationsRead`、`listAudit`、`requestProjectAccess`、`listAccessRequests`、`resolveAccessRequest`、`sendPresence`、`sendOp`、`disconnectRealtime`、`onRealtime`、`retryAssetUploads`、`onAssetSyncState` |
 | `WorkflowApi` | `list`、`read`、`save`、`rename`、`delete`、`export`、`import`、`apply` |
 | `SettingsApi` | `listProviders`、`saveProvider`、`deleteProvider`、`testConnection`、`fetchModels`、`modelsConfig`、`pendingModels`、`applyPendingModels`、`discardPendingModels`、`onModelsPending`、`openModelsFile`、`downloadModelSkill`、`copyText`、`getOperationBindings`、`saveOperationBindings`、`getPreferences`、`resolvedLanguage`、`savePreferences`、`resetPreferences`、`exportPreferences`、`importPreferences`、`chooseProjectDir`、`openDataDir`、`onModelsChanged`、`onLanguageChanged` |
@@ -42,7 +42,7 @@
 | `SceneApi` | `analyze`、`uploadImage`、`uploadAsset`、`pickImage`、`pickModel`、`saveModelThumb` |
 | `LocalAdapterApi` | `list`、`reload`、`repairPrompt`、`openDir`、`onChanged` |
 | `McpApi` | `onCommand`、`sendResult`、`status`、`config`、`resetToken`、`revealConfig`、`copy` |
-| `MobileApi` | `getStatus`、`createPairingCode`、`listDevices`、`revokeDevice`、`setEnabled`、`setKeepAwake`、`agreeWarning`、`changePassword`、`resetRemote`、`onStatusChanged`、`onPaired` |
+| `MobileApi` | `getStatus`、`createPairingCode`、`listDevices`、`revokeDevice`、`setDeviceSessionTtl`、`setEnabled`、`setKeepAwake`、`setSessionTtl`、`checkConnectionUrl`、`agreeWarning`、`changePassword`、`resetRemote`、`onStatusChanged`、`onPaired` |
 
 ## Agent 工具
 
@@ -396,6 +396,7 @@
 - `src/renderer/src/stores/__tests__/presence-dedupe.test.ts`
 - `src/renderer/src/stores/__tests__/text-defer.test.ts`
 - `src/renderer/src/stores/team/__tests__/access.test.ts`
+- `src/renderer/src/studio/mobile/__tests__/mobile-studio-utils.test.ts`
 - `src/server/__tests__/admin.test.ts`
 - `src/server/__tests__/alerts.test.ts`
 - `src/server/__tests__/audit.test.ts`
@@ -477,6 +478,7 @@
 - `src/shared/__tests__/timeline-schema.test.ts`
 - `src/shared/__tests__/timeline-snap.test.ts`
 - `src/shared/__tests__/timeline-tools.test.ts`
+- `src/shared/__tests__/timeline-track-flags.test.ts`
 - `src/shared/__tests__/timeline-transition.test.ts`
 - `src/shared/canvas-commands.doc.test.ts`
 - `src/shared/film-study-v2.test.ts`

@@ -8,7 +8,10 @@ import {
 import { Icon } from '../components/Icon'
 import { isGroupNode, useCanvasStore } from '../stores/canvas'
 import { useUIStore } from '../stores/ui'
+import { useAnnotationStore } from '../stores/annotations'
 import { Button, LAYER, Popover } from '../components/ui'
+import { isMobileWeb } from '../lib/mobile-web'
+import { duplicateSelectionDeep } from './context-actions'
 
 type MenuKind = 'arrange' | 'color'
 
@@ -29,6 +32,9 @@ const GROUP_BG: Record<GroupColor, string> = {
 
 export function GroupToolbar() {
   const { t } = useTranslation('canvas-menu')
+  const { t: tCommon } = useTranslation('common')
+  const { t: tAnnotation } = useTranslation('annotation')
+  const mobile = isMobileWeb()
   const nodes = useCanvasStore((state) => state.nodes)
   const viewport = useCanvasStore((state) => state.viewport)
   const ungroup = useCanvasStore((state) => state.ungroup)
@@ -43,6 +49,7 @@ export function GroupToolbar() {
   const startGroupRename = useUIStore((state) => state.startGroupRename)
   const requestConfirm = useUIStore((state) => state.requestConfirm)
   const showToast = useUIStore((state) => state.showToast)
+  const openComposer = useAnnotationStore((state) => state.openComposer)
 
   const arrangeRef = useRef<HTMLButtonElement>(null)
   const colorRef = useRef<HTMLButtonElement>(null)
@@ -67,7 +74,8 @@ export function GroupToolbar() {
   }, [groupId])
 
   useLayoutEffect(() => {
-    if (!groupId) {
+    // 移动端改组底部 dock 行，不再按节点附近浮动定位。
+    if (!groupId || mobile) {
       setPosition(null)
       return
     }
@@ -89,9 +97,20 @@ export function GroupToolbar() {
       ),
       top: Math.max(56, rect.top - 56)
     })
-  }, [groupId, nodes, viewport])
+  }, [groupId, nodes, viewport, mobile])
 
-  if (!group || !position) return null
+  if (!group || (!mobile && !position)) return null
+
+  const duplicate = (): void => {
+    void duplicateSelectionDeep()
+      .then((count) => {
+        if (count > 0) showToast(tCommon('mobileWeb.duplicated', { count }))
+        else showToast(tCommon('mobileWeb.duplicateFailed'), 'error')
+      })
+      .catch((error: unknown) => {
+        showToast(error instanceof Error ? error.message : String(error), 'error')
+      })
+  }
 
   const remove = (): void => {
     requestConfirm({
@@ -106,15 +125,23 @@ export function GroupToolbar() {
     })
   }
 
-  return (
+  const toolbar = (
     <div
       data-node-chrome
-      className="nodrag nopan fixed flex h-[42px] items-center gap-0.5 rounded-card border border-border bg-surface px-1.5 whitespace-nowrap shadow-float [animation:menu-in_120ms_ease-out] [translate:-50%_0]"
-      style={{
-        zIndex: LAYER.groupToolbar,
-        left: position.left,
-        top: position.top
-      }}
+      className={
+        mobile
+          ? 'cm-mobile-multibar cm-mobile-dock cm-mobile-dock--multi animate-[menu-in_120ms_ease-out]'
+          : 'nodrag nopan fixed flex h-[42px] items-center gap-0.5 rounded-card border border-border bg-surface px-1.5 whitespace-nowrap shadow-float [animation:menu-in_120ms_ease-out] [translate:-50%_0]'
+      }
+      style={
+        mobile
+          ? { zIndex: LAYER.groupToolbar }
+          : {
+              zIndex: LAYER.groupToolbar,
+              left: position?.left,
+              top: position?.top
+            }
+      }
       onPointerDown={(event) => event.stopPropagation()}
     >
       <Button
@@ -243,7 +270,9 @@ export function GroupToolbar() {
         ) : null}
       </div>
 
-      <div className="mx-1 h-[18px] w-px bg-divider" />
+      {mobile ? null : (
+        <div className="mx-1 h-[18px] w-px bg-divider" />
+      )}
 
       <Button
         type="button"
@@ -256,6 +285,33 @@ export function GroupToolbar() {
         <span>{t('group.ungroup')}</span>
       </Button>
 
+      {mobile ? (
+        <>
+          <Button
+            type="button"
+            variant="ghost"
+            size="none"
+            className="h-8 gap-1.5 rounded-md px-2.5 text-[13px] !font-normal"
+            onClick={() =>
+              openComposer({ anchorType: 'nodes', nodeIds: [group.id] })
+            }
+          >
+            <Icon name="edit" size={14} />
+            <span>{tAnnotation('title')}</span>
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="none"
+            className="h-8 gap-1.5 rounded-md px-2.5 text-[13px] !font-normal"
+            onClick={duplicate}
+          >
+            <Icon name="copy" size={14} />
+            <span>{tCommon('mobileWeb.duplicate')}</span>
+          </Button>
+        </>
+      ) : null}
+
       <Button
         type="button"
         variant="ghost"
@@ -267,5 +323,10 @@ export function GroupToolbar() {
         <span>{t('group.delete')}</span>
       </Button>
     </div>
+  )
+  return mobile ? (
+    <div className="cm-mobile-bottom-row">{toolbar}</div>
+  ) : (
+    toolbar
   )
 }

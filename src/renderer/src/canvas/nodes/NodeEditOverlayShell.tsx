@@ -14,6 +14,7 @@ import { Icon, type IconName } from '../../components/Icon'
 import { IconButton, cn, useLayerStackZ } from '../../components/ui'
 import { useSettingsStore } from '../../stores/settings'
 import { useUIStore } from '../../stores/ui'
+import { motionDuration } from '../node-motion'
 
 export interface NodeEditOverlayRect {
   left: number
@@ -136,7 +137,8 @@ export function NodeEditOverlayShell({
     viewportAdjustedRef.current = true
     const bottom =
       'bottom' in bounds ? bounds.bottom : bounds.top + bounds.height
-    const availableBottom = window.innerHeight - 16
+    const availableBottom =
+      (window.visualViewport?.height ?? window.innerHeight) - 16
     previousViewportRef.current = getViewport()
     if (bottom + panelGap + panelHeight > availableBottom) {
       const delta = Math.min(
@@ -147,7 +149,7 @@ export function NodeEditOverlayShell({
         const viewport = getViewport()
         void setViewport(
           { ...viewport, y: viewport.y - delta },
-          { duration: 180 }
+          { duration: motionDuration(180) }
         )
       }
     }
@@ -160,7 +162,7 @@ export function NodeEditOverlayShell({
       const previous = previousViewportRef.current
       previousViewportRef.current = null
       viewportAdjustedRef.current = false
-      if (previous) void setViewport(previous, { duration: 160 })
+      if (previous) void setViewport(previous, { duration: motionDuration(160) })
     }
   }, [open, setViewport])
 
@@ -180,17 +182,27 @@ export function NodeEditOverlayShell({
 
   const toolbarTop = Math.max(44, resolvedRect.top - TITLE_HEIGHT - 52)
   const panelTop = resolvedRect.top + resolvedRect.height + panelGap
-  const width =
-    panelWidth ??
-    Math.min(720, Math.max(380, Math.round(resolvedRect.width)))
-  const maxHeight = Math.max(160, window.innerHeight - panelTop - 16)
+  const viewportWidth = window.innerWidth
+  const viewportHeight = window.visualViewport?.height ?? window.innerHeight
+  const width = Math.max(
+    200,
+    Math.min(
+      viewportWidth - 16,
+      panelWidth ?? Math.min(720, Math.max(380, Math.round(resolvedRect.width)))
+    )
+  )
+  const panelCenter = Math.min(
+    Math.max(resolvedRect.left + resolvedRect.width / 2, width / 2 + 8),
+    viewportWidth - width / 2 - 8
+  )
+  const maxHeight = Math.max(160, viewportHeight - panelTop - 16)
 
   return createPortal(
     <>
       <div
         role="toolbar"
         data-node-chrome
-        className="fixed flex h-9 -translate-x-1/2 items-center gap-0.5 rounded-card border border-border bg-surface-raised px-1 shadow-float"
+        className="fixed flex h-9 max-w-[calc(100vw-16px)] -translate-x-1/2 items-center gap-0.5 overflow-x-auto whitespace-nowrap rounded-card border border-border bg-surface-raised px-1 shadow-float [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         style={{
           zIndex: layerZ + 1,
           left: resolvedRect.left + resolvedRect.width / 2,
@@ -246,7 +258,7 @@ export function NodeEditOverlayShell({
         )}
         style={{
           zIndex: layerZ + 1,
-          left: resolvedRect.left + resolvedRect.width / 2,
+          left: panelCenter,
           top: panelTop,
           width,
           maxHeight

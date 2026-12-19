@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>CineLab 启动加载页设计稿</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 1280px; margin: 0 auto; padding: 32px 40px 40px;
+    background-color: #f2f3f5;
+    background-image: radial-gradient(rgba(24,24,27,.05) 1px, transparent 1px);
+    background-size: 16px 16px;
+    color: #18181b;
+    font-family: 'Inter', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ===== 主题变量（从 tokens.css 同步） ===== */
+  .screen[data-theme="light"] {
+    color-scheme: light;
+    --canvas-bg: #f7f7f8; --surface: #ffffff; --surface-raised: #ffffff; --surface-hover: #f4f4f5;
+    --border: rgba(0,0,0,.08); --border-strong: rgba(0,0,0,.14);
+    --text-1: #18181b; --text-2: #71717a; --text-3: #a1a1aa;
+    --accent: #4867f7; --danger: #dc2626;
+    --dot: rgba(24,24,27,.08);
+    --halo: rgba(72,103,247,.065); --halo-2: rgba(139,92,246,.022);
+    --ctl-primary-bg: #4867f7; --ctl-primary-border: #3f5ae4;
+    --ctl-primary-shadow: inset 0 1px 0 rgba(255,255,255,.26), 0 1px 2px rgba(35,55,180,.32), 0 3px 10px rgba(72,103,247,.2);
+    --ctl-secondary-bg: #ffffff; --ctl-secondary-border: rgba(24,24,27,.13);
+    --ctl-secondary-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 1px 2px rgba(24,24,27,.06);
+    --ctl-ghost-hover: rgba(24,24,27,.055);
+    --icon-shadow: 0 12px 26px rgba(24,24,27,.16), 0 2px 6px rgba(24,24,27,.08), 0 0 0 1px rgba(24,24,27,.06);
+    --err-card-bg: rgba(24,24,27,.032); --err-card-border: rgba(24,24,27,.07);
+    --progress-end: #9a8cff;
+    --progress-track: rgba(24,24,27,.09); --progress-glow: rgba(72,103,247,.3);
+  }
+  .screen[data-theme="dark"] {
+    color-scheme: dark;
+    --canvas-bg: #0a0a0a; --surface: #161618; --surface-raised: #1c1c1e; --surface-hover: #232325;
+    --border: rgba(255,255,255,.08); --border-strong: rgba(255,255,255,.16);
+    --text-1: #e8e8ea; --text-2: #8b8b90; --text-3: #5a5a5f;
+    --accent: #4867f7; --danger: #ef4444;
+    --dot: rgba(255,255,255,.065);
+    --halo: rgba(72,103,247,.16); --halo-2: rgba(139,92,246,.045);
+    --ctl-primary-bg: #4a68f8; --ctl-primary-border: rgba(138,159,255,.55);
+    --ctl-primary-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 1px 2px rgba(0,0,0,.45), 0 4px 14px rgba(72,103,247,.26);
+    --ctl-secondary-bg: #252529; --ctl-secondary-border: rgba(255,255,255,.11);
+    --ctl-secondary-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 1px 2px rgba(0,0,0,.35);
+    --ctl-ghost-hover: rgba(255,255,255,.07);
+    --icon-shadow: 0 0 0 1px rgba(255,255,255,.07), 0 14px 32px rgba(0,0,0,.65), 0 0 42px rgba(72,103,247,.18);
+    --err-card-bg: rgba(255,255,255,.035); --err-card-border: rgba(255,255,255,.08);
+    --progress-end: #b3a6ff;
+    --progress-track: rgba(255,255,255,.12); --progress-glow: rgba(72,103,247,.5);
+  }
+
+  /* ===== 板面头部 ===== */
+  .board-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 20px; }
+  .eyebrow { font-size: 10.5px; font-weight: 600; letter-spacing: .1em; color: #4867f7; margin-bottom: 8px; }
+  .board-head h1 { font-size: 27px; font-weight: 650; letter-spacing: -.015em; line-height: 1.2; }
+  .board-head .sub { margin-top: 8px; font-size: 12.5px; line-height: 1.7; color: #71717a; max-width: 720px; }
+  .theme-chip { display: inline-flex; align-items: center; gap: 7px; flex: none; padding: 6px 11px; border-radius: 999px; border: 1px solid rgba(0,0,0,.09); background: #fff; font-size: 11px; color: #52525b; box-shadow: 0 1px 2px rgba(24,24,27,.04); margin-bottom: 4px; }
+  .theme-chip i { width: 10px; height: 10px; border-radius: 50%; background: linear-gradient(135deg, #f7f7f8 50%, #0a0a0a 50%); border: 1px solid rgba(0,0,0,.14); }
+
+  /* ===== 设计原则条 ===== */
+  .principles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 26px; }
+  .principle { background: #fff; border: 1px solid rgba(0,0,0,.07); border-radius: 12px; padding: 11px 13px; box-shadow: 0 1px 2px rgba(24,24,27,.03); }
+  .principle b { display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 600; color: #18181b; }
+  .principle b span { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 6px; background: color-mix(in srgb, #4867f7 11%, transparent); color: #4867f7; font-size: 10px; font-weight: 700; }
+  .principle p { margin-top: 5px; font-size: 11px; line-height: 1.65; color: #71717a; }
+
+  /* ===== 分区标题 ===== */
+  .section-head { display: flex; align-items: baseline; gap: 10px; margin: 24px 0 12px; }
+  .section-head h2 { font-size: 16px; font-weight: 650; letter-spacing: -.01em; }
+  .section-head .tag { font-size: 10px; font-weight: 600; letter-spacing: .06em; color: #4867f7; background: color-mix(in srgb, #4867f7 10%, transparent); border-radius: 999px; padding: 3px 7px; }
+  .section-head .desc { margin-left: 4px; font-size: 11.5px; color: #71717a; }
+
+  .stage-label { display: flex; align-items: center; gap: 7px; margin-bottom: 9px; font-size: 11px; color: #52525b; }
+  .stage-label b { font-weight: 600; color: #18181b; }
+  .stage-label .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; border: 1px solid rgba(0,0,0,.14); }
+  .dot--light { background: #f7f7f8; }
+  .dot--dark { background: #0a0a0a; }
+  .stage-label .muted { color: #a1a1aa; }
+
+  /* ===== 桌面预览 ===== */
+  .desktop-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .frame-desktop { border-radius: 15px; box-shadow: 0 20px 42px -24px rgba(15,23,42,.36), 0 3px 10px rgba(15,23,42,.06); }
+  .frame-desktop .screen { width: 100%; height: 336px; border-radius: 15px; }
+
+  /* ===== 移动端预览 ===== */
+  .mobile-row { display: grid; grid-template-columns: repeat(4, 230px) 1fr; gap: 16px; align-items: start; margin-top: 2px; }
+  .device { width: 230px; border-radius: 30px; padding: 6px; background: #e5e6ea; box-shadow: 0 18px 36px -22px rgba(15,23,42,.32), 0 2px 8px rgba(15,23,42,.05); }
+  .device[data-device="dark"] { background: #232428; box-shadow: 0 20px 38px -22px rgba(0,0,0,.5), 0 2px 8px rgba(0,0,0,.16); }
+  .device .screen { width: 100%; height: 452px; border-radius: 24px; }
+
+  /* ===== 屏幕内容 ===== */
+  .screen { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--canvas-bg); color: var(--text-1); border: 1px solid var(--border); isolation: isolate; }
+  .ambient { position: absolute; inset: 0; pointer-events: none; background:
+    radial-gradient(58% 50% at 50% 46%, var(--halo) 0%, transparent 68%),
+    radial-gradient(44% 40% at 58% 44%, var(--halo-2) 0%, transparent 72%);
+  }
+  .dots { position: absolute; inset: 0; pointer-events: none; background-image: radial-gradient(var(--dot) 1px, transparent 1.15px); background-size: 18px 18px; -webkit-mask-image: radial-gradient(74% 68% at 50% 46%, #000 0%, rgba(0,0,0,.5) 46%, transparent 84%); mask-image: radial-gradient(74% 68% at 50% 46%, #000 0%, rgba(0,0,0,.5) 46%, transparent 84%); }
+
+  .win-dots { position: absolute; top: 13px; right: 14px; display: flex; gap: 6px; z-index: 2; }
+  .win-dots i { width: 6px; height: 6px; border-radius: 50%; background: color-mix(in srgb, var(--text-3) 45%, transparent); }
+
+  .boot-center { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 24px 12px; }
+
+  .mark { position: relative; width: 56px; height: 56px; display: grid; place-items: center; flex: none; }
+  .app-icon { width: 56px; height: 56px; border-radius: 12px; display: block; position: relative; z-index: 1; box-shadow: var(--icon-shadow); }
+
+  .wordmark { position: relative; display: inline-flex; align-items: center; justify-content: center; height: 27px; margin-top: 14px; }
+  .wordmark img { height: 100%; width: auto; display: block; }
+  .wordmark .wm-dark { display: none; }
+  .screen[data-theme="dark"] .wordmark .wm-light { display: none; }
+  .screen[data-theme="dark"] .wordmark .wm-dark { display: block; }
+
+  .boot-copy { display: flex; flex-direction: column; align-items: center; gap: 5px; margin-top: 13px; }
+  .boot-title { font-size: 14px; font-weight: 500; letter-spacing: .01em; line-height: 1.35; color: var(--text-2); }
+  .boot-sub { font-size: 11.5px; letter-spacing: .01em; line-height: 1.5; color: var(--text-3); }
+
+  .progress { position: relative; width: 156px; height: 3px; margin-top: 18px; border-radius: 999px; background: var(--progress-track); overflow: hidden; }
+  .progress > span { position: absolute; left: 32%; top: 0; bottom: 0; width: 38%; border-radius: 999px; background: linear-gradient(90deg, transparent, var(--accent) 24%, var(--progress-end) 76%, transparent); box-shadow: 0 0 10px var(--progress-glow); }
+
+  .boot-foot { position: absolute; left: 0; right: 0; bottom: 22px; z-index: 1; text-align: center; font-size: 11px; letter-spacing: .02em; color: var(--text-3); }
+
+  /* 移动端缩放 */
+  .screen--mobile .boot-center { padding: 0 14px 10px; transform: translateY(-6px); }
+  .screen--mobile .mark { width: 46px; height: 46px; }
+  .screen--mobile .app-icon { width: 46px; height: 46px; border-radius: 11px; }
+  .screen--mobile .wordmark { height: 22px; margin-top: 12px; }
+  .screen--mobile .boot-copy { margin-top: 11px; gap: 4px; }
+  .screen--mobile .boot-title { font-size: 13px; }
+  .screen--mobile .boot-sub { font-size: 10.5px; }
+  .screen--mobile .progress { width: 132px; margin-top: 15px; }
+  .screen--mobile .boot-foot { bottom: 17px; font-size: 10px; }
+
+  /* ===== 错误态 ===== */
+  .badge-danger { position: absolute; right: -4px; bottom: -4px; width: 21px; height: 21px; border-radius: 50%; background: var(--danger); color: #fff; font-size: 12px; font-weight: 700; line-height: 1; display: grid; place-items: center; box-shadow: 0 0 0 2.5px var(--canvas-bg); z-index: 2; }
+  .boot-title--error { font-size: 15px; font-weight: 600; color: var(--text-1); }
+  .boot-sub--error { max-width: 350px; font-size: 12px; line-height: 1.65; color: var(--text-2); }
+  .err-detail { margin-top: 12px; width: 100%; max-width: 330px; padding: 6px 10px; border-radius: 8px; background: var(--err-card-bg); border: 1px solid var(--err-card-border); font-family: ui-monospace, 'Cascadia Code', Consolas, monospace; font-size: 10.5px; line-height: 1.55; color: var(--text-3); text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .actions { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 16px; width: 100%; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; height: 28px; padding: 0 12px; border-radius: 8px; border: 1px solid transparent; font-family: inherit; font-size: 12px; font-weight: 500; line-height: 1; white-space: nowrap; }
+  .btn--primary { color: #fff; background: var(--ctl-primary-bg); border-color: var(--ctl-primary-border); box-shadow: var(--ctl-primary-shadow); }
+  .btn--secondary { color: var(--text-1); background: var(--ctl-secondary-bg); border-color: var(--ctl-secondary-border); box-shadow: var(--ctl-secondary-shadow); }
+  .btn--ghost { color: var(--text-2); background: transparent; border-color: transparent; padding: 0 8px; }
+
+  .screen--mobile .mark--error { margin-bottom: 2px; }
+  .screen--mobile .badge-danger { width: 18px; height: 18px; font-size: 10.5px; right: -3px; bottom: -3px; box-shadow: 0 0 0 2px var(--canvas-bg); }
+  .screen--mobile .boot-title--error { font-size: 14px; }
+  .screen--mobile .boot-sub--error { max-width: 172px; font-size: 10.5px; }
+  .screen--mobile .err-detail { max-width: 172px; margin-top: 11px; padding: 5px 8px; font-size: 9px; }
+  .screen--mobile .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-width: 176px; margin-top: 14px; }
+  .screen--mobile .btn { height: 32px; padding: 0 10px; font-size: 11.5px; border-radius: 8px; }
+  .screen--mobile .btn--ghost { padding: 0 6px; }
+
+  /* ===== 移动端旁注卡 ===== */
+  .side-card { height: 464px; background: #fff; border: 1px solid rgba(0,0,0,.07); border-radius: 12px; padding: 14px; box-shadow: 0 1px 2px rgba(24,24,27,.03); display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .side-card h3 { font-size: 12px; font-weight: 650; color: #18181b; }
+  .side-card ul { list-style: none; display: flex; flex-direction: column; gap: 9px; }
+  .side-card li { font-size: 10.5px; line-height: 1.65; color: #71717a; padding-left: 11px; position: relative; }
+  .side-card li::before { content: ''; position: absolute; left: 0; top: 6px; width: 4px; height: 4px; border-radius: 50%; background: #c4c4cc; }
+  .side-card li b { color: #3f3f46; font-weight: 600; }
+  .side-card code { font-family: ui-monospace, 'Cascadia Code', Consolas, monospace; font-size: 9.5px; background: rgba(24,24,27,.045); padding: 1px 4px; border-radius: 4px; color: #52525b; }
+  .mobile-tag { display: inline-flex; align-self: flex-start; padding: 3px 7px; border-radius: 999px; background: color-mix(in srgb, #4867f7 9%, transparent); color: #4867f7; font-size: 9.5px; font-weight: 650; letter-spacing: .05em; }
+
+  /* ===== 细节区 ===== */
+  .detail-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; align-items: stretch; }
+  .detail-card { background: #fff; border: 1px solid rgba(0,0,0,.07); border-radius: 12px; padding: 15px 16px; box-shadow: 0 1px 2px rgba(24,24,27,.03); min-width: 0; }
+  .detail-card h3 { display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 650; color: #18181b; }
+  .detail-card h3 .no { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 6px; background: color-mix(in srgb, #4867f7 10%, transparent); color: #4867f7; font-size: 10px; font-weight: 700; flex: none; }
+  .detail-card p { margin-top: 8px; font-size: 10.5px; line-height: 1.7; color: #71717a; }
+  .detail-card p b { color: #3f3f46; font-weight: 600; }
+  .detail-card code { font-family: ui-monospace, 'Cascadia Code', Consolas, monospace; font-size: 9.5px; background: rgba(24,24,27,.045); padding: 1px 4px; border-radius: 4px; color: #52525b; word-break: break-all; }
+  .detail-card ul { list-style: none; margin-top: 8px; display: flex; flex-direction: column; gap: 7px; }
+  .detail-card li { font-size: 10.5px; line-height: 1.65; color: #71717a; padding-left: 11px; position: relative; }
+  .detail-card li::before { content: ''; position: absolute; left: 0; top: 6px; width: 4px; height: 4px; border-radius: 50%; background: #c4c4cc; }
+  .detail-card li b { color: #3f3f46; font-weight: 600; }
+
+  /* 慢网状态小预览 */
+  .slow-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .slow-frame { border-radius: 11px; padding: 3px; background: #e5e6ea; }
+  .slow-frame.dark { background: #232428; }
+  .slow-screen { border-radius: 9px; border: 1px solid var(--border); background: var(--canvas-bg); padding: 11px 9px 10px; display: flex; flex-direction: column; align-items: center; text-align: center; overflow: hidden; position: relative; }
+  .slow-screen .slow-icon { width: 26px; height: 26px; border-radius: 7px; box-shadow: var(--icon-shadow); display: block; }
+  .slow-screen .slow-title { margin-top: 7px; font-size: 10px; font-weight: 500; color: var(--text-2); }
+  .slow-screen .slow-sub { margin-top: 2px; font-size: 8.5px; line-height: 1.45; color: var(--text-3); }
+  .slow-screen .progress { width: 86%; height: 2px; margin-top: 8px; }
+  .slow-screen .btn { height: 21px; padding: 0 3px; font-size: 8.2px; border-radius: 6px; box-shadow: none; }
+  .slow-screen .slow-actions { display: flex; gap: 4px; margin-top: 8px; width: 100%; }
+  .slow-screen .slow-actions .btn { flex: 1; }
+
+  .spec-table { width: 100%; margin-top: 9px; border-collapse: collapse; }
+  .spec-table th, .spec-table td { padding: 5px 0; text-align: left; vertical-align: top; font-size: 10px; line-height: 1.55; }
+  .spec-table th { width: 44px; font-weight: 600; color: #3f3f46; white-space: nowrap; }
+  .spec-table td { color: #71717a; }
+  .spec-table tr + tr th, .spec-table tr + tr td { border-top: 1px solid rgba(0,0,0,.05); }
+
+  .swatches { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+  .swatch { display: inline-flex; align-items: center; gap: 5px; font-size: 9.5px; color: #52525b; padding: 3px 6px 3px 4px; border-radius: 999px; border: 1px solid rgba(0,0,0,.07); background: #fafafa; }
+  .swatch i { width: 12px; height: 12px; border-radius: 4px; display: block; border: 1px solid rgba(0,0,0,.1); }
+
+  .foot-note { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 20px; padding-top: 14px; border-top: 1px solid rgba(0,0,0,.06); font-size: 10.5px; color: #a1a1aa; }
+  .foot-note b { color: #71717a; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<header class="board-head">
+  <div>
+    <div class="eyebrow">CineLab · Boot &amp; Loading Screen 01</div>
+    <h1>启动加载页 · 品牌启动屏</h1>
+    <div class="sub">打开项目的第一印象：统一桌面与移动 Web 的 Loading / Error 状态，消除首帧白屏、闪色与等待焦虑。</div>
+  </div>
+  <div class="theme-chip"><i></i><span>浅色 + 深色 · 桌面 + 移动</span></div>
+</header>
+
+<section class="principles">
+  <div class="principle">
+    <b><span>1</span>克制的品牌感</b>
+    <p>图标 + 字标 + 细进度条。90% 留白仍然成立，但画面不再像空白或卡死。</p>
+  </div>
+  <div class="principle">
+    <b><span>2</span>跨端同一套语言</b>
+    <p>桌面与移动共用结构、动画与文案；移动端适配安全区并做小比例缩放，按钮遵循 32px 基准。</p>
+  </div>
+  <div class="principle">
+    <b><span>3</span>首帧即品牌</b>
+    <p>两个 index.html 内置同构静态占位，关键样式内联；浏览器/窗口首帧即显示，React 挂载无缝接管。</p>
+  </div>
+  <div class="principle">
+    <b><span>4</span>等待有出口</b>
+    <p>不伪造百分比。≥8s 出现慢网提示与「重试 / 返回项目中心」，失败页把原因与下一步操作说清楚。</p>
+  </div>
+</section>
+
+<div class="section-head">
+  <h2>Loading · 正在打开项目</h2>
+  <span class="tag">LOADING</span>
+  <span class="desc">左上：桌面客户端；下方：移动 Web（含失败态）。所有元素均使用语义 token。</span>
+</div>
+
+<div class="stage-label"><b>桌面客户端</b><span class="muted">·</span><span><i class="dot dot--light"></i> 浅色</span></div>
+<div class="desktop-row" style="margin-bottom:16px">
+  <div class="frame-desktop">
+    <div class="screen" data-theme="light">
+      <div class="ambient"></div><div class="dots"></div>
+      <div class="win-dots"><i></i><i></i><i></i></div>
+      <div class="boot-center">
+        <div class="mark"><img class="app-icon" src="../src/renderer/src/assets/app-icon.png" alt=""></div>
+        <span class="wordmark"><img class="wm-light" src="../src/renderer/src/assets/wordmark-light.png" alt="CineLab"><img class="wm-dark" src="../src/renderer/src/assets/wordmark-dark.png" alt="CineLab"></span>
+        <div class="boot-copy">
+          <div class="boot-title">正在打开项目…</div>
+          <div class="boot-sub">正在读取画布与素材，请稍候</div>
+        </div>
+        <div class="progress"><span></span></div>
+      </div>
+      <div class="boot-foot">首次打开可能需要几秒</div>
+    </div>
+  </div>
+  <div class="frame-desktop">
+    <div class="screen" data-theme="dark">
+      <div class="ambient"></div><div class="dots"></div>
+      <div class="win-dots"><i></i><i></i><i></i></div>
+      <div class="boot-center">
+        <div class="mark"><img class="app-icon" src="../src/renderer/src/assets/app-icon.png" alt=""></div>
+        <span class="wordmark"><img class="wm-light" src="../src/renderer/src/assets/wordmark-light.png" alt="CineLab"><img class="wm-dark" src="../src/renderer/src/assets/wordmark-dark.png" alt="CineLab"></span>
+        <div class="boot-copy">
+          <div class="boot-title">正在打开项目…</div>
+          <div class="boot-sub">正在读取画布与素材，请稍候</div>
+        </div>
+        <div class="progress"><span></span></div>
+      </div>
+      <div class="boot-foot">首次打开可能需要几秒</div>
+    </div>
+  </div>
+</div>
+
+<div class="stage-label"><b>移动 Web</b><span class="muted">·</span><span><i class="dot dot--light"></i> 浅色</span><span class="muted">/</span><span><i class="dot dot--dark"></i> 深色</span><span class="muted">·</span><span>左两图 Loading，右两图 Error</span></div>
+<div class="mobile-row">
+  <div>
+    <div class="stage-label" style="margin-bottom:7px"><span><i class="dot dot--light"></i> 浅色 · 加载</span></div>
+    <div class="device">
+      <div class="screen screen--mobile" data-theme="light">
+        <div class="ambient"></div><div class="dots"></div>
+        <div class="boot-center">
+          <div class="mark"><img class="app-icon" src="../src/renderer/src/assets/app-icon.png" alt=""></div>
+          <span class="wordmark"><img class="wm-light" src="../src/renderer/src/assets/wordmark-light.png" alt="CineLab"><img class="wm-dark" src="../src/renderer/src/assets/wordmark-dark.png" alt="CineLab"></span>
+          <div class="boot-copy">
+            <div class="boot-title">正在打开项目…</div>
+            <div class="boot-sub">正在读取画布与素材</div>
+          </div>
+          <div class="progress"><span></span></div>
+        </div>
+        <div class="boot-foot">首次打开可能需要几秒</div>
+      </div>
+    </div>
+  </div>
+  <div>
+    <div class="stage-label" style="margin-bottom:7px"><span><i class="dot dot--dark"></i> 深色 · 加载</span></div>
+    <div class="device" data-device="dark">
+      <div class="screen screen--mobile" data-theme="dark">
+        <div class="ambient"></div><div class="dots"></div>
+        <div class="boot-center">
+          <div class="mark"><img class="app-icon" src="../src/renderer/src/assets/app-icon.png" alt=""></div>
+          <span class="wordmark"><img class="wm-light" src="../src/renderer/src/assets/wordmark-light.png" alt="CineLab"><img class="wm-dark" src="../src/renderer/src/assets/wordmark-dark.png" alt="CineLab"></span>
+          <div class="boot-copy">
+            <div class="boot-title">正在打开项目…</div>
+            <div class="boot-sub">正在读取画布与素材</div>
+          </div>
+          <div class="progress"><span></span></div>
+        </div>
+        <div class="boot-foot">首次打开可能需要几秒</div>
+      </div>
+    </div>
+  </div>
+  <div>
+    <div class="stage-label" style="margin-bottom:7px"><span><i class="dot dot--light"></i> 浅色 · 失败</span></div>
+    <div class="device">
+      <div class="screen screen--mobile screen--error" data-theme="light">
+        <div class="ambient"></div><div class="dots"></div>
+        <div class="boot-center">
+          <div class="mark mark--error"><img class="app-icon" src="../src/renderer/src/assets/app-icon.png" alt=""><span class="badge-danger">!</span></div>
+          <span class="wordmark"><img class="wm-light" src="../src/renderer/src/assets/wordmark-light.png" alt="CineLab"><img class="wm-dark" src="../src/renderer/src/assets/wordmark-dark.png" alt="CineLab"></span>
+          <div class="boot-copy" style="margin-top:12px">
+            <div class="boot-title boot-title--error">项目打开失败</div>
+            <div class="boot-sub boot-sub--error">未能连接到项目服务器，请检查网络后重试</div>
+          </div>
+          <div class="err-detail">Error: 请求超时 · 10.0.0.12</div>
+          <div class="actions">
+            <span class="btn btn--primary">重试</span>
+            <span class="btn btn--secondary">返回项目中心</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div>
+    <div class="stage-label" style="margin-bottom:7px"><span><i class="dot dot--dark"></i> 深色 · 失败</span></div>
+    <div class="device" data-device="dark">
+      <div class="screen screen--mobile screen--error" data-theme="dark">
+        <div class="ambient"></div><div class="dots"></div>
+        <div class="boot-center">
+          <div class="mark mark--error"><img class="app-icon" src="../src/renderer/src/assets/app-icon.png" alt=""><span class="badge-danger">!</span></div>
+          <span class="wordmark"><img class="wm-light" src="../src/renderer/src/assets/wordmark-light.png" alt="CineLab"><img class="wm-dark" src="../src/renderer/src/assets/wordmark-dark.png" alt="CineLab"></span>
+          <div class="boot-copy" style="margin-top:12px">
+            <div class="boot-title boot-title--error">项目打开失败</div>
+            <div class="boot-sub boot-sub--error">未能连接到项目服务器，请检查网络后重试</div>
+          </div>
+          <div class="err-detail">Error: 请求超时 · 10.0.0.12</div>
+          <div class="actions">
+            <span class="btn btn--primary">重试</span>
+            <span class="btn btn--secondary">返回项目中心</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <aside class="side-card">
+    <span class="mobile-tag">移动 WEB 适配</span>
+    <h3>移动端要点</h3>
+    <ul>
+      <li><b>安全区</b>：底部提示距底 <code>16px + env(safe-area-inset-bottom)</code>，顶部不加系统栏。</li>
+      <li><b>按钮 32px</b>：失败态按钮使用组件默认 32px 高（桌面 28px），两枚等宽并排，间距 8px。</li>
+      <li><b>不挤占键盘</b>：启动阶段无输入框；后续若支持重试输入，沿用 bottom sheet 键盘避让。</li>
+      <li><b>图标 46px</b>：字标高 22px，进度条 132×3px，文案 13 / 10.5px。</li>
+      <li><b>失败文案双行内</b>：错误详情卡片单行省略，完整内容可点击或长按复制（后续可选）。</li>
+      <li><b>返回项目中心</b>：移动端即退出当前项目上下文回到项目列表，与桌面端一致。</li>
+    </ul>
+  </aside>
+</div>
+
+<div class="section-head" style="margin-top:28px">
+  <h2>Error · 打开失败</h2>
+  <span class="tag">ERROR</span>
+  <span class="desc">桌面客户端两主题；页面结构复用 Loading 的品牌锚点与留白。</span>
+</div>
+
+<div class="desktop-row">
+  <div>
+    <div class="stage-label"><b>桌面客户端</b><span class="muted">·</span><span><i class="dot dot--light"></i> 浅色 · 失败</span></div>
+    <div class="frame-desktop">
+      <div class="screen screen--error" data-theme="light">
+        <div class="ambient"></div><div class="dots"></div>
+        <div class="win-dots"><i></i><i></i><i></i></div>
+        <div class="boot-center">
+          <div class="mark mark--error"><img class="app-icon" src="../src/renderer/src/assets/app-icon.png" alt=""><span class="badge-danger">!</span></div>
+          <span class="wordmark"><img class="wm-light" src="../src/renderer/src/assets/wordmark-light.png" alt="CineLab"><img class="wm-dark" src="../src/renderer/src/assets/wordmark-dark.png" alt="CineLab"></span>
+          <div class="boot-copy" style="margin-top:14px">
+            <div class="boot-title boot-title--error">项目打开失败</div>
+            <div class="boot-sub boot-sub--error">未能读取项目数据，请检查项目文件或网络连接后重试</div>
+          </div>
+          <div class="err-detail">Error: 请求超时 · 无法连接到项目服务器（10.0.0.12:51234）</div>
+          <div class="actions">
+            <span class="btn btn--primary">重试</span>
+            <span class="btn btn--secondary">返回项目中心</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div>
+    <div class="stage-label"><b>桌面客户端</b><span class="muted">·</span><span><i class="dot dot--dark"></i> 深色 · 失败</span></div>
+    <div class="frame-desktop">
+      <div class="screen screen--error" data-theme="dark">
+        <div class="ambient"></div><div class="dots"></div>
+        <div class="win-dots"><i></i><i></i><i></i></div>
+        <div class="boot-center">
+          <div class="mark mark--error"><img class="app-icon" src="../src/renderer/src/assets/app-icon.png" alt=""><span class="badge-danger">!</span></div>
+          <span class="wordmark"><img class="wm-light" src="../src/renderer/src/assets/wordmark-light.png" alt="CineLab"><img class="wm-dark" src="../src/renderer/src/assets/wordmark-dark.png" alt="CineLab"></span>
+          <div class="boot-copy" style="margin-top:14px">
+            <div class="boot-title boot-title--error">项目打开失败</div>
+            <div class="boot-sub boot-sub--error">未能读取项目数据，请检查项目文件或网络连接后重试</div>
+          </div>
+          <div class="err-detail">Error: 请求超时 · 无法连接到项目服务器（10.0.0.12:51234）</div>
+          <div class="actions">
+            <span class="btn btn--primary">重试</span>
+            <span class="btn btn--secondary">返回项目中心</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section-head" style="margin-top:28px">
+  <h2>状态演进与实现规格</h2>
+  <span class="tag">SPEC</span>
+  <span class="desc">不伪造进度、不拦截操作；所有元素走现有 token 与组件。</span>
+</div>
+
+<div class="detail-grid">
+  <article class="detail-card">
+    <h3><span class="no">1</span>慢网与等待兜底</h3>
+    <div class="slow-pair">
+      <div class="slow-frame">
+        <div class="slow-screen" data-theme="light">
+          <img class="slow-icon" src="../src/renderer/src/assets/app-icon.png" alt="">
+          <div class="slow-title">正在打开项目…</div>
+          <div class="slow-sub">网络似乎较慢，仍在尝试…</div>
+          <div class="progress"><span></span></div>
+          <div class="slow-actions"><span class="btn btn--secondary">重试</span><span class="btn btn--secondary">返回项目中心</span></div>
+        </div>
+      </div>
+      <div class="slow-frame dark">
+        <div class="slow-screen" data-theme="dark">
+          <img class="slow-icon" src="../src/renderer/src/assets/app-icon.png" alt="">
+          <div class="slow-title">正在打开项目…</div>
+          <div class="slow-sub">网络似乎较慢，仍在尝试…</div>
+          <div class="progress"><span></span></div>
+          <div class="slow-actions"><span class="btn btn--secondary">重试</span><span class="btn btn--secondary">返回项目中心</span></div>
+        </div>
+      </div>
+    </div>
+    <ul>
+      <li><b>0–8s</b>：只显示主文案 + 辅助说明 + 不确定进度条，不出现多余按钮。</li>
+      <li><b>≥8s</b>：副文案改为「网络似乎较慢，仍在尝试…」，下方出现两个次级按钮；不弹窗打断。</li>
+      <li><b>30s 未完成</b>：停止进度动画，提示「加载超时」，主操作切为「重试」；保留「返回项目中心」。</li>
+      <li><b>清理</b>：计时器随成功 / 失败 / 返回项目中心 / 组件卸载清除；重试前先清旧计时器。</li>
+      <li><b>不造假进度</b>：没有百分比与阶段点时，保持不确定滑块。</li>
+    </ul>
+  </article>
+
+  <article class="detail-card">
+    <h3><span class="no">2</span>动效与首帧占位</h3>
+    <p><b>品牌簇淡入</b> 200ms ease-out；<b>进度块</b> 1.6s ease-in-out 左右往返。全部加 <code>prefers-reduced-motion: reduce</code> 静止退化。</p>
+    <ul>
+      <li><b>首帧占位</b>：在 <code>src/renderer/index.html</code> 与 <code>src/mobile-web/index.html</code> 的 <code>#root</code> 内放同结构纯 HTML/CSS 启动层（关键样式内联），首字节即显示；React 挂载后由 <code>AppBootScreen</code> 接管，无跳变。</li>
+      <li><b>主题预解析</b>：渲染端 index.html 补齐与移动端一致的首帧前主题脚本，避免浅色偏好先闪深色。</li>
+      <li><b>窗口底色</b>：<code>main/window.ts</code> 的 <code>backgroundColor</code> 从固定 <code>#0a0a0a</code> 改为按主题取 <code>#f7f7f8 / #0a0a0a</code>，配合 <code>show:false</code> + <code>ready-to-show</code>。</li>
+      <li><b>挂载提速</b>：<code>main.tsx</code> 将偏好与语言两个异步请求并行，减少挂载前空白。</li>
+      <li><b>移动端首包</b>：<code>bootstrap.ts</code> 动态加载主包期间即显示内联占位；SW 命中后二次打开秒开。</li>
+    </ul>
+  </article>
+
+  <article class="detail-card">
+    <h3><span class="no">3</span>落地规格与校验</h3>
+    <table class="spec-table">
+      <tr><th>桌面</th><td>图标 64 · 字标高 30 · 标题 15/500 · 说明 12 · 进度 168×4 · 按钮 28</td></tr>
+      <tr><th>移动</th><td>图标 46 · 字标高 22 · 标题 13/500 · 说明 10.5 · 进度 132×3 · 按钮 32</td></tr>
+      <tr><th>组件</th><td>新增 <code>components/AppBootScreen.tsx</code>（<code>mode="loading" | "error"</code>），替换 <code>App.tsx</code> 两段整页；<code>phase === 'error'</code> 接入真实失败路径</td></tr>
+      <tr><th>按钮</th><td>复用 <code>Button</code>（<code>primary</code> / <code>secondary</code>），不写高度覆盖</td></tr>
+      <tr><th>校验</th><td><code>check:ui</code> · <code>typecheck</code> · <code>build:mobile-web</code>，并实测浅 / 深与冷启动首帧</td></tr>
+    </table>
+    <div class="swatches">
+      <span class="swatch"><i style="background:#f7f7f8"></i>--canvas-bg 浅</span>
+      <span class="swatch"><i style="background:#0a0a0a"></i>--canvas-bg 深</span>
+      <span class="swatch"><i style="background:#4867f7"></i>--accent</span>
+      <span class="swatch"><i style="background:#dc2626"></i>--danger</span>
+      <span class="swatch"><i style="background:#71717a"></i>--text-2</span>
+      <span class="swatch"><i style="background:#a1a1aa"></i>--text-3</span>
+    </div>
+  </article>
+</div>
+
+<div class="foot-note">
+  <span><b>注</b>：画板内桌面 / 移动预览按显示比例绘制，像素值以上方「落地规格」为准；点阵与光晕均为装饰层，不拦截点击。</span>
+  <span>CineLab · Boot Screen Design · 2026-12-19</span>
+</div>
+
+</body>
+</html>

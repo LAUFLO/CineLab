@@ -16,4 +16,3 @@ export function normalizeModel3dCaptureBg(value: unknown): Model3dCaptureBg {
   if (value === 'dark' || value === 'surface') return 'dark'
   return MODEL3D_CAPTURE_BG_DEFAULT
 }
-

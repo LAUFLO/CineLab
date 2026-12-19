@@ -96,7 +96,7 @@ export function PaletteFolderGrid({
               ) : null}
             </div>
             {editable ? (
-              <div className="absolute right-1 top-1 flex gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
+              <div className="cm-mobile-always-visible absolute right-1 top-1 flex gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
                 {onEdit ? (
                   <IconButton
                     label={t('style.edit')}

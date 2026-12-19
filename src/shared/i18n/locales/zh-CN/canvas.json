@@ -431,6 +431,8 @@
     "allProjects": "项目中心",
     "autosaved": "已自动保存",
     "canvasExported": "画布已导出",
+    "clickToInstall": "点击重启安装",
+    "clickToUpdate": "点击更新 v{{version}}",
     "closeProject": "关闭项目",
     "collab": "协作",
     "createProject": "创建新项目",
@@ -446,8 +448,6 @@
     "exportProject": "导出项目（.zip）",
     "exportProjectWithPoses": "导出项目（包含动作姿势图）",
     "newCanvas": "新建画布",
-    "newVersionAvailable": "发现新版本 {{version}}",
-    "newVersionDownloaded": "新版本已下载，点击打开更新",
     "noProjects": "还没有项目",
     "notifications": "通知",
     "notificationsEmpty": "暂无通知。",
@@ -458,7 +458,8 @@
     "renameCanvas": "重命名画布",
     "renameProject": "重命名项目",
     "saveWorkflow": "保存当前画布为工作流",
-    "saving": "保存中…"
+    "saving": "保存中…",
+    "updating": "正在更新 {{percent}}%"
   },
   "workflowGrid": {
     "addToCanvas": "添加到画布",

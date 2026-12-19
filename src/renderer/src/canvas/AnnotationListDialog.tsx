@@ -76,6 +76,7 @@ export function AnnotationListDialog({
   return (
     <Popover
       open={open}
+      mobilePresentation="framed"
       onClose={close}
       anchorRef={anchorRef}
       align="end"

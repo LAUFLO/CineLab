@@ -12,6 +12,7 @@ import { duplicateSelectionDeep } from './context-actions'
 import { requestDeleteSelection } from './delete-actions'
 import { createStudioFromNodes } from '../studio/nodes'
 import { Button, LAYER, Popover } from '../components/ui'
+import { isMobileWeb } from '../lib/mobile-web'
 
 const BTN_CLASS = 'h-8 gap-1.5 rounded-md px-2.5 text-[13px] !font-normal'
 
@@ -19,6 +20,7 @@ export function MultiSelectBar() {
   const { t } = useTranslation('canvas')
   const { t: tAnnotation } = useTranslation('annotation')
   const { t: tMenu } = useTranslation('canvas-menu')
+  const mobile = isMobileWeb()
   const nodes = useCanvasStore((state) => state.nodes)
   const groupSelection = useCanvasStore((state) => state.groupSelection)
   const mergeSelection = useCanvasStore((state) => state.mergeSelection)
@@ -39,12 +41,19 @@ export function MultiSelectBar() {
     left: number
     top: number
   } | null>(null)
+  const [selectionBounds, setSelectionBounds] = useState<{
+    left: number
+    top: number
+    width: number
+    height: number
+  } | null>(null)
   const [groupMenuOpen, setGroupMenuOpen] = useState(false)
   const groupTriggerRef = useRef<HTMLButtonElement>(null)
 
   useLayoutEffect(() => {
     if (selected.length < 1) {
       setPosition(null)
+      setSelectionBounds(null)
       return
     }
 
@@ -55,17 +64,27 @@ export function MultiSelectBar() {
         )
         .filter((element): element is HTMLElement => Boolean(element))
 
-      if (elements.length === 0) return
+      if (elements.length === 0) {
+        setSelectionBounds(null)
+        return
+      }
 
       const rects = elements.map((element) => element.getBoundingClientRect())
       const left = Math.min(...rects.map((rect) => rect.left))
       const right = Math.max(...rects.map((rect) => rect.right))
       const top = Math.min(...rects.map((rect) => rect.top))
+      const bottom = Math.max(...rects.map((rect) => rect.bottom))
 
       // 框选单选与多选共用同一套选区工具栏；点击单选不显示。
       setPosition({
         left: (left + right) / 2,
-        top: Math.max(56, top - 66)
+        top: Math.max(60, top - 66)
+      })
+      setSelectionBounds({
+        left: left - 10,
+        top: top - 10,
+        width: right - left + 20,
+        height: bottom - top + 20
       })
     }
 
@@ -79,6 +98,8 @@ export function MultiSelectBar() {
     (selected.length === 1 && selectionSource === 'box')
   if (studioOpen || composerOpen || !visible || !position) return null
 
+  // 移动端框选/多选完成后的选区外框由 MultiSelectBar 统一渲染（与桌面 nodesselection 一致）
+
   const annotate = (): void => {
     openComposer({
       anchorType: 'nodes',
@@ -88,26 +109,30 @@ export function MultiSelectBar() {
 
   if (readOnly) {
     return (
-      <div
-        data-node-chrome
-        className="fixed flex h-[42px] -translate-x-1/2 items-center gap-0.5 whitespace-nowrap rounded-card border border-border bg-surface px-1.5 shadow-float animate-[menu-in_120ms_ease-out] nodrag nopan"
-        style={{
-          zIndex: LAYER.multiSelectBar,
-          left: position.left,
-          top: position.top
-        }}
-        onPointerDown={(event) => event.stopPropagation()}
-      >
-        <Button
-          type="button"
-          variant="ghost"
-          size="none"
-          className={BTN_CLASS}
-          onClick={annotate}
+      <div className={mobile ? 'cm-mobile-bottom-row' : 'contents'}>
+        <div
+          data-node-chrome
+          className={`cm-mobile-multibar ${
+            mobile ? '' : 'fixed h-[42px] -translate-x-1/2'
+          } flex items-center gap-0.5 whitespace-nowrap rounded-card border border-border bg-surface px-1.5 shadow-float animate-[menu-in_120ms_ease-out] nodrag nopan max-[720px]:!left-1/2 max-[720px]:max-w-[calc(100vw-16px)] max-[720px]:gap-0.5 max-[720px]:py-1`}
+          style={{
+            zIndex: LAYER.multiSelectBar,
+            left: position.left,
+            top: position.top
+          }}
+          onPointerDown={(event) => event.stopPropagation()}
         >
-          <Icon name="edit" size={14} />
-          <span>{tAnnotation('title')}</span>
-        </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="none"
+            className={BTN_CLASS}
+            onClick={annotate}
+          >
+            <Icon name="edit" size={14} />
+            <span>{tAnnotation('title')}</span>
+          </Button>
+        </div>
       </div>
     )
   }
@@ -238,9 +263,27 @@ export function MultiSelectBar() {
   }
 
   return (
+    <>
+    {mobile && selectionBounds ? (
+      <div
+        className="cm-mobile-selection-frame"
+        aria-hidden="true"
+        style={{
+          left: selectionBounds.left,
+          top: selectionBounds.top,
+          width: selectionBounds.width,
+          height: selectionBounds.height
+        }}
+      />
+    ) : null}
+    <div className={mobile ? 'cm-mobile-bottom-row' : 'contents'}>
     <div
       data-node-chrome
-      className="fixed flex h-[42px] -translate-x-1/2 items-center gap-0.5 whitespace-nowrap rounded-card border border-border bg-surface px-1.5 shadow-float animate-[menu-in_120ms_ease-out] nodrag nopan"
+      className={
+        mobile
+          ? 'cm-mobile-multibar cm-mobile-dock cm-mobile-dock--multi animate-[menu-in_120ms_ease-out]'
+          : 'cm-mobile-multibar fixed h-[42px] -translate-x-1/2 flex items-center gap-0.5 whitespace-nowrap rounded-card border border-border bg-surface px-1.5 shadow-float animate-[menu-in_120ms_ease-out] nodrag nopan max-[720px]:!left-1/2 max-[720px]:max-w-[calc(100vw-16px)] max-[720px]:gap-0.5 max-[720px]:py-1'
+      }
       style={{
         zIndex: LAYER.multiSelectBar,
         left: position.left,
@@ -353,7 +396,7 @@ export function MultiSelectBar() {
       ) : null}
 
       {canGroup || canMerge ? (
-        <div className="mx-1 h-[18px] w-px bg-divider" />
+        mobile ? null : <div className="mx-1 h-[18px] w-px bg-divider" />
       ) : null}
 
       {canStudio ? (
@@ -410,14 +453,14 @@ export function MultiSelectBar() {
         type="button"
         variant="ghost"
         size="none"
-        className={BTN_CLASS}
+        className={`${BTN_CLASS} cm-desktop-only`}
         onClick={() => void exportAssets()}
       >
         <Icon name="download" size={14} />
         <span>{t('multiSelect.exportSelected')}</span>
       </Button>
 
-      <div className="mx-1 h-[18px] w-px bg-divider" />
+      {mobile ? null : <div className="mx-1 h-[18px] w-px bg-divider" />}
 
       <Button
         type="button"
@@ -430,5 +473,7 @@ export function MultiSelectBar() {
         <span>{t('multiSelect.delete')}</span>
       </Button>
     </div>
+    </div>
+    </>
   )
 }

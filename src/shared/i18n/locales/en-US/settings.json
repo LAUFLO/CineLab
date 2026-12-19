@@ -78,7 +78,7 @@
       "title": "Mute video playback"
     },
     "reduceMotion": {
-      "hint": "Disable transition animations for menus, panels, and toasts",
+      "hint": "Turn off decorative animation; also applies when your system reduces motion. Status animations (generating, connecting) only slow down",
       "title": "Reduce motion"
     },
     "scrollMode": {
@@ -536,17 +536,34 @@
     },
     "devices": {
       "empty": "No paired devices yet.",
+      "expired": "Expired",
+      "expiresAt": "Expires {{time}}",
       "meta": "Paired {{pairedAt}} · Last active {{lastActiveAt}}",
+      "neverExpires": "Never expires",
       "revoke": "Revoke",
-      "title": "Paired devices ({{count}})"
+      "revokeConfirm": "Revoke device",
+      "revokeMessage": "Revoking will disconnect \"{{name}}\". That device must scan the QR code again to regain access.",
+      "revokeTitle": "Revoke paired device?",
+      "title": "Paired devices ({{count}})",
+      "ttlLabel": "Session duration",
+      "ttlUpdated": "Updated session duration for \"{{name}}\""
     },
     "dialog": {
+      "cancel": "Cancel",
       "copyLink": "Copy link",
       "description": "Scan the QR code on another device, or copy the link to open in a browser.",
+      "deviceTtlLabel": "Session duration for this device",
       "edit": "Edit",
       "expiresIn": "Expires in {{time}}",
+      "invalidUrl": "Enter a valid http(s) connection URL",
       "refresh": "Refresh code",
-      "title": "Pair device"
+      "save": "Save",
+      "saved": "Pairing URL updated",
+      "title": "Pair device",
+      "unreachableUrl": "Cannot reach this URL. Make sure your relay server, domain or reverse proxy points to this CineLab mobile service.",
+      "urlHint": "Uses the auto-assigned tunnel URL by default. If you run your own relay server or reverse proxy (forwarding to this CineLab mobile service with WebSocket support), you can enter your own address.",
+      "urlLabel": "Connection URL",
+      "urlPlaceholder": "https://computer.example.com"
     },
     "firstPasswordBanner": {
       "hide": "Hide",
@@ -598,7 +615,14 @@
       "description": "Changing it signs out all devices immediately; resetting the remote tunnel generates a new one. Phone pairing never uses this password.",
       "title": "Server password"
     },
-    "serverPasswordIntro": "The QR code is a 5-minute pairing key; paired devices hold a 30-day session; the server password is only for password-change sign-out and tunnel reset — never type it on your phone.",
+    "serverPasswordIntro": "The QR code is a 5-minute pairing key; each device's session duration can be set individually in the pairing dialog or paired-device list (30 days by default); the server password is only for password-change sign-out and tunnel reset — never type it on your phone.",
+    "sessionTtl": {
+      "days30": "30 days",
+      "days7": "7 days",
+      "description": "Applies only to the selected device and recalculates expiry from the setting/pairing time; permanent sessions never expire automatically — revoke a lost device promptly.",
+      "never": "Never",
+      "title": "Session duration"
+    },
     "tunnelConnecting": "Setting up the encrypted tunnel, please wait…",
     "tunnelError": "Tunnel setup failed: {{message}}",
     "warning": {

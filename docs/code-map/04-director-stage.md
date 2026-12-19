@@ -3,7 +3,7 @@
 日期：2026-11-30
 状态：现行
 适用版本：v0.6.1
-最后核对：2026-12-17
+最后核对：2026-12-19
 
 ## 这个模块负责什么
 
@@ -195,9 +195,9 @@ StageWindow → scene.analyze
 | `src/renderer/src/stage/stage-model-objects.ts` | 77 |
 | `src/renderer/src/stage/stage-path-bridge.ts` | 24 |
 | `src/renderer/src/stage/stage-render.ts` | 413 |
-| `src/renderer/src/stage/stage-scene.ts` | 160 |
+| `src/renderer/src/stage/stage-scene.ts` | 163 |
 | `src/renderer/src/stage/stage-weather.ts` | 103 |
-| `src/renderer/src/stage/stageStore.ts` | 1148 |
+| `src/renderer/src/stage/stageStore.ts` | 1155 |
 | `src/shared/pipeline-layout.test.ts` | 208 |
 | `src/shared/pipeline-layout.ts` | 178 |
 | `src/shared/pipeline-schema.ts` | 111 |
@@ -222,7 +222,7 @@ StageWindow → scene.analyze
 | `src/shared/stage-preview.ts` | 49 |
 | `src/shared/stage-previs-reference.ts` | 14 |
 | `src/shared/stage-program.ts` | 92 |
-| `src/shared/stage-schema.ts` | 1086 |
+| `src/shared/stage-schema.ts` | 1085 |
 | `src/shared/stage-shot-intent.ts` | 450 |
 | `src/shared/stage-shot-list.ts` | 187 |
 | `src/shared/stage-timeline.ts` | 209 |

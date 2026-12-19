@@ -46,7 +46,7 @@ export function DeploymentGuideDialog({
   }
 
   return (
-    <Dialog
+    <Dialog mobilePresentation="framed"
       open={open}
       onClose={onClose}
       title={t('team.guideTitle')}

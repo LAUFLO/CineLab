@@ -205,6 +205,7 @@ export function StyleLibraryDialog({
   return (
     <Popover
       open={open}
+      mobilePresentation="framed"
       onClose={onClose}
       anchorRef={anchorRef}
       avoidRef={avoidRef}
@@ -228,17 +229,16 @@ export function StyleLibraryDialog({
                 ? t('style.formEdit')
                 : t('style.formCreate')}
           </div>
-          <div className="flex-1" />
+          <div className="flex-1 max-[720px]:hidden" />
           {view === 'list' ? (
             <>
-              <div className="w-[200px] shrink-0">
+              <div className="w-[200px] shrink-0 max-[720px]:min-w-0 max-[720px]:w-auto max-[720px]:flex-1">
                 <Input
                   value={query}
                   onChange={(event: ChangeEvent<HTMLInputElement>) =>
                     setQuery(event.target.value)
                   }
                   placeholder={t('style.searchPlaceholder')}
-                  className="!h-7"
                   aria-label={t('style.search')}
                 />
               </div>
@@ -284,7 +284,7 @@ export function StyleLibraryDialog({
                   {styles.length === 0 ? t('style.loading') : t('style.empty')}
                 </div>
               ) : (
-                <div className="grid grid-cols-8 gap-1.5">
+                <div className="grid grid-cols-8 gap-1.5 max-[720px]:grid-cols-4 max-[720px]:gap-1">
                   {filtered.map((style) => (
                     <div key={style.id} className="group relative">
                       <Button
@@ -317,7 +317,7 @@ export function StyleLibraryDialog({
 
                       {style.source === 'user' &&
                       (!isTeamStyle(style) || canManageTeamStyle(style)) ? (
-                        <div className="absolute right-0.5 top-0.5 flex gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
+                        <div className="cm-mobile-always-visible absolute right-0.5 top-0.5 flex gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
                           <IconButton
                             label={t('style.edit')}
                             unstyled

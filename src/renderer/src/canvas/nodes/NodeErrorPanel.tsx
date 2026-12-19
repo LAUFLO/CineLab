@@ -139,7 +139,7 @@ export function NodeErrorPanel({
               type="button"
               variant="secondary"
               size="none"
-              className={`${SMALL_BUTTON} !h-[22px] !px-1.5 !text-[10.5px]`}
+              className={`${SMALL_BUTTON} cm-desktop-only !h-[22px] !px-1.5 !text-[10.5px]`}
               onClick={(event) => {
                 event.stopPropagation()
                 onCheck()
@@ -248,7 +248,7 @@ export function NodeErrorPanel({
           type="button"
           variant="secondary"
           size="none"
-          className={SMALL_BUTTON}
+          className={`${SMALL_BUTTON} cm-desktop-only`}
           onClick={(event) => {
             event.stopPropagation()
             onCheck()

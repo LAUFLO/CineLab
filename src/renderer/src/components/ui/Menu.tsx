@@ -7,8 +7,10 @@ import {
   type ReactNode
 } from 'react'
 import { createPortal } from 'react-dom'
+import { isMobileWeb } from '../../lib/mobile-web'
 import { cn } from './cn'
 import { useLayerStackZ } from './layers'
+import { useExitAnimation } from './use-exit-animation'
 
 export interface MenuProps {
   open: boolean
@@ -40,13 +42,15 @@ export function Menu({
   maxHeight,
   keepOpenSelector
 }: MenuProps) {
+  const mobile = isMobileWeb()
   const menuRef = useRef<HTMLDivElement>(null)
   const [layout, setLayout] = useState<{
     top: number
     maxHeight?: number
     scroll: boolean
   } | null>(null)
-  const zIndex = useLayerStackZ(open)
+  const { rendered, closing } = useExitAnimation(open, 120)
+  const zIndex = useLayerStackZ(rendered)
 
   useEffect(() => {
     if (!open) return
@@ -99,7 +103,7 @@ export function Menu({
   }, [open, onClose, keepOpenSelector])
 
   useLayoutEffect(() => {
-    if (!open) {
+    if (!rendered) {
       setLayout(null)
       return
     }
@@ -113,7 +117,7 @@ export function Menu({
         Number.parseFloat(getComputedStyle(element).paddingBottom) || 0
       const naturalHeight = element.scrollHeight + bottomPadding
 
-      if (placement === 'cursor' && maxHeight === undefined) {
+      if (!mobile && placement === 'cursor' && maxHeight === undefined) {
         const top = Math.max(padding, Math.min(y, window.innerHeight - padding))
         setLayout((current) =>
           current?.top === top &&
@@ -125,11 +129,13 @@ export function Menu({
         return
       }
 
+      const effectivePlacement =
+        mobile && placement === 'cursor' ? 'auto' : placement
       const spaceBelow = Math.max(120, window.innerHeight - y - padding)
       const spaceAbove = Math.max(120, y - padding)
       const flip =
-        placement === 'above' ||
-        (placement === 'auto' &&
+        effectivePlacement === 'above' ||
+        (effectivePlacement === 'auto' &&
           naturalHeight > spaceBelow &&
           spaceAbove > spaceBelow)
       const available = flip ? spaceAbove : spaceBelow
@@ -159,9 +165,43 @@ export function Menu({
       observer.disconnect()
       window.removeEventListener('resize', measure)
     }
-  }, [open, y, placement, maxHeight])
+  }, [mobile, open, rendered, y, placement, maxHeight])
 
-  if (!open) return null
+  if (!rendered) return null
+
+  if (mobile) {
+    return createPortal(
+      <div
+        ref={menuRef}
+        role="menu"
+        onPointerDown={(event) => event.stopPropagation()}
+        onContextMenu={onContextMenu}
+        className={cn(
+          'fixed rounded-card border border-border-strong bg-surface-raised p-[5px] shadow-menu',
+          'cm-mobile-anchored-menu',
+          className
+        )}
+        style={{
+          zIndex,
+          left: Math.max(8, Math.min(x, window.innerWidth - width - 8)),
+          top: layout?.top ?? Math.max(8, Math.min(y, window.innerHeight - 8)),
+          width,
+          maxHeight: layout?.maxHeight,
+          overflowY: layout?.scroll ? 'auto' : undefined,
+          visibility: layout ? 'visible' : 'hidden',
+          ...(closing
+            ? {
+                animation: 'dialog-out 120ms ease-in forwards',
+                pointerEvents: 'none' as const
+              }
+            : {})
+        }}
+      >
+        {children}
+      </div>,
+      document.body
+    )
+  }
 
   return createPortal(
     <div
@@ -170,7 +210,7 @@ export function Menu({
       onPointerDown={(event) => event.stopPropagation()}
       onContextMenu={onContextMenu}
       className={cn(
-        'fixed rounded-card border border-border bg-surface-raised p-1 shadow-menu',
+        'fixed rounded-card border border-border-strong bg-surface-raised p-[5px] shadow-menu',
         className
       )}
       style={{
@@ -232,9 +272,9 @@ export function MenuItem({
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
       className={cn(
-        'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors',
-        'hover:bg-surface-hover focus-visible:bg-surface-hover focus-visible:outline-none',
-        active ? 'is-active bg-surface-hover text-fg' : '',
+        'flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-[13px] transition-colors',
+        'hover:bg-[var(--ctl-menu-item-hover)] focus-visible:bg-[var(--ctl-menu-item-hover)] focus-visible:outline-none',
+        active ? 'is-active bg-[var(--ctl-selected-bg)] text-fg' : '',
         danger ? 'text-danger' : 'text-fg',
         'disabled:pointer-events-none disabled:opacity-40',
         className
@@ -252,5 +292,11 @@ export function MenuItem({
 }
 
 export function MenuSeparator() {
-  return <div className="my-1 h-px bg-divider" />
+  return (
+    <div
+      role="separator"
+      aria-orientation="horizontal"
+      className="my-0.5 h-1.5 shrink-0"
+    />
+  )
 }

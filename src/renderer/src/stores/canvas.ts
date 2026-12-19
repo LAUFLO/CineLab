@@ -70,6 +70,7 @@ export interface CanvasStore {
   future: Snapshot[]
   clipboard: NodeClipboard | null
   boxSelecting: boolean
+  removingIds: Set<string>
   selectionSource: 'click' | 'box' | null
 
   loadCanvas: (nodes: CanvasNode[], edges: CineEdge[], viewport: Viewport) => void
@@ -204,6 +205,7 @@ past: [],
 future: [],
 clipboard: null,
 boxSelecting: false,
+removingIds: new Set(),
 selectionSource: null,
 focusedPromptNodeId: null,
   ...createViewportSlice(set, get, api),

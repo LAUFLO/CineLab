@@ -76,7 +76,13 @@ export function WorkflowGrid({
 
   return (
     <>
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-3">
+      <div
+        className={`grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-3 ${
+          mode === 'project'
+            ? 'max-[720px]:grid-cols-2 max-[720px]:gap-2.5'
+            : ''
+        }`}
+      >
         {leading}
         {filtered.map((workflow) => (
           <div
@@ -87,7 +93,11 @@ export function WorkflowGrid({
               <span className="min-w-0 flex-1 truncate text-[12.5px] text-fg">
                 {workflow.name}
               </span>
-              <span className="shrink-0 text-[10.5px] text-fg-subtle">
+              <span
+                className={`shrink-0 text-[10.5px] text-fg-subtle ${
+                  mode === 'project' ? 'max-[720px]:hidden' : ''
+                }`}
+              >
                 {statsOf(workflow, t)}
               </span>
               {workflow.meta.missingGlobalAssets > 0 ? (
@@ -100,8 +110,16 @@ export function WorkflowGrid({
             <Button
               variant="ghost"
               size="none"
-              className="relative block aspect-video w-full overflow-hidden !rounded-none bg-surface !p-0"
-              onClick={() => onAddToCanvas(workflow)}
+              className={`relative block aspect-video w-full overflow-hidden !rounded-none bg-surface !p-0 ${
+                mode === 'project'
+                  ? ''
+                  : 'max-[720px]:aspect-auto max-[720px]:h-[120px]'
+              }`}
+              onClick={() =>
+                mode === 'project'
+                  ? onCreateProject(workflow)
+                  : onAddToCanvas(workflow)
+              }
             >
               {workflow.thumbnail ? (
                 <img
@@ -169,7 +187,7 @@ export function WorkflowGrid({
                 <Button
                   variant="ghost"
                   size="none"
-                  className="!h-6 !w-6"
+                  className="!h-6 !w-6 cm-desktop-only"
                   title={t('workflowGrid.export')}
                   onClick={() => onExport(workflow)}
                 >
@@ -242,6 +260,7 @@ export function WorkflowGrid({
           onClose={() => setPreview(null)}
           title={preview.name}
           ariaLabel={t('workflowGrid.previewAria')}
+          mobilePresentation="framed"
           panelClassName="w-[min(560px,100%)] p-5"
         >
           <div className="mb-3 flex aspect-video items-center justify-center overflow-hidden rounded-md border border-border bg-surface">
@@ -269,11 +288,11 @@ export function WorkflowGrid({
             })}
           </div>
 
-          <div className="mb-4 max-h-[170px] overflow-y-auto rounded-md border border-border">
+          <div className="mb-4 flex max-h-[170px] flex-col gap-0.5 overflow-y-auto rounded-md border border-border p-1">
             {preview.canvas.nodes.slice(0, 100).map((node) => (
               <div
                 key={node.id}
-                className="flex items-center justify-between gap-2 border-b border-divider px-2.5 py-1 text-[11px] last:border-b-0"
+                className="flex items-center justify-between gap-2 rounded-md px-2 py-1 text-[11px] transition-colors hover:bg-surface-hover/45"
               >
                 <span className="min-w-0 truncate text-fg-muted">
                   {String(

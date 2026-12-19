@@ -93,7 +93,7 @@ export function TextEditorDialog({
   if (!open) return null
 
   return (
-    <Dialog
+    <Dialog mobilePresentation="framed"
       open={open}
       onClose={onClose}
       bare
@@ -101,7 +101,7 @@ export function TextEditorDialog({
       overlayClassName="fixed inset-0 flex items-center justify-center bg-overlay p-6"
       panelClassName={`flex h-[min(760px,calc(100vh_-_48px))] w-[min(1200px,calc(100vw_-_48px))] flex-col overflow-hidden ${DIALOG_SURFACE}`}
     >
-      <header className="flex h-[52px] shrink-0 items-center gap-3 border-b border-divider pl-[18px] pr-[14px]">
+      <header className="flex h-[52px] shrink-0 items-center gap-3 pl-[18px] pr-[14px]">
         <div className="flex min-w-0 items-center gap-[7px] text-[13px] text-fg">
           <Icon name="text" size={14} />
           <span>{t('textEditor.title')}</span>
@@ -131,7 +131,7 @@ export function TextEditorDialog({
         </IconButton>
       </header>
 
-      <div className="flex shrink-0 items-center gap-2 border-b border-divider px-4 py-2 text-[11px] text-fg-subtle">
+      <div className="mx-3 mb-1 flex shrink-0 items-center gap-2 rounded-md bg-surface-hover/50 px-2.5 py-1.5 text-[11px] text-fg-subtle">
         <span className="shrink-0">{t('textEditor.markdown')}</span>
         <span className="min-w-0 truncate">
           {t('textEditor.markdownHint')}

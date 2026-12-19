@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { isMobileWeb } from '../lib/mobile-web'
 import { LAYER } from './ui/layer-stack'
 
 interface TipState {
@@ -24,6 +25,7 @@ function adoptTitle(element: Element): void {
  * 把原生 title 转成 data-tip，避免浏览器默认黑框提示。
  */
 export function AppTooltip() {
+  const mobile = isMobileWeb()
   const [tip, setTip] = useState<TipState | null>(null)
   const clearTimer = useRef<number | null>(null)
 
@@ -58,6 +60,7 @@ export function AppTooltip() {
   }, [])
 
   useEffect(() => {
+    if (mobile) return
     const show = (event: MouseEvent): void => {
       const target = event.target
       if (!(target instanceof Element)) return
@@ -106,9 +109,10 @@ export function AppTooltip() {
       document.removeEventListener('mouseout', hide)
       window.removeEventListener('scroll', hide, true)
     }
-  }, [])
+  }, [mobile])
 
-  if (!tip) return null
+  // 移动端触屏没有 hover-out，自定义悬浮提示会停留不消失；统一关闭提示
+  if (mobile || !tip) return null
 
   return (
     <div

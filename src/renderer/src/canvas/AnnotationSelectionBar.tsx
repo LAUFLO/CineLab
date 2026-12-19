@@ -5,6 +5,7 @@ import { Button, LAYER } from '../components/ui'
 import { useAnnotationStore } from '../stores/annotations'
 import { useCanvasStore } from '../stores/canvas'
 import { useProjectStore } from '../stores/project'
+import { isMobileWeb } from '../lib/mobile-web'
 
 const BTN_CLASS = 'h-8 gap-1.5 rounded-md px-2.5 text-[13px] !font-normal'
 
@@ -22,7 +23,8 @@ export function AnnotationSelectionBar() {
     !readOnly &&
     selectedNode?.type === 'cine' &&
     selectedNode.data.kind !== 'study'
-  const show = Boolean(selectedId) && !hasNodeToolbar
+  // 移动端批注入口统一收进底部 dock / 分组工具栏，不再在节点上方浮动
+  const show = !isMobileWeb() && Boolean(selectedId) && !hasNodeToolbar
   const [position, setPosition] = useState<{ left: number; top: number } | null>(
     null
   )

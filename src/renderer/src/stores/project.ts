@@ -55,6 +55,10 @@ interface ProjectState {
   lastSavedAt: string | null
 
   bootstrap: () => Promise<void>
+  /** 从错误页 / 慢网提示重试启动：先回到 loading，再重新读取项目 */
+  retryBootstrap: () => Promise<void>
+  /** 放弃打开失败的项目，回到项目中心 */
+  backToProjectCenter: () => void
   applySnapshot: (
     snapshot: ProjectSnapshot,
     options?: {
@@ -100,6 +104,8 @@ let suppressSave = false
 let lastLocalSaveMs = 0
 /** 最近一次应用远端更新的时间戳：窗口内抑制自动保存，避免回环 */
 let lastRemoteApplyMs = 0
+/** 启动读取序号：重试 / 返回项目中心后忽略旧 bootstrap 的晚到结果 */
+let bootstrapSeq = 0
 
 /**
  * 把合并结果增量应用到当前画布：算 localNow→merged 的 ops 后走远端应用通道，
@@ -163,8 +169,10 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   lastSavedAt: null,
 
   bootstrap: async () => {
+    const seq = ++bootstrapSeq
     try {
       const snapshot = await window.api.project.bootstrap()
+      if (seq !== bootstrapSeq) return
 
       if (!snapshot) {
         useCanvasStore.getState().loadCanvas([], [], { x: 0, y: 0, zoom: 1 })
@@ -190,8 +198,38 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
 
       get().applySnapshot(snapshot)
     } catch (error) {
-      set({ phase: 'welcome', error: String(error) })
+      if (seq !== bootstrapSeq) return
+      set({ phase: 'error', error: String(error) })
     }
+  },
+
+  retryBootstrap: async () => {
+    set({ phase: 'loading', error: null })
+    await get().bootstrap()
+  },
+
+  backToProjectCenter: () => {
+    bootstrapSeq += 1
+    useCanvasStore.getState().loadCanvas([], [], { x: 0, y: 0, zoom: 1 })
+    set({
+      phase: 'welcome',
+      path: null,
+      name: 'CineLab',
+      canvasId: null,
+      canvasName: '',
+      canvases: [],
+      error: null,
+      saving: false,
+      dirty: false,
+      canvasHash: null,
+      conflict: false,
+      conflictNodes: [],
+      baseCanvas: null,
+      readOnly: false,
+      readOnlyReason: undefined,
+      remote: null,
+      lastSavedAt: null
+    })
   },
 
   applySnapshot: (snapshot, options) => {

@@ -153,7 +153,8 @@ export const useLibraryStore = create<LibraryState>((set, get) => {
     pendingAdds: [],
 
     openPanel: (folder) => {
-      const target = folder ?? get().folder
+      // 无显式 folder 时默认全部素材，不恢复上次浏览的文件夹
+      const target = folder ?? ''
       set({ panelOpen: true, mode: 'browse', pendingAdds: [], error: null })
       void get()
         .refresh()

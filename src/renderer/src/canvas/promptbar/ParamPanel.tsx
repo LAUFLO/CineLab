@@ -38,16 +38,16 @@ const OPTION_CUSTOM = 'border-dashed'
 const OPTION_CUSTOM_IDLE = '!text-fg-subtle hover:!text-fg'
 const OPTION_CUSTOM_ACTIVE = '!border-solid !text-fg hover:!text-fg'
 const CUSTOM_INPUT =
-  '!col-span-full !h-[34px] !rounded-md !border-border-strong !bg-surface !px-[9px] !text-xs focus:!border-border-selected'
+  '!col-span-full !rounded-md !border-border-strong !bg-surface !px-[9px] !text-xs focus:!border-border-selected'
 const RATIO_BOX = 'w-5 max-h-5 rounded-[3px] border-[1.5px] border-current'
 const RANGE = 'flex items-center gap-3'
 const RANGE_INPUT = '!h-auto flex-1 !border-0 !bg-transparent !p-0 accent-[var(--accent)]'
 const RANGE_VALUE = 'min-w-[38px] text-right text-xs text-fg tabular-nums'
 const INPUT_ROW = 'flex items-center gap-2.5 text-xs text-fg-muted'
 const ROW_INPUT =
-  'nodrag nopan !h-[30px] flex-1 !rounded-md !border-border-strong !bg-surface-hover !px-2 !text-xs focus:!border-border-selected'
+  'nodrag nopan flex-1 !rounded-md !border-border-strong !bg-surface-hover !px-2 !text-xs focus:!border-border-selected'
 const SWITCH_ROW =
-  'mt-[18px] flex items-center justify-between border-t border-divider pt-3.5 text-xs text-fg-muted'
+  'mt-4 flex items-center justify-between text-xs text-fg-muted'
 
 export function ParamPanel({
   groups,

@@ -728,14 +728,27 @@ Prompt Bar 只出现在创作节点上：
 |---|---|---|
 | `+` 淡入 | 150ms | ease-out |
 | 节点悬停边框 | 120ms | ease |
-| 菜单出现 | 120ms | ease-out，缩放 0.96 → 1 |
+| 菜单出现 / 消失 | 120ms / 120ms | ease-out，缩放 0.98 → 1 / ease-in 反向 |
+| 弹窗出现 / 消失 | 180ms / 140ms | ease-out，位移 6px + 缩放 0.98 / ease-in 反向；遮罩淡入 150ms、淡出 130ms |
 | prompt bar 出现 | 180ms | ease-out，位移 +8px → 0 |
+| 移动底部抽屉 | 升起 180ms，跟手拖拽关闭（回弹 180ms） | ease-out |
 | 连线高亮 | 150ms | ease |
-| 选中框 | 100ms | ease |
-| 画布飞行定位 | 400ms | cubic-bezier(.4,0,.2,1) |
+| 拖线中临时连线 | 虚线流动 900ms 循环 | linear |
+| 选中框淡入 | 120ms | ease-out |
+| 画布飞行定位 | 160–400ms（按场景） | React Flow 默认缓动 |
+| 工作区打开（剪辑室 / 导演台） | 纯淡入 220ms | ease-out |
+| 设置分区切换、面板进出 | 内容淡入 180ms；面板进 180ms / 退 140ms | ease-out / ease-in |
+| 列表首屏入场 | 220ms，每项延迟 30ms，上限 12 项 | ease-out |
+| 节点新建入场 | 180ms，scale 0.92 → 1 | ease-out（仅新建节点短窗口内） |
+| 节点删除退场 | 160ms，scale → 0.94 + 淡出后真删 | ease-in |
+| 移动底部 dock 切换 | 140ms 淡入上移 | ease-out |
+| 生成中状态 | 真进度条以 scaleX 300ms 过渡；无真进度时扫光 1.4s 循环 | ease-out / ease-in-out |
+| 节点图片到位 | 淡入 200ms（onLoad 后 opacity 0 → 1） | ease-out |
+| 主题切换 | 颜色过渡 220ms（切换瞬间临时类，不常驻） | ease |
 
-- 所有动效在 `prefers-reduced-motion: reduce` 下关闭。
-- 生成中的脉冲/流动动画不在减少动效时禁用（它是状态指示，不是装饰），但降低频率。
+- 减少动效 = 应用开关开启 **或** 系统 `prefers-reduced-motion: reduce` 开启（任一即生效），此时装饰动画全部关闭、画布 JS 飞行定位瞬时。
+- 生成中的扫光、连线流动、加载旋转/脉冲等状态动画不在减少动效时禁用（它是状态指示，不是装饰），仅降频到 2.4–3.6s 循环。
+- 所有动效仅用 transform/opacity（进度条用 scaleX）；画布拖拽与低缩放时已有的降级规则（隐阴影、停流动）对新动效同样适用。
 
 ---
 
@@ -754,7 +767,7 @@ Prompt Bar 只出现在创作节点上：
 
 CineBot 是全局浮层，不占用画布布局。
 
-- 位置：右下角，`right: 12px`、`bottom: 16px`，宽度 420px，最大宽度 `calc(100vw - 24px)`。
+- 位置：右下角，画布内 `right: 12px`、`bottom: 16px`；导演台/剪辑室工作台内与窗口外框对齐（`right: 20px`），宽度 420px，最大宽度 `calc(100vw - 24px)`。
 - 悬浮入口按钮：`right: 26px`、`bottom: 26px`，与右、下边线等距，尺寸 44px。
 - 入口：底部工具栏 CineBot 按钮或快捷键；面板可在画布、剪辑室、导演台、拉片中使用。
 - 头部：CineBot 标识、当前会话标题、历史对话、新建会话、关闭。

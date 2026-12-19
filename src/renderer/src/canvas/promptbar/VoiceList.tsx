@@ -69,7 +69,7 @@ export function VoiceList({
 
       {custom ? (
         <Input
-          className="!h-[30px] !rounded-md !border-border-strong !bg-surface !px-2 !text-[11px] font-mono focus:!border-border-selected"
+          className="!rounded-md !border-border-strong !bg-surface !px-2 !text-[11px] font-mono focus:!border-border-selected"
           value={String(value ?? '')}
           placeholder={t('voiceList.customPlaceholder')}
           onChange={(event) => onChangeValue(param.key, event.target.value)}

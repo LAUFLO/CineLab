@@ -415,7 +415,7 @@ export function VideoOpNodeView({
         </Button>
 
         {data.expanded ? (
-          <div className="nodrag nopan flex flex-col gap-3 border-t border-border pt-1">
+          <div className="nodrag nopan mt-0.5 flex flex-col gap-3 pt-1">
             {sourceOutput ? (
               <div className="relative aspect-video w-full overflow-hidden rounded-card bg-media-bg">
                 <VideoPreview

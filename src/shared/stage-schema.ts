@@ -1082,4 +1082,3 @@ export function validateStageDoc(value: unknown): string[] {
 
   return errors
 }
-

@@ -19,6 +19,8 @@ import {
   WindowDragStrip
 } from '../components/ui'
 import { useLayerStackZ } from '../components/ui/layers'
+import { motionDuration } from '../canvas/node-motion'
+import { isMobileWeb } from '../lib/mobile-web'
 import {
   buildNodeSearchIndex,
   listDefaultEntries,
@@ -87,6 +89,7 @@ function highlight(text: string, ranges: NodeSearchRange[]): ReactNode {
 
 export function NodeSearch() {
   const { t } = useTranslation('panels')
+  const mobile = isMobileWeb()
   const open = useUIStore((state) => state.searchOpen)
   const layerZ = useLayerStackZ(open)
   const close = useUIStore((state) => state.closeSearch)
@@ -187,7 +190,7 @@ export function NodeSearch() {
     void fitView({
       nodes: [node],
       padding: '22%',
-      duration: 300,
+      duration: motionDuration(300),
       maxZoom: 1.2
     })
     recordSearchPick(node.id)
@@ -204,16 +207,20 @@ export function NodeSearch() {
 
   return (
     <div
-      className="fixed inset-0 flex items-start justify-center bg-overlay pt-[12vh] [-webkit-app-region:no-drag]"
+      className={`fixed inset-0 flex items-start justify-center bg-overlay pt-[12vh] [-webkit-app-region:no-drag] ${
+        mobile ? 'cm-mobile-top-search-layer' : ''
+      }`}
       style={{ zIndex: layerZ }}
       onPointerDown={close}
     >
       <WindowDragStrip />
       <div
-        className="flex max-h-[520px] w-[640px] max-w-[calc(100vw-48px)] flex-col overflow-hidden rounded-panel border border-border bg-surface-raised shadow-float animate-[promptbar-in_180ms_ease-out]"
+        className={`flex max-h-[520px] w-[640px] max-w-[calc(100vw-48px)] flex-col overflow-hidden rounded-panel border border-border bg-surface-raised shadow-float animate-[promptbar-in_180ms_ease-out] ${
+          mobile ? 'cm-mobile-top-search-panel' : ''
+        }`}
         onPointerDown={(event) => event.stopPropagation()}
       >
-        <div className="flex h-12 items-center gap-2 border-b border-divider px-3.5 text-fg-subtle">
+        <div className="flex h-12 items-center gap-2 px-3.5 text-fg-subtle">
           <Icon name="search" size={15} />
           <Input
             unstyled
@@ -259,7 +266,7 @@ export function NodeSearch() {
         </div>
 
         <>
-          <div className="flex items-center gap-2 border-b border-divider px-3.5 py-2">
+          <div className="mx-2.5 mt-0.5 flex items-center gap-2 rounded-md bg-surface-hover/45 px-2 py-1.5">
             <Select
               size="xs"
               value={kind}
@@ -280,7 +287,7 @@ export function NodeSearch() {
             </span>
           </div>
 
-          <div className="max-h-[420px] overflow-y-auto p-1.5">
+          <div className="cm-mobile-top-search-list max-h-[420px] overflow-y-auto p-1.5">
             {hasQuery ? (
               results.length === 0 ? (
                 <div className="px-3 py-6 text-center text-[13px] text-fg-subtle">

@@ -147,6 +147,7 @@ export function PresetPromptDialog({
     <>
       <Popover
         open={open}
+        mobilePresentation="framed"
         onClose={handlePopoverClose}
         anchorRef={anchorRef}
         avoidRef={avoidRef}
@@ -166,13 +167,12 @@ export function PresetPromptDialog({
             <div className="shrink-0 whitespace-nowrap text-sm font-medium text-fg">
               {t('preset.title')}
             </div>
-            <div className="flex-1" />
-            <div className="w-[180px] shrink-0">
+            <div className="flex-1 max-[720px]:hidden" />
+            <div className="w-[180px] shrink-0 max-[720px]:min-w-0 max-[720px]:w-auto max-[720px]:flex-1">
               <Input
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder={t('preset.searchPlaceholder')}
-                className="!h-7"
                 aria-label={t('preset.search')}
               />
             </div>
@@ -203,7 +203,7 @@ export function PresetPromptDialog({
                   : t('preset.emptySearch')}
               </div>
             ) : (
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-3 gap-2 max-[720px]:grid-cols-1">
                 {ordered.map((template) => (
                   <div
                     key={template.id}
@@ -237,7 +237,7 @@ export function PresetPromptDialog({
                           {t('window.sourceLocal')}
                         </span>
                       )}
-                      <div className="flex shrink-0 gap-0.5 opacity-60 transition-opacity group-hover:opacity-100">
+                      <div className="cm-mobile-always-visible flex shrink-0 gap-0.5 opacity-60 transition-opacity group-hover:opacity-100">
                         <IconButton
                           label={t('preset.previewLabel')}
                           unstyled

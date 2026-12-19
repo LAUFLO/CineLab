@@ -78,7 +78,7 @@ export function ShortcutPanel() {
         className="flex max-h-[calc(100vh-96px)] w-[520px] max-w-[calc(100vw-48px)] flex-col overflow-hidden rounded-panel border border-border bg-surface-raised shadow-float"
         onPointerDown={(event) => event.stopPropagation()}
       >
-        <header className="flex h-[54px] shrink-0 items-center justify-between border-b border-divider pl-5 pr-3.5 text-[15px] font-semibold">
+        <header className="flex h-[54px] shrink-0 items-center justify-between pl-5 pr-3.5 text-[15px] font-semibold">
           <span>{t('shortcut.title')}</span>
           <IconButton
             label={t('shortcut.close')}

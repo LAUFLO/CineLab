@@ -13,6 +13,7 @@ import type { VisionRect } from '@shared/media'
 import { modelSupportsMode, type ModelDef } from '@shared/provider-schema'
 import { Icon } from '../../components/Icon'
 import { Button, IconButton, Select, Textarea } from '../../components/ui'
+import { mobileWebText } from '../../lib/mobile-web'
 import { NodeEditOverlayShell } from './NodeEditOverlayShell'
 import { useSettingsStore } from '../../stores/settings'
 import { useUIStore } from '../../stores/ui'
@@ -703,7 +704,7 @@ export function LayerSplitOverlay({
                 type="button"
                 variant="primary"
                 size="sm"
-                className="shrink-0"
+                className="shrink-0 cm-desktop-only"
                 onClick={() => {
                   onClose()
                   openSettings('models')
@@ -711,6 +712,9 @@ export function LayerSplitOverlay({
               >
                 {t('layerSplit.configure')}
               </Button>
+              <span className="shrink-0 text-[11px] text-fg-subtle cm-mobile-only">
+                {mobileWebText('settingsDesktopOnly')}
+              </span>
             </div>
           ) : (
             <>

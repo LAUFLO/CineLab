@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { PoseAngle, PoseGroup, PoseView } from '@shared/pose-schema'
+import { isMobileWeb } from '../../lib/mobile-web'
 import { poseCoverUrl } from '../../lib/pose-url'
 import { teamRefIds } from '../../lib/team-asset-url'
 import { useTeamStore } from '../../stores/team'
@@ -36,6 +37,7 @@ export function PoseFolderGrid({
   canEditOf
 }: PoseFolderGridProps) {
   const { t } = useTranslation('library')
+  const mobile = isMobileWeb()
   const filtered = useMemo(() => filterPoses(poses, query), [poses, query])
   const [angles, setAngles] = useState<Record<string, PoseAngle>>({})
   const ensureFileUrls = useTeamStore((state) => state.ensureFileUrls)
@@ -113,26 +115,48 @@ export function PoseFolderGrid({
                 {group.category} · {view.angle}
               </span>
             </div>
-            <div className="mt-auto flex justify-center gap-1.5 px-1.5 pb-0.5 pt-1.5">
-              {group.views.map((item) => (
-                <Button
-                  key={item.id}
-                  type="button"
-                  variant="ghost"
-                  size="none"
-                  className={`h-2 w-2 rounded-full p-0 ${
-                    item.angle === view.angle
-                      ? 'bg-pose'
-                      : 'bg-border hover:bg-fg-subtle'
-                  }`}
-                  title={item.angle}
-                  onClick={(event) => selectAngle(event, group, item)}
-                />
-              ))}
+            <div
+              className={`cm-mobile-pose-dots mt-auto flex w-full flex-nowrap justify-center pb-0.5 pt-1.5 ${
+                mobile ? 'gap-0 px-0' : 'gap-1.5 px-1.5'
+              }`}
+            >
+              {group.views.map((item) => {
+                const active = item.angle === view.angle
+                return mobile ? (
+                  <Button
+                    unstyled
+                    key={item.id}
+                    type="button"
+                    className="cm-mobile-pose-dot flex h-[18px] w-full min-w-0 flex-1 items-center justify-center rounded-full p-0"
+                    title={item.angle}
+                    aria-label={item.angle}
+                    aria-pressed={active}
+                    onClick={(event) => selectAngle(event, group, item)}
+                  >
+                    <span
+                      className={`block h-2 w-2 rounded-full ${
+                        active ? 'bg-accent' : 'bg-border'
+                      }`}
+                    />
+                  </Button>
+                ) : (
+                  <Button
+                    key={item.id}
+                    type="button"
+                    variant="ghost"
+                    size="none"
+                    className={`h-2 w-2 rounded-full p-0 ${
+                      active ? 'bg-accent' : 'bg-border hover:bg-fg-subtle'
+                    }`}
+                    title={item.angle}
+                    onClick={(event) => selectAngle(event, group, item)}
+                  />
+                )
+              })}
             </div>
             {group.source === 'user' &&
             (canEditOf ? canEditOf(group) : true) ? (
-              <div className="absolute right-1 top-1 flex gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
+              <div className="cm-mobile-always-visible absolute right-1 top-1 flex gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
                 <IconButton
                   label={t('pose.edit')}
                   unstyled

@@ -414,6 +414,7 @@
     "rpcChannelMissing": "Unknown remote channel: {{channel}}",
     "runtimeNotReady": "Mobile service is not ready",
     "sessionExpired": "Pairing session expired; scan the QR code again",
+    "sessionTtlInvalid": "Invalid session duration setting",
     "tunnelNotReady": "Remote tunnel is not ready yet, please try again shortly",
     "uploadFailed": "Upload failed",
     "uploadTooLarge": "Upload exceeds {{maxMb}}MB",

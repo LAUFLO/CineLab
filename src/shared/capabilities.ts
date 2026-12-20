@@ -162,7 +162,9 @@ export const ADAPTER_CAPABILITIES: Record<string, AdapterCapability> = {
       'first-last',
       'reference',
       'video-edit',
-      'video-extend'
+      'video-extend',
+      'text-to-3d',
+      'image-to-3d'
     ],
     inputFeatures: ['last-frame'],
     outputFeatures: ['audio']

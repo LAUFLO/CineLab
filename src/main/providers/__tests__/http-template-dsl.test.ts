@@ -787,4 +787,306 @@ describe('http-template DSL', () => {
       )
     }
   })
+
+  it('resolves uuid and templated submit/poll headers', async () => {
+    mocks.httpFetch
+      .mockResolvedValueOnce(jsonResponse({ task_id: 't-1' }))
+      .mockResolvedValueOnce(
+        jsonResponse({
+          status: 'completed',
+          outputs: [{ url: 'data:audio/mpeg;base64,QUJD' }]
+        })
+      )
+
+    const outputs = await generateVideoHttpTemplate(
+      model({
+        submit: {
+          path: '/v1/media/tasks',
+          headers: { 'Idempotency-Key': '{{uuid}}' },
+          body: {
+            prompt: '{{prompt}}',
+            media_type: 'audio',
+            operation: 'synthesize',
+            request_id: '{{uuid}}',
+            format: '{{params.output_format}}',
+            sample_rate: '{{params.sample_rate}}'
+          }
+        },
+        poll: {
+          path: '/v1/media/tasks/{{taskId}}',
+          headers: { 'X-Task': '{{taskId}}', 'X-Idempotency': '{{uuid}}' },
+          taskIdPath: 'task_id',
+          statusPath: 'status',
+          resultPath: 'outputs[0].url'
+        }
+      }),
+      provider,
+      'prompt',
+      { output_format: 'mp3', sample_rate: 24000 },
+      [],
+      undefined,
+      undefined,
+      context,
+      undefined,
+      { uuid: 'fixed-uuid', defaultMime: 'audio/mpeg' }
+    )
+
+    const [, submitInit] = mocks.httpFetch.mock.calls[0]
+    expect(submitInit?.headers).toMatchObject({
+      'Idempotency-Key': 'fixed-uuid'
+    })
+    expect(JSON.parse(String(submitInit?.body))).toMatchObject({
+      media_type: 'audio',
+      operation: 'synthesize',
+      request_id: 'fixed-uuid',
+      format: 'mp3',
+      sample_rate: 24000
+    })
+    const [, pollInit] = mocks.httpFetch.mock.calls[1]
+    expect(pollInit?.headers).toMatchObject({
+      'X-Task': 't-1',
+      'X-Idempotency': 'fixed-uuid'
+    })
+    expect(outputs[0]?.mime).toBe('audio/mpeg')
+    expect(outputs[0]?.data.toString()).toBe('ABC')
+  })
+
+  it('downloads public audio result URLs and infers ogg from the extension', async () => {
+    mocks.httpFetch
+      .mockResolvedValueOnce(jsonResponse({ task_ref: 'aud-1' }))
+      .mockResolvedValueOnce(
+        jsonResponse({
+          status: 'completed',
+          outputs: [{ url: 'https://cdn.example.com/signed/audio.ogg?token=1' }]
+        })
+      )
+      .mockResolvedValueOnce(
+        new Response('ogg-bytes', {
+          status: 200,
+          headers: { 'content-type': 'application/octet-stream' }
+        })
+      )
+
+    const outputs = await generateVideoHttpTemplate(
+      model({
+        submit: {
+          path: '/v1/media/tasks',
+          body: {
+            prompt: '{{prompt}}',
+            media_type: 'audio',
+            operation: 'synthesize',
+            output_format: '{{params.output_format}}',
+            instructions: '{{params.instructions}}'
+          }
+        },
+        poll: {
+          path: '/v1/media/tasks/{{taskId}}',
+          taskIdPath: 'task_ref',
+          statusPath: 'status',
+          successValues: ['completed'],
+          resultPath: 'outputs[0].url'
+        }
+      }),
+      provider,
+      'hello',
+      { output_format: 'ogg', instructions: 'warm voice' },
+      [],
+      undefined,
+      undefined,
+      context,
+      undefined,
+      { defaultMime: 'audio/mpeg', uuid: 'audio-task' }
+    )
+
+    const [, submitInit] = mocks.httpFetch.mock.calls[0]
+    expect(JSON.parse(String(submitInit?.body))).toMatchObject({
+      media_type: 'audio',
+      operation: 'synthesize',
+      output_format: 'ogg',
+      instructions: 'warm voice'
+    })
+    expect(mocks.httpFetch.mock.calls[1]?.[0]).toBe(
+      'https://api.example.com/v1/media/tasks/aud-1'
+    )
+    expect(mocks.httpFetch.mock.calls[2]?.[0]).toBe(
+      'https://cdn.example.com/signed/audio.ogg?token=1'
+    )
+    expect(mocks.httpFetch.mock.calls[2]?.[1]?.headers).toBeUndefined()
+    expect(outputs[0]?.mime).toBe('audio/ogg')
+  })
+
+  it('uses template.outputMime when a download has no type or extension', async () => {
+    mocks.httpFetch
+      .mockResolvedValueOnce(
+        jsonResponse({
+          status: 'completed',
+          outputs: [{ url: 'https://cdn.example.com/download/1' }]
+        })
+      )
+      .mockResolvedValueOnce(
+        new Response('wav-bytes', {
+          status: 200,
+          headers: { 'content-type': 'application/octet-stream' }
+        })
+      )
+
+    const outputs = await generateVideoHttpTemplate(
+      model({
+        submit: { path: '/v1/audio', body: { prompt: '{{prompt}}' } },
+        poll: {
+          path: '/v1/audio/{{taskId}}',
+          taskIdPath: 'id',
+          statusPath: 'status',
+          resultPath: 'outputs[0].url'
+        },
+        sync: true,
+        outputMime: 'audio/wav'
+      }),
+      provider,
+      'prompt',
+      {},
+      [],
+      undefined,
+      undefined,
+      context,
+      undefined,
+      { defaultMime: 'audio/mpeg' }
+    )
+
+    expect(outputs[0]?.mime).toBe('audio/wav')
+  })
+
+  it('downloads authenticated 3D results from provider origin with content-url', async () => {
+    const beefProvider = {
+      baseUrl: 'https://api.beef.tv/v1',
+      apiKey: 'beef-key',
+      secretKey: ''
+    }
+    mocks.httpFetch.mockImplementation(async (input) => {
+      const url = String(input)
+      if (url.endsWith('/v1/3d/tasks')) {
+        return jsonResponse({ task_id: 'task_3d' })
+      }
+      if (url.endsWith('/v1/3d/tasks/task_3d')) {
+        return jsonResponse({
+          task_id: 'task_3d',
+          status: 'completed',
+          content_url: '/v1/3d/tasks/task_3d/content'
+        })
+      }
+      if (url.endsWith('/v1/3d/tasks/task_3d/content')) {
+        return new Response('glb-bytes', {
+          status: 200,
+          headers: {
+            'content-type': 'application/octet-stream',
+            'content-disposition': 'attachment; filename="chair.glb"'
+          }
+        })
+      }
+      throw new Error(`unexpected URL: ${url}`)
+    })
+
+    const outputs = await generateVideoHttpTemplate(
+      model({
+        auth: { header: 'Authorization', prefix: 'Bearer ' },
+        submit: {
+          path: '/3d/tasks',
+          contentType: 'json',
+          headers: { 'Idempotency-Key': '{{uuid}}' },
+          body: {
+            model: '{{model}}',
+            prompt: '{{prompt}}',
+            generate_type: '{{params.generate_type}}',
+            enable_pbr: '{{params.enable_pbr}}'
+          }
+        },
+        poll: {
+          path: '/3d/tasks/{{taskId}}',
+          taskIdPath: 'task_id',
+          statusPath: 'status',
+          successValues: ['completed'],
+          failValues: ['failed'],
+          resultPath: 'content_url',
+          resultBaseUrl: '{{provider.origin}}',
+          resultAuth: true
+        }
+      }),
+      beefProvider,
+      'a chair',
+      { generate_type: 'text', enable_pbr: true },
+      [],
+      undefined,
+      undefined,
+      context,
+      undefined,
+      { uuid: 'idem-1', defaultMime: 'model/gltf-binary' }
+    )
+
+    expect(mocks.httpFetch.mock.calls.map((call) => String(call[0]))).toEqual([
+      'https://api.beef.tv/v1/3d/tasks',
+      'https://api.beef.tv/v1/3d/tasks/task_3d',
+      'https://api.beef.tv/v1/3d/tasks/task_3d/content'
+    ])
+    expect(mocks.httpFetch.mock.calls[0]?.[1]?.headers).toMatchObject({
+      Authorization: 'Bearer beef-key',
+      'Idempotency-Key': 'idem-1'
+    })
+    expect(
+      JSON.parse(String(mocks.httpFetch.mock.calls[0]?.[1]?.body))
+    ).toMatchObject({
+      model: 'template-test',
+      generate_type: 'text',
+      enable_pbr: true
+    })
+    expect(mocks.httpFetch.mock.calls[2]?.[1]?.headers).toMatchObject({
+      Authorization: 'Bearer beef-key'
+    })
+    expect(outputs[0]?.mime).toBe('model/gltf-binary')
+    expect(outputs[0]?.filename).toBe('chair.glb')
+    expect(outputs[0]?.data.toString()).toBe('glb-bytes')
+  })
+
+  it('infers 3D MIME and filename from Content-Disposition when type is text/plain', async () => {
+    mocks.httpFetch
+      .mockResolvedValueOnce(
+        jsonResponse({
+          status: 'completed',
+          content_url: 'https://cdn.example.com/mesh.obj'
+        })
+      )
+      .mockResolvedValueOnce(
+        new Response('v 0 0 0', {
+          status: 200,
+          headers: {
+            'content-type': 'text/plain',
+            'content-disposition': 'attachment; filename="mesh.obj"'
+          }
+        })
+      )
+
+    const outputs = await generateVideoHttpTemplate(
+      model({
+        submit: { path: '/3d', body: { prompt: '{{prompt}}' } },
+        poll: {
+          path: '/3d/{{taskId}}',
+          taskIdPath: 'id',
+          statusPath: 'status',
+          resultPath: 'content_url'
+        },
+        sync: true
+      }),
+      provider,
+      'prompt',
+      {},
+      [],
+      undefined,
+      undefined,
+      context,
+      undefined,
+      { defaultMime: 'model/gltf-binary' }
+    )
+
+    expect(outputs[0]?.mime).toBe('model/obj')
+    expect(outputs[0]?.filename).toBe('mesh.obj')
+  })
 })

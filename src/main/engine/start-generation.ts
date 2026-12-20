@@ -632,7 +632,8 @@ export async function startGeneration(
               video,
               request.videoOptions,
               context,
-              request.mask
+              request.mask,
+              { uuid: runId }
             )
           }
           if (adapter === 'minimax-video' || adapter === 'minimax-legacy') {
@@ -715,6 +716,20 @@ export async function startGeneration(
               context
             )
           }
+          if (adapter === 'http-template') {
+            return generateVideoHttpTemplate(
+              model,
+              runtime,
+              resolvedPrompt,
+              resolvedParams,
+              refs,
+              undefined,
+              undefined,
+              context,
+              undefined,
+              { uuid: runId, defaultMime: 'model/gltf-binary' }
+            )
+          }
           return generate3dArk(
             model,
             runtime,
@@ -726,6 +741,20 @@ export async function startGeneration(
         }
 
         if (isAudio) {
+          if (adapter === 'http-template') {
+            return generateVideoHttpTemplate(
+              model,
+              runtime,
+              resolvedPrompt,
+              resolvedParams,
+              refs,
+              video,
+              undefined,
+              context,
+              undefined,
+              { uuid: runId, defaultMime: 'audio/mpeg' }
+            )
+          }
           if (adapter === 'ark-audio') {
             return generateAudioArk(
               model,
@@ -858,7 +887,8 @@ export async function startGeneration(
             undefined,
             undefined,
             context,
-            request.mask
+            request.mask,
+            { uuid: runId, defaultMime: 'image/png' }
           )
         }
 

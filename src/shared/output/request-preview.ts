@@ -43,6 +43,15 @@ function joinUrl(baseUrl: string | undefined, path: string): string {
   return `${base}${path.startsWith('/') ? '' : '/'}${path}`
 }
 
+function originOf(baseUrl: string | undefined): string {
+  if (!baseUrl) return ''
+  try {
+    return new URL(baseUrl).origin
+  } catch {
+    return baseUrl
+  }
+}
+
 function templateMode(template: HttpTemplate, model: ModelDef): string {
   if (template.mode) return template.mode
   if (typeof template.submit.path === 'string') return 'text'
@@ -128,7 +137,12 @@ export function buildRequestPreview(input: RequestPreviewInput): RequestPreview 
   const resolver = createTemplateResolver({
     model: input.model.remoteModel,
     prompt,
-    params: plan.params
+    params: plan.params,
+    uuid: '<uuid>',
+    provider: {
+      baseUrl: input.baseUrl ?? '',
+      origin: originOf(input.baseUrl)
+    }
   })
   const template = input.template ?? input.model.template
   const notes: string[] = []

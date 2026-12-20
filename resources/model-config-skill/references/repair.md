@@ -22,7 +22,7 @@
 | `template` 加载失败 | `template.json` 是否包含 `submit` / `poll`；路径是否以 `/` 开头 |
 | 连续崩溃禁用 | 修代码；保存后 hash 变化会自动恢复 |
 | 请求一直 pending | `poll.resultPath` / `taskIdPath` 是否与响应一致 |
-| 结果 401/403 | 结果 URL 是代理接口；http-template 下载不带认证头，需要代码适配 |
+| 结果 401/403 | 结果 URL 是代理接口；配置 `poll.resultBaseUrl`（相对路径常用 `{{provider.origin}}`），需要鉴权时开启 `poll.resultAuth: true` |
 
 ## 3. 修改规则
 

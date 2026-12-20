@@ -52,6 +52,24 @@ describe('ingestAsset model kind', () => {
   })
 })
 
+describe('ingestAsset audio kind', () => {
+  it('writes OGG audio under assets/aud with the .ogg extension', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'cinelab-audio-'))
+    const data = Buffer.from('ogg-test')
+    const asset = await ingestAsset({
+      projectPath: root,
+      data,
+      kind: 'audio',
+      mime: 'audio/ogg',
+      model: 'Custom Audio'
+    })
+
+    expect(asset.kind).toBe('audio')
+    expect(asset.path).toMatch(/^assets\/aud\/[a-f0-9]{32}\.ogg$/)
+    expect(await readFile(join(root, asset.path))).toEqual(data)
+  })
+})
+
 describe('ingestAssetFile', () => {
   it('把本地图片复制到项目 assets/img 并生成缩略图', async () => {
     const root = await mkdtemp(join(tmpdir(), 'cinelab-file-'))

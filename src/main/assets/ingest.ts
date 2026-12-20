@@ -20,10 +20,15 @@ const EXT_BY_MIME: Record<string, string> = {
   'video/mp4': 'mp4',
   'video/webm': 'webm',
   'audio/mpeg': 'mp3',
+  'audio/mp3': 'mp3',
   'audio/mp4': 'm4a',
   'audio/x-m4a': 'm4a',
   'audio/wav': 'wav',
+  'audio/x-wav': 'wav',
+  'audio/wave': 'wav',
+  'audio/ogg': 'ogg',
   'model/gltf-binary': 'glb',
+  'application/gltf-binary': 'glb',
   'model/gltf+json': 'gltf',
   'model/obj': 'obj',
   'model/usd': 'usd',
@@ -50,7 +55,11 @@ const KIND_BY_EXT: Record<string, 'image' | 'video' | 'audio' | 'model'> = {
   '.flac': 'audio',
   '.glb': 'model',
   '.gltf': 'model',
-  '.obj': 'model'
+  '.obj': 'model',
+  '.fbx': 'model',
+  '.stl': 'model',
+  '.usdz': 'model',
+  '.usd': 'model'
 }
 
 const FOLDER_BY_KIND: Record<'image' | 'video' | 'audio' | 'model', string> = {

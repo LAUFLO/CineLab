@@ -8,6 +8,10 @@ and versions follow Semantic Versioning.
 
 ## [0.8.1] - 2026-12-20
 
+### Added
+
+- `http-template` custom protocols now support audio and 3D models: audio and 3D nodes can use `adapter: "http-template"` to map parameters and results to any provider API; templates gain `{{uuid}}` idempotency keys (stable across retries), `{{provider.origin}}`, templated request headers, and authenticated relative-URL downloads via `poll.resultBaseUrl` / `poll.resultAuth`; audio is saved as MP3 / WAV / OGG and 3D models (GLB / OBJ / FBX / STL / USDZ) are saved into the project 3D assets folder based on Content-Type / Content-Disposition.
+
 ### Changed
 
 - The PromptBar input no longer shows a blue focus outline; on mobile, the duplicate expand-input button is removed from the toolbar row.

@@ -219,4 +219,17 @@ describe('effectiveCapabilities', () => {
     )
   })
 
+  it('keeps 3D modes on custom http-template 3D models', () => {
+    const result = effectiveCapabilities(
+      model({
+        capability: 'model3d.generate',
+        adapter: 'http-template',
+        modes: ['text-to-3d', 'image-to-3d']
+      })
+    )
+
+    expect(result.media).toEqual(['text', 'image'])
+    expect(result.modes).toEqual(['text-to-3d', 'image-to-3d'])
+    expect(result.gaps).toEqual([])
+  })
 })

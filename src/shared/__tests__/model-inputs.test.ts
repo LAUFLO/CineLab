@@ -3,6 +3,7 @@ import {
   inferModelInputs,
   missingInputsFor,
   modelInputs,
+  modelModeIds,
   supportsReferenceAudio,
   type ModelDef
 } from '../provider-schema'
@@ -81,6 +82,19 @@ describe('inferModelInputs', () => {
     })
 
     expect(inputs).toEqual(['text'])
+  })
+
+  it('infers text, image and both modes for custom 3D http-template models', () => {
+    const model: ModelDef = {
+      id: 'hy-3d',
+      name: 'HY 3D',
+      capability: 'model3d.generate',
+      remoteModel: 'hy-3d-3.6-flash',
+      adapter: 'http-template',
+      params: []
+    }
+    expect(inferModelInputs(model)).toEqual(['text', 'image'])
+    expect(modelModeIds(model)).toEqual(['text-to-3d', 'image-to-3d'])
   })
 })
 

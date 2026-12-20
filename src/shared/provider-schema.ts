@@ -343,6 +343,12 @@ export function inferModelInputs(model: ModelInferenceInput): MediaInput[] {
     return ['text', 'image']
   }
 
+  // 自定义 3D 模板同时覆盖文生 3D 与图生 3D；有显式 inputs 时在开头已返回
+  if (model.capability === 'model3d.generate') {
+    if (model.adapter === 'http-template') return ['text', 'image']
+    return ['text']
+  }
+
   return ['text']
 }
 
@@ -385,6 +391,12 @@ export function inferModelModes(model: ModelInferenceInput): ModelModeConfig[] {
     if (inputs.includes('video') && operations.length === 0) {
       modes.push({ id: 'reference' })
     }
+    return modes
+  }
+
+  if (model.capability === 'model3d.generate') {
+    if (inputs.includes('text')) modes.push({ id: 'text-to-3d' })
+    if (inputs.includes('image')) modes.push({ id: 'image-to-3d' })
     return modes
   }
 

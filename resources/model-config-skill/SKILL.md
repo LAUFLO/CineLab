@@ -1,8 +1,8 @@
 ---
 name: cinelab-model-config
 description: 帮用户在 CineLab 中配置模型供应商和模型能力。当用户说「配置 CineLab 模型」「接入 Seedream / Seedance / 可灵 / Vidu / MiniMax / Veo / 万相」「models.json 怎么写」「这个模型支持什么」「补充模型能力」时使用。根据官方文档或模型名称，生成 CineLab 的 models.pending.json，标注来源与置信度；CineLab 会自动校验并应用。
-version: 2.3.0
-model-config-fingerprint: sha256:b86a6ca4fb84f5a854ed8d0ff4f57c2f96167ce0ee915dfafbcb42a755df53ca
+version: 2.4.0
+model-config-fingerprint: sha256:97c0de6867459c932a0f032b6d52f5340a336c8b9059e77671af203e9165e73b
 ---
 
 # CineLab 模型配置
@@ -128,10 +128,10 @@ model-config-fingerprint: sha256:b86a6ca4fb84f5a854ed8d0ff4f57c2f96167ce0ee915df
 | `fish-audio` |  |
 | `stability-audio` |  |
 | `suno-experimental` |  |
-| `http-template` | `t2i`、`i2i`、`layer`、`t2v`、`first-frame`、`first-last`、`reference`、`video-edit`、`video-extend` |
+| `http-template` | `t2i`、`i2i`、`layer`、`t2v`、`first-frame`、`first-last`、`reference`、`video-edit`、`video-extend`、`text-to-3d`、`image-to-3d` |
 <!-- AUTO:model-skill:end -->
 
-音频适配器不使用视频模式：`ark-audio` 对应 Seed Audio 1.5（`audio.scene`，`content[].role` 区分参考/分轨/翻配，无 `duration`），`volcengine-tts` 对应 Seed TTS 3.0（`audio.tts`，独立域名 + `X-Api-Key`，JSONL 音频流），`volcengine-music` 对应 GenSong/GenBGM v5（`audio.music`，AK/SK 签名 + `QuerySong` 轮询）。音频模型不要把 `mode` 配成 `t2v` 或 `first-frame`。
+音频适配器不使用视频模式：`ark-audio` 对应 Seed Audio 1.5（`audio.scene`，`content[].role` 区分参考/分轨/翻配，无 `duration`），`volcengine-tts` 对应 Seed TTS 3.0（`audio.tts`，独立域名 + `X-Api-Key`，JSONL 音频流），`volcengine-music` 对应 GenSong/GenBGM v5（`audio.music`，AK/SK 签名 + `QuerySong` 轮询）。音频模型不要把 `mode` 配成 `t2v` 或 `first-frame`。自定义音频（`audio.tts` / `audio.music` / `audio.scene`）与 3D（`model3d.generate`，支持 `text-to-3d` / `image-to-3d`）模型可以直接用 `adapter: "http-template"` + `template` 接入：音频参数用 `{{params.*}}` 映射，结果按 `poll.resultPath` 下载并支持 `outputMime` 兜底（MP3 / WAV / OGG）；3D 相对结果地址用 `poll.resultBaseUrl: "{{provider.origin}}"`、需要鉴权时加 `poll.resultAuth: true`，按 Content-Type / Content-Disposition 保存 GLB / OBJ / FBX / STL / USDZ。
 
 Google 适配器：`gemini-image` 走 `generateContent`，参考图放 `inlineData`，输出用 `imageConfig`；`veo-video` 的 Veo 3.1 Preview 已从 Gemini API 关停，GA 走 Vertex，Base URL 必须含 `/projects/{PROJECT_ID}/locations/us-central1`，`apiKey` 填 OAuth access token。
 
@@ -469,6 +469,7 @@ Suno 只有第三方实验：TTAPI `/suno/v1/music` + `/suno/v2/fetch`，模型 
 | `auth.headers` | 固定请求头 |
 | `auth.sign` | HMAC-SHA256 签名，见下 |
 | `submit.path` | 字符串，或按 `text` / `image` / `keyframe` / `reference` / `video` 分别配置 |
+| `submit.headers` / `poll.headers` | 支持模板变量，例如 `"Idempotency-Key": "{{uuid}}"` |
 | `submit.body` / `submit.bodyByMode` | 默认请求体 / 按模式覆盖 |
 | `submit.contentType` | `json`（默认）或 `multipart` |
 | `submit.omitEmpty` | 删除模板里的空字段 |
@@ -479,9 +480,12 @@ Suno 只有第三方实验：TTAPI `/suno/v1/music` + `/suno/v2/fetch`，模型 
 | `poll.statusMap` | 自定义状态映射，优先于 successValues / failValues |
 | `poll.errorPath` / `errorMessagePath` | 提取供应商错误码/错误消息 |
 | `poll.resultPath` / `resultPaths` | 单个结果 / 多结果路径 |
+| `poll.resultBaseUrl` | 结果地址为相对路径时的基准，支持 `{{provider.origin}}`（省略用供应商 `baseUrl`） |
+| `poll.resultAuth` | 下载结果时附带模板 `auth` 的 Bearer 等认证头；签名链接不要开启 |
 | `poll.intervalMs` / `maxAttempts` / `download` | 轮询间隔、最大次数、是否下载结果 |
 | `sync` / `syncResultPath` | 同步接口；提交响应直接包含结果，不走轮询 |
 | `videoResult` | `full`（完整视频）或 `segment`（新增片段） |
+| `outputMime` | 结果缺少 Content-Type / 扩展名时的 MIME 兜底（如 `audio/ogg`、`model/gltf-binary`） |
 | `mode` | `text` / `image` / `keyframe` / `reference` / `video` |
 
 `successValues` / `failValues` 匹配不区分大小写。排查「后台已完成但客户端一直生成中」时，先看轮询日志里的 `status` 是否命中 `successValues`，再确认 `resultPath` 与响应字段一致。
@@ -511,7 +515,9 @@ Suno 只有第三方实验：TTAPI `/suno/v1/music` + `/suno/v2/fetch`，模型 
 | `{{video.start}}` / `{{video.end}}` | 编辑区间秒数 |
 | `{{video.duration}}` / `{{video.direction}}` / `{{video.operation}}` | 续写参数 |
 | `{{provider.baseUrl}}` / `{{provider.apiKey}}` / `{{provider.secretKey}}` | 供应商信息，仅用于模板请求 |
+| `{{provider.origin}}` | 供应商根地址（协议 + 域名 + 端口），适合拼接相对结果路径 |
 | `{{taskId}}` | 轮询任务 ID |
+| `{{uuid}}` | 同一次任务内重试保持一致的 UUID，适合做 `Idempotency-Key` 等幂等键 |
 | `{{method}}` / `{{path}}` / `{{timestamp}}` / `{{body}}` | 仅用于 `auth.sign` 的签名 payload |
 
 首尾帧语义是破坏性变更：`{{refs.firstFrame}}` / `{{refs.lastFrame}}` 是**纯 base64**；需要 data URL 时用 `firstFrameDataUrl` / `lastFrameDataUrl`。旧模板不会自动改写，配置对话框会提示。
@@ -647,7 +653,7 @@ Suno 只有第三方实验：TTAPI `/suno/v1/music` + `/suno/v2/fetch`，模型 
 - `poll.taskIdPath`、`statusPath`、`resultPath` 能在响应里找到。
 - `statusMap` / `successValues` / `failValues` 与文档一致。
 - `resultPaths` 是数组；多结果时每个路径都能找到。
-- 结果 URL 是视频或图片；必要时声明 `videoResult`。
+- 结果 URL 是可直接下载的媒体地址（视频 / 图片 / 音频 / 3D 模型）；必要时声明 `videoResult`、`poll.resultBaseUrl` / `poll.resultAuth` 或 `outputMime`。
 - 变量语义正确：首尾帧纯 base64，data URL 用 `*DataUrl`。
 - 签名 header、encoding、payload 与文档一致。
 - 不要猜轮询端点。文档里没有就停下来。
@@ -658,7 +664,7 @@ Suno 只有第三方实验：TTAPI `/suno/v1/music` + `/suno/v2/fetch`，模型 
 |---|---|
 | 后台显示已完成，CineLab 一直是生成中 | `poll.resultPath` 与响应字段是否一致；轮询日志 `[http-template] poll ... status=... values=N` 里 `values=0` 就是没取到结果 |
 | 状态明明完成却判失败 | `successValues` 是否包含该状态；大小写已不敏感 |
-| 提交成功但下载结果 401/403 | 结果地址是代理接口而不是预签名对象存储；`http-template` 下载不带认证头，需要代码适配，或让用户手动下载 |
+| 提交成功但下载结果 401/403 | 结果地址是代理接口而不是预签名对象存储；设置 `poll.resultBaseUrl`（相对路径时常用 `{{provider.origin}}`）并在需要鉴权时开启 `poll.resultAuth: true` |
 | 结果地址是网页而不是媒体文件 | `resultPath` 指错了层级，找真正的 mp4 / 图片字段 |
 | 元素编辑入口不显示 | 模型没有显式声明 `subject-*` 操作，见「视频操作」 |
 

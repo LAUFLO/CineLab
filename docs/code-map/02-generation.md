@@ -4,6 +4,7 @@
 状态：现行
 适用版本：v0.8.1
 最后核对：2026-12-20
+> 2026-12-20：http-template 支持音频与 3D 模型——`start-generation.ts` 音频与 3D 分支允许 `adapter: "http-template"` 走通用模板执行器（任务级 `runId` 传入 `{{uuid}}` 保证重试一致；图像/音频/3D 分别以 `image/png`、`audio/mpeg`、`model/gltf-binary` 作为下载 MIME 兜底）；模板引擎新增 `{{uuid}}`、`{{provider.origin}}` 变量，`submit.headers` / `poll.headers` / `auth.headers` 运行时解析模板变量，`poll.resultBaseUrl` + `poll.resultAuth` 支持按 origin 拼接相对结果地址并携带模板认证头下载，结果下载解析 Content-Type / Content-Disposition / URL 扩展名并支持 `outputMime` 兜底；`models-config.ts` 的 `CAPABILITIES` 补充 `model3d.generate`，`capabilities.ts` 与 `HTTP_TEMPLATE_CONTRACT` 补充 `text-to-3d` / `image-to-3d` 模式，`inferModelInputs` / `inferModelModes` 支持 http-template 3D 推断；`ingest.ts` 补充 `audio/ogg` 等 MIME 与 3D 扩展名映射；新增错误文案 `provider.downloadResultFailed`、`provider.taskTimeout` 中英双语。测试：`http-template-dsl.test.ts`、`http-template-dispatch.test.ts`、`models-config.test.ts`、`capabilities.test.ts`、`model-inputs.test.ts`、`ingest.test.ts`。
 > 2026-12-19：生成资产入库缩略图最大宽度由 512px 调整为 320px（输出 `assets/thumb/<hash>.png`），降低缩略图体积；同步 `01-canvas` 图片缩略图说明。
 
 ## 这个模块负责什么
@@ -66,7 +67,7 @@
 - 每个任务带 `nodeId`、`run(signal, onProgress)`；
 - 事件：`queued`、`cancelled`、进度、完成。
 
-`engine/start-generation.ts` 按 capability 分发到对应适配器；参考图最多 32 张；视频分辨率表覆盖 16:9、9:16、1:1、4:3、3:4、21:9。
+`engine/start-generation.ts` 按 capability 分发到对应适配器（`http-template` 覆盖视频、图片、音频与 3D 模型）；参考图最多 32 张；视频分辨率表覆盖 16:9、9:16、1:1、4:3、3:4、21:9。
 
 `generation/plan.ts` 是生成前计划构建入口：`resolveRequestMode` 从素材推断模式，`buildGenerationPlan` 调用 shared resolver 生成参数、提示词后缀与 warnings；`start-generation` 只消费计划结果。
 
@@ -123,6 +124,7 @@ Prompt Bar / 节点操作
 | 首尾帧载荷与校验 | 已实现；Agnes 首帧已真实复测 | `main/providers/media.ts`、`reference-inputs.ts`、`minimax.test.ts` |
 | 协议族契约与 golden 请求体 | 已实现 | `shared/model-contracts.ts`、`golden-bodies.test.ts`、`capability-audit.test.ts` |
 | http-template 完整 DSL（S3a/S3b） | 已实现 | `providers/http-template.ts`、`http-template-dsl.test.ts` |
+| http-template 音频与 3D 模型接入 | 已实现 | 音频/3D 分支复用 `providers/http-template.ts`：`{{uuid}}` 幂等键（任务级 `runId`，重试一致）、`submit/poll/auth.headers` 模板变量、`{{provider.origin}}`、`poll.resultBaseUrl` / `poll.resultAuth` 相对地址鉴权下载、Content-Type / Content-Disposition / URL 扩展名识别、`outputMime` 兜底、音频 MP3/WAV/OGG 与 3D GLB/OBJ/FBX/STL/USDZ 入库；`models-config.ts` 的 `CAPABILITIES` 补 `model3d.generate`，`capabilities.ts` / `HTTP_TEMPLATE_CONTRACT` 补 `text-to-3d` / `image-to-3d`，3D 自定义模型自动推断 inputs 与 modes；测试 `http-template-dsl.test.ts`、`http-template-dispatch.test.ts`、`models-config.test.ts`、`capabilities.test.ts`、`model-inputs.test.ts`、`ingest.test.ts` |
 | 本地适配器 registry / utilityProcess | 已实现（S2a/S2b） | `main/local-adapters/`、`shared/local-adapter.ts`、设置页本地适配器区块 |
 | L4 sidecar（OpenAI / http-template） | 已实现（S4） | `main/local-adapters/registry.ts`、`docs/local-adapters.md` |
 | 媒体处理 | 已实现 | `main/media/`、`concat.test.ts` |
@@ -175,10 +177,10 @@ Prompt Bar / 节点操作
 <!-- AUTO:files:start -->
 | 文件 | 行数 |
 |---|---|
-| `src/main/assets/ingest.ts` | 324 |
+| `src/main/assets/ingest.ts` | 333 |
 | `src/main/engine/generation-error.ts` | 66 |
 | `src/main/engine/queue.ts` | 100 |
-| `src/main/engine/start-generation.ts` | 1005 |
+| `src/main/engine/start-generation.ts` | 1035 |
 | `src/main/generation/plan.ts` | 114 |
 | `src/main/local-adapters/build.ts` | 64 |
 | `src/main/local-adapters/declarative.ts` | 24 |
@@ -227,7 +229,7 @@ Prompt Bar / 节点操作
 | `src/main/providers/flux.ts` | 331 |
 | `src/main/providers/google.ts` | 813 |
 | `src/main/providers/headers.ts` | 30 |
-| `src/main/providers/http-template.ts` | 930 |
+| `src/main/providers/http-template.ts` | 1201 |
 | `src/main/providers/http.ts` | 65 |
 | `src/main/providers/kling-auth.ts` | 30 |
 | `src/main/providers/kling.ts` | 572 |
@@ -260,10 +262,10 @@ Prompt Bar / 节点操作
 | `src/shared/cloud-storage.ts` | 78 |
 | `src/shared/filters.ts` | 108 |
 | `src/shared/generation.ts` | 235 |
-| `src/shared/http-template.ts` | 112 |
+| `src/shared/http-template.ts` | 116 |
 | `src/shared/local-adapter.ts` | 28 |
 | `src/shared/media.ts` | 386 |
-| `src/shared/model-contracts.ts` | 909 |
+| `src/shared/model-contracts.ts` | 911 |
 | `src/shared/model-modes.ts` | 328 |
 | `src/shared/model-param-defaults.json` | 266 |
 | `src/shared/model-presets.ts` | 58 |
@@ -275,7 +277,7 @@ Prompt Bar / 节点操作
 | `src/shared/output/presets.ts` | 146 |
 | `src/shared/output/profile-error.ts` | 180 |
 | `src/shared/output/profile.ts` | 170 |
-| `src/shared/output/request-preview.ts` | 211 |
+| `src/shared/output/request-preview.ts` | 225 |
 | `src/shared/output/resolver.ts` | 676 |
 | `src/shared/output/types.ts` | 145 |
 | `src/shared/output/validation.ts` | 412 |
@@ -292,7 +294,7 @@ Prompt Bar / 节点操作
 | `src/shared/prompt-preset.ts` | 95 |
 | `src/shared/protocol-templates.ts` | 3479 |
 | `src/shared/provider-presets.ts` | 559 |
-| `src/shared/provider-schema.ts` | 7041 |
+| `src/shared/provider-schema.ts` | 7053 |
 | `src/shared/reference-inputs.ts` | 166 |
 | `src/shared/style-prompt.ts` | 20 |
 | `src/shared/style-schema.ts` | 76 |
@@ -353,7 +355,7 @@ Prompt Bar / 节点操作
 | `src/main/providers/flux.ts` | `buildFluxImageBody`、`generateImageFlux`、`buildFluxVideoBody`、`generateVideoFlux` |
 | `src/main/providers/google.ts` | `buildOmniBody`、`generateVideoGeminiOmni`、`buildGeminiTtsBody`、`generateSpeechGemini`、`buildLyriaBody`、`generateMusicLyria`、`buildGeminiImageBody`、`generateImageGemini`、`buildVeoRequest`、`generateVideoVeo` |
 | `src/main/providers/headers.ts` | `resolveCustomHeaders`、`mergeHeaders` |
-| `src/main/providers/http-template.ts` | `ImageRef`、`generateVideoHttpTemplate` |
+| `src/main/providers/http-template.ts` | `ImageRef`、`HttpTemplateRunOptions`、`generateVideoHttpTemplate` |
 | `src/main/providers/http.ts` | `httpFetch` |
 | `src/main/providers/kling-auth.ts` | `createKlingJwt`、`klingAuthorization` |
 | `src/main/providers/kling.ts` | `KlingVideoInput`、`buildKlingBody`、`generateVideoKlingOmni`、`generateVideoKling`、`buildKlingImageBody`、`generateImageKling` |

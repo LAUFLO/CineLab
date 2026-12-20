@@ -79,6 +79,10 @@ export interface HttpTemplatePoll {
   resultPath: string
   /** 多结果路径；存在时返回多个输出 */
   resultPaths?: string[]
+  /** 下载结果时相对路径的基准地址，支持模板变量（如 {{provider.origin}}）；省略时用供应商 baseUrl */
+  resultBaseUrl?: string
+  /** 下载结果时附带模板 auth 的认证头（Bearer 等） */
+  resultAuth?: boolean
   intervalMs?: number
   maxAttempts?: number
   download?: boolean

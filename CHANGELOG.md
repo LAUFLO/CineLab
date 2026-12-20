@@ -5,6 +5,10 @@
 
 ## [0.8.1] - 2026-12-20
 
+### 新增
+
+- `http-template` 自定义协议现在支持音频与 3D 模型：音频与 3D 节点可经 `adapter: "http-template"` 按供应商接口自行映射参数与结果；模板新增 `{{uuid}}` 幂等键（重试保持一致）、`{{provider.origin}}`、请求头变量解析，以及 `poll.resultBaseUrl` / `poll.resultAuth` 相对地址鉴权下载；音频保存为 MP3 / WAV / OGG，3D 模型（GLB / OBJ / FBX / STL / USDZ）按 Content-Type / Content-Disposition 保存到项目 3D 资产目录。
+
 ### 变更
 
 - PromptBar 输入框聚焦时不再显示蓝色外框；移动端工具行隐藏重复的展开输入按钮。

@@ -791,7 +791,9 @@ export const HTTP_TEMPLATE_CONTRACT: ModelContract = {
     'first-last',
     'reference',
     'video-edit',
-    'video-extend'
+    'video-extend',
+    'text-to-3d',
+    'image-to-3d'
   ],
   source: {
     url: 'docs/models.md',

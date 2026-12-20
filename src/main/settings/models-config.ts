@@ -73,7 +73,8 @@ const CAPABILITIES: Capability[] = [
   'video.t2v',
   'audio.tts',
   'audio.music',
-  'audio.scene'
+  'audio.scene',
+  'model3d.generate'
 ]
 
 const MEDIA_INPUTS: MediaInput[] = ['text', 'image', 'video', 'audio']

@@ -70,6 +70,7 @@
     "@xyflow/react": "13.1.0",
     "aws4": "^1.13.2",
     "dompurify": "^3.5.1",
+    "effect": "4.2.1",
     "electron-log": "^5.4.4",
     "electron-updater": "^6.8.11",
     "esbuild": "^0.28.2",

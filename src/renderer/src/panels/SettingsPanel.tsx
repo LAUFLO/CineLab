@@ -496,11 +496,10 @@ function updateLabel(status: UpdateStatus | null, t: TFunction<'settings'>): str
   }
 }
 
-function releaseNotesUrl(version?: string): string {
-  return version
-    ? `https://github.com/LAUFLO/CineLab/releases/tag/v${version}`
-    : 'https://github.com/LAUFLO/CineLab/releases'
-}
+const ABOUT_REPO_URL = 'https://github.com/LAUFLO/CineLab'
+const ABOUT_LICENSE_URL = `${ABOUT_REPO_URL}/blob/main/LICENSE`
+/** 客户端不内嵌完整时间线；更新记录统一指向 GitHub Releases。 */
+const ABOUT_CHANGELOG_URL: string = `${ABOUT_REPO_URL}/releases`
 
 function UpdateNotes({
   notes,
@@ -518,7 +517,7 @@ function UpdateNotes({
     date && !Number.isNaN(date.getTime()) ? date.toLocaleDateString() : ''
 
   return (
-    <div className="mt-2.5 rounded-md border border-divider bg-surface p-2.5">
+    <div className="rounded-md border border-border bg-surface-raised p-2.5">
       <div className="flex items-center justify-between gap-3">
         <span className="text-[11px] font-medium text-fg">
           {t('updateNotes.changelog')}
@@ -533,7 +532,7 @@ function UpdateNotes({
           variant="ghost"
           size="sm"
           onClick={() => {
-            void window.api.app.openExternal(releaseNotesUrl(version))
+            void window.api.app.openExternal(ABOUT_CHANGELOG_URL)
           }}
         >
           {t('updateNotes.fullLog')}
@@ -561,6 +560,8 @@ function UpdateNotes({
 function AboutSection() {
   const { t } = useTranslation('settings')
   const [version, setVersion] = useState('—')
+  const preferences = usePreferencesStore((state) => state.preferences)
+  const updateUpdates = usePreferencesStore((state) => state.updateUpdates)
   const status = useUpdateStore((state) => state.status)
   const check = useUpdateStore((state) => state.check)
   const download = useUpdateStore((state) => state.download)
@@ -574,42 +575,86 @@ function AboutSection() {
 
   const busy = status?.state === 'checking' || status?.state === 'downloading'
   const canCheck = status?.canCheck ?? false
+  const versionLabel = version === '—' ? version : `v${version}`
+  const releaseVersion = status?.latestVersion
+    ? `v${status.latestVersion}`
+    : t('about.softwareUpdate')
+
+  const copyVersion = (): void => {
+    void window.api.settings
+      .copyText(version)
+      .then(() => showToast(t('about.versionCopied')))
+      .catch(() => undefined)
+  }
 
   return (
     <div className="flex flex-col">
-      <div className="flex flex-col items-center text-center">
-        <BrandWordmark height={40} className="mb-4" />
-        <p className="mb-5 mt-0 max-w-[380px] text-xs leading-[1.8] text-fg-subtle">
-          {t('about.description')}
-        </p>
-        <div className="inline-grid grid-cols-[auto_auto] items-center gap-x-3 gap-y-1.5 text-left text-xs text-fg-muted">
-          <span className="text-fg-subtle">{t('about.version')}</span>
-          <code className="font-[inherit] text-fg">{version}</code>
-          <span className="text-fg-subtle">{t('about.repo')}</span>
-          <code className="font-[inherit] text-fg">github.com/LAUFLO/CineLab</code>
-          <span className="text-fg-subtle">{t('about.license')}</span>
-          <code className="font-[inherit] text-fg">MIT</code>
-          <span className="flex h-[34px] items-center text-fg-subtle">{t('about.log')}</span>
-          <div className="flex h-[34px] items-center">
+      <SectionShell title={t('about.section')}>
+        <div className="flex flex-col gap-3 rounded-md bg-surface-raised p-3.5">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <BrandIcon
+              size={42}
+              className="shrink-0 rounded-card [box-shadow:var(--ctl-card-shadow)]"
+            />
+            <BrandWordmark height={24} />
+            <span className="inline-flex items-center gap-0.5 rounded-full bg-surface-hover py-0.5 pl-2 pr-0.5 text-[11px] tabular-nums text-fg-muted">
+              {versionLabel}
+              <IconButton
+                label={t('about.copyVersion')}
+                size="xs"
+                variant="ghost"
+                disabled={version === '—'}
+                onClick={copyVersion}
+              >
+                <Icon name="copy" size={11} />
+              </IconButton>
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
               variant="secondary"
               size="sm"
+              className="min-w-[88px]"
+              onClick={() => void window.api.app.openExternal(ABOUT_REPO_URL)}
+            >
+              <Icon name="github" size={14} />
+              {t('about.openRepo')}
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              className="min-w-[88px]"
+              onClick={() =>
+                void window.api.app.openExternal(ABOUT_LICENSE_URL)
+              }
+            >
+              MIT {t('about.license')}
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              className="min-w-[88px]"
               onClick={() => void window.api.app.openLogs()}
             >
+              <Icon name="folder" size={14} />
               {t('about.openLogs')}
             </Button>
           </div>
         </div>
-      </div>
+      </SectionShell>
 
-      <div className="mt-6">
-        <GeneralSettingsSection part="about" />
-      </div>
-
-      <div className="rounded-card border border-border bg-surface-raised p-3.5">
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-[13px] text-fg">{t('about.softwareUpdate')}</span>
+      <SectionShell title={t('update.section')}>
+        <SettingRow
+          title={t('about.softwareUpdate')}
+          hint={
+            <span className={status?.state === 'error' ? 'text-danger' : undefined}>
+              {updateLabel(status, t)}
+            </span>
+          }
+        >
           <Button
             type="button"
             variant="secondary"
@@ -619,16 +664,34 @@ function AboutSection() {
           >
             {status?.state === 'checking' ? t('about.checking') : t('about.checkUpdate')}
           </Button>
-        </div>
-        <div
-          className={`mt-2 text-xs leading-relaxed ${
-            status?.state === 'error' ? 'text-danger' : 'text-fg-muted'
-          }`}
+        </SettingRow>
+
+        <SettingRow
+          title={t('update.checkOnStartup.title')}
+          hint={t('update.checkOnStartup.hint')}
         >
-          {updateLabel(status, t)}
-        </div>
+          <Switch
+            checked={preferences.updates.checkOnStartup}
+            onChange={(next) => void updateUpdates({ checkOnStartup: next })}
+          />
+        </SettingRow>
+
+        <SettingRow
+          title={t('update.changelogTitle')}
+          hint={t('update.changelogHint')}
+        >
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => void window.api.app.openExternal(ABOUT_CHANGELOG_URL)}
+          >
+            {t('update.openChangelog')}
+          </Button>
+        </SettingRow>
+
         {status?.state === 'error' && status.fallback ? (
-          <div className="mt-2.5 flex flex-col items-start gap-1.5">
+          <div className="flex flex-col items-start gap-2 rounded-md bg-surface-raised px-3 py-2.5">
             <Button
               type="button"
               variant="secondary"
@@ -651,34 +714,46 @@ function AboutSection() {
           </div>
         ) : null}
         {status?.state === 'downloading' ? (
-          <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-surface-hover">
-            <div
-              className="h-full bg-accent transition-[width] duration-[160ms]"
-              style={{ width: `${status.percent ?? 0}%` }}
-            />
+          <div className="rounded-md bg-surface-raised px-3 py-2.5">
+            <div className="h-1.5 overflow-hidden rounded-full bg-surface-hover">
+              <div
+                className="h-full bg-accent transition-[width] duration-[160ms]"
+                style={{ width: `${status.percent ?? 0}%` }}
+              />
+            </div>
           </div>
         ) : null}
         {status?.state === 'available' ? (
-          <Button
-            type="button"
-            variant="primary"
-            size="sm"
-            className="mt-2.5"
-            onClick={() => void download()}
-          >
-            {t('about.downloadUpdate')}
-          </Button>
+          <div className="flex items-center justify-between gap-3 rounded-md bg-surface-raised px-3 py-2.5">
+            <span className="min-w-0 truncate text-xs text-fg-muted">
+              {releaseVersion}
+            </span>
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              className="shrink-0"
+              onClick={() => void download()}
+            >
+              {t('about.downloadUpdate')}
+            </Button>
+          </div>
         ) : null}
         {status?.state === 'downloaded' ? (
-          <Button
-            type="button"
-            variant="primary"
-            size="sm"
-            className="mt-2.5"
-            onClick={() => void install()}
-          >
-            {t('about.restartInstall')}
-          </Button>
+          <div className="flex items-center justify-between gap-3 rounded-md bg-surface-raised px-3 py-2.5">
+            <span className="min-w-0 truncate text-xs text-fg-muted">
+              {releaseVersion}
+            </span>
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              className="shrink-0"
+              onClick={() => void install()}
+            >
+              {t('about.restartInstall')}
+            </Button>
+          </div>
         ) : null}
         {status?.state === 'available' || status?.state === 'downloaded' ? (
           <UpdateNotes
@@ -687,108 +762,114 @@ function AboutSection() {
             releaseDate={status.releaseDate}
           />
         ) : null}
-      </div>
+      </SectionShell>
 
-      <div className="mt-5 rounded-card border border-border bg-surface-raised p-3.5">
-        <div className="text-[13px] text-fg">{t('about.communityTitle')}</div>
-        <div className="mt-1 text-[11px] leading-[1.6] text-fg-subtle">
+      <section className="mb-[22px]">
+        <SectionHeading title={t('about.communityTitle')} />
+        <p className="mb-2.5 px-0.5 text-[11px] leading-[1.6] text-fg-subtle">
           {t('about.communityHint')}
-        </div>
-        <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
-          <div className="flex flex-col gap-2 rounded-card border border-border bg-surface px-3 py-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs text-fg">{t('about.qq')}</span>
-              <span className="text-[10px] tabular-nums text-fg-subtle">
-                {COMMUNITY.qqGroup.number}
-              </span>
+        </p>
+        <SettingGroup>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <div className="flex flex-col gap-2 rounded-md bg-surface-raised px-3 py-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs text-fg">{t('about.qq')}</span>
+                <span className="text-[10px] tabular-nums text-fg-subtle">
+                  {COMMUNITY.qqGroup.number}
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    void window.api.settings
+                      .copyText(COMMUNITY.qqGroup.number)
+                      .then(() => showToast(t('about.qqCopied')))
+                  }}
+                >
+                  {t('about.copyGroup')}
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    void window.api.app.openExternal(COMMUNITY.qqGroup.url)
+                  }}
+                >
+                  {t('about.openGroup')}
+                </Button>
+              </div>
             </div>
-            <div className="flex gap-1.5">
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={() => {
-                  void window.api.settings
-                    .copyText(COMMUNITY.qqGroup.number)
-                    .then(() => showToast(t('about.qqCopied')))
-                }}
-              >
-                {t('about.copyGroup')}
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  void window.api.app.openExternal(COMMUNITY.qqGroup.url)
-                }}
-              >
-                {t('about.openGroup')}
-              </Button>
+            <div className="flex flex-col gap-2 rounded-md bg-surface-raised px-3 py-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs text-fg">{t('about.feishu')}</span>
+                <span className="text-[11px] text-fg-subtle">
+                  {t('about.feishuInvite')}
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    void window.api.app.openExternal(COMMUNITY.feishuGroup.url)
+                  }}
+                >
+                  {t('about.openFeishu')}
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    void window.api.settings
+                      .copyText(COMMUNITY.feishuGroup.url)
+                      .then(() => showToast(t('about.feishuCopied')))
+                  }}
+                >
+                  {t('about.copyLink')}
+                </Button>
+              </div>
+            </div>
+            <div className="flex flex-col gap-2 rounded-md bg-surface-raised px-3 py-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs text-fg">{t('about.discord')}</span>
+                <span className="text-[11px] text-fg-subtle">
+                  {t('about.discordInvite')}
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    void window.api.app.openExternal(COMMUNITY.discordGroup.url)
+                  }}
+                >
+                  {t('about.openDiscord')}
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    void window.api.settings
+                      .copyText(COMMUNITY.discordGroup.url)
+                      .then(() => showToast(t('about.discordCopied')))
+                  }}
+                >
+                  {t('about.copyLink')}
+                </Button>
+              </div>
             </div>
           </div>
-          <div className="flex flex-col gap-2 rounded-card border border-border bg-surface px-3 py-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs text-fg">{t('about.feishu')}</span>
-              <span className="text-[10px] text-fg-subtle">{t('about.feishuInvite')}</span>
-            </div>
-            <div className="flex gap-1.5">
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={() => {
-                  void window.api.app.openExternal(COMMUNITY.feishuGroup.url)
-                }}
-              >
-                {t('about.openFeishu')}
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  void window.api.settings
-                    .copyText(COMMUNITY.feishuGroup.url)
-                    .then(() => showToast(t('about.feishuCopied')))
-                }}
-              >
-                {t('about.copyLink')}
-              </Button>
-            </div>
-          </div>
-          <div className="flex flex-col gap-2 rounded-card border border-border bg-surface px-3 py-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs text-fg">{t('about.discord')}</span>
-              <span className="text-[10px] text-fg-subtle">{t('about.discordInvite')}</span>
-            </div>
-            <div className="flex gap-1.5">
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={() => {
-                  void window.api.app.openExternal(COMMUNITY.discordGroup.url)
-                }}
-              >
-                {t('about.openDiscord')}
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  void window.api.settings
-                    .copyText(COMMUNITY.discordGroup.url)
-                    .then(() => showToast(t('about.discordCopied')))
-                }}
-              >
-                {t('about.copyLink')}
-              </Button>
-            </div>
-          </div>
-        </div>
-      </div>
+        </SettingGroup>
+      </section>
     </div>
   )
 }

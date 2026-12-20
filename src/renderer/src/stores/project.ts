@@ -24,6 +24,7 @@ import { useStudioStore } from './studio'
 import { useStageStore } from '../stage/stageStore'
 import { useUIStore } from './ui'
 import { confirmCancelStemTasks } from './stem-tasks'
+import { isMobileWeb } from '../lib/mobile-web'
 
 type Phase = 'loading' | 'ready' | 'welcome' | 'error'
 
@@ -98,6 +99,16 @@ interface ProjectState {
 }
 
 let saveTimer: ReturnType<typeof setTimeout> | null = null
+/** 移动 Web 网络中断时的静默重试计时器与退避次数 */
+let saveRetryTimer: ReturnType<typeof setTimeout> | null = null
+let saveRetryAttempt = 0
+
+function clearSaveRetry(): void {
+  if (saveRetryTimer) {
+    clearTimeout(saveRetryTimer)
+    saveRetryTimer = null
+  }
+}
 /** 应用远端画布期间抑制自动保存，避免广播回环 */
 let suppressSave = false
 /** 本端最近一次成功保存的时间戳，用于忽略自己的广播 */
@@ -237,6 +248,8 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       clearTimeout(saveTimer)
       saveTimer = null
     }
+    clearSaveRetry()
+    saveRetryAttempt = 0
     useCanvasStore
       .getState()
       .loadCanvas(
@@ -332,6 +345,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     // 远端刚更新的短时间内，React Flow 的尺寸/视口变更不应触发回写
     if (Date.now() - lastRemoteApplyMs < 1500) return
     if (get().conflict || get().readOnly) return
+    clearSaveRetry()
     if (saveTimer) clearTimeout(saveTimer)
     set({ dirty: true })
     const delay =
@@ -390,6 +404,8 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
           )
 
       lastLocalSaveMs = Date.now()
+      clearSaveRetry()
+      saveRetryAttempt = 0
       set({
         saving: false,
         dirty: false,
@@ -408,7 +424,26 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
         /canvasConflict|画布已被其他窗口修改|Canvas changed by another window/i.test(
           message
         )
+      const isMobileNetworkError =
+        isMobileWeb() &&
+        (code === 'mobile.networkError' || /Failed to fetch/i.test(message))
       if (!isConflict) {
+        if (isMobileNetworkError) {
+          // 手机经隧道访问时网络瞬断：保留 dirty，静默退避重试，不把原始 TypeError 弹成错误
+          set({ saving: false, dirty: true, error: null })
+          if (options?.throwOnError) throw error
+          if (!saveRetryTimer) {
+            const delay = Math.min(3000 * 2 ** saveRetryAttempt, 15000)
+            saveRetryAttempt += 1
+            saveRetryTimer = setTimeout(() => {
+              saveRetryTimer = null
+              if (get().dirty && !get().readOnly && !suppressSave) {
+                void get().saveNow()
+              }
+            }, delay)
+          }
+          return
+        }
         set({ saving: false, error: String(error) })
         if (options?.throwOnError) throw error
         return

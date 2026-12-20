@@ -38,6 +38,8 @@ export interface PopoverProps {
   bare?: boolean
   /** 移动端呈现：默认锚定原样（顶栏下拉、工具栏菜单等）；内容浏览类可显式使用 framed（四周留白、圆角、背景模糊的浮窗）。 */
   mobilePresentation?: 'anchored' | 'framed'
+  /** 可选 portal 容器：预览遮罩内菜单挂到遮罩自己的 stacking context，避免被 backdrop-filter 遮住；默认 document.body。 */
+  portalTargetRef?: RefObject<HTMLElement | null>
   className?: string
   ariaLabel?: string
 }
@@ -73,7 +75,8 @@ export function Popover({
   bare = false,
   mobilePresentation = 'anchored',
   className,
-  ariaLabel
+  ariaLabel,
+  portalTargetRef
 }: PopoverProps) {
   const panelRef = useRef<HTMLDivElement>(null)
   const [position, setPosition] = useState<PopoverPosition | null>(null)
@@ -205,6 +208,7 @@ export function Popover({
   if (!rendered) return null
 
   const mobile = isMobileWeb()
+  const portalTarget = portalTargetRef?.current ?? document.body
 
   if (mobile && mobilePresentation === 'framed') {
     return createPortal(
@@ -239,7 +243,7 @@ export function Popover({
           {children}
         </div>
       </div>,
-      document.body
+      portalTarget
     )
   }
 
@@ -276,6 +280,6 @@ export function Popover({
     >
       {children}
     </div>,
-    document.body
+    portalTarget
   )
 }

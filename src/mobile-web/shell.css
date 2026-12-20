@@ -857,15 +857,49 @@ html[data-mobile-web] .cm-mobile-prompt-sheet {
 }
 html[data-mobile-web] .cm-mobile-prompt-sheet [data-slot='prompt-toolbar'] {
   height: 36px;
+  padding-right: 12px;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x;
 }
 html[data-mobile-web] .cm-mobile-prompt-sheet [data-slot='prompt-toolbar'] button {
   min-height: 32px !important;
 }
 html[data-mobile-web] .cm-mobile-prompt-sheet [data-slot='prompt-footer'] {
   height: 42px;
+  gap: 6px;
 }
 html[data-mobile-web] .cm-mobile-prompt-sheet [data-slot='prompt-footer'] button {
   min-height: 32px !important;
+}
+html[data-mobile-web] .cm-mobile-prompt-options {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-right: 4px;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x;
+  scrollbar-width: none;
+}
+html[data-mobile-web] .cm-mobile-prompt-options::-webkit-scrollbar {
+  display: none;
+}
+html[data-mobile-web] .cm-mobile-prompt-options > * {
+  flex: 0 0 auto;
+}
+html[data-mobile-web] .cm-mobile-prompt-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+}
+html[data-mobile-web] .cm-mobile-media-overlay .cm-mobile-toolbar-popover {
+  z-index: var(--cm-layer-media) !important;
 }
 html[data-mobile-web] .cm-mobile-prompt-sheet.is-expanded {
   height: calc(var(--app-height, 100dvh) - 20px - env(safe-area-inset-top, 0px));

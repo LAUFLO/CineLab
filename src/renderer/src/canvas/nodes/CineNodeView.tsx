@@ -219,6 +219,7 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
   const [editingTitle, setEditingTitle] = useState(false)
   const [titleDraft, setTitleDraft] = useState(data.title)
   const [previewOpen, setPreviewOpen] = useState(false)
+  const previewOverlayRef = useRef<HTMLDivElement>(null)
   const previewZ = useLayerStackZ(previewOpen)
   const previewRequest = useUIStore((state) => state.previewRequest)
   const clearNodePreviewRequest = useUIStore(
@@ -1806,6 +1807,7 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
       (current.kind === 'image' || current.kind === 'video')
         ? createPortal(
             <div
+              ref={previewOverlayRef}
               className="cm-mobile-media-overlay fixed inset-0 flex flex-col bg-overlay"
               style={{ zIndex: previewZ }}
               onPointerDown={() => setPreviewOpen(false)}
@@ -1897,6 +1899,7 @@ function CineNodeViewInner({ id, data, selected }: NodeProps<CineNode>) {
                     hideExpand
                     open
                     onClose={() => setPreviewOpen(false)}
+                    popoverPortalTargetRef={previewOverlayRef}
                     kind={data.kind}
                     ops={previewVisibleOps}
                     opLabel={previewOpLabel}

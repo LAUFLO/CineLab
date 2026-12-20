@@ -2,7 +2,7 @@
 
 日期：2026-12-08
 状态：现行
-适用版本：v0.7.2
+适用版本：v0.8.0
 最后核对：2026-12-20
 > 2026-12-20：关于与更新页重构与启动兜底——`SettingsPanel.AboutSection` 改产品身份卡两行布局 + 单更新分组 + 三列社群行块，移除官网占位按钮、`ABOUT_WEBSITE_URL`、`globe` 图标与 `about.website*` 文案；更新分组新增「更新记录」行（指向 GitHub Releases），`UpdateNotes` 完整日志复用同址；`GeneralSettingsSection` 移除旧 about 片段；`main.tsx` 启动挂载前等待统一 3000ms 超时兜底，`theme-init.js` 静态首帧 12s 看门狗显示中英双语提示与「重新加载」；中英文 `settings.json` 同步；`typecheck`/`check:ui`/`check:docs`/`build` 通过。
 > 2026-12-20：设置页签分段控件与图标按钮回归修复——`SettingsTabs.tsx` 改灰色下沉分段轨道（`rounded-card bg-[var(--surface-inset)] p-1`，选中 `secondary` 提亮胶囊 + `rounded-md` + `aria-selected`，左右方向键/Home/End，吸顶遮罩保留）；`Icon.tsx` 默认类补 `shrink-0` 防止 flex 压缩；修复 P1 控件高度迁移时 `Button size="sm"` 自带 `px-2.5` 覆盖 `p-0`、固定 `w-7`/`w-[30px]` 把图标挤成 8–10px 的回归：`TopBar.tsx`（通知/协作/批注/导出/画布改名删除）、`StatusBar.tsx`（5 个视图开关）、`BottomBar.tsx`（撤销/重做/添加/工具/搜索/历史/快捷键/帮助）、`WorkflowManageDialog.tsx`（改名/导出/删除）、`MobileWebActions.tsx`（移动端主题）、`ToolbarSettings.tsx`（关闭）、`ModelConfigDialog.tsx`（关闭/删除参数/删除选项）、`ModelAdvancedOverrides.tsx`（删除字段）、`StudioNodeView.tsx`（预览查看版本，圆形）、`AudioPlayer.tsx`（播放/暂停，圆形）共 30 处改 `IconButton` 并统一图标 16px（紧凑 12–14px）；`docs/ui-kit.md` 同步纯图标按钮规范。验证：`check:ui` 基线保持 101 处无新增、`typecheck` 通过；隔离 Electron 浅/深设置页签与画布顶栏/状态栏/底栏实测图标完整尺寸。

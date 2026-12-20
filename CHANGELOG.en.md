@@ -6,6 +6,39 @@ and versions follow Semantic Versioning.
 > English entries are maintained alongside `CHANGELOG.md`. They may be rephrased,
 > but none may be omitted. Historical versions before 0.5.8 are kept in the Chinese file only.
 
+## [0.8.0] - 2026-12-20
+
+### Added
+
+- Mobile remote control: after pairing by QR code, phones reach the same project through a tunnel (custom relay / reverse-proxy addresses supported and validated as a reachable CineLab service); Mobile Web reuses the full desktop renderer, letting you browse and pan the canvas, upload local assets, start generations and open the project and asset library, with canvas edits synced both ways in real time.
+- Mobile portrait Clip Studio: preview player, multi-track touch timeline (select, cut, split at playhead, trim handles, long-press drag, snapping and magnetism, zoom, undo/redo), subtitles (including auto and imported subtitles), asset and inspector panels, aspect-ratio switching; exports final cuts (H.264 / HEVC / AV1) and VTT subtitles.
+- Mobile CineBot: phones share the same session and history as desktop, with streaming output, tool confirmations and remote Agent turns; each paired device has its own expiry (7 days / 30 days / permanent) editable at any time, and revoking a device asks for confirmation.
+- 3D model nodes: text-to-3D and image-to-3D with 7 presets (Seed3D 2.0, Hyper3D Gen2, Hitem3D 2.0, Tripo H3.5 / H3.1, Meshy 7.5 / 6 Lite); view local glb / gltf / obj models inside the node (rotate, zoom, pan, remembered view, automatic thumbnail).
+- 3D node tools: retexture (inline node editing), multi-image references assigned by view, current-view capture (transparent / white / dark background), six-view turntables and add Director Stage camera; glb / gltf connected to Director Stage join the scene automatically and are removed when disconnected.
+- New model presets: Seedance 2.6 / 2.6 Flash, PixVerse V7, HappyWan, Pika H3, Kling 4.5, Bailian image presets, Krea 3, MAI Image 2.6, Nano Banana 3, FLUX Klein and FLUX 3.1 Video.
+- New startup loading and failure screens: progress indicator, 8-second slow-network hint, 30-second timeout with retry or return to the Project Center; the theme is parsed before startup to avoid a first-frame flash.
+- App-wide motion: menu, dialog and toast entrances, button press, plus-button hover scale, node entrance and pulse, drop hints and more, respecting the Reduce motion setting and the system preference.
+- Canvas search now shows the Recent and All nodes lists by default when the query is empty.
+
+### Changed
+
+- Repository-wide UI design cleanup: buttons, inputs, selects, menus and dialogs now share 28px desktop / 32px mobile control heights, radii and theme surfaces, with divider lines removed from groups; icon buttons use full 16px icons.
+- Settings redesign: tabs use a gray segmented track; theme switching uses three preview cards (Light / Dark / Follow system) that stay in sync with the top bar; About & Updates is rebuilt with a product identity card (one-click version copy), update status, update-history entry and three community cards.
+- Asset library and Project Center layout redesign: rounded thumbnail cards, unified Official / Local / Team styling and batch actions; Project Center header becomes a single row with brand on the left and actions on the right; mobile panels use inset margins and rounded cards.
+- Node toolbar default primary actions are tuned per node type (6 each for image and video), with the custom limit unified at 6 items.
+
+### Fixed
+
+- Startup could stall on the placeholder screen when preference, language or IPC waits hung: mounting now continues after a timeout, and the static first frame shows "Taking too long to load" with a Reload button when it times out.
+- In reference-image picking mode, the Back to node and Cancel buttons were invisible, and touching the canvas while picking could pan or zoom the canvas by mistake.
+- Clicking the taskbar or desktop icon while the app ran in the background did not bring an existing window forward.
+- Deleting the same canvas node again in CineBot / MCP no longer errors (idempotent success).
+
+### Engineering
+
+- Updated production and development dependencies (two minor / patch batches).
+- Removed unreferenced legacy mobile drawer components and unused exports; added tests and static checks for startup, pairing, 3D, canvas search and UI conventions.
+
 ## [0.7.2] - 2026-12-14
 
 ### Added

@@ -242,6 +242,7 @@
     "fixedTools": "其他",
     "history": "历史",
     "minimap": "小地图",
+    "networkError": "与电脑的连接中断，请检查网络后重试",
     "nodeTools": "工具栏",
     "notifications": "通知",
     "off": "关",

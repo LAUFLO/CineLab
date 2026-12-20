@@ -189,7 +189,7 @@ const SLOT_REMOVE_CLASS =
 const MIRROR_CLASS =
   'pointer-events-none absolute inset-0 h-full w-full overflow-hidden whitespace-pre-wrap break-words bg-transparent px-1.5 py-2 text-sm leading-5 text-fg [word-break:break-word] [scrollbar-gutter:stable]'
 const INPUT_CLASS =
-  'absolute inset-0 h-full w-full !min-h-0 !resize-none !rounded-none !border-0 !bg-transparent !px-1.5 py-2 !text-transparent caret-fg text-sm leading-5 outline-none overflow-y-auto break-words placeholder:text-fg-subtle [text-indent:var(--style-indent,0px)] [word-break:break-word] [scrollbar-gutter:stable]'
+  'absolute inset-0 h-full w-full !min-h-0 !resize-none !rounded-none !border-0 !bg-transparent !px-1.5 py-2 !text-transparent caret-fg text-sm leading-5 outline-none !shadow-none overflow-y-auto break-words placeholder:text-fg-subtle [text-indent:var(--style-indent,0px)] [word-break:break-word] [scrollbar-gutter:stable]'
 
 const SEND_CLASS = '!rounded-full'
 const SEND_IDLE_CLASS = 'bg-surface-hover !text-fg-subtle'
@@ -2821,14 +2821,16 @@ export function PromptBar() {
               AutoLink {autoRefs.length}
             </span>
           ) : null}
-          <IconButton
-            label={expanded ? t('promptBar.collapseInput') : t('promptBar.expandInput')}
-            size="xs"
-            className="shrink-0 rounded-md"
-            onClick={() => setExpanded((open) => !open)}
-          >
-            <Icon name="expand" size={13} />
-          </IconButton>
+          {mobile ? null : (
+            <IconButton
+              label={expanded ? t('promptBar.collapseInput') : t('promptBar.expandInput')}
+              size="xs"
+              className="shrink-0 rounded-md"
+              onClick={() => setExpanded((open) => !open)}
+            >
+              <Icon name="expand" size={13} />
+            </IconButton>
+          )}
         </div>
 
         {textSlots.length > 0 ||
@@ -3130,6 +3132,10 @@ export function PromptBar() {
             className={`${INPUT_CLASS} ${
               mobile ? '!text-[16px] !leading-6' : ''
             }`}
+            style={{
+              fontSize: mobile ? 16 : 14,
+              lineHeight: mobile ? '24px' : '20px'
+            }}
             placeholder={placeholderFor(kind)}
             rows={2}
             value={promptText}
@@ -3281,6 +3287,7 @@ export function PromptBar() {
           data-slot="prompt-footer"
           className="relative z-[2] flex h-8 shrink-0 items-center gap-2"
         >
+          <div className={mobile ? 'cm-mobile-prompt-options' : 'contents'}>
           {availableModes.length > 0 && slotMode ? (
             <div className="flex shrink-0">
               <Select
@@ -3428,8 +3435,10 @@ export function PromptBar() {
               {t('promptBar.paramsHint')}
             </span>
           )}
+          </div>
 
-          <div className="flex-1" />
+          {mobile ? null : <div className="flex-1" />}
+          <div className={mobile ? 'cm-mobile-prompt-actions' : 'contents'}>
           <IconButton
             ref={advancedRef}
             label={t('promptBar.advancedSettings')}
@@ -3462,6 +3471,7 @@ export function PromptBar() {
               <Icon name="arrow-up" size={15} />
             </IconButton>
           )}
+          </div>
         </div>
 
         {advancedOpen ? (

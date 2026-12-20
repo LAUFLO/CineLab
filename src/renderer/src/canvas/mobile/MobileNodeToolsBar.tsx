@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import type { NodeKind } from '@shared/canvas-schema'
@@ -36,6 +36,8 @@ interface MobileNodeToolsBarProps {
   hideExpand?: boolean
   /** 显示返回折叠钮（预览内顶栏已有关闭，默认不显示由调用方决定） */
   showBack?: boolean
+  /** 预览内二级菜单挂载容器；不传则挂到 document.body */
+  popoverPortalTargetRef?: RefObject<HTMLElement | null>
 }
 
 interface ToolbarFixedAction {
@@ -69,7 +71,8 @@ export function MobileNodeToolsBar({
   libraryAction,
   inline = false,
   hideExpand = false,
-  showBack = true
+  showBack = true,
+  popoverPortalTargetRef
 }: MobileNodeToolsBarProps) {
   const { t } = useTranslation('canvas')
   const { t: tCommon } = useTranslation('common')
@@ -246,6 +249,7 @@ export function MobileNodeToolsBar({
           maxHeight={320}
           gap={10}
           className="!p-1.5 cm-mobile-toolbar-popover"
+          portalTargetRef={popoverPortalTargetRef}
         >
           {openedMenu.menu?.map(
             (item: OperationMenuItem): ReactNode => (

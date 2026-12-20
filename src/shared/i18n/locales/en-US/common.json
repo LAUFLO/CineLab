@@ -242,6 +242,7 @@
     "fixedTools": "More actions",
     "history": "History",
     "minimap": "Minimap",
+    "networkError": "Connection to your computer was interrupted. Check your network and try again.",
     "nodeTools": "Tools",
     "notifications": "Notifications",
     "off": "Off",

@@ -74,11 +74,23 @@ class RpcError extends Error {
   }
 }
 
+/** 隧道/网络瞬断时把浏览器原生 TypeError: Failed to fetch 转成可本地化的连接错误 */
+async function fetchWithNetworkError(
+  input: RequestInfo | URL,
+  init?: RequestInit
+): Promise<Response> {
+  try {
+    return await fetch(input, init)
+  } catch {
+    throw new RpcError({ code: 'mobile.networkError', message: tm('networkError') })
+  }
+}
+
 let channelList: Set<string> | null = null
 
 async function getChannels(): Promise<Set<string>> {
   if (channelList) return channelList
-  const res = await fetch('/api/rpc/channels', { credentials: 'same-origin' })
+  const res = await fetchWithNetworkError('/api/rpc/channels', { credentials: 'same-origin' })
   if (!res.ok) throw new Error('无法获取 RPC 通道列表')
   const list = (await res.json()) as string[]
   channelList = new Set(list)
@@ -111,7 +123,7 @@ async function resolveInvokeChannel(ns: string, method: string): Promise<string>
 
 async function rpcInvoke(ns: string, method: string, args: unknown[]): Promise<unknown> {
   const channel = await resolveInvokeChannel(ns, method)
-  const res = await fetch('/rpc', {
+  const res = await fetchWithNetworkError('/rpc', {
     method: 'POST',
     credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json' },
@@ -120,16 +132,21 @@ async function rpcInvoke(ns: string, method: string, args: unknown[]): Promise<u
   if (res.status === 401) {
     throw new RpcError({ code: 'mobile.sessionExpired', message: tm('sessionExpired') })
   }
-  const envelope = (await res.json()) as
+  let envelope:
     | { ok: true; data: unknown }
     | { ok: false; error: { code?: string; message?: string; params?: Record<string, string | number> } }
+  try {
+    envelope = (await res.json()) as typeof envelope
+  } catch {
+    throw new RpcError({ code: 'mobile.networkError', message: tm('networkError') })
+  }
   if (!('ok' in envelope)) throw new Error('[mobile-shim] 非法的 RPC 响应')
   if (!envelope.ok) throw new RpcError(envelope.error ?? {})
   return envelope.data
 }
 
 async function rpcSend(channel: string, args: unknown[]): Promise<void> {
-  await fetch('/api/rpc/send', {
+  await fetchWithNetworkError('/api/rpc/send', {
     method: 'POST',
     credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json' },
@@ -238,7 +255,7 @@ function readDataUrl(file: File): Promise<string> {
 }
 
 async function uploadFile(endpoint: string, file: File): Promise<unknown> {
-  const res = await fetch(endpoint, {
+  const res = await fetchWithNetworkError(endpoint, {
     method: 'POST',
     credentials: 'same-origin',
     headers: {
@@ -424,7 +441,12 @@ async function downloadAsset(relPath: unknown, fileName: unknown, scope: unknown
     .filter(Boolean)
     .map((segment) => encodeURIComponent(segment))
     .join('/')
-  const res = await fetch(`/api/media/${host}/${encoded}`, { credentials: 'same-origin' })
+  let res: Response
+  try {
+    res = await fetchWithNetworkError(`/api/media/${host}/${encoded}`, { credentials: 'same-origin' })
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : tm('networkError') }
+  }
   if (!res.ok) return { ok: false, error: tm('downloadFailed', { status: res.status }) }
   const blob = await res.blob()
   const name = String(fileName || 'asset')
@@ -446,7 +468,7 @@ async function postUpload(
   body: Blob | ArrayBuffer,
   name: string
 ): Promise<unknown> {
-  const res = await fetch(endpoint, {
+  const res = await fetchWithNetworkError(endpoint, {
     method: 'POST',
     credentials: 'same-origin',
     headers: {
@@ -677,15 +699,20 @@ const ADAPTERS: Record<string, AnyFn> = {
   'scene.saveModelThumb': async (input: unknown) => {
     const { path, data } = (input ?? {}) as { path?: string; data?: ArrayBuffer }
     if (!path || !data) return ''
-    const res = await fetch(
-      `/api/scene/model-thumb?path=${encodeURIComponent(path)}`,
-      {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'image/png' },
-        body: data
-      }
-    )
+    let res: Response
+    try {
+      res = await fetchWithNetworkError(
+        `/api/scene/model-thumb?path=${encodeURIComponent(path)}`,
+        {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'image/png' },
+          body: data
+        }
+      )
+    } catch {
+      return ''
+    }
     if (!res.ok) return ''
     const payload = (await res.json().catch(() => null)) as { thumbPath?: string } | null
     return payload?.thumbPath ?? ''

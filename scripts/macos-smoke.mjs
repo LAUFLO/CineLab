@@ -122,7 +122,26 @@ async function main() {
       }, 20000)
       pending.set(id, (message) => {
         clearTimeout(timer)
-        const result = message.result?.result
+        if (message.error) {
+          reject(
+            new Error(
+              `CDP error ${message.error.code ?? ''}: ${message.error.message ?? JSON.stringify(message.error)}`
+            )
+          )
+          return
+        }
+        const payload = message.result
+        const result = payload?.result
+        if (payload?.exceptionDetails) {
+          const exception = payload.exceptionDetails.exception
+          const detail =
+            exception?.description ??
+            (exception?.value !== undefined
+              ? JSON.stringify(exception.value)
+              : payload.exceptionDetails.text)
+          reject(new Error(detail ?? 'evaluate exception'))
+          return
+        }
         if (result?.subtype === 'error') {
           reject(new Error(result.description ?? 'evaluate error'))
         } else {
@@ -140,24 +159,67 @@ async function main() {
   }
 
   let parsed = null
+  let lastProbeError = null
   for (let attempt = 0; attempt < 60; attempt += 1) {
-    const renderer = await evaluate(`(async () => {
-      const info = await window.api.app.getInfo()
-      return JSON.stringify({
-        version: info.version,
-        platform: info.platform,
-        projectCenter: Boolean(
-          document.querySelector('[data-testid="project-center"]')
-        ),
-        windowButtons: document.querySelectorAll(
-          '.window-controls .icon-btn--window'
-        ).length,
-        text: document.body.innerText.slice(0, 80)
-      })
-    })()`)
-    parsed = JSON.parse(renderer)
-    if (parsed.projectCenter) break
+    try {
+      const probe = await evaluate(`(async () => {
+        try {
+          if (
+            !window.api ||
+            !window.api.app ||
+            typeof window.api.app.getInfo !== 'function'
+          ) {
+            return {
+              ok: false,
+              error: 'window.api.app.getInfo unavailable',
+              apiType: typeof window.api,
+              appType: typeof window.api?.app
+            }
+          }
+          const info = await window.api.app.getInfo()
+          return {
+            ok: true,
+            version: info?.version,
+            platform: info?.platform,
+            projectCenter: Boolean(
+              document.querySelector('[data-testid="project-center"]')
+            ),
+            windowButtons: document.querySelectorAll(
+              '.window-controls .icon-btn--window'
+            ).length,
+            text: document.body.innerText.slice(0, 80)
+          }
+        } catch (error) {
+          return {
+            ok: false,
+            error: String(error),
+            errorType: typeof error,
+            name: error && typeof error === 'object' ? error.name : undefined,
+            message:
+              error && typeof error === 'object' ? error.message : undefined,
+            keys:
+              error && typeof error === 'object' ? Object.keys(error) : []
+          }
+        }
+      })()`)
+      if (
+        probe &&
+        typeof probe === 'object' &&
+        probe.ok === true &&
+        typeof probe.version === 'string'
+      ) {
+        parsed = probe
+        if (parsed.projectCenter) break
+      } else {
+        lastProbeError = probe ?? 'empty probe result'
+      }
+    } catch (error) {
+      lastProbeError = error instanceof Error ? error.message : String(error)
+    }
     await new Promise((resolve) => setTimeout(resolve, 500))
+  }
+  if (!parsed) {
+    throw new Error(`renderer probe failed: ${JSON.stringify(lastProbeError)}`)
   }
   console.log('renderer:', JSON.stringify(parsed))
   if (parsed.version !== expectedVersion) {

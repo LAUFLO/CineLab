@@ -63,7 +63,7 @@
 | `id` | 是 | 模型唯一标识 |
 | `preset` | 否 | 引用内置预设，见 `src/shared/provider-schema.ts` 的 `MODEL_PRESETS` |
 | `name` | 无 preset 时必填 | 显示名称 |
-| `capability` | 无 preset 时必填 | `image.t2i` / `image.i2i` / `text.chat` / `video.t2v` / `audio.tts` / `audio.music` |
+| `capability` | 无 preset 时必填 | `image.t2i` / `image.i2i` / `text.chat` / `video.t2v` / `audio.tts` / `audio.music` / `audio.scene` / `model3d.generate` |
 | `remoteModel` | 无 preset 时必填 | 请求里实际发送的模型 ID |
 | `inputs` | 否 | 模型实际可接收的输入：`text` / `image` / `video` / `audio`；省略时按能力、模型名和模板推断 |
 | `operations` | 否 | 模型支持的视频操作：`shot-retake` / `extend` / `subject-remove` / `subject-modify` / `subject-replace`；`element-replace` 仅兼容旧配置；省略时按 http-template 变量推断 |
@@ -155,6 +155,7 @@
 - `image.i2i`：`text`、`image`
 - `video.t2v`：非 http-template 默认 `text`、`image`；Agnes 2.5 Flash 为 `text`、`image`、`audio`，Agnes 2.5 标准版额外包含 `video`
 - `http-template`：按模板中的 `image` / `keyframe` / `reference` / `video` 模式推断
+- `model3d.generate`：内置预设按显式声明；`http-template` 默认推断 `text`、`image`，并推导 `text-to-3d` / `image-to-3d` 模式
 - 文本、TTS、音乐：`text`
 
 参数编辑器按模型能力提供模板：图片（尺寸/画幅比例/数量/质量）、视频（画幅比例/时长/分辨率/生成音频）、音频（声音/语速/格式）、文本（温度/最大 token）。下拉选项在编辑器中按「值|显示名」每行一个填写。
@@ -726,7 +727,7 @@ TTS 参数中 `role: "voice"` 的字段在 PromptBar 里使用专用音色列表
 | `openai-compat` | 图片、文本、TTS、音乐，以及 OpenAI 风格视频 |
 | `agnes-video` | Agnes Video 2.5 / 2.5 Flash |
 | `volcengine-video` | 火山方舟 Seedance |
-| `http-template` | 单步提交 + 单步轮询的 HTTP 视频服务，例如智谱、Vidu |
+| `http-template` | 单步提交 + 单步轮询的 HTTP 服务（视频、图片、音频、3D 模型），例如智谱、Vidu、BeefTV |
 | `minimax-video` | MiniMax H3 |
 | `minimax-legacy` | MiniMax Hailuo 旧版（file_id 两步下载） |
 | `kling-video` | 可灵（API Key 或 AccessKey/SecretKey JWT） |
@@ -743,10 +744,11 @@ TTS 参数中 `role: "voice"` 的字段在 PromptBar 里使用专用音色列表
 - `auth.header` / `auth.prefix`：默认 `Authorization` + `Bearer `
 - `submit.path`：字符串，或按 `text` / `image` / `keyframe` / `reference` / `video` 分别配置
 - `submit.bodyByMode`：不同模式使用不同请求体
+- `submit.headers` / `poll.headers` / `auth.headers`：支持模板变量，例如 `"Idempotency-Key": "{{uuid}}"` 会在提交时解析
 - `submit.contentType`：`json`（默认）或 `multipart`
 - `submit.omitEmpty`：删除模板里的空字段
 - `poll.path` / `taskIdPath` / `statusPath` / `resultPath`
-- 变量：`{{prompt}}`、`{{model}}`、`{{params.*}}`、`{{refs.firstFrame}}`（纯 base64）、`{{refs.lastFrame}}`（纯 base64）、`{{refs.firstFrameDataUrl}}`、`{{refs.lastFrameDataUrl}}`、`{{refs.firstFrameMime}}`、`{{refs.lastFrameMime}}`、`{{refs.frames}}`、`{{refs.image}}`、`{{refs.images}}`、`{{provider.baseUrl}}`、`{{provider.apiKey}}`、`{{provider.secretKey}}`、`{{video.dataUrl}}`、`{{video.base64}}`、`{{video.mime}}`、`{{video.start}}`、`{{video.end}}`、`{{video.duration}}`、`{{video.direction}}`、`{{video.operation}}`、`{{taskId}}`
+- 变量：`{{prompt}}`、`{{model}}`、`{{params.*}}`、`{{refs.firstFrame}}`（纯 base64）、`{{refs.lastFrame}}`（纯 base64）、`{{refs.firstFrameDataUrl}}`、`{{refs.lastFrameDataUrl}}`、`{{refs.firstFrameMime}}`、`{{refs.lastFrameMime}}`、`{{refs.frames}}`、`{{refs.image}}`、`{{refs.images}}`、`{{provider.baseUrl}}`、`{{provider.origin}}`（仅协议+域名，不含路径）、`{{provider.apiKey}}`、`{{provider.secretKey}}`、`{{video.dataUrl}}`、`{{video.base64}}`、`{{video.mime}}`、`{{video.start}}`、`{{video.end}}`、`{{video.duration}}`、`{{video.direction}}`、`{{video.operation}}`、`{{taskId}}`、`{{uuid}}`（同一次任务内重试保持一致的 UUID，适合做幂等键）
 - 首尾帧变量从 data URL 改为纯 base64 是破坏性变更：旧模板不自动改写，配置对话框会提示；需要 data URL 的字段请使用 `firstFrameDataUrl` / `lastFrameDataUrl`。
 - `submit.conditional`：按模式、参数或参考素材设置/删除顶层字段：
   ```json
@@ -789,7 +791,79 @@ TTS 参数中 `role: "voice"` 的字段在 PromptBar 里使用专用音色列表
   }
   ```
 - 同步接口可用 `syncResultPath` 指定结果路径；省略时使用 `poll.resultPath`。
+- `poll.resultBaseUrl`：结果地址是相对路径时的基准地址，支持 `{{provider.origin}}`；省略时用供应商 `baseUrl`。结果地址为带 `/v1` 前缀的绝对路径时（如 `/v1/3d/tasks/{taskId}/content`）应使用 origin，避免拼出重复前缀。
+- `poll.resultAuth`：设为 `true` 时下载结果附带模板 `auth` 的认证头（Bearer 等）；无鉴权的预签名链接保持关闭（默认）。
+- 音频与 3D 模型也可用 `adapter: "http-template"`：音频（`audio.tts` / `audio.music` / `audio.scene`）结果按 `poll.resultPath` 下载，支持 `outputMime` 兜底并识别 MP3 / WAV / OGG；3D（`model3d.generate`，支持 `text-to-3d` / `image-to-3d`）二进制结果按 Content-Type / Content-Disposition 保存为 GLB / OBJ / FBX / STL / USDZ 到现有 3D 资产目录。
 - `provider.apiKey` / `provider.secretKey` 只用于模板请求，不要把包含这些变量的模板分享给他人。
+
+音频示例（BeefTV `seed-audio-1.5`）：提交 `POST /v1/media/tasks`（body 含 `media_type: "audio"`、`operation: "synthesize"` 以及 `{{params.output_format}}` / `{{params.sample_rate}}` / `{{params.speed}}` / `{{params.pitch}}` / `{{params.volume}}` / `{{params.instructions}}` 等参数），轮询 `GET /v1/media/tasks/{{taskId}}`，`poll.resultPath` 取 `outputs[0].url`（无鉴权签名链接，保持 `resultAuth` 关闭）。音频节点的参数由 `model.params` 渲染后传入模板。
+
+3D 示例（BeefTV `hy-3d-3.6-flash` 风格）：
+
+```json
+{
+  "id": "hy-3d-3-6-flash",
+  "name": "HY 3D 3.6 Flash",
+  "capability": "model3d.generate",
+  "remoteModel": "hy-3d-3.6-flash",
+  "adapter": "http-template",
+  "modes": ["text-to-3d", "image-to-3d"],
+  "params": [
+    {
+      "key": "generate_type",
+      "label": "生成类型",
+      "type": "select",
+      "options": [
+        { "value": "text", "label": "文生" },
+        { "value": "image", "label": "图生" }
+      ],
+      "defaultValue": "text"
+    },
+    { "key": "enable_pbr", "label": "PBR", "type": "boolean", "defaultValue": true }
+  ],
+  "template": {
+    "auth": { "header": "Authorization", "prefix": "Bearer " },
+    "submit": {
+      "path": "/3d/tasks",
+      "method": "POST",
+      "contentType": "json",
+      "headers": { "Idempotency-Key": "{{uuid}}" },
+      "body": {
+        "model": "{{model}}",
+        "prompt": "{{prompt}}",
+        "generate_type": "{{params.generate_type}}",
+        "enable_pbr": "{{params.enable_pbr}}"
+      },
+      "conditional": [
+        {
+          "when": { "refs": ["image"] },
+          "set": { "image_base64": "{{refs.image}}" },
+          "remove": ["prompt"]
+        }
+      ],
+      "omitEmpty": true
+    },
+    "poll": {
+      "path": "/3d/tasks/{{taskId}}",
+      "method": "GET",
+      "taskIdPath": "task_id",
+      "statusPath": "status",
+      "successValues": ["completed"],
+      "failValues": ["failed"],
+      "errorPath": "error.code",
+      "errorMessagePath": "error.message",
+      "resultPath": "content_url",
+      "resultBaseUrl": "{{provider.origin}}",
+      "resultAuth": true,
+      "download": true,
+      "intervalMs": 3000,
+      "maxAttempts": 300
+    }
+  }
+}
+```
+
+供应商 `baseUrl` 使用 `https://api.beef.tv/v1` 时，提交路径 `/3d/tasks` 会拼成 `https://api.beef.tv/v1/3d/tasks`；轮询返回的相对 `content_url`（`/v1/3d/tasks/{task_id}/content`）通过 `resultBaseUrl: "{{provider.origin}}"` 拼成 `https://api.beef.tv/v1/3d/tasks/{task_id}/content`，并携带 `Authorization: Bearer <apiKey>` 下载。
 
 视频编辑/续写接口使用 `mode: "video"`。当请求带 `video` 输入时，模板自动进入 video 模式：
 

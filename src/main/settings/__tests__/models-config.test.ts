@@ -12,6 +12,7 @@ vi.mock('electron', () => ({
 }))
 
 import { parseModelsFile, resolveModels } from '../models-config'
+import { modelModeIds } from '@shared/provider-schema'
 
 const validModel: ModelsFileModel = {
   id: 'm1',
@@ -444,6 +445,47 @@ describe('parseModelsFile', () => {
 
     expect(models[0].adapter).toBe('http-template')
     expect(models[0].template?.poll.resultPath).toBe('output[0]')
+  })
+
+  it('accepts a custom 3D http-template model and infers both 3D modes', () => {
+    const parsed = parseModelsFile(
+      {
+        version: 1,
+        providers: [
+          {
+            ...validProvider,
+            models: [
+              {
+                id: 'hy-3d',
+                name: 'HY 3D',
+                capability: 'model3d.generate',
+                remoteModel: 'hy-3d-3.6-flash',
+                adapter: 'http-template',
+                template: {
+                  submit: { path: '/3d/tasks', body: { prompt: '{{prompt}}' } },
+                  poll: {
+                    path: '/3d/tasks/{{taskId}}',
+                    taskIdPath: 'task_id',
+                    resultPath: 'content_url'
+                  }
+                },
+                params: []
+              }
+            ]
+          }
+        ]
+      },
+      'models.json'
+    )
+
+    expect(parsed.errors).toEqual([])
+    const resolved = resolveModels(parsed.providers[0])
+    expect(resolved[0]).toMatchObject({
+      capability: 'model3d.generate',
+      adapter: 'http-template',
+      inputs: ['text', 'image']
+    })
+    expect(modelModeIds(resolved[0])).toEqual(['text-to-3d', 'image-to-3d'])
   })
 
   it('keeps preset modes through recommendedModelsForPreset', () => {

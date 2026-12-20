@@ -1,5 +1,5 @@
 import { AppError } from '@shared/errors'
-import { createHmac } from 'node:crypto'
+import { createHmac, randomUUID } from 'node:crypto'
 import { httpFetch } from './http'
 import type {
   HttpTemplate,
@@ -59,10 +59,28 @@ interface TemplateContext {
   path?: string
   timestamp?: string
   bodyText?: string
+  /** 同一次任务重试期间保持不变的幂等键值；模板中用 {{uuid}} 引用 */
+  uuid: string
+}
+
+/** 模板执行器的运行选项（不写入模板） */
+export interface HttpTemplateRunOptions {
+  /** 同一次任务内重试保持一致的幂等键值；省略时本次调用生成一个 */
+  uuid?: string
+  /** 结果缺少 MIME 信息时的兜底类型，按任务类型传入 */
+  defaultMime?: string
 }
 
 function normalizeBaseUrl(baseUrl: string): string {
   return baseUrl.trim().replace(/\/+$/, '')
+}
+
+function originOf(baseUrl: string): string {
+  try {
+    return new URL(baseUrl).origin
+  } catch {
+    return baseUrl
+  }
 }
 
 function joinUrl(baseUrl: string, path: string): string {
@@ -180,12 +198,14 @@ function tokenValue(token: string, context: TemplateContext): unknown {
   if (token === 'model') return context.model.remoteModel
   if (token === 'mode') return context.mode
   if (token === 'taskId') return context.taskId
+  if (token === 'uuid') return context.uuid
   if (token === 'baseUrl') return context.baseUrl
   if (token === 'method') return context.method
   if (token === 'path') return context.path
   if (token === 'timestamp') return context.timestamp
   if (token === 'body') return context.bodyText
   if (token === 'provider.baseUrl') return context.provider.baseUrl
+  if (token === 'provider.origin') return originOf(context.baseUrl)
   if (token === 'provider.apiKey') return context.provider.apiKey
   if (token === 'provider.secretKey') return context.provider.secretKey
   if (token.startsWith('item.')) {
@@ -424,32 +444,197 @@ function getPath(source: unknown, path: string): unknown {
   return current
 }
 
+interface DownloadOptions {
+  /** 模板配置的 outputMime 兜底 */
+  mimeHint?: string
+  /** 任务类型对应的默认 MIME */
+  defaultMime?: string
+  /** 相对结果地址的基准地址（解析后的 resultBaseUrl 或供应商 baseUrl） */
+  resultBaseUrl?: string
+  /** resultAuth 开启时的下载认证头 */
+  authHeaders?: Record<string, string>
+}
+
+const MIME_ALIASES: Record<string, string> = {
+  'audio/mp3': 'audio/mpeg',
+  'audio/x-mp3': 'audio/mpeg',
+  'audio/x-wav': 'audio/wav',
+  'audio/wave': 'audio/wav',
+  'audio/x-m4a': 'audio/mp4',
+  'audio/x-ogg': 'audio/ogg',
+  'image/jpg': 'image/jpeg',
+  'application/gltf-binary': 'model/gltf-binary',
+  'application/x-gltf-binary': 'model/gltf-binary'
+}
+
+const GENERIC_MIMES = new Set([
+  'application/octet-stream',
+  'binary/octet-stream',
+  'application/download'
+])
+
+const MIME_BY_EXT: Record<string, string> = {
+  mp3: 'audio/mpeg',
+  wav: 'audio/wav',
+  ogg: 'audio/ogg',
+  oga: 'audio/ogg',
+  m4a: 'audio/mp4',
+  aac: 'audio/aac',
+  flac: 'audio/flac',
+  glb: 'model/gltf-binary',
+  gltf: 'model/gltf+json',
+  obj: 'model/obj',
+  fbx: 'model/fbx',
+  stl: 'model/stl',
+  usdz: 'model/usdz',
+  usd: 'model/usd',
+  mp4: 'video/mp4',
+  webm: 'video/webm',
+  mov: 'video/quicktime',
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  webp: 'image/webp'
+}
+
+function normalizeMime(value: string): string {
+  const mime = value.split(';')[0]?.trim().toLowerCase() ?? ''
+  return MIME_ALIASES[mime] ?? mime
+}
+
+function mimeFromFilename(value: string | undefined): string | undefined {
+  if (!value) return undefined
+  const ext = /\.([a-z0-9]+)$/i.exec(value)?.[1]?.toLowerCase()
+  return ext ? MIME_BY_EXT[ext] : undefined
+}
+
+function extFromUrl(value: string): string | undefined {
+  let pathname = value.split('#')[0]?.split('?')[0] ?? value
+  if (/^https?:\/\//i.test(value)) {
+    try {
+      pathname = new URL(value).pathname
+    } catch {
+      // 非法 URL 时保留原始字符串兜底
+    }
+  }
+  return /\.([a-z0-9]+)$/i.exec(pathname)?.[1]?.toLowerCase()
+}
+
+function filenameFromDisposition(value: string | null): string | undefined {
+  if (!value) return undefined
+  let raw: string | undefined
+  const encoded = /filename\*\s*=\s*([^;]+)/i.exec(value)?.[1]?.trim()
+  if (encoded) {
+    const unquoted = encoded.replace(/^"|"$/g, '')
+    const sep = unquoted.indexOf("''")
+    raw = sep >= 0 ? unquoted.slice(sep + 2) : unquoted
+  } else {
+    raw =
+      /filename\s*=\s*"([^"]*)"/i.exec(value)?.[1] ??
+      /filename\s*=\s*([^;]+)/i.exec(value)?.[1]?.trim()
+  }
+  if (!raw) return undefined
+  let decoded = raw.trim()
+  try {
+    decoded = decodeURIComponent(decoded)
+  } catch {
+    // 非法转义时保留原文件名
+  }
+  const base = decoded.split(/[\\/]/).pop() ?? ''
+  const cleaned = base.replace(/[\u0000-\u001f\u007f]/g, '').trim()
+  return cleaned || undefined
+}
+
+function resolveDownloadMeta(
+  headerMime: string | null,
+  disposition: string | null,
+  url: string,
+  options: DownloadOptions
+): { mime: string; filename?: string } {
+  const fallbackMime = normalizeMime(options.defaultMime ?? 'video/mp4')
+  const hintMime = options.mimeHint ? normalizeMime(options.mimeHint) : ''
+  const parsedFilename = filenameFromDisposition(disposition)
+  const header = normalizeMime(headerMime ?? '')
+  const urlExt = extFromUrl(url)
+  const nameMime =
+    mimeFromFilename(parsedFilename) ?? (urlExt ? MIME_BY_EXT[urlExt] : undefined)
+  const headerIsSpecific =
+    header !== '' &&
+    header.includes('/') &&
+    !GENERIC_MIMES.has(header) &&
+    header !== 'text/plain'
+  const mime = headerIsSpecific
+    ? header
+    : (nameMime ?? (hintMime || fallbackMime))
+  // 仅保留与最终 MIME 一致且有已知扩展名的文件名，避免把任意后缀写进资产目录
+  const safeFilename =
+    parsedFilename && mimeFromFilename(parsedFilename) === mime
+      ? parsedFilename
+      : undefined
+  return {
+    mime,
+    ...(safeFilename ? { filename: safeFilename } : {})
+  }
+}
+
+function downloadLabel(options: DownloadOptions): string {
+  const kind = normalizeMime(options.mimeHint ?? options.defaultMime ?? '')
+  if (kind.startsWith('audio/')) return '下载音频'
+  if (kind.startsWith('model/')) return '下载模型'
+  if (kind.startsWith('image/')) return '下载图片'
+  return '下载视频'
+}
+
 async function downloadOutput(
   value: unknown,
   ctx: AdapterContext,
-  mimeHint = 'video/mp4'
+  options: DownloadOptions = {}
 ): Promise<ProviderOutput[]> {
+  const fallbackMime = normalizeMime(options.defaultMime ?? 'video/mp4')
+  const hintMime = options.mimeHint ? normalizeMime(options.mimeHint) : ''
+
   if (typeof value !== 'string' || !value) {
-    throw new AppError('provider.missingVideoUrl', undefined, '接口没有返回视频地址')
+    throw new AppError('provider.missingResultUrl', undefined, '接口没有返回结果地址')
   }
 
   if (value.startsWith('data:')) {
-    const mime = /^data:([^;]+)/.exec(value)?.[1] ?? mimeHint
+    const dataMime = normalizeMime(/^data:([^;]+)/.exec(value)?.[1] ?? '')
+    const mime =
+      dataMime && !GENERIC_MIMES.has(dataMime) && dataMime.includes('/')
+        ? dataMime
+        : hintMime || fallbackMime
     const base64 = value.split(',')[1] ?? ''
     return [{ data: Buffer.from(base64, 'base64'), mime }]
   }
 
-  if (!/^https?:\/\//i.test(value) && /^[A-Za-z0-9+/=\s]+$/.test(value)) {
+  const isRelativePath =
+    value.startsWith('/') || value.startsWith('./') || value.startsWith('../')
+  if (
+    !isRelativePath &&
+    !/^https?:\/\//i.test(value) &&
+    /^[A-Za-z0-9+/=\s]+$/.test(value)
+  ) {
     const data = Buffer.from(value, 'base64')
-    if (data.length > 0) return [{ data, mime: mimeHint }]
+    if (data.length > 0) return [{ data, mime: hintMime || fallbackMime }]
   }
 
-  ctx.onProgress(92, '下载视频')
+  const url = /^https?:\/\//i.test(value)
+    ? value
+    : joinUrl(options.resultBaseUrl ?? '', value)
+
+  ctx.onProgress(92, downloadLabel(options))
 
   let response: Response | null = null
+  const headers =
+    options.authHeaders && Object.keys(options.authHeaders).length > 0
+      ? options.authHeaders
+      : undefined
   for (let retry = 0; retry < 3; retry += 1) {
     try {
-      const current = await httpFetch(value, { signal: ctx.signal })
+      const current = await httpFetch(url, {
+        signal: ctx.signal,
+        ...(headers ? { headers } : {})
+      })
       if (current.ok) {
         response = current
         break
@@ -461,11 +646,22 @@ async function downloadOutput(
   }
 
   if (!response)
-    throw new AppError('provider.downloadVideoFailed', undefined, '下载视频失败')
+    throw new AppError('provider.downloadResultFailed', undefined, '下载生成结果失败')
 
-  const mime =
-    response.headers.get('content-type')?.split(';')[0] ?? 'video/mp4'
-  return [{ data: Buffer.from(await response.arrayBuffer()), mime }]
+  const data = Buffer.from(await response.arrayBuffer())
+  const meta = resolveDownloadMeta(
+    response.headers.get('content-type'),
+    response.headers.get('content-disposition'),
+    url,
+    options
+  )
+  return [
+    {
+      data,
+      mime: meta.mime,
+      ...(meta.filename ? { filename: meta.filename } : {})
+    }
+  ]
 }
 
 function textOutputs(value: unknown): ProviderOutput[] {
@@ -481,12 +677,12 @@ function textOutputs(value: unknown): ProviderOutput[] {
 async function downloadOutputs(
   value: unknown,
   ctx: AdapterContext,
-  mimeHint?: string
+  options: DownloadOptions = {}
 ): Promise<ProviderOutput[]> {
   if (Array.isArray(value)) {
     const outputs: ProviderOutput[] = []
     for (const item of value) {
-      outputs.push(...(await downloadOutputs(item, ctx, mimeHint)))
+      outputs.push(...(await downloadOutputs(item, ctx, options)))
     }
     return outputs
   }
@@ -494,13 +690,20 @@ async function downloadOutputs(
   if (value && typeof value === 'object') {
     const record = value as Record<string, unknown>
     const candidate =
-      record.url ?? record.video_url ?? record.b64_json ?? record.base64
+      record.url ??
+      record.video_url ??
+      record.audio_url ??
+      record.model_url ??
+      record.content_url ??
+      record.file_url ??
+      record.b64_json ??
+      record.base64
     if (typeof candidate === 'string') {
-      return downloadOutputs(candidate, ctx, mimeHint)
+      return downloadOutputs(candidate, ctx, options)
     }
   }
 
-  return downloadOutput(value, ctx, mimeHint)
+  return downloadOutput(value, ctx, options)
 }
 
 function resultValues(polled: unknown, poll: HttpTemplatePoll): unknown[] {
@@ -674,6 +877,26 @@ function signHeaders(
   }
 }
 
+/** 解析 headers 中的模板变量（{{uuid}}、{{taskId}} 等），返回字符串头 */
+function resolveHeaderMap(
+  headers: Record<string, string> | undefined,
+  context: TemplateContext
+): Record<string, string> {
+  if (!headers) return {}
+  const resolved = resolveTemplateValue(headers, context)
+  if (!resolved || typeof resolved !== 'object' || Array.isArray(resolved)) {
+    return {}
+  }
+  const result: Record<string, string> = {}
+  for (const [key, value] of Object.entries(
+    resolved as Record<string, unknown>
+  )) {
+    if (value === undefined || value === null || value === '') continue
+    result[key] = String(value)
+  }
+  return result
+}
+
 export async function generateVideoHttpTemplate(
   model: ModelDef,
   provider: ProviderRuntime,
@@ -683,7 +906,8 @@ export async function generateVideoHttpTemplate(
   video: VideoRef | undefined,
   videoOptions: VideoOperationOptions | undefined,
   ctx: AdapterContext,
-  mask?: string
+  mask?: string,
+  options?: HttpTemplateRunOptions
 ): Promise<ProviderOutput[]> {
   const template = model.template
   if (!template)
@@ -694,6 +918,7 @@ export async function generateVideoHttpTemplate(
     )
 
   const baseUrl = normalizeBaseUrl(provider.baseUrl)
+  const defaultMime = options?.defaultMime ?? 'video/mp4'
   const mode = template.mode ?? refsOfMode(refs, video)
   const context: TemplateContext = {
     prompt,
@@ -705,7 +930,8 @@ export async function generateVideoHttpTemplate(
     ...(videoOptions ? { videoOptions } : {}),
     ...(mask ? { mask } : {}),
     mode,
-    baseUrl
+    baseUrl,
+    uuid: options?.uuid ?? randomUUID()
   }
 
   const submitPath =
@@ -737,17 +963,19 @@ export async function generateVideoHttpTemplate(
     template.submit.contentType === 'multipart'
   const submitMethod = template.submit.method ?? 'POST'
   const bodyText = body === undefined ? '' : JSON.stringify(body)
-  const signedHeaders = signHeaders(
-    template,
-    { ...context, method: submitMethod, path: submitPath },
-    bodyText
-  )
+  const submitContext: TemplateContext = {
+    ...context,
+    method: submitMethod,
+    path: submitPath
+  }
+  const signedHeaders = signHeaders(template, submitContext, bodyText)
 
   const authHeader = template.auth?.header ?? 'Authorization'
+  const authHeaders = resolveHeaderMap(template.auth?.headers, submitContext)
   const baseHeaders: Record<string, string> = {
     ...(multipart ? {} : { 'Content-Type': 'application/json' }),
-    ...(template.auth?.headers ?? {}),
-    ...(template.submit.headers ?? {})
+    ...authHeaders,
+    ...resolveHeaderMap(template.submit.headers, submitContext)
   }
   if (provider.apiKey) {
     baseHeaders[authHeader] =
@@ -758,6 +986,31 @@ export async function generateVideoHttpTemplate(
   if (multipart) {
     for (const key of Object.keys(headers)) {
       if (key.toLowerCase() === 'content-type') delete headers[key]
+    }
+  }
+
+  const downloadAuthHeaders = template.poll.resultAuth
+    ? mergeHeaders(
+        {
+          ...authHeaders,
+          ...(provider.apiKey
+            ? {
+                [authHeader]: `${template.auth?.prefix ?? 'Bearer '}${provider.apiKey}`
+              }
+            : {})
+        },
+        provider.headers
+      )
+    : undefined
+  const buildDownloadOptions = (): DownloadOptions => {
+    const rawBaseUrl = template.poll.resultBaseUrl
+      ? String(resolveTemplateValue(template.poll.resultBaseUrl, context) ?? '')
+      : ''
+    return {
+      ...(template.outputMime ? { mimeHint: template.outputMime } : {}),
+      defaultMime,
+      resultBaseUrl: rawBaseUrl ? normalizeBaseUrl(rawBaseUrl) : baseUrl,
+      ...(downloadAuthHeaders ? { authHeaders: downloadAuthHeaders } : {})
     }
   }
 
@@ -787,12 +1040,24 @@ export async function generateVideoHttpTemplate(
     )
   }
 
-  const contentType = submit.headers.get('content-type') ?? ''
-  if (contentType.startsWith('video/') || contentType.startsWith('audio/')) {
+  const contentType = normalizeMime(submit.headers.get('content-type') ?? '')
+  if (
+    contentType.startsWith('video/') ||
+    contentType.startsWith('audio/') ||
+    contentType.startsWith('model/')
+  ) {
+    const filename = filenameFromDisposition(
+      submit.headers.get('content-disposition')
+    )
+    const safeFilename =
+      filename && mimeFromFilename(filename) === contentType
+        ? filename
+        : undefined
     return [
       {
         data: Buffer.from(await submit.arrayBuffer()),
-        mime: contentType.split(';')[0]
+        mime: contentType,
+        ...(safeFilename ? { filename: safeFilename } : {})
       }
     ]
   }
@@ -809,7 +1074,7 @@ export async function generateVideoHttpTemplate(
       throw new AppError('provider.missingResultUrl', undefined, '接口没有返回结果地址')
     }
     if (template.poll.download === false) return textOutputs(values)
-    return downloadOutputs(values, ctx, template.outputMime)
+    return downloadOutputs(values, ctx, buildDownloadOptions())
   }
 
   const taskId = getPath(submitted, template.poll.taskIdPath)
@@ -847,16 +1112,22 @@ export async function generateVideoHttpTemplate(
 
     try {
       const pollPath = String(resolveTemplateValue(template.poll.path, context))
+      const pollMethod = template.poll.method ?? 'GET'
+      const pollContext: TemplateContext = {
+        ...context,
+        method: pollMethod,
+        path: pollPath
+      }
       const pollHeaders = mergeHeaders(
         {
           ...headers,
-          ...(template.poll.headers ?? {})
+          ...resolveHeaderMap(template.poll.headers, pollContext)
         },
         provider.headers
       )
 
       const response = await httpFetch(joinUrl(baseUrl, pollPath), {
-        method: template.poll.method ?? 'GET',
+        method: pollMethod,
         headers: pollHeaders,
         signal: ctx.signal
       })
@@ -918,12 +1189,12 @@ export async function generateVideoHttpTemplate(
 
     if (done && values.length > 0) {
       if (template.poll.download === false) return textOutputs(values)
-      return downloadOutputs(values, ctx, template.outputMime)
+      return downloadOutputs(values, ctx, buildDownloadOptions())
     }
 
     const percent = Math.min(10 + Math.round((attempt / 60) * 70), 80)
     ctx.onProgress(percent, `生成中（${status || 'processing'}）`)
   }
 
-  throw new AppError('provider.videoTaskTimeout', undefined, '视频任务超时')
+  throw new AppError('provider.taskTimeout', undefined, '生成任务超时')
 }

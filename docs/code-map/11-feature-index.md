@@ -2,7 +2,7 @@
 
 日期：2026-12-14
 状态：现行
-适用版本：v0.7.2
+适用版本：v0.8.0
 最后核对：2026-12-20
 > 2026-12-20：关于与更新页重构与启动超时兜底——产品身份卡改上下两行（`BrandIcon` + `BrandWordmark` + 版本胶囊；操作行仅保留 GitHub 仓库 / MIT 协议 / 打开日志目录三个 `secondary` 按钮），移除未上线的官网占位按钮、`ABOUT_WEBSITE_URL`、`globe` 图标与 `about.website*` 文案；更新合并为单 `SectionShell`，新增「更新记录」行复用 `ABOUT_CHANGELOG_URL`（GitHub Releases），`UpdateNotes`「完整日志」同址；官方社群统一为 `SettingGroup` + 三列提亮行块；`main.tsx` 挂载前偏好/语言/i18n 等待加 3s 超时兜底，`theme-init.js` 静态首帧加 12s 看门狗与「重新加载」按钮。
 > 2026-12-20：设置页签分段控件与图标按钮回归修复——`SettingsTabs.tsx` 改下沉灰色轨道 + `secondary` 提亮选中项（`role=tablist/tab/aria-selected`、方向键/Home/End），统一模型与运行时/MCP/资产与存储页签；`Icon.tsx` 加 `shrink-0`；将 `TopBar`/`StatusBar`/`BottomBar`/`WorkflowManageDialog`/`MobileWebActions`/`ToolbarSettings`/`ModelConfigDialog`/`ModelAdvancedOverrides`/`StudioNodeView`/`AudioPlayer` 共 30 处被 `Button size="sm"` 的 `px-2.5` 挤压的图标按钮改为 `IconButton`，恢复 16px（紧凑 12–14px）图标与 28/32px 方形点击区；`docs/ui-kit.md` 记录纯图标按钮规范；`check:ui` 无新增（基线 101）、`typecheck` 通过。

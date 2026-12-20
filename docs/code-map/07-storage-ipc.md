@@ -2,8 +2,8 @@
 
 日期：2026-11-30
 状态：现行
-适用版本：v0.7.2
-最后核对：2026-12-19
+适用版本：v0.8.0
+最后核对：2026-12-20
 > 2026-12-19：移动端配对会话有效期改为按设备独立设置：新增 `mobile:set-device-session-ttl` 通道与 `setDeviceSessionTtl`，`mobile:create-pairing-code` 支持可选 TTL 参数；`team:download-library-asset`、`team:download-team-workflow-package`、`team:save-team-workflow` 恢复 RPC 直通，团队导出/下载通道在远端事件下写临时文件并返回一次性 `/api/download/<token>` 地址；移动服务新增 `/api/upload/asset`、`/api/upload/library`、`/api/scene/model-thumb` 二进制上传端点。
 跨端画布同步：`project:save-canvas` 成功后向窗口发送 `project:canvas-changed`（含 path/canvasId/hash/at/sourceDeviceId），事件转发覆盖所有已配对会话；渲染端 `applyRemoteCanvas` 在非脏、非保存中且非本端刚保存时重载，抑制窗口内不自动保存，避免回环。
 远端发起的 Agent 回合使用固定窗口 id（-1001）：事件与工具调用只回到远端会话，工具在该会话的渲染端执行，确认/拒绝同样走 RPC；桌面窗口不参与远端回合。项目/画布切换改由渲染端自身 RPC（`project:open` / `project:switch-canvas`）完成，旧的 mobile 专用 `/api/projects`、`/api/canvases` 路由与 bridge 方法已删除。

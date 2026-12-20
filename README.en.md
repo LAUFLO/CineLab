@@ -42,10 +42,11 @@
 
 ## Why CineLab
 
-CineLab is a local-first AI creation workspace. Generate images, video, audio and text on one infinite canvas; write scripts and shot plans, previsualize, study reference films, edit and collaborate with agents inside the same project. Solo work stays on your machine by default; when a team needs to collaborate, self-host a CineLab Server and keep projects and assets there for real-time co-editing.
+CineLab is a local-first AI creation workspace. Generate images, video, audio, text and 3D models on one infinite canvas; write scripts and shot plans, generate and inspect 3D models, previsualize on Director Stage, study reference films, edit and collaborate with agents inside the same project. Solo work stays on your machine by default; when a team needs to collaborate, self-host a CineLab Server and keep projects and assets there for real-time co-editing; pair your phone by QR code to pick up the same project anywhere.
 
 - **One canvas for generation and sequencing**: nodes, connections, references, result nodes, groups, storyboard groups and version stacks stay on the canvas, with no moving files between tools. Providers, models, Base URLs, API keys, headers and parameters are all open to configure.
-- **From script to final cut**: script and shot-plan documents, scene and shot groups, Director Stage previs, generation units and timeline assembly form one pipeline; the Clip Studio owns the final timeline and Film Study turns reference footage into reproducible shot lists.
+- **From script to final cut**: script and shot-plan documents, scene and shot groups, 3D model generation, Director Stage previs, generation units and timeline assembly form one pipeline; the Clip Studio owns the final timeline and Film Study turns reference footage into reproducible shot lists.
+- **3D models and phone collaboration**: text-to-3D and image-to-3D, local glb / gltf / obj viewing and retexturing, viewport captures and six-view turntables go straight back to the canvas, and glTF models join Director Stage when connected; after QR pairing, phones reuse the full desktop renderer and a portrait Clip Studio exports final cuts and subtitles.
 - **Agents can take over**: CineBot currently ships with 135 built-in tools, and external agents use the same capabilities through MCP. Generation proposals are submitted after confirmation, with turn undo and a three-level skill directory.
 - **Local-first, with optional team collaboration**: solo projects live in the `.cinelab` folder you choose; with a self-hosted CineLab Server, teammates see each other's cursors and edits live on the same canvas, with comments, permissions and edit leases, offline queue replay and a team asset library.
 
@@ -60,13 +61,13 @@ CineLab is a local-first AI creation workspace. Generate images, video, audio an
 
 ## Download and installation
 
-Current version: **v0.7.2**. See [CHANGELOG.en.md](CHANGELOG.en.md) for the full change log.
+Current version: **v0.8.0**. See [CHANGELOG.en.md](CHANGELOG.en.md) for the full change log.
 
 | Platform | Recommended file | Requirements |
 |---|---|---|
-| Windows | `CineLab-0.7.2-x64.exe` | Windows 10 / 11 x64 |
-| macOS (Apple Silicon) | `CineLab-0.7.2-arm64.dmg` | macOS 13+, Apple Silicon |
-| macOS (Intel) | `CineLab-0.7.2-x64.dmg` | macOS 13+, Intel |
+| Windows | `CineLab-0.8.0-x64.exe` | Windows 10 / 11 x64 |
+| macOS (Apple Silicon) | `CineLab-0.8.0-arm64.dmg` | macOS 13+, Apple Silicon |
+| macOS (Intel) | `CineLab-0.8.0-x64.dmg` | macOS 13+, Intel |
 
 ### Windows
 
@@ -84,6 +85,12 @@ Current version: **v0.7.2**. See [CHANGELOG.en.md](CHANGELOG.en.md) for the full
 Verify the installer against `SHA256SUMS.txt` on the release page. If update checks or downloads fail, the app offers "Open release page" and "Download in browser" fallbacks, trying the mirror proxy before the original GitHub URL.
 
 ## Feature tour
+
+### 3D model nodes: generate, inspect and previsualize
+
+- Text-to-3D and image-to-3D: Seed3D 2.0, Hyper3D Gen2, Hitem3D 2.0, Tripo H3.5 / H3.1 and Meshy 7.5 / 6 Lite (7 presets); multi-image references are assigned by view.
+- Local glb / gltf / obj viewing: rotate, zoom and pan inside the node card, with remembered view and automatic thumbnails; supports retexture, current-view capture (transparent / white / dark background) and six-view turntables.
+- Connect a glb / gltf to Director Stage to add it as a scene object and remove it when disconnected; add a stage camera from the node toolbar and send captures straight to image nodes.
 
 ### Clip Studio: from assets to final cut
 
@@ -109,15 +116,15 @@ Verify the installer against `SHA256SUMS.txt` on the release page. If update che
 - Generation proposals are submitted after confirmation; permission modes, turn undo, project-scoped sessions and a three-level skill directory are included, with skills imported from folders or ZIP files and enabled globally or per project.
 - Built-in **MCP** server (HTTP and stdio transports, local-only listening, Bearer token authentication) currently ships with 142 tools whose names match CineBot; writes execute directly, while read-only mode rejects every write tool.
 
-### Mobile Web: remote control and portrait editing
+### Mobile Web: QR pairing and portrait editing
 
 <p align="center">
   <img src="docs/brand/readme/feature-mobile-studio.png" alt="CineLab Mobile Web Clip Studio: preview player, four-track timeline and asset panel" width="340">
 </p>
 
-- After pairing through a tunnel, your phone reaches the same project and agent session; browse and pan the canvas, upload local assets, start generation and open the asset library.
-- The portrait Clip Studio matches core desktop capabilities: preview and player bar, timeline touch drag, trim and cut, asset panel, inspector and film export.
-- It shares the same timeline commands and project data as desktop, with export codec selection and VTT subtitle export.
+- Pair by QR code over a tunnel to reach CineLab on your machine (custom relay / reverse-proxy addresses are supported and validated); set 7-day / 30-day / permanent expiry per device, with confirmation before revoking one.
+- Phones reuse the full desktop renderer: the same project, CineBot session and history; browse and pan the canvas, upload local assets, start generation and open the asset library, with canvas edits syncing both ways in real time.
+- Portrait Clip Studio: preview player, multi-track touch timeline (select, cut, split at playhead, long-press drag, snapping and magnetism, zoom, undo/redo), subtitles (auto and imported), asset and inspector panels, aspect-ratio switching; exports final cuts (H.264 / HEVC / AV1) and VTT subtitles.
 
 ### More capabilities
 
@@ -138,6 +145,7 @@ Verify the installer against `SHA256SUMS.txt` on the release page. If update che
 **Pipeline, Director Stage and Film Study**
 
 - Script and shot-plan document nodes: structured Markdown parsing, validation, confirmation and conversion to the standard format, with the original text backed up and restorable.
+- 3D model nodes: text-to-3D and image-to-3D (7 presets), local glb / gltf / obj viewing, retexture, multi-image references assigned by view, current-view captures / six-view turntables and Director Stage camera sync.
 - One plan runs script → shot plan → scene and shot groups → Director Stage previs → keyframe / video generation → timeline assembly; supports generation-unit merging, first/last-frame continuity, previs slice caching, resume after failure and plan cancellation.
 - Built-in screenwriting, directing and prompt-master skills enter the pipeline automatically by role when uploaded or imported.
 - Director Stage: three.js 3D scenes with mannequins, primitives, planes, crowd arrays and local glTF; multi-camera setups, camera keyframe moves, semantic shots and white-model previs export, with viewport screenshots becoming image nodes.
@@ -146,6 +154,7 @@ Verify the installer against `SHA256SUMS.txt` on the release page. If update che
 **Models, assets and data**
 
 - Per-model capability configuration: input media, generation modes, reference audio/video, parameter panels and output features are declared per model, with inputs validated at the generation entry.
+- Model presets include Seedance 2.6 / 2.6 Flash, PixVerse V7, HappyWan, Pika H3, Kling 4.5, Bailian image presets, Krea 3, MAI Image 2.6, Nano Banana 3, FLUX Klein and FLUX 3.1 Video; 3D generation offers 7 presets.
 - `models.json` can be backed up, migrated and versioned; local adapters run in a separate utility process with health checks, versions, logs and hot reload.
 - Local-first: projects live in the `.cinelab` folder you choose and configuration lives in the user data directory; media is uploaded only when cloud storage is explicitly configured (see `src/main/storage/s3.ts`).
 - Team mode: projects and assets live on your self-hosted CineLab Server, which supports encrypted backup and restore, quotas and audit logs; sign-in sessions are stored per server on the client and survive server restarts, with multiple servers configured and one active at a time.

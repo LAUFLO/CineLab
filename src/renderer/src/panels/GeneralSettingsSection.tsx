@@ -59,7 +59,6 @@ export type GeneralSettingsPart =
   | 'general'
   | 'generation'
   | 'storage'
-  | 'about'
 
 export function GeneralSettingsSection({
   part = 'all'
@@ -77,7 +76,6 @@ export function GeneralSettingsSection({
   const updateGeneration = usePreferencesStore(
     (state) => state.updateGeneration
   )
-  const updateUpdates = usePreferencesStore((state) => state.updateUpdates)
   const updateStorage = usePreferencesStore((state) => state.updateStorage)
   const updateUi = usePreferencesStore((state) => state.updateUi)
   const updateNetwork = usePreferencesStore((state) => state.updateNetwork)
@@ -487,19 +485,6 @@ export function GeneralSettingsSection({
             onChange={(next) =>
               void updateGeneration({ notifyOnComplete: next })
             }
-          />
-        </SettingRow>
-      </SectionShell>
-        </>
-      ) : null}
-
-      {show('about') ? (
-        <>
-      <SectionShell title={t('update.section')}>
-        <SettingRow title={t('update.checkOnStartup.title')} hint={t('update.checkOnStartup.hint')}>
-          <Switch
-            checked={preferences.updates.checkOnStartup}
-            onChange={(next) => void updateUpdates({ checkOnStartup: next })}
           />
         </SettingRow>
       </SectionShell>

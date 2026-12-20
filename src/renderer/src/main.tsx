@@ -14,31 +14,67 @@ if (navigator.userAgent.includes('Mac')) {
   document.documentElement.dataset.platform = 'darwin'
 }
 
+const STARTUP_TIMEOUT_MS = 3000
+
+function safeInvoke<T>(invoke: () => Promise<T>): Promise<T> {
+  try {
+    return Promise.resolve(invoke())
+  } catch {
+    return Promise.reject(new Error('startup invoke failed'))
+  }
+}
+
+function withStartupTimeout<T>(
+  task: Promise<T>,
+  fallback: () => T,
+  timeoutMs = STARTUP_TIMEOUT_MS
+): Promise<T> {
+  return new Promise<T>((resolve) => {
+    let settled = false
+    const finish = (value: T): void => {
+      if (settled) return
+      settled = true
+      window.clearTimeout(timer)
+      resolve(value)
+    }
+    const timer = window.setTimeout(() => finish(fallback()), timeoutMs)
+    task.then(
+      (value) => finish(value),
+      () => finish(fallback())
+    )
+  })
+}
+
 window.addEventListener('error', (event) => {
   const message = `${event.message} @ ${event.filename ?? ''}:${event.lineno ?? 0}`
-  void window.api.app.log('error', message).catch(() => undefined)
+  void window.api?.app?.log('error', message)?.catch(() => undefined)
 })
 
 window.addEventListener('unhandledrejection', (event) => {
-  void window.api.app
-    .log('error', `unhandledrejection: ${String(event.reason)}`)
-    .catch(() => undefined)
+  void window.api?.app
+    ?.log('error', `unhandledrejection: ${String(event.reason)}`)
+    ?.catch(() => undefined)
 })
 
 async function bootstrap(): Promise<void> {
-  // 偏好与主进程解析语言并行读取，缩短首帧占位到 React 挂载之间的等待
-  const [preferencesResult, languageResult] = await Promise.allSettled([
-    window.api.settings.getPreferences(),
-    window.api.settings.resolvedLanguage()
+  // 偏好与主进程解析语言并行读取；任一步卡住都在超时后回退默认值继续挂载，
+  // 由 AppBootScreen 接管加载超时，避免永久停在静态首帧占位。
+  const [rawPreferences, resolvedLanguage] = await Promise.all([
+    withStartupTimeout(
+      safeInvoke(() => window.api.settings.getPreferences()),
+      () => normalizePreferences(DEFAULT_PREFERENCES)
+    ),
+    withStartupTimeout(
+      safeInvoke(() => window.api.settings.resolvedLanguage()),
+      () => undefined
+    )
   ])
 
   let preferences = normalizePreferences(DEFAULT_PREFERENCES)
-  if (preferencesResult.status === 'fulfilled') {
-    try {
-      preferences = normalizePreferences(preferencesResult.value)
-    } catch {
-      // 读取失败时使用默认值，语言回退到系统
-    }
+  try {
+    preferences = normalizePreferences(rawPreferences)
+  } catch {
+    // 读取失败时使用默认值，语言回退到系统
   }
 
   // 主进程已按 CINELAB_LANGUAGE / 系统 / 偏好解析过，优先采用，
@@ -47,15 +83,25 @@ async function bootstrap(): Promise<void> {
     preferences.ui.language,
     navigator.language
   )
-  if (languageResult.status === 'fulfilled') {
-    startupLanguage = languageResult.value
+  if (resolvedLanguage) {
+    startupLanguage = resolvedLanguage
   }
 
-  await initRendererI18n(startupLanguage)
+  await withStartupTimeout(
+    initRendererI18n(startupLanguage).then(
+      () => true,
+      () => false
+    ),
+    () => false
+  )
 
-  window.api.settings.onLanguageChanged((language) => {
-    void changeRendererLanguage(language)
-  })
+  try {
+    window.api.settings.onLanguageChanged((language) => {
+      void changeRendererLanguage(language)
+    })
+  } catch {
+    // 预加载不可用时仍允许挂载，由界面展示后续错误
+  }
 
   ReactDOM.createRoot(document.getElementById('root')!).render(
     <React.StrictMode>

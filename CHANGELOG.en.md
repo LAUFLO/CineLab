@@ -6,6 +6,19 @@ and versions follow Semantic Versioning.
 > English entries are maintained alongside `CHANGELOG.md`. They may be rephrased,
 > but none may be omitted. Historical versions before 0.5.8 are kept in the Chinese file only.
 
+## [0.8.1] - 2026-12-20
+
+### Changed
+
+- The PromptBar input no longer shows a blue focus outline; on mobile, the duplicate expand-input button is removed from the toolbar row.
+
+### Fixed
+
+- Fixed mobile PromptBar footer mode, model and parameter options not scrolling horizontally, and the advanced settings and send buttons being clipped.
+- Fixed toolbar submenus in image/video preview being covered or blurred by the preview overlay.
+- Fixed misplaced caret in the PromptBar when the text contains @ node mentions and other rich tokens (the transparent input layer and visible mirror layer used different font sizes and line heights).
+- Fixed raw `TypeError: Failed to fetch` errors appearing on the canvas when the mobile tunnel connection drops; connection loss now uses a localized message, and auto-save keeps pending changes and retries silently with backoff.
+
 ## [0.8.0] - 2026-12-20
 
 ### Added

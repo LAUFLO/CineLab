@@ -2,7 +2,7 @@
 
 日期：2026-12-14
 状态：现行
-适用版本：v0.8.0
+适用版本：v0.8.1
 最后核对：2026-12-20
 > 2026-12-20：移动端 PromptBar、预览浮窗与网络恢复修复——PromptBar 底部选项区可横向滑动、发送/高级设置固定右侧，工具行移动端滑动增强并去掉重复展开按钮，输入框去除焦点蓝框；预览工具栏二级菜单挂载到预览遮罩内部避免被 `backdrop-filter` 遮住；移动 Web 网络请求失败转为 `mobileWeb.networkError` 本地化文案，自动保存网络失败静默退避重试；PromptBar 输入显式设定与镜像一致的字号/行高，修复 `@` 提及后光标错位。
 > 2026-12-20：关于与更新页重构与启动超时兜底——产品身份卡改上下两行（`BrandIcon` + `BrandWordmark` + 版本胶囊；操作行仅保留 GitHub 仓库 / MIT 协议 / 打开日志目录三个 `secondary` 按钮），移除未上线的官网占位按钮、`ABOUT_WEBSITE_URL`、`globe` 图标与 `about.website*` 文案；更新合并为单 `SectionShell`，新增「更新记录」行复用 `ABOUT_CHANGELOG_URL`（GitHub Releases），`UpdateNotes`「完整日志」同址；官方社群统一为 `SettingGroup` + 三列提亮行块；`main.tsx` 挂载前偏好/语言/i18n 等待加 3s 超时兜底，`theme-init.js` 静态首帧加 12s 看门狗与「重新加载」按钮。

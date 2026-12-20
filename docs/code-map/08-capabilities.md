@@ -2,7 +2,7 @@
 
 日期：2026-12-08
 状态：现行
-适用版本：v0.8.0
+适用版本：v0.8.1
 最后核对：2026-12-20
 > 2026-12-20：移动端 PromptBar、预览浮窗与网络恢复修复——底部抽屉选项区独立横滑、右侧高级设置/生成固定可见，顶部工具行补齐 `touch-action: pan-x` 并隐藏重复展开按钮；PromptBar 输入框去除聚焦蓝框；预览工具栏二级菜单通过 `Popover.portalTargetRef` 挂载到预览遮罩内部并限定层级；移动 Web `api-shim` 将网络 fetch 失败转为本地化 `mobile.networkError`，`stores/project.ts` 自动保存失败时静默退避重试，`common.json` 中英新增 `mobileWeb.networkError`；PromptBar 输入显式设定与镜像一致的字号/行高（桌面 14/20、移动 16/24），修复 `@` 提及后光标错位。实测 390×844 移动 Web 底部选项横滑 `scrollLeft` 67、发送按钮固定可见、预览菜单挂载在遮罩内且 `isTop`，断开 `/rpc` 时无 `Failed to fetch` 原始错误。
 > 2026-12-20：关于与更新页重构与启动兜底——`SettingsPanel.AboutSection` 改产品身份卡两行布局 + 单更新分组 + 三列社群行块，移除官网占位按钮、`ABOUT_WEBSITE_URL`、`globe` 图标与 `about.website*` 文案；更新分组新增「更新记录」行（指向 GitHub Releases），`UpdateNotes` 完整日志复用同址；`GeneralSettingsSection` 移除旧 about 片段；`main.tsx` 启动挂载前等待统一 3000ms 超时兜底，`theme-init.js` 静态首帧 12s 看门狗显示中英双语提示与「重新加载」；中英文 `settings.json` 同步；`typecheck`/`check:ui`/`check:docs`/`build` 通过。

@@ -3,7 +3,7 @@
 日期：2026-12-03
 状态：现行
 适用版本：v0.8.1
-最后核对：2026-12-20
+最后核对：2026-12-21
 
 > 外部 Agent 通过 MCP（Model Context Protocol）连接 CineLab。
 > 只监听 `127.0.0.1`，使用 Bearer token 认证。
@@ -104,7 +104,7 @@ macOS:   ~/Library/Application Support/cinelab/mcp.json
 
 ## 6. 工具
 
-共 142 个工具，按类别如下。写工具直接执行，只读模式下全部拒绝。
+共 147 个工具，按类别如下。写工具直接执行，只读模式下全部拒绝。
 
 ### 6.1 适配器（8）
 
@@ -159,7 +159,7 @@ macOS:   ~/Library/Application Support/cinelab/mcp.json
 | `generation_catalog` | 列出模型 | 是 |  |
 | `generation_start` | 提交生成 | 否 |  |
 
-### 6.5 剪辑室（19）
+### 6.5 剪辑室（24）
 
 | 工具 | 作用 | 只读 | 危险 |
 |---|---|---|---|
@@ -182,6 +182,11 @@ macOS:   ~/Library/Application Support/cinelab/mcp.json
 | `timeline_export` | 导出时间线 | 否 |  |
 | `timeline_export_subtitles` | 导出字幕 VTT | 否 |  |
 | `timeline_open` | 打开剪辑室（传 `nodeId` 打开已有，省略则创建） | 否 |  |
+| `timeline_add_track` | 添加视频/音频/字幕轨道 | 否 |  |
+| `timeline_update_track` | 重命名或调整轨道高度 | 否 |  |
+| `timeline_remove_track` | 删除非主轨及其中片段（需确认） | 否 | 是 |
+| `timeline_music_sync` | 音乐卡点：按节拍切分视频轨并可选转场/标记（需确认） | 否 |  |
+| `timeline_script_film` | 文案成片：拆句、可选 TTS 配音并组装时间线（需确认，可能产生 TTS 费用） | 否 |  |
 
 ### 6.6 导演台（25）
 

@@ -134,6 +134,7 @@ for (const f of files) analyses.set(f, analyze(f))
 const entries = [
   join(root, 'src/main/index.ts'), join(root, 'src/preload/index.ts'), join(root, 'src/renderer/src/main.tsx'),
   join(root, 'src/main/local-adapters/host-process.ts'), join(root, 'src/main/mcp/stdio-bridge.ts'),
+  join(root, 'src/preload/timeline-render.ts'),
   join(root, 'src/renderer/src/studio/timeline-render.ts'), join(root, 'src/renderer/src/stage/stage-render.ts'),
   join(root, 'src/server/index.ts'), join(root, 'src/admin/main.tsx'), join(root, 'src/mobile-web/bootstrap.ts')
 ].map(p => p.replace(/\\/g, '/'))

@@ -7,6 +7,7 @@ import {
   TIMELINE_TRANSITION_TYPES,
   createClip,
   createTrack,
+  mainTrackId,
   newMarkerId,
   type TimelineBackground,
   type TimelineClip,
@@ -15,9 +16,16 @@ import {
 import {
   buildBeatMarkerPlan,
   buildBeatSplitPlan,
+  buildMusicBeatSyncPlan,
   buildRemoveSilencePlan,
   buildSplitByShotsPlan
 } from '@shared/timeline-tools'
+import {
+  createSubtitleTextStyle,
+  resolveSubtitleOverlaps,
+  subtitleWordsToClipWords
+} from '@shared/timeline-subtitles'
+import { runScriptFilm } from '../studio/script-film'
 import { isStudioNode, useCanvasStore } from '../stores/canvas'
 import { referencesFromDoc, upstreamSignature } from '../studio/references'
 import { applyTimelinePlan } from '../studio/timeline-plan-runner'
@@ -76,7 +84,14 @@ function clipSummary(clip: TimelineClip): Record<string, unknown> {
     ...(clip.media
       ? { mediaPath: clip.media.path, mediaKind: clip.media.kind }
       : {}),
-    ...(clip.text ? { text: clip.text.content.slice(0, 500) } : {}),
+    ...(clip.text
+      ? {
+          text: clip.text.content.slice(0, 500),
+          ...(clip.text.words ? { wordCount: clip.text.words.length } : {}),
+          ...(clip.text.wordHighlight?.enabled ? { wordHighlight: true } : {})
+        }
+      : {}),
+    ...(clip.crop ? { crop: clip.crop } : {}),
     ...(clip.transitionIn
       ? {
           transitionIn: clip.transitionIn.type,
@@ -122,20 +137,6 @@ function apply(commands: TimelineCommand[], turnId: string): void {
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value))
-}
-
-function subtitleText(content: string) {
-  return {
-    content,
-    fontFamily: 'Arial',
-    fontSize: 64,
-    color: '#ffffff',
-    bold: false,
-    italic: false,
-    align: 'center' as const,
-    stroke: { color: '#000000', width: 2 },
-    shadow: { color: '#000000', blur: 8, offsetX: 0, offsetY: 2 }
-  }
 }
 
 function isMediaClip(clip: TimelineClip): boolean {
@@ -295,6 +296,10 @@ export async function executeTimelineTool(
               : {}),
             ...(type === 'image' && typeof item.path === 'string'
               ? { path: item.path }
+              : {}),
+            ...(type === 'image' &&
+            (item.scope === 'project' || item.scope === 'global')
+              ? { scope: item.scope }
               : {})
           }
           if (type === 'color' && !background.color) {
@@ -808,28 +813,52 @@ export async function executeTimelineTool(
 
         const subtitleTrackId = track.id
         const speed = clamp(source?.speed ?? 1, 0.1, 10)
-        const clips = result.segments.map((segment) =>
-          createClip({
+        const timed = result.segments.map((segment) => {
+          const startMs = Math.max(
+            0,
+            Math.round(
+              source ? source.startMs + segment.startMs / speed : segment.startMs
+            )
+          )
+          const durationMs = Math.max(
+            200,
+            Math.round(source ? segment.durationMs / speed : segment.durationMs)
+          )
+          return {
+            startMs,
+            endMs: startMs + durationMs,
+            durationMs,
+            text: segment.text,
+            words: segment.words
+          }
+        })
+        const clips = resolveSubtitleOverlaps(timed).cues.map((segment) => {
+          const durationMs = Math.max(200, segment.endMs - segment.startMs)
+          const words = subtitleWordsToClipWords(segment.words, durationMs)
+          return createClip({
             trackId: subtitleTrackId,
             kind: 'text',
             name: segment.text.slice(0, 60),
-            startMs: Math.max(
-              0,
-              Math.round(
-                source
-                  ? source.startMs + segment.startMs / speed
-                  : segment.startMs
-              )
-            ),
-            durationMs: Math.max(
-              200,
-              Math.round(
-                source ? segment.durationMs / speed : segment.durationMs
-              )
-            ),
-            text: subtitleText(segment.text)
+            startMs: segment.startMs,
+            durationMs,
+            text: createSubtitleTextStyle(segment.text, {
+              ...(words
+                ? {
+                    words,
+                    wordHighlight: {
+                      enabled: true,
+                      activeColor: '#ffd84d',
+                      activeScale: 1.08,
+                      bold: true
+                    }
+                  }
+                : {})
+            })
           })
-        )
+        })
+        if (clips.length === 0) {
+          return { ok: false, error: at('timeline.noSpeech') }
+        }
         commands.push({ op: 'addClips', clips })
         apply(commands, turnId)
         useTimelineStore.getState().select([clips[0].id])
@@ -1004,6 +1033,138 @@ export async function executeTimelineTool(
         }
       },
 
+      timeline_add_track: async (call) => {
+        const kind =
+          call.args.kind === 'audio' || call.args.kind === 'subtitle'
+            ? call.args.kind
+            : 'video'
+        if (doc.tracks.length >= MAX_TRACKS) {
+          throw new Error(at('timeline.trackLimit'))
+        }
+        const index =
+          doc.tracks.filter((track) => track.kind === kind).length + 1
+        const fallbackName = kind === 'video' ? `V${index}` : kind === 'audio' ? `A${index}` : `字幕 ${index}`
+        const name = typeof call.args.name === 'string' && call.args.name.trim() ? call.args.name.trim() : fallbackName
+        const track = createTrack(kind, name)
+        apply([{ op: 'addTrack', track }], turnId)
+        return { ok: true, result: { track } }
+      },
+
+      timeline_update_track: async (call) => {
+        const trackId = String(call.args.trackId ?? '')
+        if (!doc.tracks.some((track) => track.id === trackId)) {
+          throw new Error(at('timeline.trackNotFound', { trackId }))
+        }
+        apply(
+          [
+            {
+              op: 'updateTrack',
+              trackId,
+              patch: {
+                ...(typeof call.args.name === 'string' ? { name: call.args.name } : {}),
+                ...(typeof call.args.height === 'number' ? { height: call.args.height } : {})
+              }
+            }
+          ],
+          turnId
+        )
+        const track = requireTimeline(call.scope).tracks.find((item) => item.id === trackId)
+        return { ok: true, result: { track: track ?? null } }
+      },
+
+      timeline_remove_track: async (call) => {
+        const trackId = String(call.args.trackId ?? '')
+        if (!doc.tracks.some((track) => track.id === trackId)) {
+          throw new Error(at('timeline.trackNotFound', { trackId }))
+        }
+        if (trackId === mainTrackId(doc)) throw new Error(at('timeline.mainTrackLocked'))
+        if (doc.tracks.length <= 1) throw new Error(at('timeline.lastTrackLocked'))
+        apply([{ op: 'removeTrack', trackId }], turnId)
+        return {
+          ok: true,
+          result: {
+            removedTrackId: trackId,
+            trackCount: requireTimeline(call.scope).tracks.length
+          }
+        }
+      },
+
+      timeline_music_sync: async (call) => {
+        const musicClipId = String(call.args.musicClipId ?? '')
+        const musicClip = findClips(doc, [musicClipId])[0]
+        if (!musicClip?.media) throw new Error(at('timeline.clipNotFound', { clipId: musicClipId }))
+        const result = await window.api.timeline.analyze({
+          kind: 'beats',
+          path: musicClip.media.path,
+          scope: musicClip.media.scope,
+          sourceStartMs: musicClip.sourceStartMs,
+          durationMs: musicClip.durationMs,
+          speed: musicClip.speed
+        })
+        const beatPointsMs = result.markers.map((marker) => musicClip.startMs + marker.atMs)
+        const transition = call.args.transition
+        const transitionIn =
+          typeof transition === 'string' && transition !== 'none'
+            ? {
+                type: transition as NonNullable<TimelineClip['transitionIn']>['type'],
+                durationMs: clamp(Number(call.args.transitionMs ?? 200), 100, 3000)
+              }
+            : undefined
+        const trackIds = Array.isArray(call.args.trackIds)
+          ? call.args.trackIds.map(String)
+          : undefined
+        const plan = buildMusicBeatSyncPlan(doc, {
+          beatPointsMs,
+          ...(trackIds ? { trackIds } : {}),
+          beatsPerCut: Number(call.args.beatsPerCut ?? 1),
+          ...(call.args.addMarkers === false ? { addMarkers: false } : {}),
+          ...(transitionIn ? { transitionIn } : {})
+        })
+        if (plan.commands.length === 0) {
+          return { ok: false, error: plan.summary }
+        }
+        applyTimelinePlan(plan, { label: at('timeline.planLabelMusicSync'), turnId })
+        const nextDoc = requireTimeline(call.scope)
+        return {
+          ok: true,
+          result: {
+            summary: plan.summary,
+            warnings: plan.warnings,
+            beatCount: beatPointsMs.length,
+            rangeCount: plan.rangeCount,
+            clipCount: nextDoc.clips.length,
+            durationMs: Math.round(docDurationMs(nextDoc))
+          }
+        }
+      },
+
+      timeline_script_film: async (call) => {
+        let text = typeof call.args.text === 'string' ? call.args.text : ''
+        if (!text && typeof call.args.textNodeId === 'string') {
+          const node = useCanvasStore
+            .getState()
+            .nodes.find((item) => item.id === call.args.textNodeId)
+          if (!node) throw new Error(at('timeline.nodeNotFound'))
+          const data = node.data as { text?: string; content?: string }
+          text = data.text ?? data.content ?? ''
+        }
+        if (!text.trim()) return { ok: false, error: at('timeline.scriptFilmEmpty') }
+        const result = await runScriptFilm({
+          text,
+          ttsModelKey:
+            typeof call.args.ttsModelKey === 'string' && call.args.ttsModelKey.trim()
+              ? call.args.ttsModelKey.trim()
+              : null,
+          useLinkedVisuals: call.args.useLinkedVisuals !== false,
+          allowFallback: call.args.allowFallback !== false,
+          ...(typeof call.args.title === 'string' ? { title: call.args.title } : {}),
+          ...(typeof call.args.width === 'number' ? { width: call.args.width } : {}),
+          ...(typeof call.args.height === 'number' ? { height: call.args.height } : {}),
+          ...(typeof call.args.fps === 'number' ? { fps: call.args.fps } : {})
+        })
+        return { ok: true, result }
+      },
+
       timeline_export: async (call) => {
         if (doc.clips.length === 0) {
           return { ok: false, error: at('timeline.exportEmptyTimeline') }
@@ -1012,9 +1173,22 @@ export async function executeTimelineTool(
           call.args.codec === 'hevc' || call.args.codec === 'av1'
             ? call.args.codec
             : 'h264'
+        const quality =
+          call.args.quality === 'balanced' || call.args.quality === 'compact'
+            ? call.args.quality
+            : call.args.quality === 'high'
+              ? 'high'
+              : undefined
         const result = await runWithTurn(
           turnId,
-          window.api.timeline.export(doc, { codec }),
+          window.api.timeline.export(doc, {
+            codec,
+            ...(quality ? { quality } : {}),
+            ...(typeof call.args.hardware === 'boolean'
+              ? { hardware: call.args.hardware }
+              : {}),
+            ...(typeof call.args.crf === 'number' ? { crf: call.args.crf } : {})
+          }),
           () => {
             void window.api.timeline.cancelExport()
           }

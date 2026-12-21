@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 export const TIMELINE_SCHEMA_VERSION = 1
+export const DEFAULT_BACKGROUND_COLOR = '#000000'
 
 /** 一帧 @60fps 的长度，片段不能短于它 */
 export const MIN_CLIP_MS = 1000 / 60
@@ -88,6 +89,21 @@ export const textBackgroundSchema = z.object({
   radius: z.number().min(0).max(200)
 })
 
+export const clipWordSchema = z.object({
+  /** 0-1，片段内比例，与关键帧同一套重映射规则 */
+  at: z.number().min(0).max(1),
+  text: z.string().max(200)
+})
+
+export const wordHighlightSchema = z.object({
+  enabled: z.boolean().default(false),
+  activeColor: z.string().max(50).default('#ffd84d'),
+  activeBackground: z.string().max(50).optional(),
+  activeScale: z.number().min(1).max(2).default(1),
+  inactiveColor: z.string().max(50).optional(),
+  bold: z.boolean().default(false)
+})
+
 export const textStyleSchema = z.object({
   content: z.string().max(10000),
   fontFamily: z.string().max(200).default('Arial'),
@@ -99,7 +115,9 @@ export const textStyleSchema = z.object({
   align: z.enum(['left', 'center', 'right']).default('center'),
   stroke: textStrokeSchema.optional(),
   shadow: textShadowSchema.optional(),
-  background: textBackgroundSchema.optional()
+  background: textBackgroundSchema.optional(),
+  words: z.array(clipWordSchema).max(1000).optional(),
+  wordHighlight: wordHighlightSchema.optional()
 })
 
 export const clipKeyPropertySchema = z.enum([
@@ -222,7 +240,8 @@ export const timelineVideoSchema = z.object({
 export const timelineBackgroundSchema = z.object({
   type: z.enum(['none', 'color', 'image']).default('none'),
   color: z.string().max(50).optional(),
-  path: z.string().max(2000).optional()
+  path: z.string().max(2000).optional(),
+  scope: z.enum(['project', 'global']).optional()
 })
 
 export const timelineDocSchema = z.object({
@@ -244,6 +263,9 @@ export type TimelineClipKind = z.infer<typeof timelineClipKindSchema>
 export type TimelineMediaRef = z.infer<typeof timelineMediaRefSchema>
 
 export type ClipFilter = z.infer<typeof clipFilterSchema>
+export type ClipCrop = z.infer<typeof clipCropSchema>
+export type ClipWord = z.infer<typeof clipWordSchema>
+export type WordHighlight = z.infer<typeof wordHighlightSchema>
 export type TextStyle = z.infer<typeof textStyleSchema>
 export type ClipKey = z.infer<typeof clipKeySchema>
 

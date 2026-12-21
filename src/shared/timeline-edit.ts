@@ -10,6 +10,20 @@ import {
 
 export type EditMode = 'insert' | 'overwrite'
 
+/** 把词级时间按 [from, to] 区间裁切并重新映射到 0-1 */
+export function sliceClipWords(
+  words: NonNullable<NonNullable<TimelineClip['text']>['words']> | undefined,
+  from: number,
+  to: number
+): NonNullable<NonNullable<TimelineClip['text']>['words']> | undefined {
+  if (!words) return undefined
+  const span = Math.max(0.0001, to - from)
+  const mapped = words
+    .filter((word) => word.at >= from && word.at <= to)
+    .map((word) => ({ ...word, at: Math.min(1, Math.max(0, (word.at - from) / span)) }))
+  return mapped.length > 0 ? mapped : undefined
+}
+
 function trackOf(doc: TimelineDoc, trackId: string) {
   return doc.tracks.find((track) => track.id === trackId) ?? null
 }
@@ -96,8 +110,15 @@ export function cutRange(doc: TimelineDoc, trackId: string, fromMs: number, toMs
     const head = fromMs - clip.startMs
     const tail = end - toMs
 
+    const oldDuration = Math.max(1, clip.durationMs)
     if (head > 0) {
-      const kept = { ...clip, durationMs: head }
+      const kept = {
+        ...clip,
+        durationMs: head,
+        ...(clip.text?.words
+          ? { text: { ...clip.text, words: sliceClipWords(clip.text.words, 0, head / oldDuration) } }
+          : {})
+      }
       next.push(kept)
     }
     if (tail > 0) {
@@ -107,7 +128,10 @@ export function cutRange(doc: TimelineDoc, trackId: string, fromMs: number, toMs
         startMs: toMs,
         durationMs: tail,
         sourceStartMs: clip.sourceStartMs + (toMs - clip.startMs) * clip.speed,
-        transitionIn: head > 0 ? undefined : clip.transitionIn
+        transitionIn: head > 0 ? undefined : clip.transitionIn,
+        ...(clip.text?.words
+          ? { text: { ...clip.text, words: sliceClipWords(clip.text.words, (toMs - clip.startMs) / oldDuration, 1) } }
+          : {})
       }
       next.push(kept)
     }
@@ -242,9 +266,14 @@ export function trimClip(
       doc.linkage && clip.trackId === mainTrackId(doc)
         ? dependentsOf(doc, clip)
         : []
+    const oldDuration = Math.max(1, clip.durationMs)
     clip.startMs = Math.max(0, clip.startMs + delta)
     clip.sourceStartMs = Math.max(0, clip.sourceStartMs + delta * clip.speed)
     clip.durationMs = Math.max(MIN_CLIP_MS, clip.durationMs - delta)
+    if (clip.text?.words) {
+      const from = delta > 0 ? Math.min(1, delta / oldDuration) : 0
+      clip.text = { ...clip.text, words: sliceClipWords(clip.text.words, from, 1) }
+    }
     for (const dependent of dependents) {
       if (lockedTrack(doc, dependent.trackId)) continue
       dependent.startMs = Math.max(0, dependent.startMs + delta)
@@ -256,7 +285,14 @@ export function trimClip(
   const minDelta = MIN_CLIP_MS - clip.durationMs
   const delta = Math.max(deltaMs, minDelta)
   if (delta === 0) return
+  const oldDuration = Math.max(1, clip.durationMs)
   clip.durationMs += delta
+  if (clip.text?.words && clip.durationMs < oldDuration) {
+    clip.text = {
+      ...clip.text,
+      words: sliceClipWords(clip.text.words, 0, clip.durationMs / oldDuration)
+    }
+  }
   if (ripple) rippleShift(doc, clip.trackId, clipEnd(clip), delta, new Set([clip.id]))
 }
 
@@ -283,10 +319,16 @@ export function splitClips(doc: TimelineDoc, clipIds: string[], atMs: number): v
       transitionIn: undefined,
       keys: clip.keys
         .filter((key) => key.at > ratio)
-        .map((key) => ({ ...key, at: (key.at - ratio) / (1 - ratio) }))
+        .map((key) => ({ ...key, at: (key.at - ratio) / (1 - ratio) })),
+      ...(clip.text?.words
+        ? { text: { ...clip.text, words: sliceClipWords(clip.text.words, ratio, 1) } }
+        : {})
     }
     clip.durationMs = headMs
     clip.keys = clip.keys.filter((key) => key.at <= ratio)
+    if (clip.text?.words) {
+      clip.text = { ...clip.text, words: sliceClipWords(clip.text.words, 0, ratio) }
+    }
     tails.push(tail)
   }
 
@@ -350,6 +392,67 @@ export function dependentsOf(doc: TimelineDoc, mainClip: TimelineClip): Timeline
 }
 
 /** linkage：主轨片段平移时，依附片段一起平移 */
+
+export interface BeatCutOptions {
+  minGapMs?: number
+  transitionIn?: TimelineClip['transitionIn']
+}
+
+/**
+ * 按节拍点切分一条轨道：在节拍点落刀，并给新切出的后半片段加转场。
+ * 同一时间线命令内完成，便于一次撤销。返回实际切分点数量。
+ */
+export function syncTrackToBeats(
+  doc: TimelineDoc,
+  trackId: string,
+  pointsMs: number[],
+  options: BeatCutOptions = {}
+): number {
+  if (lockedTrack(doc, trackId)) return 0
+  const minGapMs = Math.max(0, Math.round(options.minGapMs ?? 250))
+  const points = [...new Set(pointsMs.map((point) => Math.round(point)))]
+    .filter((point) => Number.isFinite(point) && point >= 0)
+    .sort((a, b) => a - b)
+  let cutCount = 0
+  let lastCut = Number.NEGATIVE_INFINITY
+
+  for (const atMs of points) {
+    if (atMs - lastCut < minGapMs) continue
+    const clip = clipsOfTrack(doc, trackId).find(
+      (item) => atMs > item.startMs && atMs < clipEnd(item)
+    )
+    if (!clip) continue
+    const headMs = atMs - clip.startMs
+    const tailMs = clip.durationMs - headMs
+    if (headMs < MIN_CLIP_MS || tailMs < MIN_CLIP_MS) continue
+    const ratio = headMs / clip.durationMs
+    const tail: TimelineClip = {
+      ...clip,
+      id: newClipId(),
+      startMs: atMs,
+      durationMs: tailMs,
+      sourceStartMs: clip.sourceStartMs + headMs * clip.speed,
+      transitionIn: options.transitionIn,
+      keys: clip.keys
+        .filter((key) => key.at > ratio)
+        .map((key) => ({ ...key, at: (key.at - ratio) / (1 - ratio) })),
+      ...(clip.text?.words
+        ? { text: { ...clip.text, words: sliceClipWords(clip.text.words, ratio, 1) } }
+        : {})
+    }
+    clip.durationMs = headMs
+    clip.keys = clip.keys.filter((key) => key.at <= ratio)
+    if (clip.text?.words) {
+      clip.text = { ...clip.text, words: sliceClipWords(clip.text.words, 0, ratio) }
+    }
+    doc.clips.push(tail)
+    cutCount += 1
+    lastCut = atMs
+  }
+
+  if (cutCount > 0) normalizeClips(doc)
+  return cutCount
+}
 
 /** 修正负值、过短片段、悬空 trackId，并按轨道和起点排序 */
 export function normalizeClips(doc: TimelineDoc): void {

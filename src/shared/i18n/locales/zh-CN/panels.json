@@ -195,7 +195,12 @@
       "timelineSelectTool": "选择工具",
       "timelineUndo": "撤销",
       "toggleMute": "切换静音",
-      "toggleSnap": "切换吸附"
+      "toggleSnap": "切换吸附",
+      "timelineCopy": "复制片段",
+      "timelineCut": "剪切片段",
+      "timelinePaste": "粘贴片段",
+      "timelineDuplicate": "原地复制片段",
+      "timelineSelectAll": "全选片段"
     },
     "addNode": "添加节点",
     "canvasMenu": "画布菜单",

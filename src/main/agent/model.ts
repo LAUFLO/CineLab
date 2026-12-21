@@ -62,7 +62,8 @@ export async function listAgentModels(): Promise<AgentModelInfo[]> {
         modelId: model.id,
         name: model.name,
         providerName: provider.name,
-        output
+        output,
+        capability: model.capability
       })
     }
   }

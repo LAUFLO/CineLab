@@ -13,6 +13,7 @@ import { createTrack } from '@shared/timeline-schema'
 import { Icon, type IconName } from '../../components/Icon'
 import { Button, IconButton } from '../../components/ui'
 import { assetUrl } from '../../lib/asset-url'
+import { getMediaThumbnail } from '../../lib/media-thumb-cache'
 import { nodeOutputs, useCanvasStore } from '../../stores/canvas'
 import { useStudioStore, type StudioTab } from '../../stores/studio'
 import { useTimelineStore } from '../../stores/timeline'
@@ -64,12 +65,13 @@ function AssetThumbnail({ asset }: { asset: PoolAsset }) {
       return
     }
     if (asset.kind !== 'video' && asset.kind !== 'audio') return
-    void window.api.media
-      .thumbnail(asset.path, 0.1, asset.kind)
-      .then((url) => {
-        if (!cancelled && url) setSrc(url)
-      })
-      .catch(() => undefined)
+    void getMediaThumbnail({
+      kind: asset.kind,
+      path: asset.path,
+      scope: asset.scope
+    }).then((url) => {
+      if (!cancelled && url) setSrc(url)
+    })
     return () => {
       cancelled = true
     }
@@ -176,10 +178,11 @@ export function MobileStudioPanel({
   const updateNodeIds = useMemo(() => {
     const result = new Set<string>()
     if (!doc) return result
+    const nodeMap = new Map(nodes.map((entry) => [entry.id, entry]))
     for (const clip of doc.clips) {
       const media = clip.media
       if (!media?.nodeId || !media.outputId) continue
-      const node = nodes.find((entry) => entry.id === media.nodeId)
+      const node = nodeMap.get(media.nodeId)
       if (!node || (node.type !== 'cine' && node.type !== 'film')) continue
       const latest = nodeOutputs(node)[0]
       if (

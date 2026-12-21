@@ -243,8 +243,8 @@ export interface StudioNodeData extends Record<string, unknown> {
   filmNodeId?: string
   clipCount?: number
   durationMs?: number
-  /** 时间线里引用的画布节点 → outputId，用于关闭剪辑室后判断上游更新 */
-  references?: Record<string, string>
+  /** 时间线里引用的画布节点 → outputId（新数据为数组，兼容旧字符串） */
+  references?: Record<string, string | string[]>
   filmStatus?: FilmStatus
   outputs?: OutputRef[]
   selectedOutputId?: string

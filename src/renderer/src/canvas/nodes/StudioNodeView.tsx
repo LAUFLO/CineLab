@@ -3,8 +3,6 @@ import { useTranslation } from 'react-i18next'
 import { createPortal } from 'react-dom'
 import { Handle, Position, type NodeProps } from '@xyflow/react'
 import { docDurationMs, formatTimecode } from '@shared/timeline-layout'
-import type { OutputRef } from '@shared/canvas-schema'
-import type { TimelineVideoCodec } from '@shared/ipc-contract'
 import type { TimelineDoc } from '@shared/timeline-schema'
 import { assetUrl } from '../../lib/asset-url'
 import { Icon } from '../../components/Icon'
@@ -17,14 +15,12 @@ import {
 import { useStudioStore } from '../../stores/studio'
 import { useTimelineStore } from '../../stores/timeline'
 import { useUIStore } from '../../stores/ui'
-import { referencesFromDoc, upstreamSignature } from '../../studio/references'
 import { VideoPlayer } from './VideoPlayer'
 import { TimelineCanvas } from '../../studio/TimelineCanvas'
 import { useTimelineAudio } from '../../studio/useTimelineAudio'
 import {
   acquireAudioPlayback,
   acquireVideoPlayback,
-  pauseAllPlayback,
   releaseAudioPlayback,
   releaseVideoPlayback
 } from './playbackBudget'
@@ -33,7 +29,9 @@ import {
   invalidateTimelineCache,
   setCachedTimeline
 } from '../../studio/docCache'
-import { Input, Button, IconButton, Select, useLayerStackZ } from '../../components/ui'
+import { Input, Button, IconButton, useLayerStackZ } from '../../components/ui'
+import { ExportOptions } from '../../studio/ExportOptions'
+import { useTimelineExport } from '../../studio/useTimelineExport'
 
 
 
@@ -58,9 +56,6 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
   const { t } = useTranslation('canvas')
   const [editingTitle, setEditingTitle] = useState(false)
   const [titleDraft, setTitleDraft] = useState(data.title)
-  const [exporting, setExporting] = useState(false)
-  const [progress, setProgress] = useState(0)
-  const [codec, setCodec] = useState<TimelineVideoCodec>('h264')
   const [previewOpen, setPreviewOpen] = useState(false)
   const previewZ = useLayerStackZ(previewOpen)
   const patchStudioNode = useCanvasStore((state) => state.patchStudioNode)
@@ -79,7 +74,6 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
   const currentIndex = selectedIndex >= 0 ? selectedIndex : 0
   const current = outputs[currentIndex] ?? null
   const filmStatus = data.filmStatus ?? (current ? 'ready' : 'pending')
-  const busy = exporting || filmStatus === 'rendering'
   const assetSrc = current ? assetUrl(current.path, current.scope) : null
   const clipCount = data.clipCount ?? 0
   const [previewDoc, setPreviewDoc] = useState<TimelineDoc | null>(null)
@@ -311,130 +305,14 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
     }
   }
 
-  const exportFilm = async (event?: React.MouseEvent): Promise<void> => {
-    event?.stopPropagation()
-    if (busy) {
-      void window.api.timeline.cancelExport()
-      return
+  const { busy, progress, exportFilm, exportSubtitles } = useTimelineExport({
+    nodeId: id,
+    resolveDoc: async () => (await loadStudioDoc())?.doc ?? null,
+    saveBeforeExport: (studioId) => {
+      const state = useStudioStore.getState()
+      return state.open && state.nodeId === studioId
     }
-
-    const loaded = await loadStudioDoc()
-    if (!loaded) return
-    const { studio, doc } = loaded
-
-    if (!doc || doc.clips.length === 0) {
-      setStudioFilmStatus(id, 'empty')
-      showToast(t('studioNode.timelineEmpty'), 'error')
-      return
-    }
-
-    const studioState = useStudioStore.getState()
-    if (studioState.open && studioState.nodeId === id) {
-      await window.api.timeline.save(studio.data.timelineId, doc)
-    }
-
-    pauseAllPlayback()
-    setPreviewPlaying(false)
-    showToast(t('studioNode.exportingPreviewPaused'))
-    setExporting(true)
-    setProgress(0)
-    setStudioFilmStatus(id, 'rendering')
-
-    const unsubscribe = window.api.timeline.onExportProgress((value) => {
-      setProgress(Math.round((value.frame / value.total) * 100))
-    })
-
-    try {
-      const result = await window.api.timeline.export(doc, { codec })
-      if (result.canceled) {
-        setStudioFilmStatus(id, current ? 'stale' : 'pending')
-        showToast(t('studioNode.exportCancelled'))
-        return
-      }
-      if (!result.ok || !result.path) {
-        setStudioFilmStatus(id, current ? 'stale' : 'pending')
-        showToast(t('studioNode.exportFailed'), 'error')
-        return
-      }
-
-      const uniqueVideoPaths = [
-        ...new Set(
-          doc.clips
-            .filter(
-              (clip) =>
-                clip.kind === 'video' && !clip.muted && Boolean(clip.media)
-            )
-            .map((clip) => clip.media!.path)
-        )
-      ]
-      const videoHasAudio = (
-        await Promise.all(
-          uniqueVideoPaths.map((path) =>
-            window.api.media
-              .probe(path)
-              .then((probe) => probe.hasAudio)
-              .catch(() => false)
-          )
-        )
-      ).some(Boolean)
-      const hasAudio =
-        videoHasAudio ||
-        doc.clips.some(
-          (clip) => clip.kind === 'audio' && !clip.muted && Boolean(clip.media)
-        )
-
-      const output: OutputRef = {
-        id: `film_${Date.now().toString(36)}`,
-        path: result.path,
-        scope: 'project',
-        kind: 'video',
-        createdAt: new Date().toISOString(),
-        model: t('studioNode.studio'),
-        width: doc.video.width,
-        height: doc.video.height,
-        duration: docDurationMs(doc) / 1000,
-        fps: doc.video.fps,
-        hasAudio
-      }
-
-      applyStudioOutput(id, output)
-      patchStudioNode(id, {
-        upstreamAck: upstreamSignature(
-          referencesFromDoc(doc),
-          useCanvasStore.getState().nodes
-        )
-      })
-      showToast(t('studioNode.exportedFilm', { path: result.path }))
-    } catch (error) {
-      setStudioFilmStatus(id, current ? 'stale' : 'pending')
-      showToast(error instanceof Error ? error.message : String(error), 'error')
-    } finally {
-      unsubscribe()
-      setExporting(false)
-      setProgress(0)
-      showToast(t('studioNode.exportFinished'))
-    }
-  }
-
-  const exportSubtitles = async (event: React.MouseEvent): Promise<void> => {
-    event.stopPropagation()
-
-    const loaded = await loadStudioDoc()
-    if (!loaded) return
-    const { doc } = loaded
-
-    if (!doc) {
-      showToast(t('studioNode.timelineEmptySubtitle'), 'error')
-      return
-    }
-
-    try {
-      const path = await window.api.timeline.exportVtt(doc)
-      showToast(t('studioNode.subtitleExported', { path }))
-    } catch (error) {
-      showToast(error instanceof Error ? error.message : String(error), 'error')
-    }
-  }
+  })
 
   return (
     <>
@@ -709,28 +587,17 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
               size="none"
               className={BTN_CLASS}
               title={t('studioNode.exportSubtitleVtt')}
-              onClick={(event) => void exportSubtitles(event)}
+              onClick={() => void exportSubtitles()}
             >
               VTT
             </Button>
-            <Select
-              className="nodrag nopan !w-auto !min-w-0 !flex-none !rounded-md !bg-surface !px-2 !text-[11.5px]"
-              title={t('studioNode.exportEncoding')}
-              value={codec}
-              disabled={busy}
-              options={[
-                { value: 'h264', label: 'H.264' },
-                { value: 'hevc', label: 'HEVC' },
-                { value: 'av1', label: 'AV1' }
-              ]}
-              onChange={(value) => setCodec(value as TimelineVideoCodec)}
-            />
+            <ExportOptions disabled={busy} />
             <Button
               type="button"
               variant="primary"
               size="sm"
               className="ml-auto !rounded-md !border-0 !px-2.5 !text-[11.5px] !font-semibold disabled:!cursor-not-allowed disabled:!opacity-40"
-              onClick={(event) => void exportFilm(event)}
+              onClick={() => void exportFilm()}
               disabled={filmStatus === 'empty' || filmStatus === 'missing'}
             >
               {busy

@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { TimelineDoc } from '@shared/timeline-schema'
 import { assetUrl } from '../lib/asset-url'
-import { createPools, MEDIA_READY_EVENT, renderTimeline } from './renderer'
+import { createPools, MEDIA_READY_EVENT, mediaKeyOf, renderTimeline } from './renderer'
 
 export interface TimelineCanvasProps {
   doc: TimelineDoc
@@ -35,25 +35,36 @@ export function TimelineCanvas({
     return () => window.removeEventListener(MEDIA_READY_EVENT, onReady)
   }, [])
 
-  const proxySignature = doc.clips
-    .filter((clip) => clip.kind === 'video' && clip.media)
-    .map((clip) => `${clip.id}:${clip.media!.scope}:${clip.media!.path}`)
-    .join('|')
+  const mediaList = useMemo(() => {
+    const unique = new Map<string, string>()
+    for (const clip of doc.clips) {
+      if (clip.kind !== 'video' || !clip.media) continue
+      const key = mediaKeyOf(clip)
+      if (key && !unique.has(key)) unique.set(key, clip.media.path)
+    }
+    return [...unique.entries()].map(([key, path]) => ({ key, path }))
+  }, [doc.clips])
+  const proxySignature = useMemo(
+    () => mediaList.map((item) => item.key).sort().join('|'),
+    [mediaList]
+  )
 
-  // 后台生成 540p 代理后切换视频源
+  // 后台生成 540p 代理后切换视频源；同一素材只请求一次，按 scope:path 共用
   useEffect(() => {
     let cancelled = false
     const pools = poolsRef.current
-    for (const clip of doc.clips) {
-      if (clip.kind !== 'video' || !clip.media) continue
-      if (pools.proxies.has(clip.id)) continue
+    for (const item of mediaList) {
+      if (pools.proxies.has(item.key)) continue
       void window.api.media
-        .proxy(clip.media.path)
+        .proxy(item.path)
         .then((proxy) => {
           if (cancelled || !proxy) return
-          pools.proxies.set(clip.id, assetUrl(proxy, 'project'))
-          pools.failed.delete(clip.id)
-          pools.videos.delete(clip.id)
+          pools.proxies.set(item.key, assetUrl(proxy, 'project'))
+          for (const clip of doc.clips) {
+            if (mediaKeyOf(clip) !== item.key) continue
+            pools.failed.delete(clip.id)
+            pools.videos.delete(clip.id)
+          }
           setProxyVersion((value) => value + 1)
         })
         .catch(() => undefined)

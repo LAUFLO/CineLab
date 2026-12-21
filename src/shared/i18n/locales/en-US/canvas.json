@@ -512,5 +512,11 @@
     "update": "Update",
     "updateWorkflow": "Update workflow",
     "updated": "Workflow \"{{name}}\" updated"
+  },
+  "storyboard": {
+    "film": "Make film",
+    "filmTooltip": "Create a studio and fill its timeline with available outputs in shot order",
+    "filmCreated": "Film timeline created with {count} clips",
+    "filmCreatedMissing": "Created {count} clips; {missing} nodes have no renderable output yet"
   }
 }

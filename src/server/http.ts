@@ -1,6 +1,6 @@
 import { createServer as createHttpServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import { createServer as createHttpsServer } from 'node:https'
-import { createReadStream, createWriteStream, readFileSync } from 'node:fs'
+import { createReadStream, createWriteStream, readFileSync, type Stats } from 'node:fs'
 import { promises as fs } from 'node:fs'
 import {
   basename,
@@ -166,6 +166,16 @@ const ADMIN_CSP = [
   "frame-ancestors 'none'"
 ].join('; ')
 
+/** 打开文件句柄后取 stat：兼容 Windows 透明加密（路径 stat 为密文大小，句柄 stat 为明文大小） */
+async function realFileStat(file: string): Promise<Stats> {
+  const handle = await fs.open(file, 'r')
+  try {
+    return await handle.stat()
+  } finally {
+    await handle.close()
+  }
+}
+
 async function serveAdminAsset(
   req: IncomingMessage,
   res: ServerResponse,
@@ -183,7 +193,7 @@ async function serveAdminAsset(
     return false
   }
   try {
-    const stat = await fs.stat(target)
+    const stat = await realFileStat(target)
     if (!stat.isFile()) return false
     const range = req.headers.range
     const mime =
@@ -405,7 +415,7 @@ async function sendFileRange(
   file: string,
   mime: string
 ): Promise<void> {
-  const stat = await fs.stat(file)
+  const stat = await realFileStat(file)
   if (!stat.isFile()) {
     fail(res, 404, '文件不存在 / File not found', 'not_found')
     return
@@ -554,7 +564,7 @@ async function adminIntro(ctx: ServerContext): Promise<{
   bytes: number
 }> {
   try {
-    const stat = await fs.stat(
+    const stat = await realFileStat(
       join(ctx.config.dataDir, 'branding', 'intro.mp4')
     )
     return { exists: true, bytes: stat.size }
@@ -637,7 +647,7 @@ async function handleAsset(
     return
   }
 
-  const stat = await fs.stat(target)
+  const stat = await realFileStat(target)
   if (!stat.isFile()) {
     fail(res, 404, '资产不存在 / Asset not found', 'not_found')
     return
@@ -1088,7 +1098,7 @@ async function route(
         rootName: `${safeName}.cinelab`,
         ignore: ['.cinelab']
       })
-      const stat = await fs.stat(file)
+      const stat = await realFileStat(file)
       const asciiName = `${safeName}.zip`.replace(/[^\x20-\x7e]/g, '_')
       res.writeHead(200, {
         'Content-Type': 'application/zip',
@@ -1319,7 +1329,7 @@ async function route(
           ? Math.min(600, Math.max(0.1, body.duration))
           : undefined
       await transcodeToMp4(target, output, { start, duration })
-      const stat = await fs.stat(output)
+      const stat = await realFileStat(output)
       const name = `transcoded-${Date.now()}.mp4`
       res.writeHead(200, {
         'Content-Type': 'video/mp4',
@@ -1516,7 +1526,7 @@ async function route(
           return
         }
         const found = ctx.mediaTasks.fileFor(taskId, auth.user.id, isAdmin)
-        const stat = await fs.stat(found.file)
+        const stat = await realFileStat(found.file)
         res.writeHead(200, {
           'Content-Type': found.task.mime ?? 'application/octet-stream',
           'Content-Length': stat.size,
@@ -2230,7 +2240,13 @@ async function route(
       await fs.rename(tmpFile, target)
     } catch {
       await fs.rm(target, { force: true }).catch(() => undefined)
-      await fs.rename(tmpFile, target)
+      try {
+        await fs.rename(tmpFile, target)
+      } catch {
+        // Windows 跨卷/透明加密策略可能禁止 .tmp → .txt rename，回退复制后清理临时文件
+        await fs.copyFile(tmpFile, target)
+        await fs.rm(tmpFile, { force: true }).catch(() => undefined)
+      }
     }
     await ctx.audit
       .append({
@@ -3484,7 +3500,7 @@ async function route(
     const introFile = join(ctx.config.dataDir, 'branding', 'intro.mp4')
     let brandingIntro = { exists: false, bytes: 0 }
     try {
-      const stat = await fs.stat(introFile)
+      const stat = await realFileStat(introFile)
       brandingIntro = { exists: true, bytes: stat.size }
     } catch {
       // 未上传片头

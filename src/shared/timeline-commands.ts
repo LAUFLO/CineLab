@@ -1,8 +1,6 @@
+import { produce } from 'immer'
 import {
-  DEFAULT_IMAGE_DURATION_MS,
-  DEFAULT_TEXT_DURATION_MS,
   MIN_CLIP_MS,
-  clipEnd,
   createClip,
   createTrack,
   mainTrackId,
@@ -27,6 +25,7 @@ import {
   removeRanges,
   splitAt,
   splitClips,
+  syncTrackToBeats,
   trimClip
 } from './timeline-edit'
 
@@ -65,6 +64,18 @@ export type TimelineCommand =
       flag: 'visible' | 'muted' | 'locked'
       value: boolean
     }
+  | {
+      op: 'updateTrack'
+      trackId: string
+      patch: Partial<Pick<TimelineTrack, 'name' | 'height'>>
+    }
+  | {
+      op: 'syncToBeats'
+      trackId: string
+      pointsMs: number[]
+      minGapMs?: number
+      transitionIn?: NonNullable<TimelineClip['transitionIn']>
+    }
   | { op: 'setTimelineVideo'; video: TimelineVideoSettings }
   | { op: 'setTimelineBackground'; background: TimelineBackground }
   | { op: 'setLinkage'; linkage: boolean }
@@ -80,11 +91,13 @@ export function applyCommand(
   now: string = new Date().toISOString()
 ): TimelineDoc {
   const wasEmpty = doc.clips.length === 0
-  const next = structuredClone(doc)
-  applyInPlace(next, command)
-  normalizeClips(next)
-  matchCanvasToFirstClip(next, wasEmpty)
-  next.updatedAt = now
+  const next = produce(doc, (draft) => {
+    const mutable = draft as unknown as TimelineDoc
+    applyInPlace(mutable, command)
+    normalizeClips(mutable)
+    matchCanvasToFirstClip(mutable, wasEmpty)
+    mutable.updatedAt = now
+  })
   return next
 }
 
@@ -95,11 +108,13 @@ export function applyCommands(
   now: string = new Date().toISOString()
 ): TimelineDoc {
   const wasEmpty = doc.clips.length === 0
-  const next = structuredClone(doc)
-  for (const command of commands) applyInPlace(next, command)
-  normalizeClips(next)
-  matchCanvasToFirstClip(next, wasEmpty)
-  next.updatedAt = now
+  const next = produce(doc, (draft) => {
+    const mutable = draft as unknown as TimelineDoc
+    for (const command of commands) applyInPlace(mutable, command)
+    normalizeClips(mutable)
+    matchCanvasToFirstClip(mutable, wasEmpty)
+    mutable.updatedAt = now
+  })
   return next
 }
 
@@ -158,14 +173,15 @@ function applyInPlace(doc: TimelineDoc, command: TimelineCommand): void {
     case 'addClipsInSequence': {
       if (trackOf(doc, command.trackId)?.locked) return
       const mode = command.mode ?? 'insert'
+      const incoming = command.clips.map((clip) => ({ ...clip }))
       if (mode === 'insert') {
-        insertClips(doc, command.trackId, command.atMs, command.clips)
+        insertClips(doc, command.trackId, command.atMs, incoming)
       } else {
         // 覆盖：先挖掉目标区间，再按顺序贴上去
-        const total = command.clips.reduce((sum, clip) => sum + clip.durationMs, 0)
+        const total = incoming.reduce((sum, clip) => sum + clip.durationMs, 0)
         cutRange(doc, command.trackId, command.atMs, command.atMs + total)
         let cursor = command.atMs
-        for (const clip of command.clips) {
+        for (const clip of incoming) {
           clip.trackId = command.trackId
           clip.startMs = cursor
           if (!clip.id) clip.id = newClipId()
@@ -252,6 +268,28 @@ function applyInPlace(doc: TimelineDoc, command: TimelineCommand): void {
       return
     }
 
+    case 'updateTrack': {
+      const track = trackOf(doc, command.trackId)
+      if (!track) return
+      if (typeof command.patch.name === 'string') {
+        track.name = command.patch.name.slice(0, 200)
+      }
+      if (typeof command.patch.height === 'number') {
+        track.height = Math.min(120, Math.max(40, Math.round(command.patch.height)))
+      }
+      return
+    }
+
+    case 'syncToBeats': {
+      const track = trackOf(doc, command.trackId)
+      if (!track) return
+      syncTrackToBeats(doc, command.trackId, command.pointsMs, {
+        ...(command.minGapMs !== undefined ? { minGapMs: command.minGapMs } : {}),
+        ...(command.transitionIn ? { transitionIn: command.transitionIn } : {})
+      })
+      return
+    }
+
     case 'setTimelineVideo':
       doc.video = command.video
       return
@@ -289,10 +327,11 @@ function applyInPlace(doc: TimelineDoc, command: TimelineCommand): void {
 function addOne(doc: TimelineDoc, clip: TimelineClip): void {
   const track = trackOf(doc, clip.trackId)
   if (!track || track.locked) return
-  if (!clip.id) clip.id = newClipId()
-  const existing = doc.clips.find((item) => item.id === clip.id)
+  const next = { ...clip }
+  if (!next.id) next.id = newClipId()
+  const existing = doc.clips.find((item) => item.id === next.id)
   if (existing) return
-  doc.clips.push(clip)
+  doc.clips.push(next)
 }
 
 function isMainRipple(doc: TimelineDoc, clipIds: string[]): boolean {

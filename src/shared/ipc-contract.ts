@@ -858,9 +858,13 @@ export interface TimelineExportResult {
 
 export type TimelineVideoCodec = 'h264' | 'hevc' | 'av1'
 
+export type TimelineExportQuality = 'high' | 'balanced' | 'compact'
+
 export interface TimelineExportSettings {
   codec?: TimelineVideoCodec
   crf?: number
+  quality?: TimelineExportQuality
+  hardware?: boolean
 }
 
 export type TimelineTranscribeRequest =

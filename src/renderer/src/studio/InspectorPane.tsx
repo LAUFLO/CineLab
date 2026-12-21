@@ -14,12 +14,15 @@ import {
 import { DEFAULT_AUDIO_FX } from '@shared/audio-fx'
 import { DEFAULT_FILTER, FILTER_PRESETS } from '@shared/filters'
 import { SUBTITLE_PRESETS } from '@shared/subtitle-presets'
+import { DEFAULT_WORD_HIGHLIGHT } from '@shared/timeline-subtitles'
 import {
+  DEFAULT_BACKGROUND_COLOR,
   newMarkerId,
   type AudioFxSettings,
   type ClipFilter,
   type ClipKey,
-  type TimelineClip
+  type TimelineClip,
+  type TimelineDoc
 } from '@shared/timeline-schema'
 import { useTimelineStore } from '../stores/timeline'
 import { useShortcutLabel } from '../shortcuts/useShortcut'
@@ -34,6 +37,19 @@ import {
   NativeSelect
 } from '../components/ui'
 import { BezierEditor } from './BezierEditor'
+import { BackgroundPicker } from './BackgroundPicker'
+import { MusicBeatSyncDialog } from './MusicBeatSyncDialog'
+
+const FILTER_PRESET_KEY = {
+  none: 'inspector.filterNone',
+  bright: 'inspector.filterBright',
+  vivid: 'inspector.filterVivid',
+  mono: 'inspector.filterMono',
+  retro: 'inspector.filterRetro',
+  cool: 'inspector.filterCool',
+  punch: 'inspector.filterPunch',
+  vignette: 'inspector.filterVignette'
+} as const
 
 const BLEND_KEY = {
   normal: 'inspector.blendNormal',
@@ -129,22 +145,27 @@ function SubtitleSection({ clip }: { clip: TimelineClip }) {
     setColor(next.color)
   }, [clip.id, clip.text?.content, clip.text?.fontFamily, clip.text?.color])
 
-  const commit = (patch: Partial<TextStyle>): void => {
+  const commit = (patch: Partial<TextStyle>, coalesceKey?: string): void => {
     const next = {
       ...latestRef.current,
       ...patch,
       content: patch.content ?? content
     }
     latestRef.current = next
-    dispatch({
-      op: 'updateClip',
-      clipId: clip.id,
-      patch: {
-        name: (next.content.trim() || '字幕').slice(0, 60),
-        text: next
-      }
-    })
+    dispatch(
+      {
+        op: 'updateClip',
+        clipId: clip.id,
+        patch: {
+          name: (next.content.trim() || '字幕').slice(0, 60),
+          text: next
+        }
+      },
+      coalesceKey ? { coalesceKey } : undefined
+    )
   }
+  const highlight = text.wordHighlight ?? DEFAULT_WORD_HIGHLIGHT
+  const hasWords = Boolean(text.words && text.words.length > 0)
 
   return (
     <Section title={t('inspector.subtitle')}>
@@ -216,8 +237,10 @@ function SubtitleSection({ clip }: { clip: TimelineClip }) {
           className={FIELD_INPUT}
           type="color"
           value={color}
-          onChange={(event) => setColor(event.target.value)}
-          onBlur={() => commit({ color })}
+          onChange={(event) => {
+            setColor(event.target.value)
+            commit({ color: event.target.value }, `subtitle:${clip.id}:color`)
+          }}
         />
       </label>
 
@@ -295,6 +318,88 @@ function SubtitleSection({ clip }: { clip: TimelineClip }) {
           }
         />
       </label>
+      <div className="flex flex-col gap-1.5 rounded-md bg-surface-raised p-2">
+        <label className={CHECK_ROW}>
+          <Input
+            className={CHECKBOX}
+            type="checkbox"
+            disabled={!hasWords}
+            checked={highlight.enabled}
+            onChange={(event) =>
+              commit({ wordHighlight: { ...highlight, enabled: event.target.checked } })
+            }
+          />
+          {t('inspector.wordHighlight')}
+        </label>
+        {!hasWords ? (
+          <small className={FIELD_HINT}>{t('inspector.wordHighlightNeedAuto')}</small>
+        ) : null}
+        <label className={FIELD}>
+          <span className={FIELD_LABEL}>{t('inspector.wordHighlightColor')}</span>
+          <Input
+            className={FIELD_INPUT}
+            type="color"
+            disabled={!hasWords}
+            value={highlight.activeColor}
+            onChange={(event) =>
+              commit(
+                { wordHighlight: { ...highlight, activeColor: event.target.value } },
+                `subtitle:${clip.id}:wordColor`
+              )
+            }
+          />
+        </label>
+        <label className={FIELD}>
+          <span className={FIELD_LABEL}>{t('inspector.wordHighlightBg')}</span>
+          <Input
+            className={FIELD_INPUT}
+            type="color"
+            disabled={!hasWords}
+            value={highlight.activeBackground ?? DEFAULT_BACKGROUND_COLOR}
+            onChange={(event) =>
+              commit(
+                { wordHighlight: { ...highlight, activeBackground: event.target.value } },
+                `subtitle:${clip.id}:wordBg`
+              )
+            }
+          />
+        </label>
+        <label className={FIELD}>
+          <span className={FIELD_LABEL}>{t('inspector.wordHighlightScale')}</span>
+          <Input
+            className={FIELD_INPUT}
+            type="number"
+            min={1}
+            max={2}
+            step={0.05}
+            disabled={!hasWords}
+            value={highlight.activeScale}
+            onChange={(event) =>
+              commit(
+                {
+                  wordHighlight: {
+                    ...highlight,
+                    activeScale: Math.min(2, Math.max(1, Number(event.target.value) || 1))
+                  }
+                },
+                `subtitle:${clip.id}:wordScale`
+              )
+            }
+          />
+        </label>
+        <label className={CHECK_ROW}>
+          <Input
+            className={CHECKBOX}
+            type="checkbox"
+            disabled={!hasWords}
+            checked={highlight.bold}
+            onChange={(event) =>
+              commit({ wordHighlight: { ...highlight, bold: event.target.checked } })
+            }
+          />
+          {t('inspector.wordHighlightBold')}
+        </label>
+      </div>
     </Section>
   )
 }
@@ -423,14 +528,9 @@ const KEYFRAME_KEY = {
   volume: 'inspector.propVolume'
 } as const satisfies Record<ClipKey['property'], string>
 
-function KeyframeSection({
-  clip,
-  playheadMs
-}: {
-  clip: TimelineClip
-  playheadMs: number
-}) {
+function KeyframeSection({ clip }: { clip: TimelineClip }) {
   const { t } = useTranslation('studio')
+  const playheadMs = useTimelineStore((state) => state.playheadMs)
   const dispatch = useTimelineStore((state) => state.dispatch)
   const [property, setProperty] = useState<ClipKey['property']>('scale')
   const [value, setValue] = useState(1)
@@ -453,12 +553,15 @@ function KeyframeSection({
     }
   }
 
-  const updateKeys = (keys: ClipKey[]): void => {
-    dispatch({
-      op: 'updateClip',
-      clipId: clip.id,
-      patch: { keys }
-    })
+  const updateKeys = (keys: ClipKey[], coalesceKey?: string): void => {
+    dispatch(
+      {
+        op: 'updateClip',
+        clipId: clip.id,
+        patch: { keys }
+      },
+      coalesceKey ? { coalesceKey } : undefined
+    )
   }
 
   const addKey = (): void => {
@@ -474,11 +577,16 @@ function KeyframeSection({
     updateKeys([...keys, key])
   }
 
-  const patchKey = (index: number, patch: Partial<ClipKey>): void => {
+  const patchKey = (
+    index: number,
+    patch: Partial<ClipKey>,
+    coalesceKey?: string
+  ): void => {
     updateKeys(
       clip.keys.map((key, itemIndex) =>
         itemIndex === index ? { ...key, ...patch } : key
-      )
+      ),
+      coalesceKey
     )
   }
 
@@ -642,7 +750,11 @@ function KeyframeSection({
                 <BezierEditor
                   value={key.bezier ?? [0.42, 0, 0.58, 1]}
                   onChange={(bezier) =>
-                    patchKey(index, { ease: 'bezier', bezier })
+                    patchKey(
+                      index,
+                      { ease: 'bezier', bezier },
+                      `keyframe:${clip.id}:${index}:bezier`
+                    )
                   }
                 />
               ) : null}
@@ -664,12 +776,12 @@ export function InspectorPane({
   const doc = useTimelineStore((state) => state.doc)
   const selectedIds = useTimelineStore((state) => state.selectedIds)
   const dispatch = useTimelineStore((state) => state.dispatch)
-  const playheadMs = useTimelineStore((state) => state.playheadMs)
   const showToast = useUIStore((state) => state.showToast)
   const requestConfirm = useUIStore((state) => state.requestConfirm)
   type AutoCutAction = 'silence' | 'shots' | 'beats' | 'beat-split'
   const [runningAction, setRunningAction] = useState<AutoCutAction | null>(null)
   const [pane, setPane] = useState<'props' | 'visual' | 'audio'>('props')
+  const [musicSyncOpen, setMusicSyncOpen] = useState(false)
   const clip = doc?.clips.find((item) => item.id === selectedIds[0]) ?? null
 
   const confirmPlan = (
@@ -893,10 +1005,14 @@ export function InspectorPane({
   }
 
   const changeTransform = (
-    patch: Partial<NonNullable<TimelineClip['transform']>>
+    patch: Partial<NonNullable<TimelineClip['transform']>>,
+    coalesceKey?: string
   ): void => {
     if (!clip) return
-    dispatch({ op: 'setClipTransform', clipId: clip.id, transform: patch })
+    dispatch(
+      { op: 'setClipTransform', clipId: clip.id, transform: patch },
+      coalesceKey ? { coalesceKey } : undefined
+    )
   }
 
   const updateAudioFx = (patch: Partial<AudioFxSettings>): void => {
@@ -910,15 +1026,50 @@ export function InspectorPane({
     })
   }
 
-  const changeFilter = (patch: Partial<ClipFilter>): void => {
+  const changeFilter = (patch: Partial<ClipFilter>, coalesceKey?: string): void => {
     if (!clip) return
-    dispatch({
-      op: 'updateClip',
-      clipId: clip.id,
-      patch: {
-        filter: { ...(clip.filter ?? DEFAULT_FILTER), ...patch }
-      }
-    })
+    dispatch(
+      {
+        op: 'updateClip',
+        clipId: clip.id,
+        patch: {
+          filter: { ...(clip.filter ?? DEFAULT_FILTER), ...patch }
+        }
+      },
+      coalesceKey ? { coalesceKey } : undefined
+    )
+  }
+  const changeCrop = (
+    key: 'left' | 'top' | 'right' | 'bottom',
+    percent: number
+  ): void => {
+    if (!clip) return
+    const base = clip.crop ?? { left: 0, top: 0, right: 0, bottom: 0 }
+    const value = Math.min(0.95, Math.max(0, (Number.isFinite(percent) ? percent : 0) / 100))
+    const next = { ...base, [key]: value }
+    const total = (key === 'left' || key === 'right' ? next.left + next.right : next.top + next.bottom)
+    if (total > 0.98) return
+    dispatch(
+      {
+        op: 'updateClip',
+        clipId: clip.id,
+        patch: { crop: next }
+      },
+      { coalesceKey: `clip:${clip.id}:crop:${key}` }
+    )
+  }
+  const updateBackground = (
+    patch: Partial<TimelineDoc['background']>,
+    coalesceKey?: string
+  ): void => {
+    if (!doc) return
+    dispatch(
+      {
+        op: 'setTimelineBackground',
+        background: { ...doc.background, ...patch }
+      },
+      coalesceKey ? { coalesceKey } : undefined
+    )
   }
 
   const rootClass = embedded ? EMBEDDED_PANE : PANE
@@ -1005,9 +1156,12 @@ export function InspectorPane({
                   step={0.05}
                   value={clip.transform?.scale ?? 1}
                   onChange={(event) =>
-                    changeTransform({
-                      scale: Math.max(0.01, Number(event.target.value) || 1)
-                    })
+                    changeTransform(
+                      {
+                        scale: Math.max(0.01, Number(event.target.value) || 1)
+                      },
+                      `clip:${clip.id}:scale`
+                    )
                   }
                 />
               </label>
@@ -1021,9 +1175,10 @@ export function InspectorPane({
                   step={0.01}
                   value={clip.transform?.offsetX ?? 0}
                   onChange={(event) =>
-                    changeTransform({
-                      offsetX: Number(event.target.value) || 0
-                    })
+                    changeTransform(
+                      { offsetX: Number(event.target.value) || 0 },
+                      `clip:${clip.id}:offsetX`
+                    )
                   }
                 />
               </label>
@@ -1037,9 +1192,10 @@ export function InspectorPane({
                   step={0.01}
                   value={clip.transform?.offsetY ?? 0}
                   onChange={(event) =>
-                    changeTransform({
-                      offsetY: Number(event.target.value) || 0
-                    })
+                    changeTransform(
+                      { offsetY: Number(event.target.value) || 0 },
+                      `clip:${clip.id}:offsetY`
+                    )
                   }
                 />
               </label>
@@ -1053,9 +1209,10 @@ export function InspectorPane({
                   step={1}
                   value={clip.transform?.rotation ?? 0}
                   onChange={(event) =>
-                    changeTransform({
-                      rotation: Number(event.target.value) || 0
-                    })
+                    changeTransform(
+                      { rotation: Number(event.target.value) || 0 },
+                      `clip:${clip.id}:rotation`
+                    )
                   }
                 />
               </label>
@@ -1082,10 +1239,25 @@ export function InspectorPane({
                   }
                 />
               </label>
-              <Field
-                label={t('inspector.blend')}
-                value={t(BLEND_KEY[clip.blend])}
-              />
+              <label className={FIELD}>
+                <span className={FIELD_LABEL}>{t('inspector.blend')}</span>
+                <Select
+                  value={clip.blend}
+                  options={(
+                    Object.keys(BLEND_KEY) as Array<keyof typeof BLEND_KEY>
+                  ).map((value) => ({
+                    value,
+                    label: t(BLEND_KEY[value])
+                  }))}
+                  onChange={(value) =>
+                    dispatch({
+                      op: 'updateClip',
+                      clipId: clip.id,
+                      patch: { blend: value as TimelineClip['blend'] }
+                    })
+                  }
+                />
+              </label>
               {clip.kind === 'video' || clip.kind === 'image' ? (
                 <Button
                   variant="secondary"
@@ -1118,7 +1290,10 @@ export function InspectorPane({
                     { value: '', label: t('inspector.selectFilter') },
                     ...FILTER_PRESETS.map((preset) => ({
                       value: preset.id,
-                      label: preset.name
+                      label: t(
+                        FILTER_PRESET_KEY[preset.id as keyof typeof FILTER_PRESET_KEY] ??
+                          'inspector.filterNone'
+                      )
                     }))
                   ]}
                   onChange={(value) => {
@@ -1144,7 +1319,10 @@ export function InspectorPane({
                   step={0.01}
                   value={clip.filter?.brightness ?? 1}
                   onChange={(event) =>
-                    changeFilter({ brightness: Number(event.target.value) })
+                    changeFilter(
+                      { brightness: Number(event.target.value) },
+                      `clip:${clip.id}:filter:brightness`
+                    )
                   }
                 />
               </label>
@@ -1158,7 +1336,10 @@ export function InspectorPane({
                   step={0.01}
                   value={clip.filter?.contrast ?? 1}
                   onChange={(event) =>
-                    changeFilter({ contrast: Number(event.target.value) })
+                    changeFilter(
+                      { contrast: Number(event.target.value) },
+                      `clip:${clip.id}:filter:contrast`
+                    )
                   }
                 />
               </label>
@@ -1172,7 +1353,10 @@ export function InspectorPane({
                   step={0.01}
                   value={clip.filter?.saturation ?? 1}
                   onChange={(event) =>
-                    changeFilter({ saturation: Number(event.target.value) })
+                    changeFilter(
+                      { saturation: Number(event.target.value) },
+                      `clip:${clip.id}:filter:saturation`
+                    )
                   }
                 />
               </label>
@@ -1186,7 +1370,10 @@ export function InspectorPane({
                   step={0.5}
                   value={clip.filter?.blur ?? 0}
                   onChange={(event) =>
-                    changeFilter({ blur: Number(event.target.value) })
+                    changeFilter(
+                      { blur: Number(event.target.value) },
+                      `clip:${clip.id}:filter:blur`
+                    )
                   }
                 />
               </label>
@@ -1200,7 +1387,10 @@ export function InspectorPane({
                   step={0.05}
                   value={clip.filter?.vignette ?? 0}
                   onChange={(event) =>
-                    changeFilter({ vignette: Number(event.target.value) })
+                    changeFilter(
+                      { vignette: Number(event.target.value) },
+                      `clip:${clip.id}:filter:vignette`
+                    )
                   }
                 />
               </label>
@@ -1226,6 +1416,35 @@ export function InspectorPane({
                 />
                 {t('inspector.sepia')}
               </label>
+            </Section>
+          ) : null}
+
+          {pane === 'visual' &&
+          (clip.kind === 'video' || clip.kind === 'image') ? (
+            <Section title={t('inspector.sectionCrop')}>
+              {(
+                [
+                  ['left', 'inspector.cropLeft'],
+                  ['top', 'inspector.cropTop'],
+                  ['right', 'inspector.cropRight'],
+                  ['bottom', 'inspector.cropBottom']
+                ] as const
+              ).map(([key, labelKey]) => (
+                <label className={FIELD} key={key}>
+                  <span className={FIELD_LABEL}>{t(labelKey)}</span>
+                  <Input
+                    className={FIELD_INPUT}
+                    type="number"
+                    min={0}
+                    max={90}
+                    step={1}
+                    value={Math.round((clip.crop?.[key] ?? 0) * 100)}
+                    onChange={(event) =>
+                      changeCrop(key, Number(event.target.value) || 0)
+                    }
+                  />
+                </label>
+              ))}
             </Section>
           ) : null}
 
@@ -1294,18 +1513,91 @@ export function InspectorPane({
 
           {pane === 'audio' ? (
             <Section title={t('inspector.sectionAudio')}>
-              <Field
-                label={t('inspector.volume')}
-                value={`${Math.round(clip.volume * 100)}%`}
-              />
-              <Field
-                label={t('inspector.fadeIn')}
-                value={`${clip.fadeInMs} ms`}
-              />
-              <Field
-                label={t('inspector.fadeOut')}
-                value={`${clip.fadeOutMs} ms`}
-              />
+              <label className={FIELD}>
+                <span className={FIELD_LABEL}>{t('inspector.volume')}</span>
+                <Input
+                  className={FIELD_INPUT}
+                  type="number"
+                  min={0}
+                  max={400}
+                  step={5}
+                  value={Math.round(clip.volume * 100)}
+                  onChange={(event) =>
+                    dispatch(
+                      {
+                        op: 'updateClip',
+                        clipId: clip.id,
+                        patch: {
+                          volume: Math.min(
+                            4,
+                            Math.max(0, (Number(event.target.value) || 0) / 100)
+                          )
+                        }
+                      },
+                      { coalesceKey: `clip:${clip.id}:volume` }
+                    )
+                  }
+                />
+              </label>
+              <label className={FIELD}>
+                <span className={FIELD_LABEL}>{t('inspector.fadeIn')}</span>
+                <Input
+                  className={FIELD_INPUT}
+                  type="number"
+                  min={0}
+                  max={30000}
+                  step={50}
+                  value={clip.fadeInMs}
+                  onChange={(event) =>
+                    dispatch(
+                      {
+                        op: 'updateClip',
+                        clipId: clip.id,
+                        patch: { fadeInMs: Math.max(0, Number(event.target.value) || 0) }
+                      },
+                      { coalesceKey: `clip:${clip.id}:fadeIn` }
+                    )
+                  }
+                />
+              </label>
+              <label className={FIELD}>
+                <span className={FIELD_LABEL}>{t('inspector.fadeOut')}</span>
+                <Input
+                  className={FIELD_INPUT}
+                  type="number"
+                  min={0}
+                  max={30000}
+                  step={50}
+                  value={clip.fadeOutMs}
+                  onChange={(event) =>
+                    dispatch(
+                      {
+                        op: 'updateClip',
+                        clipId: clip.id,
+                        patch: { fadeOutMs: Math.max(0, Number(event.target.value) || 0) }
+                      },
+                      { coalesceKey: `clip:${clip.id}:fadeOut` }
+                    )
+                  }
+                />
+              </label>
+              {clip.kind !== 'text' ? (
+                <label className={CHECK_ROW}>
+                  <Input
+                    className={CHECKBOX}
+                    type="checkbox"
+                    checked={clip.muted}
+                    onChange={(event) =>
+                      dispatch({
+                        op: 'updateClip',
+                        clipId: clip.id,
+                        patch: { muted: event.target.checked }
+                      })
+                    }
+                  />
+                  {t('inspector.mutedClip')}
+                </label>
+              ) : null}
               {clip.kind !== 'text' ? (
                 <label className={CHECK_ROW}>
                   <Input
@@ -1381,6 +1673,16 @@ export function InspectorPane({
                   <small className={FIELD_HINT}>{t('inspector.audioFxHint')}</small>
                 </>
               ) : null}
+              {clip.kind === 'audio' && clip.media ? (
+                <Button
+                  variant="secondary"
+                  size="none"
+                  className={INSPECTOR_BTN}
+                  onClick={() => setMusicSyncOpen(true)}
+                >
+                  {t('musicSync.open')}
+                </Button>
+              ) : null}
               {clip.kind === 'video' && clip.media ? (
                 <Button
                   variant="secondary"
@@ -1455,7 +1757,7 @@ export function InspectorPane({
           ) : null}
 
           {pane === 'visual' && clip.kind !== 'text' ? (
-            <KeyframeSection clip={clip} playheadMs={playheadMs} />
+            <KeyframeSection clip={clip} />
           ) : null}
 
           {pane === 'props' ? (
@@ -1540,6 +1842,44 @@ export function InspectorPane({
             label={t('inspector.markers')}
             value={t('inspector.markersValue', { count: doc.markers.length })}
           />
+          <label className={FIELD}>
+            <span className={FIELD_LABEL}>{t('inspector.background')}</span>
+            <Select
+              value={doc.background.type}
+              options={[
+                { value: 'none', label: t('inspector.backgroundNone') },
+                { value: 'color', label: t('inspector.backgroundColor') },
+                { value: 'image', label: t('inspector.backgroundImage') }
+              ]}
+              onChange={(value) =>
+                updateBackground({
+                  type: value as TimelineDoc['background']['type']
+                })
+              }
+            />
+          </label>
+          {doc.background.type === 'color' ? (
+            <label className={FIELD}>
+              <span className={FIELD_LABEL}>{t('inspector.backgroundColor')}</span>
+              <Input
+                className={FIELD_INPUT}
+                type="color"
+                value={doc.background.color ?? DEFAULT_BACKGROUND_COLOR}
+                onChange={(event) =>
+                  updateBackground(
+                    { color: event.target.value },
+                    'timeline:background:color'
+                  )
+                }
+              />
+            </label>
+          ) : null}
+          {doc.background.type === 'image' ? (
+            <BackgroundPicker
+              background={doc.background}
+              onChange={(patch) => updateBackground(patch)}
+            />
+          ) : null}
           <Button
             variant="secondary"
             size="none"
@@ -1572,6 +1912,10 @@ export function InspectorPane({
           ) : null}
         </Section>
       )}
+      <MusicBeatSyncDialog
+        open={musicSyncOpen}
+        onClose={() => setMusicSyncOpen(false)}
+      />
     </aside>
   )
 }

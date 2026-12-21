@@ -3,13 +3,23 @@ import { nodeOutputs, type CanvasNode } from '../stores/canvas'
 import type { ClipReferenceIssue } from '../stores/timeline'
 
 export type ClipReferenceIssues = Record<string, ClipReferenceIssue>
+export type StudioReferences = Record<string, string | string[]>
+
+/** 兼容旧项目字符串引用与新数组引用 */
+export function referenceOutputIds(value: string | string[] | undefined): string[] {
+  if (!value) return []
+  return Array.isArray(value) ? value : [value]
+}
 
 /** 分析时间线片段的画布引用与文件存在性 */
 export async function analyzeClipReferences(
   doc: TimelineDoc,
-  nodes: CanvasNode[]
+  nodes: CanvasNode[],
+  nodeMapInput?: Map<string, CanvasNode>
 ): Promise<ClipReferenceIssues> {
   const issues: ClipReferenceIssues = {}
+  const nodeMap =
+    nodeMapInput ?? new Map(nodes.map((node) => [node.id, node]))
 
   const entries = new Map<
     string,
@@ -28,17 +38,22 @@ export async function analyzeClipReferences(
       : []
   const existsMap = new Map(keys.map((key, index) => [key, results[index]]))
 
+  const outputCache = new Map<string, ReturnType<typeof nodeOutputs>>()
   for (const clip of doc.clips) {
     if (!clip.media) continue
     const media = clip.media
     const issue: ClipReferenceIssue = {}
 
     if (media.nodeId) {
-      const node = nodes.find((entry) => entry.id === media.nodeId)
+      const node = nodeMap.get(media.nodeId)
       if (!node || (node.type !== 'cine' && node.type !== 'film')) {
         issue.missing = true
       } else {
-        const outputs = nodeOutputs(node)
+        let outputs = outputCache.get(node.id)
+        if (!outputs) {
+          outputs = nodeOutputs(node)
+          outputCache.set(node.id, outputs)
+        }
         const referenced = outputs.find(
           (output) => output.id === media.outputId
         )
@@ -68,33 +83,40 @@ export async function analyzeClipReferences(
   return issues
 }
 
-/** 时间线引用的画布节点 → outputId */
-export function referencesFromDoc(doc: TimelineDoc): Record<string, string> {
-  const references: Record<string, string> = {}
+/** 时间线引用的画布节点 → 所有引用 outputId（同节点多版本不再互相覆盖） */
+export function referencesFromDoc(doc: TimelineDoc): Record<string, string[]> {
+  const sets = new Map<string, Set<string>>()
   for (const clip of doc.clips) {
-    if (clip.media?.nodeId && clip.media.outputId) {
-      references[clip.media.nodeId] = clip.media.outputId
-    }
+    if (!clip.media?.nodeId || !clip.media.outputId) continue
+    const existing = sets.get(clip.media.nodeId) ?? new Set<string>()
+    existing.add(clip.media.outputId)
+    sets.set(clip.media.nodeId, existing)
+  }
+  const references: Record<string, string[]> = {}
+  for (const [nodeId, set] of sets) {
+    references[nodeId] = [...set].sort()
   }
   return references
 }
 
-/** 上游输出签名：节点当前最新 output 与引用 output 的组合 */
+/** 上游输出签名：节点当前最新 output 与所有引用 output 的组合（兼容旧字符串） */
 export function upstreamSignature(
-  references: Record<string, string> | undefined,
+  references: StudioReferences | undefined,
   nodes: CanvasNode[]
 ): string {
   if (!references) return ''
+  const nodeMap = new Map(nodes.map((node) => [node.id, node]))
 
-  return Object.entries(references)
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([nodeId, outputId]) => {
-      const node = nodes.find((entry) => entry.id === nodeId)
+  return Object.keys(references)
+    .sort((a, b) => a.localeCompare(b))
+    .map((nodeId) => {
+      const node = nodeMap.get(nodeId)
       const latest =
         node && (node.type === 'cine' || node.type === 'film')
           ? nodeOutputs(node)[0]
           : undefined
-      return `${nodeId}:${outputId}:${latest?.id ?? 'missing'}:${
+      const outputIds = [...new Set(referenceOutputIds(references[nodeId]))].sort()
+      return `${nodeId}:${outputIds.join(',')}:${latest?.id ?? 'missing'}:${
         latest?.path ?? ''
       }`
     })

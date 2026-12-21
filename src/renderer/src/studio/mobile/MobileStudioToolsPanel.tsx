@@ -1,7 +1,8 @@
-import type { RefObject } from 'react'
+import { useState, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
+import type { TimelineTrackKind } from '@shared/timeline-schema'
 import { Icon, type IconName } from '../../components/Icon'
-import { Button, IconButton, Popover } from '../../components/ui'
+import { Button, IconButton, Input, Popover } from '../../components/ui'
 import type { MobileTimelineToolsState } from './useMobileTimelineTools'
 
 interface MobileStudioToolsPanelProps {
@@ -11,7 +12,7 @@ interface MobileStudioToolsPanelProps {
   tools: MobileTimelineToolsState
 }
 
-/** 底部 dock「工具」按钮的锚定弹出面板：编辑 / 字幕 / 时间线（吸附、磁性、缩放） */
+/** 底部 dock「工具」按钮的锚定弹出面板：编辑 / 剪贴板 / 字幕 / 时间线 / 轨道 */
 export function MobileStudioToolsPanel({
   open,
   onClose,
@@ -19,6 +20,8 @@ export function MobileStudioToolsPanel({
   tools
 }: MobileStudioToolsPanelProps) {
   const { t } = useTranslation('studio')
+  const [editingTrackId, setEditingTrackId] = useState<string | null>(null)
+  const [trackDraft, setTrackDraft] = useState('')
 
   const actionButton = (
     key: string,
@@ -57,6 +60,11 @@ export function MobileStudioToolsPanel({
       : t('timeline.transcribing')
     : t('timeline.autoSubtitles')
 
+  const commitTrackRename = (trackId: string): void => {
+    tools.renameTrack(trackId, trackDraft)
+    setEditingTrackId(null)
+  }
+
   return (
     <Popover
       open={open}
@@ -65,7 +73,7 @@ export function MobileStudioToolsPanel({
       placement="top"
       align="center"
       width={332}
-      maxHeight={420}
+      maxHeight={460}
       ariaLabel={t('mobile.tools')}
     >
       <div className="flex flex-col gap-2 p-0.5">
@@ -74,27 +82,17 @@ export function MobileStudioToolsPanel({
             {t('mobile.toolsEdit')}
           </span>
           <div className="grid grid-cols-3 gap-1">
-            {actionButton(
-              'select',
-              'cursor',
-              t('timeline.select'),
-              tools.selectTool,
-              { active: tools.tool === 'select', close: true }
-            )}
-            {actionButton(
-              'cut',
-              'scissors',
-              t('timeline.cut'),
-              tools.cutTool,
-              { active: tools.tool === 'cut', close: true }
-            )}
-            {actionButton(
-              'split',
-              'split',
-              t('mobile.splitAtPlayhead'),
-              tools.splitAtPlayhead,
-              { close: true }
-            )}
+            {actionButton('select', 'cursor', t('timeline.select'), tools.selectTool, {
+              active: tools.tool === 'select',
+              close: true
+            })}
+            {actionButton('cut', 'scissors', t('timeline.cut'), tools.cutTool, {
+              active: tools.tool === 'cut',
+              close: true
+            })}
+            {actionButton('split', 'split', t('mobile.splitAtPlayhead'), tools.splitAtPlayhead, {
+              close: true
+            })}
             {actionButton('undo', 'undo', t('mobile.undo'), tools.undo, {
               disabled: !tools.canUndo,
               close: true
@@ -103,6 +101,53 @@ export function MobileStudioToolsPanel({
               disabled: !tools.canRedo,
               close: true
             })}
+            {actionButton(
+              'multi',
+              'layers',
+              `${t('mobile.multiSelect')}${tools.selectionCount > 0 ? ` (${tools.selectionCount})` : ''}`,
+              tools.toggleMultiSelect,
+              { active: tools.multiSelect }
+            )}
+          </div>
+        </section>
+
+        <section className="flex flex-col gap-1.5 rounded-card bg-surface-hover p-1.5">
+          <span className="px-1 text-[10px] font-medium text-fg-subtle">
+            {t('mobile.clipboard')}
+          </span>
+          <div className="grid grid-cols-3 gap-1">
+            {actionButton('copy', 'copy', t('mobile.copyClips'), tools.copySelection, {
+              disabled: tools.selectionCount === 0,
+              close: true
+            })}
+            {actionButton('cut', 'scissors', t('mobile.cutClipsAction'), tools.cutSelection, {
+              disabled: tools.selectionCount === 0,
+              close: true
+            })}
+            {actionButton('paste', 'paperclip', t('mobile.pasteClips'), tools.pasteClipboard, {
+              close: true
+            })}
+            {actionButton(
+              'duplicate',
+              'copy',
+              t('mobile.duplicateClips'),
+              tools.duplicateSelection,
+              { disabled: tools.selectionCount === 0, close: true }
+            )}
+            {actionButton(
+              'selectAll',
+              'layers',
+              t('mobile.selectAllClips'),
+              tools.selectAllClips,
+              { close: true }
+            )}
+            {actionButton(
+              'deleteSelected',
+              'trash',
+              t('mobile.deleteClips'),
+              tools.deleteSelection,
+              { disabled: tools.selectionCount === 0, close: true }
+            )}
           </div>
         </section>
 
@@ -111,13 +156,9 @@ export function MobileStudioToolsPanel({
             {t('timeline.subtitle')}
           </span>
           <div className="grid grid-cols-3 gap-1">
-            {actionButton(
-              'subtitle',
-              'text',
-              t('timeline.subtitle'),
-              tools.addSubtitle,
-              { close: true }
-            )}
+            {actionButton('subtitle', 'text', t('timeline.subtitle'), tools.addSubtitle, {
+              close: true
+            })}
             {actionButton(
               'auto',
               'sparkles',
@@ -143,13 +184,9 @@ export function MobileStudioToolsPanel({
             {actionButton('snap', 'target', t('timeline.snap'), tools.toggleSnap, {
               active: tools.snap
             })}
-            {actionButton(
-              'magnet',
-              'magnet',
-              t('timeline.magnet'),
-              tools.toggleMagnet,
-              { active: tools.magnet }
-            )}
+            {actionButton('magnet', 'magnet', t('timeline.magnet'), tools.toggleMagnet, {
+              active: tools.magnet
+            })}
           </div>
           <div className="flex items-center gap-1.5 px-1 pt-0.5">
             <span className="flex-1 text-[11px] text-fg-muted">
@@ -176,6 +213,71 @@ export function MobileStudioToolsPanel({
             >
               <Icon name="plus" size={14} />
             </IconButton>
+          </div>
+        </section>
+
+        <section className="flex flex-col gap-1.5 rounded-card bg-surface-hover p-1.5">
+          <span className="px-1 text-[10px] font-medium text-fg-subtle">
+            {t('timeline.tracksLabel')}
+          </span>
+          <div className="grid grid-cols-3 gap-1">
+            {(['video', 'audio', 'subtitle'] as TimelineTrackKind[]).map((kind) =>
+              actionButton(
+                `add-${kind}`,
+                kind === 'video' ? 'video' : kind === 'audio' ? 'audio' : 'text',
+                kind === 'video'
+                  ? t('timeline.addVideoTrack')
+                  : kind === 'audio'
+                    ? t('timeline.addAudioTrack')
+                    : t('timeline.addSubtitleTrack'),
+                () => tools.addTrack(kind)
+              )
+            )}
+          </div>
+          <div className="flex max-h-36 flex-col gap-1 overflow-y-auto">
+            {tools.tracks.map((track) => (
+              <div
+                key={track.id}
+                className="flex items-center gap-1.5 rounded-md bg-surface px-2 py-1"
+              >
+                {editingTrackId === track.id ? (
+                  <Input
+                    autoFocus
+                    className="min-w-0 flex-1 !px-1 !text-[11px]"
+                    value={trackDraft}
+                    onChange={(event) => setTrackDraft(event.target.value)}
+                    onBlur={() => commitTrackRename(track.id)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') commitTrackRename(track.id)
+                      if (event.key === 'Escape') setEditingTrackId(null)
+                    }}
+                  />
+                ) : (
+                  <span className="min-w-0 flex-1 truncate text-[11px] text-fg-muted">
+                    {track.name}
+                  </span>
+                )}
+                <IconButton
+                  variant="ghost"
+                  label={t('timeline.renameTrack')}
+                  title={t('timeline.renameTrack')}
+                  onClick={() => {
+                    setEditingTrackId(track.id)
+                    setTrackDraft(track.name)
+                  }}
+                >
+                  <Icon name="edit" size={12} />
+                </IconButton>
+                <IconButton
+                  variant="ghost"
+                  label={t('timeline.deleteTrack')}
+                  title={t('timeline.deleteTrack')}
+                  onClick={() => tools.removeTrack(track.id)}
+                >
+                  <Icon name="trash" size={12} />
+                </IconButton>
+              </div>
+            ))}
           </div>
         </section>
       </div>

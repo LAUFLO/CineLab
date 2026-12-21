@@ -75,7 +75,9 @@
     "undoTurn": "撤销这一轮",
     "untitledAsset": "未命名素材",
     "upload": "上传",
-    "uploadTitle": "上传本地素材到画布"
+    "uploadTitle": "上传本地素材到画布",
+    "timelineDiff": "查看方案 diff",
+    "timelineDiffSummary": "新增 {added} / 删除 {removed} / 修改 {changed} 个片段，时长变化 {delta} 秒"
   },
   "proposal": {
     "cancel": "取消",

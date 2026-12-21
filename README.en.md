@@ -47,7 +47,7 @@ CineLab is a local-first AI creation workspace. Generate images, video, audio, t
 - **One canvas for generation and sequencing**: nodes, connections, references, result nodes, groups, storyboard groups and version stacks stay on the canvas, with no moving files between tools. Providers, models, Base URLs, API keys, headers and parameters are all open to configure.
 - **From script to final cut**: script and shot-plan documents, scene and shot groups, 3D model generation, Director Stage previs, generation units and timeline assembly form one pipeline; the Clip Studio owns the final timeline and Film Study turns reference footage into reproducible shot lists.
 - **3D models and phone collaboration**: text-to-3D and image-to-3D, local glb / gltf / obj viewing and retexturing, viewport captures and six-view turntables go straight back to the canvas, and glTF models join Director Stage when connected; after QR pairing, phones reuse the full desktop renderer and a portrait Clip Studio exports final cuts and subtitles.
-- **Agents can take over**: CineBot currently ships with 135 built-in tools, and external agents use the same capabilities through MCP. Generation proposals are submitted after confirmation, with turn undo and a three-level skill directory.
+- **Agents can take over**: CineBot currently ships with 140 built-in tools, and external agents use the same capabilities through MCP. Generation proposals are submitted after confirmation, with turn undo and a three-level skill directory.
 - **Local-first, with optional team collaboration**: solo projects live in the `.cinelab` folder you choose; with a self-hosted CineLab Server, teammates see each other's cursors and edits live on the same canvas, with comments, permissions and edit leases, offline queue replay and a team asset library.
 
 ## Quick start
@@ -114,7 +114,7 @@ Verify the installer against `SHA256SUMS.txt` on the release page. If update che
 
 - In-app **CineBot** currently ships with 135 built-in tools across canvas, Clip Studio, Director Stage, the script-to-cut pipeline, Film Study, generation, asset library, prompts, styles, skills and projects.
 - Generation proposals are submitted after confirmation; permission modes, turn undo, project-scoped sessions and a three-level skill directory are included, with skills imported from folders or ZIP files and enabled globally or per project.
-- Built-in **MCP** server (HTTP and stdio transports, local-only listening, Bearer token authentication) currently ships with 142 tools whose names match CineBot; writes execute directly, while read-only mode rejects every write tool.
+- Built-in **MCP** server (HTTP and stdio transports, local-only listening, Bearer token authentication) currently ships with 147 tools whose names match CineBot; writes execute directly, while read-only mode rejects every write tool.
 
 ### Mobile Web: QR pairing and portrait editing
 
@@ -184,7 +184,7 @@ Verify the installer against `SHA256SUMS.txt` on the release page. If update che
 - [Model configuration](docs/models.md): `models.json` format and provider setup
 - [UI specification](docs/ui-spec.md): layout, nodes, Prompt Bar and toolbars
 - [CineBot capabilities](docs/agent-capabilities.md): current 135 built-in tools, validation, confirmation rules and turn undo
-- [MCP](docs/mcp.md): HTTP / stdio, 142 tools, read-only mode and troubleshooting
+- [MCP](docs/mcp.md): HTTP / stdio, 147 tools, read-only mode and troubleshooting
 - [Team server](docs/team-server.md): self-hosted server capabilities, permissions, real-time sync and API notes
 - [Deployment SOP](docs/server-deployment-sop.md): deployment, backup/restore and uninstall steps for Windows / Linux / NAS (also downloadable from Settings)
 

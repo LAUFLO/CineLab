@@ -3,7 +3,8 @@
 日期：2026-12-14
 状态：现行
 适用版本：v0.8.1
-最后核对：2026-12-20
+最后核对：2026-12-21
+> 2026-12-21：剪辑室整体优化（单一批次）——导出并行 worker/硬件编码/二进制帧通道/质量档，快速路径对默认空 V2 生效；预览播放头隔离与按容器分辨率绘制，裁剪/背景/逐词字幕高亮，WebAudio 预览淡入淡出与音量 0–4；Immer 历史结构共享与连续拖动合并；多选/框选/剪贴板、轨道管理、可编辑音量/淡入淡出/blend/crop/背景；字幕重叠截短、词级时间；文案成片、分镜组一键成片、音乐卡点；Agent 多轮时间线 diff；同节点多版本 references；保存状态机；新增 MCP/Agent 工具 5 个。
 > 2026-12-20：http-template 支持音频与 3D 模型——音频与 3D 分支均可经 `adapter: "http-template"` 自定义模板生成（图像/视频原有路径保持不变）；模板新增 `{{uuid}}`（任务级 `runId`，重试一致）、`{{provider.origin}}`、request headers 变量解析、`poll.resultBaseUrl` + `poll.resultAuth` 相对地址鉴权下载、Content-Type/Content-Disposition 文件名与 MIME 识别、`outputMime` 兜底；音频结果保存为 MP3/WAV/OGG，3D 结果保存为 GLB/OBJ/FBX/STL/USDZ；自定义模型校验补 `model3d.generate`，3D http-template 自动推断 `text-to-3d` / `image-to-3d`；`docs/models.md` 与模型配置 Skill 同步。
 > 2026-12-20：移动端 PromptBar、预览浮窗与网络恢复修复——PromptBar 底部选项区可横向滑动、发送/高级设置固定右侧，工具行移动端滑动增强并去掉重复展开按钮，输入框去除焦点蓝框；预览工具栏二级菜单挂载到预览遮罩内部避免被 `backdrop-filter` 遮住；移动 Web 网络请求失败转为 `mobileWeb.networkError` 本地化文案，自动保存网络失败静默退避重试；PromptBar 输入显式设定与镜像一致的字号/行高，修复 `@` 提及后光标错位。
 > 2026-12-20：关于与更新页重构与启动超时兜底——产品身份卡改上下两行（`BrandIcon` + `BrandWordmark` + 版本胶囊；操作行仅保留 GitHub 仓库 / MIT 协议 / 打开日志目录三个 `secondary` 按钮），移除未上线的官网占位按钮、`ABOUT_WEBSITE_URL`、`globe` 图标与 `about.website*` 文案；更新合并为单 `SectionShell`，新增「更新记录」行复用 `ABOUT_CHANGELOG_URL`（GitHub Releases），`UpdateNotes`「完整日志」同址；官方社群统一为 `SettingGroup` + 三列提亮行块；`main.tsx` 挂载前偏好/语言/i18n 等待加 3s 超时兜底，`theme-init.js` 静态首帧加 12s 看门狗与「重新加载」按钮。

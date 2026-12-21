@@ -7,7 +7,6 @@ import {
   type CanvasDocKind
 } from '@shared/canvas-schema'
 import type { PipelineChange, PipelinePlan, PipelineStateSnapshot } from '@shared/pipeline-schema'
-import { createTimeline, mainTrackId, type TimelineClip } from '@shared/timeline-schema'
 import { isPipelinePlan } from '@shared/pipeline-schema'
 import { buildPipelineLayout } from '@shared/pipeline-layout'
 import {
@@ -32,7 +31,11 @@ import { selectedNodeOutput } from '../stores/canvas-model'
 import { useGenerationStore } from '../stores/generation'
 import { useUIStore } from '../stores/ui'
 import { usePreferencesStore } from '../stores/preferences'
-import { createStudioFromNodes } from '../studio/nodes'
+import {
+  buildTimelineFromOutputs,
+  createStudioFromNodes,
+  type AssembleTimelineOutput
+} from '../studio/nodes'
 import { referencesFromDoc } from '../studio/references'
 import { executeStageTool } from './stageBridge'
 import {
@@ -2363,65 +2366,41 @@ export async function executePipelineTool(
       }
 
       const timelineId = randomId('timeline')
-      const draft = createTimeline({ id: timelineId, name: title })
-      const trackId = mainTrackId(draft)
-      if (!trackId) {
-        return { ok: false, error: at('pipeline.timelineAssembleFailed') }
-      }
-
       let cursor = 0
-      const clips: TimelineClip[] = ordered.map((item) => {
+      const outputs: AssembleTimelineOutput[] = ordered.map((item) => {
         const durationMs = Math.max(
           1,
           Number(item.node.data.durationMs ?? 0) ||
             Math.round(Number(item.output.duration ?? 0) * 1000) ||
             3000
         )
-        const clip: TimelineClip = {
-          id: randomId('clip'),
-          trackId,
-          kind: 'video',
-          name: item.node.data.title,
-          startMs: cursor,
-          durationMs,
-          sourceStartMs: 0,
-          speed: 1,
-          media: {
-            scope: item.output.scope ?? 'project',
-            path: item.output.path,
-            nodeId: item.node.id,
-            outputId: item.output.id,
-            kind: 'video',
-            ...(item.output.width ? { width: item.output.width } : {}),
-            ...(item.output.height ? { height: item.output.height } : {})
-          },
-          opacity: 1,
-          blend: 'normal',
-          volume: 1,
-          fadeInMs: 0,
-          fadeOutMs: 0,
-          muted: false,
-          preservePitch: true,
-          keys: []
-        }
         cursor += durationMs
-        return clip
+        return {
+          nodeId: item.node.id,
+          title: item.node.data.title,
+          outputId: item.output.id,
+          path: item.output.path,
+          scope: (item.output.scope as 'project' | 'global' | undefined) ?? 'project',
+          kind: 'video',
+          durationMs,
+          width: item.output.width,
+          height: item.output.height
+        }
       })
 
-      const doc = createTimeline({
-        id: timelineId,
-        name: title,
+      const doc = buildTimelineFromOutputs({
+        timelineId,
+        title,
         width: ordered[0].output.width ?? 1920,
         height: ordered[0].output.height ?? 1080,
         fps: 24,
-        tracks: draft.tracks,
-        clips
+        outputs
       })
       await window.api.timeline.save(timelineId, doc)
       useCanvasStore.getState().patchStudioNode(studioId, {
         timelineId,
         references: referencesFromDoc(doc),
-        clipCount: clips.length,
+        clipCount: outputs.length,
         durationMs: cursor
       })
 
@@ -2430,7 +2409,7 @@ export async function executePipelineTool(
         result: {
           studioNodeId: studioId,
           timelineId,
-          clipCount: clips.length,
+          clipCount: outputs.length,
           durationMs: cursor,
           missingShots: missing
         }

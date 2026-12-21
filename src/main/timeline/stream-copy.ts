@@ -5,6 +5,8 @@ import { join } from 'node:path'
 import type { TimelineExportProgress } from '@shared/ipc-contract'
 import { docDurationMs } from '@shared/timeline-layout'
 import type { TimelineClip, TimelineDoc } from '@shared/timeline-schema'
+import type { TimelineExportSettings } from '@shared/ipc-contract'
+import { sourceCodecMatches } from './export-plan'
 import { probeMedia, runFfmpeg } from '../media/ffmpeg'
 import { resolveMediaPath } from '../media/paths'
 
@@ -31,10 +33,12 @@ export async function tryExportStreamCopy(
   doc: TimelineDoc,
   clips: TimelineClip[],
   onProgress: (progress: TimelineExportProgress) => void,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  settings?: TimelineExportSettings
 ): Promise<string | null> {
   if (doc.background.type !== 'none') return null
   if (clips.length === 0) return null
+  const tracks = new Map(doc.tracks.map((track) => [track.id, track]))
 
   const totalMs = docDurationMs(doc)
   const list: string[] = []
@@ -43,9 +47,12 @@ export async function tryExportStreamCopy(
   for (const clip of clips) {
     if (signal?.aborted) throw new Error('已取消')
     if (clip.kind !== 'video' || !clip.media) return null
+    const track = tracks.get(clip.trackId)
+    if (!track || !track.visible || track.muted) return null
     if (clip.sourceStartMs !== 0) return null
     if (clip.speed !== 1 || clip.opacity !== 1 || clip.blend !== 'normal') return null
-    if (clip.transform || clip.crop || clip.transitionIn) return null
+    if (clip.transform || clip.crop || clip.transitionIn || clip.text || clip.filter) return null
+    if (clip.audioFx && (clip.audioFx.denoise || clip.audioFx.enhanceVoice || clip.audioFx.loudness || clip.audioFx.voiceEffect !== 'none')) return null
     if (clip.volume !== 1 || clip.fadeInMs > 0 || clip.fadeOutMs > 0) return null
     if (clip.muted || clip.keys.length > 0) return null
 
@@ -58,6 +65,7 @@ export async function tryExportStreamCopy(
     if (probe.width !== doc.video.width || probe.height !== doc.video.height) return null
     if (Math.abs(probe.fps - doc.video.fps) > 0.01) return null
     if (!probe.videoCodec || !probe.pixFmt) return null
+    if (!sourceCodecMatches(probe.videoCodec, settings?.codec)) return null
 
     const signature: StreamSignature = {
       videoCodec: probe.videoCodec,

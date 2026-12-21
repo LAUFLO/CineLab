@@ -512,5 +512,11 @@
     "update": "更新",
     "updateWorkflow": "更新工作流",
     "updated": "工作流「{{name}}」已更新"
+  },
+  "storyboard": {
+    "film": "一键成片",
+    "filmTooltip": "创建剪辑室并按分镜顺序填充可用视频/图片输出",
+    "filmCreated": "已一键成片：{count} 个片段",
+    "filmCreatedMissing": "已创建 {count} 个片段，另有 {missing} 个节点暂无可渲染输出"
   }
 }

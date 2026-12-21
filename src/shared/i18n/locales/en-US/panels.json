@@ -195,7 +195,12 @@
       "timelineSelectTool": "Select tool",
       "timelineUndo": "Undo",
       "toggleMute": "Toggle mute",
-      "toggleSnap": "Toggle snapping"
+      "toggleSnap": "Toggle snapping",
+      "timelineCopy": "Copy clips",
+      "timelineCut": "Cut clips",
+      "timelinePaste": "Paste clips",
+      "timelineDuplicate": "Duplicate clips",
+      "timelineSelectAll": "Select all clips"
     },
     "addNode": "Add node",
     "canvasMenu": "Canvas menu",

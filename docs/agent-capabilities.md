@@ -4,7 +4,8 @@
 状态：现行
 适用版本：v0.8.1
 > 移动端同步：手机经隧道配对后可与桌面端完整对话（同一会话服务、同一历史记录），经既有通道工作，未新增 Agent 工具。
-最后核对：2026-12-20
+最后核对：2026-12-21
+> 2026-12-21：剪辑室整体优化新增 5 个工具：`timeline_add_track`、`timeline_update_track`、`timeline_remove_track`（需确认）、`timeline_music_sync`（需确认）、`timeline_script_film`（需确认，可能产生 TTS 费用）；`timeline_update_clip` 支持 `blend` / `crop`；`timeline_export` 支持 `quality` / `hardware` / `crf`；MCP 工具目录 147 个。
 > 2026-12-20：http-template 支持音频与 3D 模型（模板变量、鉴权相对地址下载、模型能力校验与模式推断、模型配置 Skill 2.4.0），未新增或修改 Agent 工具，注册数仍为 135。
 > 2026-12-20：移动端 PromptBar 布局、预览浮窗层级、PromptBar 输入框焦点样式与移动网络保存失败恢复，未新增或修改 Agent 工具，注册数仍为 135。
 > 2026-12-20：关于与更新页重构与启动超时兜底（设置页 UI 与渲染端启动兜底），未新增或修改 Agent 工具，注册数仍为 135。
@@ -28,7 +29,7 @@
 > v0.7.0 同步：135 个工具注册数不变；服务端时间线渲染在无 drawtext 的 ffmpeg 上跳过水印降级（不影响 Agent 工具面）。
 > v0.7.2 同步：135 个工具注册数不变；项目权限管理走协作面板与管理端，未新增 Agent 工具。
 
-当前注册 135 个工具，覆盖画布、剪辑室、导演台、拉片、生成提案、资产库、提示词模板、风格、配色、动作姿势、素材处理、项目管理、技能和技能管理。动作姿势库新增 7 个 `pose_*` 工具；风格库官方数量已扩展到 75 个，画布上传写入项目资产；均复用既有风格/素材工具，不新增风格工具。供应商排查新增 `provider_inspect`、`provider_request_preview`、`provider_logs`、`provider_repair_request`、`provider_plugin_reload`。模型配置新增「协议与请求」编辑和预设差异自动推导；官方社群新增 Discord 入口。配色已开放 `palette_list`、`palette_search`、`palette_read`、`palette_apply`：前三个只读，`palette_apply` 只给图片/视频节点挂配色参数；生成时由主进程拼接纯文字色值约束，不发送色条参考图；MCP 默认待确认；配色库写工具 `palette_create/update/delete` 不开放，写操作只走 UI。
+当前注册 140 个工具，覆盖画布、剪辑室、导演台、拉片、生成提案、资产库、提示词模板、风格、配色、动作姿势、素材处理、项目管理、技能和技能管理。动作姿势库新增 7 个 `pose_*` 工具；风格库官方数量已扩展到 75 个，画布上传写入项目资产；均复用既有风格/素材工具，不新增风格工具。供应商排查新增 `provider_inspect`、`provider_request_preview`、`provider_logs`、`provider_repair_request`、`provider_plugin_reload`。模型配置新增「协议与请求」编辑和预设差异自动推导；官方社群新增 Discord 入口。配色已开放 `palette_list`、`palette_search`、`palette_read`、`palette_apply`：前三个只读，`palette_apply` 只给图片/视频节点挂配色参数；生成时由主进程拼接纯文字色值约束，不发送色条参考图；MCP 默认待确认；配色库写工具 `palette_create/update/delete` 不开放，写操作只走 UI。
 本文件记录已开放给 CineBot 的能力、参数校验、确认规则和回合撤销方式。
 所有写操作都走命令层；UI 和 Agent 共用执行器。
 
@@ -64,9 +65,9 @@
 
 `pipeline_get`、`pipeline_plan`、`pipeline_run`、`pipeline_retry`、`pipeline_cancel`、`pipeline_focus`、`shotplan_get`、`shotplan_validate`、`shotplan_rebuild_unit`、`shotplan_to_stage`、`story_to_shotplan`、`story_standardize`、`shotplan_to_prompts`、`timeline_assemble`、`document_set_kind`、`story_save`、`shotplan_update`、`story_get`、`asset_get`、`asset_update`、`generation_batch`、`previs_render`
 
-### 剪辑室（18）
+### 剪辑室（23）
 
-`timeline_get`、`timeline_select_clips`、`timeline_set_video`、`timeline_move_clips`、`timeline_trim_clip`、`timeline_split_clips`、`timeline_split_by_shots`、`timeline_beat_markers`、`timeline_beat_split`、`timeline_remove_clips`、`timeline_update_clip`、`timeline_set_track`、`timeline_add_marker`、`timeline_auto_subtitles`、`timeline_remove_silence`、`timeline_set_transition`、`timeline_export`、`timeline_export_subtitles`
+`timeline_get`、`timeline_select_clips`、`timeline_set_video`、`timeline_move_clips`、`timeline_trim_clip`、`timeline_split_clips`、`timeline_split_by_shots`、`timeline_beat_markers`、`timeline_beat_split`、`timeline_remove_clips`、`timeline_update_clip`、`timeline_set_track`、`timeline_add_marker`、`timeline_auto_subtitles`、`timeline_remove_silence`、`timeline_set_transition`、`timeline_export`、`timeline_export_subtitles`、`timeline_add_track`、`timeline_update_track`、`timeline_remove_track`、`timeline_music_sync`、`timeline_script_film`
 
 ### 拉片（11）
 

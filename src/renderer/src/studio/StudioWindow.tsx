@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { createPortal } from 'react-dom'
 import { createTimeline, type TimelineDoc } from '@shared/timeline-schema'
@@ -6,7 +6,7 @@ import { useProjectStore } from '../stores/project'
 import { useStudioStore } from '../stores/studio'
 import { useTimelineStore } from '../stores/timeline'
 import { useUIStore } from '../stores/ui'
-import { isStudioNode, useCanvasStore } from '../stores/canvas'
+import { isStudioNode, nodeOutputs, useCanvasStore } from '../stores/canvas'
 import { shortcutMatches } from '../shortcuts/useShortcut'
 import { clearLegacyTimeline, loadTimeline } from './persist'
 import { createStudioAtViewportCenter, syncStudioAfterSave } from './nodes'
@@ -18,11 +18,12 @@ import {
 import { InspectorPane } from './InspectorPane'
 import { MaterialPool } from './MaterialPool'
 import { PreviewPane } from './PreviewPane'
-import { StudioTopBar } from './StudioTopBar'
+import { StudioTopBar, type SaveState } from './StudioTopBar'
 import { TimelinePane } from './TimelinePane'
 import { LAYER, WindowDragStrip } from '../components/ui'
 import { isMobileWeb } from '../lib/mobile-web'
 import { MobileStudioLayout } from './mobile/MobileStudioLayout'
+import { ScriptFilmDialog } from './ScriptFilmDialog'
 
 export function StudioWindow() {
   const { t } = useTranslation('studio')
@@ -32,11 +33,18 @@ export function StudioWindow() {
   const openStudio = useStudioStore((state) => state.openStudio)
   const timelineRatio = useStudioStore((state) => state.timelineRatio)
   const setTimelineRatio = useStudioStore((state) => state.setTimelineRatio)
+  const scriptFilmOpen = useStudioStore((state) => state.scriptFilmOpen)
+  const setScriptFilmOpen = useStudioStore((state) => state.setScriptFilmOpen)
   const projectPath = useProjectStore((state) => state.path)
   const doc = useTimelineStore((state) => state.doc)
   const canvasNodes = useCanvasStore((state) => state.nodes)
+  const [saveState, setSaveState] = useState<SaveState>('saved')
   const skipNextSaveRef = useRef<string | null>(null)
   const dirtyRef = useRef(false)
+  const saveSeqRef = useRef(0)
+  const saveQueueRef = useRef<Promise<void>>(Promise.resolve())
+  const latestDocRef = useRef<TimelineDoc | null>(null)
+  const analysisSignatureRef = useRef('')
   const previousRef = useRef<{
     timelineId: string | null
     nodeId: string | null
@@ -50,6 +58,40 @@ export function StudioWindow() {
     studioNode && isStudioNode(studioNode)
       ? studioNode.data.timelineId
       : null
+
+  const queueSave = useCallback(
+    (targetTimelineId: string, targetNodeId: string, targetDoc: TimelineDoc): void => {
+      const version = saveSeqRef.current + 1
+      saveSeqRef.current = version
+      setSaveState('saving')
+      const task = saveQueueRef.current
+        .then(async () => {
+          await window.api.timeline.save(targetTimelineId, targetDoc)
+          if (saveSeqRef.current === version) {
+            dirtyRef.current = false
+            if (latestDocRef.current === targetDoc) {
+              syncStudioAfterSave(targetNodeId, targetDoc)
+            }
+            setSaveState('saved')
+          }
+        })
+        .catch((error: unknown) => {
+          if (saveSeqRef.current === version) setSaveState('error')
+          useUIStore
+            .getState()
+            .showToast(
+              error instanceof Error ? error.message : String(error),
+              'error'
+            )
+        })
+      saveQueueRef.current = task.catch(() => undefined)
+    },
+    []
+  )
+
+  useEffect(() => {
+    latestDocRef.current = doc
+  }, [doc])
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
@@ -122,11 +164,14 @@ export function StudioWindow() {
         }
 
         useTimelineStore.getState().load(next)
+        analysisSignatureRef.current = ''
         skipNextSaveRef.current = timelineId
         dirtyRef.current = false
+        setSaveState('saved')
         if (nodeId) syncStudioAfterSave(nodeId, next, { markStale: false })
       } catch (error) {
         if (!cancelled) {
+          setSaveState('error')
           useUIStore
             .getState()
             .showToast(
@@ -154,15 +199,10 @@ export function StudioWindow() {
       dirtyRef.current
     ) {
       dirtyRef.current = false
-      void window.api.timeline
-        .save(previous.timelineId, previous.doc)
-        .then(() =>
-          syncStudioAfterSave(previous.nodeId as string, previous.doc as TimelineDoc)
-        )
-        .catch(() => undefined)
+      queueSave(previous.timelineId, previous.nodeId, previous.doc)
     }
     previousRef.current = { timelineId, nodeId, doc }
-  }, [timelineId, nodeId, doc])
+  }, [timelineId, nodeId, doc, queueSave])
 
   // 保存时间线文件，并同步剪辑室摘要与成片状态
   useEffect(() => {
@@ -173,18 +213,13 @@ export function StudioWindow() {
     }
 
     dirtyRef.current = true
+    setSaveState('dirty')
     const timer = window.setTimeout(() => {
-      void window.api.timeline
-        .save(timelineId, doc)
-        .then(() => {
-          dirtyRef.current = false
-          syncStudioAfterSave(nodeId, doc)
-        })
-        .catch(() => undefined)
+      queueSave(timelineId, nodeId, doc)
     }, 400)
 
     return () => window.clearTimeout(timer)
-  }, [doc, timelineId, open, nodeId])
+  }, [doc, timelineId, open, nodeId, queueSave])
 
   // 分析片段引用：文件缺失 / 上游新版本，并据此更新成片状态
   useEffect(() => {
@@ -192,9 +227,37 @@ export function StudioWindow() {
     let cancelled = false
 
     const timer = window.setTimeout(() => {
-      void analyzeClipReferences(doc, canvasNodes)
+      const nodeMap = new Map(canvasNodes.map((node) => [node.id, node]))
+      const mediaKeys = [
+        ...new Set(
+          doc.clips
+            .filter((clip) => clip.media)
+            .map((clip) => `${clip.media!.scope}:${clip.media!.path}`)
+        )
+      ].sort()
+      const refKeys = [
+        ...new Set(
+          doc.clips
+            .filter((clip) => clip.media?.nodeId && clip.media.outputId)
+            .map((clip) => `${clip.media!.nodeId}:${clip.media!.outputId}`)
+        )
+      ].sort()
+      const latestKeys = refKeys.map((key) => {
+        const [nodeIdPart] = key.split(':')
+        const node = nodeMap.get(nodeIdPart)
+        const latest =
+          node && (node.type === 'cine' || node.type === 'film')
+            ? nodeOutputs(node)[0]
+            : undefined
+        return `${key}:${latest?.id ?? 'missing'}:${latest?.path ?? ''}`
+      })
+      const signature = `${mediaKeys.join('|')}#${refKeys.join('|')}#${latestKeys.join('|')}`
+      if (analysisSignatureRef.current === signature) return
+
+      void analyzeClipReferences(doc, canvasNodes, nodeMap)
         .then((issues) => {
           if (cancelled) return
+          analysisSignatureRef.current = signature
           useTimelineStore.getState().setReferenceIssues(issues)
 
           const state = useCanvasStore.getState()
@@ -202,7 +265,7 @@ export function StudioWindow() {
           if (!studio || !isStudioNode(studio)) return
           if (studio.data.filmStatus !== 'ready') return
 
-          const signature = upstreamSignature(
+          const upstreamSig = upstreamSignature(
             referencesFromDoc(doc),
             state.nodes
           )
@@ -210,7 +273,7 @@ export function StudioWindow() {
             (issue) => issue.updateAvailable
           )
           const shouldStale = studio.data.upstreamAck
-            ? studio.data.upstreamAck !== signature
+            ? studio.data.upstreamAck !== upstreamSig
             : hasUpdates
 
           if (shouldStale) state.setStudioFilmStatus(studio.id, 'stale')
@@ -230,14 +293,9 @@ export function StudioWindow() {
     if (!dirtyRef.current) return
     const current = useTimelineStore.getState().doc
     if (!current || !timelineId || !nodeId) return
-    void window.api.timeline
-      .save(timelineId, current)
-      .then(() => {
-        dirtyRef.current = false
-        syncStudioAfterSave(nodeId, current)
-      })
-      .catch(() => undefined)
-  }, [open, timelineId, nodeId])
+    dirtyRef.current = false
+    queueSave(timelineId, nodeId, current)
+  }, [open, timelineId, nodeId, queueSave])
 
   useEffect(() => {
     if (!open) return
@@ -250,6 +308,13 @@ export function StudioWindow() {
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [open, close])
+
+  const retrySave = useCallback(() => {
+    const current = useTimelineStore.getState().doc
+    if (!current || !timelineId || !nodeId) return
+    dirtyRef.current = true
+    queueSave(timelineId, nodeId, current)
+  }, [timelineId, nodeId, queueSave])
 
   if (!open) return null
 
@@ -267,7 +332,10 @@ export function StudioWindow() {
         aria-label={t('window.ariaLabel')}
         data-scope="studio"
       >
-        <MobileStudioLayout />
+        <MobileStudioLayout saveState={saveState} onRetrySave={retrySave} />
+        {scriptFilmOpen ? (
+          <ScriptFilmDialog open onClose={() => setScriptFilmOpen(false)} />
+        ) : null}
       </div>,
       document.body
     )
@@ -289,7 +357,7 @@ export function StudioWindow() {
           gridTemplateRows: '48px minmax(0, 1fr) 6px ' + Math.round(timelineRatio * 100) + '%'
         }}
       >
-        <StudioTopBar />
+        <StudioTopBar saveState={saveState} onRetrySave={retrySave} />
         <MaterialPool />
         <PreviewPane />
         <InspectorPane />
@@ -309,6 +377,9 @@ export function StudioWindow() {
         />
         <TimelinePane />
       </div>
+      {scriptFilmOpen ? (
+        <ScriptFilmDialog open onClose={() => setScriptFilmOpen(false)} />
+      ) : null}
     </div>,
     document.body
   )

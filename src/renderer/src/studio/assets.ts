@@ -1,4 +1,5 @@
 import type { LibraryAsset } from '@shared/library-schema'
+import { sharedT } from '@shared/i18n'
 import { createClip, type TimelineClip } from '@shared/timeline-schema'
 import {
   isGroupNode,
@@ -36,7 +37,9 @@ export function poolFromNodes(nodes: CanvasNode[]): PoolAsset[] {
     }
     list.push({
       id: `node:${node.id}:${current.id}`,
-      name: node.data.title || '未命名素材',
+      name:
+        node.data.title ||
+        sharedT('studio', 'titles.untitledAsset', undefined, '未命名素材'),
       kind: current.kind,
       durationMs: current.duration ? Math.round(current.duration * 1000) : 5000,
       path: current.path,

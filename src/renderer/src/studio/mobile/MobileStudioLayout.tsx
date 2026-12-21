@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { TimelineVideoCodec } from '@shared/ipc-contract'
 import { docDurationMs, formatTimecode } from '@shared/timeline-layout'
 import { createClip, createTrack, type TimelineTrack } from '@shared/timeline-schema'
 import { Icon, type IconName } from '../../components/Icon'
-import { Button, IconButton, Popover, Select } from '../../components/ui'
+import { Button, IconButton, Popover } from '../../components/ui'
+import { ExportOptions } from '../ExportOptions'
+import type { SaveState } from '../StudioTopBar'
 import { MobileAgentButton } from '../../canvas/mobile/MobileAgentButton'
 import { MEDIA_BTN_CLASS } from '../../canvas/nodes/VideoPlayer'
 import { useStudioStore } from '../../stores/studio'
@@ -21,12 +22,6 @@ import { useMobileStudioExport } from './useMobileStudioExport'
 import { useMobileTimelineTools } from './useMobileTimelineTools'
 import { RATIO_OPTIONS, subtitleTextStyle } from './mobile-studio-utils'
 
-const CODEC_OPTIONS: { value: TimelineVideoCodec; label: string }[] = [
-  { value: 'h264', label: 'H.264' },
-  { value: 'hevc', label: 'HEVC' },
-  { value: 'av1', label: 'AV1' }
-]
-
 const GLASS_CLASS =
   'border border-[var(--ctl-secondary-border)] bg-[var(--ctl-glass)] shadow-[var(--ctl-secondary-shadow)] backdrop-blur-[12px]'
 
@@ -35,11 +30,34 @@ const GLASS_CLASS =
  * 顶栏 → 预览/播放条 → 三轨时间线（左列固定添加按钮）→ 工作面板（素材/属性，flex-1 填满）→ 底部 dock。
  * 与桌面 StudioWindow 共用同一套 store、加载/保存流程与时间线命令。
  */
-export function MobileStudioLayout() {
+function MobileTimecode({ totalMs }: { totalMs: number }) {
+  const playheadMs = useTimelineStore((state) => state.playheadMs)
+  return (
+    <span className="ml-1 tabular-nums text-xs text-fg">
+      {formatTimecode(playheadMs)}{' '}
+      <span className="text-fg-subtle">/ {formatTimecode(totalMs)}</span>
+    </span>
+  )
+}
+
+const SAVE_KEY = {
+  saved: 'topBar.saved',
+  dirty: 'topBar.unsaved',
+  saving: 'topBar.saving',
+  error: 'topBar.saveFailed'
+} as const satisfies Record<SaveState, string>
+
+export function MobileStudioLayout({
+  saveState = 'saved',
+  onRetrySave
+}: {
+  saveState?: SaveState
+  onRetrySave?: () => void
+} = {}) {
   const { t } = useTranslation('studio')
   const close = useStudioStore((state) => state.closeStudio)
+  const setScriptFilmOpen = useStudioStore((state) => state.setScriptFilmOpen)
   const doc = useTimelineStore((state) => state.doc)
-  const playheadMs = useTimelineStore((state) => state.playheadMs)
   const playing = useTimelineStore((state) => state.playing)
   const togglePlay = useTimelineStore((state) => state.togglePlay)
   const pause = useTimelineStore((state) => state.pause)
@@ -48,8 +66,6 @@ export function MobileStudioLayout() {
   const showToast = useUIStore((state) => state.showToast)
 
   const {
-    codec,
-    setCodec,
     busy: exportBusy,
     progress: exportProgress,
     exportFilm,
@@ -84,7 +100,8 @@ export function MobileStudioLayout() {
     : '16:9'
   const handleTogglePlay = (): void => {
     if (!doc) return
-    if (!playing && totalMs > 0 && playheadMs >= totalMs - 1) setPlayhead(0)
+    const state = useTimelineStore.getState()
+    if (!playing && totalMs > 0 && state.playheadMs >= totalMs - 1) setPlayhead(0)
     togglePlay()
   }
 
@@ -267,8 +284,23 @@ export function MobileStudioLayout() {
           </span>
           <span className="min-w-0 flex-1" />
           <span className="flex shrink-0 items-center gap-1 whitespace-nowrap text-[10px] leading-none text-fg-subtle">
-            <i className="block size-1.5 rounded-full bg-success" />
-            {t('topBar.saved')}
+            <i
+              className={`block size-1.5 rounded-full ${
+                saveState === 'error'
+                  ? 'bg-danger'
+                  : saveState === 'dirty'
+                    ? 'bg-warning'
+                    : saveState === 'saving'
+                      ? 'bg-accent'
+                      : 'bg-success'
+              }`}
+            />
+            {t(SAVE_KEY[saveState])}
+            {saveState === 'error' && onRetrySave ? (
+              <Button type="button" variant="secondary" size="xs" onClick={onRetrySave}>
+                {t('topBar.retrySave')}
+              </Button>
+            ) : null}
           </span>
         </div>
         <IconButton
@@ -345,12 +377,7 @@ export function MobileStudioLayout() {
               >
                 <Icon name={playing ? 'pause' : 'play'} size={14} />
               </Button>
-              <span className="ml-1 tabular-nums text-xs text-fg">
-                {formatTimecode(playheadMs)}{' '}
-                <span className="text-fg-subtle">
-                  / {formatTimecode(totalMs)}
-                </span>
-              </span>
+              <MobileTimecode totalMs={totalMs} />
               <span className="flex-1" />
               <Button
                 type="button"
@@ -383,6 +410,7 @@ export function MobileStudioLayout() {
             addTargetTrackId={panel === 'assets' ? targetTrackId : null}
             onAddTrack={handleTrackAdd}
             onSelectClip={handleSelectClip}
+            multiSelect={tools.multiSelect}
           />
         </>
       ) : null}
@@ -468,14 +496,22 @@ export function MobileStudioLayout() {
             <span className="px-1 text-[10px] font-medium text-fg-subtle">
               {t('mobile.exportCodec')}
             </span>
-            <Select
-              size="xs"
-              className="w-full"
-              value={codec}
-              options={CODEC_OPTIONS}
-              ariaLabel={t('mobile.exportCodec')}
-              onChange={(value) => setCodec(value)}
-            />
+            <ExportOptions disabled={exportBusy} />
+          </section>
+          <section className="flex flex-col gap-1">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              className="w-full !justify-start !gap-2"
+              onClick={() => {
+                setMoreOpen(false)
+                setScriptFilmOpen(true)
+              }}
+            >
+              <Icon name="sparkles" size={14} />
+              <span>{t('scriptFilm.open')}</span>
+            </Button>
           </section>
           <section className="flex flex-col gap-1">
             <Button

@@ -479,7 +479,17 @@ export const TIMELINE_TOOLS: AgentToolDefinition[] = [
           type: 'string',
           enum: ['h264', 'hevc', 'av1'],
           description: '视频编码，默认 h264'
-        }
+        },
+        quality: {
+          type: 'string',
+          enum: ['high', 'balanced', 'compact'],
+          description: '画质档，默认 high'
+        },
+        hardware: {
+          type: 'boolean',
+          description: '是否启用硬件加速（自动回退软件编码），默认 true'
+        },
+        crf: { type: 'number', description: '可选 CRF 覆盖' }
       },
       additionalProperties: false
     },
@@ -508,6 +518,120 @@ export const TIMELINE_TOOLS: AgentToolDefinition[] = [
     requiresConfirm: true,
     mcp: { title: '导出字幕', category: '剪辑室' }
   },
+  {
+    id: 'timeline.addTrack',
+    name: 'timeline_add_track',
+    description: '在时间线添加视频、音频或字幕轨道。',
+    profiles: ['clip'],
+    readOnly: false,
+    scope: 'timeline',
+    modes: ['current', 'full-access'],
+    parameters: {
+      type: 'object',
+      properties: {
+        kind: { type: 'string', enum: ['video', 'audio', 'subtitle'] },
+        name: { type: 'string', description: '可选轨道名称，最多 200 字' }
+      },
+      required: ['kind'],
+      additionalProperties: false
+    },
+    replay: 'safe',
+    mcp: { title: '添加轨道', category: '剪辑室' }
+  },
+  {
+    id: 'timeline.updateTrack',
+    name: 'timeline_update_track',
+    description: '重命名轨道或调整轨道高度（40-120）。',
+    profiles: ['clip'],
+    readOnly: false,
+    scope: 'timeline',
+    modes: ['current', 'full-access'],
+    parameters: {
+      type: 'object',
+      properties: {
+        trackId: { type: 'string' },
+        name: { type: 'string', description: '新名称，最多 200 字' },
+        height: { type: 'number', description: '轨道高度 40-120' }
+      },
+      required: ['trackId'],
+      additionalProperties: false
+    },
+    replay: 'safe',
+    mcp: { title: '修改轨道', category: '剪辑室' }
+  },
+  {
+    id: 'timeline.removeTrack',
+    name: 'timeline_remove_track',
+    description: '删除非主轨且仅保留至少一条轨道；会同时删除轨道上的片段。执行前需要用户确认。',
+    profiles: ['clip'],
+    readOnly: false,
+    scope: 'timeline',
+    modes: ['current', 'full-access'],
+    parameters: {
+      type: 'object',
+      properties: {
+        trackId: { type: 'string' }
+      },
+      required: ['trackId'],
+      additionalProperties: false
+    },
+    replay: 'unsafe',
+    mcp: { title: '删除轨道', category: '剪辑室', destructive: true },
+    requiresConfirm: true
+  },
+  {
+    id: 'timeline.musicSync',
+    name: 'timeline_music_sync',
+    description: '对音乐片段分析节拍，并按每 N 拍切分目标视频轨，可加转场与节拍标记。执行前需要用户确认。',
+    profiles: ['clip'],
+    readOnly: false,
+    scope: 'timeline',
+    modes: ['current', 'full-access'],
+    parameters: {
+      type: 'object',
+      properties: {
+        musicClipId: { type: 'string', description: '音频片段 ID' },
+        trackIds: { type: 'array', items: { type: 'string' }, maxItems: 50 },
+        beatsPerCut: { type: 'number', enum: [1, 2, 4] },
+        minShotMs: { type: 'number' },
+        transition: { type: 'string', enum: ['none', ...TIMELINE_TRANSITION_TYPES] },
+        transitionMs: { type: 'number' },
+        addMarkers: { type: 'boolean' }
+      },
+      required: ['musicClipId'],
+      additionalProperties: false
+    },
+    replay: 'unsafe',
+    mcp: { title: '音乐卡点', category: '剪辑室', confirm: true },
+    requiresConfirm: true
+  },
+  {
+    id: 'timeline.scriptFilm',
+    name: 'timeline_script_film',
+    description: '把文案拆句，按需调用 audio.tts 生成配音节点组，并组装字幕/音频/已连线素材的时间线。执行前需要用户确认并可能产生 TTS 调用费用。',
+    profiles: ['clip'],
+    readOnly: false,
+    scope: 'timeline',
+    modes: ['current', 'full-access'],
+    parameters: {
+      type: 'object',
+      properties: {
+        text: { type: 'string', description: '文案正文' },
+        textNodeId: { type: 'string', description: '可选，从文本节点读取文案' },
+        ttsModelKey: { type: 'string', description: 'audio.tts 模型 key，省略或空串表示无配音' },
+        useLinkedVisuals: { type: 'boolean' },
+        allowFallback: { type: 'boolean' },
+        title: { type: 'string' },
+        width: { type: 'number' },
+        height: { type: 'number' },
+        fps: { type: 'number' }
+      },
+      additionalProperties: false
+    },
+    replay: 'unsafe',
+    mcp: { title: '文案成片', category: '剪辑室', confirm: true },
+    requiresConfirm: true
+  },
 ]
 
 /** 真正修改时间线文档的工具；只读、选择和导出不计入回合撤销 */
@@ -525,7 +649,12 @@ const TIMELINE_WRITE_TOOL_NAMES = new Set([
   'timeline_add_marker',
   'timeline_auto_subtitles',
   'timeline_remove_silence',
-  'timeline_set_transition'
+  'timeline_set_transition',
+  'timeline_add_track',
+  'timeline_update_track',
+  'timeline_remove_track',
+  'timeline_music_sync',
+  'timeline_script_film'
 ])
 
 export function validateTimelineToolArgs(
@@ -620,6 +749,13 @@ export function validateTimelineToolArgs(
           (typeof item.color !== 'string' || item.color.length > 50)
         ) {
           throw new AgentToolError('invalid_params', 'background.color 无效')
+        }
+        if (
+          item.scope !== undefined &&
+          item.scope !== 'project' &&
+          item.scope !== 'global'
+        ) {
+          throw new AgentToolError('invalid_params', 'background.scope 无效')
         }
         if (
           item.path !== undefined &&
@@ -763,7 +899,9 @@ export function validateTimelineToolArgs(
         'opacity',
         'fadeInMs',
         'fadeOutMs',
-        'speed'
+        'speed',
+        'blend',
+        'crop'
       ])
       const entries = Object.entries(patch)
       if (entries.length === 0) {
@@ -778,6 +916,26 @@ export function validateTimelineToolArgs(
         }
         if (key === 'muted' && typeof value !== 'boolean') {
           throw new AgentToolError('invalid_params', 'muted 必须是布尔值')
+        }
+        if (
+          key === 'blend' &&
+          !['normal', 'multiply', 'screen', 'add', 'lighten', 'darken'].includes(String(value))
+        ) {
+          throw new AgentToolError('invalid_params', 'blend 无效')
+        }
+        if (key === 'crop') {
+          if (!value || typeof value !== 'object' || Array.isArray(value)) {
+            throw new AgentToolError('invalid_params', 'crop 必须是对象')
+          }
+          for (const edge of ['left', 'top', 'right', 'bottom']) {
+            const edgeValue = (value as Record<string, unknown>)[edge]
+            if (
+              edgeValue !== undefined &&
+              (typeof edgeValue !== 'number' || !Number.isFinite(edgeValue) || edgeValue < 0 || edgeValue > 1)
+            ) {
+              throw new AgentToolError('invalid_params', 'crop 取值必须在 0-1')
+            }
+          }
         }
         if (
           (key === 'volume' ||
@@ -1007,6 +1165,103 @@ export function validateTimelineToolArgs(
         !['h264', 'hevc', 'av1'].includes(String(call.args.codec))
       ) {
         throw new AgentToolError('invalid_params', 'codec 无效')
+      }
+      if (
+        call.args.quality !== undefined &&
+        !['high', 'balanced', 'compact'].includes(String(call.args.quality))
+      ) {
+        throw new AgentToolError('invalid_params', 'quality 无效')
+      }
+      if (call.args.hardware !== undefined && typeof call.args.hardware !== 'boolean') {
+        throw new AgentToolError('invalid_params', 'hardware 必须是布尔值')
+      }
+      if (
+        call.args.crf !== undefined &&
+        (typeof call.args.crf !== 'number' || !Number.isFinite(call.args.crf) || call.args.crf < 0 || call.args.crf > 63)
+      ) {
+        throw new AgentToolError('invalid_params', 'crf 必须是 0-63 的数字')
+      }
+    }
+
+    if (call.name === 'timeline_add_track') {
+      if (!['video', 'audio', 'subtitle'].includes(String(call.args.kind))) {
+        throw new AgentToolError('invalid_params', 'kind 无效')
+      }
+      if (
+        call.args.name !== undefined &&
+        (typeof call.args.name !== 'string' || call.args.name.length > 200)
+      ) {
+        throw new AgentToolError('invalid_params', 'name 无效')
+      }
+    }
+
+    if (call.name === 'timeline_update_track') {
+      if (typeof call.args.trackId !== 'string' || !call.args.trackId.trim()) {
+        throw new AgentToolError('invalid_params', 'trackId 必须是非空字符串')
+      }
+      if (call.args.name === undefined && call.args.height === undefined) {
+        throw new AgentToolError('invalid_params', '需要 name 或 height')
+      }
+      if (
+        call.args.name !== undefined &&
+        (typeof call.args.name !== 'string' || call.args.name.length > 200)
+      ) {
+        throw new AgentToolError('invalid_params', 'name 无效')
+      }
+      if (
+        call.args.height !== undefined &&
+        (typeof call.args.height !== 'number' || !Number.isFinite(call.args.height) || call.args.height < 40 || call.args.height > 120)
+      ) {
+        throw new AgentToolError('invalid_params', 'height 必须是 40-120 的数字')
+      }
+    }
+
+    if (call.name === 'timeline_remove_track') {
+      if (typeof call.args.trackId !== 'string' || !call.args.trackId.trim()) {
+        throw new AgentToolError('invalid_params', 'trackId 必须是非空字符串')
+      }
+    }
+
+    if (call.name === 'timeline_music_sync') {
+      if (typeof call.args.musicClipId !== 'string' || !call.args.musicClipId.trim()) {
+        throw new AgentToolError('invalid_params', 'musicClipId 必须是非空字符串')
+      }
+      if (
+        call.args.trackIds !== undefined &&
+        (!Array.isArray(call.args.trackIds) ||
+          call.args.trackIds.some((id: unknown) => typeof id !== 'string' || !id.trim()))
+      ) {
+        throw new AgentToolError('invalid_params', 'trackIds 无效')
+      }
+      if (
+        call.args.beatsPerCut !== undefined &&
+        ![1, 2, 4].includes(Number(call.args.beatsPerCut))
+      ) {
+        throw new AgentToolError('invalid_params', 'beatsPerCut 必须是 1/2/4')
+      }
+      if (
+        call.args.transition !== undefined &&
+        !['none', ...TIMELINE_TRANSITION_TYPES].includes(String(call.args.transition))
+      ) {
+        throw new AgentToolError('invalid_params', 'transition 无效')
+      }
+    }
+
+    if (call.name === 'timeline_script_film') {
+      if (
+        call.args.text !== undefined &&
+        (typeof call.args.text !== 'string' || !call.args.text.trim())
+      ) {
+        throw new AgentToolError('invalid_params', 'text 必须是非空字符串')
+      }
+      if (
+        call.args.textNodeId !== undefined &&
+        (typeof call.args.textNodeId !== 'string' || !call.args.textNodeId.trim())
+      ) {
+        throw new AgentToolError('invalid_params', 'textNodeId 无效')
+      }
+      if (call.args.text === undefined && call.args.textNodeId === undefined) {
+        throw new AgentToolError('invalid_params', '需要 text 或 textNodeId')
       }
     }
   }

@@ -2,9 +2,10 @@
 
 日期：2026-12-10
 状态：现行
-适用版本：v0.6.1
-最后核对：2026-12-19
+适用版本：v0.8.1
+最后核对：2026-12-21
 
+> 2026-12-21：剪辑室整体优化（单一批次）——导出：快速路径改为只看非空视频轨（默认 V2 为空不再阻止），补齐背景/滤镜/关键帧/audioFx/轨道显隐/目标编码校验；完整导出拆分为并行隐藏窗口渲染 worker（上限 4，硬件编码上限 2）+ 二进制 preload 帧通道 + 独立音频混音 + 分段 concat，硬件编码自动探测失败回退软件；导出新增质量档（high/balanced/compact）与硬件加速开关，CRF 统一。预览：播放头订阅隔离到叶组件，预览画布按容器×DPR 自适应分辨率；渲染器增加 timeline 索引缓存与背景/裁剪/逐词高亮绘制，`muted` 改为仅静音音频不隐藏画面；音频预览改 WebAudio GainNode（音量 0–4、淡入淡出、关键帧、懒加载 lookahead）；缩略图改单帧共享缓存去重、代理加并发队列。编辑：Immer 结构共享替代全量 structuredClone，连续控件拖动合并历史；多选/框选/多选拖动/复制剪切粘贴/原地复制/全选；轨道添加/重命名/删除；Inspector 可编辑音量/淡入淡出/静音/blend/裁剪/背景；字幕重叠截短、自动字幕保留词级时间与逐词高亮样式；文案成片（TTS 节点组 + 字幕/音频/已连线素材循环）；分镜组一键成片；音乐卡点；Agent 多轮时间线 diff 展示；新增轨道/音乐卡点/文案成片/导出选项 Agent 与 MCP 工具（147 个）；保存状态机与错误重试、引用分析 memo、同节点多版本 references。验证：`typecheck`、新增 21 个单测、`check:ui`（0 新增）、`check:agent-coverage`、`check:i18n` 通过；`test` 除 4 个与本机临时目录 EXDEV 相关的既有 server http 用例外其余全通过。
 > 2026-12-19：移动端剪辑室工具栏与素材区优化——移除 `MobileStudioTimeline` 时间线上方横向工具条 `.tools-row`，底部 dock 改为「素材 / 属性 / 工具 / 导出」+ `MobileAgentButton`（仍复用 `.cm-mobile-dock` 40px 高 / 32px 按钮 / 14px 圆角；切刀激活或自动字幕进行中时「工具」显示 active，`aria-haspopup="menu"` / `aria-expanded`）；新增 `MobileStudioToolsPanel.tsx`（锚定 dock 上方 `Popover`，不遮挡预览；三组圆角分组底、无横向分隔线：编辑=选择/切割/分割/撤销/重做、字幕=字幕/自动字幕（转写百分比与点击取消）/导入字幕、时间线=吸附/磁性/缩放 − 100% ＋；按钮 32px、选中淡蓝底主题蓝字，开关/缩放保持面板打开，动作类执行后关闭，Esc/点外关闭）与 `useMobileTimelineTools.ts`（集中工具状态、自动字幕/撤销重做/导入字幕回调）；`MobileStudioTimeline` 改 `forwardRef` 暴露 `zoomBy(factor)`（以时间线可视中心为锚点 0.5–4×）。竖向预算重新分配：预览卡片 stage 上限 `21dvh`（卡片 `calc(min(calc((100vw - 20px) * 0.5625), 21dvh) + 44px)`），时间线外框与左侧固定添加列共享 `max-h-[min(214px,28dvh)]`，右侧滚动区纵向滚动时 `onScroll` 同步左列 `scrollTop`（隐藏分界不偏移）；工作面板 `min-h-[160px]` 保障完整显示 96×81 素材卡；素材横向列表加 `touch-pan-x` / `overscroll-x-contain`、桌面鼠标按住拖动横滑（阈值 6px 且拖动后抑制 click 添加）、Shift+滚轮横滑与右侧渐隐遮罩。新增 `mobile.tools` / `mobile.toolsEdit` 双语 key。真实移动 Web（配对隔离 Electron + headless Edge 触控）验证：392×665/846 与 392×640/360×640 无工具条、dock 四键 40px/32px 不溢出，素材卡完整可见（96×81，fullyVisible true），时间线滚动同步 `scrollTop 0→24 / addY 273→249`，工具面板（392×665：332×301，距 dock 8px，面板底≤dock 顶、顶≥预览底）开关/切割 active/吸附磁性切换/缩放 100%→160%/Esc 关闭均通过，素材横滑拖动 0→100、Shift+滚轮 100→60、正常点击添加与撤销/重做计数 1→2→1→2→1、`ERRORS []`。
 > 2026-12-19：剪辑室界面一致性与页签规范——`StudioTopBar` 顶栏信息去重：移除时长、画幅比 Select、fps，中间只保留「已保存」（画幅比/分辨率/帧率由右侧属性面板承载）；`InspectorPane` 页签容器由 `h-[38px] items-stretch` 改 `flex items-center gap-1.5 px-2 py-1`，页签统一 `Button size="xs"`（28px 桌面 / 32px 移动、8px 圆角），选中态 `--ctl-selected-bg` 淡蓝底 + `text-accent` 主题蓝字（原 38px 拉伸背景过高）；同步清理 `MaterialPool` 页签固定 `h-[26px]` 为同款 `size="xs"` + 相同选中态；移动端 `MobileStudioLayout` 播放条移入预览卡片底部，复用 `PreviewPane` 结构（`gap-1.5`、`h-[38px]` 行、`MEDIA_BTN_CLASS` 26px 圆形媒体按钮：回到开头/播放/时间码/静音）并移除卡片外独立播放行与蓝色 primary 播放钮，卡片高度 `calc(min(calc((100vw - 20px) * 0.5625), 24dvh) + 44px)`，与客户端一致。真实双端验证：桌面顶栏文本仅 `…已保存…`，Inspector/MaterialPool 页签高度均 28px；移动卡片 372×247、媒体按钮 26×26 且 `outsidePlayerButtons: 0`，9:16 视频预览非黑 49/49；`ERRORS []`。
 > 2026-12-19：客户端剪辑室顶栏精简与轨道控制生效——`StudioTopBar` 移除素材池/属性面板两个切换按钮，`StudioWindow` 固定渲染素材池与属性面板，`stores/studio.ts` 与 `studio/persist.ts` 移除 `leftOpen/rightOpen/toggleLeft/toggleRight`（仅保留 `timelineRatio`）；轨道头两个文本符号按钮替换为 `Icon` 并绑定 `setTrackFlag`：视频/字幕轨 `eye`/`eye-off` 切换显示隐藏（隐藏时预览跳过该轨、片段降透明度），音频轨 `volume`/`volume-mute` 切换 `muted`（预览与导出音频混音均生效），所有轨 `unlock`/`lock` 切换 `locked`（warning 色高亮）；锁定轨在 `TimelinePane`/`MobileStudioTimeline` 禁止拖动/裁剪/切刀/拖入（仅可选中、不渲染裁剪把手），`timeline-commands.ts` 的 `updateClip/setClipSpeed/setClipTransform/detachAudio/addClipsInSequence` 增加 locked 校验；新增 `timeline-track-flags.test.ts`。真实桌面 Electron 验证：隐藏 V1 预览采样 `avg 125→0`、显示恢复 `avg 125`；锁定 V1 拖动片段 `left 0px` 不变且把手 `0`，解锁后拖动 `0→56.794px`、把手恢复 `2`；A1 静音/取消静音标签切换正常；顶栏仅剩返回/画幅比/关闭等功能，`ERRORS []`。
@@ -149,54 +150,68 @@ StudioWindow → TimelineApi.export
 | 文件 | 行数 |
 |---|---|
 | `src/main/timeline/analysis.ts` | 260 |
-| `src/main/timeline/audio-mix.ts` | 196 |
-| `src/main/timeline/export.ts` | 467 |
-| `src/main/timeline/fast-path.ts` | 34 |
+| `src/main/timeline/audio-mix.ts` | 205 |
+| `src/main/timeline/export-plan.ts` | 176 |
+| `src/main/timeline/export.ts` | 674 |
+| `src/main/timeline/fast-path.ts` | 59 |
+| `src/main/timeline/render-workers.ts` | 76 |
 | `src/main/timeline/storage.ts` | 92 |
-| `src/main/timeline/stream-copy.ts` | 136 |
+| `src/main/timeline/stream-copy.ts` | 144 |
 | `src/main/timeline/transcribe.ts` | 423 |
-| `src/main/timeline/vtt.ts` | 62 |
-| `src/renderer/src/stores/studio.ts` | 45 |
-| `src/renderer/src/stores/timeline.ts` | 132 |
+| `src/main/timeline/vtt.ts` | 57 |
+| `src/renderer/src/stores/studio.ts` | 94 |
+| `src/renderer/src/stores/timeline.ts` | 240 |
+| `src/renderer/src/studio/BackgroundPicker.tsx` | 174 |
 | `src/renderer/src/studio/BezierEditor.tsx` | 122 |
-| `src/renderer/src/studio/ClipMedia.tsx` | 115 |
-| `src/renderer/src/studio/InspectorPane.tsx` | 1578 |
-| `src/renderer/src/studio/MaterialPool.tsx` | 350 |
-| `src/renderer/src/studio/PreviewPane.tsx` | 100 |
-| `src/renderer/src/studio/PreviewStage.tsx` | 48 |
-| `src/renderer/src/studio/StudioTopBar.tsx` | 49 |
-| `src/renderer/src/studio/StudioWindow.tsx` | 316 |
-| `src/renderer/src/studio/TimelineCanvas.tsx` | 105 |
-| `src/renderer/src/studio/TimelinePane.tsx` | 1352 |
-| `src/renderer/src/studio/assets.ts` | 99 |
+| `src/renderer/src/studio/ClipMedia.tsx` | 87 |
+| `src/renderer/src/studio/ExportOptions.tsx` | 70 |
+| `src/renderer/src/studio/InspectorPane.tsx` | 1922 |
+| `src/renderer/src/studio/MaterialPool.tsx` | 365 |
+| `src/renderer/src/studio/MusicBeatSyncDialog.tsx` | 236 |
+| `src/renderer/src/studio/PreviewPane.tsx` | 105 |
+| `src/renderer/src/studio/PreviewStage.tsx` | 93 |
+| `src/renderer/src/studio/ScriptFilmDialog.tsx` | 233 |
+| `src/renderer/src/studio/StudioTopBar.tsx` | 76 |
+| `src/renderer/src/studio/StudioWindow.tsx` | 387 |
+| `src/renderer/src/studio/TimelineCanvas.tsx` | 116 |
+| `src/renderer/src/studio/TimelinePane.tsx` | 1787 |
+| `src/renderer/src/studio/assets.ts` | 102 |
+| `src/renderer/src/studio/audio-schedule.ts` | 62 |
 | `src/renderer/src/studio/docCache.ts` | 28 |
-| `src/renderer/src/studio/mobile/MobileStudioLayout.tsx` | 529 |
-| `src/renderer/src/studio/mobile/MobileStudioPanel.tsx` | 649 |
-| `src/renderer/src/studio/mobile/MobileStudioTimeline.tsx` | 894 |
-| `src/renderer/src/studio/mobile/MobileStudioToolsPanel.tsx` | 185 |
+| `src/renderer/src/studio/mobile/MobileStudioLayout.tsx` | 565 |
+| `src/renderer/src/studio/mobile/MobileStudioPanel.tsx` | 652 |
+| `src/renderer/src/studio/mobile/MobileStudioTimeline.tsx` | 1063 |
+| `src/renderer/src/studio/mobile/MobileStudioToolsPanel.tsx` | 287 |
 | `src/renderer/src/studio/mobile/mobile-studio-utils.ts` | 114 |
-| `src/renderer/src/studio/mobile/useMobileStudioExport.ts` | 166 |
-| `src/renderer/src/studio/mobile/useMobileTimelineTools.ts` | 216 |
-| `src/renderer/src/studio/nodes.ts` | 272 |
-| `src/renderer/src/studio/persist.ts` | 55 |
-| `src/renderer/src/studio/references.ts` | 103 |
-| `src/renderer/src/studio/renderer.ts` | 517 |
+| `src/renderer/src/studio/mobile/useMobileStudioExport.ts` | 19 |
+| `src/renderer/src/studio/mobile/useMobileTimelineTools.ts` | 347 |
+| `src/renderer/src/studio/nodes.ts` | 420 |
+| `src/renderer/src/studio/persist.ts` | 76 |
+| `src/renderer/src/studio/references.ts` | 125 |
+| `src/renderer/src/studio/renderer.ts` | 697 |
 | `src/renderer/src/studio/scope.ts` | 8 |
+| `src/renderer/src/studio/script-film.ts` | 328 |
 | `src/renderer/src/studio/timeline-plan-runner.ts` | 39 |
-| `src/renderer/src/studio/timeline-render.ts` | 31 |
-| `src/renderer/src/studio/useTimelineAudio.ts` | 155 |
+| `src/renderer/src/studio/timeline-render.ts` | 48 |
+| `src/renderer/src/studio/useTimelineAudio.ts` | 187 |
+| `src/renderer/src/studio/useTimelineExport.ts` | 190 |
 | `src/shared/audio-fx.ts` | 55 |
+| `src/shared/script-film.ts` | 208 |
 | `src/shared/sound-schema.ts` | 24 |
 | `src/shared/subtitle-presets.ts` | 86 |
 | `src/shared/subtitles.ts` | 68 |
-| `src/shared/timeline-commands.ts` | 353 |
-| `src/shared/timeline-edit.ts` | 368 |
-| `src/shared/timeline-history.ts` | 76 |
+| `src/shared/timeline-clipboard.ts` | 132 |
+| `src/shared/timeline-commands.ts` | 392 |
+| `src/shared/timeline-diff.ts` | 140 |
+| `src/shared/timeline-edit.ts` | 471 |
+| `src/shared/timeline-history.ts` | 116 |
+| `src/shared/timeline-index.ts` | 86 |
 | `src/shared/timeline-keyframes.ts` | 194 |
 | `src/shared/timeline-layout.ts` | 66 |
-| `src/shared/timeline-schema.ts` | 390 |
+| `src/shared/timeline-schema.ts` | 412 |
 | `src/shared/timeline-snap.ts` | 31 |
-| `src/shared/timeline-tools.ts` | 297 |
+| `src/shared/timeline-subtitles.ts` | 114 |
+| `src/shared/timeline-tools.ts` | 426 |
 | `src/shared/timeline-transition.ts` | 64 |
 <!-- AUTO:files:end -->
 
@@ -205,25 +220,32 @@ StudioWindow → TimelineApi.export
 |---|---|
 | `src/main/timeline/analysis.ts` | `analyzeMedia` |
 | `src/main/timeline/audio-mix.ts` | `AudioInput`、`AudioFilterPlan`、`collectAudioInputs`、`buildAudioFilters` |
+| `src/main/timeline/export-plan.ts` | `sourceCodecMatches`、`resolveExportCrf`、`softwareEncoderArgs`、`hardwareEncoderArgs`、`frameWorkerCount`、`splitFrameRanges` |
 | `src/main/timeline/export.ts` | `TimelineExportOptions`、`exportTimeline` |
-| `src/main/timeline/fast-path.ts` | `fastPathClips` |
+| `src/main/timeline/fast-path.ts` | `canUseSimpleConcat` |
+| `src/main/timeline/render-workers.ts` | `WorkerChannel`、`ensureRenderChannel`、`attachRenderWorker` |
 | `src/main/timeline/storage.ts` | `assertTimelineId`、`ensureTimelineDir`、`loadTimelineFile`、`saveTimelineFile`、`duplicateTimelineFile` |
 | `src/main/timeline/stream-copy.ts` | `tryExportStreamCopy` |
 | `src/main/timeline/transcribe.ts` | `mergeWhisperTokens`、`transcribeClip`、`transcribeTimeline`、`hasActiveTranscriptions`、`transcribeMediaFile`、`transcribe` |
 | `src/main/timeline/vtt.ts` | `exportVtt` |
 | `src/renderer/src/stores/studio.ts` | `StudioTab`、`useStudioStore` |
-| `src/renderer/src/stores/timeline.ts` | `TimelineTool`、`ClipReferenceIssue`、`useTimelineStore` |
+| `src/renderer/src/stores/timeline.ts` | `TimelineTool`、`ClipReferenceIssue`、`TimelineDispatchOptions`、`useTimelineStore` |
+| `src/renderer/src/studio/BackgroundPicker.tsx` | `BackgroundPicker` |
 | `src/renderer/src/studio/BezierEditor.tsx` | `BezierEditor` |
 | `src/renderer/src/studio/ClipMedia.tsx` | `ClipMedia` |
+| `src/renderer/src/studio/ExportOptions.tsx` | `ExportOptionsProps`、`ExportOptions` |
 | `src/renderer/src/studio/InspectorPane.tsx` | `InspectorPane` |
 | `src/renderer/src/studio/MaterialPool.tsx` | `MaterialPool` |
+| `src/renderer/src/studio/MusicBeatSyncDialog.tsx` | `MusicBeatSyncDialog` |
 | `src/renderer/src/studio/PreviewPane.tsx` | `PreviewPane` |
 | `src/renderer/src/studio/PreviewStage.tsx` | `PreviewStage` |
-| `src/renderer/src/studio/StudioTopBar.tsx` | `StudioTopBar` |
+| `src/renderer/src/studio/ScriptFilmDialog.tsx` | `ScriptFilmDialog` |
+| `src/renderer/src/studio/StudioTopBar.tsx` | `SaveState`、`StudioTopBar` |
 | `src/renderer/src/studio/StudioWindow.tsx` | `StudioWindow` |
 | `src/renderer/src/studio/TimelineCanvas.tsx` | `TimelineCanvasProps`、`TimelineCanvas` |
 | `src/renderer/src/studio/TimelinePane.tsx` | `TimelinePane` |
 | `src/renderer/src/studio/assets.ts` | `PoolAsset`、`poolFromNodes`、`poolFromLibrary`、`assetToClip`、`formatDuration` |
+| `src/renderer/src/studio/audio-schedule.ts` | `AUDIO_LOOKAHEAD_MS`、`AudioScheduleItem`、`buildAudioSchedule`、`timelineGainAt`、`sourceSecondsAt` |
 | `src/renderer/src/studio/docCache.ts` | `getCachedTimeline`、`setCachedTimeline`、`invalidateTimelineCache` |
 | `src/renderer/src/studio/mobile/MobileStudioLayout.tsx` | `MobileStudioLayout` |
 | `src/renderer/src/studio/mobile/MobileStudioPanel.tsx` | `MobileStudioPanelProps`、`MobileStudioPanel` |
@@ -232,24 +254,31 @@ StudioWindow → TimelineApi.export
 | `src/renderer/src/studio/mobile/mobile-studio-utils.ts` | `TRACK_LANE_HEIGHT`、`TRACK_GAP`、`RATIO_OPTIONS`、`TRACK_LETTER`、`TrackTone`、`TRACK_TONE`、`ADD_BUTTON_ACTIVE_CLASS`、`clipToneClass`、`trackKindOfAssetCompatible`、`resolveAssetTrack`、`trackEndMs`、`subtitleTextStyle` |
 | `src/renderer/src/studio/mobile/useMobileStudioExport.ts` | `useMobileStudioExport` |
 | `src/renderer/src/studio/mobile/useMobileTimelineTools.ts` | `MobileTimelineToolsOptions`、`useMobileTimelineTools`、`MobileTimelineToolsState` |
-| `src/renderer/src/studio/nodes.ts` | `createStudioAt`、`createStudioAtViewportCenter`、`createStudioFromNode`、`createStudioFromNodes`、`uploadAssetsToStudio`、`uploadToStudio`、`syncStudioAfterSave` |
+| `src/renderer/src/studio/nodes.ts` | `createStudioAt`、`createStudioAtViewportCenter`、`createStudioFromNode`、`createStudioFromNodes`、`uploadAssetsToStudio`、`uploadToStudio`、`syncStudioAfterSave`、`AssembleTimelineOutput`、`buildTimelineFromOutputs`、`assembleStudioFromNodes` |
 | `src/renderer/src/studio/persist.ts` | `StudioLayout`、`loadTimeline`、`clearLegacyTimeline`、`loadLayout`、`saveLayout` |
-| `src/renderer/src/studio/references.ts` | `ClipReferenceIssues`、`analyzeClipReferences`、`referencesFromDoc`、`upstreamSignature` |
-| `src/renderer/src/studio/renderer.ts` | `MEDIA_READY_EVENT`、`RendererPools`、`createPools`、`RenderInput`、`renderTimeline`、`waitForMedia` |
+| `src/renderer/src/studio/references.ts` | `ClipReferenceIssues`、`StudioReferences`、`referenceOutputIds`、`analyzeClipReferences`、`referencesFromDoc`、`upstreamSignature` |
+| `src/renderer/src/studio/renderer.ts` | `MEDIA_READY_EVENT`、`mediaKeyOf`、`RendererPools`、`createPools`、`RenderInput`、`SourceRect`、`cropSourceRect`、`renderTimeline`、`waitForMedia` |
 | `src/renderer/src/studio/scope.ts` | `studioOpen` |
+| `src/renderer/src/studio/script-film.ts` | `RunScriptFilmInput`、`RunScriptFilmResult`、`runScriptFilm` |
 | `src/renderer/src/studio/timeline-plan-runner.ts` | `ApplyTimelinePlanOptions`、`applyTimelinePlan` |
 | `src/renderer/src/studio/useTimelineAudio.ts` | `useTimelineAudio` |
+| `src/renderer/src/studio/useTimelineExport.ts` | `TimelineExportHookOptions`、`useTimelineExport` |
 | `src/shared/audio-fx.ts` | `DEFAULT_AUDIO_FX`、`audioFxFilters` |
+| `src/shared/script-film.ts` | `ScriptSegment`、`ScriptFilmSegmentInput`、`ScriptVisualInput`、`ScriptFilmPlanInput`、`ScriptFilmPlan`、`estimateSpeechDurationMs`、`splitScriptSegments`、`buildScriptFilmPlan` |
 | `src/shared/sound-schema.ts` | `SoundAsset`、`SoundManifest`、`ImportedSound` |
 | `src/shared/subtitle-presets.ts` | `SubtitlePreset`、`SUBTITLE_PRESETS` |
 | `src/shared/subtitles.ts` | `SubtitleCue`、`parseSubtitle` |
+| `src/shared/timeline-clipboard.ts` | `TimelineClipboardData`、`collectClipsForCopy`、`createClipboardData`、`PasteClipboardOptions`、`buildPasteCommands`、`buildDuplicateCommands` |
 | `src/shared/timeline-commands.ts` | `TimelineCommand`、`applyCommand`、`applyCommands` |
-| `src/shared/timeline-edit.ts` | `EditMode`、`rippleShift`、`splitAt`、`insertClips`、`cutRange`、`TimeRange`、`removeRanges`、`ClipMove`、`moveClips`、`trimClip`、`splitClips`、`removeClips`、`closeGaps`、`dependentsOf`、`normalizeClips` |
-| `src/shared/timeline-history.ts` | `HISTORY_LIMIT`、`TimelineHistory`、`createHistory`、`pushHistory`、`HistoryStep`、`undo`、`redo`、`dispatch`、`HistoryState` |
+| `src/shared/timeline-diff.ts` | `ClipFieldChange`、`TimelineClipChange`、`TimelineTrackChange`、`TimelineDiff`、`diffTimeline` |
+| `src/shared/timeline-edit.ts` | `EditMode`、`sliceClipWords`、`rippleShift`、`splitAt`、`insertClips`、`cutRange`、`TimeRange`、`removeRanges`、`ClipMove`、`moveClips`、`trimClip`、`splitClips`、`removeClips`、`closeGaps`、`dependentsOf`、`BeatCutOptions`、`syncTrackToBeats`、`normalizeClips` |
+| `src/shared/timeline-history.ts` | `HISTORY_LIMIT`、`HISTORY_COALESCE_WINDOW_MS`、`TimelineHistory`、`createHistory`、`pushHistory`、`pushHistoryCoalesced`、`HistoryStep`、`undo`、`redo`、`dispatch`、`HistoryState` |
+| `src/shared/timeline-index.ts` | `TimelineIndex`、`buildTimelineIndex`、`findActiveClips` |
 | `src/shared/timeline-keyframes.ts` | `EvaluatedClip`、`KeyEase`、`evaluateClipKeys`、`volumeExpression` |
 | `src/shared/timeline-layout.ts` | `EMPTY_VIEW_SPAN_MS`、`VisibleRange`、`RulerSteps`、`rulerSteps`、`formatTimecode`、`docDurationMs` |
-| `src/shared/timeline-schema.ts` | `TIMELINE_SCHEMA_VERSION`、`MIN_CLIP_MS`、`DEFAULT_IMAGE_DURATION_MS`、`DEFAULT_TEXT_DURATION_MS`、`MIN_TRANSITION_MS`、`MAX_CLIPS`、`MAX_TRACKS`、`timelineTrackKindSchema`、`timelineClipKindSchema`、`timelineMediaRefSchema`、`clipTransformSchema`、`clipCropSchema`、`clipFilterSchema`、`textStrokeSchema`、`textShadowSchema`、`textBackgroundSchema`、`textStyleSchema`、`clipKeyPropertySchema`、`clipKeySchema`、`TIMELINE_TRANSITION_TYPES`、`transitionInSchema`、`audioFxSchema`、`timelineClipSchema`、`timelineTrackSchema` …（共 53 个） |
+| `src/shared/timeline-schema.ts` | `TIMELINE_SCHEMA_VERSION`、`DEFAULT_BACKGROUND_COLOR`、`MIN_CLIP_MS`、`DEFAULT_IMAGE_DURATION_MS`、`DEFAULT_TEXT_DURATION_MS`、`MIN_TRANSITION_MS`、`MAX_CLIPS`、`MAX_TRACKS`、`timelineTrackKindSchema`、`timelineClipKindSchema`、`timelineMediaRefSchema`、`clipTransformSchema`、`clipCropSchema`、`clipFilterSchema`、`textStrokeSchema`、`textShadowSchema`、`textBackgroundSchema`、`clipWordSchema`、`wordHighlightSchema`、`textStyleSchema`、`clipKeyPropertySchema`、`clipKeySchema`、`TIMELINE_TRANSITION_TYPES`、`transitionInSchema` …（共 59 个） |
 | `src/shared/timeline-snap.ts` | `snapValue`、`snapTargets` |
-| `src/shared/timeline-tools.ts` | `TimelinePlan`、`RemoveSilenceOptions`、`buildRemoveSilencePlan`、`SplitByShotsOptions`、`buildSplitByShotsPlan`、`BeatMarkerOptions`、`buildBeatMarkerPlan`、`BeatSplitOptions`、`buildBeatSplitPlan` |
+| `src/shared/timeline-subtitles.ts` | `DEFAULT_SUBTITLE_MIN_MS`、`SubtitleCueLike`、`DEFAULT_WORD_HIGHLIGHT`、`resolveSubtitleOverlaps`、`subtitleWordsToClipWords`、`resolveActiveWordIndex`、`createSubtitleTextStyle`、`isWordSequenceUsable` |
+| `src/shared/timeline-tools.ts` | `TimelinePlan`、`RemoveSilenceOptions`、`buildRemoveSilencePlan`、`SplitByShotsOptions`、`buildSplitByShotsPlan`、`BeatMarkerOptions`、`buildBeatMarkerPlan`、`BeatSplitOptions`、`buildBeatSplitPlan`、`MusicBeatSyncOptions`、`buildMusicBeatSyncPlan` |
 | `src/shared/timeline-transition.ts` | `TransitionState`、`transitionState` |
 <!-- AUTO:exports:end -->

@@ -5,6 +5,7 @@ import type { SoundAsset } from '@shared/sound-schema'
 import { createTrack, mainTrackId } from '@shared/timeline-schema'
 import { Icon } from '../components/Icon'
 import { assetUrl } from '../lib/asset-url'
+import { getMediaThumbnail } from '../lib/media-thumb-cache'
 import { useCanvasStore, nodeOutputs } from '../stores/canvas'
 import { useStudioStore, type StudioTab } from '../stores/studio'
 import { useTimelineStore } from '../stores/timeline'
@@ -44,12 +45,13 @@ function AssetThumbnail({ asset }: { asset: PoolAsset }) {
       return
     }
     if (asset.kind !== 'video' && asset.kind !== 'audio') return
-    void window.api.media
-      .thumbnail(asset.path, 0.1, asset.kind)
-      .then((url) => {
-        if (!cancelled && url) setSrc(url)
-      })
-      .catch(() => undefined)
+    void getMediaThumbnail({
+      kind: asset.kind,
+      path: asset.path,
+      scope: asset.scope
+    }).then((url) => {
+      if (!cancelled && url) setSrc(url)
+    })
     return () => {
       cancelled = true
     }
@@ -70,6 +72,7 @@ export function MaterialPool() {
   const { t } = useTranslation('studio')
   const tab = useStudioStore((state) => state.tab)
   const setTab = useStudioStore((state) => state.setTab)
+  const setScriptFilmOpen = useStudioStore((state) => state.setScriptFilmOpen)
   const studioNodeId = useStudioStore((state) => state.nodeId)
   const nodes = useCanvasStore((state) => state.nodes)
   const edges = useCanvasStore((state) => state.edges)
@@ -110,11 +113,12 @@ export function MaterialPool() {
   const updateNodeIds = useMemo(() => {
     const result = new Set<string>()
     if (!doc) return result
+    const nodeMap = new Map(nodes.map((entry) => [entry.id, entry]))
 
     for (const clip of doc.clips) {
       const media = clip.media
       if (!media?.nodeId || !media.outputId) continue
-      const node = nodes.find((entry) => entry.id === media.nodeId)
+      const node = nodeMap.get(media.nodeId)
       if (!node || (node.type !== 'cine' && node.type !== 'film')) continue
       const latest = nodeOutputs(node)[0]
       if (
@@ -155,7 +159,7 @@ export function MaterialPool() {
 
       let track = current.tracks.find((item) => item.kind === 'audio')
       if (!track) {
-        track = createTrack('audio', '音效')
+        track = createTrack('audio', t('titles.sfxTrack'))
         state.dispatch({ op: 'addTrack', track })
       }
       const end = current.clips
@@ -331,7 +335,18 @@ export function MaterialPool() {
         </div>
       )}
 
-      <div className="shrink-0 p-2">
+      <div className="flex shrink-0 flex-col gap-1.5 p-2">
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          className="w-full gap-1 !rounded-md px-2 text-xs !font-normal"
+          disabled={uploading}
+          onClick={() => setScriptFilmOpen(true)}
+        >
+          <Icon name="sparkles" size={14} />
+          {t('scriptFilm.open')}
+        </Button>
         <Button
           type="button"
           variant="ghost"

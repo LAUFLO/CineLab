@@ -157,6 +157,13 @@
     "toolNotImplemented": "未实现的剪辑工具：{{name}}",
     "trackNotFound": "找不到轨道 {{trackId}}",
     "transitionAudioUnsupported": "音频片段不支持转场",
-    "turnEnded": "本轮已结束或已取消"
+    "turnEnded": "本轮已结束或已取消",
+    "planLabelMusicSync": "音乐卡点",
+    "nodeNotFound": "找不到节点",
+    "scriptFilmEmpty": "文案为空",
+    "trackLimit": "轨道数量已达上限 50 条",
+    "mainTrackLocked": "主轨不能删除",
+    "lastTrackLocked": "至少保留一条轨道",
+    "noSpeech": "没有识别到语音"
   }
 }

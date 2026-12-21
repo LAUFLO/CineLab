@@ -736,18 +736,55 @@ export function AgentPanel() {
           ) : null}
 
           {changedCount > 0 ? (
-            <div className="mx-3 mb-2 flex shrink-0 items-center justify-between gap-2 rounded-card border border-border px-2.5 py-[7px] text-[11px] text-fg-muted">
-              <span>{t('panel.turnChanges', { count: changedCount })}</span>
-              <Button
-                type="button"
-                className="!rounded-md px-2 py-[3px] text-[11px] !font-normal !text-fg"
-                onClick={undoLastTurn}
-                disabled={running}
-                variant="secondary"
-                size="none"
-              >
-                {t('panel.undoTurn')}
-              </Button>
+            <div className="mx-3 mb-2 flex shrink-0 flex-col gap-2">
+              <div className="flex items-center justify-between gap-2 rounded-card border border-border px-2.5 py-[7px] text-[11px] text-fg-muted">
+                <span>{t('panel.turnChanges', { count: changedCount })}</span>
+                <Button
+                  type="button"
+                  className="!rounded-md px-2 py-[3px] text-[11px] !font-normal !text-fg"
+                  onClick={undoLastTurn}
+                  disabled={running}
+                  variant="secondary"
+                  size="none"
+                >
+                  {t('panel.undoTurn')}
+                </Button>
+              </div>
+              {lastTurn?.change.timelineDiff ? (
+                <details className="rounded-card border border-border bg-surface px-2.5 py-2 text-[11px] text-fg-muted">
+                  <summary className="cursor-pointer select-none">
+                    {t('panel.timelineDiff')}
+                  </summary>
+                  <div className="mt-2 flex flex-col gap-1">
+                    <span>
+                      {t('panel.timelineDiffSummary', {
+                        added: lastTurn.change.timelineDiff.addedClips.length,
+                        removed: lastTurn.change.timelineDiff.removedClips.length,
+                        changed: lastTurn.change.timelineDiff.changedClips.length,
+                        delta: Math.round(
+                          lastTurn.change.timelineDiff.durationDeltaMs / 1000
+                        )
+                      })}
+                    </span>
+                    {lastTurn.change.timelineDiff.addedClips.slice(0, 8).map((clip) => (
+                      <span key={`add-${clip.id}`} className="truncate text-success">
+                        + {clip.name || clip.id}
+                      </span>
+                    ))}
+                    {lastTurn.change.timelineDiff.removedClips.slice(0, 8).map((clip) => (
+                      <span key={`remove-${clip.id}`} className="truncate text-danger">
+                        - {clip.name || clip.id}
+                      </span>
+                    ))}
+                    {lastTurn.change.timelineDiff.changedClips.slice(0, 8).map((clip) => (
+                      <span key={`change-${clip.id}`} className="truncate">
+                        ~ {clip.name || clip.id}:{' '}
+                        {clip.changes.map((change) => change.field).join(', ')}
+                      </span>
+                    ))}
+                  </div>
+                </details>
+              ) : null}
             </div>
           ) : null}
 

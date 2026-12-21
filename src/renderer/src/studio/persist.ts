@@ -1,10 +1,14 @@
 import type { TimelineDoc } from '@shared/timeline-schema'
+import type { TimelineExportQuality, TimelineVideoCodec } from '@shared/ipc-contract'
 
 const TIMELINE_PREFIX = 'cinelab.studio.timeline.'
 const LAYOUT_KEY = 'cinelab.studio.layout'
 
 export interface StudioLayout {
   timelineRatio: number
+  exportCodec?: TimelineVideoCodec
+  exportQuality?: TimelineExportQuality
+  exportHardware?: boolean
 }
 
 export function loadTimeline(projectPath: string | null): TimelineDoc | null {
@@ -34,11 +38,28 @@ export function loadLayout(): StudioLayout | null {
     const raw = localStorage.getItem(LAYOUT_KEY)
     if (!raw) return null
     const parsed = JSON.parse(raw) as Partial<StudioLayout>
+    const codec =
+      parsed.exportCodec === 'hevc' || parsed.exportCodec === 'av1'
+        ? parsed.exportCodec
+        : parsed.exportCodec === 'h264'
+          ? 'h264'
+          : undefined
+    const quality =
+      parsed.exportQuality === 'balanced' || parsed.exportQuality === 'compact'
+        ? parsed.exportQuality
+        : parsed.exportQuality === 'high'
+          ? 'high'
+          : undefined
     return {
       timelineRatio:
         typeof parsed.timelineRatio === 'number'
           ? Math.min(0.6, Math.max(0.25, parsed.timelineRatio))
-          : 0.4
+          : 0.4,
+      ...(codec ? { exportCodec: codec } : {}),
+      ...(quality ? { exportQuality: quality } : {}),
+      ...(typeof parsed.exportHardware === 'boolean'
+        ? { exportHardware: parsed.exportHardware }
+        : {})
     }
   } catch {
     return null

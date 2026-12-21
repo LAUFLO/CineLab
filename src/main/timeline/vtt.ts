@@ -27,12 +27,7 @@ export async function exportVtt(
     .filter((clip) => clip.kind === 'text' && clip.text?.content.trim())
     .filter((clip) => {
       const track = tracks.get(clip.trackId)
-      return (
-        track?.kind === 'subtitle' &&
-        track.visible &&
-        !track.muted &&
-        !clip.muted
-      )
+      return track?.kind === 'subtitle' && track.visible && !track.muted
     })
     .sort((a, b) => a.startMs - b.startMs)
 

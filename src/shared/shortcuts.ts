@@ -229,6 +229,46 @@ export const SHORTCUT_ACTIONS = [
     defaultKeys: 'c'
   },
   {
+    id: 'timeline.copy',
+    label: '复制片段',
+    labelKey: 'shortcut.actions.timelineCopy',
+    group: '剪辑室',
+    scope: 'timeline',
+    defaultKeys: 'mod+c'
+  },
+  {
+    id: 'timeline.cut',
+    label: '剪切片段',
+    labelKey: 'shortcut.actions.timelineCut',
+    group: '剪辑室',
+    scope: 'timeline',
+    defaultKeys: 'mod+x'
+  },
+  {
+    id: 'timeline.paste',
+    label: '粘贴片段',
+    labelKey: 'shortcut.actions.timelinePaste',
+    group: '剪辑室',
+    scope: 'timeline',
+    defaultKeys: 'mod+v'
+  },
+  {
+    id: 'timeline.duplicate',
+    label: '原地复制片段',
+    labelKey: 'shortcut.actions.timelineDuplicate',
+    group: '剪辑室',
+    scope: 'timeline',
+    defaultKeys: 'mod+d'
+  },
+  {
+    id: 'timeline.selectAll',
+    label: '全选片段',
+    labelKey: 'shortcut.actions.timelineSelectAll',
+    group: '剪辑室',
+    scope: 'timeline',
+    defaultKeys: 'mod+a'
+  },
+  {
     id: 'stage.undo',
     label: '撤销',
     labelKey: 'shortcut.actions.stageUndo',

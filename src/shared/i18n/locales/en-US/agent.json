@@ -75,7 +75,9 @@
     "undoTurn": "Undo this turn",
     "untitledAsset": "Untitled asset",
     "upload": "Upload",
-    "uploadTitle": "Upload local assets to the canvas"
+    "uploadTitle": "Upload local assets to the canvas",
+    "timelineDiff": "View timeline diff",
+    "timelineDiffSummary": "{added} added / {removed} removed / {changed} changed, duration {delta}s"
   },
   "proposal": {
     "cancel": "Cancel",

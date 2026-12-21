@@ -1,33 +1,38 @@
 import { app } from 'electron'
-import { createHash } from 'node:crypto'
 import { promises as fs } from 'node:fs'
 import { extname, join } from 'node:path'
 import { probeMedia, runFfmpeg } from './ffmpeg'
 import { resolveMediaPath } from './paths'
+import { thumbnailCacheKey } from './thumbnail-plan'
 
 const memory = new Map<string, string>()
+const MAX_MEMORY_ENTRIES = 200
 const pending = new Map<string, Promise<string | null>>()
 const queue: (() => void)[] = []
 const MAX_CONCURRENT = 2
 const THUMB_WIDTH = 640
-/** 缩略图规格变化时递增，让旧缓存失效 */
-const CACHE_VERSION = 'v2'
 let running = 0
+
+function memoryGet(key: string): string | undefined {
+  const hit = memory.get(key)
+  if (hit === undefined) return undefined
+  memory.delete(key)
+  memory.set(key, hit)
+  return hit
+}
+
+function memorySet(key: string, value: string): void {
+  if (memory.has(key)) memory.delete(key)
+  memory.set(key, value)
+  while (memory.size > MAX_MEMORY_ENTRIES) {
+    const oldest = memory.keys().next().value
+    if (oldest === undefined) break
+    memory.delete(oldest)
+  }
+}
 
 function cacheDir(): string {
   return join(app.getPath('userData'), 'thumb-cache')
-}
-
-function cacheKey(
-  projectRoot: string,
-  path: string,
-  atSeconds: number,
-  kind: 'video' | 'audio'
-): string {
-  return createHash('sha256')
-    .update(`${CACHE_VERSION}|${projectRoot}|${path}|${atSeconds}|${kind}`)
-    .digest('hex')
-    .slice(0, 32)
 }
 
 function acquire(): Promise<void> {
@@ -67,8 +72,8 @@ export async function mediaThumbnail(
   kind: 'video' | 'audio' = 'video',
   remoteInput?: { url: string; authorization: string } | null
 ): Promise<string | null> {
-  const key = cacheKey(projectRoot, path, atSeconds, kind)
-  const memoryHit = memory.get(key)
+  const key = thumbnailCacheKey(projectRoot, path, atSeconds, kind)
+  const memoryHit = memoryGet(key)
   if (memoryHit) return memoryHit
 
   const cachedFile = join(
@@ -77,7 +82,7 @@ export async function mediaThumbnail(
   )
   try {
     const url = await toDataUrl(cachedFile)
-    memory.set(key, url)
+    memorySet(key, url)
     return url
   } catch {
     // 缓存未命中
@@ -149,7 +154,7 @@ export async function mediaThumbnail(
 
       const url = await toDataUrl(out)
       await fs.copyFile(out, cachedFile).catch(() => undefined)
-      memory.set(key, url)
+      memorySet(key, url)
       await fs.rm(out, { force: true }).catch(() => undefined)
       return url
     } catch {

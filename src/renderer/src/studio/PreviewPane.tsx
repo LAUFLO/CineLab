@@ -7,9 +7,18 @@ import { Button } from '../components/ui'
 import { Icon } from '../components/Icon'
 import { MEDIA_BTN_CLASS } from '../canvas/nodes/VideoPlayer'
 
+function TimecodeDisplay({ totalMs }: { totalMs: number }) {
+  const playheadMs = useTimelineStore((state) => state.playheadMs)
+  return (
+    <span className="ml-1 tabular-nums text-xs text-fg">
+      {formatTimecode(playheadMs)}{' '}
+      <span className="text-fg-subtle">/ {formatTimecode(totalMs)}</span>
+    </span>
+  )
+}
+
 export function PreviewPane() {
   const { t } = useTranslation('studio')
-  const playheadMs = useTimelineStore((state) => state.playheadMs)
   const doc = useTimelineStore((state) => state.doc)
   const playing = useTimelineStore((state) => state.playing)
   const togglePlay = useTimelineStore((state) => state.togglePlay)
@@ -20,7 +29,8 @@ export function PreviewPane() {
   const ratio = doc ? doc.video.width / doc.video.height : 16 / 9
 
   const toggle = (): void => {
-    if (!playing && totalMs > 0 && playheadMs >= totalMs - 1) setPlayhead(0)
+    const state = useTimelineStore.getState()
+    if (!playing && totalMs > 0 && state.playheadMs >= totalMs - 1) setPlayhead(0)
     togglePlay()
   }
 
@@ -76,12 +86,7 @@ export function PreviewPane() {
         >
           <Icon name={playing ? 'pause' : 'play'} size={14} />
         </Button>
-        <span className="ml-1 tabular-nums text-xs text-fg">
-          {formatTimecode(playheadMs)}{' '}
-          <span className="text-fg-subtle">
-            / {formatTimecode(totalMs)}
-          </span>
-        </span>
+        <TimecodeDisplay totalMs={totalMs} />
         <span className="flex-1" />
         <Button
           type="button"

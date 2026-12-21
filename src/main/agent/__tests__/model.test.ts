@@ -63,7 +63,8 @@ describe('agent text models', () => {
         modelId: 'chat-1',
         name: '模型 chat-1',
         providerName: '供应商 p1',
-        output: 'text'
+        output: 'text',
+        capability: 'text.chat'
       }
     ])
 

@@ -13,7 +13,7 @@ import {
 } from '../stores/canvas'
 import { useStudioStore } from '../stores/studio'
 import { useUIStore } from '../stores/ui'
-import { createStudioFromNodes } from '../studio/nodes'
+import { assembleStudioFromNodes } from '../studio/nodes'
 import { useAnnotationStore } from '../stores/annotations'
 import { Button, LAYER, Popover } from '../components/ui'
 import { isMobileWeb } from '../lib/mobile-web'
@@ -189,17 +189,24 @@ export function StoryboardToolbar() {
     })
   }
 
-  const makeStudio = (): void => {
-    const studioId = createStudioFromNodes(
+  const makeStudio = async (): Promise<void> => {
+    const result = await assembleStudioFromNodes(
       [group.id],
       t('storyboard.studioName', { title: group.data.title })
     )
-    if (!studioId) {
+    if (!result) {
       showToast(t('storyboard.studioEmpty'), 'error')
       return
     }
-    openStudio(studioId)
-    showToast(t('storyboard.studioCreated'))
+    openStudio(result.studioId)
+    showToast(
+      result.missing > 0
+        ? t('storyboard.filmCreatedMissing', {
+            count: result.clipCount,
+            missing: result.missing
+          })
+        : t('storyboard.filmCreated', { count: result.clipCount })
+    )
   }
 
   const toolbar = (
@@ -323,11 +330,11 @@ export function StoryboardToolbar() {
         variant="ghost"
         size="sm"
         className="gap-1.5 rounded-md px-2.5 text-[13px] !font-normal"
-        title={t('storyboard.studioTooltip')}
-        onClick={makeStudio}
+        title={t('storyboard.filmTooltip')}
+        onClick={() => void makeStudio()}
       >
         <Icon name="film" size={14} />
-        <span>{t('storyboard.studio')}</span>
+        <span>{t('storyboard.film')}</span>
       </Button>
 
       <Button

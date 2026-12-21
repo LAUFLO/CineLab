@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
@@ -9,7 +9,6 @@ import {
 import {
   MIN_CLIP_MS,
   clipEnd,
-  clipsOfTrack,
   createClip,
   createTrack,
   mainTrackId,
@@ -18,8 +17,14 @@ import {
 } from '@shared/timeline-schema'
 import type { TimelineCommand } from '@shared/timeline-commands'
 import { snapTargets, snapValue } from '@shared/timeline-snap'
+import { buildTimelineIndex } from '@shared/timeline-index'
+import {
+  createSubtitleTextStyle,
+  resolveSubtitleOverlaps,
+  subtitleWordsToClipWords
+} from '@shared/timeline-subtitles'
 import { Icon } from '../components/Icon'
-import { IconButton, Button, cn } from '../components/ui'
+import { IconButton, Button, Popover, Input, cn } from '../components/ui'
 import { useTimelineStore } from '../stores/timeline'
 import {
   shortcutMatches,
@@ -53,12 +58,27 @@ interface DragState {
   durationMs: number
   ripple: boolean
   startScrollLeft: number
+  group: GroupDragItem[]
 }
 
 interface PreviewState {
   startMs: number
   durationMs: number
   trackId: string
+}
+
+interface GroupDragItem {
+  clipId: string
+  startMs: number
+  durationMs: number
+  trackId: string
+}
+
+interface MarqueeState {
+  startX: number
+  startY: number
+  x: number
+  y: number
 }
 
 function trackHeight(track: TimelineTrack): number {
@@ -117,25 +137,37 @@ const CLIP_META =
 const PANEL_ROOT =
   'flex min-h-0 min-w-0 flex-col overflow-hidden rounded-card border border-border bg-surface [grid-area:timeline]'
 
-function subtitleText(content: string) {
-  return {
-    content,
-    fontFamily: 'Arial',
-    fontSize: 64,
-    color: '#ffffff',
-    bold: false,
-    italic: false,
-    align: 'center' as const,
-    stroke: { color: '#000000', width: 2 },
-    shadow: { color: '#000000', blur: 8, offsetX: 0, offsetY: 2 }
-  }
+function TimelinePlayhead({
+  pxPerMs,
+  scrollRef
+}: {
+  pxPerMs: number
+  scrollRef: React.RefObject<HTMLDivElement | null>
+}) {
+  const playheadMs = useTimelineStore((state) => state.playheadMs)
+  const playing = useTimelineStore((state) => state.playing)
+  useEffect(() => {
+    if (!playing) return
+    const element = scrollRef.current
+    if (!element) return
+    const x = playheadMs * pxPerMs
+    const margin = element.clientWidth * 0.8
+    if (x < element.scrollLeft || x > element.scrollLeft + margin) {
+      element.scrollLeft = Math.max(0, x - element.clientWidth * 0.3)
+    }
+  }, [playing, playheadMs, pxPerMs, scrollRef])
+  return (
+    <div
+      className="pointer-events-none absolute top-0 bottom-0 z-[3] w-px bg-pick-bar before:absolute before:-left-1 before:top-0 before:h-2 before:w-[9px] before:bg-pick-bar before:content-[''] before:[clip-path:polygon(0_0,100%_0,50%_100%)]"
+      style={{ left: playheadMs * pxPerMs }}
+    />
+  )
 }
 
 export function TimelinePane() {
   const { t } = useTranslation('studio')
   const doc = useTimelineStore((state) => state.doc)
   const selectedIds = useTimelineStore((state) => state.selectedIds)
-  const playheadMs = useTimelineStore((state) => state.playheadMs)
   const tool = useTimelineStore((state) => state.tool)
   const snap = useTimelineStore((state) => state.snap)
   const magnet = useTimelineStore((state) => state.magnet)
@@ -168,6 +200,18 @@ export function TimelinePane() {
   const [preview, setPreview] = useState<PreviewState | null>(null)
   const previewRef = useRef<PreviewState | null>(null)
   const anchorRef = useRef<{ ms: number; x: number } | null>(null)
+  const [groupPreview, setGroupPreview] = useState<GroupDragItem[] | null>(null)
+  const groupPreviewRef = useRef<GroupDragItem[] | null>(null)
+  const [marquee, setMarquee] = useState<MarqueeState | null>(null)
+  const [addTrackOpen, setAddTrackOpen] = useState(false)
+  const addTrackRef = useRef<HTMLButtonElement>(null)
+  const [editingTrackId, setEditingTrackId] = useState<string | null>(null)
+  const [trackNameDraft, setTrackNameDraft] = useState('')
+  const timelineIndex = useMemo(
+    () => (doc ? buildTimelineIndex(doc) : null),
+    [doc]
+  )
+  const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds])
 
   useEffect(() => {
     const element = scrollRef.current
@@ -241,6 +285,109 @@ export function TimelinePane() {
     select([])
   }
 
+  const lanesPointerRef = useRef<{
+    pointerId: number
+    startX: number
+    startY: number
+    moved: boolean
+    baseSelected: string[]
+    shift: boolean
+  } | null>(null)
+
+  const clipsInMarquee = (
+    x1: number,
+    y1: number,
+    x2: number,
+    y2: number
+  ): string[] => {
+    if (!doc) return []
+    const left = Math.min(x1, x2)
+    const right = Math.max(x1, x2)
+    const top = Math.min(y1, y2)
+    const bottom = Math.max(y1, y2)
+    const result: string[] = []
+    let trackTop = 0
+    for (const track of doc.tracks) {
+      const height = trackHeight(track)
+      if (trackTop + height > top && trackTop < bottom) {
+        for (const clip of timelineIndex?.clipsByTrack.get(track.id) ?? []) {
+          const clipLeft = clip.startMs * pxPerMs
+          const clipRight = (clip.startMs + clip.durationMs) * pxPerMs
+          if (clipRight >= left && clipLeft <= right) result.push(clip.id)
+        }
+      }
+      trackTop += height
+    }
+    return result
+  }
+
+  const handleLanesPointerDown = (
+    event: ReactPointerEvent<HTMLDivElement>
+  ): void => {
+    if (event.button !== 0 && event.pointerType !== 'touch') return
+    const element = lanesRef.current
+    if (!element) return
+    if (useTimelineStore.getState().playing) useTimelineStore.getState().pause()
+    const rect = element.getBoundingClientRect()
+    const startX = event.clientX - rect.left
+    const startY = event.clientY - rect.top
+    const state = useTimelineStore.getState()
+    lanesPointerRef.current = {
+      pointerId: event.pointerId,
+      startX,
+      startY,
+      moved: false,
+      baseSelected: event.shiftKey ? state.selectedIds : [],
+      shift: event.shiftKey
+    }
+    event.currentTarget.setPointerCapture(event.pointerId)
+    setMarquee({ startX, startY, x: startX, y: startY })
+  }
+
+  const handleLanesPointerMove = (
+    event: ReactPointerEvent<HTMLDivElement>
+  ): void => {
+    const pending = lanesPointerRef.current
+    const element = lanesRef.current
+    if (!pending || pending.pointerId !== event.pointerId || !element) return
+    const rect = element.getBoundingClientRect()
+    const x = event.clientX - rect.left
+    const y = event.clientY - rect.top
+    if (
+      !pending.moved &&
+      Math.hypot(x - pending.startX, y - pending.startY) > 4
+    ) {
+      pending.moved = true
+    }
+    if (!pending.moved) return
+    setMarquee({ startX: pending.startX, startY: pending.startY, x, y })
+    const hits = clipsInMarquee(pending.startX, pending.startY, x, y)
+    const nextIds = pending.shift
+      ? [...new Set([...pending.baseSelected, ...hits])]
+      : hits
+    useTimelineStore.getState().select(nextIds)
+  }
+
+  const handleLanesPointerUp = (
+    event: ReactPointerEvent<HTMLDivElement>
+  ): void => {
+    const pending = lanesPointerRef.current
+    if (!pending || pending.pointerId !== event.pointerId) return
+    lanesPointerRef.current = null
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId)
+    }
+    setMarquee(null)
+    if (pending.moved) return
+    setPlayhead(pending.startX / pxPerMs)
+    if (!pending.shift) select([])
+  }
+
+  const handleLanesPointerCancel = (): void => {
+    lanesPointerRef.current = null
+    setMarquee(null)
+  }
+
   const addSubtitle = (): void => {
     let track = doc?.tracks.find((item) => item.kind === 'subtitle')
     if (!track) {
@@ -248,13 +395,14 @@ export function TimelinePane() {
       dispatch({ op: 'addTrack', track })
     }
 
+    const label = t('titles.newSubtitle')
     const clip = createClip({
       trackId: track.id,
       kind: 'text',
-      name: t('titles.newSubtitle'),
-      startMs: Math.max(0, Math.round(playheadMs)),
+      name: label,
+      startMs: Math.max(0, Math.round(useTimelineStore.getState().playheadMs)),
       durationMs: 3000,
-      text: subtitleText('新字幕')
+      text: createSubtitleTextStyle(label)
     })
 
     dispatch({ op: 'addClip', clip })
@@ -336,25 +484,51 @@ export function TimelinePane() {
       }
 
       const speed = Math.max(0.1, Math.min(10, clip?.speed || 1))
-      const clips = result.segments.map((segment) =>
-        createClip({
+      const timed = result.segments.map((segment) => {
+        const startMs = Math.max(
+          0,
+          Math.round(clip ? clip.startMs + segment.startMs / speed : segment.startMs)
+        )
+        const durationMs = Math.max(
+          200,
+          Math.round(clip ? segment.durationMs / speed : segment.durationMs)
+        )
+        return {
+          startMs,
+          endMs: startMs + durationMs,
+          durationMs,
+          text: segment.text,
+          words: segment.words
+        }
+      })
+      const resolved = resolveSubtitleOverlaps(timed).cues
+      const clips = resolved.map((segment) => {
+        const durationMs = Math.max(200, segment.endMs - segment.startMs)
+        const words = subtitleWordsToClipWords(segment.words, durationMs)
+        const text = createSubtitleTextStyle(segment.text, {
+          ...(words
+            ? {
+                words,
+                wordHighlight: {
+                  enabled: true,
+                  activeColor: '#ffd84d',
+                  activeScale: 1.08,
+                  bold: true
+                }
+              }
+            : {})
+        })
+        return createClip({
           trackId: track.id,
           kind: 'text',
           name: segment.text.slice(0, 60),
-          startMs: Math.max(
-            0,
-            Math.round(
-              clip ? clip.startMs + segment.startMs / speed : segment.startMs
-            )
-          ),
-          durationMs: Math.max(
-            200,
-            Math.round(clip ? segment.durationMs / speed : segment.durationMs)
-          ),
-          text: subtitleText(segment.text)
+          startMs: segment.startMs,
+          durationMs,
+          text
         })
-      )
+      })
 
+      if (clips.length === 0) return
       latest.dispatch({ op: 'addClips', clips })
       latest.select([clips[0].id])
       showToast(
@@ -392,17 +566,19 @@ export function TimelinePane() {
         latest.dispatch({ op: 'addTrack', track })
       }
 
-      const clips = result.cues.map((cue) =>
+      const cues = resolveSubtitleOverlaps(result.cues).cues
+      const clips = cues.map((cue) =>
         createClip({
           trackId: track.id,
           kind: 'text',
           name: cue.text.slice(0, 60),
           startMs: cue.startMs,
           durationMs: Math.max(200, cue.endMs - cue.startMs),
-          text: subtitleText(cue.text)
+          text: createSubtitleTextStyle(cue.text)
         })
       )
 
+      if (clips.length === 0) return
       latest.dispatch({ op: 'addClips', clips })
       latest.select([clips[0].id])
       showToast(
@@ -499,14 +675,39 @@ export function TimelinePane() {
   ): void => {
     event.stopPropagation()
     event.preventDefault()
-    const track = useTimelineStore
-      .getState()
-      .doc?.tracks.find((item) => item.id === clip.trackId)
+    const store = useTimelineStore.getState()
+    const track = store.doc?.tracks.find((item) => item.id === clip.trackId)
     if (track?.locked) {
       select([clip.id])
       return
     }
-    select([clip.id])
+    const wasSelected = store.selectedIds.includes(clip.id)
+    if (event.shiftKey || event.ctrlKey || event.metaKey) {
+      store.toggleSelection(clip.id, true)
+      return
+    }
+    const groupIds =
+      wasSelected && store.selectedIds.length > 1 ? store.selectedIds : [clip.id]
+    if (!wasSelected) select([clip.id])
+    const lockedTracks = new Set(
+      (store.doc?.tracks ?? []).filter((item) => item.locked).map((item) => item.id)
+    )
+    const group: GroupDragItem[] = (store.doc?.clips ?? [])
+      .filter((item) => groupIds.includes(item.id) && !lockedTracks.has(item.trackId))
+      .map((item) => ({
+        clipId: item.id,
+        startMs: item.startMs,
+        durationMs: item.durationMs,
+        trackId: item.trackId
+      }))
+    if (group.length === 0) group.push({
+      clipId: clip.id,
+      startMs: clip.startMs,
+      durationMs: clip.durationMs,
+      trackId: clip.trackId
+    })
+    groupPreviewRef.current = group
+    setGroupPreview(group)
     setDrag({
       mode,
       clipId: clip.id,
@@ -515,7 +716,8 @@ export function TimelinePane() {
       startMs: clip.startMs,
       durationMs: clip.durationMs,
       ripple: event.altKey,
-      startScrollLeft: scrollRef.current?.scrollLeft ?? 0
+      startScrollLeft: scrollRef.current?.scrollLeft ?? 0,
+      group
     })
     updatePreview({
       startMs: clip.startMs,
@@ -529,6 +731,12 @@ export function TimelinePane() {
     clip: TimelineClip
   ): void => {
     const track = doc?.tracks.find((item) => item.id === clip.trackId)
+    if (event.shiftKey || event.ctrlKey || event.metaKey) {
+      event.stopPropagation()
+      event.preventDefault()
+      useTimelineStore.getState().toggleSelection(clip.id, true)
+      return
+    }
     if (track?.locked) {
       event.stopPropagation()
       select([clip.id])
@@ -569,19 +777,13 @@ export function TimelinePane() {
   }
 
   useEffect(() => {
-    if (!playing) return
-    const element = scrollRef.current
-    if (!element) return
-    const x = playheadMs * pxPerMs
-    const margin = element.clientWidth * 0.8
-    if (x < element.scrollLeft || x > element.scrollLeft + margin) {
-      element.scrollLeft = Math.max(0, x - element.clientWidth * 0.3)
-    }
-  }, [playing, playheadMs, pxPerMs])
-
-  useEffect(() => {
     if (!drag || !doc) return
-    const targets = snapTargets(doc, drag.trackId, drag.clipId, playheadMs)
+    const targets = snapTargets(
+      doc,
+      drag.trackId,
+      drag.clipId,
+      useTimelineStore.getState().playheadMs
+    )
     const threshold = 8 / pxPerMs
 
     const onMove = (event: PointerEvent): void => {
@@ -616,11 +818,22 @@ export function TimelinePane() {
       if (drag.mode === 'move') {
         const raw = drag.startMs + deltaMs
         const start = snapOn ? snapValue(raw, targets, threshold) : raw
+        const nextStart = Math.max(0, start)
         updatePreview({
-          startMs: Math.max(0, start),
+          startMs: nextStart,
           durationMs: drag.durationMs,
           trackId: targetTrackId
         })
+        if (drag.group.length > 1) {
+          const delta = nextStart - drag.startMs
+          const nextGroup = drag.group.map((item) => ({
+            ...item,
+            startMs: Math.max(0, item.startMs + delta),
+            trackId: item.clipId === drag.clipId ? targetTrackId : item.trackId
+          }))
+          groupPreviewRef.current = nextGroup
+          setGroupPreview(nextGroup)
+        }
         return
       }
       if (drag.mode === 'trim-start') {
@@ -650,20 +863,37 @@ export function TimelinePane() {
       stopAutoScroll()
       const current = previewRef.current
       if (current) {
+        const group = groupPreviewRef.current ?? drag.group
+        const groupMoved =
+          group.length > 1 &&
+          group.some(
+            (item, index) =>
+              Math.round(item.startMs) !== drag.group[index]?.startMs ||
+              item.trackId !== drag.group[index]?.trackId
+          )
         if (
           drag.mode === 'move' &&
           (Math.round(current.startMs) !== drag.startMs ||
-            current.trackId !== drag.trackId)
+            current.trackId !== drag.trackId ||
+            groupMoved)
         ) {
+          const moves =
+            group.length > 1
+              ? group.map((item) => ({
+                  clipId: item.clipId,
+                  startMs: Math.round(item.startMs),
+                  trackId: item.trackId
+                }))
+              : [
+                  {
+                    clipId: drag.clipId,
+                    startMs: Math.round(current.startMs),
+                    trackId: current.trackId
+                  }
+                ]
           dispatch({
             op: 'moveClips',
-            moves: [
-              {
-                clipId: drag.clipId,
-                startMs: Math.round(current.startMs),
-                trackId: current.trackId
-              }
-            ],
+            moves,
             mode: 'insert'
           })
         } else if (drag.mode === 'trim-start') {
@@ -692,6 +922,8 @@ export function TimelinePane() {
       }
       setDrag(null)
       updatePreview(null)
+      groupPreviewRef.current = null
+      setGroupPreview(null)
     }
 
     window.addEventListener('pointermove', onMove)
@@ -700,7 +932,7 @@ export function TimelinePane() {
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('pointerup', onUp)
     }
-  }, [drag, doc, playheadMs, pxPerMs, dispatch])
+  }, [drag, doc, pxPerMs, dispatch])
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
@@ -722,6 +954,36 @@ export function TimelinePane() {
               clip.startMs < state.playheadMs &&
               clipEnd(clip) > state.playheadMs
           )
+
+      if (shortcutMatches(event, 'timeline.copy')) {
+        event.preventDefault()
+        state.copySelection()
+        return
+      }
+
+      if (shortcutMatches(event, 'timeline.cut')) {
+        event.preventDefault()
+        state.cutSelection()
+        return
+      }
+
+      if (shortcutMatches(event, 'timeline.paste')) {
+        event.preventDefault()
+        state.pasteClipboard(state.playheadMs)
+        return
+      }
+
+      if (shortcutMatches(event, 'timeline.duplicate')) {
+        event.preventDefault()
+        state.duplicateSelection(0)
+        return
+      }
+
+      if (shortcutMatches(event, 'timeline.selectAll')) {
+        event.preventDefault()
+        state.selectAll()
+        return
+      }
 
       if (shortcutMatches(event, 'timeline.deleteRipple')) {
         if (state.selectedIds.length === 0) return
@@ -820,8 +1082,10 @@ export function TimelinePane() {
       }
 
       if (shortcutMatches(event, 'timeline.mute')) {
-        const selected = targets.filter((clip) =>
-          state.selectedIds.includes(clip.id)
+        const selected = targets.filter(
+          (clip) =>
+            state.selectedIds.includes(clip.id) &&
+            (clip.kind === 'video' || clip.kind === 'audio')
         )
         if (selected.length === 0) return
         event.preventDefault()
@@ -858,11 +1122,52 @@ export function TimelinePane() {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [dispatch, showToast, t])
 
+  const addNewTrack = (kind: TimelineTrack['kind']): void => {
+    if (!doc) return
+    if (doc.tracks.length >= 50) {
+      showToast(t('timeline.trackLimit'), 'error')
+      return
+    }
+    const index = doc.tracks.filter((track) => track.kind === kind).length + 1
+    const name =
+      kind === 'video'
+        ? `V${index}`
+        : kind === 'audio'
+          ? `A${index}`
+          : t('titles.subtitleTrack', { index })
+    dispatch({ op: 'addTrack', track: createTrack(kind, name) })
+    setAddTrackOpen(false)
+  }
+
+  const commitTrackName = (trackId: string): void => {
+    const name = trackNameDraft.trim()
+    setEditingTrackId(null)
+    if (name) dispatch({ op: 'updateTrack', trackId, patch: { name } })
+  }
+
+  const removeTrack = (track: TimelineTrack): void => {
+    if (!doc || track.id === mainId || doc.tracks.length <= 1) return
+    const count = doc.clips.filter((clip) => clip.trackId === track.id).length
+    const run = (): void =>
+      dispatch({ op: 'removeTrack', trackId: track.id })
+    if (count > 0) {
+      requestConfirm({
+        title: t('timeline.deleteTrackTitle'),
+        message: t('timeline.deleteTrackMessage', { name: track.name, count }),
+        confirmLabel: t('timeline.deleteTrack'),
+        danger: true,
+        onConfirm: run
+      })
+    } else {
+      run()
+    }
+  }
+
   if (!doc) {
     return <section className={PANEL_ROOT} />
   }
 
-  const isSelected = (id: string): boolean => selectedIds.includes(id)
+  const isSelected = (id: string): boolean => selectedSet.has(id)
   const dragClip =
     drag && preview
       ? (doc.clips.find((clip) => clip.id === drag.clipId) ?? null)
@@ -949,6 +1254,23 @@ export function TimelinePane() {
         >
           ↷
         </IconButton>
+        <IconButton
+          label={t('timeline.copyClip')}
+          onClick={() => useTimelineStore.getState().copySelection()}
+          disabled={selectedIds.length === 0}
+        >
+          <Icon name="copy" size={13} />
+        </IconButton>
+        <IconButton
+          label={t('timeline.pasteClip')}
+          onClick={() =>
+            useTimelineStore
+              .getState()
+              .pasteClipboard(useTimelineStore.getState().playheadMs)
+          }
+        >
+          <Icon name="paperclip" size={13} />
+        </IconButton>
         <span className="mx-1 h-4 w-px bg-divider" />
         <Button
           type="button"
@@ -992,10 +1314,51 @@ export function TimelinePane() {
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
         <div
-          className="w-[140px] shrink-0 overflow-hidden border-r border-divider"
+          className="w-[176px] shrink-0 overflow-hidden border-r border-divider"
           ref={headsRef}
         >
-          <div className="h-7 bg-surface-hover/35" />
+          <div className="flex h-7 items-center justify-between gap-1 bg-surface-hover/35 px-2">
+            <span className="text-[10px] text-fg-subtle">{t('timeline.tracksLabel')}</span>
+            <IconButton
+              ref={addTrackRef}
+              label={t('timeline.addTrack')}
+              onClick={() => setAddTrackOpen((value) => !value)}
+            >
+              <Icon name="plus" size={12} />
+            </IconButton>
+          </div>
+          <Popover
+            open={addTrackOpen}
+            onClose={() => setAddTrackOpen(false)}
+            anchorRef={addTrackRef}
+            placement="bottom"
+            align="start"
+            width={176}
+            ariaLabel={t('timeline.addTrack')}
+          >
+            <div className="flex flex-col gap-1 p-1">
+              {(['video', 'audio', 'subtitle'] as const).map((kind) => (
+                <Button
+                  key={kind}
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="w-full !justify-start !gap-2 !font-normal"
+                  onClick={() => addNewTrack(kind)}
+                >
+                  <Icon
+                    name={kind === 'video' ? 'video' : kind === 'audio' ? 'audio' : 'text'}
+                    size={14}
+                  />
+                  {kind === 'video'
+                    ? t('timeline.addVideoTrack')
+                    : kind === 'audio'
+                      ? t('timeline.addAudioTrack')
+                      : t('timeline.addSubtitleTrack')}
+                </Button>
+              ))}
+            </div>
+          </Popover>
           {doc.tracks.map((track, index) => {
             const isAudio = track.kind === 'audio'
             const toggleActive = isAudio ? track.muted : track.visible
@@ -1025,13 +1388,38 @@ export function TimelinePane() {
                   >
                     {KIND_LETTER[track.kind]}
                   </span>
-                  <span
-                    className={`truncate text-[11px] ${
-                      dimmed ? 'text-fg-subtle opacity-70' : 'text-fg-muted'
-                    }`}
-                  >
-                    {track.name}
-                  </span>
+                  {editingTrackId === track.id ? (
+                    <Input
+                      autoFocus
+                      className="min-w-0 flex-1 !px-1 !text-[11px]"
+                      value={trackNameDraft}
+                      onChange={(event) => setTrackNameDraft(event.target.value)}
+                      onBlur={() => commitTrackName(track.id)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter') {
+                          event.preventDefault()
+                          commitTrackName(track.id)
+                        }
+                        if (event.key === 'Escape') {
+                          event.preventDefault()
+                          setEditingTrackId(null)
+                        }
+                      }}
+                    />
+                  ) : (
+                    <span
+                      className={`truncate text-[11px] ${
+                        dimmed ? 'text-fg-subtle opacity-70' : 'text-fg-muted'
+                      }`}
+                      title={track.name}
+                      onDoubleClick={() => {
+                        setEditingTrackId(track.id)
+                        setTrackNameDraft(track.name)
+                      }}
+                    >
+                      {track.name}
+                    </span>
+                  )}
                   {track.id === mainId ? (
                     <span className="whitespace-nowrap rounded-[3px] bg-surface-hover px-1 py-px text-[10px] text-fg-subtle">
                       {t('timeline.mainTrack')}
@@ -1103,6 +1491,15 @@ export function TimelinePane() {
                       size={12}
                     />
                   </Button>
+                  {track.id !== mainId && doc.tracks.length > 1 ? (
+                    <IconButton
+                      variant="ghost"
+                      label={t('timeline.deleteTrack')}
+                      onClick={() => removeTrack(track)}
+                    >
+                      <Icon name="trash" size={12} />
+                    </IconButton>
+                  ) : null}
                 </div>
               </div>
             )
@@ -1175,7 +1572,14 @@ export function TimelinePane() {
               ))}
             </div>
 
-            <div className="relative" ref={lanesRef} onPointerDown={seekLanes}>
+            <div
+              className="relative touch-none"
+              ref={lanesRef}
+              onPointerDown={handleLanesPointerDown}
+              onPointerMove={handleLanesPointerMove}
+              onPointerUp={handleLanesPointerUp}
+              onPointerCancel={handleLanesPointerCancel}
+            >
               {doc.tracks.map((track, index) => {
                 const dimmed =
                   track.kind === 'audio' ? track.muted : !track.visible
@@ -1223,7 +1627,7 @@ export function TimelinePane() {
                       })
                     }}
                   >
-                    {clipsOfTrack(doc, track.id).map((clip) => {
+                    {(timelineIndex?.clipsByTrack.get(track.id) ?? []).map((clip) => {
                       const active = drag?.clipId === clip.id
                       if (active && preview && preview.trackId !== track.id)
                         return null
@@ -1334,15 +1738,46 @@ export function TimelinePane() {
                         </span>
                       </div>
                     ) : null}
+                    {groupPreview
+                      ?.filter(
+                        (item) =>
+                          item.trackId === track.id && item.clipId !== drag?.clipId
+                      )
+                      .map((item) => {
+                        const groupClip = doc.clips.find((clip) => clip.id === item.clipId)
+                        if (!groupClip) return null
+                        return (
+                          <div
+                            key={`group-${item.clipId}`}
+                            className={clipClass(groupClip, false, undefined, true)}
+                            style={{
+                              left: item.startMs * pxPerMs,
+                              width: Math.max(2, item.durationMs * pxPerMs)
+                            }}
+                          >
+                            <span className={`${CLIP_LABEL} text-fg-muted`}>
+                              {groupClip.name}
+                            </span>
+                          </div>
+                        )
+                      })}
                   </div>
                 )
               })}
             </div>
 
-            <div
-              className="pointer-events-none absolute top-0 bottom-0 z-[3] w-px bg-pick-bar before:absolute before:-left-1 before:top-0 before:h-2 before:w-[9px] before:bg-pick-bar before:content-[''] before:[clip-path:polygon(0_0,100%_0,50%_100%)]"
-              style={{ left: playheadMs * pxPerMs }}
-            />
+            {marquee ? (
+              <div
+                className="pointer-events-none absolute z-[4] rounded-md border border-border-selected bg-accent/10"
+                style={{
+                  left: Math.min(marquee.startX, marquee.x),
+                  top: Math.min(marquee.startY, marquee.y),
+                  width: Math.abs(marquee.x - marquee.startX),
+                  height: Math.abs(marquee.y - marquee.startY)
+                }}
+              />
+            ) : null}
+            <TimelinePlayhead pxPerMs={pxPerMs} scrollRef={scrollRef} />
           </div>
         </div>
       </div>

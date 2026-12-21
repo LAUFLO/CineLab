@@ -2,6 +2,7 @@ import {
   forwardRef,
   useEffect,
   useImperativeHandle,
+  useMemo,
   useRef,
   useState,
   type PointerEvent as ReactPointerEvent
@@ -16,11 +17,11 @@ import {
 import {
   MIN_CLIP_MS,
   clipEnd,
-  clipsOfTrack,
   type TimelineClip,
   type TimelineTrack
 } from '@shared/timeline-schema'
 import { snapTargets, snapValue } from '@shared/timeline-snap'
+import { buildTimelineIndex } from '@shared/timeline-index'
 import { Icon } from '../../components/Icon'
 import { Button } from '../../components/ui'
 import { useTimelineStore } from '../../stores/timeline'
@@ -36,6 +37,13 @@ import {
 
 type DragMode = 'move' | 'trim-start' | 'trim-end'
 
+interface GroupDragItem {
+  clipId: string
+  startMs: number
+  durationMs: number
+  trackId: string
+}
+
 interface DragState {
   mode: DragMode
   clipId: string
@@ -45,6 +53,7 @@ interface DragState {
   durationMs: number
   ripple: boolean
   startScrollLeft: number
+  group: GroupDragItem[]
 }
 
 interface PreviewState {
@@ -61,6 +70,7 @@ interface PendingClipPress {
   startX: number
   startY: number
   cutMode: boolean
+  multiSelect?: boolean
 }
 
 interface PendingSeek {
@@ -80,10 +90,40 @@ export interface MobileStudioTimelineProps {
   addTargetTrackId: string | null
   onAddTrack: (track: TimelineTrack) => void
   onSelectClip: () => void
+  multiSelect?: boolean
 }
 
 export interface MobileStudioTimelineHandle {
   zoomBy: (factor: number) => void
+}
+
+function MobilePlayhead({
+  pxPerMs,
+  scrollRef
+}: {
+  pxPerMs: number
+  scrollRef: React.RefObject<HTMLDivElement | null>
+}) {
+  const playheadMs = useTimelineStore((state) => state.playheadMs)
+  const playing = useTimelineStore((state) => state.playing)
+  useEffect(() => {
+    if (!playing) return
+    const element = scrollRef.current
+    if (!element) return
+    const x = playheadMs * pxPerMs
+    const margin = element.clientWidth * 0.8
+    if (x < element.scrollLeft || x > element.scrollLeft + margin) {
+      element.scrollLeft = Math.max(0, x - element.clientWidth * 0.3)
+    }
+  }, [playing, playheadMs, pxPerMs, scrollRef])
+  return (
+    <div
+      className="pointer-events-none absolute top-0 bottom-0 z-[5] w-[1.5px] bg-pick-bar"
+      style={{ left: playheadMs * pxPerMs }}
+    >
+      <span className="absolute -left-[3px] top-0 size-2 rotate-45 rounded-[1px] bg-pick-bar" />
+    </div>
+  )
 }
 
 /**
@@ -96,13 +136,12 @@ export const MobileStudioTimeline = forwardRef<
   MobileStudioTimelineHandle,
   MobileStudioTimelineProps
 >(function MobileStudioTimeline(
-  { addTargetTrackId, onAddTrack, onSelectClip },
+  { addTargetTrackId, onAddTrack, onSelectClip, multiSelect = false },
   ref
 ) {
   const { t } = useTranslation('studio')
   const doc = useTimelineStore((state) => state.doc)
   const selectedIds = useTimelineStore((state) => state.selectedIds)
-  const playheadMs = useTimelineStore((state) => state.playheadMs)
   const zoom = useTimelineStore((state) => state.zoom)
   const tool = useTimelineStore((state) => state.tool)
   const playing = useTimelineStore((state) => state.playing)
@@ -117,6 +156,8 @@ export const MobileStudioTimeline = forwardRef<
   const [drag, setDrag] = useState<DragState | null>(null)
   const [preview, setPreview] = useState<PreviewState | null>(null)
   const previewRef = useRef<PreviewState | null>(null)
+  const [groupPreview, setGroupPreview] = useState<GroupDragItem[] | null>(null)
+  const groupPreviewRef = useRef<GroupDragItem[] | null>(null)
   const anchorRef = useRef<{ ms: number; x: number } | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const fixedRef = useRef<HTMLDivElement>(null)
@@ -124,6 +165,11 @@ export const MobileStudioTimeline = forwardRef<
   const lanesRef = useRef<HTMLDivElement>(null)
   const pendingClipRef = useRef<PendingClipPress | null>(null)
   const pendingSeekRef = useRef<PendingSeek | null>(null)
+  const timelineIndex = useMemo(
+    () => (doc ? buildTimelineIndex(doc) : null),
+    [doc]
+  )
+  const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds])
   const autoScrollRef = useRef<number | null>(null)
   const autoScrollSpeedRef = useRef(0)
 
@@ -239,17 +285,6 @@ export const MobileStudioTimeline = forwardRef<
     [zoom, width, pxPerMs, setZoom]
   )
 
-  useEffect(() => {
-    if (!playing) return
-    const element = scrollRef.current
-    if (!element) return
-    const x = playheadMs * pxPerMs
-    const margin = element.clientWidth * 0.8
-    if (x < element.scrollLeft || x > element.scrollLeft + margin) {
-      element.scrollLeft = Math.max(0, x - element.clientWidth * 0.3)
-    }
-  }, [playing, playheadMs, pxPerMs])
-
   const handleScroll = (): void => {
     const scroller = scrollRef.current
     if (fixedRef.current && scroller) {
@@ -258,6 +293,10 @@ export const MobileStudioTimeline = forwardRef<
   }
 
   const selectClip = (clip: TimelineClip): void => {
+    if (multiSelect) {
+      useTimelineStore.getState().toggleSelection(clip.id, true)
+      return
+    }
     select([clip.id])
     onSelectClip()
   }
@@ -280,18 +319,45 @@ export const MobileStudioTimeline = forwardRef<
       .getState()
       .doc?.tracks.find((item) => item.id === clip.trackId)?.locked === true
 
+  const groupDragItems = (primary: TimelineClip): GroupDragItem[] => {
+    const state = useTimelineStore.getState()
+    const currentDoc = state.doc
+    if (!currentDoc) return []
+    const ids =
+      multiSelect && state.selectedIds.includes(primary.id)
+        ? state.selectedIds
+        : [primary.id]
+    const locked = new Set(
+      currentDoc.tracks.filter((track) => track.locked).map((track) => track.id)
+    )
+    const items = currentDoc.clips
+      .filter((item) => ids.includes(item.id) && !locked.has(item.trackId))
+      .map((item) => ({
+        clipId: item.id,
+        startMs: item.startMs,
+        durationMs: item.durationMs,
+        trackId: item.trackId
+      }))
+    return items.length > 0
+      ? items
+      : [{ clipId: primary.id, startMs: primary.startMs, durationMs: primary.durationMs, trackId: primary.trackId }]
+  }
+
   const beginDrag = (
     clip: TimelineClip,
     mode: DragMode,
     clientX: number,
     ripple: boolean
   ): void => {
-    if (isClipLocked(clip)) {
-      select([clip.id])
-      return
-    }
+    if (isClipLocked(clip)) return
     const element = scrollRef.current
-    select([clip.id])
+    const state = useTimelineStore.getState()
+    if (mode !== 'move' || !(multiSelect && state.selectedIds.includes(clip.id))) {
+      select([clip.id])
+    }
+    const group = mode === 'move' ? groupDragItems(clip) : []
+    groupPreviewRef.current = group.length > 1 ? group : null
+    setGroupPreview(group.length > 1 ? group : null)
     updatePreview({
       startMs: clip.startMs,
       durationMs: clip.durationMs,
@@ -305,7 +371,8 @@ export const MobileStudioTimeline = forwardRef<
       startMs: clip.startMs,
       durationMs: clip.durationMs,
       ripple,
-      startScrollLeft: element?.scrollLeft ?? 0
+      startScrollLeft: element?.scrollLeft ?? 0,
+      group
     })
   }
 
@@ -326,6 +393,39 @@ export const MobileStudioTimeline = forwardRef<
     event: ReactPointerEvent<HTMLDivElement>,
     clip: TimelineClip
   ): void => {
+    if (multiSelect) {
+      event.stopPropagation()
+      clearPendingClipPress()
+      const el = event.currentTarget
+      const startX = event.clientX
+      const startY = event.clientY
+      const pointerId = event.pointerId
+      const touch = event.pointerType === 'touch'
+      let timer = 0
+      if (touch) {
+        timer = window.setTimeout(() => {
+          const pending = pendingClipRef.current
+          if (!pending || pending.pointerId !== pointerId) return
+          pendingClipRef.current = null
+          const store = useTimelineStore.getState()
+          if (!store.selectedIds.includes(clip.id)) store.select([clip.id])
+          beginDrag(clip, 'move', pending.startX, false)
+        }, LONG_PRESS_MS)
+      } else {
+        el.setPointerCapture(pointerId)
+      }
+      pendingClipRef.current = {
+        pointerId,
+        timer,
+        clip,
+        el,
+        startX,
+        startY,
+        cutMode: false,
+        multiSelect: true
+      }
+      return
+    }
     if (isClipLocked(clip)) {
       event.stopPropagation()
       if (event.pointerType !== 'touch') {
@@ -406,10 +506,20 @@ export const MobileStudioTimeline = forwardRef<
   ): void => {
     const pending = pendingClipRef.current
     if (!pending || pending.pointerId !== event.pointerId) return
-    if (
-      Math.hypot(event.clientX - pending.startX, event.clientY - pending.startY) >
-      MOVE_CANCEL_PX
-    ) {
+    const distance = Math.hypot(
+      event.clientX - pending.startX,
+      event.clientY - pending.startY
+    )
+    if (pending.multiSelect && distance > 6) {
+      clearPendingClipPress()
+      const store = useTimelineStore.getState()
+      if (!store.selectedIds.includes(pending.clip.id)) {
+        store.select([pending.clip.id])
+      }
+      beginDrag(pending.clip, 'move', pending.startX, false)
+      return
+    }
+    if (distance > MOVE_CANCEL_PX) {
       clearPendingClipPress()
     }
   }
@@ -420,6 +530,10 @@ export const MobileStudioTimeline = forwardRef<
     const pending = pendingClipRef.current
     if (!pending || pending.pointerId !== event.pointerId) return
     clearPendingClipPress()
+    if (pending.multiSelect) {
+      useTimelineStore.getState().toggleSelection(pending.clip.id, true)
+      return
+    }
     if (!isClipLocked(pending.clip) && (pending.cutMode || tool === 'cut')) {
       const rect = pending.el.getBoundingClientRect()
       const atMs = pending.clip.startMs + (pending.startX - rect.left) / pxPerMs
@@ -500,7 +614,12 @@ export const MobileStudioTimeline = forwardRef<
 
   useEffect(() => {
     if (!drag || !doc) return
-    const targets = snapTargets(doc, drag.trackId, drag.clipId, playheadMs)
+    const targets = snapTargets(
+      doc,
+      drag.trackId,
+      drag.clipId,
+      useTimelineStore.getState().playheadMs
+    )
     const threshold = 8 / pxPerMs
 
     const preventTouchScroll = (event: TouchEvent): void => {
@@ -541,11 +660,22 @@ export const MobileStudioTimeline = forwardRef<
       if (drag.mode === 'move') {
         const raw = drag.startMs + deltaMs
         const start = snapOn ? snapValue(raw, targets, threshold) : raw
+        const nextStart = Math.max(0, start)
         updatePreview({
-          startMs: Math.max(0, start),
+          startMs: nextStart,
           durationMs: drag.durationMs,
           trackId: targetTrackId
         })
+        if (drag.group.length > 1) {
+          const delta = nextStart - drag.startMs
+          const nextGroup = drag.group.map((item) => ({
+            ...item,
+            startMs: Math.max(0, item.startMs + delta),
+            trackId: item.clipId === drag.clipId ? targetTrackId : item.trackId
+          }))
+          groupPreviewRef.current = nextGroup
+          setGroupPreview(nextGroup)
+        }
         return
       }
       if (drag.mode === 'trim-start') {
@@ -575,20 +705,37 @@ export const MobileStudioTimeline = forwardRef<
       stopAutoScroll()
       const current = previewRef.current
       if (current) {
+        const group = groupPreviewRef.current ?? drag.group
+        const groupMoved =
+          group.length > 1 &&
+          group.some(
+            (item, index) =>
+              Math.round(item.startMs) !== drag.group[index]?.startMs ||
+              item.trackId !== drag.group[index]?.trackId
+          )
         if (
           drag.mode === 'move' &&
           (Math.round(current.startMs) !== drag.startMs ||
-            current.trackId !== drag.trackId)
+            current.trackId !== drag.trackId ||
+            groupMoved)
         ) {
+          const moves =
+            group.length > 1
+              ? group.map((item) => ({
+                  clipId: item.clipId,
+                  startMs: Math.round(item.startMs),
+                  trackId: item.trackId
+                }))
+              : [
+                  {
+                    clipId: drag.clipId,
+                    startMs: Math.round(current.startMs),
+                    trackId: current.trackId
+                  }
+                ]
           dispatch({
             op: 'moveClips',
-            moves: [
-              {
-                clipId: drag.clipId,
-                startMs: Math.round(current.startMs),
-                trackId: current.trackId
-              }
-            ],
+            moves,
             mode: 'insert'
           })
         } else if (drag.mode === 'trim-start') {
@@ -617,12 +764,16 @@ export const MobileStudioTimeline = forwardRef<
       }
       setDrag(null)
       updatePreview(null)
+      groupPreviewRef.current = null
+      setGroupPreview(null)
     }
 
     const onCancel = (): void => {
       stopAutoScroll()
       setDrag(null)
       updatePreview(null)
+      groupPreviewRef.current = null
+      setGroupPreview(null)
     }
 
     window.addEventListener('pointermove', onMove)
@@ -634,7 +785,7 @@ export const MobileStudioTimeline = forwardRef<
       window.removeEventListener('pointerup', onUp)
       window.removeEventListener('pointercancel', onCancel)
     }
-  }, [drag, doc, playheadMs, pxPerMs, dispatch])
+  }, [drag, doc, pxPerMs, dispatch])
 
   if (!doc) {
     return (
@@ -642,7 +793,7 @@ export const MobileStudioTimeline = forwardRef<
     )
   }
 
-  const isSelected = (id: string): boolean => selectedIds.includes(id)
+  const isSelected = (id: string): boolean => selectedSet.has(id)
   const dragClip =
     drag && preview
       ? (doc.clips.find((clip) => clip.id === drag.clipId) ?? null)
@@ -780,7 +931,7 @@ export const MobileStudioTimeline = forwardRef<
                         trackIndex % 2 === 0 ? LANE_ALT_CLASS : ''
                       }`}
                     >
-                      {clipsOfTrack(doc, track.id).map((clip) => {
+                      {(timelineIndex?.clipsByTrack.get(track.id) ?? []).map((clip) => {
                         const active = drag?.clipId === clip.id
                         if (active && preview && preview.trackId !== track.id) {
                           return null
@@ -873,17 +1024,35 @@ export const MobileStudioTimeline = forwardRef<
                           </span>
                         </div>
                       ) : null}
+                      {groupPreview
+                        ?.filter(
+                          (item) =>
+                            item.trackId === track.id && item.clipId !== drag?.clipId
+                        )
+                        .map((item) => {
+                          const groupClip = doc.clips.find((clip) => clip.id === item.clipId)
+                          if (!groupClip) return null
+                          return (
+                            <div
+                              key={`group-${item.clipId}`}
+                              className={`pointer-events-none absolute top-[3px] flex h-[38px] items-center overflow-hidden rounded-md border border-border opacity-60 ${clipToneClass(groupClip)}`}
+                              style={{
+                                left: item.startMs * pxPerMs,
+                                width: Math.max(2, item.durationMs * pxPerMs)
+                              }}
+                            >
+                              <span className="truncate px-1.5 text-[10px] text-fg-muted">
+                                {groupClip.name}
+                              </span>
+                            </div>
+                          )
+                        })}
                     </div>
                   )
                 })}
               </div>
 
-              <div
-                className="pointer-events-none absolute top-0 bottom-0 z-[5] w-[1.5px] bg-pick-bar"
-                style={{ left: playheadMs * pxPerMs }}
-              >
-                <span className="absolute -left-[3px] top-0 size-2 rotate-45 rounded-[1px] bg-pick-bar" />
-              </div>
+              <MobilePlayhead pxPerMs={pxPerMs} scrollRef={scrollRef} />
             </div>
           </div>
         </div>

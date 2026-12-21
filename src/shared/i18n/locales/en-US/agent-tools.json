@@ -157,6 +157,13 @@
     "toolNotImplemented": "Unimplemented timeline tool: {{name}}",
     "trackNotFound": "Track {{trackId}} not found",
     "transitionAudioUnsupported": "Audio clips do not support transitions",
-    "turnEnded": "This turn has ended or was cancelled"
+    "turnEnded": "This turn has ended or was cancelled",
+    "planLabelMusicSync": "Beat sync",
+    "nodeNotFound": "Node not found",
+    "scriptFilmEmpty": "Script is empty",
+    "trackLimit": "Track limit (50) reached",
+    "mainTrackLocked": "Main track cannot be removed",
+    "lastTrackLocked": "Keep at least one track",
+    "noSpeech": "No speech detected"
   }
 }

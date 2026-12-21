@@ -2,10 +2,14 @@ import { applyCommand, type TimelineCommand } from './timeline-commands'
 import type { TimelineDoc } from './timeline-schema'
 
 export const HISTORY_LIMIT = 50
+export const HISTORY_COALESCE_WINDOW_MS = 800
 
 export interface TimelineHistory {
   past: TimelineDoc[]
   future: TimelineDoc[]
+  /** 连续拖动合并：同一控件在窗口内只保留首次快照 */
+  coalesceKey?: string
+  coalesceAt?: number
 }
 
 export function createHistory(): TimelineHistory {
@@ -21,6 +25,42 @@ export function pushHistory(
   const past = [...history.past, before]
   if (past.length > limit) past.shift()
   return { past, future: [] }
+}
+
+/**
+ * 连续输入合并历史：同一 key 在窗口内不追加快照，撤销一次回到手势开始前；
+ * 切换控件/超时/非连续操作时恢复普通入栈。
+ */
+export function pushHistoryCoalesced(
+  history: TimelineHistory,
+  before: TimelineDoc,
+  coalesceKey: string,
+  nowMs: number = Date.now(),
+  windowMs: number = HISTORY_COALESCE_WINDOW_MS,
+  limit = HISTORY_LIMIT
+): TimelineHistory {
+  const lastAt = history.coalesceAt ?? 0
+  const canMerge =
+    history.coalesceKey === coalesceKey &&
+    nowMs - lastAt <= windowMs &&
+    nowMs >= lastAt &&
+    history.past.length > 0
+  if (canMerge) {
+    return {
+      past: history.past,
+      future: [],
+      coalesceKey,
+      coalesceAt: nowMs
+    }
+  }
+  const past = [...history.past, before]
+  if (past.length > limit) past.shift()
+  return {
+    past,
+    future: [],
+    coalesceKey,
+    coalesceAt: nowMs
+  }
 }
 
 export interface HistoryStep {

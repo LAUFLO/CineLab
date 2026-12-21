@@ -86,7 +86,7 @@ describe('mcp tool catalog', () => {
   })
 
   it('exposes the expected number of tools', () => {
-    expect(tools).toHaveLength(142)
+    expect(tools).toHaveLength(147)
     expect(tools.map((tool) => tool.name)).toEqual(
       expect.arrayContaining([
         'provider_inspect',

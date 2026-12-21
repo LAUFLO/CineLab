@@ -34,24 +34,32 @@ function atempoChain(speed: number): string[] {
   return parts
 }
 
-function nextClipForTransition(
-  doc: TimelineDoc,
-  clip: TimelineClip
-): TimelineClip | null {
-  const end = clip.startMs + clip.durationMs
-  const next = doc.clips
-    .filter(
-      (item) =>
-        item.trackId === clip.trackId &&
-        item.id !== clip.id &&
-        item.startMs >= end &&
-        item.transitionIn
-    )
-    .sort((a, b) => a.startMs - b.startMs)[0]
-
-  if (!next) return null
-  if (Math.abs(next.startMs - end) > 2) return null
-  return next
+/** 一次按轨排序预建“下一转场片段”邻接表，替代每个输入全量 filter+sort */
+function buildNextTransitionMap(doc: TimelineDoc): Map<string, TimelineClip> {
+  const byTrack = new Map<string, TimelineClip[]>()
+  for (const clip of doc.clips) {
+    const list = byTrack.get(clip.trackId) ?? []
+    list.push(clip)
+    byTrack.set(clip.trackId, list)
+  }
+  const result = new Map<string, TimelineClip>()
+  for (const list of byTrack.values()) {
+    list.sort((a, b) => a.startMs - b.startMs)
+    for (let index = 0; index < list.length; index += 1) {
+      const clip = list[index]
+      const end = clip.startMs + clip.durationMs
+      for (let nextIndex = index + 1; nextIndex < list.length; nextIndex += 1) {
+        const candidate = list[nextIndex]
+        if (candidate.startMs < end) continue
+        if (candidate.startMs - end > 2) break
+        if (Math.abs(candidate.startMs - end) <= 2 && candidate.transitionIn) {
+          result.set(clip.id, candidate)
+        }
+        break
+      }
+    }
+  }
+  return result
 }
 
 /** 收集所有可混音的音频片段：音频轨 + 有音轨的视频 */
@@ -104,13 +112,14 @@ export function buildAudioFilters(
 ): AudioFilterPlan {
   const filters: string[] = []
   const labels: string[] = []
+  const nextTransitions = buildNextTransitionMap(doc)
 
   inputs.forEach((item, index) => {
     const { clip } = item
     const sourceStart = Math.max(0, clip.sourceStartMs) / 1000
     const duration = Math.max(0.01, clip.durationMs) / 1000
     const speed = Math.max(0.1, Math.min(10, clip.speed || 1))
-    const next = nextClipForTransition(doc, clip)
+    const next = nextTransitions.get(clip.id) ?? null
     const tail = next?.transitionIn
       ? Math.max(0, next.transitionIn.durationMs) / 1000
       : 0

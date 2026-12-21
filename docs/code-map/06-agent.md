@@ -3,7 +3,8 @@
 日期：2026-11-30
 状态：现行
 适用版本：v0.8.1
-最后核对：2026-12-20
+最后核对：2026-12-21
+> 2026-12-21：Agent 新增 5 个剪辑室时间线工具并补齐多轮时间线 diff 展示、校验与 MCP 元数据；MCP 工具总数更新为 147。
 
 ## 这个模块负责什么
 
@@ -171,7 +172,7 @@ AgentPanel
 | `src/main/agent/capabilities/registry.ts` | 22 |
 | `src/main/agent/capabilities/types.ts` | 91 |
 | `src/main/agent/main-tools.ts` | 903 |
-| `src/main/agent/model.ts` | 279 |
+| `src/main/agent/model.ts` | 280 |
 | `src/main/agent/pi/events.ts` | 126 |
 | `src/main/agent/pi/loader.ts` | 34 |
 | `src/main/agent/pi/model-runtime.ts` | 725 |
@@ -206,7 +207,7 @@ AgentPanel
 | `src/main/agent/tools/skill-admin.ts` | 131 |
 | `src/main/agent/tools/skills.ts` | 98 |
 | `src/main/agent/tools/stage.ts` | 1432 |
-| `src/main/agent/tools/timeline.ts` | 1014 |
+| `src/main/agent/tools/timeline.ts` | 1269 |
 | `src/main/agent/tools/workflow.ts` | 104 |
 | `src/main/mcp/auto-tools.ts` | 168 |
 | `src/main/mcp/catalog.ts` | 11 |
@@ -217,8 +218,8 @@ AgentPanel
 | `src/main/mcp/stdio-bridge.ts` | 104 |
 | `src/main/mcp/tool-types.ts` | 26 |
 | `src/main/mcp/write-runner.ts` | 162 |
-| `src/renderer/src/agent/AgentPanel.tsx` | 1359 |
-| `src/renderer/src/agent/agentStore.ts` | 1297 |
+| `src/renderer/src/agent/AgentPanel.tsx` | 1396 |
+| `src/renderer/src/agent/agentStore.ts` | 1303 |
 | `src/renderer/src/agent/canvasBridge.ts` | 1545 |
 | `src/renderer/src/agent/commandHandlers.ts` | 73 |
 | `src/renderer/src/agent/filmBridge.ts` | 620 |
@@ -228,15 +229,15 @@ AgentPanel
 | `src/renderer/src/agent/panel/ProposalCard.tsx` | 172 |
 | `src/renderer/src/agent/panel/ThoughtGroup.tsx` | 131 |
 | `src/renderer/src/agent/panel/utils.tsx` | 156 |
-| `src/renderer/src/agent/pipelineBridge.ts` | 2455 |
+| `src/renderer/src/agent/pipelineBridge.ts` | 2434 |
 | `src/renderer/src/agent/projectBridge.ts` | 87 |
 | `src/renderer/src/agent/stageBridge.ts` | 1077 |
-| `src/renderer/src/agent/timelineBridge.ts` | 1093 |
+| `src/renderer/src/agent/timelineBridge.ts` | 1267 |
 | `src/renderer/src/mcp/commandBridge.ts` | 185 |
 | `src/shared/agent-commands.ts` | 40 |
 | `src/shared/agent-proposal.ts` | 140 |
 | `src/shared/agent-tools.ts` | 76 |
-| `src/shared/agent.ts` | 268 |
+| `src/shared/agent.ts` | 273 |
 | `src/shared/capabilities.ts` | 488 |
 | `src/shared/mcp-command.ts` | 14 |
 | `src/shared/pipeline-retry.test.ts` | 161 |

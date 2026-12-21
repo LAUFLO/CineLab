@@ -1,5 +1,6 @@
 import type { GenerateRequest } from './generation'
 import type { Capability } from './provider-schema'
+import type { TimelineDiff } from './timeline-diff'
 
 export type AgentProfileId = 'canvas' | 'clip' | 'film' | 'stage'
 
@@ -70,6 +71,8 @@ export interface AgentModelInfo {
   name: string
   providerName?: string
   output: 'text' | 'image' | 'video' | 'audio'
+  /** 原始能力标识，例如 audio.tts / audio.music / image.edit */
+  capability?: string
 }
 
 export interface AgentGenerationModels {
@@ -154,6 +157,8 @@ export interface AgentTurnChange {
   previousPositions: Record<string, { x: number; y: number }>
   /** 本轮是否修改了剪辑室时间线 */
   timelineUpdated?: boolean
+  /** 本轮时间线前后差异（由渲染端 endCommandTurn 计算） */
+  timelineDiff?: TimelineDiff
   /** 本轮是否修改了导演台场景 */
   stageUpdated?: boolean
   /** 本轮是否修改了拉片数据 */

@@ -12,7 +12,7 @@
       "src/renderer/src/canvas/tail-frame.ts",
       "src/renderer/src/stores/canvas-model.ts",
       "src/renderer/src/stores/canvas.ts",
-    "src/renderer/src/stores/mobile-canvas.ts",
+      "src/renderer/src/stores/mobile-canvas.ts",
       "src/renderer/src/stores/annotations.ts",
       "src/shared/annotation-schema.ts",
       "src/renderer/src/stores/edge-references.ts",
@@ -113,7 +113,12 @@
       "src/shared/subtitles.ts",
       "src/shared/subtitle-presets.ts",
       "src/shared/audio-fx.ts",
-      "src/shared/sound-schema.ts"
+      "src/shared/sound-schema.ts",
+      "src/shared/timeline-index.ts",
+      "src/shared/timeline-subtitles.ts",
+      "src/shared/timeline-diff.ts",
+      "src/shared/timeline-clipboard.ts",
+      "src/shared/script-film.ts"
     ]
   },
   {

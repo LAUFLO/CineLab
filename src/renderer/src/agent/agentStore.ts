@@ -1176,8 +1176,14 @@ export const useAgentStore = create<AgentState>((set, get) => ({
         break
       case 'turn_end': {
         useCanvasStore.getState().endCommandTurn(event.turn.id)
-        useTimelineStore.getState().endCommandTurn(event.turn.id)
+        const timelineDiff = useTimelineStore.getState().endCommandTurn(event.turn.id)
         useStageStore.getState().endCommandTurn(event.turn.id)
+        const endedTurn = timelineDiff
+          ? {
+              ...event.turn,
+              change: { ...event.turn.change, timelineDiff }
+            }
+          : event.turn
         set((state) => {
           const messages = state.messages.map((message) =>
             message.role === 'tool' &&
@@ -1199,7 +1205,7 @@ export const useAgentStore = create<AgentState>((set, get) => ({
           return {
             running: false,
             currentTurnId: null,
-            lastTurn: event.turn,
+            lastTurn: endedTurn,
             pendingConfirm: null,
             confirming: false,
             activity: {
@@ -1209,7 +1215,7 @@ export const useAgentStore = create<AgentState>((set, get) => ({
               steering: [],
               followUp: []
             },
-            turns: [...state.turns, event.turn],
+            turns: [...state.turns, endedTurn],
             messages:
               event.turn.status === 'cancelled'
                 ? [

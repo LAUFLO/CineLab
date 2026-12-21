@@ -7,14 +7,14 @@
 
 | 编号 | 模块 | 文件 | 行数 |
 |---|---|---|---|
-| 01 | [画布](./01-canvas.md) | 173 | 53286 |
-| 02 | [生成与模型](./02-generation.md) | 122 | 37005 |
-| 03 | [剪辑室](./03-clip-studio.md) | 50 | 12114 |
+| 01 | [画布](./01-canvas.md) | 173 | 53160 |
+| 02 | [生成与模型](./02-generation.md) | 123 | 37063 |
+| 03 | [剪辑室](./03-clip-studio.md) | 64 | 16715 |
 | 04 | [导演台与白模预演](./04-director-stage.md) | 51 | 15632 |
 | 05 | [逐帧拉片](./05-film-study.md) | 17 | 6242 |
-| 06 | [CineBot 与 Agent](./06-agent.md) | 78 | 25692 |
-| 07 | [存储、IPC 与安全](./07-storage-ipc.md) | 180 | 47478 |
-| 10 | [UI 组件与面板](./10-ui.md) | 97 | 23888 |
+| 06 | [CineBot 与 Agent](./06-agent.md) | 78 | 26149 |
+| 07 | [存储、IPC 与安全](./07-storage-ipc.md) | 181 | 47513 |
+| 10 | [UI 组件与面板](./10-ui.md) | 98 | 23976 |
 | 12 | [i18n](./12-i18n.md) | 7 | 519 |
 
 > 只统计互斥归属的目录/文件；renderer 的节点组件统一归 01，其他模块在正文中引用。
@@ -180,6 +180,11 @@
 | `timeline_set_transition` | `timeline.setTransition` |  |  |
 | `timeline_export` | `timeline.export` | 是 |  |
 | `timeline_export_subtitles` | `timeline.exportSubtitles` | 是 |  |
+| `timeline_add_track` | `timeline.addTrack` |  |  |
+| `timeline_update_track` | `timeline.updateTrack` |  |  |
+| `timeline_remove_track` | `timeline.removeTrack` | 是 |  |
+| `timeline_music_sync` | `timeline.musicSync` | 是 |  |
+| `timeline_script_film` | `timeline.scriptFilm` | 是 |  |
 | `workflow_list` | `workflow.list` |  | 是 |
 | `workflow_save` | `workflow.save` | 是 |  |
 | `workflow_apply` | `workflow.apply` | 是 |  |
@@ -347,6 +352,7 @@
 - `src/main/stage/__tests__/storage.test.ts`
 - `src/main/storage/__tests__/s3.test.ts`
 - `src/main/team/__tests__/asset-sync.test.ts`
+- `src/main/timeline/__tests__/optimization.test.ts`
 - `src/main/timeline/__tests__/transcribe.test.ts`
 - `src/main/update/__tests__/sources.test.ts`
 - `src/main/workflows/__tests__/build.test.ts`
@@ -397,6 +403,7 @@
 - `src/renderer/src/stores/__tests__/presence-dedupe.test.ts`
 - `src/renderer/src/stores/__tests__/text-defer.test.ts`
 - `src/renderer/src/stores/team/__tests__/access.test.ts`
+- `src/renderer/src/studio/__tests__/optimization.test.ts`
 - `src/renderer/src/studio/mobile/__tests__/mobile-studio-utils.test.ts`
 - `src/server/__tests__/admin.test.ts`
 - `src/server/__tests__/alerts.test.ts`
@@ -476,6 +483,7 @@
 - `src/shared/__tests__/timeline-history.test.ts`
 - `src/shared/__tests__/timeline-keyframes.test.ts`
 - `src/shared/__tests__/timeline-layout.test.ts`
+- `src/shared/__tests__/timeline-optimization.test.ts`
 - `src/shared/__tests__/timeline-schema.test.ts`
 - `src/shared/__tests__/timeline-snap.test.ts`
 - `src/shared/__tests__/timeline-tools.test.ts`

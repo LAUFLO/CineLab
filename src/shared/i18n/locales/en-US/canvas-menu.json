@@ -178,7 +178,11 @@
     "studioName": "{{title}} · Clip Studio",
     "studioTooltip": "Send the assets in this shot list group to Clip Studio",
     "toNormalGroup": "Convert to normal group",
-    "ungroup": "Ungroup"
+    "ungroup": "Ungroup",
+    "film": "Make film",
+    "filmTooltip": "Create a studio and fill its timeline with available outputs in shot order",
+    "filmCreated": "Film timeline created with {count} clips",
+    "filmCreatedMissing": "Created {count} clips; {missing} nodes have no renderable output yet"
   },
   "uploadMenu": {
     "library": "Library upload",

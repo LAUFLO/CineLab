@@ -182,9 +182,9 @@ export function remapNodeReferences(
   }
 
   if (node.type === 'studio' && node.data.references) {
-    const next: Record<string, string> = {}
+    const next: Record<string, string | string[]> = {}
     for (const [key, value] of Object.entries(node.data.references)) {
-      next[mapRef(key)] = value
+      next[mapRef(key)] = Array.isArray(value) ? [...value] : value
     }
     node.data.references = next
   }

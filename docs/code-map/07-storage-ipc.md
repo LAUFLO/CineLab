@@ -3,7 +3,8 @@
 日期：2026-11-30
 状态：现行
 适用版本：v0.8.1
-最后核对：2026-12-20
+最后核对：2026-12-21
+> 2026-12-21：新增 `timeline-render` 专用 preload 与二进制帧通道；`server/http.ts` 兼容 Windows 透明加密文件 stat 与 `.tmp` rename EXDEV 回退；导出拼接清单改用 `.ffconcat` 规避透明加密阻断 ffmpeg。
 > 2026-12-19：移动端配对会话有效期改为按设备独立设置：新增 `mobile:set-device-session-ttl` 通道与 `setDeviceSessionTtl`，`mobile:create-pairing-code` 支持可选 TTL 参数；`team:download-library-asset`、`team:download-team-workflow-package`、`team:save-team-workflow` 恢复 RPC 直通，团队导出/下载通道在远端事件下写临时文件并返回一次性 `/api/download/<token>` 地址；移动服务新增 `/api/upload/asset`、`/api/upload/library`、`/api/scene/model-thumb` 二进制上传端点。
 跨端画布同步：`project:save-canvas` 成功后向窗口发送 `project:canvas-changed`（含 path/canvasId/hash/at/sourceDeviceId），事件转发覆盖所有已配对会话；渲染端 `applyRemoteCanvas` 在非脏、非保存中且非本端刚保存时重载，抑制窗口内不自动保存，避免回环。
 远端发起的 Agent 回合使用固定窗口 id（-1001）：事件与工具调用只回到远端会话，工具在该会话的渲染端执行，确认/拒绝同样走 RPC；桌面窗口不参与远端回合。项目/画布切换改由渲染端自身 RPC（`project:open` / `project:switch-canvas`）完成，旧的 mobile 专用 `/api/projects`、`/api/canvases` 路由与 bridge 方法已删除。
@@ -291,6 +292,7 @@ Renderer
 | `src/mobile-web/viewport.ts` | 37 |
 | `src/preload/index.d.ts` | 10 |
 | `src/preload/index.ts` | 1159 |
+| `src/preload/timeline-render.ts` | 15 |
 | `src/renderer/src/stores/__tests__/canvas-apply-latency.test.ts` | 173 |
 | `src/renderer/src/stores/__tests__/canvas-ops.test.ts` | 98 |
 | `src/renderer/src/stores/__tests__/offline-queue-storage.test.ts` | 68 |
@@ -317,7 +319,7 @@ Renderer
 | `src/server/collab.ts` | 299 |
 | `src/server/config.ts` | 85 |
 | `src/server/features.ts` | 39 |
-| `src/server/http.ts` | 3979 |
+| `src/server/http.ts` | 3995 |
 | `src/server/index.ts` | 105 |
 | `src/server/lease.ts` | 113 |
 | `src/server/library.ts` | 1094 |
@@ -335,7 +337,7 @@ Renderer
 | `src/server/ws.ts` | 304 |
 | `src/shared/admin-schema.ts` | 165 |
 | `src/shared/asset-schema.ts` | 20 |
-| `src/shared/ipc-contract.ts` | 1317 |
+| `src/shared/ipc-contract.ts` | 1321 |
 | `src/shared/library-migration.ts` | 17 |
 | `src/shared/library-schema.ts` | 106 |
 | `src/shared/mobile-schema.ts` | 43 |
@@ -506,7 +508,7 @@ Renderer
 | `src/server/ws.ts` | `attachCollabServer` |
 | `src/shared/admin-schema.ts` | `AdminUserStatus`、`WatermarkPosition`、`AdminProjectRow`、`AdminUserRow`、`AdminBackupInfo`、`AdminBranding`、`AdminOffsite`、`AdminSettings`、`AdminStorageInfo`、`AdminOffsiteStatus`、`AdminBrandingIntro`、`AdminOverview`、`AdminProjectsResponse`、`AdminLeaseInfo`、`AdminProjectDetail`、`AdminTrashEntry`、`AdminTrashResponse`、`AdminUsersResponse`、`AdminInviteResponse`、`AdminStorageResponse`、`AdminBrandingResponse`、`AdminBackupsResponse`、`AdminOffsiteBackupsResponse`、`AdminSecurityResponse` |
 | `src/shared/asset-schema.ts` | `AssetScope`、`ReferenceScope`、`AssetRef` |
-| `src/shared/ipc-contract.ts` | `ThemeMode`、`AppInfo`、`ImportedProjectAsset`、`ProjectApi`、`TeamApi`、`WorkflowApi`、`SettingsApi`、`StorageApi`、`GenerateApi`、`LibraryApi`、`ExportResult`、`ClipboardContent`、`ClipboardApi`、`ExportApi`、`MediaApi`、`ComponentsApi`、`TimelineExportProgress`、`TimelineExportResult`、`TimelineVideoCodec`、`TimelineExportSettings`、`TimelineTranscribeRequest`、`TimelineTranscribeSegment`、`TimelineTranscribeResult`、`TimelineTranscribeProgress` …（共 53 个） |
+| `src/shared/ipc-contract.ts` | `ThemeMode`、`AppInfo`、`ImportedProjectAsset`、`ProjectApi`、`TeamApi`、`WorkflowApi`、`SettingsApi`、`StorageApi`、`GenerateApi`、`LibraryApi`、`ExportResult`、`ClipboardContent`、`ClipboardApi`、`ExportApi`、`MediaApi`、`ComponentsApi`、`TimelineExportProgress`、`TimelineExportResult`、`TimelineVideoCodec`、`TimelineExportQuality`、`TimelineExportSettings`、`TimelineTranscribeRequest`、`TimelineTranscribeSegment`、`TimelineTranscribeResult` …（共 54 个） |
 | `src/shared/library-migration.ts` | `LibraryMigrateProgress`、`LibraryMigrateResult` |
 | `src/shared/library-schema.ts` | `LibraryAssetKind`、`LibraryAsset`、`LibraryFolderNode`、`LibraryRootInfo`、`ThumbCacheInfo`、`SaveAssetInput`、`AddToLibraryInput`、`CharacterCard`、`PromptTemplate`、`TemplateInput`、`DEFAULT_LIBRARY_FOLDERS`、`CHARACTER_FOLDER`、`SCENE_FOLDER`、`AUDIO_FOLDER`、`PROMPT_FOLDER`、`STYLE_FOLDER`、`POSES_FOLDER`、`TEMPLATE_EXT` |
 | `src/shared/mobile-schema.ts` | `MobileSessionTtl`、`MobileDeviceInfo`、`MobilePairingCodeResult`、`MobileTunnelState`、`MobileRemoteStatus`、`MobilePasswordChangeInput` |

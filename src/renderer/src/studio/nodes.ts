@@ -3,11 +3,18 @@ import { sharedT } from '@shared/i18n'
 import type { GeneratedAsset } from '@shared/generation'
 import type { LibraryAsset } from '@shared/library-schema'
 import { docDurationMs } from '@shared/timeline-layout'
-import type { TimelineDoc } from '@shared/timeline-schema'
+import {
+  createTimeline,
+  mainTrackId,
+  newClipId,
+  type TimelineClip,
+  type TimelineDoc
+} from '@shared/timeline-schema'
 import {
   absolutePosition,
   isGroupNode,
   isStudioNode,
+  nodeOutputs,
   nodeSize,
   useCanvasStore,
   type CanvasNode
@@ -233,25 +240,33 @@ export function syncStudioAfterSave(
   if (!studio || !isStudioNode(studio)) return
 
   const clipCount = doc.clips.length
-
-  state.patchStudioNode(studioNodeId, {
-    status: clipCount > 0 ? 'done' : 'idle',
-    clipCount,
-    durationMs: docDurationMs(doc),
-    references: referencesFromDoc(doc)
-  })
+  const durationMs = docDurationMs(doc)
+  const references = referencesFromDoc(doc)
+  const status = clipCount > 0 ? 'done' : 'idle'
+  const summaryUnchanged =
+    studio.data.status === status &&
+    studio.data.clipCount === clipCount &&
+    studio.data.durationMs === durationMs &&
+    JSON.stringify(studio.data.references ?? null) === JSON.stringify(references)
+  if (!summaryUnchanged) {
+    state.patchStudioNode(studioNodeId, {
+      status,
+      clipCount,
+      durationMs,
+      references
+    })
+  }
+  const refreshed = useCanvasStore.getState().nodes.find((node) => node.id === studioNodeId)
+  if (!refreshed || !isStudioNode(refreshed)) return
+  const studioData = refreshed.data
+  const current = studioData.filmStatus
+  const hasOutput = (studioData.outputs?.length ?? 0) > 0
 
   if (clipCount === 0) {
     // 时间线清空但已有成片时保留成片，只标记待更新
-    state.setStudioFilmStatus(
-      studioNodeId,
-      (studio.data.outputs?.length ?? 0) > 0 ? 'stale' : 'empty'
-    )
+    state.setStudioFilmStatus(studioNodeId, hasOutput ? 'stale' : 'empty')
     return
   }
-
-  const current = studio.data.filmStatus
-  const hasOutput = (studio.data.outputs?.length ?? 0) > 0
 
   if (markStale) {
     if (current === 'ready' || current === 'rendering') {
@@ -268,4 +283,137 @@ export function syncStudioAfterSave(
   } else if (current === 'empty' || current === 'missing' || !current) {
     state.setStudioFilmStatus(studioNodeId, 'pending')
   }
+}
+
+export interface AssembleTimelineOutput {
+  nodeId: string
+  title: string
+  outputId: string
+  path: string
+  scope: 'project' | 'global'
+  kind: 'video' | 'image'
+  durationMs: number
+  width?: number
+  height?: number
+}
+
+/** 把按顺序整理好的画布输出组装成 TimelineDoc（供分镜组一键成片与流水线复用） */
+export function buildTimelineFromOutputs(input: {
+  timelineId: string
+  title: string
+  width?: number
+  height?: number
+  fps?: number
+  outputs: AssembleTimelineOutput[]
+}): TimelineDoc {
+  const draft = createTimeline({
+    id: input.timelineId,
+    name: input.title,
+    width: input.width ?? 1920,
+    height: input.height ?? 1080,
+    fps: input.fps ?? 24
+  })
+  const trackId = mainTrackId(draft)
+  if (!trackId) return draft
+  let cursor = 0
+  const clips: TimelineClip[] = input.outputs.map((item) => {
+    const durationMs = Math.max(1, Math.round(item.durationMs))
+    const clip: TimelineClip = {
+      id: newClipId(),
+      trackId,
+      kind: item.kind,
+      name: item.title,
+      startMs: cursor,
+      durationMs,
+      sourceStartMs: 0,
+      speed: 1,
+      media: {
+        scope: item.scope,
+        path: item.path,
+        nodeId: item.nodeId,
+        outputId: item.outputId,
+        kind: item.kind,
+        ...(item.width ? { width: item.width } : {}),
+        ...(item.height ? { height: item.height } : {})
+      },
+      opacity: 1,
+      blend: 'normal',
+      volume: 1,
+      fadeInMs: 0,
+      fadeOutMs: 0,
+      muted: false,
+      preservePitch: true,
+      keys: []
+    }
+    cursor += durationMs
+    return clip
+  })
+  return createTimeline({
+    id: input.timelineId,
+    name: input.title,
+    width: input.width ?? 1920,
+    height: input.height ?? 1080,
+    fps: input.fps ?? 24,
+    tracks: draft.tracks,
+    clips
+  })
+}
+
+/**
+ * 分镜组/多选一键成片：创建剪辑室节点、按顺序收集可用输出、写入时间线并同步摘要。
+ * 返回缺失镜头数，便于 UI 提示。
+ */
+export async function assembleStudioFromNodes(
+  nodeIds: string[],
+  title?: string
+): Promise<{ studioId: string; timelineId: string; clipCount: number; missing: number } | null> {
+  const state = useCanvasStore.getState()
+  const materials = studioMaterials(state.nodes, nodeIds)
+  if (materials.length === 0) return null
+  const studioId = createStudioFromNodes(nodeIds, title)
+  if (!studioId) return null
+  const studio = useCanvasStore.getState().nodes.find((node) => node.id === studioId)
+  if (!studio || !isStudioNode(studio)) return null
+  const timelineId = studio.data.timelineId
+  const outputs: AssembleTimelineOutput[] = []
+  let missing = 0
+  for (const node of materials) {
+    if (node.type !== 'cine' && node.type !== 'film') {
+      missing += 1
+      continue
+    }
+    const output = nodeOutputs(node)[0]
+    if (!output || (output.kind !== 'video' && output.kind !== 'image')) {
+      missing += 1
+      continue
+    }
+    const durationMs =
+      Number(node.data.durationMs ?? 0) ||
+      Math.round(Number(output.duration ?? 0) * 1000) ||
+      3000
+    outputs.push({
+      nodeId: node.id,
+      title: node.data.title || '素材',
+      outputId: output.id,
+      path: output.path,
+      scope: (output.scope as 'project' | 'global' | undefined) ?? 'project',
+      kind: output.kind,
+      durationMs,
+      width: output.width,
+      height: output.height
+    })
+  }
+  const doc = buildTimelineFromOutputs({
+    timelineId,
+    title: title ?? studio.data.title,
+    width: outputs[0]?.width ?? 1920,
+    height: outputs[0]?.height ?? 1080,
+    outputs
+  })
+  await window.api.timeline.save(timelineId, doc)
+  syncStudioAfterSave(studioId, doc, { markStale: false })
+  useCanvasStore.getState().patchStudioNode(studioId, {
+    filmStatus: outputs.length > 0 ? 'pending' : 'empty'
+  })
+  return { studioId, timelineId, clipCount: outputs.length, missing }
 }

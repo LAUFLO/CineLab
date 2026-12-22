@@ -268,7 +268,6 @@ PromptBar 会把同一模型的全部参数合并成一个「生成设置」按�
 - `params.remove` 删除参数；`params.disable` 保留定义但不在界面显示、不发送
 - `capability` / `inputs` / `modes` / `features` 整体替换
 - `output` 与推断出的输出契约做浅合并
-- `simulatePresetUpgrade` 用新预设 + 旧 override 预览升级结果，删除项不会回来
 
 模型配置页不再显示「能力与输出」摘要卡，也不展示「预设对照」、差异列表、「恢复预设默认值」或「脱离预设」，没有「高级：能力与参数」折叠层。打开即可完整编辑，顺序为：输入能力 → 能力模式 → 生成参数 → 保存。
 

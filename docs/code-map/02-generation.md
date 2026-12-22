@@ -301,7 +301,7 @@ Prompt Bar / 节点操作
 | `src/shared/output/inference.ts` | 260 |
 | `src/shared/output/presets.ts` | 146 |
 | `src/shared/output/profile-error.ts` | 180 |
-| `src/shared/output/profile.ts` | 170 |
+| `src/shared/output/profile.ts` | 159 |
 | `src/shared/output/request-preview.ts` | 225 |
 | `src/shared/output/resolver.ts` | 676 |
 | `src/shared/output/types.ts` | 145 |
@@ -440,7 +440,7 @@ Prompt Bar / 节点操作
 | `src/shared/output/inference.ts` | `inferOutputContract` |
 | `src/shared/output/presets.ts` | `seedreamPresets`、`SEEDREAM_PIXEL_RULES`、`seedreamOutputContract`、`GPT_IMAGE_PIXEL_RULES`、`gptImageOutputContract`、`GEMINI_IMAGE_RATIOS`、`geminiImageOutputContract`、`FLUX_PIXEL_RULES`、`fluxOutputContract` |
 | `src/shared/output/profile-error.ts` | `CapabilityErrorKind`、`CapabilitySuggestion`、`CapabilityErrorInput`、`classifyCapabilityError` |
-| `src/shared/output/profile.ts` | `ModelProfileOverride`、`applyProfileOverrides`、`simulatePresetUpgrade`、`mergeProfileOverride` |
+| `src/shared/output/profile.ts` | `ModelProfileOverride`、`applyProfileOverrides`、`mergeProfileOverride` |
 | `src/shared/output/request-preview.ts` | `RequestPreviewInput`、`RequestPreview`、`buildRequestPreview` |
 | `src/shared/output/resolver.ts` | `ResolveGenerationInput`、`resolveGenerationPlan` |
 | `src/shared/output/types.ts` | `ParamRole`、`OutputFallback`、`PixelRules`、`RatioSizePreset`、`OutputWire`、`ImageOutputStrategy`、`ImageOutputContract`、`VideoOutputStrategy`、`DurationResolutionRow`、`VideoOutputContract`、`AudioOutputStrategy`、`AudioOutputContract`、`OutputContract`、`GenerationEffective`、`GenerationWarning`、`GenerationPlan` |

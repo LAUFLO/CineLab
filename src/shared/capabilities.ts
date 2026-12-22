@@ -9,29 +9,20 @@ import {
   contractGapsForAdapter,
   type ModelContract
 } from './model-contracts'
+import {
+  ADAPTER_CAPABILITIES,
+  type AdapterCapability,
+  type ModelInputFeature,
+  type ModelOutputFeature
+} from './adapter-registry'
+import { inferAdapterForModel } from './adapter-inference'
 
-/** 输入侧特性：影响能接收什么素材 */
-export type ModelInputFeature = 'mask' | 'reference-audio' | 'last-frame'
-
-/** 输出侧特性：影响生成结果本身 */
-export type ModelOutputFeature =
-  | 'sequential'
-  | 'layer'
-  | 'ocr'
-  | 'rgba'
-  | 'audio'
-  | 'multi-shot'
-
-export interface AdapterCapability {
-  /** 适配器真正会发送的媒体类型 */
-  media: MediaInput[]
-  /** 适配器真正实现的模式 */
-  modes: ModelModeId[]
-  /** 适配器真正处理的输入特性 */
-  inputFeatures: ModelInputFeature[]
-  /** 适配器真正处理的输出特性 */
-  outputFeatures: ModelOutputFeature[]
-}
+export { ADAPTER_CAPABILITIES } from './adapter-registry'
+export type {
+  AdapterCapability,
+  ModelInputFeature,
+  ModelOutputFeature
+} from './adapter-registry'
 
 export type CapabilityGapKind =
   | 'input'
@@ -65,225 +56,6 @@ const FALLBACK_ADAPTER: AdapterCapability = {
   outputFeatures: []
 }
 
-/**
- * 适配器能力表。
- *
- * 这里是「执行器真正能做到什么」的唯一来源，不从 modes 或 features 反推。
- * 模型显式声明的能力会与这张表取交集，差集写入 gaps。
- */
-export const ADAPTER_CAPABILITIES: Record<string, AdapterCapability> = {
-  'openai-compat': {
-    media: ['text', 'image'],
-    modes: ['t2i', 'i2i', 'layer'],
-    inputFeatures: ['mask'],
-    outputFeatures: ['layer', 'ocr', 'rgba', 'sequential']
-  },
-  'agnes-video': {
-    media: ['text', 'image', 'audio', 'video'],
-    modes: ['t2v', 'first-frame', 'first-last', 'reference'],
-    inputFeatures: ['reference-audio'],
-    outputFeatures: [],
-  },
-  'sora-video': {
-    media: ['text', 'image'],
-    modes: ['t2v', 'first-frame'],
-    inputFeatures: [],
-    outputFeatures: ['audio'],
-  },
-  'minimax-video': {
-    media: ['text', 'image'],
-    modes: ['t2v', 'first-frame', 'first-last', 'reference'],
-    inputFeatures: [],
-    outputFeatures: ['audio'],
-  },
-  'minimax-legacy': {
-    media: ['text', 'image'],
-    modes: ['t2v', 'first-frame', 'first-last'],
-    inputFeatures: [],
-    outputFeatures: ['audio'],
-  },
-  'kling-video': {
-    media: ['text', 'image', 'video'],
-    modes: ['t2v', 'first-frame', 'first-last', 'video-edit'],
-    inputFeatures: [],
-    outputFeatures: ['audio'],
-  },
-  'kling-image': {
-    media: ['text', 'image'],
-    modes: ['t2i', 'i2i'],
-    inputFeatures: [],
-    outputFeatures: [],
-  },
-  'firefly-image': {
-    media: ['text'],
-    modes: ['t2i'],
-    inputFeatures: [],
-    outputFeatures: [],
-  },
-  'volcengine-video': {
-    media: ['text', 'image', 'video'],
-    modes: [
-      't2v',
-      'first-frame',
-      'first-last',
-      'reference',
-      'video-edit',
-      'video-extend'
-    ],
-    inputFeatures: ['last-frame'],
-    outputFeatures: ['audio'],
-  },
-  'volcengine-3d': {
-    media: ['text', 'image'],
-    modes: ['text-to-3d', 'image-to-3d'],
-    inputFeatures: [],
-    outputFeatures: []
-  },
-  'tripo-3d': {
-    media: ['text', 'image'],
-    modes: ['text-to-3d', 'image-to-3d'],
-    inputFeatures: [],
-    outputFeatures: []
-  },
-  'meshy-3d': {
-    media: ['text', 'image'],
-    modes: ['text-to-3d', 'image-to-3d'],
-    inputFeatures: [],
-    outputFeatures: []
-  },
-  'http-template': {
-    media: ['text', 'image', 'video', 'audio'],
-    modes: [
-      't2i',
-      'i2i',
-      'layer',
-      't2v',
-      'first-frame',
-      'first-last',
-      'reference',
-      'video-edit',
-      'video-extend',
-      'text-to-3d',
-      'image-to-3d'
-    ],
-    inputFeatures: ['last-frame'],
-    outputFeatures: ['audio']
-  },
-  'ark-audio': {
-    media: ['text', 'image', 'audio', 'video'],
-    modes: [],
-    inputFeatures: [],
-    outputFeatures: [],
-  },
-  'volcengine-tts': {
-    media: ['text'],
-    modes: [],
-    inputFeatures: [],
-    outputFeatures: [],
-  },
-  'volcengine-music': {
-    media: ['text'],
-    modes: [],
-    inputFeatures: [],
-    outputFeatures: [],
-  },
-  'gemini-image': {
-    media: ['text', 'image'],
-    modes: ['t2i', 'i2i'],
-    inputFeatures: [],
-    outputFeatures: [],
-  },
-  'veo-video': {
-    media: ['text', 'image'],
-    modes: ['t2v', 'first-frame', 'first-last', 'reference'],
-    inputFeatures: [],
-    outputFeatures: ['audio'],
-  },
-  'grok-image': {
-    media: ['text'],
-    modes: ['t2i'],
-    inputFeatures: [],
-    outputFeatures: [],
-  },
-  'grok-video': {
-    media: ['text', 'image'],
-    modes: ['t2v', 'first-frame', 'first-last', 'reference'],
-    inputFeatures: [],
-    outputFeatures: ['audio'],
-  },
-  'recraft-image': {
-    media: ['text'],
-    modes: ['t2i'],
-    inputFeatures: [],
-    outputFeatures: [],
-  },
-  'flux-image': {
-    media: ['text', 'image'],
-    modes: ['t2i', 'i2i'],
-    inputFeatures: [],
-    outputFeatures: [],
-  },
-  'flux-video': {
-    media: ['text', 'image'],
-    modes: ['t2v', 'first-frame', 'first-last'],
-    inputFeatures: [],
-    outputFeatures: ['audio'],
-  },
-  'pixverse-video': {
-    media: ['text', 'image'],
-    modes: ['t2v', 'first-frame'],
-    inputFeatures: [],
-    outputFeatures: ['audio']
-  },
-  'gemini-omni': {
-    media: ['text', 'image'],
-    modes: ['t2v', 'first-frame', 'reference'],
-    inputFeatures: [],
-    outputFeatures: ['audio'],
-  },
-  elevenlabs: {
-    media: ['text', 'audio', 'video'],
-    modes: [],
-    inputFeatures: [],
-    outputFeatures: [],
-  },
-  'gemini-tts': {
-    media: ['text'],
-    modes: [],
-    inputFeatures: [],
-    outputFeatures: [],
-  },
-  lyria: {
-    media: ['text', 'image'],
-    modes: [],
-    inputFeatures: [],
-    outputFeatures: [],
-  },
-  cartesia: {
-    media: ['text'],
-    modes: [],
-    inputFeatures: [],
-    outputFeatures: [],
-  },
-  'fish-audio': {
-    media: ['text'],
-    modes: [],
-    inputFeatures: [],
-    outputFeatures: [],
-  },
-  'stability-audio': {
-    media: ['text'],
-    modes: [],
-    inputFeatures: [],
-    outputFeatures: [],
-  },
-  'suno-experimental': {
-    media: ['text'],
-    modes: [],
-    inputFeatures: [],
-    outputFeatures: [],
-  }
-}
 
 export function resolveAdapter(model: ModelDef): string {
   if (model.adapter) return model.adapter
@@ -291,38 +63,10 @@ export function resolveAdapter(model: ModelDef): string {
     ? findProtocolTemplate(model.protocol)
     : undefined
   if (template?.adapter) return template.adapter
-  if (/^agnes-video/i.test(model.remoteModel)) return 'agnes-video'
-  if (/^doubao-seed-audio/i.test(model.remoteModel)) return 'ark-audio'
-  if (/^doubao-seed-tts/i.test(model.remoteModel)) return 'volcengine-tts'
-  if (/gen-song|gen-bgm|music-/i.test(model.remoteModel)) {
-    return 'volcengine-music'
-  }
-  if (/^gemini-.*image|nano-banana/i.test(model.remoteModel)) {
-    return 'gemini-image'
-  }
-  if (/^veo-3/i.test(model.remoteModel)) return 'veo-video'
-  if (/^grok-imagine-image/i.test(model.remoteModel)) return 'grok-image'
-  if (/^grok-imagine-video/i.test(model.remoteModel)) return 'grok-video'
-  if (/^recraftv4/i.test(model.remoteModel)) return 'recraft-image'
-  if (/^flux-3(?:\.1)?-image/i.test(model.remoteModel)) return 'flux-image'
-  if (/^flux-3-video/i.test(model.remoteModel)) return 'flux-video'
-  if (/^gemini-omni/i.test(model.remoteModel)) return 'gemini-omni'
-  if (/^eleven_|^music_v|^eleven_text_to_sound|^dubbing_v/i.test(model.remoteModel)) {
-    return 'elevenlabs'
-  }
-  if (/^gemini-.*tts/i.test(model.remoteModel)) return 'gemini-tts'
-  if (/^lyria-/i.test(model.remoteModel)) return 'lyria'
-  if (/^sonic-/i.test(model.remoteModel)) return 'cartesia'
-  if (/^(s3-pro|drama-3|s2\.1-pro|s2-pro)/i.test(model.remoteModel)) {
-    return 'fish-audio'
-  }
-  if (/^firefly_image/i.test(model.remoteModel)) return 'firefly-image'
-  if (/^stable-audio/i.test(model.remoteModel)) return 'stability-audio'
-  if (/^chirp-v6/i.test(model.remoteModel)) return 'suno-experimental'
-  if (/^doubao-seed3d|^hyper3d|^hitem3d/i.test(model.remoteModel)) return 'volcengine-3d'
-  if (model.capability === 'video.t2v') return 'volcengine-video'
-  if (model.capability === 'model3d.generate') return 'volcengine-3d'
-  return 'openai-compat'
+  return inferAdapterForModel({
+    remoteModel: model.remoteModel,
+    capability: model.capability
+  })
 }
 
 /** 取模型对应协议族的契约；用户自定义适配器返回 null */
@@ -361,24 +105,6 @@ export function normalizeFeatureSets(model: ModelDef): {
   return { input, output }
 }
 
-function adapterCapabilityFor(model: ModelDef): AdapterCapability {
-  const adapter = resolveAdapter(model)
-  const base = ADAPTER_CAPABILITIES[adapter] ?? FALLBACK_ADAPTER
-
-  // 同一个适配器下可能有模型级差异：Flash 不支持参考视频。
-  if (
-    adapter === 'agnes-video' &&
-    /^agnes-video-2\.5-flash/i.test(model.remoteModel)
-  ) {
-    return {
-      ...base,
-      media: base.media.filter((item) => item !== 'video')
-    }
-  }
-
-  return base
-}
-
 /**
  * 计算模型的有效能力。
  *
@@ -408,7 +134,7 @@ export function effectiveCapabilities(model: ModelDef): EffectiveCapabilities {
     }
   }
 
-  const base = adapterCapabilityFor(model)
+  const base = ADAPTER_CAPABILITIES[adapter] ?? FALLBACK_ADAPTER
   const contract = contractForAdapter(adapter)
 
   const gaps: CapabilityGap[] = [

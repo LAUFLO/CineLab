@@ -316,8 +316,8 @@ export async function generateDubbingElevenLabs(
     : ''
 
   ctx.onProgress(10, '等待源视频转写')
-  for (let attempt = 0; attempt < 120; attempt += 1) {
-    await sleep(5000, ctx.signal)
+  for (let attempt = 0; attempt < (ctx.runtime?.pollMaxAttempts ?? 120); attempt += 1) {
+    await sleep(ctx.runtime?.pollIntervalMs ?? 5000, ctx.signal)
     const response = await httpFetch(
       `${base}/dubbing/project/${encodeURIComponent(projectId)}`,
       { headers: createHeaders(provider), signal: ctx.signal }
@@ -382,8 +382,8 @@ export async function generateDubbingElevenLabs(
   }
 
   ctx.onProgress(40, '生成翻配音轨')
-  for (let attempt = 0; attempt < 120; attempt += 1) {
-    await sleep(5000, ctx.signal)
+  for (let attempt = 0; attempt < (ctx.runtime?.pollMaxAttempts ?? 120); attempt += 1) {
+    await sleep(ctx.runtime?.pollIntervalMs ?? 5000, ctx.signal)
     const response = await httpFetch(
       `${base}/dubbing/project/${encodeURIComponent(projectId)}/language/${encodeURIComponent(languageId)}`,
       { headers: createHeaders(provider), signal: ctx.signal }

@@ -36,8 +36,10 @@ import {
   modelsConfigStatus
 } from '../settings/models-config'
 import { readModelSkill } from '../settings/model-skill'
+import { currentCatalogSnapshot } from '@shared/catalog/runtime'
 
 export function registerSettingsIpc(): void {
+  handle('catalog:get', () => currentCatalogSnapshot())
   handle('settings:list-providers', () => listProviders())
   handle('settings:save-provider', (_event, input: ProviderInput) =>
     saveProvider(input)

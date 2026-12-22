@@ -61,6 +61,7 @@ import type {
   WorkflowSaveInput,
   WorkflowSummary
 } from './workflow-schema'
+import type { CatalogSnapshot } from './catalog/hydrate'
 import type {
   ConnectionTestInput,
   ConnectionTestResult,
@@ -611,6 +612,11 @@ export interface WorkflowApi {
 }
 
 import type { LanguageCode } from './i18n'
+
+export interface CatalogApi {
+  get(): Promise<CatalogSnapshot>
+  onChanged(callback: () => void): () => void
+}
 
 export interface SettingsApi {
   listProviders(): Promise<ProviderConfig[]>
@@ -1278,6 +1284,7 @@ export interface CineApi {
   team: TeamApi
   workflow: WorkflowApi
   settings: SettingsApi
+  catalog: CatalogApi
   storage: StorageApi
   localAdapters: LocalAdapterApi
   mcp: McpApi

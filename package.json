@@ -24,7 +24,7 @@
     "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"*.{ts,mjs,json}\"",
     "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"*.{ts,mjs,json}\"",
     "check:encryption": "node scripts/check-encryption.mjs",
-    "check:docs": "node scripts/check-docs.mjs && node scripts/check-model-skill.mjs && node scripts/check-output-contracts.mjs && node scripts/check-i18n.mjs && node scripts/gen-code-map.mjs --check && node scripts/check-doc-freshness.mjs --strict && node scripts/check-mobile-rpc.mjs",
+    "check:docs": "node scripts/check-docs.mjs && node scripts/check-adapter-registry.mjs && node scripts/check-model-skill.mjs && node scripts/check-output-contracts.mjs && node scripts/check-i18n.mjs && node scripts/gen-code-map.mjs --check && node scripts/check-doc-freshness.mjs --strict && node scripts/check-mobile-rpc.mjs",
     "check:doc-sync": "node scripts/check-doc-sync.mjs",
     "audit:docs": "node scripts/audit-docs.mjs",
     "check:code-map": "node scripts/gen-code-map.mjs --check",
@@ -53,7 +53,8 @@
     "test:e2e": "electron-vite build && playwright test",
     "check:i18n": "node scripts/check-i18n.mjs",
     "build:mobile-web": "node scripts/build-mobile-web.mjs",
-    "check:mobile-rpc": "node scripts/check-mobile-rpc.mjs"
+    "check:mobile-rpc": "node scripts/check-mobile-rpc.mjs",
+    "check:adapter-registry": "node scripts/check-adapter-registry.mjs"
   },
   "dependencies": {
     "@earendil-works/pi-ai": "1.10.0",

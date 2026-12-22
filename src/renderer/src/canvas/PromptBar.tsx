@@ -2467,6 +2467,7 @@ export function PromptBar() {
       ).length,
       audioCount: mergedRefs.filter((ref) => ref.kind === 'audio').length,
       hasSourceVideo: Boolean(videoRef),
+      videoCount: mergedRefs.filter((ref) => ref.kind === 'video').length,
       hasVideoOperation: false,
       hasMask: false,
       hasKeyframe: slotMode === 'first-frame' || slotMode === 'first-last',

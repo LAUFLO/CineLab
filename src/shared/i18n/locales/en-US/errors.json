@@ -151,7 +151,8 @@
     "subjectVideoTooSmall": "Subject editing requires a video at least 300 px wide and tall",
     "videoDurationReadFailed": "Failed to read the video duration",
     "videoInputUnsupported": "The current video model does not support video input. Choose a model that supports video editing",
-    "videoSizeReadFailed": "Failed to read the video dimensions"
+    "videoSizeReadFailed": "Failed to read the video dimensions",
+    "adapterUnsupported": "This adapter is not registered and cannot generate"
   },
   "library": {
     "coverFormatInvalid": "The cover must be a png, jpg, jpeg, webp, gif or bmp image",
@@ -300,7 +301,10 @@
       "modeUnsupportedAdapter": "The current adapter does not support \"{{mode}}\" mode",
       "videoUnsupportedFirstLast": "First/last-frame mode does not support reference video; switch to all-reference mode",
       "videoUnsupportedMode": "The current input mode does not support reference video; switch to all-reference mode",
-      "videoUnsupportedModel": "This model does not support reference video; choose a model with video input"
+      "videoUnsupportedModel": "This model does not support reference video; choose a model with video input",
+      "imageLimitExceeded": "This model supports at most {{max}} reference images (currently {{count}})",
+      "audioLimitExceeded": "This model supports at most {{max}} reference audios (currently {{count}})",
+      "videoLimitExceeded": "This model supports at most {{max}} reference videos (currently {{count}})"
     },
     "stage": {
       "actionKeyEasingInvalid": "Action keyframe {{index}} has an invalid easing",

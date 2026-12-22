@@ -1,5 +1,5 @@
 import { AppError } from '@shared/errors'
-import { createHmac, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 import { httpFetch } from './http'
 import type {
   HttpTemplate,
@@ -16,6 +16,8 @@ import type {
   ProviderOutput,
   ProviderRuntime
 } from './openai-compat'
+import { appendQueryParams, hmacSha256, resolveProviderAuth } from './auth'
+import { getPathValue } from '@shared/value-path'
 import { sleep } from './retry'
 import { mergeHeaders } from './headers'
 import { replaceTemplateVariables } from '@shared/template-vars'
@@ -422,28 +424,6 @@ function omitEmpty(value: unknown): unknown {
   return value
 }
 
-function getPath(source: unknown, path: string): unknown {
-  if (!path) return source
-
-  const parts = path
-    .replace(/\[(\d+)\]/g, '.$1')
-    .split('.')
-    .filter(Boolean)
-
-  let current = source
-  for (const part of parts) {
-    if (current === null || current === undefined) return undefined
-    if (Array.isArray(current)) {
-      current = current[Number(part)]
-    } else if (typeof current === 'object') {
-      current = (current as Record<string, unknown>)[part]
-    } else {
-      return undefined
-    }
-  }
-  return current
-}
-
 interface DownloadOptions {
   /** 模板配置的 outputMime 兜底 */
   mimeHint?: string
@@ -453,6 +433,8 @@ interface DownloadOptions {
   resultBaseUrl?: string
   /** resultAuth 开启时的下载认证头 */
   authHeaders?: Record<string, string>
+  /** 供应商鉴权所需的查询参数 */
+  query?: Record<string, string>
 }
 
 const MIME_ALIASES: Record<string, string> = {
@@ -631,7 +613,7 @@ async function downloadOutput(
       : undefined
   for (let retry = 0; retry < 3; retry += 1) {
     try {
-      const current = await httpFetch(url, {
+      const current = await httpFetch(appendQueryParams(url, options.query ?? {}), {
         signal: ctx.signal,
         ...(headers ? { headers } : {})
       })
@@ -709,10 +691,10 @@ async function downloadOutputs(
 function resultValues(polled: unknown, poll: HttpTemplatePoll): unknown[] {
   if (poll.resultPaths && poll.resultPaths.length > 0) {
     return poll.resultPaths
-      .map((path) => getPath(polled, path))
+      .map((path) => getPathValue(polled, path))
       .filter((value) => value !== undefined && value !== null)
   }
-  return [getPath(polled, poll.resultPath)]
+  return [getPathValue(polled, poll.resultPath)]
 }
 
 function pollError(
@@ -721,10 +703,10 @@ function pollError(
   status: string
 ): string {
   const message = poll.errorMessagePath
-    ? getPath(polled, poll.errorMessagePath)
+    ? getPathValue(polled, poll.errorMessagePath)
     : undefined
-  const code = poll.errorPath ? getPath(polled, poll.errorPath) : undefined
-  const fallback = getPath(polled, 'error.message')
+  const code = poll.errorPath ? getPathValue(polled, poll.errorPath) : undefined
+  const fallback = getPathValue(polled, 'error.message')
   const value = message ?? code ?? fallback
   return value === undefined || value === null || value === ''
     ? `任务失败：${status}`
@@ -867,9 +849,7 @@ function signHeaders(
   const payload = String(
     resolveTemplateValue(sign.payload, signingContext) ?? ''
   )
-  const digest = createHmac('sha256', secret)
-    .update(payload)
-    .digest(sign.encoding === 'base64' ? 'base64' : 'hex')
+  const digest = hmacSha256(secret, payload, sign.encoding === 'base64' ? 'base64' : 'hex')
 
   return {
     [sign.header]: digest,
@@ -969,15 +949,25 @@ export async function generateVideoHttpTemplate(
     path: submitPath
   }
   const signedHeaders = signHeaders(template, submitContext, bodyText)
+  const providerAuth = provider.auth
+    ? await resolveProviderAuth(provider, {
+        method: submitMethod,
+        url: joinUrl(baseUrl, submitPath),
+        bodyText
+      })
+    : undefined
+  const providerAuthHeaders = providerAuth?.headers ?? {}
+  const providerAuthQuery = providerAuth?.query ?? {}
 
   const authHeader = template.auth?.header ?? 'Authorization'
   const authHeaders = resolveHeaderMap(template.auth?.headers, submitContext)
   const baseHeaders: Record<string, string> = {
     ...(multipart ? {} : { 'Content-Type': 'application/json' }),
+    ...(provider.auth ? providerAuthHeaders : {}),
     ...authHeaders,
     ...resolveHeaderMap(template.submit.headers, submitContext)
   }
-  if (provider.apiKey) {
+  if (!provider.auth && provider.apiKey) {
     baseHeaders[authHeader] =
       `${template.auth?.prefix ?? 'Bearer '}${provider.apiKey}`
   }
@@ -992,8 +982,9 @@ export async function generateVideoHttpTemplate(
   const downloadAuthHeaders = template.poll.resultAuth
     ? mergeHeaders(
         {
+          ...(provider.auth ? providerAuthHeaders : {}),
           ...authHeaders,
-          ...(provider.apiKey
+          ...(!provider.auth && provider.apiKey
             ? {
                 [authHeader]: `${template.auth?.prefix ?? 'Bearer '}${provider.apiKey}`
               }
@@ -1010,7 +1001,10 @@ export async function generateVideoHttpTemplate(
       ...(template.outputMime ? { mimeHint: template.outputMime } : {}),
       defaultMime,
       resultBaseUrl: rawBaseUrl ? normalizeBaseUrl(rawBaseUrl) : baseUrl,
-      ...(downloadAuthHeaders ? { authHeaders: downloadAuthHeaders } : {})
+      ...(downloadAuthHeaders ? { authHeaders: downloadAuthHeaders } : {}),
+      ...(template.poll.resultAuth && Object.keys(providerAuthQuery).length > 0
+        ? { query: providerAuthQuery }
+        : {})
     }
   }
 
@@ -1024,7 +1018,9 @@ export async function generateVideoHttpTemplate(
         ? buildMultipart(body)
         : JSON.stringify(body)
 
-  const submit = await httpFetch(joinUrl(baseUrl, submitPath), {
+  const submit = await httpFetch(
+    appendQueryParams(joinUrl(baseUrl, submitPath), providerAuthQuery),
+    {
     method: submitMethod,
     headers,
     ...(submitBody === undefined ? {} : { body: submitBody }),
@@ -1067,7 +1063,7 @@ export async function generateVideoHttpTemplate(
   if (template.sync) {
     const values = (
       template.syncResultPath
-        ? [getPath(submitted, template.syncResultPath)]
+        ? [getPathValue(submitted, template.syncResultPath)]
         : resultValues(submitted, template.poll)
     ).filter((value) => value !== undefined)
     if (values.length === 0) {
@@ -1077,7 +1073,7 @@ export async function generateVideoHttpTemplate(
     return downloadOutputs(values, ctx, buildDownloadOptions())
   }
 
-  const taskId = getPath(submitted, template.poll.taskIdPath)
+  const taskId = getPathValue(submitted, template.poll.taskIdPath)
   if (typeof taskId !== 'string' && typeof taskId !== 'number') {
     throw new AppError(
       'provider.missingTaskIdGeneric',
@@ -1089,8 +1085,8 @@ export async function generateVideoHttpTemplate(
   context.taskId = String(taskId)
   ctx.onProgress(10, '任务已创建，等待生成')
 
-  const interval = template.poll.intervalMs ?? 2000
-  const maxAttempts = template.poll.maxAttempts ?? 180
+  const interval = ctx.runtime?.pollIntervalMs ?? template.poll.intervalMs ?? 2000
+  const maxAttempts = ctx.runtime?.pollMaxAttempts ?? template.poll.maxAttempts ?? 180
   const successValues = template.poll.successValues ?? [
     'completed',
     'succeed',
@@ -1118,19 +1114,26 @@ export async function generateVideoHttpTemplate(
         method: pollMethod,
         path: pollPath
       }
+      const pollAuthHeaders = provider.auth
+        ? (await resolveProviderAuth(provider)).headers
+        : {}
       const pollHeaders = mergeHeaders(
         {
           ...headers,
+          ...pollAuthHeaders,
           ...resolveHeaderMap(template.poll.headers, pollContext)
         },
         provider.headers
       )
 
-      const response = await httpFetch(joinUrl(baseUrl, pollPath), {
-        method: pollMethod,
-        headers: pollHeaders,
-        signal: ctx.signal
-      })
+      const response = await httpFetch(
+        appendQueryParams(joinUrl(baseUrl, pollPath), providerAuthQuery),
+        {
+          method: pollMethod,
+          headers: pollHeaders,
+          signal: ctx.signal
+        }
+      )
 
       if (!response.ok) {
         const text = await response.text().catch(() => '')
@@ -1151,7 +1154,7 @@ export async function generateVideoHttpTemplate(
     }
 
     const status = template.poll.statusPath
-      ? String(getPath(polled, template.poll.statusPath) ?? '')
+      ? String(getPathValue(polled, template.poll.statusPath) ?? '')
       : ''
     const statusKey = status.toLowerCase()
     const mapped = status

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ModelDef } from '../provider-schema'
 import { classifyCapabilityError } from '../output/profile-error'
-import { mergeProfileOverride, simulatePresetUpgrade } from '../output/profile'
+import { applyProfileOverrides, mergeProfileOverride } from '../output/profile'
 
 const imageModel: ModelDef = {
   id: 'image-model',
@@ -132,7 +132,7 @@ describe('mergeProfileOverride', () => {  it('merges params by union and replace
   })
 })
 
-describe('simulatePresetUpgrade', () => {
+describe('applyProfileOverrides with a newer preset', () => {
   it('keeps user-removed params out while adding new preset fields', () => {
     const nextPreset: ModelDef = {
       ...imageModel,
@@ -141,7 +141,7 @@ describe('simulatePresetUpgrade', () => {
         { key: 'new_field', label: '新字段', type: 'text' }
       ]
     }
-    const upgraded = simulatePresetUpgrade(nextPreset, {
+    const upgraded = applyProfileOverrides(nextPreset, {
       params: { remove: ['style'] }
     })
 

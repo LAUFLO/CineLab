@@ -8,11 +8,24 @@ import type {
   ProviderOutput,
   ProviderRuntime
 } from './openai-compat'
+import { resolveProviderAuth } from './auth'
 import type { LoadedRef } from './media'
 import { sleep } from './retry'
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+async function googleAuthHeaders(
+  provider: ProviderRuntime,
+  isVertex: boolean
+): Promise<Record<string, string>> {
+  if (provider.auth) {
+    return (await resolveProviderAuth(provider)).headers
+  }
+  return isVertex
+    ? { Authorization: `Bearer ${provider.apiKey}` }
+    : { 'x-goog-api-key': provider.apiKey }
 }
 
 function normalizeBaseUrl(baseUrl: string): string {
@@ -163,21 +176,13 @@ export async function generateVideoGeminiOmni(
   const interactionsUrl = isVertex
     ? `${base}/interactions`
     : `${apiBase(base)}/interactions`
-  const headers = isVertex
-    ? mergeHeaders(
-        {
-          Authorization: `Bearer ${provider.apiKey}`,
-          'Content-Type': 'application/json'
-        },
-        provider.headers
-      )
-    : mergeHeaders(
-        {
-          'x-goog-api-key': provider.apiKey,
-          'Content-Type': 'application/json'
-        },
-        provider.headers
-      )
+  const headers = mergeHeaders(
+    {
+      ...(await googleAuthHeaders(provider, isVertex)),
+      'Content-Type': 'application/json'
+    },
+    provider.headers
+  )
 
   const body = buildOmniBody(model, prompt, params, refs)
   applyModelRequestBody(body, model, { prompt, params, refs })
@@ -202,7 +207,7 @@ export async function generateVideoGeminiOmni(
   let interaction = isRecord(payload) ? payload : {}
   const id = String(interaction.id ?? '')
 
-  for (let attempt = 0; attempt < 180; attempt += 1) {
+  for (let attempt = 0; attempt < (ctx.runtime?.pollMaxAttempts ?? 180); attempt += 1) {
     if (interaction.status === 'failed') {
       throw new AppError('provider.videoTaskFailed', undefined, '视频生成失败')
     }
@@ -231,7 +236,7 @@ export async function generateVideoGeminiOmni(
     if (!id) {
       throw new AppError('provider.missingTaskId', undefined, '接口没有返回 interaction id')
     }
-    await sleep(5000, ctx.signal)
+    await sleep(ctx.runtime?.pollIntervalMs ?? 5000, ctx.signal)
     const response = await httpFetch(
       `${interactionsUrl}/${encodeURIComponent(id)}`,
       { headers, signal: ctx.signal }
@@ -301,7 +306,7 @@ export async function generateSpeechGemini(
       method: 'POST',
       headers: mergeHeaders(
         {
-          'x-goog-api-key': provider.apiKey,
+          ...(await googleAuthHeaders(provider, false)),
           'Content-Type': 'application/json'
         },
         provider.headers
@@ -393,21 +398,13 @@ export async function generateMusicLyria(
   const interactionsUrl = isVertex
     ? `${base}/interactions`
     : `${apiBase(base)}/interactions`
-  const headers = isVertex
-    ? mergeHeaders(
-        {
-          Authorization: `Bearer ${provider.apiKey}`,
-          'Content-Type': 'application/json'
-        },
-        provider.headers
-      )
-    : mergeHeaders(
-        {
-          'x-goog-api-key': provider.apiKey,
-          'Content-Type': 'application/json'
-        },
-        provider.headers
-      )
+  const headers = mergeHeaders(
+    {
+      ...(await googleAuthHeaders(provider, isVertex)),
+      'Content-Type': 'application/json'
+    },
+    provider.headers
+  )
 
   const body = buildLyriaBody(model, prompt, params, isVertex)
   applyModelRequestBody(body, model, { prompt, params })
@@ -432,7 +429,7 @@ export async function generateMusicLyria(
   let interaction = isRecord(payload) ? payload : {}
   const id = String(interaction.id ?? '')
 
-  for (let attempt = 0; attempt < 120; attempt += 1) {
+  for (let attempt = 0; attempt < (ctx.runtime?.pollMaxAttempts ?? 120); attempt += 1) {
     if (interaction.status === 'failed') {
       throw new AppError('provider.upstreamError', undefined, '音乐生成失败')
     }
@@ -461,7 +458,7 @@ export async function generateMusicLyria(
     if (!id) {
       throw new AppError('provider.missingTaskId', undefined, '接口没有返回 interaction id')
     }
-    await sleep(5000, ctx.signal)
+    await sleep(ctx.runtime?.pollIntervalMs ?? 5000, ctx.signal)
     const response = await httpFetch(
       `${interactionsUrl}/${encodeURIComponent(id)}`,
       { headers, signal: ctx.signal }
@@ -535,7 +532,7 @@ export async function generateImageGemini(
       method: 'POST',
       headers: mergeHeaders(
         {
-          'x-goog-api-key': provider.apiKey,
+          ...(await googleAuthHeaders(provider, false)),
           'Content-Type': 'application/json'
         },
         provider.headers
@@ -657,21 +654,13 @@ export async function generateVideoVeo(
   )
   applyModelRequestBody(parameters, model, { prompt, params, refs })
 
-  const headers = isVertex
-    ? mergeHeaders(
-        {
-          Authorization: `Bearer ${provider.apiKey}`,
-          'Content-Type': 'application/json'
-        },
-        provider.headers
-      )
-    : mergeHeaders(
-        {
-          'x-goog-api-key': provider.apiKey,
-          'Content-Type': 'application/json'
-        },
-        provider.headers
-      )
+  const headers = mergeHeaders(
+    {
+      ...(await googleAuthHeaders(provider, isVertex)),
+      'Content-Type': 'application/json'
+    },
+    provider.headers
+  )
 
   const submitUrl = isVertex
     ? `${base}/publishers/google/models/${encodeURIComponent(model.remoteModel)}:predictLongRunning`
@@ -701,8 +690,8 @@ export async function generateVideoVeo(
   }
 
   ctx.onProgress(10, '任务已创建，等待生成')
-  for (let attempt = 0; attempt < 120; attempt += 1) {
-    await sleep(5000, ctx.signal)
+  for (let attempt = 0; attempt < (ctx.runtime?.pollMaxAttempts ?? 120); attempt += 1) {
+    await sleep(ctx.runtime?.pollIntervalMs ?? 5000, ctx.signal)
     let status: Record<string, unknown>
 
     if (isVertex) {

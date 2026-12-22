@@ -1,0 +1,19 @@
+{
+  "adapter": "openai-compat",
+  "synthetic": true,
+  "source": "documented OpenAI image generation response shape",
+  "steps": [
+    {
+      "expect": {
+        "method": "POST",
+        "urlEquals": "https://api.example.com/v1/images/generations",
+        "headers": { "authorization": "Bearer test-key" },
+        "bodyJson": { "model": "gpt-image-x", "prompt": "a cat" }
+      },
+      "response": {
+        "status": 200,
+        "json": { "data": [{ "b64_json": "aGVsbG8=" }] }
+      }
+    }
+  ]
+}

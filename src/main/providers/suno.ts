@@ -120,8 +120,8 @@ export async function generateMusicSuno(
   }
 
   ctx.onProgress(20, '任务已创建，等待生成')
-  for (let attempt = 0; attempt < 180; attempt += 1) {
-    await sleep(5000, ctx.signal)
+  for (let attempt = 0; attempt < (ctx.runtime?.pollMaxAttempts ?? 180); attempt += 1) {
+    await sleep(ctx.runtime?.pollIntervalMs ?? 5000, ctx.signal)
     const response = await httpFetch(
       `${base}/suno/v2/fetch?jobId=${encodeURIComponent(jobId)}`,
       { headers, signal: ctx.signal }

@@ -154,8 +154,8 @@ async function generateH3(
 
   ctx.onProgress(10, '任务已创建，等待生成')
 
-  for (let attempt = 0; attempt < 180; attempt += 1) {
-    await sleep(3000, ctx.signal)
+  for (let attempt = 0; attempt < (ctx.runtime?.pollMaxAttempts ?? 180); attempt += 1) {
+    await sleep(ctx.runtime?.pollIntervalMs ?? 3000, ctx.signal)
 
     const response = await httpFetch(
       `${baseUrl}/v2/query/video_generation/${encodeURIComponent(taskId)}`,
@@ -262,8 +262,8 @@ async function generateLegacy(
 
   let fileId: string | undefined
 
-  for (let attempt = 0; attempt < 180; attempt += 1) {
-    await sleep(3000, ctx.signal)
+  for (let attempt = 0; attempt < (ctx.runtime?.pollMaxAttempts ?? 180); attempt += 1) {
+    await sleep(ctx.runtime?.pollIntervalMs ?? 3000, ctx.signal)
 
     const response = await httpFetch(
       `${baseUrl}/v1/query/video_generation?task_id=${encodeURIComponent(taskId)}`,

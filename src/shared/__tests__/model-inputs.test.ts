@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  MODEL_PRESETS,
   inferModelInputs,
   missingInputsFor,
   modelInputs,
@@ -26,35 +27,33 @@ describe('inferModelInputs', () => {
     ])
   })
 
-  it('marks Agnes image models as image-capable', () => {
+  it('keeps Agnes image capability declared in the preset inputs', () => {
+    const preset = MODEL_PRESETS.find(
+      (item) => item.id === 'agnes-image-2.5-flash'
+    )
+    expect(preset?.inputs).toEqual(['text', 'image'])
     expect(
       inferModelInputs({
         capability: 'image.t2i',
         remoteModel: 'agnes-image-2.5-flash'
       })
-    ).toEqual(['text', 'image'])
+    ).toEqual(['text'])
   })
 
   it('treats i2i as text plus image', () => {
     expect(inferModelInputs({ capability: 'image.i2i' })).toEqual(['text', 'image'])
   })
 
-  it('knows Agnes Flash video has no video input', () => {
+  it('declares Agnes Flash video inputs without video in the preset', () => {
     expect(
-      inferModelInputs({
-        capability: 'video.t2v',
-        remoteModel: 'agnes-video-2.5-flash'
-      })
+      MODEL_PRESETS.find((item) => item.id === 'agnes-video-2.5-flash')?.inputs
     ).toEqual(['text', 'image', 'audio'])
   })
 
-  it('knows Agnes standard video accepts video input', () => {
+  it('declares Agnes standard video inputs with video in the preset', () => {
     expect(
-      inferModelInputs({
-        capability: 'video.t2v',
-        remoteModel: 'agnes-video-2.5'
-      })
-    ).toEqual(['text', 'image', 'video', 'audio'])
+      MODEL_PRESETS.find((item) => item.id === 'agnes-video-2.5')?.inputs
+    ).toEqual(['text', 'image', 'audio', 'video'])
   })
 
   it('detects video mode from http-template', () => {

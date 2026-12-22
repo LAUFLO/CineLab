@@ -49,7 +49,9 @@
       "src/main/assets",
       "src/main/local-adapters",
       "src/main/storage",
-      "src/shared/output"
+      "src/shared/output",
+      "src/main/auth",
+      "src/main/catalog"
     ],
     "files": [
       "src/renderer/src/stores/generation.ts",
@@ -87,7 +89,21 @@
       "src/shared/palette-color.ts",
       "src/shared/palette-extract.ts",
       "src/shared/palette-prompt.ts",
-      "src/shared/__tests__/palette.test.ts"
+      "src/shared/__tests__/palette.test.ts",
+      "src/shared/adapter-registry.ts",
+      "src/shared/adapter-inference.ts",
+      "src/shared/auth-strategy.ts",
+      "src/shared/discovery.ts",
+      "src/shared/runtime-policy.ts",
+      "src/shared/value-path.ts",
+      "src/shared/models-file-parse.ts",
+      "src/shared/catalog/hydrate.ts",
+      "src/shared/catalog/runtime.ts",
+      "src/shared/catalog/model-presets.json",
+      "src/shared/catalog/protocol-templates.json",
+      "src/shared/catalog/model-rules.json",
+      "src/shared/catalog/model-contracts.json",
+      "src/shared/catalog/catalog-meta.json"
     ]
   },
   {

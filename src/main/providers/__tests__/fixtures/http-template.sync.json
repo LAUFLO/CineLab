@@ -1,0 +1,19 @@
+{
+  "adapter": "http-template",
+  "synthetic": true,
+  "source": "http-template sync response fixture",
+  "steps": [
+    {
+      "expect": {
+        "method": "POST",
+        "urlEquals": "https://template.example.com/v1/generate",
+        "headers": { "authorization": "Bearer template-key" },
+        "bodyJson": { "prompt": "a cat" }
+      },
+      "response": {
+        "status": 200,
+        "json": { "data": [{ "url": "data:image/png;base64,aGVsbG8=" }] }
+      }
+    }
+  ]
+}

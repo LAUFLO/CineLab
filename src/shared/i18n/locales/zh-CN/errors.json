@@ -151,7 +151,8 @@
     "subjectVideoTooSmall": "主体编辑需要宽高至少 300px 的视频",
     "videoDurationReadFailed": "无法读取视频时长",
     "videoInputUnsupported": "当前视频模型不支持视频输入，请选择支持视频编辑的模型",
-    "videoSizeReadFailed": "无法读取视频尺寸"
+    "videoSizeReadFailed": "无法读取视频尺寸",
+    "adapterUnsupported": "当前适配器未注册，无法生成"
   },
   "library": {
     "coverFormatInvalid": "封面必须是 png、jpg、jpeg、webp、gif 或 bmp 图片",
@@ -300,7 +301,10 @@
       "modeUnsupportedAdapter": "当前适配器不支持「{{mode}}」模式",
       "videoUnsupportedFirstLast": "首尾帧模式不支持参考视频，请切换到全能参考模式",
       "videoUnsupportedMode": "当前输入模式不支持参考视频，请切换到全能参考模式",
-      "videoUnsupportedModel": "该模型不支持参考视频，请选择支持视频输入的模型"
+      "videoUnsupportedModel": "该模型不支持参考视频，请选择支持视频输入的模型",
+      "imageLimitExceeded": "该模型最多支持 {{max}} 张参考图片，当前 {{count}} 张",
+      "audioLimitExceeded": "该模型最多支持 {{max}} 段参考音频，当前 {{count}} 段",
+      "videoLimitExceeded": "该模型最多支持 {{max}} 个参考视频，当前 {{count}} 个"
     },
     "stage": {
       "actionKeyEasingInvalid": "动作关键帧 {{index}} 的缓动无效",

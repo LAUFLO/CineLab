@@ -277,4 +277,39 @@ describe('local adapter manifest', () => {
       submit: { path: '/submit' }
     })
   })
+
+  it('parses sidecar discovery defaults and allows missing models file', async () => {
+    const parsed = parseManifest({
+      id: 'mock',
+      version: '0.1.0',
+      type: 'sidecar',
+      protocol: 'openai',
+      baseUrl: 'http://127.0.0.1:8188/v1',
+      discovery: { format: 'openai', path: '/models' },
+      defaults: { capability: 'image.t2i', modes: ['t2i'], inputs: ['text'] }
+    })
+    expect(parsed.discovery).toEqual({ format: 'openai', path: '/models' })
+    expect(parsed.defaults).toEqual({
+      capability: 'image.t2i',
+      modes: ['t2i'],
+      inputs: ['text']
+    })
+
+    dir = await mkdtemp(join(tmpdir(), 'cinelab-sidecar-discovery-'))
+    await writeFile(
+      join(dir, 'manifest.json'),
+      JSON.stringify({
+        id: 'mock',
+        version: '0.1.0',
+        type: 'sidecar',
+        protocol: 'openai',
+        baseUrl: 'http://127.0.0.1:8188/v1',
+        discovery: { format: 'openai' },
+        defaults: { capability: 'image.t2i' }
+      })
+    )
+    const data = await readLocalAdapter(dir)
+    expect(data.models).toEqual([])
+    expect(data.provider.baseUrl).toBe('http://127.0.0.1:8188/v1')
+  })
 })

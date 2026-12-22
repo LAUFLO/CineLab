@@ -167,7 +167,9 @@
     "videoTaskFailed": "Video task failed",
     "videoTaskTimeout": "Video task timed out",
     "videoUrlMissing": "The task succeeded but returned no video URL",
-    "videoUrlMissingAfterDone": "The task completed but returned no video URL"
+    "videoUrlMissingAfterDone": "The task completed but returned no video URL",
+    "authRefreshFailed": "Authentication refresh failed: {{message}}",
+    "manifestDiscoveryInvalid": "Invalid manifest discovery: {{message}}"
   },
   "scene": {
     "draftMustBeObject": "The scene draft must be an object",

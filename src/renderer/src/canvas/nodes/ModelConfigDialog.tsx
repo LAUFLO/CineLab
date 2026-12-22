@@ -31,6 +31,11 @@ import {
   type ParamOption
 } from '@shared/provider-schema'
 import {
+  ADAPTER_CAPABILITIES,
+  type AdapterCapability
+} from '@shared/adapter-registry'
+import { resolveAdapter } from '@shared/capabilities'
+import {
   MODEL_MODE_DEFINITIONS,
   getModelModeDefinition,
   modelModeLabel,
@@ -53,12 +58,12 @@ import {
   LEGACY_KEYFRAME_VARIABLE_WARNING,
   type HttpTemplate
 } from '@shared/http-template'
-import { diffPresetUpgrade } from './preset-diff'
 import {
   fromExtraBodyRows,
   toExtraBodyRows,
   type ExtraBodyRow
 } from './model-advanced-form'
+import { hydrateModelFromPreset } from '../../panels/model-draft'
 import {
   deriveProfileOverride
 } from './model-profile-form'
@@ -222,6 +227,9 @@ export function ModelConfigDialog({
   const [operations, setOperations] = useState<VideoOperationId[]>([])
   const [modes, setModes] = useState<ModelModeConfig[]>([])
   const [features, setFeatures] = useState<ModelFeature[]>([])
+  const [maxImages, setMaxImages] = useState('')
+  const [maxAudios, setMaxAudios] = useState('')
+  const [maxVideos, setMaxVideos] = useState('')
   const [operationNotice, setOperationNotice] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [templatesOpen, setTemplatesOpen] = useState(true)
@@ -233,9 +241,6 @@ export function ModelConfigDialog({
   const [omitBodyTags, setOmitBodyTags] = useState<string[]>([])
   const [omitBodyInput, setOmitBodyInput] = useState('')
   const [templateText, setTemplateText] = useState('')
-  const [capabilitiesOpen, setCapabilitiesOpen] = useState(true)
-  const [detachPreset, setDetachPreset] = useState(false)
-  const [presetDiffOpen, setPresetDiffOpen] = useState(false)
 
   useEffect(() => {
     if (!model) {
@@ -244,6 +249,9 @@ export function ModelConfigDialog({
       setOperations([])
       setModes([])
       setFeatures([])
+      setMaxImages('')
+      setMaxAudios('')
+      setMaxVideos('')
       setExtraBodyText('')
       setExtraBodyMode('rows')
       setExtraBodyRows([])
@@ -254,12 +262,16 @@ export function ModelConfigDialog({
     }
     setError(null)
     setOperationNotice(null)
-    setRows(migrateParamKeys(model, model.params).map(normalizeParam))
-    const initialOperations = modelOperations(model)
-    setInputs(withVideoInput(modelInputs(model), initialOperations))
+    const initialModel = hydrateModelFromPreset(model)
+    setRows(migrateParamKeys(initialModel, initialModel.params).map(normalizeParam))
+    const initialOperations = modelOperations(initialModel)
+    setInputs(withVideoInput(modelInputs(initialModel), initialOperations))
     setOperations(initialOperations)
-    setModes(modelModeConfigs(model))
-    setFeatures(model.features ?? [])
+    setModes(modelModeConfigs(initialModel))
+    setFeatures(initialModel.features ?? [])
+    setMaxImages(initialModel.maxImages && initialModel.maxImages > 0 ? String(initialModel.maxImages) : '')
+    setMaxAudios(initialModel.maxAudios && initialModel.maxAudios > 0 ? String(initialModel.maxAudios) : '')
+    setMaxVideos(initialModel.maxVideos && initialModel.maxVideos > 0 ? String(initialModel.maxVideos) : '')
     setTemplatesOpen(true)
     setOpenRow(null)
     setAdvancedOpen(false)
@@ -273,9 +285,6 @@ export function ModelConfigDialog({
     setTemplateText(
       model.template ? JSON.stringify(model.template, null, 2) : ''
     )
-    setCapabilitiesOpen(!model.preset)
-    setDetachPreset(false)
-    setPresetDiffOpen(false)
   }, [model])
 
   // 常用参数模板只带语义 key，按当前模型的 wire 规则映射成最终字段名；
@@ -313,9 +322,20 @@ export function ModelConfigDialog({
     : model.capability.startsWith('image')
       ? 'image'
       : null
+  const resolvedAdapter = resolveAdapter(model)
+  const baseCapability: AdapterCapability | null = resolvedAdapter.startsWith('local:')
+    ? null
+    : (ADAPTER_CAPABILITIES[resolvedAdapter] ?? null)
+  const unsupportedInputs = baseCapability
+    ? inputs.filter((input) => !baseCapability.media.includes(input))
+    : []
+  const unsupportedModes = baseCapability
+    ? modes.filter((mode) => !baseCapability.modes.includes(mode.id))
+    : []
   const availableModes = MODEL_MODE_DEFINITIONS.filter(
     (definition) =>
       definition.output === modeOutput &&
+      (!baseCapability || baseCapability.modes.includes(definition.id)) &&
       !modes.some((mode) => mode.id === definition.id)
   )
   const preset = findModelPreset(model.preset)
@@ -329,35 +349,6 @@ export function ModelConfigDialog({
     modes,
     features
   }
-
-  const restorePreset = (): void => {
-    if (!preset) return
-    setError(null)
-    setOperationNotice(t('modelConfig.resetPresetNotice'))
-    setRows(preset.params.map(normalizeParam))
-    const presetOperations = modelOperations(preset)
-    setInputs(withVideoInput(modelInputs(preset), presetOperations))
-    setOperations(presetOperations)
-    setModes(modelModeConfigs(preset))
-    setFeatures(preset.features ?? [])
-    setTemplatesOpen(true)
-    setOpenRow(null)
-    setExtraBodyText(
-      preset.extraBody ? JSON.stringify(preset.extraBody, null, 2) : ''
-    )
-    setExtraBodyMode('rows')
-    setExtraBodyRows(toExtraBodyRows(preset.extraBody))
-    setOmitBodyTags(preset.omitBody ? [...preset.omitBody] : [])
-    setOmitBodyInput('')
-    setTemplateText(
-      preset.template ? JSON.stringify(preset.template, null, 2) : ''
-    )
-    setDetachPreset(false)
-  }
-
-  const presetDiff = preset
-    ? diffPresetUpgrade(currentModel, preset, undefined)
-    : null
 
   const switchExtraBodyMode = (next: 'rows' | 'json'): void => {
     if (next === extraBodyMode) return
@@ -542,7 +533,9 @@ export function ModelConfigDialog({
   }
 
   const addCustom = (): void => {
-    const index = rows.length + 1
+    const used = new Set(rows.map((row) => row.key.trim()).filter(Boolean))
+    let index = rows.length + 1
+    while (used.has(`param_${index}`)) index += 1
     setError(null)
     setOpenRow(rows.length)
     setRows((current) => [
@@ -843,6 +836,52 @@ export function ModelConfigDialog({
       }
     }
 
+    if (unsupportedInputs.length > 0) {
+      problems.push(
+        t('modelConfig.inputUnsupportedGap', {
+          adapter: resolvedAdapter,
+          inputs: unsupportedInputs.map((input) => mediaInputText(input)).join('、')
+        })
+      )
+    }
+    if (unsupportedModes.length > 0) {
+      problems.push(
+        t('modelConfig.modeUnsupportedGap', {
+          adapter: resolvedAdapter,
+          modes: unsupportedModes.map((mode) => modelModeLabel(mode.id)).join('、')
+        })
+      )
+    }
+
+    const parseLimitValue = (
+      raw: string,
+      fieldLabel: string
+    ): number | undefined => {
+      const value = raw.trim()
+      if (!value) return 0
+      if (!/^\d+$/.test(value) || Number(value) < 1) {
+        problems.push(
+          t('modelConfig.limitPositiveInteger', {
+            field: fieldLabel
+          })
+        )
+        return undefined
+      }
+      return Number(value)
+    }
+    const limitImages = parseLimitValue(
+      maxImages,
+      t('modelConfig.maxReferenceImages')
+    )
+    const limitAudios = parseLimitValue(
+      maxAudios,
+      t('modelConfig.maxReferenceAudios')
+    )
+    const limitVideos = parseLimitValue(
+      maxVideos,
+      t('modelConfig.maxReferenceVideos')
+    )
+
     if (problems.length > 0) {
       setError(problems[0])
       return
@@ -852,25 +891,26 @@ export function ModelConfigDialog({
       (feature) =>
         feature !== 'mask' || modes.some((mode) => mode.id === 'i2i')
     )
-    const profileOverrides =
-      preset && !detachPreset
-        ? deriveProfileOverride(
-            preset,
-            { ...currentModel, params, features: nextFeatures },
-            model.profileOverrides
-          )
-        : undefined
+    const profileOverrides = preset
+      ? deriveProfileOverride(
+          preset,
+          { ...currentModel, params, features: nextFeatures },
+          model.profileOverrides
+        )
+      : undefined
     onSave({
       params,
       inputs,
       operations,
       modes,
       features: nextFeatures,
+      ...(limitImages !== undefined ? { maxImages: limitImages } : {}),
+      ...(limitAudios !== undefined ? { maxAudios: limitAudios } : {}),
+      ...(limitVideos !== undefined ? { maxVideos: limitVideos } : {}),
       extraBody,
       omitBody,
       template,
-      profileOverrides,
-      ...(detachPreset ? { detachPreset: true } : {})
+      profileOverrides
     })
   }
 
@@ -923,161 +963,6 @@ export function ModelConfigDialog({
       </header>
 
       <div className="-mr-1 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pr-1">
-      {preset && presetDiff ? (
-        <div className="flex flex-col gap-2 rounded-card border border-border bg-surface p-3">
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0">
-              <div className="text-[13px] font-medium text-fg">
-                {t('modelConfig.presetDiffTitle')}
-              </div>
-              <div
-                className={`mt-0.5 text-[11px] leading-[1.6] ${
-                  presetDiff.hasChanges ? 'text-warning' : 'text-fg-subtle'
-                }`}
-              >
-                {presetDiff.hasChanges
-                  ? t('modelConfig.presetDiffChanged')
-                  : t('modelConfig.presetDiffSame')}
-              </div>
-            </div>
-            <div className="flex shrink-0 flex-wrap justify-end gap-1.5">
-              {presetDiff.hasChanges ? (
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="xs"
-                  onClick={() => setPresetDiffOpen((current) => !current)}
-                >
-                  {presetDiffOpen
-                    ? t('modelConfig.presetDiffHide')
-                    : t('modelConfig.presetDiffShow')}
-                </Button>
-              ) : null}
-              <Button
-                type="button"
-                variant="secondary"
-                size="xs"
-                onClick={restorePreset}
-              >
-                {t('modelConfig.resetPreset')}
-              </Button>
-              <Button
-                type="button"
-                variant="secondary"
-                size="xs"
-                onClick={() => setDetachPreset((current) => !current)}
-              >
-                {detachPreset
-                  ? t('modelConfig.detachCancel')
-                  : t('modelConfig.detachPreset')}
-              </Button>
-            </div>
-          </div>
-
-          {presetDiffOpen && presetDiff.hasChanges ? (
-            <>
-              <div className="text-[10px] leading-[1.5] text-fg-subtle">
-                {t('modelConfig.presetDiffHint')}
-              </div>
-              <div className="flex flex-col gap-0.5 text-[11px] leading-[1.6]">
-                {presetDiff.params.added.length > 0 ? (
-                  <div className="text-success">
-                    + {t('modelConfig.presetDiffParams')}：
-                    {presetDiff.params.added.join(', ')}
-                  </div>
-                ) : null}
-                {presetDiff.params.removed.length > 0 ? (
-                  <div className="text-danger">
-                    − {t('modelConfig.presetDiffParams')}：
-                    {presetDiff.params.removed.join(', ')}
-                  </div>
-                ) : null}
-                {presetDiff.params.changed.length > 0 ? (
-                  <div className="text-warning">
-                    ~ {t('modelConfig.presetDiffParams')}：
-                    {presetDiff.params.changed.join(', ')}
-                  </div>
-                ) : null}
-                {presetDiff.inputs.added.length > 0 ? (
-                  <div className="text-success">
-                    + {t('modelConfig.presetDiffInputs')}：
-                    {presetDiff.inputs.added.join(', ')}
-                  </div>
-                ) : null}
-                {presetDiff.inputs.removed.length > 0 ? (
-                  <div className="text-danger">
-                    − {t('modelConfig.presetDiffInputs')}：
-                    {presetDiff.inputs.removed.join(', ')}
-                  </div>
-                ) : null}
-                {presetDiff.modes.added.length > 0 ? (
-                  <div className="text-success">
-                    + {t('modelConfig.presetDiffModes')}：
-                    {presetDiff.modes.added.join(', ')}
-                  </div>
-                ) : null}
-                {presetDiff.modes.removed.length > 0 ? (
-                  <div className="text-danger">
-                    − {t('modelConfig.presetDiffModes')}：
-                    {presetDiff.modes.removed.join(', ')}
-                  </div>
-                ) : null}
-                {presetDiff.features.added.length > 0 ? (
-                  <div className="text-success">
-                    + {t('modelConfig.presetDiffFeatures')}：
-                    {presetDiff.features.added.join(', ')}
-                  </div>
-                ) : null}
-                {presetDiff.features.removed.length > 0 ? (
-                  <div className="text-danger">
-                    − {t('modelConfig.presetDiffFeatures')}：
-                    {presetDiff.features.removed.join(', ')}
-                  </div>
-                ) : null}
-                {presetDiff.operations.added.length > 0 ? (
-                  <div className="text-success">
-                    + {t('modelConfig.presetDiffOperations')}：
-                    {presetDiff.operations.added.join(', ')}
-                  </div>
-                ) : null}
-                {presetDiff.operations.removed.length > 0 ? (
-                  <div className="text-danger">
-                    − {t('modelConfig.presetDiffOperations')}：
-                    {presetDiff.operations.removed.join(', ')}
-                  </div>
-                ) : null}
-              </div>
-            </>
-          ) : null}
-        </div>
-      ) : null}
-
-      {preset ? (
-        <div className="flex items-center justify-between gap-2 rounded-card border border-border bg-surface p-3">
-          <div className="min-w-0">
-            <div className="text-[13px] font-medium text-fg">
-              {t('modelConfig.advancedCapabilities')}
-            </div>
-            <div className="mt-0.5 text-[11px] leading-[1.6] text-fg-subtle">
-              {t('modelConfig.advancedCapabilitiesHint')}
-            </div>
-          </div>
-          <Button
-            type="button"
-            variant="secondary"
-            size="xs"
-            className="shrink-0"
-            onClick={() => setCapabilitiesOpen((current) => !current)}
-          >
-            {capabilitiesOpen
-              ? t('modelConfig.profileEditorClose')
-              : t('modelConfig.advancedCapabilitiesOpen')}
-          </Button>
-        </div>
-      ) : null}
-
-      {!preset || capabilitiesOpen ? (
-        <>
       <div className="text-xs leading-[1.7] text-fg-subtle">
         {t('modelConfig.inputHint')}
       </div>
@@ -1090,6 +975,9 @@ export function ModelConfigDialog({
             const locked = input === 'text'
             const requiredByOperation =
               input === 'video' && operations.length > 0
+            const unsupported =
+              Boolean(baseCapability) && !baseCapability!.media.includes(input)
+            const blocked = unsupported && !checked
 
             return (
               <Button
@@ -1097,18 +985,28 @@ export function ModelConfigDialog({
                 type="button"
                 variant="ghost"
                 size="none"
+                aria-disabled={blocked || locked}
                 className={cn(
                   '!h-11 w-full !justify-start gap-2 rounded-card border border-border bg-surface-hover px-3 !text-[13px] !font-normal text-fg-muted hover:!bg-surface-hover disabled:!pointer-events-auto disabled:!opacity-100',
                   checked &&
                     'border-link !bg-[color-mix(in_srgb,var(--link)_10%,transparent)] !text-fg hover:!bg-[color-mix(in_srgb,var(--link)_10%,transparent)]',
-                  locked && 'cursor-default'
+                  locked && 'cursor-default',
+                  blocked && 'cursor-not-allowed opacity-45'
                 )}
-                onClick={() => toggleInput(input)}
+                onClick={() => {
+                  if (blocked) return
+                  toggleInput(input)
+                }}
                 disabled={locked}
                 title={
-                  requiredByOperation
-                    ? t('modelConfig.videoOperationDisabled')
-                    : undefined
+                  blocked
+                    ? t('modelConfig.inputUnsupportedAdapter', {
+                        adapter: resolvedAdapter,
+                        input: mediaInputText(input)
+                      })
+                    : requiredByOperation
+                      ? t('modelConfig.videoOperationDisabled')
+                      : undefined
                 }
               >
                 <span
@@ -1129,6 +1027,65 @@ export function ModelConfigDialog({
               </Button>
             )
           })}
+        </div>
+        {unsupportedInputs.length > 0 ? (
+          <div className="rounded-card border border-[color-mix(in_srgb,var(--warning)_40%,transparent)] bg-[color-mix(in_srgb,var(--warning)_8%,transparent)] px-2.5 py-2 text-[11px] leading-[1.55] text-warning">
+            {t('modelConfig.inputUnsupportedGap', {
+              adapter: resolvedAdapter,
+              inputs: unsupportedInputs.map((input) => mediaInputText(input)).join('、')
+            })}
+          </div>
+        ) : null}
+        <div className="text-[13px] font-medium text-fg">{t('modelConfig.referenceLimits')}</div>
+        <div className="grid grid-cols-3 gap-2 max-[720px]:grid-cols-1">
+          <label className="flex flex-col gap-1 text-[10.5px] text-fg-subtle">
+            <span>{t('modelConfig.maxReferenceImages')}</span>
+            <Input
+              type="number"
+              min={1}
+              step={1}
+              className="!rounded-md border-border-strong bg-surface !px-2 !text-xs focus:!border-border-selected"
+              value={maxImages}
+              placeholder={t('modelConfig.maxReferencePlaceholder')}
+              onChange={(event) => {
+                setError(null)
+                setMaxImages(event.target.value)
+              }}
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-[10.5px] text-fg-subtle">
+            <span>{t('modelConfig.maxReferenceAudios')}</span>
+            <Input
+              type="number"
+              min={1}
+              step={1}
+              className="!rounded-md border-border-strong bg-surface !px-2 !text-xs focus:!border-border-selected"
+              value={maxAudios}
+              placeholder={t('modelConfig.maxReferencePlaceholder')}
+              onChange={(event) => {
+                setError(null)
+                setMaxAudios(event.target.value)
+              }}
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-[10.5px] text-fg-subtle">
+            <span>{t('modelConfig.maxReferenceVideos')}</span>
+            <Input
+              type="number"
+              min={1}
+              step={1}
+              className="!rounded-md border-border-strong bg-surface !px-2 !text-xs focus:!border-border-selected"
+              value={maxVideos}
+              placeholder={t('modelConfig.maxReferencePlaceholder')}
+              onChange={(event) => {
+                setError(null)
+                setMaxVideos(event.target.value)
+              }}
+            />
+          </label>
+        </div>
+        <div className="text-[11px] leading-[1.6] text-fg-subtle">
+          {t('modelConfig.referenceLimitsHint')}
         </div>
       </div>
 
@@ -1231,6 +1188,16 @@ export function ModelConfigDialog({
               {t('modelConfig.allModesDisabled')}
             </div>
           )}
+          {unsupportedModes.length > 0 ? (
+            <div className="rounded-card border border-[color-mix(in_srgb,var(--warning)_40%,transparent)] bg-[color-mix(in_srgb,var(--warning)_8%,transparent)] px-2.5 py-2 text-[11px] leading-[1.55] text-warning">
+              {t('modelConfig.modeUnsupportedGap', {
+                adapter: resolvedAdapter,
+                modes: unsupportedModes
+                  .map((mode) => modelModeLabel(mode.id))
+                  .join('、')
+              })}
+            </div>
+          ) : null}
           {availableModes.length > 0 ? (
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
               <span className="text-[11px] text-fg-subtle">{t('modelConfig.addMode')}</span>
@@ -1251,9 +1218,22 @@ export function ModelConfigDialog({
         </div>
       ) : null}
 
-      <div className="text-[13px] font-medium text-fg">{t('modelConfig.params')}</div>
-      <div className="text-xs leading-[1.7] text-fg-subtle">
-        {t('modelConfig.paramsHint')}
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="text-[13px] font-medium text-fg">{t('modelConfig.params')}</div>
+          <div className="text-xs leading-[1.7] text-fg-subtle">
+            {t('modelConfig.paramsHint')}
+          </div>
+        </div>
+        <Button
+          type="button"
+          variant="secondary"
+          size="xs"
+          className="shrink-0"
+          onClick={addCustom}
+        >
+          + {t('modelConfig.addParam')}
+        </Button>
       </div>
 
       {templates.length > 0 ? (
@@ -1629,8 +1609,6 @@ export function ModelConfigDialog({
         )}
       </div>
 
-        </>
-      ) : null}
 
       {error ? (
         <div className="mb-3 break-all rounded-md bg-[color-mix(in_srgb,var(--danger)_8%,transparent)] px-2.5 py-2 text-xs leading-[1.6] text-danger">
@@ -1638,19 +1616,9 @@ export function ModelConfigDialog({
         </div>
       ) : null}
 
-      {detachPreset && preset ? (
-        <div className="mb-3 rounded-card border border-[color-mix(in_srgb,var(--warning)_40%,transparent)] bg-[color-mix(in_srgb,var(--warning)_8%,transparent)] px-2.5 py-2 text-[11px] leading-[1.55] text-warning">
-          {t('modelConfig.detachedHint')}
-        </div>
-      ) : null}
       </div>
 
       <footer className="flex shrink-0 items-center gap-2 pt-3">
-        {!preset || capabilitiesOpen ? (
-          <Button type="button" variant="secondary" onClick={addCustom}>
-            {t('modelConfig.customParam')}
-          </Button>
-        ) : null}
         {showRequestSettings ? (
           <Button
             type="button"
@@ -1658,23 +1626,6 @@ export function ModelConfigDialog({
             onClick={() => setAdvancedOpen(true)}
           >
             {t('modelConfig.requestSettings')}
-          </Button>
-        ) : null}
-        {preset ? (
-          <Button type="button" variant="secondary" onClick={restorePreset}>
-            {t('modelConfig.resetPreset')}
-          </Button>
-        ) : null}
-        {preset ? (
-          <Button
-            type="button"
-            variant={detachPreset ? 'primary' : 'secondary'}
-            title={t('modelConfig.detachPresetHint')}
-            onClick={() => setDetachPreset((current) => !current)}
-          >
-            {detachPreset
-              ? t('modelConfig.detachCancel')
-              : t('modelConfig.detachPreset')}
           </Button>
         ) : null}
         <div className="flex-1" />

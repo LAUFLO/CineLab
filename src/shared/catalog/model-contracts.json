@@ -1,0 +1,768 @@
+{
+  "openai-compat": {
+    "adapter": "openai-compat",
+    "provider": "official",
+    "apiVersion": "v1",
+    "fields": {
+      "referenceImage": "image_url"
+    },
+    "transports": {
+      "referenceImage": "data-url"
+    },
+    "roles": {
+      "reference": "reference"
+    },
+    "modes": [
+      "t2i",
+      "i2i",
+      "layer"
+    ],
+    "source": {
+      "url": "https://platform.openai.com/docs/api-reference/images",
+      "retrievedAt": "2026-11-21",
+      "confidence": "high"
+    }
+  },
+  "agnes-video": {
+    "adapter": "agnes-video",
+    "provider": "official",
+    "apiVersion": "v1",
+    "fields": {
+      "firstFrame": "first_frame",
+      "lastFrame": "last_frame",
+      "referenceImage": "images"
+    },
+    "transports": {
+      "keyframe": "base64",
+      "referenceImage": "data-url"
+    },
+    "roles": {
+      "firstFrame": "first_frame",
+      "lastFrame": "last_frame"
+    },
+    "limits": {
+      "maxImageBytes": 15728640,
+      "maxRequestBytes": 52428800,
+      "minWidth": 256,
+      "maxWidth": 5760
+    },
+    "modes": [
+      "t2v",
+      "first-frame",
+      "first-last",
+      "reference"
+    ],
+    "source": {
+      "url": "https://wiki.agnes-ai.cn/zh-Hans/docs/agnes-video-25-flash.md",
+      "retrievedAt": "2026-11-17",
+      "confidence": "high",
+      "notes": "keyframe 使用纯 base64；官方只保证公网 URL，纯 base64 为实测可用。"
+    }
+  },
+  "sora-video": {
+    "adapter": "sora-video",
+    "provider": "official",
+    "apiVersion": "v1",
+    "fields": {
+      "firstFrame": "input_reference"
+    },
+    "transports": {
+      "keyframe": "binary"
+    },
+    "roles": {
+      "firstFrame": "input_reference"
+    },
+    "modes": [
+      "t2v",
+      "first-frame"
+    ],
+    "source": {
+      "url": "https://platform.openai.com/docs/guides/video-generation",
+      "retrievedAt": "2026-11-21",
+      "confidence": "high",
+      "notes": "参考图通过 multipart 的 input_reference 上传。"
+    }
+  },
+  "minimax-video": {
+    "adapter": "minimax-video",
+    "provider": "official",
+    "apiVersion": "v2",
+    "fields": {
+      "firstFrame": "content.image_url",
+      "lastFrame": "content.image_url",
+      "referenceImage": "content.image_url"
+    },
+    "transports": {
+      "keyframe": "data-url",
+      "referenceImage": "data-url"
+    },
+    "roles": {
+      "firstFrame": "first_frame",
+      "lastFrame": "last_frame",
+      "reference": "reference_image"
+    },
+    "limits": {
+      "maxImageBytes": 31457280,
+      "maxRequestBytes": 67108864,
+      "minWidth": 256,
+      "maxWidth": 5760,
+      "minAspect": 0.4,
+      "maxAspect": 2.5
+    },
+    "modes": [
+      "t2v",
+      "first-frame",
+      "first-last",
+      "reference"
+    ],
+    "source": {
+      "url": "https://platform.minimax.io/docs/api-reference/video-generation-v2-create",
+      "retrievedAt": "2026-11-21",
+      "confidence": "high",
+      "notes": "content[] 中通过 role 区分 first_frame / last_frame / reference_image。"
+    }
+  },
+  "minimax-legacy": {
+    "adapter": "minimax-legacy",
+    "provider": "official",
+    "apiVersion": "v1",
+    "fields": {
+      "firstFrame": "first_frame_image",
+      "lastFrame": "last_frame_image"
+    },
+    "transports": {
+      "keyframe": "data-url"
+    },
+    "roles": {
+      "firstFrame": "first_frame_image",
+      "lastFrame": "last_frame_image"
+    },
+    "limits": {
+      "maxImageBytes": 31457280,
+      "maxRequestBytes": 67108864
+    },
+    "modes": [
+      "t2v",
+      "first-frame",
+      "first-last"
+    ],
+    "source": {
+      "url": "https://platform.minimax.io/docs/api-reference/video-generation",
+      "retrievedAt": "2026-11-21",
+      "confidence": "medium",
+      "notes": "旧版接口，当前以项目实现为准。"
+    }
+  },
+  "kling-video": {
+    "adapter": "kling-video",
+    "provider": "official",
+    "apiVersion": "v1",
+    "fields": {
+      "firstFrame": "image",
+      "lastFrame": "image_tail"
+    },
+    "transports": {
+      "keyframe": "base64"
+    },
+    "roles": {
+      "firstFrame": "image",
+      "lastFrame": "image_tail"
+    },
+    "limits": {
+      "maxImageBytes": 31457280,
+      "maxRequestBytes": 67108864
+    },
+    "modes": [
+      "t2v",
+      "first-frame",
+      "first-last",
+      "video-edit"
+    ],
+    "source": {
+      "url": "https://app.klingai.com/cn/dev/document-api",
+      "retrievedAt": "2026-11-21",
+      "confidence": "medium",
+      "notes": "项目现有实现为纯 base64；视频编辑走 Omni，源视频需要公网 URL，图片支持 Base64。"
+    }
+  },
+  "kling-image": {
+    "adapter": "kling-image",
+    "provider": "official",
+    "apiVersion": "v1",
+    "fields": {
+      "referenceImage": "contents.refer_image.url"
+    },
+    "transports": {
+      "referenceImage": "base64"
+    },
+    "roles": {
+      "reference": "refer_image"
+    },
+    "limits": {
+      "maxImageBytes": 31457280,
+      "maxRequestBytes": 67108864,
+      "minWidth": 300,
+      "minHeight": 300,
+      "minAspect": 0.4,
+      "maxAspect": 2.5
+    },
+    "modes": [
+      "t2i",
+      "i2i"
+    ],
+    "source": {
+      "url": "https://kling.ai/document-api/api/image/4-0/image-generation",
+      "retrievedAt": "2026-12-06",
+      "confidence": "high",
+      "notes": "contents[] 用 prompt/refer_image，settings 控制 resolution/aspect_ratio/n；参考图支持 URL 或 Base64。"
+    }
+  },
+  "firefly-image": {
+    "adapter": "firefly-image",
+    "provider": "official",
+    "apiVersion": "v3",
+    "fields": {},
+    "transports": {},
+    "roles": {},
+    "limits": {
+      "maxImageBytes": 31457280,
+      "maxRequestBytes": 33554432,
+      "minWidth": 512,
+      "maxWidth": 2688,
+      "minHeight": 512,
+      "maxHeight": 2688
+    },
+    "modes": [
+      "t2i"
+    ],
+    "source": {
+      "url": "https://developer.adobe.com/firefly-services/docs/firefly-api/guides/",
+      "retrievedAt": "2026-12-06",
+      "confidence": "high",
+      "notes": "先向 ims-na1.adobelogin.com/ims/token/v3 换 access_token，再调用 firefly-api.adobe.io/v3/images/generate。"
+    }
+  },
+  "volcengine-video": {
+    "adapter": "volcengine-video",
+    "provider": "official",
+    "apiVersion": "v3",
+    "fields": {
+      "firstFrame": "content.image_url",
+      "lastFrame": "content.image_url",
+      "referenceImage": "content.image_url"
+    },
+    "transports": {
+      "keyframe": "data-url",
+      "referenceImage": "data-url"
+    },
+    "roles": {
+      "firstFrame": "first_frame",
+      "lastFrame": "last_frame",
+      "reference": "reference_image"
+    },
+    "limits": {
+      "maxImageBytes": 31457280,
+      "maxRequestBytes": 67108864,
+      "minWidth": 300,
+      "maxWidth": 6000,
+      "minAspect": 0.4,
+      "maxAspect": 2.5
+    },
+    "modes": [
+      "t2v",
+      "first-frame",
+      "first-last",
+      "reference",
+      "video-edit",
+      "video-extend"
+    ],
+    "source": {
+      "url": "https://www.volcengine.com/docs/82379/1520757",
+      "retrievedAt": "2026-11-21",
+      "confidence": "medium",
+      "notes": "content[] 中通过 role 区分首帧、尾帧和参考图。"
+    }
+  },
+  "volcengine-3d": {
+    "adapter": "volcengine-3d",
+    "provider": "official",
+    "apiVersion": "v3",
+    "fields": {
+      "referenceImage": "content.image_url"
+    },
+    "transports": {
+      "referenceImage": "data-url"
+    },
+    "roles": {
+      "reference": "image_url"
+    },
+    "modes": [
+      "text-to-3d",
+      "image-to-3d"
+    ],
+    "source": {
+      "url": "https://docs.volcengine.com/docs/ark/3d-generation?lang=zh",
+      "retrievedAt": "2026-12-17",
+      "confidence": "medium",
+      "notes": "同端点托管 Seed3D-2.0、Hyper3D-Gen2、Hitem3D-2.0；参数以 --flag 文本串传入；Hitem3D 仅接受公网图片 URL。"
+    }
+  },
+  "tripo-3d": {
+    "adapter": "tripo-3d",
+    "provider": "official",
+    "apiVersion": "v3",
+    "fields": {
+      "referenceImage": "input"
+    },
+    "transports": {
+      "referenceImage": "url"
+    },
+    "roles": {},
+    "modes": [
+      "text-to-3d",
+      "image-to-3d"
+    ],
+    "source": {
+      "url": "https://developers.tripo3d.ai/en/docs/generation-image-to-model",
+      "retrievedAt": "2026-12-17",
+      "confidence": "medium",
+      "notes": "图生入参 input 接受 url / file_token / task_id；接入时先把参考图上传云存储转公网 URL。"
+    }
+  },
+  "meshy-3d": {
+    "adapter": "meshy-3d",
+    "provider": "official",
+    "apiVersion": "v2",
+    "fields": {
+      "referenceImage": "image_url"
+    },
+    "transports": {
+      "referenceImage": "data-url"
+    },
+    "roles": {},
+    "modes": [
+      "text-to-3d",
+      "image-to-3d"
+    ],
+    "source": {
+      "url": "https://docs.meshy.ai/en/api/v2/image-to-3d",
+      "retrievedAt": "2026-12-17",
+      "confidence": "medium",
+      "notes": "image_url 支持公网 URL 或 data URI；文生与图生各一个端点，轮询 /openapi/v2/tasks/{id}。"
+    }
+  },
+  "ark-audio": {
+    "adapter": "ark-audio",
+    "provider": "official",
+    "apiVersion": "v3",
+    "fields": {},
+    "transports": {},
+    "roles": {},
+    "modes": [],
+    "source": {
+      "url": "https://ark.volcengine.com/region:cn-beijing/docs/generate-audio-api",
+      "retrievedAt": "2026-12-06",
+      "confidence": "high",
+      "notes": "Seed Audio 1.5 同步 Content Generation API；任务靠 content[].role 区分。"
+    }
+  },
+  "volcengine-tts": {
+    "adapter": "volcengine-tts",
+    "provider": "official",
+    "apiVersion": "v3",
+    "fields": {},
+    "transports": {},
+    "roles": {},
+    "modes": [],
+    "source": {
+      "url": "https://docs.volcengine.com/docs/doubao-voice/seed-tts-3-0-http-streaming",
+      "retrievedAt": "2026-12-06",
+      "confidence": "high",
+      "notes": "Seed TTS 3.0 HTTP JSONL 流；独立域名与 X-Api-Key。"
+    }
+  },
+  "volcengine-music": {
+    "adapter": "volcengine-music",
+    "provider": "official",
+    "apiVersion": "2024-08-12",
+    "fields": {},
+    "transports": {},
+    "roles": {},
+    "modes": [],
+    "source": {
+      "url": "https://docs.volcengine.com/docs/audio-video-understanding-and-processing/generate-vocal-songs",
+      "retrievedAt": "2026-12-06",
+      "confidence": "high",
+      "notes": "GenSong/GenBGM 使用火山 OpenAPI AK/SK 签名，QuerySong 轮询。"
+    }
+  },
+  "gemini-image": {
+    "adapter": "gemini-image",
+    "provider": "official",
+    "apiVersion": "v1beta",
+    "fields": {
+      "referenceImage": "inlineData"
+    },
+    "transports": {
+      "referenceImage": "base64"
+    },
+    "roles": {
+      "reference": "reference"
+    },
+    "modes": [
+      "t2i",
+      "i2i"
+    ],
+    "source": {
+      "url": "https://ai.google.dev/gemini-api/docs/image-generation",
+      "retrievedAt": "2026-12-06",
+      "confidence": "high",
+      "notes": "Nano Banana 2.1 generateContent；参考图放 contents[].parts[].inlineData。"
+    }
+  },
+  "veo-video": {
+    "adapter": "veo-video",
+    "provider": "official",
+    "apiVersion": "v1",
+    "fields": {
+      "firstFrame": "image",
+      "lastFrame": "lastFrame",
+      "referenceImage": "referenceImages"
+    },
+    "transports": {
+      "keyframe": "base64",
+      "referenceImage": "base64"
+    },
+    "roles": {
+      "firstFrame": "first_frame",
+      "lastFrame": "last_frame",
+      "reference": "reference"
+    },
+    "modes": [
+      "t2v",
+      "first-frame",
+      "first-last",
+      "reference"
+    ],
+    "source": {
+      "url": "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/veo/3-1-generate",
+      "retrievedAt": "2026-12-06",
+      "confidence": "high",
+      "notes": "Veo 3.1 GA 在 Vertex（Gemini Enterprise Agent Platform）；Gemini API preview 已于 2026-10-22 关停。"
+    }
+  },
+  "grok-image": {
+    "adapter": "grok-image",
+    "provider": "official",
+    "apiVersion": "v1",
+    "fields": {},
+    "transports": {},
+    "roles": {},
+    "modes": [
+      "t2i"
+    ],
+    "source": {
+      "url": "https://docs.grok.com/developers/model-capabilities/images/generation",
+      "retrievedAt": "2026-12-06",
+      "confidence": "high",
+      "notes": "Grok Imagine Image 2.0 /images/generations；aspect_ratio + resolution 1k/2k。"
+    }
+  },
+  "grok-video": {
+    "adapter": "grok-video",
+    "provider": "official",
+    "apiVersion": "v1",
+    "fields": {
+      "firstFrame": "image",
+      "lastFrame": "last_frame",
+      "referenceImage": "reference_images"
+    },
+    "transports": {
+      "keyframe": "data-url",
+      "referenceImage": "data-url"
+    },
+    "roles": {
+      "firstFrame": "first_frame",
+      "lastFrame": "last_frame",
+      "reference": "reference"
+    },
+    "modes": [
+      "t2v",
+      "first-frame",
+      "first-last",
+      "reference"
+    ],
+    "source": {
+      "url": "https://docs.grok.com/developers/model-capabilities/video/generation",
+      "retrievedAt": "2026-12-06",
+      "confidence": "high",
+      "notes": "Grok Imagine Video 1.5 /videos/generations；request_id 轮询 /videos/{id}；图生视频忽略 aspect_ratio。"
+    }
+  },
+  "recraft-image": {
+    "adapter": "recraft-image",
+    "provider": "official",
+    "apiVersion": "v1",
+    "fields": {},
+    "transports": {},
+    "roles": {},
+    "modes": [
+      "t2i"
+    ],
+    "source": {
+      "url": "https://www.recraft.ai/docs/api-reference/models/recraft-v4-1",
+      "retrievedAt": "2026-12-06",
+      "confidence": "high",
+      "notes": "Recraft V4.1 /images/generations；size 支持 w:h 或精确 WxH；V4.1 不支持 curated style。"
+    }
+  },
+  "flux-image": {
+    "adapter": "flux-image",
+    "provider": "official",
+    "apiVersion": "v1",
+    "fields": {
+      "referenceImage": "images"
+    },
+    "transports": {
+      "referenceImage": "data-url"
+    },
+    "roles": {
+      "reference": "reference"
+    },
+    "modes": [
+      "t2i",
+      "i2i"
+    ],
+    "source": {
+      "url": "https://docs.bfl.ai/flux_3_1/flux31_image_overview",
+      "retrievedAt": "2026-12-06",
+      "confidence": "high",
+      "notes": "FLUX 3.1 Image /v1/flux-3.1-image；aspect_ratio + resolution 或 width/height；异步 Ready 后取 result.sample。"
+    }
+  },
+  "flux-video": {
+    "adapter": "flux-video",
+    "provider": "official",
+    "apiVersion": "v1",
+    "fields": {
+      "firstFrame": "keyframes",
+      "lastFrame": "keyframes"
+    },
+    "transports": {
+      "keyframe": "base64"
+    },
+    "roles": {
+      "firstFrame": "first_frame",
+      "lastFrame": "last_frame"
+    },
+    "modes": [
+      "t2v",
+      "first-frame",
+      "first-last"
+    ],
+    "source": {
+      "url": "https://bfl.ai/blog/flux-3-1-video",
+      "retrievedAt": "2026-12-16",
+      "confidence": "high",
+      "notes": "FLUX 3.1 Video /v1/flux-3.1-video; i2v via keyframes first/last."
+    }
+  },
+  "pixverse-video": {
+    "adapter": "pixverse-video",
+    "provider": "official",
+    "apiVersion": "v2",
+    "fields": {
+      "firstFrame": "img_id"
+    },
+    "transports": {
+      "keyframe": "binary"
+    },
+    "roles": {
+      "firstFrame": "first_frame"
+    },
+    "limits": {
+      "maxImageBytes": 20971520
+    },
+    "modes": [
+      "t2v",
+      "first-frame"
+    ],
+    "source": {
+      "url": "https://docs.platform.pixverse.ai/text-to-video-generation-13016634e0",
+      "retrievedAt": "2026-12-16",
+      "confidence": "high",
+      "notes": "Upload via /openapi/v2/image/upload (multipart image) -> Resp.img_id; poll /openapi/v2/video/result/{id} Resp.status 1 done, 5 pending, 7/8 fail, Resp.url result."
+    }
+  },
+  "gemini-omni": {
+    "adapter": "gemini-omni",
+    "provider": "official",
+    "apiVersion": "v1beta",
+    "fields": {
+      "firstFrame": "image",
+      "referenceImage": "image"
+    },
+    "transports": {
+      "keyframe": "base64",
+      "referenceImage": "base64"
+    },
+    "roles": {
+      "firstFrame": "first_frame",
+      "reference": "reference"
+    },
+    "modes": [
+      "t2v",
+      "first-frame",
+      "reference"
+    ],
+    "source": {
+      "url": "https://aistudio.google.com/docs/omni",
+      "retrievedAt": "2026-12-06",
+      "confidence": "high",
+      "notes": "Gemini Omni 1.2 Flash Interactions API；3–15s、360p–4K、16:9/9:16、原生音频。"
+    }
+  },
+  "elevenlabs": {
+    "adapter": "elevenlabs",
+    "provider": "official",
+    "apiVersion": "v1",
+    "fields": {},
+    "transports": {},
+    "roles": {},
+    "modes": [],
+    "source": {
+      "url": "https://elevenlabs.io/docs/api-reference",
+      "retrievedAt": "2026-12-06",
+      "confidence": "high",
+      "notes": "TTS / Music / SFX 返回二进制音频；Dubbing v2 使用 project → language → lossless_audio 流程。"
+    }
+  },
+  "gemini-tts": {
+    "adapter": "gemini-tts",
+    "provider": "official",
+    "apiVersion": "v1beta",
+    "fields": {},
+    "transports": {},
+    "roles": {},
+    "modes": [],
+    "source": {
+      "url": "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/text-to-speech/overview",
+      "retrievedAt": "2026-12-06",
+      "confidence": "high",
+      "notes": "Gemini 3.8 Flash TTS generateContent；unary 返回完整 WAV。"
+    }
+  },
+  "lyria": {
+    "adapter": "lyria",
+    "provider": "official",
+    "apiVersion": "v1beta1",
+    "fields": {},
+    "transports": {},
+    "roles": {},
+    "modes": [],
+    "source": {
+      "url": "https://aistudio.google.com/docs/music-generation",
+      "retrievedAt": "2026-12-06",
+      "confidence": "high",
+      "notes": "Lyria 3 Interactions API；clip 30s / pro 最长 184s，MP3。"
+    }
+  },
+  "cartesia": {
+    "adapter": "cartesia",
+    "provider": "official",
+    "apiVersion": "2026-08-14",
+    "fields": {},
+    "transports": {},
+    "roles": {},
+    "modes": [],
+    "source": {
+      "url": "https://docs.cartesia.ai/api-reference/tts/bytes",
+      "retrievedAt": "2026-12-06",
+      "confidence": "high",
+      "notes": "Sonic 3.6 /tts/bytes；Cartesia-Version 2026-08-14；返回音频字节。"
+    }
+  },
+  "fish-audio": {
+    "adapter": "fish-audio",
+    "provider": "official",
+    "apiVersion": "v1",
+    "fields": {},
+    "transports": {},
+    "roles": {},
+    "modes": [],
+    "source": {
+      "url": "https://docs.fish.audio/api-reference/endpoint/openapi-v1/text-to-speech",
+      "retrievedAt": "2026-12-06",
+      "confidence": "high",
+      "notes": "S3 Pro /v1/tts；model 放请求头；model ID 为 s3-pro / drama-3。"
+    }
+  },
+  "stability-audio": {
+    "adapter": "stability-audio",
+    "provider": "official",
+    "apiVersion": "v2beta",
+    "fields": {},
+    "transports": {},
+    "roles": {},
+    "modes": [],
+    "source": {
+      "url": "https://docs.stability.ai/api-reference/stable-audio/text-to-audio",
+      "retrievedAt": "2026-12-06",
+      "confidence": "high",
+      "notes": "Stable Audio 3 异步：POST multipart 返回 id，GET results/{id} 取音频。"
+    }
+  },
+  "suno-experimental": {
+    "adapter": "suno-experimental",
+    "provider": "third-party",
+    "apiVersion": "v1",
+    "fields": {},
+    "transports": {},
+    "roles": {},
+    "modes": [],
+    "source": {
+      "url": "https://docs.ttapi.io/api/en/suno/suno_music",
+      "retrievedAt": "2026-12-06",
+      "confidence": "low",
+      "notes": "TTAPI 第三方契约，不是 Suno 官方 API；官方只有 partner beta，无公开 schema。"
+    }
+  },
+  "http-template": {
+    "adapter": "http-template",
+    "provider": "official",
+    "apiVersion": "custom",
+    "fields": {
+      "firstFrame": "{{refs.firstFrame}}",
+      "lastFrame": "{{refs.lastFrame}}",
+      "referenceImage": "{{refs.images}}"
+    },
+    "transports": {
+      "keyframe": "base64",
+      "referenceImage": "data-url"
+    },
+    "roles": {
+      "firstFrame": "firstFrame",
+      "lastFrame": "lastFrame",
+      "reference": "reference"
+    },
+    "modes": [
+      "t2i",
+      "i2i",
+      "layer",
+      "t2v",
+      "first-frame",
+      "first-last",
+      "reference",
+      "video-edit",
+      "video-extend",
+      "text-to-3d",
+      "image-to-3d"
+    ],
+    "source": {
+      "url": "docs/models.md",
+      "retrievedAt": "2026-11-21",
+      "confidence": "high",
+      "notes": "字段和载荷由用户模板决定；契约只描述内置变量语义。"
+    }
+  }
+}

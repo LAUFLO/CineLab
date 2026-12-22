@@ -3,7 +3,7 @@
 日期：2026-11-30
 状态：现行
 适用版本：v0.8.1
-最后核对：2026-12-21
+最后核对：2026-12-22
 > 2026-12-21：剪辑室文案成片与生成编排同步——`pipelineBridge` 统一复用 `buildTimelineFromOutputs`，`script-film` 复用 `audio.tts` 生成结果，未改动模型供应商适配契约。
 > 2026-12-20：http-template 支持音频与 3D 模型——`start-generation.ts` 音频与 3D 分支允许 `adapter: "http-template"` 走通用模板执行器（任务级 `runId` 传入 `{{uuid}}` 保证重试一致；图像/音频/3D 分别以 `image/png`、`audio/mpeg`、`model/gltf-binary` 作为下载 MIME 兜底）；模板引擎新增 `{{uuid}}`、`{{provider.origin}}` 变量，`submit.headers` / `poll.headers` / `auth.headers` 运行时解析模板变量，`poll.resultBaseUrl` + `poll.resultAuth` 支持按 origin 拼接相对结果地址并携带模板认证头下载，结果下载解析 Content-Type / Content-Disposition / URL 扩展名并支持 `outputMime` 兜底；`models-config.ts` 的 `CAPABILITIES` 补充 `model3d.generate`，`capabilities.ts` 与 `HTTP_TEMPLATE_CONTRACT` 补充 `text-to-3d` / `image-to-3d` 模式，`inferModelInputs` / `inferModelModes` 支持 http-template 3D 推断；`ingest.ts` 补充 `audio/ogg` 等 MIME 与 3D 扩展名映射；新增错误文案 `provider.downloadResultFailed`、`provider.taskTimeout` 中英双语。测试：`http-template-dsl.test.ts`、`http-template-dispatch.test.ts`、`models-config.test.ts`、`capabilities.test.ts`、`model-inputs.test.ts`、`ingest.test.ts`。
 > 2026-12-19：生成资产入库缩略图最大宽度由 512px 调整为 320px（输出 `assets/thumb/<hash>.png`），降低缩略图体积；同步 `01-canvas` 图片缩略图说明。
@@ -33,7 +33,7 @@
 | 适配器 | 文件 |
 |---|---|
 | OpenAI 兼容（图/文/音） | `providers/openai-compat.ts` |
-| Kling | `providers/kling.ts`、`kling-auth.ts` |
+| Kling | `providers/kling.ts`、`providers/auth.ts`（签票共享） |
 | MiniMax | `providers/minimax.ts` |
 | Sora | `providers/sora.ts` |
 | 火山方舟 | `providers/volcengine.ts` |
@@ -142,6 +142,11 @@ Prompt Bar / 节点操作
 | 动作姿势库（Shisei CC0，231 组 / 1,011 视角） | 已实现；官方分类只读，自定义分类 CRUD，分类元数据不映射目录 | `docs/pose-library/`、`src/shared/pose-schema.ts`、`pose-mention.ts`、`src/main/library/poses.ts`、`PoseLibraryDialog.tsx`、`PoseCategoryDialog.tsx`、`PromptBar.tsx`、`PoseForm.tsx`、`PoseFolderGrid.tsx` |
 | 预设提示词 | 已实现 | `src/shared/prompt-preset.ts`、`src/renderer/src/canvas/PresetPromptDialog.tsx`、`PromptBar.tsx`、`LibraryWindow.tsx`；名称胶囊原位展开，风格置顶 |
 
+| 适配器注册表与统一分发 | 已实现 | `src/shared/adapter-registry.ts`、`src/main/providers/adapter-registry.ts`、`src/main/engine/start-generation.ts` |
+| 声明式鉴权 / 发现 / 探针 / 运行策略 | 已实现 | `src/shared/auth-strategy.ts`、`src/shared/discovery.ts`、`src/shared/runtime-policy.ts`、`src/main/providers/{auth,discovery,request-policy}.ts` |
+| 模型目录 JSON 外置与覆盖 | 已实现 | `src/shared/catalog/*.json`、`src/shared/catalog/{hydrate,runtime}.ts`、`src/main/catalog/service.ts` |
+| 回放 fixtures 与适配器覆盖门禁 | 已实现 | `src/main/providers/__tests__/{replay,adapter-coverage}.test.ts`、`fixtures/` |
+
 ## 已知限制
 
 - 模型能力由 `provider-schema.ts` 与模型清单决定；新增能力先改 schema 与适配器。
@@ -179,19 +184,21 @@ Prompt Bar / 节点操作
 | 文件 | 行数 |
 |---|---|
 | `src/main/assets/ingest.ts` | 333 |
+| `src/main/auth/token-cache.ts` | 52 |
+| `src/main/catalog/service.ts` | 80 |
 | `src/main/engine/generation-error.ts` | 66 |
 | `src/main/engine/queue.ts` | 100 |
-| `src/main/engine/start-generation.ts` | 1035 |
+| `src/main/engine/start-generation.ts` | 561 |
 | `src/main/generation/plan.ts` | 114 |
 | `src/main/local-adapters/build.ts` | 64 |
 | `src/main/local-adapters/declarative.ts` | 24 |
 | `src/main/local-adapters/host-process.ts` | 334 |
 | `src/main/local-adapters/host.ts` | 400 |
 | `src/main/local-adapters/log.ts` | 17 |
-| `src/main/local-adapters/manifest.ts` | 358 |
+| `src/main/local-adapters/manifest.ts` | 442 |
 | `src/main/local-adapters/node-http-capture.ts` | 206 |
 | `src/main/local-adapters/proxy-fetch.ts` | 147 |
-| `src/main/local-adapters/registry.ts` | 633 |
+| `src/main/local-adapters/registry.ts` | 667 |
 | `src/main/local-adapters/repair-request.ts` | 94 |
 | `src/main/local-adapters/runtime.ts` | 104 |
 | `src/main/local-adapters/socket-capture.ts` | 192 |
@@ -223,26 +230,30 @@ Prompt Bar / 节点操作
 | `src/main/media/video.ts` | 247 |
 | `src/main/media/vision-tasks.ts` | 102 |
 | `src/main/media/vision.ts` | 453 |
+| `src/main/providers/adapter-registry.ts` | 446 |
 | `src/main/providers/agnes.ts` | 263 |
+| `src/main/providers/auth.ts` | 396 |
 | `src/main/providers/cartesia.ts` | 87 |
+| `src/main/providers/discovery.ts` | 449 |
 | `src/main/providers/elevenlabs.ts` | 453 |
-| `src/main/providers/firefly.ts` | 137 |
+| `src/main/providers/firefly.ts` | 133 |
 | `src/main/providers/fish-audio.ts` | 80 |
 | `src/main/providers/flux.ts` | 331 |
-| `src/main/providers/google.ts` | 813 |
+| `src/main/providers/google.ts` | 802 |
 | `src/main/providers/headers.ts` | 30 |
-| `src/main/providers/http-template.ts` | 1201 |
-| `src/main/providers/http.ts` | 65 |
-| `src/main/providers/kling-auth.ts` | 30 |
+| `src/main/providers/http-template.ts` | 1204 |
+| `src/main/providers/http.ts` | 81 |
+| `src/main/providers/image-batch.ts` | 80 |
 | `src/main/providers/kling.ts` | 572 |
 | `src/main/providers/media.ts` | 53 |
 | `src/main/providers/meshy.ts` | 240 |
 | `src/main/providers/minimax.ts` | 345 |
 | `src/main/providers/model-body.ts` | 70 |
-| `src/main/providers/openai-compat.ts` | 845 |
+| `src/main/providers/openai-compat.ts` | 873 |
 | `src/main/providers/pixverse.ts` | 313 |
 | `src/main/providers/recraft.ts` | 100 |
 | `src/main/providers/request-capture.ts` | 119 |
+| `src/main/providers/request-policy.ts` | 17 |
 | `src/main/providers/retry.ts` | 57 |
 | `src/main/providers/sora.ts` | 257 |
 | `src/main/providers/stability-audio.ts` | 126 |
@@ -250,7 +261,7 @@ Prompt Bar / 节点操作
 | `src/main/providers/tripo.ts` | 277 |
 | `src/main/providers/volcengine-3d.ts` | 368 |
 | `src/main/providers/volcengine-audio.ts` | 254 |
-| `src/main/providers/volcengine-music.ts` | 246 |
+| `src/main/providers/volcengine-music.ts` | 245 |
 | `src/main/providers/volcengine-tts.ts` | 133 |
 | `src/main/providers/volcengine.ts` | 228 |
 | `src/main/providers/xai.ts` | 260 |
@@ -261,16 +272,28 @@ Prompt Bar / 节点操作
 | `src/renderer/src/stores/stem-tasks.ts` | 307 |
 | `src/renderer/src/stores/vision-tasks.ts` | 116 |
 | `src/shared/__tests__/palette.test.ts` | 104 |
+| `src/shared/adapter-inference.ts` | 69 |
+| `src/shared/adapter-registry.ts` | 297 |
+| `src/shared/auth-strategy.ts` | 285 |
+| `src/shared/catalog/catalog-meta.json` | 9 |
+| `src/shared/catalog/hydrate.ts` | 179 |
+| `src/shared/catalog/model-contracts.json` | 769 |
+| `src/shared/catalog/model-presets.json` | 11568 |
+| `src/shared/catalog/model-rules.json` | 427 |
+| `src/shared/catalog/protocol-templates.json` | 5087 |
+| `src/shared/catalog/runtime.ts` | 31 |
 | `src/shared/cloud-storage.ts` | 78 |
+| `src/shared/discovery.ts` | 184 |
 | `src/shared/filters.ts` | 108 |
 | `src/shared/generation.ts` | 235 |
 | `src/shared/http-template.ts` | 116 |
 | `src/shared/local-adapter.ts` | 28 |
 | `src/shared/media.ts` | 386 |
-| `src/shared/model-contracts.ts` | 911 |
+| `src/shared/model-contracts.ts` | 151 |
 | `src/shared/model-modes.ts` | 328 |
 | `src/shared/model-param-defaults.json` | 266 |
 | `src/shared/model-presets.ts` | 58 |
+| `src/shared/models-file-parse.ts` | 937 |
 | `src/shared/operation-model-guard.ts` | 57 |
 | `src/shared/operation-model-presets.ts` | 25 |
 | `src/shared/outpaint.ts` | 414 |
@@ -294,22 +317,26 @@ Prompt Bar / 节点操作
 | `src/shared/pose-mention.ts` | 63 |
 | `src/shared/pose-schema.ts` | 164 |
 | `src/shared/prompt-preset.ts` | 95 |
-| `src/shared/protocol-templates.ts` | 3479 |
-| `src/shared/provider-presets.ts` | 559 |
-| `src/shared/provider-schema.ts` | 7053 |
-| `src/shared/reference-inputs.ts` | 166 |
+| `src/shared/protocol-templates.ts` | 167 |
+| `src/shared/provider-presets.ts` | 571 |
+| `src/shared/provider-schema.ts` | 799 |
+| `src/shared/reference-inputs.ts` | 202 |
+| `src/shared/runtime-policy.ts` | 164 |
 | `src/shared/style-prompt.ts` | 20 |
 | `src/shared/style-schema.ts` | 76 |
 | `src/shared/subject-edit-prompt.ts` | 124 |
+| `src/shared/value-path.ts` | 23 |
 <!-- AUTO:files:end -->
 
 <!-- AUTO:exports:start -->
 | 文件 | 导出 |
 |---|---|
 | `src/main/assets/ingest.ts` | `IngestInput`、`ingestAsset`、`IngestFileInput`、`ingestAssetFile`、`saveModelThumbnail` |
+| `src/main/auth/token-cache.ts` | `TokenLoaderResult`、`getCachedToken`、`clearTokenCache` |
+| `src/main/catalog/service.ts` | `catalogOverridePath`、`broadcastCatalogChanged`、`loadCatalogOverride`、`startCatalogService` |
 | `src/main/engine/generation-error.ts` | `toGenerationAppError` |
 | `src/main/engine/queue.ts` | `QueueJob`、`generationQueue` |
-| `src/main/engine/start-generation.ts` | `imageBatchCount`、`generateImageBatch`、`loadRefs`、`startGeneration` |
+| `src/main/engine/start-generation.ts` | `loadRefs`、`startGeneration` |
 | `src/main/generation/plan.ts` | `RequestModeInput`、`resolveRequestMode`、`GenerationPlanInput`、`BuiltGenerationPlan`、`buildGenerationPlan` |
 | `src/main/local-adapters/build.ts` | `LocalAdapterBuildResult`、`resolveLocalAdapterEntry`、`buildLocalAdapter` |
 | `src/main/local-adapters/declarative.ts` | `DeclarativeAdapterInput`、`DeclarativeAdapterDecision`、`declarativeAdapterDecision` |
@@ -350,8 +377,11 @@ Prompt Bar / 节点操作
 | `src/main/media/video.ts` | `trimVideo`、`extractSilentVideo`、`splitAv`、`cropVideo`、`removeSubtitles` |
 | `src/main/media/vision-tasks.ts` | `startVisionTask`、`cancelVisionTask`、`cancelAllVisionTasks`、`listVisionTasks` |
 | `src/main/media/vision.ts` | `VisionOptions`、`subjectCandidates`、`runVisionTask` |
+| `src/main/providers/adapter-registry.ts` | `AdapterVideoRef`、`AdapterRunContext`、`AdapterHandler`、`ADAPTER_HANDLERS`、`resolveAdapterHandler` |
 | `src/main/providers/agnes.ts` | `buildAgnesBody`、`generateVideoAgnes` |
+| `src/main/providers/auth.ts` | `AuthProviderRuntime`、`ResolvedAuthRequest`、`AuthResolveOptions`、`klingAuthorization`、`hmacSha256`、`signJwtHs256`、`resolveProviderAuth`、`appendQueryParams`、`defaultBearerHeaders` |
 | `src/main/providers/cartesia.ts` | `buildCartesiaBody`、`generateSpeechCartesia` |
+| `src/main/providers/discovery.ts` | `DiscoveryProviderInput`、`discoverModels`、`testProviderConnection` |
 | `src/main/providers/elevenlabs.ts` | `ElevenLabsVideoInput`、`buildElevenLabsTtsBody`、`generateSpeechElevenLabs`、`buildElevenLabsMusicBody`、`generateMusicElevenLabs`、`buildElevenLabsSfxBody`、`generateSfxElevenLabs`、`generateDubbingElevenLabs`、`generateAudioElevenLabs` |
 | `src/main/providers/firefly.ts` | `generateImageFirefly` |
 | `src/main/providers/fish-audio.ts` | `buildFishBody`、`generateSpeechFish` |
@@ -360,7 +390,7 @@ Prompt Bar / 节点操作
 | `src/main/providers/headers.ts` | `resolveCustomHeaders`、`mergeHeaders` |
 | `src/main/providers/http-template.ts` | `ImageRef`、`HttpTemplateRunOptions`、`generateVideoHttpTemplate` |
 | `src/main/providers/http.ts` | `httpFetch` |
-| `src/main/providers/kling-auth.ts` | `createKlingJwt`、`klingAuthorization` |
+| `src/main/providers/image-batch.ts` | `imageBatchCount`、`generateImageBatch` |
 | `src/main/providers/kling.ts` | `KlingVideoInput`、`buildKlingBody`、`generateVideoKlingOmni`、`generateVideoKling`、`buildKlingImageBody`、`generateImageKling` |
 | `src/main/providers/media.ts` | `LoadedRef`、`LoadedRefInput`、`normalizeMime`、`dataUrlToBase64`、`toLoadedRef` |
 | `src/main/providers/meshy.ts` | `generateMeshy3d`、`retextureMeshy3d` |
@@ -370,6 +400,7 @@ Prompt Bar / 节点操作
 | `src/main/providers/pixverse.ts` | `buildPixVerseBody`、`generateVideoPixVerse` |
 | `src/main/providers/recraft.ts` | `buildRecraftBody`、`generateImageRecraft` |
 | `src/main/providers/request-capture.ts` | `RequestCaptureSink`、`withRequestCapture`、`currentRequestCapture`、`redactHeaders`、`serializeRequestBody`、`describeFetchRequest`、`recordRequestLog`、`captureResponse` |
+| `src/main/providers/request-policy.ts` | `runWithRequestPolicy`、`currentRequestPolicy` |
 | `src/main/providers/retry.ts` | `isRetryable`、`sleep`、`withRetry` |
 | `src/main/providers/sora.ts` | `generateVideoSora` |
 | `src/main/providers/stability-audio.ts` | `buildStableAudioForm`、`generateMusicStability` |
@@ -387,15 +418,22 @@ Prompt Bar / 节点操作
 | `src/renderer/src/stores/generation.ts` | `useGenerationStore` |
 | `src/renderer/src/stores/stem-tasks.ts` | `trackStemTask`、`subscribeStemTasks`、`cancelStemTaskFromNode`、`cancelAllTrackedStemTasks`、`confirmCancelStemTasks`、`retryStemTask` |
 | `src/renderer/src/stores/vision-tasks.ts` | `trackVisionTask`、`cancelVisionTaskFromNode`、`subscribeVisionTasks` |
+| `src/shared/adapter-inference.ts` | `ADAPTER_INFERENCE_RULES`、`AdapterInferenceInput`、`inferAdapterForModel` |
+| `src/shared/adapter-registry.ts` | `ModelInputFeature`、`ModelOutputFeature`、`AdapterCapability`、`AdapterDefinition`、`ADAPTER_DEFINITIONS`、`BUILTIN_ADAPTER_IDS`、`ADAPTER_CAPABILITIES`、`isBuiltinAdapter`、`adapterAcceptsSourceVideo` |
+| `src/shared/auth-strategy.ts` | `BearerAuth`、`HeaderAuth`、`QueryAuth`、`HmacAuth`、`JwtHs256Auth`、`TokenExchangeAuth`、`OAuth2ClientCredentialsAuth`、`OAuth2RefreshTokenAuth`、`GoogleServiceAccountAuth`、`ProviderAuth`、`AUTH_TYPES`、`parseProviderAuth`、`authNeedsSecret` |
+| `src/shared/catalog/hydrate.ts` | `CatalogSnapshot`、`CatalogOverrideInput`、`mergeCatalogSnapshot` |
+| `src/shared/catalog/runtime.ts` | `currentCatalogSnapshot`、`applyCatalogSnapshot` |
 | `src/shared/cloud-storage.ts` | `CloudStorageConfig`、`CloudStorageInput`、`CloudStorageStatus`、`CloudUploadResult`、`CloudStorageTestResult`、`CloudUploadRecord`、`CloudUploadStats`、`CloudClearResult`、`DEFAULT_CLOUD_STORAGE` |
+| `src/shared/discovery.ts` | `DiscoveryFormat`、`DISCOVERY_FORMATS`、`DiscoveryFields`、`ProviderDiscovery`、`ProviderProbe`、`DiscoveredModel`、`parseProviderDiscovery`、`parseProviderProbe` |
 | `src/shared/filters.ts` | `DEFAULT_FILTER`、`FilterPreset`、`FILTER_PRESETS`、`canvasFilterString` |
 | `src/shared/generation.ts` | `OutputKind`、`ReferenceMedia`、`Model3dViewRole`、`ReferenceRole`、`VideoRange`、`VideoSubjectMarkRect`、`VideoSubjectMark`、`ImageSubjectMark`、`VideoOperationOptions`、`ReferenceInput`、`LayerBounds`、`LayerBox`、`AssetLayer`、`TextRecognitionStyle`、`TextRecognitionRun`、`TextRecognitionLine`、`TextRecognition`、`GeneratedAsset`、`GenerateRequest`、`GenerationEvent`、`GenerateHandle`、`GenerationRequestLog`、`ModelTestResult` |
 | `src/shared/http-template.ts` | `HttpTemplateMode`、`HttpTemplateSignType`、`HttpTemplateSign`、`HttpTemplateAuth`、`HttpTemplateMultipartFile`、`HttpTemplateMultipart`、`HttpTemplateSubmit`、`HttpTemplateCondition`、`HttpTemplateConditionalField`、`HttpTemplatePoll`、`HttpTemplate`、`LEGACY_KEYFRAME_VARIABLE_WARNING`、`hasLegacyKeyframeVariables` |
 | `src/shared/local-adapter.ts` | `LocalAdapterStatusKind`、`LocalAdapterCaptureAudit`、`LocalAdapterStatus`、`LocalAdapterRepairPrompt` |
 | `src/shared/media.ts` | `AspectRatioValue`、`parseAspectRatio`、`CenterCropRect`、`centerCropRect`、`AudioPeaksRequest`、`GridSplitRequest`、`GridSplitResult`、`StitchRequest`、`StitchResult`、`FrameMode`、`ExtractFrameRequest`、`ExtractFrameResult`、`StemMode`、`SplitAvMode`、`SplitAvRequest`、`SplitAvResult`、`StemTaskRequest`、`StemTaskResult`、`StemTaskStatus`、`StemTaskEvent`、`StemTaskStartResult`、`CropVideoRequest`、`CropVideoResult`、`AudioTrimRequest` …（共 55 个） |
-| `src/shared/model-contracts.ts` | `ContractTransport`、`ModelContractFields`、`ModelContractTransports`、`ModelContractRoles`、`ModelContractLimits`、`ModelContractSource`、`ModelContract`、`ContractGap`、`AGNES_VIDEO_CONTRACT`、`KLING_VIDEO_CONTRACT`、`FIREFLY_IMAGE_CONTRACT`、`KLING_IMAGE_CONTRACT`、`MINIMAX_VIDEO_CONTRACT`、`MINIMAX_LEGACY_CONTRACT`、`VOLCENGINE_3D_CONTRACT`、`TRIPO_3D_CONTRACT`、`MESHY_3D_CONTRACT`、`VOLCENGINE_VIDEO_CONTRACT`、`SORA_VIDEO_CONTRACT`、`OPENAI_COMPAT_CONTRACT`、`GEMINI_IMAGE_CONTRACT`、`VEO_VIDEO_CONTRACT`、`GROK_IMAGE_CONTRACT`、`GROK_VIDEO_CONTRACT` …（共 44 个） |
+| `src/shared/model-contracts.ts` | `ContractTransport`、`ModelContractFields`、`ModelContractTransports`、`ModelContractRoles`、`ModelContractLimits`、`ModelContractSource`、`ModelContract`、`ContractGap`、`OFFICIAL_CONTRACTS`、`applyContractCatalogOverride`、`contractForAdapter`、`isOfficialModel`、`contractGapsForAdapter` |
 | `src/shared/model-modes.ts` | `ModelModeId`、`MediaKind`、`SlotRole`、`InputSlot`、`OperationSupport`、`ModelModeConfig`、`ModelModeDefinition`、`MODEL_MODE_DEFINITIONS`、`MODEL_MODE_LABEL`、`modelModeLabel`、`slotLabelText`、`isModelModeId`、`getModelModeDefinition`、`normalizeModeConfig`、`normalizeModelModes`、`modeMediaKinds`、`modeSupportsOperation`、`modeOperationIds`、`highestOperationSupport` |
 | `src/shared/model-presets.ts` | `sanitizeProviderForShare`、`mergeModelPreset` |
+| `src/shared/models-file-parse.ts` | `parseModelsFile`、`resolveModels`、`toModelsProvider` |
 | `src/shared/operation-model-guard.ts` | `isModelAllowed`、`modelNotAllowedReason` |
 | `src/shared/operation-model-presets.ts` | `OperationModelPreset`、`OPERATION_MODEL_PRESETS` |
 | `src/shared/outpaint.ts` | `OUTPAINT_RATIOS`、`OutpaintRatio`、`OutpaintParamTarget`、`OutpaintSupport`、`OutpaintPlan`、`isOutpaintRatio`、`outpaintRatioOf`、`outpaintSupport`、`outpaintPrompt`、`planOutpaint` |
@@ -418,11 +456,13 @@ Prompt Bar / 节点操作
 | `src/shared/pose-mention.ts` | `stripPoseMentions`、`hasPoseMention`、`removePoseMention` |
 | `src/shared/pose-schema.ts` | `POSE_CATEGORIES`、`POSE_ANGLES`、`PoseAngle`、`POSE_ANGLE_KEYS`、`POSE_SERIES`、`PoseSeries`、`PoseSource`、`PoseCategorySource`、`PoseCategoryEntry`、`PoseView`、`PoseGroup`、`PoseRef`、`PoseViewInput`、`PoseSaveInput`、`poseNameKey`、`validatePoseName`、`validatePoseNameEn`、`validatePoseCategoryName`、`poseFolderName`、`poseMention`、`poseViewId`、`isPoseAngle` |
 | `src/shared/prompt-preset.ts` | `PresetToken`、`findPresetTokens`、`expandPresetTokens` |
-| `src/shared/protocol-templates.ts` | `ProtocolTemplate`、`ModelRule`、`PROTOCOL_TEMPLATES`、`MODEL_RULES`、`findProtocolTemplate`、`matchModelRule`、`mergeModeConfigs`、`mergeParamDefs`、`applyProtocolTemplate` |
+| `src/shared/protocol-templates.ts` | `ProtocolTemplate`、`ModelRule`、`RawModelRule`、`compileModelRules`、`PROTOCOL_TEMPLATES`、`MODEL_RULES`、`serializeModelRules`、`applyProtocolCatalogOverride`、`findProtocolTemplate`、`matchModelRule`、`mergeModeConfigs`、`mergeParamDefs`、`applyProtocolTemplate` |
 | `src/shared/provider-presets.ts` | `ProviderPreset`、`HOT_PROVIDER_IDS`、`PROVIDER_PRESETS`、`findProviderPresetById`、`findProviderPresetByBaseUrl`、`recommendedModelsForPreset` |
-| `src/shared/provider-schema.ts` | `Capability`、`MediaInput`、`MEDIA_INPUTS`、`MEDIA_INPUT_LABEL`、`MEDIA_INPUT_LABEL_KEY`、`mediaInputText`、`ProviderType`、`ParamOption`、`ParamCondition`、`ParamForce`、`ParamDeny`、`ParamTransport`、`ParamDef`、`paramLabelText`、`applyParamRoles`、`paramGroupText`、`paramDescriptionText`、`optionLabelText`、`ModelFeature`、`ConfigSource`、`ModelDef`、`ModelInferenceInput`、`inferModelInputs`、`inferModelModes` …（共 49 个） |
+| `src/shared/provider-schema.ts` | `Capability`、`MediaInput`、`MEDIA_INPUTS`、`MEDIA_INPUT_LABEL`、`MEDIA_INPUT_LABEL_KEY`、`mediaInputText`、`ProviderType`、`ParamOption`、`ParamCondition`、`ParamForce`、`ParamDeny`、`ParamTransport`、`ParamDef`、`paramLabelText`、`applyParamRoles`、`paramGroupText`、`paramDescriptionText`、`optionLabelText`、`ModelFeature`、`ConfigSource`、`ModelDef`、`ModelInferenceInput`、`inferModelInputs`、`inferModelModes` …（共 50 个） |
 | `src/shared/reference-inputs.ts` | `ReferenceInputContext`、`referenceInputErrors`、`referenceInputError` |
+| `src/shared/runtime-policy.ts` | `RuntimePolicy`、`RUNTIME_POLICY_LIMITS`、`parseRuntimePolicy`、`mergeRuntimePolicy` |
 | `src/shared/style-prompt.ts` | `buildStyledPrompt` |
 | `src/shared/style-schema.ts` | `STYLE_CATEGORIES`、`StyleCategory`、`StyleSource`、`StyleCard`、`StyleSaveInput`、`styleNameKey`、`validateStyleName`、`validateStylePrompt`、`styleFolderName` |
 | `src/shared/subject-edit-prompt.ts` | `SubjectMarkLike`、`ImageSubjectPromptMark`、`SubjectEditMode`、`buildVideoSubjectPrompt`、`imageSubjectRefs`、`buildImageSubjectPrompt` |
+| `src/shared/value-path.ts` | `getPathValue` |
 <!-- AUTO:exports:end -->

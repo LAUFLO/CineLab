@@ -19,6 +19,8 @@ export interface ReferenceInputContext {
   audioCount: number
   /** 是否带 request.video（源视频 / 参考视频） */
   hasSourceVideo: boolean
+  /** 参考视频数量；省略时按 hasSourceVideo 记为 0/1 */
+  videoCount?: number
   /** request.video 是否用于视频编辑 / 续写（而不是全能参考） */
   hasVideoOperation: boolean
   hasMask: boolean
@@ -56,6 +58,7 @@ export function referenceInputErrors(
   const firstFrameCount = ctx.firstFrameCount
   const lastFrameCount = ctx.lastFrameCount
   const isAudioModel = model.capability === 'audio.scene'
+  const videoCount = ctx.videoCount ?? (hasSourceVideo ? 1 : 0)
 
   // 首尾帧结构校验：UI、主进程和 Agent 提案共用同一套规则。
   // 新字段未传入时保持旧行为，避免影响只关心媒体类型的调用方。
@@ -141,6 +144,39 @@ export function referenceInputErrors(
 
   if (hasSourceVideo && !supported.includes('video')) {
     errors.push(sharedT('errors', 'validation.reference.videoUnsupportedModel', undefined, '该模型不支持参考视频，请选择支持视频输入的模型'))
+  }
+
+  if (typeof model.maxImages === 'number' && model.maxImages > 0 && imageCount > model.maxImages) {
+    errors.push(
+      sharedT(
+        'errors',
+        'validation.reference.imageLimitExceeded',
+        { max: model.maxImages, count: imageCount },
+        `该模型最多支持 ${model.maxImages} 张参考图片，当前 ${imageCount} 张`
+      )
+    )
+  }
+
+  if (typeof model.maxAudios === 'number' && model.maxAudios > 0 && audioCount > model.maxAudios) {
+    errors.push(
+      sharedT(
+        'errors',
+        'validation.reference.audioLimitExceeded',
+        { max: model.maxAudios, count: audioCount },
+        `该模型最多支持 ${model.maxAudios} 段参考音频，当前 ${audioCount} 段`
+      )
+    )
+  }
+
+  if (typeof model.maxVideos === 'number' && model.maxVideos > 0 && videoCount > model.maxVideos) {
+    errors.push(
+      sharedT(
+        'errors',
+        'validation.reference.videoLimitExceeded',
+        { max: model.maxVideos, count: videoCount },
+        `该模型最多支持 ${model.maxVideos} 个参考视频，当前 ${videoCount} 个`
+      )
+    )
   }
 
   if (mode && !capabilities.modes.includes(mode)) {

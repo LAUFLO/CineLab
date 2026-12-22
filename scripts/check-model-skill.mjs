@@ -1,6 +1,9 @@
 import { createHash } from 'node:crypto'
-import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { build } from 'esbuild'
 
 const root = process.cwd()
 const skillPath = join(root, 'resources/model-config-skill/SKILL.md')
@@ -16,12 +19,20 @@ const MODEL_PATHS = [
   'src/shared/model-contracts.ts',
   'src/shared/models-file.ts',
   'src/shared/capabilities.ts',
+  'src/shared/adapter-registry.ts',
+  'src/shared/adapter-inference.ts',
+  'src/shared/auth-strategy.ts',
+  'src/shared/discovery.ts',
+  'src/shared/runtime-policy.ts',
   'src/shared/provider-schema.ts',
   'src/shared/http-template.ts',
   'src/shared/protocol-templates.ts',
+  'src/shared/catalog',
   'src/shared/operation-schema.ts',
   'src/main/settings/models-config.ts',
+  'src/main/providers/auth.ts',
   'src/main/providers/http-template.ts',
+  'src/main/providers/discovery.ts',
   'src/main/local-adapters',
   'docs/models.md',
   'docs/local-adapters.md'
@@ -74,40 +85,53 @@ function parseModeDefinitions() {
 }
 
 function parseProtocolTemplates() {
-  const source = read('src/shared/protocol-templates.ts')
-  return [...source.matchAll(/^    id: '([a-z0-9-]+)'/gm)].map((match) => match[1])
+  const data = JSON.parse(read('src/shared/catalog/protocol-templates.json'))
+  return Array.isArray(data)
+    ? data.map((item) => item.id).filter((id) => typeof id === 'string')
+    : []
 }
 
 function parseContracts() {
-  const source = read('src/shared/model-contracts.ts')
-  const map = source.match(
-    /export const OFFICIAL_CONTRACTS: Record<string, ModelContract> = \{([\s\S]*?)\n\}/
-  )
-  const adapters = map
-    ? [...map[1].matchAll(/'([^']+)':/g)].map((match) => match[1])
-    : []
-
-  const modesByAdapter = new Map()
-  for (const match of source.matchAll(
-    /export const \w+_CONTRACT: ModelContract = \{([\s\S]*?)\n\}/g
-  )) {
-    const body = match[1]
-    const adapter = body.match(/adapter: '([^']+)'/)?.[1]
-    if (!adapter) continue
-    const modes = body.match(/modes: \[([\s\S]*?)\]/)
-    modesByAdapter.set(
-      adapter,
-      modes ? [...modes[1].matchAll(/'([^']+)'/g)].map((item) => item[1]) : []
-    )
-  }
-
-  return adapters.map((adapter) => ({
+  const data = JSON.parse(read('src/shared/catalog/model-contracts.json'))
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return []
+  return Object.entries(data).map(([adapter, contract]) => ({
     adapter,
-    modes: modesByAdapter.get(adapter) ?? []
+    modes: Array.isArray(contract?.modes) ? contract.modes : []
   }))
 }
 
-function generateAutoBlock() {
+async function loadAdapterRegistry() {
+  const dir = mkdtempSync(join(tmpdir(), 'cinelab-skill-registry-'))
+  const outfile = join(dir, 'registry.mjs')
+  try {
+    await build({
+      entryPoints: [join(root, 'src/shared/adapter-registry.ts')],
+      bundle: true,
+      platform: 'node',
+      format: 'esm',
+      target: 'node20',
+      outfile,
+      logLevel: 'silent',
+      plugins: [
+        {
+          name: 'decrypt-sources',
+          setup(build) {
+            build.onLoad({ filter: /\.ts$/ }, (args) => ({
+              contents: readFileSync(args.path, 'utf8'),
+              loader: 'ts'
+            }))
+          }
+        }
+      ]
+    })
+    const mod = await import(pathToFileURL(outfile).href)
+    return Object.values(mod.ADAPTER_DEFINITIONS ?? {})
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+
+function generateAutoBlock(adapters) {
   const providerSource = read('src/shared/provider-schema.ts')
   const modes = parseModeDefinitions()
   const features = parseUnion(providerSource, 'ModelFeature')
@@ -120,6 +144,7 @@ function generateAutoBlock() {
   if (capabilities.length < 5) throw new Error('无法从 provider-schema.ts 解析 capability')
   if (templates.length < 5) throw new Error('无法从 protocol-templates.ts 解析模板 ID')
   if (contracts.length < 5) throw new Error('无法从 model-contracts.ts 解析官方契约')
+  if (adapters.length < 5) throw new Error('无法从 adapter-registry.ts 解析适配器')
 
   const lines = [
     AUTO_START,
@@ -141,6 +166,15 @@ function generateAutoBlock() {
       .map((value) => `\`${value}\``)
       .join('、')}`,
     '',
+    '### 适配器',
+    '',
+    '| adapter | 媒体 | 模式 | 输入特性 | 输出特性 |',
+    '|---|---|---|---|---|',
+    ...adapters.map(
+      (adapter) =>
+        `| \`${adapter.id}\` | ${(adapter.media ?? []).map((v) => `\`${v}\``).join('、')} | ${(adapter.modes ?? []).map((v) => `\`${v}\``).join('、')} | ${(adapter.inputFeatures ?? []).map((v) => `\`${v}\``).join('、')} | ${(adapter.outputFeatures ?? []).map((v) => `\`${v}\``).join('、')} |`
+    ),
+    '',
     '### 官方契约',
     '',
     '| adapter | 模式 |',
@@ -161,6 +195,7 @@ function generateAutoBlock() {
       features: features.length,
       capabilities: capabilities.length,
       templates: templates.length,
+      adapters: adapters.length,
       contracts: contracts.length
     }
   }
@@ -200,7 +235,8 @@ const update = process.argv.includes('--update')
 
 let generated
 try {
-  generated = generateAutoBlock()
+  const adapters = await loadAdapterRegistry()
+  generated = generateAutoBlock(adapters)
 } catch (error) {
   console.error(`[check-model-skill] 生成自动枚举失败：${error.message}`)
   process.exit(1)
@@ -223,7 +259,7 @@ if (update) {
   }
   writeFileSync(skillPath, insertFingerprint(withAuto, current), 'utf8')
   console.log(
-    `[check-model-skill] 已刷新自动枚举：${generated.stats.modes} 模式 / ${generated.stats.features} features / ${generated.stats.capabilities} capability / ${generated.stats.templates} 模板 / ${generated.stats.contracts} 契约`
+    `[check-model-skill] 已刷新自动枚举：${generated.stats.modes} 模式 / ${generated.stats.features} features / ${generated.stats.capabilities} capability / ${generated.stats.templates} 模板 / ${generated.stats.adapters} 适配器 / ${generated.stats.contracts} 契约`
   )
   console.log(`[check-model-skill] 已刷新指纹：${current}`)
   process.exit(0)
@@ -244,5 +280,5 @@ if (stored !== current) {
 }
 
 console.log(
-  `[check-model-skill] 通过：自动枚举与指纹同步（${generated.stats.modes} 模式 / ${generated.stats.features} features / ${generated.stats.templates} 模板 / ${generated.stats.contracts} 契约）`
+  `[check-model-skill] 通过：自动枚举与指纹同步（${generated.stats.modes} 模式 / ${generated.stats.features} features / ${generated.stats.templates} 模板 / ${generated.stats.adapters} 适配器 / ${generated.stats.contracts} 契约）`
 )

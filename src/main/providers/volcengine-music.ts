@@ -3,6 +3,7 @@ import { AppError } from '@shared/errors'
 import type { ModelDef } from '@shared/provider-schema'
 import { httpFetch } from './http'
 import { applyModelRequestBody } from './model-body'
+import { hmacSha256 } from './auth'
 import { mergeHeaders } from './headers'
 import type {
   AdapterContext,
@@ -83,9 +84,7 @@ export function signVolcRequest(
   const kRegion = hmac(kDate, REGION)
   const kService = hmac(kRegion, SERVICE)
   const kSigning = hmac(kService, 'request')
-  const signature = createHmac('sha256', kSigning)
-    .update(stringToSign, 'utf8')
-    .digest('hex')
+  const signature = hmacSha256(kSigning, stringToSign, 'hex')
 
   return {
     Host: HOST,

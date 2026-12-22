@@ -2,7 +2,7 @@
 name: cinelab-model-config
 description: 帮用户在 CineLab 中配置模型供应商和模型能力。当用户说「配置 CineLab 模型」「接入 Seedream / Seedance / 可灵 / Vidu / MiniMax / Veo / 万相」「models.json 怎么写」「这个模型支持什么」「补充模型能力」时使用。根据官方文档或模型名称，生成 CineLab 的 models.pending.json，标注来源与置信度；CineLab 会自动校验并应用。
 version: 2.4.0
-model-config-fingerprint: sha256:97c0de6867459c932a0f032b6d52f5340a336c8b9059e77671af203e9165e73b
+model-config-fingerprint: sha256:1c4f944cee4c37ee89cd8140962ba3b8ca0c5ed27a2eefa9581413f2ba5830bb
 ---
 
 # CineLab 模型配置
@@ -96,6 +96,43 @@ model-config-fingerprint: sha256:97c0de6867459c932a0f032b6d52f5340a336c8b9059e77
 
 **协议模板（41）**：`openai-image`、`fal-krea-image`、`azure-image`、`ark-image`、`ark-video`、`kling-video`、`minimax-video`、`vidu-video`、`agnes-video`、`veo-video`、`gemini-image`、`wan-video`、`happywan-video`、`pika-media-video`、`kling45-video`、`bailian-vidu-image`、`bailian-kling-long`、`wan25-video`、`dashscope-image`、`runway-video`、`pika-video`、`luma-video`、`luma-legacy-video`、`bfl-image`、`ideogram-image`、`ideogram-image-4-5`、`ideogram-image-4-0`、`firefly-image`、`leonardo-image`、`recraft-image`、`zhipu-video`、`zhipu-image`、`zhipu-image-async`、`hunyuan-video`、`hunyuan-image`、`baidu-video`、`kling-image`、`minimax-image`、`baidu-image`、`stability-image`、`moss-image`
 
+### 适配器
+
+| adapter | 媒体 | 模式 | 输入特性 | 输出特性 |
+|---|---|---|---|---|
+| `openai-compat` | `text`、`image` | `t2i`、`i2i`、`layer` | `mask` | `layer`、`ocr`、`rgba`、`sequential` |
+| `agnes-video` | `text`、`image`、`audio`、`video` | `t2v`、`first-frame`、`first-last`、`reference` | `reference-audio` |  |
+| `sora-video` | `text`、`image` | `t2v`、`first-frame` |  | `audio` |
+| `minimax-video` | `text`、`image` | `t2v`、`first-frame`、`first-last`、`reference` |  | `audio` |
+| `minimax-legacy` | `text`、`image` | `t2v`、`first-frame`、`first-last` |  | `audio` |
+| `kling-video` | `text`、`image`、`video` | `t2v`、`first-frame`、`first-last`、`video-edit` |  | `audio` |
+| `kling-image` | `text`、`image` | `t2i`、`i2i` |  |  |
+| `firefly-image` | `text` | `t2i` |  |  |
+| `volcengine-video` | `text`、`image`、`video` | `t2v`、`first-frame`、`first-last`、`reference`、`video-edit`、`video-extend` | `last-frame` | `audio` |
+| `volcengine-3d` | `text`、`image` | `text-to-3d`、`image-to-3d` |  |  |
+| `tripo-3d` | `text`、`image` | `text-to-3d`、`image-to-3d` |  |  |
+| `meshy-3d` | `text`、`image` | `text-to-3d`、`image-to-3d` |  |  |
+| `http-template` | `text`、`image`、`video`、`audio` | `t2i`、`i2i`、`layer`、`t2v`、`first-frame`、`first-last`、`reference`、`video-edit`、`video-extend`、`text-to-3d`、`image-to-3d` | `last-frame` | `audio` |
+| `ark-audio` | `text`、`image`、`audio`、`video` |  |  |  |
+| `volcengine-tts` | `text` |  |  |  |
+| `volcengine-music` | `text` |  |  |  |
+| `gemini-image` | `text`、`image` | `t2i`、`i2i` |  |  |
+| `veo-video` | `text`、`image` | `t2v`、`first-frame`、`first-last`、`reference` |  | `audio` |
+| `grok-image` | `text` | `t2i` |  |  |
+| `grok-video` | `text`、`image` | `t2v`、`first-frame`、`first-last`、`reference` |  | `audio` |
+| `recraft-image` | `text` | `t2i` |  |  |
+| `flux-image` | `text`、`image` | `t2i`、`i2i` |  |  |
+| `flux-video` | `text`、`image` | `t2v`、`first-frame`、`first-last` |  | `audio` |
+| `pixverse-video` | `text`、`image` | `t2v`、`first-frame` |  | `audio` |
+| `gemini-omni` | `text`、`image` | `t2v`、`first-frame`、`reference` |  | `audio` |
+| `elevenlabs` | `text`、`audio`、`video` |  |  |  |
+| `gemini-tts` | `text` |  |  |  |
+| `lyria` | `text`、`image` |  |  |  |
+| `cartesia` | `text` |  |  |  |
+| `fish-audio` | `text` |  |  |  |
+| `stability-audio` | `text` |  |  |  |
+| `suno-experimental` | `text` |  |  |  |
+
 ### 官方契约
 
 | adapter | 模式 |
@@ -124,7 +161,10 @@ model-config-fingerprint: sha256:97c0de6867459c932a0f032b6d52f5340a336c8b9059e77
 | `flux-video` | `t2v`、`first-frame`、`first-last` |
 | `pixverse-video` | `t2v`、`first-frame` |
 | `gemini-omni` | `t2v`、`first-frame`、`reference` |
+| `elevenlabs` |  |
 | `gemini-tts` |  |
+| `lyria` |  |
+| `cartesia` |  |
 | `fish-audio` |  |
 | `stability-audio` |  |
 | `suno-experimental` |  |
@@ -235,6 +275,42 @@ Suno 只有第三方实验：TTAPI `/suno/v1/music` + `/suno/v2/fetch`，模型 
 | `params[].wirePath` | 可选 | 用户自定义覆盖；省略时直接使用 key。支持 `settings.audio`、`response_format[0].duration` |
 | `params[].transport` | 可选 | `body` / `url` / `query` / `header` / `control`；`control` 只参与界面计算或 endpoint 选择，不发送 |
 | `extraBody` | 已废弃 | 仅旧配置兼容；新配置用 wirePath + transport 表达，不再写 extraBody |
+
+### 鉴权、模型发现与运行策略（provider 可选字段）
+
+```json
+{
+  "id": "gemini",
+  "name": "Google Gemini",
+  "type": "openai-compat",
+  "baseUrl": "https://generativelanguage.googleapis.com",
+  "headers": {},
+  "auth": { "type": "header", "header": "x-goog-api-key" },
+  "discovery": {
+    "format": "custom",
+    "path": "/v1beta/models",
+    "resultPath": "models",
+    "idPath": "name",
+    "fields": { "name": "displayName", "context": "inputTokenLimit" }
+  },
+  "probe": { "method": "GET", "path": "/v1beta/models", "acceptStatus": [200] },
+  "runtime": {
+    "timeoutMs": 120000,
+    "headerTimeoutMs": 60000,
+    "pollIntervalMs": 3000,
+    "pollMaxAttempts": 120,
+    "retryDelaysMs": [3000, 9000],
+    "maxRetries": 2
+  },
+  "models": []
+}
+```
+
+- `auth.type`：`bearer` / `header` / `query` / `hmac-sha256` / `jwt-hs256` / `token-exchange` / `oauth2-client-credentials` / `oauth2-refresh-token` / `google-service-account`；缺省沿用旧版 Bearer 或适配器内置鉴权。
+- `discovery.format`：`openai` / `openrouter` / `litellm` / `custom`；`path` 以 `/` 开头相对 origin，否则相对 baseUrl，省略为 `{baseUrl}/models`。
+- `probe` 用于连接测试：`method` / `path` / `headers` / `query` / `body` / `acceptStatus` / `successPath`。
+- 模型级也支持 `runtime`（覆盖供应商级同名配置）；密钥只写设置页或 `apiKeyEnv`，不要写进 `models.json`。
+- 适配器合法 ID 以自动枚举的「适配器」表为准；存在 `firefly-image` / `kling-image` / `pixverse-video` 等内置适配器。
 
 ### 输出能力（role）
 

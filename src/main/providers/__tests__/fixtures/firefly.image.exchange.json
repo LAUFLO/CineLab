@@ -1,0 +1,38 @@
+{
+  "adapter": "firefly-image",
+  "synthetic": true,
+  "source": "Firefly IMS token exchange + image generation + download fixture",
+  "steps": [
+    {
+      "expect": {
+        "method": "POST",
+        "urlIncludes": "ims-na1.adobelogin.com/ims/token/v3",
+        "bodyIncludes": "client_id=client-id"
+      },
+      "response": {
+        "status": 200,
+        "json": { "access_token": "ff-token", "expires_in": 3600 }
+      }
+    },
+    {
+      "expect": {
+        "method": "POST",
+        "urlEquals": "https://firefly-api.adobe.io/v3/images/generate",
+        "headers": { "authorization": "Bearer ff-token", "x-api-key": "client-id" },
+        "bodyJson": { "prompt": "a cat", "numVariations": 1 }
+      },
+      "response": {
+        "status": 200,
+        "json": { "outputs": [{ "image": { "url": "https://cdn.example.com/1.png" } }] }
+      }
+    },
+    {
+      "expect": { "method": "GET", "urlEquals": "https://cdn.example.com/1.png" },
+      "response": {
+        "status": 200,
+        "headers": { "content-type": "image/png" },
+        "bodyBase64": "aGVsbG8="
+      }
+    }
+  ]
+}

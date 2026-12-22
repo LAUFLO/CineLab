@@ -11,6 +11,9 @@ import type { HttpTemplate } from './http-template'
 import type { VideoOperationId } from './operation-schema'
 import type { ModelProfileOverride } from './output/profile'
 import type { OutputContract } from './output/types'
+import type { ProviderAuth } from './auth-strategy'
+import type { ProviderDiscovery, ProviderProbe } from './discovery'
+import type { RuntimePolicy } from './runtime-policy'
 
 export interface ModelsFileModel {
   id: string
@@ -20,6 +23,8 @@ export interface ModelsFileModel {
   remoteModel?: string
   inputs?: MediaInput[]
   maxImages?: number
+  maxAudios?: number
+  maxVideos?: number
   retexture?: boolean
   operations?: VideoOperationId[]
   /** v2 能力模式；可以是模式 ID 或带槽位覆盖的对象 */
@@ -40,6 +45,10 @@ export interface ModelsFileModel {
   output?: OutputContract
   /** 覆盖预设的能力/参数；预设升级时保留用户改动 */
   profileOverrides?: ModelProfileOverride
+  /** 模型级运行策略（覆盖供应商级默认） */
+  runtime?: RuntimePolicy
+  /** 模型级附加请求头（覆盖供应商级同名头） */
+  headers?: Record<string, string>
 }
 
 export interface ModelsFileProvider {
@@ -55,6 +64,14 @@ export interface ModelsFileProvider {
   apiKeyEnv?: string
   /** 仅用于读取旧文件；应用会忽略明文 Key 并给出警告 */
   apiKey?: string
+  /** 声明式鉴权策略；缺省沿用旧版 Bearer / 适配器默认 */
+  auth?: ProviderAuth
+  /** 声明式模型发现配置 */
+  discovery?: ProviderDiscovery
+  /** 连接测试探针配置 */
+  probe?: ProviderProbe
+  /** 供应商级运行策略 */
+  runtime?: RuntimePolicy
   models: ModelsFileModel[]
 }
 

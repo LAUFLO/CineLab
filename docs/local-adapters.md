@@ -196,9 +196,15 @@ export default {
 - 不启动 utilityProcess，不参与崩溃看门狗；文件变化仍走 500ms debounce 热重载。
 - 声明式适配器 provider ID 为 `declarative:<id>`，运行时从 `provider.baseUrl` / `headers` / `apiKeyEnv` 读取。
 
+### sidecar 模型发现
+
+- sidecar（`protocol: "openai"`）可以省略 `models.json`，或让 `models` 为空数组；加载时自动请求 `baseUrl/models`（默认 OpenAI 兼容格式）。
+- `manifest.discovery` 支持与 `models.json` provider 相同的发现配置（`openai` / `openrouter` / `litellm` / `custom`，可配 `path` / `fields` / `timeoutMs`）。
+- `manifest.defaults` 为自动发现的模型提供默认声明：`capability`（缺省 `image.t2i`）、`modes`、`inputs`。发现失败只记录日志，不阻塞 sidecar 健康检查。
+
 ## 当前限制
 
 - 当前支持 `type: "code"`、`type: "sidecar"`、`type: "config"`、`type: "template"`。
 - 打包后的 esbuild 二进制需要 `asarUnpack`；已在安装包中验证通过（用户确认 2026-12-02）。
-- sidecar 需要 `models.json`；`/models` 自动发现尚未实现。
+- sidecar 支持模型文件缺失时的 `/models` 自动发现；`http-template` 协议 sidecar 仍需 `models.json`。
 - MCP 工具目前只覆盖本地适配器（`local_adapter_*`），项目/画布/生成等能力待后续扩展。

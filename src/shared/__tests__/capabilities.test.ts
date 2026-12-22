@@ -100,18 +100,16 @@ describe('effectiveCapabilities', () => {
     expect(result.gaps).toEqual([])
   })
 
-  it('removes video from Flash capabilities', () => {
+  it('trusts explicit inputs for Flash instead of model-name special cases', () => {
     const result = effectiveCapabilities(
       model({
         remoteModel: 'agnes-video-2.5-flash',
-        inputs: ['text', 'image', 'video', 'audio']
+        inputs: ['text', 'image', 'audio']
       })
     )
 
     expect(result.media).toEqual(['text', 'image', 'audio'])
-    expect(result.gaps).toContainEqual(
-      expect.objectContaining({ kind: 'input', value: 'video' })
-    )
+    expect(result.gaps).toEqual([])
   })
 
   it('reports audio declared on an adapter that does not support it', () => {

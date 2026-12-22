@@ -142,6 +142,14 @@ const api: CineApi = {
       return () => ipcRenderer.removeListener('app:quit-requested', listener)
     }
   },
+  catalog: {
+    get: () => invoke('catalog:get'),
+    onChanged: (callback: () => void) => {
+      const listener = (): void => callback()
+      ipcRenderer.on('catalog:changed', listener)
+      return () => ipcRenderer.removeListener('catalog:changed', listener)
+    }
+  },
   project: {
     bootstrap: () => invoke('project:bootstrap'),
     onCanvasChanged: (callback: (payload: CanvasChangedPayload) => void) => {

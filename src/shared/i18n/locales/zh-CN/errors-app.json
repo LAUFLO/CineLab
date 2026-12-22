@@ -167,7 +167,9 @@
     "videoTaskFailed": "视频任务失败",
     "videoTaskTimeout": "视频任务超时",
     "videoUrlMissing": "任务成功但没有返回视频地址",
-    "videoUrlMissingAfterDone": "任务完成但没有返回视频地址"
+    "videoUrlMissingAfterDone": "任务完成但没有返回视频地址",
+    "authRefreshFailed": "鉴权刷新失败：{{message}}",
+    "manifestDiscoveryInvalid": "清单 discovery 配置无效：{{message}}"
   },
   "scene": {
     "draftMustBeObject": "场景草稿必须是对象",

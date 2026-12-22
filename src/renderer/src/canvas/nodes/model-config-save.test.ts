@@ -80,6 +80,21 @@ describe('applyModelConfigValue', () => {
     })
   })
 
+  it('saves and clears reference limits', () => {
+    const saved = applyModelConfigValue(
+      presetModel,
+      value({ maxImages: 5, maxAudios: 2, maxVideos: 1 })
+    )
+    expect(saved.maxImages).toBe(5)
+    expect(saved.maxAudios).toBe(2)
+    expect(saved.maxVideos).toBe(1)
+
+    const cleared = applyModelConfigValue(saved, value())
+    expect(cleared.maxImages).toBeUndefined()
+    expect(cleared.maxAudios).toBeUndefined()
+    expect(cleared.maxVideos).toBeUndefined()
+  })
+
   it('carries profileOverrides through both branches', () => {
     const overrides = { params: { disable: ['watermark'] } }
     expect(

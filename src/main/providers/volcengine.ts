@@ -116,7 +116,7 @@ export async function generateVideoArk(
     watermark: Boolean(params.watermark ?? false)
   }
 
-  if (isOmni && /2-5/i.test(model.remoteModel)) {
+  if (isOmni && /2-[56]/i.test(model.remoteModel)) {
     body.omni_reference_task_type = isExtend ? 'extend' : 'edit'
   }
 
@@ -160,8 +160,8 @@ export async function generateVideoArk(
   }
 
   const taskId = created.id
-  const maxAttempts = 180
-  const interval = 5000
+  const maxAttempts = ctx.runtime?.pollMaxAttempts ?? 180
+  const interval = ctx.runtime?.pollIntervalMs ?? 5000
 
   ctx.onProgress(10, '任务已创建，等待生成')
 

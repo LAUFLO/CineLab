@@ -396,6 +396,28 @@ describe('parseModelsFile', () => {
     expect(model.params.some((param) => param.key === 'watermark')).toBe(false)
   })
 
+  it('resolves reference limits from preset and explicit model overrides', () => {
+    const models = resolveModels({
+      ...validProvider,
+      models: [
+        { id: 'agnes-flash', preset: 'agnes-video-2.5-flash' },
+        {
+          id: 'agnes-override',
+          preset: 'agnes-video-2.5-flash',
+          maxImages: 0,
+          maxAudios: 2,
+          maxVideos: 1
+        }
+      ]
+    })
+
+    expect(models[0].maxImages).toBe(5)
+    expect(models[0].maxAudios).toBe(3)
+    expect(models[1].maxImages).toBe(0)
+    expect(models[1].maxAudios).toBe(2)
+    expect(models[1].maxVideos).toBe(1)
+  })
+
   it('applies protocol template defaults to a model without preset', () => {
     const models = resolveModels({
       ...validProvider,
@@ -555,5 +577,138 @@ describe('parseModelsFile', () => {
 
     expect(resolved[0]?.protocol).toBe('zhipu-image-async')
     expect(resolved[1]?.protocol).toBe('minimax-image')
+  })
+})
+
+describe('adapter validation', () => {
+  it('accepts every builtin adapter exposed by presets', () => {
+    for (const adapter of ['firefly-image', 'kling-image', 'pixverse-video']) {
+      const parsed = parseModelsFile(
+        {
+          version: 1,
+          providers: [
+            {
+              id: 'p1',
+              name: 'Provider',
+              baseUrl: 'https://api.example.com/v1',
+              models: [{ ...validModel, adapter }]
+            }
+          ]
+        },
+        'models.json'
+      )
+      expect(parsed.errors, adapter).toEqual([])
+      expect(parsed.providers[0]?.models[0]?.adapter).toBe(adapter)
+    }
+  })
+
+  it('rejects unknown adapters at provider and model level', () => {
+    const provider = parseModelsFile(
+      {
+        version: 1,
+        providers: [
+          {
+            id: 'p1',
+            name: 'Provider',
+            baseUrl: 'https://api.example.com/v1',
+            adapter: 'not-real',
+            models: [validModel]
+          }
+        ]
+      },
+      'models.json'
+    )
+    expect(provider.errors.join('\n')).toContain('not-real')
+
+    const model = parseModelsFile(
+      {
+        version: 1,
+        providers: [
+          {
+            id: 'p1',
+            name: 'Provider',
+            baseUrl: 'https://api.example.com/v1',
+            models: [{ ...validModel, adapter: 'not-real' }]
+          }
+        ]
+      },
+      'models.json'
+    )
+    expect(model.errors.join('\n')).toContain('not-real')
+  })
+})
+
+describe('provider config fields', () => {
+  it('parses auth, discovery, probe and runtime policy', () => {
+    const parsed = parseModelsFile(
+      {
+        version: 1,
+        providers: [
+          {
+            id: 'p1',
+            name: 'Provider',
+            baseUrl: 'https://api.example.com/v1',
+            auth: { type: 'header', header: 'x-goog-api-key' },
+            discovery: {
+              format: 'openrouter',
+              path: '/v1/models',
+              timeoutMs: 5000
+            },
+            probe: { method: 'GET', path: '/health', successPath: 'status' },
+            runtime: { timeoutMs: 60000, retryDelaysMs: [1000, 2000] },
+            models: [
+              {
+                ...validModel,
+                headers: { 'x-model': '1' },
+                runtime: { pollMaxAttempts: 10, pollIntervalMs: 1000 }
+              }
+            ]
+          }
+        ]
+      },
+      'models.json'
+    )
+    expect(parsed.errors).toEqual([])
+    expect(parsed.providers[0]?.auth).toEqual({
+      type: 'header',
+      header: 'x-goog-api-key'
+    })
+    expect(parsed.providers[0]?.discovery?.format).toBe('openrouter')
+    expect(parsed.providers[0]?.probe?.successPath).toBe('status')
+    expect(parsed.providers[0]?.runtime?.timeoutMs).toBe(60000)
+    expect(parsed.providers[0]?.models[0]?.runtime?.pollMaxAttempts).toBe(10)
+    expect(parsed.providers[0]?.models[0]?.headers).toEqual({ 'x-model': '1' })
+
+    const resolved = resolveModels(parsed.providers[0]!)
+    expect(resolved[0]?.runtime).toEqual({
+      timeoutMs: 60000,
+      retryDelaysMs: [1000, 2000],
+      pollMaxAttempts: 10,
+      pollIntervalMs: 1000
+    })
+    expect(resolved[0]?.headers).toEqual({ 'x-model': '1' })
+  })
+
+  it('rejects invalid auth / discovery / runtime fields', () => {
+    const parsed = parseModelsFile(
+      {
+        version: 1,
+        providers: [
+          {
+            id: 'p1',
+            name: 'Provider',
+            baseUrl: 'https://api.example.com/v1',
+            auth: { type: 'unknown' },
+            discovery: { format: 'bad' },
+            runtime: { timeoutMs: 1 },
+            models: [validModel]
+          }
+        ]
+      },
+      'models.json'
+    )
+    expect(parsed.errors.join('\n')).toContain('auth.type')
+    expect(parsed.errors.join('\n')).toContain('discovery.format')
+    expect(parsed.errors.join('\n')).toContain('runtime.timeoutMs')
   })
 })

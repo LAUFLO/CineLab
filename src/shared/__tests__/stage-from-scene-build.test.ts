@@ -1,4 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import { setSharedLanguage } from '../i18n'
+import {
+  builtinObjectPresets,
+  presetDisplayName
+} from '../scene-object-presets'
 import { buildStageFromDraft } from '../stage-from-scene-build'
 import type { SceneAnalyzeResult } from '../scene-analyze'
 
@@ -90,5 +95,22 @@ describe('buildStageFromDraft', () => {
       4
     )
     expect(built.warnings).toHaveLength(1)
+  })
+
+  it('预设对象显示名跟随当前语言', () => {
+    const desk = builtinObjectPresets().find((item) => item.name === 'desk')!
+    expect(presetDisplayName(desk, 'zh-CN')).toBe('书桌')
+    expect(presetDisplayName(desk, 'en-US')).toBe('desk')
+    expect(presetDisplayName(desk)).toBe('书桌')
+    try {
+      setSharedLanguage(() => 'en-US')
+      expect(presetDisplayName(desk)).toBe('desk')
+      const built = buildStageFromDraft(result(), 5)
+      expect(built.objects[0]!.name).toBe('desk')
+    } finally {
+      setSharedLanguage(null)
+    }
+    const zh = buildStageFromDraft(result(), 5)
+    expect(zh.objects[0]!.name).toBe('书桌')
   })
 })

@@ -2,9 +2,10 @@
 
 日期：2026-12-10
 状态：现行
-适用版本：v0.8.1
-最后核对：2026-12-21
+适用版本：v0.8.2
+最后核对：2026-12-22
 
+> 2026-12-22：导出编码与渲染 worker 抽取为共享模块（`src/main/media/export-encoding.ts`、`src/main/media/render-workers.ts`），剪辑室与导演台导出共用并行分段渲染、二进制帧通道与硬件编码探测/回退；保存状态改用共享 `components/SaveStatus.tsx`，`StudioTopBar` 移除本地 `SaveState` 类型。
 > 2026-12-21：剪辑室整体优化（单一批次）——导出：快速路径改为只看非空视频轨（默认 V2 为空不再阻止），补齐背景/滤镜/关键帧/audioFx/轨道显隐/目标编码校验；完整导出拆分为并行隐藏窗口渲染 worker（上限 4，硬件编码上限 2）+ 二进制 preload 帧通道 + 独立音频混音 + 分段 concat，硬件编码自动探测失败回退软件；导出新增质量档（high/balanced/compact）与硬件加速开关，CRF 统一。预览：播放头订阅隔离到叶组件，预览画布按容器×DPR 自适应分辨率；渲染器增加 timeline 索引缓存与背景/裁剪/逐词高亮绘制，`muted` 改为仅静音音频不隐藏画面；音频预览改 WebAudio GainNode（音量 0–4、淡入淡出、关键帧、懒加载 lookahead）；缩略图改单帧共享缓存去重、代理加并发队列。编辑：Immer 结构共享替代全量 structuredClone，连续控件拖动合并历史；多选/框选/多选拖动/复制剪切粘贴/原地复制/全选；轨道添加/重命名/删除；Inspector 可编辑音量/淡入淡出/静音/blend/裁剪/背景；字幕重叠截短、自动字幕保留词级时间与逐词高亮样式；文案成片（TTS 节点组 + 字幕/音频/已连线素材循环）；分镜组一键成片；音乐卡点；Agent 多轮时间线 diff 展示；新增轨道/音乐卡点/文案成片/导出选项 Agent 与 MCP 工具（147 个）；保存状态机与错误重试、引用分析 memo、同节点多版本 references。验证：`typecheck`、新增 21 个单测、`check:ui`（0 新增）、`check:agent-coverage`、`check:i18n` 通过；`test` 除 4 个与本机临时目录 EXDEV 相关的既有 server http 用例外其余全通过。
 > 2026-12-19：移动端剪辑室工具栏与素材区优化——移除 `MobileStudioTimeline` 时间线上方横向工具条 `.tools-row`，底部 dock 改为「素材 / 属性 / 工具 / 导出」+ `MobileAgentButton`（仍复用 `.cm-mobile-dock` 40px 高 / 32px 按钮 / 14px 圆角；切刀激活或自动字幕进行中时「工具」显示 active，`aria-haspopup="menu"` / `aria-expanded`）；新增 `MobileStudioToolsPanel.tsx`（锚定 dock 上方 `Popover`，不遮挡预览；三组圆角分组底、无横向分隔线：编辑=选择/切割/分割/撤销/重做、字幕=字幕/自动字幕（转写百分比与点击取消）/导入字幕、时间线=吸附/磁性/缩放 − 100% ＋；按钮 32px、选中淡蓝底主题蓝字，开关/缩放保持面板打开，动作类执行后关闭，Esc/点外关闭）与 `useMobileTimelineTools.ts`（集中工具状态、自动字幕/撤销重做/导入字幕回调）；`MobileStudioTimeline` 改 `forwardRef` 暴露 `zoomBy(factor)`（以时间线可视中心为锚点 0.5–4×）。竖向预算重新分配：预览卡片 stage 上限 `21dvh`（卡片 `calc(min(calc((100vw - 20px) * 0.5625), 21dvh) + 44px)`），时间线外框与左侧固定添加列共享 `max-h-[min(214px,28dvh)]`，右侧滚动区纵向滚动时 `onScroll` 同步左列 `scrollTop`（隐藏分界不偏移）；工作面板 `min-h-[160px]` 保障完整显示 96×81 素材卡；素材横向列表加 `touch-pan-x` / `overscroll-x-contain`、桌面鼠标按住拖动横滑（阈值 6px 且拖动后抑制 click 添加）、Shift+滚轮横滑与右侧渐隐遮罩。新增 `mobile.tools` / `mobile.toolsEdit` 双语 key。真实移动 Web（配对隔离 Electron + headless Edge 触控）验证：392×665/846 与 392×640/360×640 无工具条、dock 四键 40px/32px 不溢出，素材卡完整可见（96×81，fullyVisible true），时间线滚动同步 `scrollTop 0→24 / addY 273→249`，工具面板（392×665：332×301，距 dock 8px，面板底≤dock 顶、顶≥预览底）开关/切割 active/吸附磁性切换/缩放 100%→160%/Esc 关闭均通过，素材横滑拖动 0→100、Shift+滚轮 100→60、正常点击添加与撤销/重做计数 1→2→1→2→1、`ERRORS []`。
 > 2026-12-19：剪辑室界面一致性与页签规范——`StudioTopBar` 顶栏信息去重：移除时长、画幅比 Select、fps，中间只保留「已保存」（画幅比/分辨率/帧率由右侧属性面板承载）；`InspectorPane` 页签容器由 `h-[38px] items-stretch` 改 `flex items-center gap-1.5 px-2 py-1`，页签统一 `Button size="xs"`（28px 桌面 / 32px 移动、8px 圆角），选中态 `--ctl-selected-bg` 淡蓝底 + `text-accent` 主题蓝字（原 38px 拉伸背景过高）；同步清理 `MaterialPool` 页签固定 `h-[26px]` 为同款 `size="xs"` + 相同选中态；移动端 `MobileStudioLayout` 播放条移入预览卡片底部，复用 `PreviewPane` 结构（`gap-1.5`、`h-[38px]` 行、`MEDIA_BTN_CLASS` 26px 圆形媒体按钮：回到开头/播放/时间码/静音）并移除卡片外独立播放行与蓝色 primary 播放钮，卡片高度 `calc(min(calc((100vw - 20px) * 0.5625), 24dvh) + 44px)`，与客户端一致。真实双端验证：桌面顶栏文本仅 `…已保存…`，Inspector/MaterialPool 页签高度均 28px；移动卡片 372×247、媒体按钮 26×26 且 `outsidePlayerButtons: 0`，9:16 视频预览非黑 49/49；`ERRORS []`。
@@ -151,10 +152,10 @@ StudioWindow → TimelineApi.export
 |---|---|
 | `src/main/timeline/analysis.ts` | 260 |
 | `src/main/timeline/audio-mix.ts` | 205 |
-| `src/main/timeline/export-plan.ts` | 176 |
-| `src/main/timeline/export.ts` | 674 |
+| `src/main/timeline/export-plan.ts` | 23 |
+| `src/main/timeline/export.ts` | 550 |
 | `src/main/timeline/fast-path.ts` | 59 |
-| `src/main/timeline/render-workers.ts` | 76 |
+| `src/main/timeline/render-workers.ts` | 6 |
 | `src/main/timeline/storage.ts` | 92 |
 | `src/main/timeline/stream-copy.ts` | 144 |
 | `src/main/timeline/transcribe.ts` | 423 |
@@ -171,7 +172,7 @@ StudioWindow → TimelineApi.export
 | `src/renderer/src/studio/PreviewPane.tsx` | 105 |
 | `src/renderer/src/studio/PreviewStage.tsx` | 93 |
 | `src/renderer/src/studio/ScriptFilmDialog.tsx` | 233 |
-| `src/renderer/src/studio/StudioTopBar.tsx` | 76 |
+| `src/renderer/src/studio/StudioTopBar.tsx` | 73 |
 | `src/renderer/src/studio/StudioWindow.tsx` | 387 |
 | `src/renderer/src/studio/TimelineCanvas.tsx` | 116 |
 | `src/renderer/src/studio/TimelinePane.tsx` | 1787 |
@@ -220,10 +221,9 @@ StudioWindow → TimelineApi.export
 |---|---|
 | `src/main/timeline/analysis.ts` | `analyzeMedia` |
 | `src/main/timeline/audio-mix.ts` | `AudioInput`、`AudioFilterPlan`、`collectAudioInputs`、`buildAudioFilters` |
-| `src/main/timeline/export-plan.ts` | `sourceCodecMatches`、`resolveExportCrf`、`softwareEncoderArgs`、`hardwareEncoderArgs`、`frameWorkerCount`、`splitFrameRanges` |
+| `src/main/timeline/export-plan.ts` | `sourceCodecMatches` |
 | `src/main/timeline/export.ts` | `TimelineExportOptions`、`exportTimeline` |
 | `src/main/timeline/fast-path.ts` | `canUseSimpleConcat` |
-| `src/main/timeline/render-workers.ts` | `WorkerChannel`、`ensureRenderChannel`、`attachRenderWorker` |
 | `src/main/timeline/storage.ts` | `assertTimelineId`、`ensureTimelineDir`、`loadTimelineFile`、`saveTimelineFile`、`duplicateTimelineFile` |
 | `src/main/timeline/stream-copy.ts` | `tryExportStreamCopy` |
 | `src/main/timeline/transcribe.ts` | `mergeWhisperTokens`、`transcribeClip`、`transcribeTimeline`、`hasActiveTranscriptions`、`transcribeMediaFile`、`transcribe` |
@@ -240,7 +240,7 @@ StudioWindow → TimelineApi.export
 | `src/renderer/src/studio/PreviewPane.tsx` | `PreviewPane` |
 | `src/renderer/src/studio/PreviewStage.tsx` | `PreviewStage` |
 | `src/renderer/src/studio/ScriptFilmDialog.tsx` | `ScriptFilmDialog` |
-| `src/renderer/src/studio/StudioTopBar.tsx` | `SaveState`、`StudioTopBar` |
+| `src/renderer/src/studio/StudioTopBar.tsx` | `StudioTopBar` |
 | `src/renderer/src/studio/StudioWindow.tsx` | `StudioWindow` |
 | `src/renderer/src/studio/TimelineCanvas.tsx` | `TimelineCanvasProps`、`TimelineCanvas` |
 | `src/renderer/src/studio/TimelinePane.tsx` | `TimelinePane` |

@@ -401,6 +401,23 @@ describe('stage shot commands', () => {
     expect(updated.doc.shots[0]?.durationMs).toBe(8000)
     expect(updated.doc.shots[0]?.aspect).toBe('9:16')
 
+    for (const aspect of ['4:3', '3:4', '21:9', '1:1'] as const) {
+      const resized = applyStageCommand(updated.doc, {
+        type: 'updateShot',
+        shotId: 'shot_1',
+        patch: { aspect }
+      })
+      expect(resized.ok).toBe(true)
+      expect(resized.doc.shots[0]?.aspect).toBe(aspect)
+    }
+
+    const invalid = applyStageCommand(updated.doc, {
+      type: 'updateShot',
+      shotId: 'shot_1',
+      patch: { aspect: '5:4' as never }
+    })
+    expect(invalid.ok).toBe(false)
+
     const removed = applyStageCommand(updated.doc, {
       type: 'removeShot',
       shotId: 'shot_1'
@@ -408,6 +425,94 @@ describe('stage shot commands', () => {
     expect(removed.ok).toBe(true)
     expect(removed.doc.shots).toHaveLength(0)
     expect(removed.change.deletedShotIds).toEqual(['shot_1'])
+  })
+
+  it('accepts path/manual/preset/intent camera keyframe sources', () => {
+    let doc = withCamera()
+    doc = applyStageCommand(doc, {
+      type: 'addShot',
+      shot: shot('shot_1', 'cam_1')
+    }).doc
+    const track = [
+      { timeMs: 0, position: [0, 1, 5] as [number, number, number], target: [0, 1, 0] as [number, number, number], fov: 50, source: 'path' as const },
+      { timeMs: 1000, position: [0, 1, 5] as [number, number, number], target: [0, 1, 0] as [number, number, number], fov: 50, source: 'manual' as const },
+      { timeMs: 2000, position: [0, 1, 5] as [number, number, number], target: [0, 1, 0] as [number, number, number], fov: 50, source: 'preset' as const },
+      { timeMs: 3000, position: [0, 1, 5] as [number, number, number], target: [0, 1, 0] as [number, number, number], fov: 50, source: 'intent' as const }
+    ]
+    const updated = applyStageCommand(doc, {
+      type: 'setCameraTrack',
+      shotId: 'shot_1',
+      track
+    })
+    expect(updated.ok).toBe(true)
+    expect(validateStageDoc(updated.doc)).toEqual([])
+    const invalid = {
+      ...updated.doc,
+      shots: [
+        {
+          ...updated.doc.shots[0]!,
+          cameraTrack: [
+            { ...track[0], source: 'move' as unknown as 'path' }
+          ]
+        }
+      ]
+    }
+    expect(validateStageDoc(invalid).length).toBeGreaterThan(0)
+  })
+
+  it('stores cameraMove preset and clears it when track is replaced without a preset', () => {
+    let doc = withCamera()
+    doc = applyStageCommand(doc, {
+      type: 'addShot',
+      shot: shot('shot_1', 'cam_1')
+    }).doc
+    const track = [
+      {
+        timeMs: 0,
+        position: [0, 1, 5] as [number, number, number],
+        target: [0, 1, 0] as [number, number, number],
+        fov: 50,
+        source: 'preset' as const
+      },
+      {
+        timeMs: 5000,
+        position: [0, 1, 3] as [number, number, number],
+        target: [0, 1, 0] as [number, number, number],
+        fov: 50,
+        source: 'preset' as const
+      }
+    ]
+    const preset = applyStageCommand(doc, {
+      type: 'setCameraTrack',
+      shotId: 'shot_1',
+      track,
+      cameraMove: 'dolly-in'
+    })
+    expect(preset.ok).toBe(true)
+    expect(preset.doc.shots[0]?.cameraMove).toBe('dolly-in')
+    expect(validateStageDoc(preset.doc)).toEqual([])
+
+    const invalid = applyStageCommand(preset.doc, {
+      type: 'setCameraTrack',
+      shotId: 'shot_1',
+      track,
+      cameraMove: 'zoom' as never
+    })
+    expect(invalid.ok).toBe(false)
+
+    const cleared = applyStageCommand(preset.doc, {
+      type: 'setCameraTrack',
+      shotId: 'shot_1',
+      track
+    })
+    expect(cleared.ok).toBe(true)
+    expect(cleared.doc.shots[0]?.cameraMove).toBeUndefined()
+
+    const invalidDoc = {
+      ...preset.doc,
+      shots: [{ ...preset.doc.shots[0]!, cameraMove: 'zoom' }]
+    }
+    expect(validateStageDoc(invalidDoc).length).toBeGreaterThan(0)
   })
 })
 

@@ -9,31 +9,49 @@ import { selectedNodeOutput } from '../stores/canvas-model'
 import { generateStageFromScene } from './stage-from-scene'
 import { assetUrl } from '../lib/asset-url'
 import { useUIStore } from '../stores/ui'
-import { shortcutMatches } from '../shortcuts/useShortcut'
-import { StageInspector } from './StageInspector'
+import { StageInspector, TYPE_LABEL_KEYS } from './StageInspector'
+import { StageTopBar } from './StageTopBar'
+import {
+  LIST_ITEM_CLASS,
+  MINI_BUTTON_CLASS,
+  TRANSFORM_TOOL_CLASS
+} from './stageStyles'
 import { StageBeginnerGuide } from './StageBeginnerGuide'
 import { StageTimeline } from './StageTimeline'
 import { StageViewport } from './StageViewport'
+import { useStageAutosave } from './useStageAutosave'
+import { useStageShortcuts } from './useStageShortcuts'
 import { useStageModelEdgeSync } from './stage-model-edge-sync'
 import { buildProgramTimeline } from '@shared/stage-program'
-import { useStageStore, type StageDrawMode } from './stageStore'
+import { useStageStore } from './stageStore'
 import { projectStagePathPoint } from './stage-path-bridge'
 import { exportStagePreviewToCanvas } from './preview-runner'
 import {
+  StageExportDialog,
+  type StageExportSettings
+} from './StageExportDialog'
+import {
   Button,
   Dialog,
+  Input,
   LAYER,
-  Menu,
-  MenuItem,
-  MenuSeparator,
   WindowDragStrip
 } from '../components/ui'
+import {
+  builtinObjectPresets,
+  presetDisplayName
+} from '@shared/scene-object-presets'
 import type { AssetScope } from '@shared/asset-schema'
 import {
   applyLightingPreset,
-  STAGE_LIGHTING_PRESETS
+  resolveStageLightingPreset
 } from '@shared/stage-lighting'
 import { modelInputs } from '@shared/provider-schema'
+
+const PRESET_LIST = builtinObjectPresets().filter(
+  (preset) =>
+    !['human', 'crowd', 'box', 'sphere', 'plane'].includes(preset.name)
+)
 
 const OBJECT_OPTIONS = [
   { type: 'human', labelKey: 'window.objectHuman' },
@@ -44,34 +62,22 @@ const OBJECT_OPTIONS = [
   { type: 'crowd', labelKey: 'window.objectCrowd' }
 ] as const
 
+const LEFT_TABS = [
+  { id: 'objects', labelKey: 'window.objects' },
+  { id: 'cameras', labelKey: 'window.cameras' },
+  { id: 'shots', labelKey: 'window.shots' }
+] as const
+
+type LeftTab = (typeof LEFT_TABS)[number]['id']
+
 const TRANSFORM_OPTIONS = [
   { mode: 'translate', labelKey: 'window.translate' },
   { mode: 'rotate', labelKey: 'window.rotate' },
   { mode: 'scale', labelKey: 'window.scale' }
 ] as const
 
-const ICON_BUTTON_CLASS =
-  'size-7 shrink-0 border border-transparent p-0 !rounded-md text-fg-muted hover:border-border hover:bg-surface-hover hover:text-fg'
-
-const TEXT_BUTTON_CLASS =
-  'h-7 gap-[5px] !rounded-md bg-surface px-2.5 text-[11px] !font-normal !text-fg hover:!border-border hover:bg-surface-hover hover:!text-fg'
-
-const MINI_BUTTON_CLASS =
-  'size-[18px] shrink-0 border border-border p-0 !rounded-md text-[13px] leading-none !font-normal text-fg-muted hover:bg-surface-hover hover:text-fg'
-
-const LIST_ITEM_CLASS =
-  'flex w-full min-w-0 !justify-start items-center gap-[7px] border border-transparent px-[7px] py-1.5 !rounded-md text-left text-[11px] !font-normal text-fg-muted hover:bg-surface-hover data-[active]:border-border-strong data-[active]:bg-surface-hover data-[active]:text-fg'
-
-const VIEW_SWITCH_CLASS =
-  '!rounded-none border-0 bg-transparent px-2.5 py-1 text-[11px] !font-normal text-fg-subtle hover:bg-surface-hover hover:text-fg data-[active]:bg-surface-hover data-[active]:text-fg disabled:cursor-default disabled:!opacity-40'
-
-const STAGE_MENU_ITEM_CLASS = '!px-2 !py-1 !text-[11px]'
-
-const TRANSFORM_TOOL_CLASS =
-  '!rounded-none border-0 bg-transparent px-2.5 py-[5px] text-[11px] !font-normal text-fg-subtle hover:bg-surface-hover hover:text-fg data-[active]:bg-surface-hover data-[active]:text-fg'
-
 export function StageWindow() {
-  const { t } = useTranslation('stage')
+  const { t, i18n } = useTranslation('stage')
   const open = useStageStore((state) => state.open)
   const nodeId = useStageStore((state) => state.nodeId)
   const doc = useStageStore((state) => state.doc)
@@ -86,6 +92,8 @@ export function StageWindow() {
   const loading = useStageStore((state) => state.loading)
   const saving = useStageStore((state) => state.saving)
   const dirty = useStageStore((state) => state.dirty)
+  const saveState = useStageStore((state) => state.saveState)
+  const retrySave = useStageStore((state) => state.retrySave)
   const error = useStageStore((state) => state.error)
   const closeStage = useStageStore((state) => state.closeStage)
   const setViewMode = useStageStore((state) => state.setViewMode)
@@ -97,34 +105,50 @@ export function StageWindow() {
   const clearError = useStageStore((state) => state.clearError)
   const capture = useStageStore((state) => state.capture)
   const addObject = useStageStore((state) => state.addObject)
+  const addPresetObject = useStageStore((state) => state.addPresetObject)
+  const [presetQuery, setPresetQuery] = useState('')
+  const filteredPresets = useMemo(() => {
+    const query = presetQuery.trim().toLowerCase()
+    if (!query) return PRESET_LIST
+    return PRESET_LIST.filter(
+      (preset) =>
+        preset.name.toLowerCase().includes(query) ||
+        preset.aliases.some((alias) => alias.toLowerCase().includes(query))
+    )
+  }, [presetQuery])
+  const filteredBaseOptions = useMemo(() => {
+    const query = presetQuery.trim().toLowerCase()
+    if (!query) return OBJECT_OPTIONS
+    return OBJECT_OPTIONS.filter((option) => {
+      const label = t(option.labelKey).toLowerCase()
+      return label.includes(query) || option.type.toLowerCase().includes(query)
+    })
+  }, [presetQuery, t])
   const addCamera = useStageStore((state) => state.addCamera)
+  const addShot = useStageStore((state) => state.addShot)
   const setTransformMode = useStageStore((state) => state.setTransformMode)
   useStageModelEdgeSync()
+  const [leftTab, setLeftTab] = useState<LeftTab>('objects')
+  const leftPrevSelectionRef = useRef<{
+    objectId: string | null
+    cameraId: string | null
+    shotId: string | null
+    stageId: string | null
+  }>({ objectId: null, cameraId: null, shotId: null, stageId: null })
 
   const [capturing, setCapturing] = useState(false)
   const exporting = useStageStore((state) => state.exporting)
   const [exportProgress, setExportProgress] = useState(0)
   const [exportConfirmOpen, setExportConfirmOpen] = useState(false)
+  const [exportDialogOpen, setExportDialogOpen] = useState(false)
+  const [pendingExport, setPendingExport] = useState<StageExportSettings | null>(
+    null
+  )
   const [addObjectOpen, setAddObjectOpen] = useState(false)
-  const [lightingPreset, setLightingPreset] = useState('')
+  const lightingPreset = resolveStageLightingPreset(doc)?.id ?? ''
   const [generatingScene, setGeneratingScene] = useState(false)
   const [importing, setImporting] = useState(false)
   const [privacyOpen, setPrivacyOpen] = useState(false)
-  const [panoramaMenuOpen, setPanoramaMenuOpen] = useState(false)
-  const [panoramaMenuPosition, setPanoramaMenuPosition] = useState({ x: 0, y: 0 })
-  const [importMenuOpen, setImportMenuOpen] = useState(false)
-  const [importMenuPosition, setImportMenuPosition] = useState({ x: 0, y: 0 })
-  const [modelMenuOpen, setModelMenuOpen] = useState(false)
-  const [modelMenuPosition, setModelMenuPosition] = useState({ x: 0, y: 0 })
-  const [pathMenuOpen, setPathMenuOpen] = useState(false)
-  const [pathMenuPosition, setPathMenuPosition] = useState({ x: 0, y: 0 })
-  const [outputMenuOpen, setOutputMenuOpen] = useState(false)
-  const [outputMenuPosition, setOutputMenuPosition] = useState({ x: 0, y: 0 })
-  const [lightingMenuOpen, setLightingMenuOpen] = useState(false)
-  const [lightingMenuPosition, setLightingMenuPosition] = useState({
-    x: 0,
-    y: 0
-  })
   const [sceneModelKey, setSceneModelKey] = useState('')
   const [guideDismissed, setGuideDismissed] = useState(
     () => window.localStorage.getItem('cinelab.stage.guide.v1') === '1'
@@ -152,86 +176,80 @@ export function StageWindow() {
   const [drawPoints, setDrawPoints] = useState<Array<{ x: number; y: number }>>([])
   const drawingRef = useRef(false)
   const drawRectRef = useRef<DOMRect | null>(null)
+  const objectPanelRef = useRef<HTMLDivElement>(null)
 
+  // 自动保存：500ms 防抖 + 状态机（由 stageStore.saveNow 维护）
+  useStageAutosave(open, doc, dirty)
+  // 快捷键：播放/变换/视角/聚焦/保存/删除/切机位与镜头
+  useStageShortcuts(open, closeStage)
+
+  // 左侧 tab 跟随选中联动；切换场景时重置为对象 tab
   useEffect(() => {
-    if (!playing) return
-    let last = performance.now()
-    let raf = 0
-
-    const tick = (now: number): void => {
-      const state = useStageStore.getState()
-      if (state.playbackScope === 'program') {
-        if (!state.doc) {
-          state.pause()
-          return
-        }
-        const timeline = buildProgramTimeline(state.doc)
-        if (timeline.durationMs <= 0) {
-          state.pause()
-          return
-        }
-
-        const next = state.programMs + (now - last)
-        last = now
-        if (next >= timeline.durationMs) {
-          state.seekProgram(timeline.durationMs)
-          state.pause()
-          return
-        }
-        state.seekProgram(next)
-        raf = requestAnimationFrame(tick)
-        return
+    const stageId = doc?.stageId ?? null
+    const prev = leftPrevSelectionRef.current
+    if (prev.stageId !== stageId) {
+      leftPrevSelectionRef.current = {
+        objectId: selectedObjectId,
+        cameraId: selectedCameraId,
+        shotId: selectedShotId,
+        stageId
       }
-
-      const shot = state.doc?.shots.find(
-        (item) => item.id === state.selectedShotId
-      )
-      if (!shot) {
-        state.pause()
-        return
-      }
-
-      const next = state.playbackMs + (now - last)
-      last = now
-      if (next >= shot.durationMs) {
-        state.seek(shot.durationMs)
-        state.pause()
-        return
-      }
-      state.seek(next)
-      raf = requestAnimationFrame(tick)
+      setLeftTab('objects')
+      return
     }
+    const objectChanged =
+      selectedObjectId !== prev.objectId && Boolean(selectedObjectId)
+    const cameraChanged =
+      selectedCameraId !== prev.cameraId && Boolean(selectedCameraId)
+    const shotChanged = selectedShotId !== prev.shotId && Boolean(selectedShotId)
+    leftPrevSelectionRef.current = {
+      objectId: selectedObjectId,
+      cameraId: selectedCameraId,
+      shotId: selectedShotId,
+      stageId
+    }
+    if (objectChanged) {
+      setLeftTab('objects')
+      setAddObjectOpen(false)
+    } else if (cameraChanged) {
+      setLeftTab('cameras')
+      setAddObjectOpen(false)
+    } else if (shotChanged) {
+      setLeftTab('shots')
+      setAddObjectOpen(false)
+    }
+  }, [doc?.stageId, selectedObjectId, selectedCameraId, selectedShotId])
 
-    raf = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(raf)
-  }, [playing])
-
+  // 添加对象面板：Esc 或点击面板外收起，返回对象列表
   useEffect(() => {
-    if (!open || !doc || !dirty) return
-    const snapshot = doc
-    const timer = window.setTimeout(() => {
-      useStageStore.setState({ saving: true })
-      void window.api.stage
-        .save(snapshot)
-        .then(() => {
-          const current = useStageStore.getState()
-          useStageStore.setState({
-            saving: false,
-            ...(current.doc === snapshot ? { dirty: false } : {})
-          })
-        })
-        .catch((saveError: unknown) => {
-          useStageStore.setState({
-            saving: false,
-            error:
-              saveError instanceof Error
-                ? saveError.message
-                : t('window.errorSaveScene')
-          })
-        })
-    }, 500)
-    return () => window.clearTimeout(timer)
-  }, [open, doc, dirty, t])
+    if (!open || !addObjectOpen) return
+    const closePanel = (): void => {
+      setAddObjectOpen(false)
+      setPresetQuery('')
+    }
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      event.stopPropagation()
+      closePanel()
+    }
+    const onPointerDown = (event: PointerEvent): void => {
+      const panel = objectPanelRef.current
+      if (
+        panel &&
+        event.target instanceof Node &&
+        !panel.contains(event.target)
+      ) {
+        closePanel()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown, true)
+    document.addEventListener('pointerdown', onPointerDown)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown, true)
+      document.removeEventListener('pointerdown', onPointerDown)
+    }
+  }, [open, addObjectOpen])
 
   useEffect(() => {
     return window.api.stage.onExportProgress((progress) => {
@@ -242,36 +260,6 @@ export function StageWindow() {
       )
     })
   }, [])
-
-  useEffect(() => {
-    if (!open) return
-    const onKeyDown = (event: KeyboardEvent): void => {
-      const target = event.target
-      if (
-        target instanceof Element &&
-        target.closest('input, textarea, [contenteditable="true"]')
-      ) {
-        return
-      }
-
-      if (event.key === 'Escape') {
-        event.preventDefault()
-        closeStage()
-        return
-      }
-      if (shortcutMatches(event, 'stage.undo')) {
-        event.preventDefault()
-        undo()
-        return
-      }
-      if (shortcutMatches(event, 'stage.redo')) {
-        event.preventDefault()
-        redo()
-      }
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [open, closeStage, redo, undo])
 
   const drawPlaneY = useMemo(() => {
     const object = doc?.objects.find((item) => item.id === selectedObjectId)
@@ -307,19 +295,38 @@ export function StageWindow() {
     (camera) => camera.id === activeCameraId
   )
 
-  const handleExportPreview = (): void => {
+  const exportDurationMs = (settings: StageExportSettings): number => {
+    const state = useStageStore.getState()
+    if (!state.doc) return 0
+    const total =
+      settings.scope === 'program'
+        ? buildProgramTimeline(state.doc).durationMs
+        : (state.doc.shots.find((item) => item.id === state.selectedShotId)
+            ?.durationMs ?? 0)
+    if (!settings.useRange) return total
+    const start = Math.max(
+      0,
+      Math.min(settings.rangeStartSec * 1000, total)
+    )
+    const endSec =
+      settings.rangeEndSec > 0 ? settings.rangeEndSec : total / 1000
+    const end = Math.max(start, Math.min(endSec * 1000, total))
+    return end - start
+  }
+
+  const openExportDialog = (): void => {
     if (exporting) return
     const state = useStageStore.getState()
     if (!state.doc) {
       useStageStore.setState({ error: t('window.errorOpenScene') })
       return
     }
-    const durationMs =
-      state.playbackScope === 'program'
-        ? buildProgramTimeline(state.doc).durationMs
-        : (state.doc.shots.find((item) => item.id === state.selectedShotId)
-            ?.durationMs ?? 0)
-    const seconds = durationMs / 1000
+    setExportDialogOpen(true)
+  }
+
+  const handleExportRequest = (settings: StageExportSettings): void => {
+    setExportDialogOpen(false)
+    const seconds = exportDurationMs(settings) / 1000
     if (seconds > 1800) {
       useStageStore.setState({
         error: t('window.errorTooLong')
@@ -327,20 +334,21 @@ export function StageWindow() {
       return
     }
     if (seconds > 300) {
+      setPendingExport(settings)
       setExportConfirmOpen(true)
       return
     }
-    void doExport()
+    void doExport(settings)
   }
 
-  const doExport = async (): Promise<void> => {
+  const doExport = async (settings: StageExportSettings): Promise<void> => {
     if (exporting) return
     const state = useStageStore.getState()
     if (!state.doc || !state.nodeId) {
       useStageStore.setState({ error: t('window.errorOpenScene') })
       return
     }
-    const scope = state.playbackScope
+    const scope = settings.scope
     if (scope === 'shot' && !state.selectedShotId) {
       useStageStore.setState({ error: t('window.errorNoShot') })
       return
@@ -365,6 +373,14 @@ export function StageWindow() {
     const shotName = shot
       ? shot.name?.trim() || `镜头 ${state.doc.shots.indexOf(shot) + 1}`
       : undefined
+    const startMs = settings.useRange
+      ? Math.round(settings.rangeStartSec * 1000)
+      : undefined
+    const endMs =
+      settings.useRange && settings.rangeEndSec > 0
+        ? Math.round(settings.rangeEndSec * 1000)
+        : undefined
+    const withExtras = scope === 'program' && !settings.useRange
 
     useStageStore.getState().setExporting(true)
     setExportProgress(0)
@@ -381,8 +397,18 @@ export function StageWindow() {
           : {}),
         ...(shotName ? { shotName } : {}),
         stageName: state.doc.name,
-        resolution: '720p',
-        fps: 24
+        resolution: settings.resolution,
+        fps: settings.fps,
+        quality: settings.quality,
+        hardware: settings.hardware,
+        ...(withExtras
+          ? {
+              items: settings.items,
+              frameDensity: settings.frameDensity
+            }
+          : {}),
+        ...(startMs !== undefined ? { startMs } : {}),
+        ...(endMs !== undefined ? { endMs } : {})
       })
 
       const firstNodeId = result.nodeIds[0]
@@ -460,7 +486,6 @@ export function StageWindow() {
     state.applyCommands([
       { type: 'setBackground', background: { kind: 'panorama', value: url } }
     ])
-    setPanoramaMenuOpen(false)
   }
 
   const handleGroupSelected = (): void => {
@@ -544,7 +569,6 @@ export function StageWindow() {
     if (!state.doc) return
     const next = applyLightingPreset(state.doc, presetId)
     state.applyCommands([{ type: 'setLighting', lighting: next.lighting }])
-    setLightingPreset(presetId)
   }
 
   const runGenerateFromScene = async (
@@ -719,13 +743,21 @@ export function StageWindow() {
     }
   }
 
-  const saveLabel = loading
-    ? t('window.saveLoading')
-    : saving
-      ? t('window.saveSaving')
-      : dirty
-        ? t('window.saveDirty')
-        : t('window.saveSaved')
+  const handleExportAction = (): void => {
+    if (exporting) {
+      const stageId = doc?.stageId
+      if (stageId) void window.api.stage.cancelExport(stageId)
+      return
+    }
+    openExportDialog()
+  }
+
+  const saveLabels = {
+    saved: t('window.saveSaved'),
+    dirty: t('window.saveDirty'),
+    saving: loading ? t('window.saveLoading') : t('window.saveSaving'),
+    error: t('window.saveError')
+  }
 
   return createPortal(
     <div
@@ -737,607 +769,326 @@ export function StageWindow() {
     >
       <WindowDragStrip />
       <div data-window="stage" className="grid min-h-0 min-w-0 flex-1 gap-1.5 overflow-hidden rounded-panel border border-border bg-canvas p-1.5 text-fg shadow-float [grid-template-areas:'top_top_top'_'left_viewport_right'_'timeline_timeline_timeline'] [grid-template-columns:240px_minmax(0,1fr)_280px] [grid-template-rows:48px_minmax(0,1fr)_168px] max-[900px]:[grid-template-columns:190px_minmax(0,1fr)_220px] max-[900px]:[grid-template-rows:48px_minmax(0,1fr)_150px] max-[720px]:[grid-template-areas:'top'_'viewport'_'timeline'] max-[720px]:[grid-template-columns:minmax(0,1fr)] max-[720px]:[grid-template-rows:48px_minmax(0,1fr)_150px]">
-        <header className="flex min-w-0 items-center gap-2 rounded-card border border-border bg-surface px-2.5 [grid-area:top]">
-          <div className="flex min-w-0 shrink-0 items-baseline gap-1.5">
-            <span className="max-w-[180px] truncate text-[13px] font-semibold">
-              {doc?.name ?? t('window.title')}
-            </span>
-            <small className="shrink-0 text-[10px] text-fg-subtle">
-              {saveLabel}
-            </small>
-          </div>
-
-          <div className="flex min-w-0 flex-1 items-center justify-center gap-2">
-            <div
-              className="flex overflow-hidden rounded-md border border-border"
-              role="group"
-              aria-label={t('window.viewGroup')}
-            >
-              <Button
-                type="button"
-                variant="ghost"
-                size="none"
-                className={VIEW_SWITCH_CLASS}
-                data-active={viewMode === 'director' ? '' : undefined}
-                onClick={() => setViewMode('director')}
-              >
-                {t('window.directorView')}
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="none"
-                className={VIEW_SWITCH_CLASS}
-                data-active={viewMode === 'camera' ? '' : undefined}
-                onClick={() => setViewMode('camera')}
-                disabled={!doc || doc.cameras.length === 0}
-              >
-                {t('window.cameraView')}
-              </Button>
-            </div>
-            <div
-              className="flex overflow-hidden rounded-md border border-border"
-              role="group"
-              aria-label={t('window.playbackScope')}
-            >
-              <Button
-                type="button"
-                variant="ghost"
-                size="none"
-                className={VIEW_SWITCH_CLASS}
-                data-active={playbackScope === 'shot' ? '' : undefined}
-                onClick={() => {
-                  useStageStore.getState().pause()
-                  setPlaybackScope('shot')
-                }}
-              >
-                {t('window.scopeShot')}
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="none"
-                className={VIEW_SWITCH_CLASS}
-                data-active={playbackScope === 'program' ? '' : undefined}
-                onClick={() => {
-                  useStageStore.getState().pause()
-                  setPlaybackScope('program')
-                }}
-                disabled={!doc}
-              >
-                {t('window.scopeProgram')}
-              </Button>
-            </div>
-            <span className="hidden max-w-[160px] truncate text-[11px] text-fg-subtle min-[1100px]:inline">
-              {activeCamera
-                ? `${activeCamera.name} · ${activeCamera.fov}°`
-                : t('window.noCamera')}
-            </span>
-          </div>
-
-                    <div className="relative flex shrink-0 items-center gap-1.5">
-            <Button
-              type="button"
-              variant="secondary"
-              size="none"
-              className={`${TEXT_BUTTON_CLASS} ${
-                lightingPreset
-                  ? '!border-border-strong !bg-surface-hover !text-fg'
-                  : ''
-              }`}
-              onClick={(event) => {
-                const rect = event.currentTarget.getBoundingClientRect()
-                setLightingMenuPosition({
-                  x: rect.right - 112,
-                  y: rect.bottom + 6
-                })
-                setLightingMenuOpen((open) => !open)
-              }}
-              title={t('window.lightingTitle')}
-            >
-              <Icon name="sun" size={14} />
-              {t('window.lighting')}
-              <Icon name="chevron-down" size={10} />
-            </Button>
-            <Menu
-              open={lightingMenuOpen}
-              onClose={() => setLightingMenuOpen(false)}
-              x={lightingMenuPosition.x}
-              y={lightingMenuPosition.y}
-              width={112}
-              placement="auto"
-              maxHeight={360}
-            >
-              {STAGE_LIGHTING_PRESETS.map((preset) => (
-                <MenuItem
-                  className={STAGE_MENU_ITEM_CLASS}
-                  key={preset.id}
-                  active={lightingPreset === preset.id}
-                  onSelect={() => {
-                    handleLightingPreset(preset.id)
-                    setLightingMenuOpen(false)
-                  }}
-                >
-                  {preset.name}
-                </MenuItem>
-              ))}
-            </Menu>
-
-            <Button
-              type="button"
-              variant="secondary"
-              size="none"
-              className={TEXT_BUTTON_CLASS}
-              disabled={!doc || importing || generatingScene}
-              onClick={(event) => {
-                const rect = event.currentTarget.getBoundingClientRect()
-                setImportMenuPosition({
-                  x: rect.right - 136,
-                  y: rect.bottom + 6
-                })
-                setImportMenuOpen((open) => !open)
-              }}
-              title={t('window.importTitle')}
-            >
-              <Icon name="folder" size={14} />
-              {importing ? t('window.importing') : t('window.import')}
-              <Icon name="chevron-down" size={10} />
-            </Button>
-            <Menu
-              open={importMenuOpen}
-              onClose={() => setImportMenuOpen(false)}
-              x={importMenuPosition.x}
-              y={importMenuPosition.y}
-              width={136}
-              placement="auto"
-              maxHeight={260}
-            >
-              <MenuItem
-                className={STAGE_MENU_ITEM_CLASS}
-                disabled={!doc || importing || generatingScene}
-                onSelect={() => {
-                  setImportMenuOpen(false)
-                  void handleImportReference()
-                }}
-              >
-                {t('window.importReference')}
-              </MenuItem>
-              <MenuItem
-                className={STAGE_MENU_ITEM_CLASS}
-                disabled={!doc || importing || generatingScene}
-                onSelect={() => {
-                  setImportMenuOpen(false)
-                  void handleImportModel()
-                }}
-              >
-                {t('window.importModel')}
-              </MenuItem>
-              <MenuSeparator />
-              <MenuItem
-                className={STAGE_MENU_ITEM_CLASS}
-                onSelect={() => {
-                  setImportMenuOpen(false)
-                  setPanoramaMenuPosition({
-                    x: importMenuPosition.x - 88,
-                    y: importMenuPosition.y
-                  })
-                  setPanoramaMenuOpen(true)
-                }}
-              >
-                {t('window.panorama')}…
-              </MenuItem>
-            </Menu>
-
-            <Button
-              type="button"
-              variant="secondary"
-              size="none"
-              className={`${TEXT_BUTTON_CLASS} ${
-                drawMode !== 'off'
-                  ? '!border-border-strong !bg-surface-hover !text-fg'
-                  : ''
-              }`}
-              onClick={(event) => {
-                const rect = event.currentTarget.getBoundingClientRect()
-                setPathMenuPosition({
-                  x: rect.right - 120,
-                  y: rect.bottom + 6
-                })
-                setPathMenuOpen((open) => !open)
-              }}
-              title={t('window.drawTitle')}
-            >
-              <Icon name="edit" size={14} />
-              {t('window.path')}
-              <Icon name="chevron-down" size={10} />
-            </Button>
-            <Menu
-              open={pathMenuOpen}
-              onClose={() => setPathMenuOpen(false)}
-              x={pathMenuPosition.x}
-              y={pathMenuPosition.y}
-              width={120}
-              placement="auto"
-              maxHeight={260}
-            >
-              {[
-                { value: 'off', label: t('window.drawOff') },
-                { value: 'camera', label: t('window.drawCamera') },
-                { value: 'object', label: t('window.drawObject') },
-                { value: 'follow', label: t('window.drawFollow') }
-              ].map((mode) => (
-                <MenuItem
-                  className={STAGE_MENU_ITEM_CLASS}
-                  key={mode.value}
-                  active={drawMode === mode.value}
-                  onSelect={() => {
-                    setDrawMode(mode.value as StageDrawMode)
-                    setPathMenuOpen(false)
-                  }}
-                >
-                  {mode.label}
-                </MenuItem>
-              ))}
-            </Menu>
-
-            <div className="flex overflow-hidden rounded-md border border-border">
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                className="!rounded-none !border-0 !px-2.5 !text-[11px] !font-normal !text-fg hover:bg-surface-hover disabled:cursor-default disabled:!opacity-40"
-                onClick={() => void handleGenerateFromScene()}
-                disabled={!doc || generatingScene || !stageReferenceImage()}
-                title={
-                  stageReferenceImage()
-                    ? t('window.generateTitle')
-                    : t('window.generateTitleDisabled')
-                }
-              >
-                {generatingScene
-                  ? t('window.generateScene')
-                  : stageReferenceImage()
-                    ? t('window.generate')
-                    : t('window.generateNeedsImage')}
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="!w-6 !rounded-none !border-0 !border-l !border-border !px-0 !text-fg-muted hover:bg-surface-hover"
-                onClick={(event) => {
-                  const rect = event.currentTarget.getBoundingClientRect()
-                  setModelMenuPosition({
-                    x: rect.right - 260,
-                    y: rect.bottom + 6
-                  })
-                  setModelMenuOpen((open) => !open)
-                }}
-                title={t('window.modelMenuTitle')}
-                aria-label={t('window.modelMenuTitle')}
-              >
-                <Icon name="chevron-down" size={10} />
-              </Button>
-            </div>
-            <Menu
-              open={modelMenuOpen}
-              onClose={() => setModelMenuOpen(false)}
-              x={modelMenuPosition.x}
-              y={modelMenuPosition.y}
-              width={260}
-              placement="auto"
-              maxHeight={360}
-            >
-              <div className="px-2 pb-1 pt-1 text-[10px] text-fg-subtle">
-                {t('window.visionModel')}
-              </div>
-              <MenuItem
-                className={STAGE_MENU_ITEM_CLASS}
-                active={!sceneModelKey}
-                onSelect={() => {
-                  setSceneModelKey('')
-                  setModelMenuOpen(false)
-                }}
-              >
-                {t('window.auto')}
-              </MenuItem>
-              {sceneModelOptions.map((option) => (
-                <MenuItem
-                  className={STAGE_MENU_ITEM_CLASS}
-                  key={option.value}
-                  active={sceneModelKey === option.value}
-                  onSelect={() => {
-                    setSceneModelKey(option.value)
-                    setModelMenuOpen(false)
-                  }}
-                >
-                  {option.label}
-                </MenuItem>
-              ))}
-              {sceneModelOptions.length === 0 ? (
-                <div className="px-2 py-2 text-[11px] text-fg-subtle">
-                  {t('window.noVisionModel')}
-                </div>
-              ) : null}
-            </Menu>
-
-            <Button
-              type="button"
-              variant="secondary"
-              size="none"
-              className={TEXT_BUTTON_CLASS}
-              onClick={(event) => {
-                const rect = event.currentTarget.getBoundingClientRect()
-                setOutputMenuPosition({
-                  x: rect.right - 136,
-                  y: rect.bottom + 6
-                })
-                setOutputMenuOpen((open) => !open)
-              }}
-              title={t('window.outputTitle')}
-            >
-              <Icon name="download" size={14} />
-              {t('window.output')}
-              <Icon name="chevron-down" size={10} />
-            </Button>
-            <Menu
-              open={outputMenuOpen}
-              onClose={() => setOutputMenuOpen(false)}
-              x={outputMenuPosition.x}
-              y={outputMenuPosition.y}
-              width={136}
-              placement="auto"
-              maxHeight={260}
-            >
-              <MenuItem
-                className={STAGE_MENU_ITEM_CLASS}
-                disabled={
-                  !doc ||
-                  (!exporting &&
-                    playbackScope === 'shot' &&
-                    !selectedShotId)
-                }
-                onSelect={() => {
-                  setOutputMenuOpen(false)
-                  if (exporting) {
-                    const stageId = doc?.stageId
-                    if (stageId) {
-                      void window.api.stage.cancelExport(stageId)
-                    }
-                    return
-                  }
-                  void handleExportPreview()
-                }}
-              >
-                {exporting
-                  ? t('window.exportCancel', { percent: Math.round(exportProgress * 100) })
-                  : playbackScope === 'program'
-                    ? t('window.exportProgram')
-                    : t('window.exportShot')}
-              </MenuItem>
-              <MenuItem
-                className={STAGE_MENU_ITEM_CLASS}
-                disabled={!doc || capturing}
-                onSelect={() => {
-                  setOutputMenuOpen(false)
-                  void handleCapture()
-                }}
-              >
-                {capturing ? t('window.capturing') : t('window.capture')}
-              </MenuItem>
-            </Menu>
-
-            <Menu
-              open={panoramaMenuOpen}
-              onClose={() => setPanoramaMenuOpen(false)}
-              x={panoramaMenuPosition.x}
-              y={panoramaMenuPosition.y}
-              width={224}
-              placement="auto"
-              maxHeight={320}
-            >
-              {panoramaCandidates().length ? (
-                panoramaCandidates().map((item) => (
-                  <MenuItem
-                    className={STAGE_MENU_ITEM_CLASS}
-                    key={item.id}
-                    onSelect={() => handlePanoramaBackground(item.url)}
-                  >
-                    {item.label}
-                  </MenuItem>
-                ))
-              ) : (
-                <div className="px-2 py-2 text-[11px] text-fg-subtle">
-                  {t('window.panoramaEmpty')}
-                </div>
-              )}
-            </Menu>
-
-            <Button
-              type="button"
-              variant="ghost"
-              size="none"
-              className={ICON_BUTTON_CLASS}
-              onClick={closeStage}
-              title={t('window.close')}
-            >
-              <Icon name="close" size={16} />
-            </Button>
-          </div></header>
+        <StageTopBar
+          doc={doc}
+          loading={loading}
+          saveState={saveState}
+          saveLabels={saveLabels}
+          onRetrySave={() => void retrySave()}
+          onClose={closeStage}
+          viewMode={viewMode}
+          onSetViewMode={setViewMode}
+          playbackScope={playbackScope}
+          onSetPlaybackScope={setPlaybackScope}
+          activeCamera={activeCamera}
+          lightingPreset={lightingPreset}
+          onLightingPreset={handleLightingPreset}
+          importing={importing}
+          generatingScene={generatingScene}
+          onImportReference={() => void handleImportReference()}
+          onImportModel={() => void handleImportModel()}
+          drawMode={drawMode}
+          onSetDrawMode={setDrawMode}
+          canGenerate={Boolean(stageReferenceImage())}
+          onGenerate={handleGenerateFromScene}
+          sceneModelKey={sceneModelKey}
+          onSceneModelKey={setSceneModelKey}
+          sceneModelOptions={sceneModelOptions}
+          exporting={exporting}
+          exportProgress={exportProgress}
+          onExportAction={handleExportAction}
+          capturing={capturing}
+          onCapture={() => void handleCapture()}
+          panoramaCandidates={panoramaCandidates()}
+          onPanoramaSelect={handlePanoramaBackground}
+        />
 
         <aside className="flex min-h-0 flex-col gap-1.5 overflow-hidden rounded-card border border-border bg-surface p-2 [grid-area:left] max-[720px]:hidden">
-          <div className="flex min-h-0 flex-1 flex-col">
-            <div className="flex items-center justify-between px-1 pb-1.5 text-[11px] font-semibold text-fg-muted">
-              <span>{t('window.objects')}</span>
-              <div className="flex items-center gap-1.5">
-                <small className="font-normal text-fg-subtle">
-                  {doc?.objects.length ?? 0}
-                </small>
+          <div
+            className="flex shrink-0 items-center gap-1 rounded-md border border-border bg-surface-hover p-1"
+            role="tablist"
+          >
+            {LEFT_TABS.map((tab) => {
+              const active = leftTab === tab.id
+              const count =
+                tab.id === 'objects'
+                  ? (doc?.objects.length ?? 0)
+                  : tab.id === 'cameras'
+                    ? (doc?.cameras.length ?? 0)
+                    : (doc?.shots.length ?? 0)
+              return (
                 <Button
+                  key={tab.id}
                   type="button"
                   variant="ghost"
-                  size="none"
-                  className={MINI_BUTTON_CLASS}
-                  title={t('window.groupTitle')}
-                  disabled={selectedForGroup.length < 2}
-                  onClick={handleGroupSelected}
-                >
-                  {t('window.group')}
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="none"
-                  className={MINI_BUTTON_CLASS}
-                  title={t('window.addObject')}
-                  onClick={() => setAddObjectOpen((open) => !open)}
-                >
-                  +
-                </Button>
-              </div>
-            </div>
-            {addObjectOpen ? (
-              <div className="mb-1.5 grid grid-cols-2 gap-1 rounded-md border border-border bg-surface-hover p-1">
-                {OBJECT_OPTIONS.map((option) => (
-                  <Button
-                    key={option.type}
-                    type="button"
-                    variant="ghost"
-                    size="none"
-                    className="border border-border bg-surface px-1.5 py-[5px] !rounded-md text-[11px] !font-normal text-fg-muted hover:bg-surface-hover hover:text-fg"
-                    onClick={() => {
-                      addObject(option.type)
+                  size="xs"
+                  role="tab"
+                  aria-selected={active}
+                  className={`min-w-0 flex-1 !justify-center gap-1 !font-normal ${
+                    active
+                      ? '!bg-[var(--ctl-selected-bg)] !font-semibold !text-accent'
+                      : '!text-fg-subtle'
+                  }`}
+                  onClick={() => {
+                    setLeftTab(tab.id)
+                    if (tab.id !== 'objects') {
                       setAddObjectOpen(false)
-                    }}
-                  >
-                    {t(option.labelKey)}
-                  </Button>
-                ))}
-              </div>
-            ) : null}
-            <div className="flex min-h-0 flex-1 flex-col gap-[3px] overflow-y-auto pr-1">
-              {doc?.objects.length ? (
-                doc.objects.map((object) => (
-                  <Button
-                    key={object.id}
-                    type="button"
-                    variant="ghost"
-                    size="none"
-                    className={LIST_ITEM_CLASS}
-                    data-active={
-                      object.id === selectedObjectId ? '' : undefined
+                      setPresetQuery('')
                     }
-                    onClick={(event) =>
-                      handleObjectClick(
-                        object.id,
-                        event.ctrlKey || event.metaKey || event.shiftKey
-                      )
-                    }
-                  >
-                    <Icon name="grid" size={13} />
-                    <span className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap">
-                      {object.name}
-                    </span>
-                    <small className="text-[10px] text-fg-subtle">
-                      {object.type}
-                    </small>
-                  </Button>
-                ))
-              ) : (
-                <div className="px-1.5 py-2 text-[11px] text-fg-subtle">
-                  {t('window.emptyObjects')}
-                </div>
-              )}
-            </div>
-          </div>
-
-          <div className="[&+&]:mt-2 flex min-h-0 flex-1 flex-col">
-            <div className="flex items-center justify-between px-1 pb-1.5 text-[11px] font-semibold text-fg-muted">
-              <span>{t('window.cameras')}</span>
-              <div className="flex items-center gap-1.5">
-                <small className="font-normal text-fg-subtle">
-                  {doc?.cameras.length ?? 0}
-                </small>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="none"
-                  className={MINI_BUTTON_CLASS}
-                  title={t('window.addCamera')}
-                  onClick={() => addCamera()}
+                  }}
                 >
-                  +
+                  <span className="truncate">{t(tab.labelKey)}</span>
+                  <span className="shrink-0 text-[10px] font-normal opacity-70">
+                    {count}
+                  </span>
                 </Button>
-              </div>
-            </div>
-            <div className="flex min-h-0 flex-1 flex-col gap-[3px] overflow-y-auto pr-1">
-              {doc?.cameras.length ? (
-                doc.cameras.map((camera) => (
-                  <Button
-                    key={camera.id}
-                    type="button"
-                    variant="ghost"
-                    size="none"
-                    className={LIST_ITEM_CLASS}
-                    data-active={camera.id === activeCameraId ? '' : undefined}
-                    title={t('window.cameraItemTitle')}
-                    onClick={() => selectCamera(camera.id)}
-                    onDoubleClick={() => {
-                      selectCamera(camera.id)
-                      setViewMode('camera')
-                    }}
-                  >
-                    <Icon name="frame" size={13} />
-                    <span className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap">
-                      {camera.name}
-                    </span>
-                    <small className="text-[10px] text-fg-subtle">
-                      {camera.fov}°
-                    </small>
-                  </Button>
-                ))
-              ) : (
-                <div className="px-1.5 py-2 text-[11px] text-fg-subtle">
-                  {t('window.emptyCameras')}
-                </div>
-              )}
-            </div>
+              )
+            })}
           </div>
 
-          <div className="[&+&]:mt-2 flex min-h-0 flex-1 flex-col">
-            <div className="flex items-center justify-between px-1 pb-1.5 text-[11px] font-semibold text-fg-muted">
-              <span>{t('window.shots')}</span>
-              <small className="font-normal text-fg-subtle">
-                {doc?.shots.length ?? 0}
-              </small>
-            </div>
-            <div className="flex min-h-0 flex-1 flex-col gap-[3px] overflow-y-auto pr-1">
-              {doc?.shots.length ? (
-                doc.shots.map((shot) => (
+          <div
+            ref={objectPanelRef}
+            className="flex min-h-0 flex-1 flex-col overflow-hidden"
+          >
+            {leftTab === 'objects' ? (
+              <>
+                <div className="flex shrink-0 items-center justify-end gap-1.5 px-1 pb-1.5">
                   <Button
-                    key={shot.id}
                     type="button"
                     variant="ghost"
                     size="none"
-                    className={LIST_ITEM_CLASS}
-                    data-active={shot.id === selectedShotId ? '' : undefined}
-                    onClick={() => selectShot(shot.id)}
+                    className={MINI_BUTTON_CLASS}
+                    title={t('window.groupTitle')}
+                    disabled={selectedForGroup.length < 2}
+                    onClick={handleGroupSelected}
                   >
-                    <Icon name="video" size={13} />
-                    <span className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap">
-                      {shot.name ?? shot.id}
-                    </span>
-                    <small className="text-[10px] text-fg-subtle">
-                      {Math.round(shot.durationMs / 1000)}s
-                    </small>
+                    {t('window.group')}
                   </Button>
-                ))
-              ) : (
-                <div className="px-1.5 py-2 text-[11px] text-fg-subtle">
-                  {t('window.emptyShots')}
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="none"
+                    className={MINI_BUTTON_CLASS}
+                    title={
+                      addObjectOpen
+                        ? t('window.collapseAddObject')
+                        : t('window.addObject')
+                    }
+                    data-active={addObjectOpen ? '' : undefined}
+                    onClick={() => {
+                      if (addObjectOpen) setPresetQuery('')
+                      setAddObjectOpen(!addObjectOpen)
+                    }}
+                  >
+                    {addObjectOpen ? '×' : '+'}
+                  </Button>
                 </div>
-              )}
-            </div>
+                {addObjectOpen ? (
+                  <div className="mb-1.5 flex min-h-0 flex-1 flex-col gap-1.5 overflow-hidden rounded-md border border-border bg-surface-hover p-1.5">
+                    <Input
+                      size="sm"
+                      className="shrink-0 text-[11px]"
+                      placeholder={t('window.presetSearch')}
+                      value={presetQuery}
+                      onChange={(event) => setPresetQuery(event.target.value)}
+                    />
+                    <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pr-0.5">
+                      {filteredBaseOptions.length > 0 ? (
+                        <div className="flex flex-col gap-1">
+                          <span className="px-1 text-[10px] font-semibold text-fg-subtle">
+                            {t('window.baseObjects')}
+                          </span>
+                          <div className="grid grid-cols-2 gap-1">
+                            {filteredBaseOptions.map((option) => (
+                              <Button
+                                key={option.type}
+                                type="button"
+                                variant="secondary"
+                                size="sm"
+                                className="justify-start text-[11px] !font-normal"
+                                onClick={() => {
+                                  addObject(option.type)
+                                  setAddObjectOpen(false)
+                                  setPresetQuery('')
+                                }}
+                              >
+                                {t(option.labelKey)}
+                              </Button>
+                            ))}
+                          </div>
+                        </div>
+                      ) : null}
+                      {filteredPresets.length > 0 ? (
+                        <div className="flex flex-col gap-1">
+                          <span className="px-1 text-[10px] font-semibold text-fg-subtle">
+                            {t('window.propPresets')}
+                          </span>
+                          <div className="grid grid-cols-2 gap-1">
+                            {filteredPresets.map((preset) => (
+                              <Button
+                                key={preset.name}
+                                type="button"
+                                variant="secondary"
+                                size="sm"
+                                className="min-w-0 justify-start overflow-hidden text-[11px] !font-normal"
+                                title={preset.name}
+                                onClick={() => {
+                                  addPresetObject(preset)
+                                  setAddObjectOpen(false)
+                                  setPresetQuery('')
+                                }}
+                              >
+                                <span className="truncate">
+                                  {presetDisplayName(preset, i18n.language)}
+                                </span>
+                              </Button>
+                            ))}
+                          </div>
+                        </div>
+                      ) : null}
+                      {filteredBaseOptions.length === 0 &&
+                      filteredPresets.length === 0 ? (
+                        <span className="px-1 py-1 text-[10px] text-fg-subtle">
+                          {t('window.presetEmpty')}
+                        </span>
+                      ) : null}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex min-h-0 flex-1 flex-col gap-[3px] overflow-y-auto pr-1">
+                    {doc?.objects.length ? (
+                      doc.objects.map((object) => (
+                        <Button
+                          key={object.id}
+                          type="button"
+                          variant="ghost"
+                          size="none"
+                          className={LIST_ITEM_CLASS}
+                          data-active={
+                            object.id === selectedObjectId ? '' : undefined
+                          }
+                          onClick={(event) =>
+                            handleObjectClick(
+                              object.id,
+                              event.ctrlKey || event.metaKey || event.shiftKey
+                            )
+                          }
+                        >
+                          <Icon name="grid" size={13} />
+                          <span className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap">
+                            {object.name}
+                          </span>
+                          <small className="text-[10px] text-fg-subtle">
+                            {t(TYPE_LABEL_KEYS[object.type])}
+                          </small>
+                        </Button>
+                      ))
+                    ) : (
+                      <div className="px-1.5 py-2 text-[11px] text-fg-subtle">
+                        {t('window.emptyObjects')}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </>
+            ) : null}
+
+            {leftTab === 'cameras' ? (
+              <>
+                <div className="flex shrink-0 items-center justify-end gap-1.5 px-1 pb-1.5">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="none"
+                    className={MINI_BUTTON_CLASS}
+                    title={t('window.addCamera')}
+                    onClick={() => addCamera()}
+                  >
+                    +
+                  </Button>
+                </div>
+                <div className="flex min-h-0 flex-1 flex-col gap-[3px] overflow-y-auto pr-1">
+                  {doc?.cameras.length ? (
+                    doc.cameras.map((camera) => (
+                      <Button
+                        key={camera.id}
+                        type="button"
+                        variant="ghost"
+                        size="none"
+                        className={LIST_ITEM_CLASS}
+                        data-active={
+                          camera.id === activeCameraId ? '' : undefined
+                        }
+                        title={t('window.cameraItemTitle')}
+                        onClick={() => selectCamera(camera.id)}
+                        onDoubleClick={() => {
+                          selectCamera(camera.id)
+                          setViewMode('camera')
+                        }}
+                      >
+                        <Icon name="frame" size={13} />
+                        <span className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap">
+                          {camera.name}
+                        </span>
+                        <small className="text-[10px] text-fg-subtle">
+                          {camera.fov}°
+                        </small>
+                      </Button>
+                    ))
+                  ) : (
+                    <div className="px-1.5 py-2 text-[11px] text-fg-subtle">
+                      {t('window.emptyCameras')}
+                    </div>
+                  )}
+                </div>
+              </>
+            ) : null}
+
+            {leftTab === 'shots' ? (
+              <>
+                <div className="flex shrink-0 items-center justify-end gap-1.5 px-1 pb-1.5">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="none"
+                    className={MINI_BUTTON_CLASS}
+                    title={t('timeline.addShot')}
+                    onClick={() => addShot()}
+                  >
+                    +
+                  </Button>
+                </div>
+                <div className="flex min-h-0 flex-1 flex-col gap-[3px] overflow-y-auto pr-1">
+                  {doc?.shots.length ? (
+                    doc.shots.map((shot) => (
+                      <Button
+                        key={shot.id}
+                        type="button"
+                        variant="ghost"
+                        size="none"
+                        className={LIST_ITEM_CLASS}
+                        data-active={
+                          shot.id === selectedShotId ? '' : undefined
+                        }
+                        onClick={() => selectShot(shot.id)}
+                      >
+                        <Icon name="video" size={13} />
+                        <span className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap">
+                          {shot.name ?? shot.id}
+                        </span>
+                        <small className="text-[10px] text-fg-subtle">
+                          {Math.round(shot.durationMs / 1000)}s
+                        </small>
+                      </Button>
+                    ))
+                  ) : (
+                    <div className="px-1.5 py-2 text-[11px] text-fg-subtle">
+                      {t('window.emptyShots')}
+                    </div>
+                  )}
+                </div>
+              </>
+            ) : null}
           </div>
         </aside>
 
@@ -1462,7 +1213,7 @@ export function StageWindow() {
           </div>
         </main>
 
-        <aside className="flex min-h-0 flex-col gap-1.5 overflow-x-hidden overflow-y-auto rounded-card border border-border bg-surface p-2.5 [grid-area:right] max-[720px]:hidden">
+        <aside className="flex min-h-0 flex-col gap-1.5 overflow-hidden rounded-card border border-border bg-surface p-2.5 [grid-area:right] max-[720px]:hidden">
           <StageInspector />
         </aside>
 
@@ -1540,7 +1291,9 @@ export function StageWindow() {
               size="sm"
               onClick={() => {
                 setExportConfirmOpen(false)
-                void doExport()
+                const settings = pendingExport
+                setPendingExport(null)
+                if (settings) void doExport(settings)
               }}
             >
               {t('window.continueExport')}
@@ -1552,6 +1305,24 @@ export function StageWindow() {
           {t('window.exportLongBody')}
         </p>
       </Dialog>
+      <StageExportDialog
+        open={exportDialogOpen}
+        onClose={() => setExportDialogOpen(false)}
+        defaultScope={playbackScope}
+        shotAvailable={Boolean(selectedShotId)}
+        programAvailable={Boolean(
+          doc && buildProgramTimeline(doc).durationMs > 0
+        )}
+        maxDurationSec={
+          doc
+            ? playbackScope === 'program'
+              ? buildProgramTimeline(doc).durationMs / 1000
+              : (doc.shots.find((item) => item.id === selectedShotId)
+                  ?.durationMs ?? 0) / 1000
+            : 0
+        }
+        onExport={handleExportRequest}
+      />
     </div>,
     document.body
   )

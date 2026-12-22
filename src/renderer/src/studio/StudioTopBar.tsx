@@ -1,10 +1,11 @@
 import { useTranslation } from 'react-i18next'
+import { SaveStatus, type SaveState } from '../components/SaveStatus'
 import { Icon } from '../components/Icon'
-import { Button, IconButton } from '../components/ui'
+import { IconButton } from '../components/ui'
 import { useStudioStore } from '../stores/studio'
 import { useTimelineStore } from '../stores/timeline'
 
-export type SaveState = 'saved' | 'dirty' | 'saving' | 'error'
+export type { SaveState }
 
 const SAVE_KEYS = {
   saved: 'topBar.saved',
@@ -12,13 +13,6 @@ const SAVE_KEYS = {
   saving: 'topBar.saving',
   error: 'topBar.saveFailed'
 } as const satisfies Record<SaveState, string>
-
-const SAVE_TONE: Record<SaveState, string> = {
-  saved: 'bg-fg-subtle',
-  dirty: 'bg-warning',
-  saving: 'bg-accent',
-  error: 'bg-danger'
-}
 
 export function StudioTopBar({
   saveState = 'saved',
@@ -30,6 +24,12 @@ export function StudioTopBar({
   const { t } = useTranslation('studio')
   const close = useStudioStore((state) => state.closeStudio)
   const doc = useTimelineStore((state) => state.doc)
+  const saveLabels = {
+    saved: t(SAVE_KEYS.saved),
+    dirty: t(SAVE_KEYS.dirty),
+    saving: t(SAVE_KEYS.saving),
+    error: t(SAVE_KEYS.error)
+  }
 
   return (
     <header className="flex min-w-0 items-center justify-between gap-3 rounded-card border border-border bg-surface px-3 [grid-area:top]">
@@ -48,15 +48,12 @@ export function StudioTopBar({
         </span>
       </div>
 
-      <div className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-xs text-fg-muted" role="status">
-        <span className={`size-1.5 rounded-full ${SAVE_TONE[saveState]}`} />
-        <span>{t(SAVE_KEYS[saveState])}</span>
-        {saveState === 'error' && onRetrySave ? (
-          <Button type="button" variant="secondary" size="xs" onClick={onRetrySave}>
-            {t('topBar.retrySave')}
-          </Button>
-        ) : null}
-      </div>
+      <SaveStatus
+        state={saveState}
+        labels={saveLabels}
+        onRetry={onRetrySave}
+        retryLabel={t('topBar.retrySave')}
+      />
 
       <div className="flex min-w-0 items-center gap-1.5">
         <span className="mx-1.5 whitespace-nowrap text-xs text-fg-muted">

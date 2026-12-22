@@ -110,6 +110,7 @@
     "objectNotFound": "Object not found",
     "objectsRequired": "objects cannot be empty",
     "openSceneFailed": "Failed to open the Director Stage scene",
+    "presetNotFound": "Prop preset not found: {{name}}",
     "previsConfirmAction": "Allow and run",
     "previsConfirmTitle": "Confirm previs steps (cancellable)",
     "previsPlanIntro": "The steps below run in order once allowed. Choosing \"Cancel\" leaves the scene unchanged.",

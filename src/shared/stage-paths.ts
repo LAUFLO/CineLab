@@ -331,8 +331,12 @@ export function mergeCameraTrack(
   generated: CameraKeyframe[],
   keepManual = true
 ): CameraKeyframe[] {
+  // 只保留真正手动捕获（或旧数据无 source）的关键帧；
+  // 路径/预设/语义帧在重新生成路径轨迹时被替换，避免混合残留。
   const manual = keepManual
-    ? (existing ?? []).filter((key) => key.source !== 'path')
+    ? (existing ?? []).filter(
+        (key) => key.source === 'manual' || key.source === undefined
+      )
     : []
   const filteredGenerated = generated.filter(
     (key) =>

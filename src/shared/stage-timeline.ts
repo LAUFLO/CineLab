@@ -1,4 +1,5 @@
 import type {
+  ActionTrack,
   CameraKeyframe,
   CameraTrackSmoothing,
   StageCamera,
@@ -6,6 +7,7 @@ import type {
   StageShot,
   StageVec3
 } from './stage-schema'
+import { isStagePoseName, type StagePoseName } from './stage-motions'
 
 export interface SampledCamera {
   position: StageVec3
@@ -173,6 +175,81 @@ function sampleHermite(track: CameraKeyframe[], time: number): SampledCamera {
   return sampleKeyframe(track[track.length - 1])
 }
 
+function isSortedByTime<T extends { timeMs: number }>(keys: T[]): boolean {
+  for (let index = 1; index < keys.length; index += 1) {
+    if (keys[index]!.timeMs < keys[index - 1]!.timeMs) return false
+  }
+  return true
+}
+
+/** 关键帧已按时间升序时零拷贝复用，否则再排序 */
+function orderedKeys<T extends { timeMs: number }>(keys: T[]): T[] {
+  return isSortedByTime(keys) ? keys : [...keys].sort((a, b) => a.timeMs - b.timeMs)
+}
+
+export interface SampledAction {
+  position?: StageVec3
+  rotation?: StageVec3
+  pose?: StagePoseName
+  poseTimeMs: number
+}
+
+/**
+ * 采样对象动作轨（位置/旋转线性插值 + 姿态关键帧），
+ * 视口预览与导出渲染共用，保证预览与成片一致。
+ */
+export function sampleActionTrack(
+  track: ActionTrack,
+  timeMs: number
+): SampledAction | null {
+  const keys = orderedKeys(track.keys)
+  if (keys.length === 0) return null
+
+  let from = keys[0]!
+  let to = keys[0]!
+  const last = keys[keys.length - 1]!
+  if (timeMs >= last.timeMs) {
+    from = last
+    to = last
+  } else if (timeMs > keys[0]!.timeMs) {
+    for (let index = 0; index < keys.length - 1; index += 1) {
+      if (timeMs >= keys[index]!.timeMs && timeMs <= keys[index + 1]!.timeMs) {
+        from = keys[index]!
+        to = keys[index + 1]!
+        break
+      }
+    }
+  }
+
+  const span = to.timeMs - from.timeMs
+  const progress =
+    span <= 0 ? 1 : easingProgress((timeMs - from.timeMs) / span, from.easing)
+
+  const position =
+    from.position && to.position
+      ? lerpVec(from.position, to.position, progress)
+      : from.position
+        ? [...from.position] as StageVec3
+        : undefined
+  const rotation =
+    from.rotation && to.rotation
+      ? lerpVec(from.rotation, to.rotation, progress)
+      : from.rotation
+        ? [...from.rotation] as StageVec3
+        : undefined
+
+  const poseKey = from.pose ? from : to.pose ? to : null
+  const pose =
+    poseKey?.pose && isStagePoseName(poseKey.pose) ? poseKey.pose : undefined
+
+  return {
+    ...(position ? { position } : {}),
+    ...(rotation ? { rotation } : {}),
+    ...(pose ? { pose } : {}),
+    poseTimeMs: poseKey ? timeMs - poseKey.timeMs : timeMs
+  }
+}
+
 /**
  * 在时间轴上采样相机。
  * - 无关键帧：使用机位静态状态
@@ -189,15 +266,13 @@ export function sampleCameraTrack(
     fov: camera.fov
   }
 
-  const track = [...(shot.cameraTrack ?? [])].sort(
-    (a, b) => a.timeMs - b.timeMs
-  )
+  const track = orderedKeys(shot.cameraTrack ?? [])
   if (track.length === 0) return fallback
-  if (track.length === 1) return sampleKeyframe(track[0])
+  if (track.length === 1) return sampleKeyframe(track[0]!)
 
   const time = clamp(timeMs, 0, shot.durationMs)
-  if (time <= track[0].timeMs) return sampleKeyframe(track[0])
-  const last = track[track.length - 1]
+  if (time <= track[0]!.timeMs) return sampleKeyframe(track[0]!)
+  const last = track[track.length - 1]!
   if (time >= last.timeMs) return sampleKeyframe(last)
 
   const smoothing: CameraTrackSmoothing =

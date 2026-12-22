@@ -53,6 +53,8 @@ export async function exportStagePreviewToCanvas(input: {
   frameDensity?: StageExportInput['frameDensity']
   startMs?: number
   endMs?: number
+  quality?: StageExportInput['quality']
+  hardware?: StageExportInput['hardware']
   turnId?: string
 }): Promise<StagePreviewExportResult> {
   const stageNode = useCanvasStore
@@ -76,7 +78,9 @@ export async function exportStagePreviewToCanvas(input: {
     ...(input.items ? { items: input.items } : {}),
     ...(input.frameDensity ? { frameDensity: input.frameDensity } : {}),
     ...(input.startMs !== undefined ? { startMs: input.startMs } : {}),
-    ...(input.endMs !== undefined ? { endMs: input.endMs } : {})
+    ...(input.endMs !== undefined ? { endMs: input.endMs } : {}),
+    ...(input.quality ? { quality: input.quality } : {}),
+    ...(input.hardware !== undefined ? { hardware: input.hardware } : {})
   })
 
   const canvas = useCanvasStore.getState()

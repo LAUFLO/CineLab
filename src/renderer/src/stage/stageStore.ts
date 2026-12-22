@@ -1,8 +1,12 @@
 import { create } from 'zustand'
 import { sharedT } from '@shared/i18n'
 import type {
+  ActionKeyframe,
+  ActionTrack,
   DirectorStageDoc,
   StageCamera,
+  StageLight,
+  StageLightKind,
   StageObject,
   StageObjectType,
   StagePath,
@@ -12,7 +16,7 @@ import type {
   StageTransform,
   StageVec3
 } from '@shared/stage-schema'
-import { createStageId } from '@shared/stage-schema'
+import { createStageId, STAGE_LIMITS } from '@shared/stage-schema'
 import {
   actionTrackFromPath,
   cameraTrackFromPath,
@@ -22,6 +26,11 @@ import {
   scalePathTimes
 } from '@shared/stage-paths'
 import { solveStageShotIntent } from '@shared/stage-shot-intent'
+import {
+  presetDisplayName,
+  stageObjectFromPreset,
+  type SceneObjectPreset
+} from '@shared/scene-object-presets'
 import { buildProgramTimeline, programAt } from '@shared/stage-program'
 import {
   buildAutoCoverage,
@@ -35,6 +44,7 @@ import {
   applyStageCommands,
   createStageHistory,
   pushStageHistory,
+  pushStageHistoryCoalesced,
   redoStageHistory,
   undoStageHistory,
   type StageCommand,
@@ -55,6 +65,7 @@ export type StagePlaybackScope = 'shot' | 'program'
 export type StageViewMode = 'director' | 'camera'
 export type StageTransformMode = 'translate' | 'rotate' | 'scale'
 export type StageDrawMode = 'off' | 'camera' | 'object' | 'follow'
+export type StageSaveState = 'saved' | 'dirty' | 'saving' | 'error'
 
 export interface StagePathDraft {
   kind: StagePathKind
@@ -74,13 +85,18 @@ export interface StageViewCapture {
   fov: number
 }
 
-const OBJECT_LABEL: Record<StageObjectType, string> = {
-  human: '人物',
-  box: '立方体',
-  sphere: '球体',
-  plane: '平面',
-  gltf: '模型',
-  crowd: '群众'
+export interface StageCommandApplyOptions {
+  turnId?: string
+  coalesceKey?: string
+}
+
+const OBJECT_LABEL_KEY: Record<StageObjectType, string> = {
+  human: 'window.objectHuman',
+  box: 'window.objectBox',
+  sphere: 'window.objectSphere',
+  plane: 'window.objectPlane',
+  gltf: 'window.objectGltf',
+  crowd: 'window.objectCrowd'
 }
 
 interface StageState {
@@ -103,14 +119,24 @@ interface StageState {
   loading: boolean
   saving: boolean
   dirty: boolean
+  saveState: StageSaveState
+  saveError: string | null
   error: string | null
   exporting: boolean
   captureHandler: (() => string | null) | null
   viewCaptureHandler: (() => StageViewCapture | null) | null
+  focusHandler: (() => void) | null
 
   openStage: (nodeId: string) => Promise<void>
   closeStage: () => void
-  applyCommands: (commands: StageCommand[], turnId?: string) => boolean
+  saveNow: () => Promise<void>
+  retrySave: () => Promise<void>
+  registerFocus: (handler: (() => void) | null) => void
+  focusSelection: () => void
+  applyCommands: (
+    commands: StageCommand[],
+    options?: string | StageCommandApplyOptions
+  ) => boolean
   endCommandTurn: (turnId: string) => void
   undo: () => void
   redo: () => void
@@ -125,6 +151,8 @@ interface StageState {
     pathId: string,
     patch: Partial<Omit<StagePath, 'id'>>
   ) => boolean
+  /** 按相机/跟随路径重新生成相机轨迹（替换预设/语义帧，保留手动捕获帧） */
+  applyPathTrack: (shotId: string, pathId: string) => boolean
   removePath: (shotId: string, pathId: string) => boolean
   setPathVisible: (shotId: string, pathId: string, visible: boolean) => boolean
   updatePathPoint: (
@@ -145,6 +173,13 @@ interface StageState {
   clearShotIntent: () => boolean
   captureKeyframe: () => boolean
   removeKeyframe: (index: number) => boolean
+  captureActionKeyframe: () => boolean
+  updateActionKeyframe: (
+    objectId: string,
+    index: number,
+    patch: Partial<ActionKeyframe>
+  ) => boolean
+  removeActionKeyframe: (objectId: string, index: number) => boolean
   seek: (timeMs: number) => void
   seekProgram: (timeMs: number) => void
   setPlaybackScope: (scope: StagePlaybackScope) => void
@@ -157,6 +192,13 @@ interface StageState {
   setTransformMode: (mode: StageTransformMode) => void
   setActiveCamera: (cameraId: string | null) => void
   addObject: (type: StageObjectType, assetPath?: string) => string | null
+  addPresetObject: (preset: SceneObjectPreset) => string | null
+  addLight: (kind?: StageLightKind) => string | null
+  updateLight: (
+    lightId: string,
+    patch: Partial<Omit<StageLight, 'id'>>
+  ) => void
+  removeLight: (lightId: string) => boolean
   addCamera: () => string | null
   removeSelectedObject: () => boolean
   removeSelectedCamera: () => boolean
@@ -192,6 +234,8 @@ export function syncStageNodeSummary(
 
 /** 一轮 Agent 的多个场景命令只压入一条历史记录 */
 const commandTurns = new Set<string>()
+/** 进行中的保存任务，避免并发重复写盘 */
+let activeSave: Promise<void> | null = null
 
 function pathTrackCommands(
   shot: StageShot,
@@ -221,7 +265,10 @@ function pathTrackCommands(
         type: 'setCameraTrack',
         shotId: shot.id,
         track: mergeCameraTrack(shot.cameraTrack, generated, true)
-      }
+      },
+      ...(shot.intent
+        ? [{ type: 'clearShotIntent' as const, shotId: shot.id }]
+        : [])
     ]
   }
 
@@ -259,7 +306,10 @@ function pathTrackCommands(
       type: 'setCameraTrack',
       shotId: shot.id,
       track: mergeCameraTrack(shot.cameraTrack, generated, true)
-    }
+    },
+    ...(shot.intent
+      ? [{ type: 'clearShotIntent' as const, shotId: shot.id }]
+      : [])
   ]
 }
 
@@ -283,10 +333,13 @@ export const useStageStore = create<StageState>((set, get) => ({
   loading: false,
   saving: false,
   dirty: false,
+  saveState: 'saved',
+  saveError: null,
   error: null,
   exporting: false,
   captureHandler: null,
   viewCaptureHandler: null,
+  focusHandler: null,
 
   openStage: async (nodeId) => {
     // 导演台是重工作区，移动端暂不开放
@@ -322,7 +375,9 @@ export const useStageStore = create<StageState>((set, get) => ({
       playbackMs: 0,
       playbackScope: 'shot',
       programMs: 0,
-      dirty: false
+      dirty: false,
+      saveState: 'saved',
+      saveError: null
     })
 
     try {
@@ -346,7 +401,9 @@ export const useStageStore = create<StageState>((set, get) => ({
         playing: false,
         playbackMs: 0,
         playbackScope: 'shot',
-        programMs: 0
+        programMs: 0,
+        saveState: 'saved',
+        saveError: null
       })
       syncStageNodeSummary(nodeId, doc)
     } catch (error) {
@@ -385,15 +442,73 @@ export const useStageStore = create<StageState>((set, get) => ({
       loading: false,
       saving: false,
       dirty: false,
+      saveState: 'saved',
+      saveError: null,
       error: null,
       captureHandler: null,
-      viewCaptureHandler: null
+      viewCaptureHandler: null,
+      focusHandler: null
     })
   },
 
-  applyCommands: (commands, turnId) => {
+  saveNow: async () => {
+    const { doc, nodeId } = get()
+    if (!doc || !nodeId) return
+    if (activeSave) return activeSave
+    const snapshot = doc
+    set({ saving: true, saveState: 'saving', saveError: null })
+    const task = window.api.stage
+      .save(snapshot)
+      .then(() => {
+        const current = get()
+        const unchanged = current.doc === snapshot
+        set({
+          saving: false,
+          ...(unchanged
+            ? { dirty: false, saveState: 'saved' as const, saveError: null }
+            : { saveState: 'dirty' as const })
+        })
+        syncStageNodeSummary(nodeId, snapshot)
+      })
+      .catch((saveError: unknown) => {
+        const message =
+          saveError instanceof Error
+            ? saveError.message
+            : st('window.errorSaveScene')
+        set({
+          saving: false,
+          saveState: 'error',
+          saveError: message,
+          error: message
+        })
+      })
+      .finally(() => {
+        if (activeSave === task) activeSave = null
+      })
+    activeSave = task
+    return task
+  },
+
+  retrySave: async () => {
+    const { doc, nodeId } = get()
+    if (!doc || !nodeId) return
+    if (activeSave) await activeSave.catch(() => undefined)
+    await get().saveNow()
+  },
+
+  registerFocus: (handler) => set({ focusHandler: handler }),
+
+  focusSelection: () => {
+    get().focusHandler?.()
+  },
+
+  applyCommands: (commands, options) => {
     const { doc, nodeId, history } = get()
     if (!doc || !nodeId) return false
+
+    const turnId = typeof options === 'string' ? options : options?.turnId
+    const coalesceKey =
+      typeof options === 'object' ? options?.coalesceKey : undefined
 
     const result = applyStageCommands(doc, commands)
     if (!result.ok) {
@@ -412,10 +527,17 @@ export const useStageStore = create<StageState>((set, get) => ({
       ? Math.min(get().programMs, buildProgramTimeline(result.doc).durationMs)
       : get().programMs
 
+    const nextHistory = !shouldPushHistory
+      ? history
+      : coalesceKey
+        ? pushStageHistoryCoalesced(history, doc, coalesceKey)
+        : pushStageHistory(history, doc)
+
     set({
       doc: result.doc,
-      history: shouldPushHistory ? pushStageHistory(history, doc) : history,
+      history: nextHistory,
       dirty: true,
+      saveState: 'dirty',
       error: null,
       programMs
     })
@@ -436,7 +558,13 @@ export const useStageStore = create<StageState>((set, get) => ({
       get().programMs,
       buildProgramTimeline(next.doc).durationMs
     )
-    set({ doc: next.doc, history: next.history, dirty: true, programMs })
+    set({
+      doc: next.doc,
+      history: next.history,
+      dirty: true,
+      saveState: 'dirty',
+      programMs
+    })
     syncStageNodeSummary(nodeId, next.doc)
   },
 
@@ -449,7 +577,13 @@ export const useStageStore = create<StageState>((set, get) => ({
       get().programMs,
       buildProgramTimeline(next.doc).durationMs
     )
-    set({ doc: next.doc, history: next.history, dirty: true, programMs })
+    set({
+      doc: next.doc,
+      history: next.history,
+      dirty: true,
+      saveState: 'dirty',
+      programMs
+    })
     syncStageNodeSummary(nodeId, next.doc)
   },
 
@@ -583,7 +717,36 @@ export const useStageStore = create<StageState>((set, get) => ({
       { type: 'updatePath', shotId, pathId, patch },
       ...pathTrackCommands(nextShot, doc, nextPath, paths)
     ]
-    return get().applyCommands(commands, `path-${pathId}-${Date.now()}`)
+    return get().applyCommands(commands, {
+      turnId: `path-${pathId}-${Date.now()}`,
+      coalesceKey: `path:${pathId}:${Object.keys(patch).sort().join(',')}`
+    })
+  },
+
+  applyPathTrack: (shotId, pathId) => {
+    const { doc } = get()
+    const shot = doc?.shots.find((item) => item.id === shotId)
+    if (!doc || !shot) return false
+    const path = shot.paths?.find((item) => item.id === pathId)
+    if (!path) return false
+    // 相机路径直接重新生成；跟随路径通过镜头的主相机路径重新生成
+    const cameraPath =
+      path.kind === 'camera'
+        ? path
+        : shot.paths?.find((item) => item.kind === 'camera')
+    if (!cameraPath) return false
+    const commands = pathTrackCommands(
+      shot,
+      doc,
+      cameraPath,
+      shot.paths ?? []
+    )
+    if (commands.length === 0) return false
+    const applied = get().applyCommands(commands, {
+      coalesceKey: `path-apply:${shotId}:${cameraPath.id}`
+    })
+    if (applied) set({ selectedPathId: cameraPath.id })
+    return applied
   },
 
   removePath: (shotId, pathId) => {
@@ -676,6 +839,7 @@ export const useStageStore = create<StageState>((set, get) => ({
       return null
     }
 
+    const camera = doc.cameras.find((item) => item.id === cameraId)
     const shot: StageShot = {
       id: `shot_${crypto.randomUUID().slice(0, 8)}`,
       name: sharedT(
@@ -686,7 +850,7 @@ export const useStageStore = create<StageState>((set, get) => ({
       ),
       cameraId,
       durationMs: 5000,
-      aspect: '16:9'
+      aspect: camera?.aspect ?? doc.shots[0]?.aspect ?? '16:9'
     }
     if (!get().applyCommands([{ type: 'addShot', shot }])) return null
     set({
@@ -798,18 +962,21 @@ export const useStageStore = create<StageState>((set, get) => ({
       .filter((action) => action.keys.length > 0)
     const paths = scalePathTimes(shot.paths, shot.durationMs, duration)
 
-    const applied = get().applyCommands([
-      {
-        type: 'updateShot',
-        shotId: selectedShotId,
-        patch: {
-          durationMs: duration,
-          cameraTrack: track.length > 0 ? track : undefined,
-          actionTracks: actionTracks.length > 0 ? actionTracks : undefined,
-          ...(paths ? { paths } : {})
+    const applied = get().applyCommands(
+      [
+        {
+          type: 'updateShot',
+          shotId: selectedShotId,
+          patch: {
+            durationMs: duration,
+            cameraTrack: track.length > 0 ? track : undefined,
+            actionTracks: actionTracks.length > 0 ? actionTracks : undefined,
+            ...(paths ? { paths } : {})
+          }
         }
-      }
-    ])
+      ],
+      { coalesceKey: `shot:${selectedShotId}:duration` }
+    )
     if (applied) {
       set({
         playbackMs: Math.min(get().playbackMs, duration),
@@ -919,6 +1086,83 @@ export const useStageStore = create<StageState>((set, get) => ({
     ])
     if (applied) set({ selectedKeyframeIndex: null })
     return applied
+  },
+
+  captureActionKeyframe: () => {
+    const { doc, selectedShotId, selectedObjectId, playbackMs } = get()
+    if (!doc || !selectedShotId || !selectedObjectId) {
+      set({ error: st('store.errorSelectObject') })
+      return false
+    }
+    const shot = doc.shots.find((item) => item.id === selectedShotId)
+    const object = doc.objects.find((item) => item.id === selectedObjectId)
+    if (!shot || !object) return false
+    const timeMs = Math.round(
+      Math.min(shot.durationMs, Math.max(0, playbackMs))
+    )
+    const tracks = [...(shot.actionTracks ?? [])]
+    const index = tracks.findIndex(
+      (item) => item.objectId === selectedObjectId
+    )
+    const existing = index >= 0 ? tracks[index] : undefined
+    const keys = (existing?.keys ?? []).filter(
+      (key) => Math.abs(key.timeMs - timeMs) > 2
+    )
+    keys.push({
+      timeMs,
+      position: [...object.transform.position] as StageVec3,
+      rotation: [...object.transform.rotation] as StageVec3,
+      ...(object.pose ? { pose: object.pose } : {}),
+      easing: 'easeInOut'
+    })
+    keys.sort((a, b) => a.timeMs - b.timeMs)
+    const track: ActionTrack = { objectId: selectedObjectId, keys }
+    if (index >= 0) tracks[index] = track
+    else tracks.push(track)
+    return get().applyCommands([
+      { type: 'setActionTrack', shotId: selectedShotId, track }
+    ])
+  },
+
+  updateActionKeyframe: (objectId, index, patch) => {
+    const { doc, selectedShotId } = get()
+    const shot = doc?.shots.find((item) => item.id === selectedShotId)
+    const track = shot?.actionTracks?.find(
+      (item) => item.objectId === objectId
+    )
+    if (!shot || !track || index < 0 || index >= track.keys.length) return false
+    const keys = track.keys
+      .map((key, keyIndex) =>
+        keyIndex === index ? { ...key, ...patch } : key
+      )
+      .sort((a, b) => a.timeMs - b.timeMs)
+    return get().applyCommands(
+      [
+        {
+          type: 'setActionTrack',
+          shotId: shot.id,
+          track: { ...track, keys }
+        }
+      ],
+      {
+        coalesceKey: `action:${shot.id}:${objectId}:${index}:${Object.keys(patch)
+          .sort()
+          .join(',')}`
+      }
+    )
+  },
+
+  removeActionKeyframe: (objectId, index) => {
+    const { doc, selectedShotId } = get()
+    const shot = doc?.shots.find((item) => item.id === selectedShotId)
+    const track = shot?.actionTracks?.find(
+      (item) => item.objectId === objectId
+    )
+    if (!shot || !track || index < 0 || index >= track.keys.length) return false
+    const keys = track.keys.filter((_, keyIndex) => keyIndex !== index)
+    return get().applyCommands([
+      { type: 'setActionTrack', shotId: shot.id, track: { ...track, keys } }
+    ])
   },
 
   seek: (timeMs) => {
@@ -1043,7 +1287,7 @@ export const useStageStore = create<StageState>((set, get) => ({
     const object: StageObject = {
       id: `object_${crypto.randomUUID().slice(0, 8)}`,
       type,
-      name: `${OBJECT_LABEL[type]} ${sameType + 1}`,
+      name: `${st(OBJECT_LABEL_KEY[type])} ${sameType + 1}`,
       transform: {
         position,
         rotation: [0, 0, 0],
@@ -1058,6 +1302,70 @@ export const useStageStore = create<StageState>((set, get) => ({
     set({ selectedObjectId: object.id, selectedCameraId: null })
     return object.id
   },
+
+  addPresetObject: (preset) => {
+    const { doc, selectedObjectId } = get()
+    if (!doc) return null
+    const anchor = selectedObjectId
+      ? doc.objects.find((object) => object.id === selectedObjectId)
+      : undefined
+    const position: StageVec3 = anchor
+      ? [
+          anchor.transform.position[0] + 1.5,
+          anchor.transform.position[1],
+          anchor.transform.position[2]
+        ]
+      : [0, 0, 0]
+    const baseName = presetDisplayName(preset, i18n.language)
+    const sameName = doc.objects.filter(
+      (object) =>
+        object.name === baseName ||
+        object.name === preset.name ||
+        object.name.startsWith(`${baseName} `)
+    ).length
+    const object = stageObjectFromPreset(preset, {
+      id: `object_${crypto.randomUUID().slice(0, 8)}`,
+      name: sameName > 0 ? `${baseName} ${sameName + 1}` : baseName,
+      position
+    })
+    if (!get().applyCommands([{ type: 'addObject', object }])) return null
+    set({ selectedObjectId: object.id, selectedCameraId: null })
+    return object.id
+  },
+
+  addLight: (kind = 'point') => {
+    const { doc } = get()
+    if (!doc) return null
+    const lights = doc.lights ?? []
+    if (lights.length >= STAGE_LIMITS.maxLights) {
+      set({ error: sharedT('errors', 'validation.stage.tooManyLights') })
+      return null
+    }
+    const index = lights.length + 1
+    const light: StageLight = {
+      id: `light_${crypto.randomUUID().slice(0, 8)}`,
+      name: sharedT('stage', 'titles.light', { index }, `灯光 ${index}`),
+      kind,
+      color: '#ffffff',
+      intensity: kind === 'directional' ? 2 : 3,
+      position: kind === 'directional' ? [4, 6, 3] : [2, 2.5, 2],
+      ...(kind === 'point'
+        ? { range: 10 }
+        : { target: [0, 1, 0] as StageVec3 }),
+      ...(kind === 'spot' ? { angle: 0.5, penumbra: 0.3 } : {})
+    }
+    if (!get().applyCommands([{ type: 'addLight', light }])) return null
+    return light.id
+  },
+
+  updateLight: (lightId, patch) => {
+    get().applyCommands([{ type: 'updateLight', lightId, patch }], {
+      coalesceKey: `light:${lightId}:${Object.keys(patch).sort().join(',')}`
+    })
+  },
+
+  removeLight: (lightId) =>
+    get().applyCommands([{ type: 'removeLight', lightId }]),
 
   addCamera: () => {
     const doc = get().doc
@@ -1126,11 +1434,36 @@ export const useStageStore = create<StageState>((set, get) => ({
     if (patch.parentId !== undefined) {
       commands.push({ type: 'setParent', objectId, parentId: patch.parentId })
     }
-    if (commands.length > 0) get().applyCommands(commands)
+    if (commands.length > 0) {
+      const coalesceKey = patch.transform
+        ? `object:${objectId}:transform`
+        : patch.color !== undefined
+          ? `object:${objectId}:color`
+          : patch.name !== undefined
+            ? `object:${objectId}:name`
+            : undefined
+      get().applyCommands(commands, coalesceKey ? { coalesceKey } : undefined)
+    }
   },
 
   updateCamera: (cameraId, patch) => {
-    get().applyCommands([{ type: 'updateCamera', cameraId, patch }])
+    const doc = get().doc
+    const commands: StageCommand[] = [{ type: 'updateCamera', cameraId, patch }]
+    // 机位画幅是输出画幅：同步绑定到该机位的所有镜头，保证预览与导出尺寸一致
+    if (patch.aspect !== undefined && doc) {
+      for (const shot of doc.shots) {
+        if (shot.cameraId === cameraId && shot.aspect !== patch.aspect) {
+          commands.push({
+            type: 'updateShot',
+            shotId: shot.id,
+            patch: { aspect: patch.aspect }
+          })
+        }
+      }
+    }
+    get().applyCommands(commands, {
+      coalesceKey: `camera:${cameraId}:${Object.keys(patch).sort().join(',')}`
+    })
   },
 
   setActiveCamera: (cameraId) => {

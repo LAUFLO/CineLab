@@ -65,6 +65,18 @@ export type SharedTranslate = (
 
 let sharedTranslateFn: SharedTranslate | null = null
 
+let sharedLanguageFn: (() => string) | null = null
+
+/** 注册共享层当前语言（BCP 47 代码，如 zh-CN / en-US）；传 null 取消注册（测试用） */
+export function setSharedLanguage(fn: (() => string) | null): void {
+  sharedLanguageFn = fn
+}
+
+/** 共享层当前语言；未注册时回退 zh-CN */
+export function sharedLanguage(): string {
+  return sharedLanguageFn?.() ?? 'zh-CN'
+}
+
 /** 注册共享层翻译函数；传 null 取消注册（测试用） */
 export function setSharedTranslate(fn: SharedTranslate | null): void {
   sharedTranslateFn = fn

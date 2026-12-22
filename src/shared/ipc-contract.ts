@@ -1045,6 +1045,10 @@ export interface StageExportInput {
   items?: Partial<StageExportItems>
   /** 分镜图密度：每镜三张（首/中/尾）或仅首帧 */
   frameDensity?: StageFrameDensity
+  /** 编码质量档；缺省 high */
+  quality?: 'high' | 'balanced' | 'compact'
+  /** 是否允许硬件编码（缺省自动探测；false 强制软件编码） */
+  hardware?: boolean
 }
 
 export interface StageExportClip {

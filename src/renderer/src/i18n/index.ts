@@ -3,6 +3,7 @@ import { initReactI18next } from 'react-i18next'
 import {
   FALLBACK_LANGUAGE,
   languageDef,
+  setSharedLanguage,
   setSharedTranslate,
   type LanguageCode
 } from '@shared/i18n'
@@ -28,6 +29,7 @@ export async function initRendererI18n(
       ) => string
     )(key, { ns: namespace, ...(params ?? {}) })
   )
+  setSharedLanguage(() => i18n.language)
   applyDocumentLanguage(language)
 }
 

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   applyLightingPreset,
   resolveStageLighting,
+  resolveStageLightingPreset,
   STAGE_LIGHTING_PRESETS
 } from '../stage-lighting'
 
@@ -77,5 +78,21 @@ describe('stage lighting weather', () => {
       )
       expect(lighting?.weather).toBeUndefined()
     }
+  })
+})
+
+describe('resolveStageLightingPreset', () => {
+  it('defaults to day and recognizes every preset after applyLightingPreset', () => {
+    expect(resolveStageLightingPreset(undefined)?.id).toBe('day')
+    for (const preset of STAGE_LIGHTING_PRESETS) {
+      const doc = applyLightingPreset({ lighting: undefined }, preset.id)
+      expect(resolveStageLightingPreset(doc)?.id).toBe(preset.id)
+    }
+  })
+
+  it('returns undefined for custom manual lighting', () => {
+    expect(
+      resolveStageLightingPreset({ lighting: { background: '#000000' } })
+    ).toBeUndefined()
   })
 })

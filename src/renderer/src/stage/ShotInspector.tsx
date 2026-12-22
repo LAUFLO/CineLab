@@ -10,7 +10,17 @@ import type {
   StageShotIntentKey
 } from '@shared/stage-schema'
 import { solveStageShotIntent } from '@shared/stage-shot-intent'
-import { Button, Input, NativeSelect } from '../components/ui'
+import {
+  buildCameraMoveTrack,
+  CAMERA_MOVE_PRESETS,
+  stageCameraMoveLabelKey,
+  stageCameraMovePreset,
+  type CameraMovePreset
+} from '@shared/stage-camera-moves'
+import { Icon } from '../components/Icon'
+import { Button, Input, Menu, MenuItem, NativeSelect } from '../components/ui'
+import { useUIStore } from '../stores/ui'
+import { STAGE_MENU_ITEM_CLASS } from './stageStyles'
 import { useStageStore } from './stageStore'
 
 const FRAMINGS: StageShotFraming[] = ['single', 'two_shot', 'group']
@@ -66,7 +76,7 @@ function Field({
 }) {
   return (
     <label className="flex items-center justify-between gap-2 text-[11px] text-fg-muted">
-      <span className="shrink-0">{label}</span>
+      <span className="shrink-0 whitespace-nowrap">{label}</span>
       {children}
     </label>
   )
@@ -120,6 +130,8 @@ export function ShotInspector() {
   const [towardId, setTowardId] = useState('')
   const [notes, setNotes] = useState<string[]>([])
   const [advancedOpen, setAdvancedOpen] = useState(false)
+  const [moveMenuOpen, setMoveMenuOpen] = useState(false)
+  const [moveMenuPosition, setMoveMenuPosition] = useState({ x: 0, y: 0 })
 
   useEffect(() => {
     if (!shot) return
@@ -144,6 +156,9 @@ export function ShotInspector() {
   const subjects = useMemo(() => doc?.objects ?? [], [doc?.objects])
 
   if (!doc || !shot) return null
+
+  const moveLabelKey = stageCameraMoveLabelKey(shot)
+  const currentMove = stageCameraMovePreset(shot)
 
   const toggleSubject = (objectId: string) => {
     setSubjectIds((current) => {
@@ -184,6 +199,33 @@ export function ShotInspector() {
     setShotIntent(intent)
   }
 
+  const applyCameraMove = (presetId: string): void => {
+    if (!presetId) return
+    const camera = doc.cameras.find((item) => item.id === shot.cameraId)
+    if (!camera) return
+    const state = useStageStore.getState()
+    const applied = state.applyCommands([
+      {
+        type: 'setCameraTrack',
+        shotId: shot.id,
+        track: buildCameraMoveTrack(
+          presetId as CameraMovePreset,
+          camera,
+          shot.durationMs
+        ),
+        cameraMove: presetId as CameraMovePreset
+      },
+      ...(shot.intent
+        ? [{ type: 'clearShotIntent' as const, shotId: shot.id }]
+        : [])
+    ])
+    if (applied && shot.paths?.some((item) => item.kind === 'camera')) {
+      useUIStore
+        .getState()
+        .showToast(t('timeline.cameraMoveApplied'), 'info')
+    }
+  }
+
   return (
     <section className="flex flex-col gap-2">
       <header className="mb-1 flex flex-col gap-0.5 pb-1">
@@ -194,6 +236,48 @@ export function ShotInspector() {
           {shot.name ?? shot.id}
         </strong>
       </header>
+
+      <Button
+        type="button"
+        variant="secondary"
+        size="sm"
+        className="w-full justify-center gap-1.5 text-[11px] !font-normal"
+        title={t('timeline.cameraMoveTitle')}
+        onClick={(event) => {
+          const rect = event.currentTarget.getBoundingClientRect()
+          setMoveMenuPosition({
+            x: rect.right - 140,
+            y: rect.bottom + 6
+          })
+          setMoveMenuOpen((open) => !open)
+        }}
+      >
+        {moveLabelKey ? t(moveLabelKey) : t('shot.cameraMove')}
+        <Icon name="chevron-down" size={10} />
+      </Button>
+      <Menu
+        open={moveMenuOpen}
+        onClose={() => setMoveMenuOpen(false)}
+        x={moveMenuPosition.x}
+        y={moveMenuPosition.y}
+        width={140}
+        placement="auto"
+        maxHeight={240}
+      >
+        {CAMERA_MOVE_PRESETS.map((item) => (
+          <MenuItem
+            key={item.id}
+            className={STAGE_MENU_ITEM_CLASS}
+            active={currentMove === item.id}
+            onSelect={() => {
+              applyCameraMove(item.id)
+              setMoveMenuOpen(false)
+            }}
+          >
+            {t(item.labelKey)}
+          </MenuItem>
+        ))}
+      </Menu>
 
       <Button
         type="button"

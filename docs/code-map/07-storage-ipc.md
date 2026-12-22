@@ -2,7 +2,7 @@
 
 日期：2026-11-30
 状态：现行
-适用版本：v0.8.1
+适用版本：v0.8.2
 最后核对：2026-12-22
 > 2026-12-21：新增 `timeline-render` 专用 preload 与二进制帧通道；`server/http.ts` 兼容 Windows 透明加密文件 stat 与 `.tmp` rename EXDEV 回退；导出拼接清单改用 `.ffconcat` 规避透明加密阻断 ffmpeg。
 > 2026-12-19：移动端配对会话有效期改为按设备独立设置：新增 `mobile:set-device-session-ttl` 通道与 `setDeviceSessionTtl`，`mobile:create-pairing-code` 支持可选 TTL 参数；`team:download-library-asset`、`team:download-team-workflow-package`、`team:save-team-workflow` 恢复 RPC 直通，团队导出/下载通道在远端事件下写临时文件并返回一次性 `/api/download/<token>` 地址；移动服务新增 `/api/upload/asset`、`/api/upload/library`、`/api/scene/model-thumb` 二进制上传端点。
@@ -214,10 +214,10 @@ Renderer
 | `src/main/ipc/palette.ts` | 73 |
 | `src/main/ipc/pipeline.ts` | 28 |
 | `src/main/ipc/project.ts` | 313 |
-| `src/main/ipc/scene.ts` | 154 |
+| `src/main/ipc/scene.ts` | 173 |
 | `src/main/ipc/settings.ts` | 161 |
 | `src/main/ipc/skills.ts` | 261 |
-| `src/main/ipc/stage.ts` | 186 |
+| `src/main/ipc/stage.ts` | 196 |
 | `src/main/ipc/storage.ts` | 31 |
 | `src/main/ipc/team.ts` | 1850 |
 | `src/main/ipc/timeline.ts` | 216 |
@@ -292,6 +292,7 @@ Renderer
 | `src/mobile-web/viewport.ts` | 37 |
 | `src/preload/index.d.ts` | 10 |
 | `src/preload/index.ts` | 1167 |
+| `src/preload/stage-render.ts` | 15 |
 | `src/preload/timeline-render.ts` | 15 |
 | `src/renderer/src/stores/__tests__/canvas-apply-latency.test.ts` | 173 |
 | `src/renderer/src/stores/__tests__/canvas-ops.test.ts` | 98 |
@@ -337,7 +338,7 @@ Renderer
 | `src/server/ws.ts` | 304 |
 | `src/shared/admin-schema.ts` | 165 |
 | `src/shared/asset-schema.ts` | 20 |
-| `src/shared/ipc-contract.ts` | 1328 |
+| `src/shared/ipc-contract.ts` | 1332 |
 | `src/shared/library-migration.ts` | 17 |
 | `src/shared/library-schema.ts` | 106 |
 | `src/shared/mobile-schema.ts` | 43 |

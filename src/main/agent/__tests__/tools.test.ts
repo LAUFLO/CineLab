@@ -517,11 +517,21 @@ describe('agent tool permissions', () => {
 
     expect(() =>
       assertToolAllowed(
-        call('stage_add_camera', { nodeId: 'node-a', aspect: '4:3' }),
+        call('stage_add_camera', { nodeId: 'node-a', aspect: '5:4' }),
         scope,
         'current'
       )
     ).toThrow(AgentToolError)
+
+    for (const aspect of ['4:3', '3:4', '21:9']) {
+      expect(() =>
+        assertToolAllowed(
+          call('stage_add_camera', { nodeId: 'node-a', aspect }),
+          scope,
+          'current'
+        )
+      ).not.toThrow()
+    }
 
     expect(() =>
       assertToolAllowed(

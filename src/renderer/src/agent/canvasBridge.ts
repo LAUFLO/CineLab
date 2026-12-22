@@ -369,7 +369,16 @@ const SPACE_TOOLS: Record<string, string[]> = {
     'stage_from_scene_image',
     'stage_capture',
     'stage_previs_plan',
-    'stage_export_preview'
+    'stage_export_preview',
+    'stage_set_program',
+    'stage_add_path',
+    'stage_update_path',
+    'stage_remove_path',
+    'stage_set_path_visible',
+    'stage_set_lighting',
+    'stage_add_light',
+    'stage_update_light',
+    'stage_remove_light'
   ],
   film: [
     'film_study_get',

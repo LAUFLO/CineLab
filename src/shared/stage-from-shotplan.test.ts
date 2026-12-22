@@ -111,6 +111,18 @@ describe('buildStageFromShotPlan', () => {
     expect(result.doc.shots[0].aspect).toBe('9:16')
   })
 
+  it('将 2.39:1 映射为 21:9，其余非法值回退 16:9', () => {
+    const wide = buildStageFromShotPlan(
+      {
+        plan: plan([row(1, 'scene-1')], '2.39:1'),
+        stageId: 'stage-test'
+      },
+      NOW
+    )
+    expect(wide.doc.shots[0].aspect).toBe('21:9')
+    expect(wide.doc.cameras[0].aspect).toBe('21:9')
+  })
+
   it('空分镜给出警告', () => {
     const result = buildStageFromShotPlan(
       { plan: plan([]), stageId: 'stage-test' },
@@ -119,5 +131,65 @@ describe('buildStageFromShotPlan', () => {
 
     expect(result.doc.shots).toHaveLength(0)
     expect(result.warnings).toContain('没有可编译的镜头')
+  })
+
+  it('按角色生成多个人物主体', () => {
+    const result = buildStageFromShotPlan(
+      {
+        plan: plan([
+          row(1, 'scene-1', { characterIds: ['林冲', '陆谦'] }),
+          row(2, 'scene-1', { characterIds: ['林冲'] })
+        ]),
+        sceneId: 'scene-1',
+        stageId: 'stage-test'
+      },
+      NOW
+    )
+    const humans = result.doc.objects.filter((object) => object.type === 'human')
+    expect(humans.map((object) => object.name)).toEqual(['林冲', '陆谦'])
+    expect(humans[0]!.transform.position[0]).not.toBe(
+      humans[1]!.transform.position[0]
+    )
+  })
+
+  it('按地点与内容匹配白模道具预设', () => {
+    const result = buildStageFromShotPlan(
+      {
+        plan: plan([
+          row(1, 'scene-1', {
+            location: '办公室',
+            content: '主角坐在书桌前，旁边有台灯和书架'
+          })
+        ]),
+        sceneId: 'scene-1',
+        stageId: 'stage-test'
+      },
+      NOW
+    )
+    const props = result.doc.objects.filter((object) =>
+      object.id.startsWith('prop_')
+    )
+    expect(props.length).toBeGreaterThan(0)
+    expect(props.length).toBeLessThanOrEqual(8)
+    expect(props.some((prop) => prop.name === '书桌' || prop.name === '书架' || prop.name === '台灯')).toBe(true)
+  })
+
+  it('按镜头动作关键词生成动作轨 pose 关键帧', () => {
+    const result = buildStageFromShotPlan(
+      {
+        plan: plan([
+          row(1, 'scene-1', {
+            characterIds: ['林冲'],
+            content: '林冲挥手告别后转身离开'
+          })
+        ]),
+        sceneId: 'scene-1',
+        stageId: 'stage-test'
+      },
+      NOW
+    )
+    const shot = result.doc.shots[0]!
+    expect(shot.actionTracks?.length).toBe(1)
+    expect(shot.actionTracks?.[0]?.keys[0]?.pose).toBe('wave')
   })
 })

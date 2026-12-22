@@ -6,6 +6,36 @@ and versions follow Semantic Versioning.
 > English entries are maintained alongside `CHANGELOG.md`. They may be rephrased,
 > but none may be omitted. Historical versions before 0.5.8 are kept in the Chinese file only.
 
+## [0.8.2] - 2026-12-22
+
+### Added
+
+- Clip Studio enhancements: multi-select, box select and clipboard, track management, per-clip volume, fades, blend modes, crop and background editing, word-level subtitles with overlap trimming, script-to-film, one-click storyboard film and music sync.
+- Director Stage enhancements: hand-drawn camera paths and one-click camera move presets (dolly in / dolly out / orbit / follow / crane), current camera move name display, hand-drawn move protection with a quick "Regenerate track" action, action tracks, independent lights, rain / snow particles, prop presets, depth calibration for scene images and embedded glTF external resources.
+- Director Stage framing and UI: six aspect ratios (16:9 / 9:16 / 4:3 / 3:4 / 21:9 / 1:1) linked across preview and export; tabbed left and right panels (Objects / Cameras / Shots and Properties / Shot / Lights), object names and types following the UI language, current lighting preset name display; new previs export settings dialog (resolution, fps, quality, hardware encoding, time range).
+- Model configuration: reference image / audio / video limits; more auth and model discovery strategies for custom providers (OAuth2, Google service account, token exchange, JWT / HMAC and more); built-in model presets checked against official docs and corrected (Seedance 2.5 Flash / 2.6, Kling 4.0 / 4.5, MiniMax H3, Vidu, Seedream 5 Lite and more).
+- Agent and MCP: 9 new Director Stage tools (program, paths, lighting and independent lights) and 5 new Clip Studio tools (track management, music sync, script-to-film); CineBot now registers 149 tools and the MCP catalog contains 156 tools.
+
+### Changed
+
+- Clip Studio export and preview: parallel segmented rendering, binary frame channel, hardware encoding detection with fallback and quality presets; isolated preview playhead rendered at container resolution, background, crop and word-level subtitle highlighting, WebAudio preview with volume 0–4 and fades.
+- Model configuration simplified: removed preset comparison, diff list, reset-to-preset and detach-from-preset controls; edit inputs, parameters and reference limits directly while differences from presets are still recorded automatically on save.
+- Director Stage performance and history: on-demand viewport rendering and object reuse, Immer structural sharing with coalesced continuous edits, shared export encoding / render pipeline; camera move presets computed from the camera view direction.
+- UI conventions unified: control heights, radii, theme tokens and no horizontal dividers across Clip Studio and Director Stage, tabbed side panels and no label wrapping.
+
+### Fixed
+
+- Fixed Director Stage aspect ratio switches not affecting the viewport or export size; mixed aspect ratios in a program are now letterboxed per shot.
+- Fixed rain / snow particles covering only a small part of the view; the particle volume now scales with camera distance and follows the view focus.
+- Fixed Director Stage object lists showing internal English names and the light "Color" label wrapping.
+- Fixed Clip Studio fast export and stream copy handling muted tracks, background, crop, blend modes and subtitles incorrectly, plus export concatenation compatibility under Windows transparent encryption.
+
+### Engineering
+
+- Shared export encoding / render worker pipeline for Clip Studio and Director Stage, with shortcuts, save state machine and related tests.
+- Model adapter layer refactor: shared adapter registry, declarative auth / discovery / probe / runtime strategies, externalized model catalog JSON with local overrides and optional remote snapshots, plus adapter coverage and replay fixture gates.
+- Updated docs, code maps, model configuration skill and i18n; added unit tests and UI gates for Director Stage, Clip Studio and the model adapter layer.
+
 ## [0.8.1] - 2026-12-20
 
 ### Added

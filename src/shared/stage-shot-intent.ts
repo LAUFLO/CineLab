@@ -418,7 +418,8 @@ export function solveStageShotIntent(
       position: framing.position,
       target: framing.target,
       fov,
-      easing: 'linear'
+      easing: 'linear',
+      source: 'intent'
     })
   }
 
@@ -431,7 +432,8 @@ export function solveStageShotIntent(
       position: framing.position,
       target: framing.target,
       fov,
-      easing: 'linear'
+      easing: 'linear',
+      source: 'intent'
     })
   }
 

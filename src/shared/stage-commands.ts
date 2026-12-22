@@ -1,13 +1,17 @@
+import { produce } from 'immer'
 import { sharedT } from './i18n'
 import {
   DEFAULT_PREVIEW_OPTIONS,
   STAGE_ASPECTS,
+  STAGE_CAMERA_MOVES,
   STAGE_EASINGS,
+  STAGE_LIGHT_KINDS,
   STAGE_LIMITS,
   STAGE_OBJECT_TYPES,
-  cloneStageDoc,
   type ActionTrack,
   type CameraKeyframe,
+  type StageCameraMove,
+  type StageLight,
   type StageShotIntent,
   type DirectorStageDoc,
   type PreviewOptions,
@@ -50,7 +54,13 @@ export type StageCommand =
       patch: Partial<Omit<StageShot, 'id'>>
     }
   | { type: 'removeShot'; shotId: string }
-  | { type: 'setCameraTrack'; shotId: string; track: CameraKeyframe[] }
+  | {
+      type: 'setCameraTrack'
+      shotId: string
+      track: CameraKeyframe[]
+      /** 仅套用运镜预设时传入；缺省清除当前运镜预设 */
+      cameraMove?: StageCameraMove
+    }
   | {
       type: 'setShotIntent'
       shotId: string
@@ -78,6 +88,13 @@ export type StageCommand =
   | { type: 'setBackground'; background: StageBackground }
   | { type: 'setProgram'; program?: StageProgram }
   | { type: 'setLighting'; lighting?: StageLightingOverride }
+  | { type: 'addLight'; light: StageLight }
+  | {
+      type: 'updateLight'
+      lightId: string
+      patch: Partial<Omit<StageLight, 'id'>>
+    }
+  | { type: 'removeLight'; lightId: string }
   | {
       type: 'replaceCoverage'
       cameras: StageCamera[]
@@ -109,6 +126,7 @@ export interface StageChange {
   backgroundChanged: boolean
   programChanged: boolean
   lightingChanged: boolean
+  lightsChanged: boolean
 }
 
 export interface StageCommandResult {
@@ -137,7 +155,8 @@ export function emptyStageChange(): StageChange {
     activeCameraChanged: false,
     backgroundChanged: false,
     programChanged: false,
-    lightingChanged: false
+    lightingChanged: false,
+    lightsChanged: false
   }
 }
 
@@ -159,6 +178,7 @@ function mergeChange(target: StageChange, source: StageChange): void {
   target.backgroundChanged ||= source.backgroundChanged
   target.programChanged ||= source.programChanged
   target.lightingChanged ||= source.lightingChanged
+  target.lightsChanged ||= source.lightsChanged
 }
 
 function fail(
@@ -321,6 +341,14 @@ function validateShot(
     })
   }
   if (!STAGE_ASPECTS.includes(shot.aspect)) return sharedT('errors', 'validation.stage.shotAspectInvalid')
+  if (
+    shot.cameraMove !== undefined &&
+    !STAGE_CAMERA_MOVES.includes(shot.cameraMove)
+  ) {
+    return sharedT('errors', 'validation.stage.invalid', {
+      path: 'cameraMove'
+    })
+  }
 
   if (shot.cameraTrack !== undefined) {
     const error = validateCameraTrack(shot.cameraTrack, shot.durationMs)
@@ -403,11 +431,70 @@ function findCamera(
   return doc.cameras.find((camera) => camera.id === cameraId)
 }
 
+function validateStageLight(light: StageLight): string | null {
+  if (!isName(light.id) || !isName(light.name)) {
+    return sharedT('errors', 'validation.stage.lightInvalid')
+  }
+  if (!STAGE_LIGHT_KINDS.includes(light.kind)) {
+    return sharedT('errors', 'validation.stage.lightInvalid')
+  }
+  if (!isName(light.color, 40) || !/^#[0-9a-f]{6}$/i.test(light.color)) {
+    return sharedT('errors', 'validation.stage.lightColorInvalid')
+  }
+  if (
+    !isFiniteNumber(light.intensity) ||
+    light.intensity < 0 ||
+    light.intensity > 100
+  ) {
+    return sharedT('errors', 'validation.stage.lightIntensityInvalid')
+  }
+  if (!isVec3(light.position)) {
+    return sharedT('errors', 'validation.stage.mustBeVec3', {
+      path: 'position'
+    })
+  }
+  if (light.target !== undefined && !isVec3(light.target)) {
+    return sharedT('errors', 'validation.stage.mustBeVec3', {
+      path: 'target'
+    })
+  }
+  if (
+    light.range !== undefined &&
+    (!isFiniteNumber(light.range) || light.range < 0 || light.range > 500)
+  ) {
+    return sharedT('errors', 'validation.stage.lightRangeInvalid')
+  }
+  if (
+    light.angle !== undefined &&
+    (!isFiniteNumber(light.angle) ||
+      light.angle < 0.01 ||
+      light.angle > Math.PI / 2)
+  ) {
+    return sharedT('errors', 'validation.stage.lightAngleInvalid')
+  }
+  if (
+    light.penumbra !== undefined &&
+    (!isFiniteNumber(light.penumbra) ||
+      light.penumbra < 0 ||
+      light.penumbra > 1)
+  ) {
+    return sharedT('errors', 'validation.stage.lightPenumbraInvalid')
+  }
+  return null
+}
+
 function findShot(
   doc: DirectorStageDoc,
   shotId: string
 ): StageShot | undefined {
   return doc.shots.find((shot) => shot.id === shotId)
+}
+
+class StageCommandAbort extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'StageCommandAbort'
+  }
 }
 
 export function applyStageCommand(
@@ -416,35 +503,36 @@ export function applyStageCommand(
 ): StageCommandResult {
   const change = emptyStageChange()
   const effects: StageEffect[] = []
-  const next = cloneStageDoc(doc)
 
-  switch (command.type) {
+  try {
+    const produced = produce(doc, (draft) => {
+      const next = draft as unknown as DirectorStageDoc
+
+      switch (command.type) {
     case 'addObject': {
       const object = command.object
       if (!isName(object.id) || !isName(object.name)) {
-        return fail(doc, sharedT('errors', 'validation.stage.objectIdOrNameInvalid'))
+        throw new StageCommandAbort(sharedT('errors', 'validation.stage.objectIdOrNameInvalid'))
       }
       if (!STAGE_OBJECT_TYPES.includes(object.type)) {
-        return fail(doc, sharedT('errors', 'validation.stage.objectTypeInvalid'))
+        throw new StageCommandAbort(sharedT('errors', 'validation.stage.objectTypeInvalid'))
       }
       if (findObject(doc, object.id)) {
-        return fail(
-          doc,
-          sharedT('errors', 'validation.stage.objectExists', {
+        throw new StageCommandAbort(sharedT('errors', 'validation.stage.objectExists', {
             id: object.id
           })
         )
       }
       if (next.objects.length >= STAGE_LIMITS.maxObjects) {
-        return fail(doc, sharedT('errors', 'validation.stage.tooManyObjects'))
+        throw new StageCommandAbort(sharedT('errors', 'validation.stage.tooManyObjects'))
       }
       const transformError = validateTransform(object.transform)
-      if (transformError) return fail(doc, transformError)
+      if (transformError) throw new StageCommandAbort(transformError)
       if (
         object.parentId !== undefined &&
         (!findObject(doc, object.parentId) || object.parentId === object.id)
       ) {
-        return fail(doc, sharedT('errors', 'validation.stage.parentMissing'))
+        throw new StageCommandAbort(sharedT('errors', 'validation.stage.parentMissing'))
       }
       if (object.count !== undefined) {
         if (
@@ -452,7 +540,7 @@ export function applyStageCommand(
           object.count < 1 ||
           object.count > 100
         ) {
-          return fail(doc, sharedT('errors', 'validation.stage.crowdCountInvalid'))
+          throw new StageCommandAbort(sharedT('errors', 'validation.stage.crowdCountInvalid'))
         }
       }
       next.objects = [...next.objects, object]
@@ -462,7 +550,7 @@ export function applyStageCommand(
 
     case 'removeObject': {
       const target = findObject(doc, command.objectId)
-      if (!target) return fail(doc, sharedT('errors', 'validation.stage.objectMissing'))
+      if (!target) throw new StageCommandAbort(sharedT('errors', 'validation.stage.objectMissing'))
       const children = doc.objects.filter(
         (object) => object.parentId === target.id
       )
@@ -504,9 +592,9 @@ export function applyStageCommand(
 
     case 'transformObject': {
       const target = findObject(doc, command.objectId)
-      if (!target) return fail(doc, sharedT('errors', 'validation.stage.objectMissing'))
+      if (!target) throw new StageCommandAbort(sharedT('errors', 'validation.stage.objectMissing'))
       const error = validateTransform(command.transform)
-      if (error) return fail(doc, error)
+      if (error) throw new StageCommandAbort(error)
       next.objects = doc.objects.map((object) =>
         object.id === target.id
           ? {
@@ -527,8 +615,8 @@ export function applyStageCommand(
 
     case 'setPose': {
       const target = findObject(doc, command.objectId)
-      if (!target) return fail(doc, sharedT('errors', 'validation.stage.objectMissing'))
-      if (!isName(command.pose)) return fail(doc, sharedT('errors', 'validation.stage.poseInvalid'))
+      if (!target) throw new StageCommandAbort(sharedT('errors', 'validation.stage.objectMissing'))
+      if (!isName(command.pose)) throw new StageCommandAbort(sharedT('errors', 'validation.stage.poseInvalid'))
       next.objects = doc.objects.map((object) =>
         object.id === target.id ? { ...object, pose: command.pose } : object
       )
@@ -538,8 +626,8 @@ export function applyStageCommand(
 
     case 'setColor': {
       const target = findObject(doc, command.objectId)
-      if (!target) return fail(doc, sharedT('errors', 'validation.stage.objectMissing'))
-      if (!isName(command.color, 40)) return fail(doc, sharedT('errors', 'validation.stage.colorInvalid'))
+      if (!target) throw new StageCommandAbort(sharedT('errors', 'validation.stage.objectMissing'))
+      if (!isName(command.color, 40)) throw new StageCommandAbort(sharedT('errors', 'validation.stage.colorInvalid'))
       next.objects = doc.objects.map((object) =>
         object.id === target.id ? { ...object, color: command.color } : object
       )
@@ -549,7 +637,7 @@ export function applyStageCommand(
 
     case 'setVisible': {
       const target = findObject(doc, command.objectId)
-      if (!target) return fail(doc, sharedT('errors', 'validation.stage.objectMissing'))
+      if (!target) throw new StageCommandAbort(sharedT('errors', 'validation.stage.objectMissing'))
       next.objects = doc.objects.map((object) =>
         object.id === target.id
           ? { ...object, visible: command.visible }
@@ -561,8 +649,8 @@ export function applyStageCommand(
 
     case 'setName': {
       const target = findObject(doc, command.objectId)
-      if (!target) return fail(doc, sharedT('errors', 'validation.stage.objectMissing'))
-      if (!isName(command.name, 60)) return fail(doc, sharedT('errors', 'validation.stage.nameInvalid'))
+      if (!target) throw new StageCommandAbort(sharedT('errors', 'validation.stage.objectMissing'))
+      if (!isName(command.name, 60)) throw new StageCommandAbort(sharedT('errors', 'validation.stage.nameInvalid'))
       next.objects = doc.objects.map((object) =>
         object.id === target.id ? { ...object, name: command.name } : object
       )
@@ -572,17 +660,17 @@ export function applyStageCommand(
 
     case 'setParent': {
       const target = findObject(doc, command.objectId)
-      if (!target) return fail(doc, sharedT('errors', 'validation.stage.objectMissing'))
+      if (!target) throw new StageCommandAbort(sharedT('errors', 'validation.stage.objectMissing'))
       if (command.parentId === null) {
         next.objects = doc.objects.map((object) =>
           object.id === target.id ? { ...object, parentId: undefined } : object
         )
       } else {
         const parent = findObject(doc, command.parentId)
-        if (!parent || parent.id === target.id) return fail(doc, sharedT('errors', 'validation.stage.parentMissing'))
+        if (!parent || parent.id === target.id) throw new StageCommandAbort(sharedT('errors', 'validation.stage.parentMissing'))
         let cursor: string | null = parent.id
         while (cursor) {
-          if (cursor === target.id) return fail(doc, sharedT('errors', 'validation.stage.cannotParentSelf'))
+          if (cursor === target.id) throw new StageCommandAbort(sharedT('errors', 'validation.stage.cannotParentSelf'))
           const current = findObject(doc, cursor)
           cursor = current?.parentId ?? null
         }
@@ -597,17 +685,15 @@ export function applyStageCommand(
     case 'addCamera': {
       const camera = command.camera
       const error = validateCamera(camera)
-      if (error) return fail(doc, error)
+      if (error) throw new StageCommandAbort(error)
       if (findCamera(doc, camera.id)) {
-        return fail(
-          doc,
-          sharedT('errors', 'validation.stage.cameraExists', {
+        throw new StageCommandAbort(sharedT('errors', 'validation.stage.cameraExists', {
             id: camera.id
           })
         )
       }
       if (next.cameras.length >= STAGE_LIMITS.maxCameras) {
-        return fail(doc, sharedT('errors', 'validation.stage.tooManyCameras'))
+        throw new StageCommandAbort(sharedT('errors', 'validation.stage.tooManyCameras'))
       }
       next.cameras = [...next.cameras, camera]
       change.createdCameraIds.push(camera.id)
@@ -620,14 +706,14 @@ export function applyStageCommand(
 
     case 'updateCamera': {
       const target = findCamera(doc, command.cameraId)
-      if (!target) return fail(doc, sharedT('errors', 'validation.stage.cameraMissing'))
+      if (!target) throw new StageCommandAbort(sharedT('errors', 'validation.stage.cameraMissing'))
       const merged: StageCamera = {
         ...target,
         ...command.patch,
         id: target.id
       }
       const error = validateCamera(merged)
-      if (error) return fail(doc, error)
+      if (error) throw new StageCommandAbort(error)
       next.cameras = doc.cameras.map((camera) =>
         camera.id === target.id ? merged : camera
       )
@@ -636,9 +722,9 @@ export function applyStageCommand(
     }
 
     case 'removeCamera': {
-      if (!findCamera(doc, command.cameraId)) return fail(doc, sharedT('errors', 'validation.stage.cameraMissing'))
+      if (!findCamera(doc, command.cameraId)) throw new StageCommandAbort(sharedT('errors', 'validation.stage.cameraMissing'))
       if (doc.shots.some((shot) => shot.cameraId === command.cameraId)) {
-        return fail(doc, sharedT('errors', 'validation.stage.cameraInUse'))
+        throw new StageCommandAbort(sharedT('errors', 'validation.stage.cameraInUse'))
       }
       next.cameras = doc.cameras.filter(
         (camera) => camera.id !== command.cameraId
@@ -665,17 +751,15 @@ export function applyStageCommand(
       const cameraIds = new Set(doc.cameras.map((camera) => camera.id))
       const objectIds = new Set(doc.objects.map((object) => object.id))
       const error = validateShot(shot, cameraIds, objectIds)
-      if (error) return fail(doc, error)
+      if (error) throw new StageCommandAbort(error)
       if (findShot(doc, shot.id)) {
-        return fail(
-          doc,
-          sharedT('errors', 'validation.stage.shotExists', {
+        throw new StageCommandAbort(sharedT('errors', 'validation.stage.shotExists', {
             id: shot.id
           })
         )
       }
       if (next.shots.length >= STAGE_LIMITS.maxShots) {
-        return fail(doc, sharedT('errors', 'validation.stage.tooManyShots'))
+        throw new StageCommandAbort(sharedT('errors', 'validation.stage.tooManyShots'))
       }
       next.shots = [...next.shots, shot]
       change.createdShotIds.push(shot.id)
@@ -684,7 +768,7 @@ export function applyStageCommand(
 
     case 'updateShot': {
       const target = findShot(doc, command.shotId)
-      if (!target) return fail(doc, sharedT('errors', 'validation.stage.shotMissing'))
+      if (!target) throw new StageCommandAbort(sharedT('errors', 'validation.stage.shotMissing'))
       const merged: StageShot = {
         ...target,
         ...command.patch,
@@ -693,7 +777,7 @@ export function applyStageCommand(
       const cameraIds = new Set(doc.cameras.map((camera) => camera.id))
       const objectIds = new Set(doc.objects.map((object) => object.id))
       const error = validateShot(merged, cameraIds, objectIds)
-      if (error) return fail(doc, error)
+      if (error) throw new StageCommandAbort(error)
       next.shots = doc.shots.map((shot) =>
         shot.id === target.id
           ? {
@@ -713,7 +797,7 @@ export function applyStageCommand(
     }
 
     case 'removeShot': {
-      if (!findShot(doc, command.shotId)) return fail(doc, sharedT('errors', 'validation.stage.shotMissing'))
+      if (!findShot(doc, command.shotId)) throw new StageCommandAbort(sharedT('errors', 'validation.stage.shotMissing'))
       next.shots = doc.shots.filter((shot) => shot.id !== command.shotId)
       if (next.program) {
         const entries = next.program.entries.filter(
@@ -730,23 +814,39 @@ export function applyStageCommand(
 
     case 'setCameraTrack': {
       const target = findShot(doc, command.shotId)
-      if (!target) return fail(doc, sharedT('errors', 'validation.stage.shotMissing'))
+      if (!target) throw new StageCommandAbort(sharedT('errors', 'validation.stage.shotMissing'))
       const error = validateCameraTrack(command.track, target.durationMs)
-      if (error) return fail(doc, error)
-      next.shots = doc.shots.map((shot) =>
-        shot.id === target.id
-          ? { ...shot, cameraTrack: sortByTime(command.track) }
-          : shot
-      )
+      if (error) throw new StageCommandAbort(error)
+      if (
+        command.cameraMove !== undefined &&
+        !STAGE_CAMERA_MOVES.includes(command.cameraMove)
+      ) {
+        throw new StageCommandAbort(
+          sharedT('errors', 'validation.stage.invalid', { path: 'cameraMove' })
+        )
+      }
+      next.shots = doc.shots.map((shot) => {
+        if (shot.id !== target.id) return shot
+        const nextShot: StageShot = {
+          ...shot,
+          cameraTrack: sortByTime(command.track)
+        }
+        if (command.cameraMove !== undefined) {
+          nextShot.cameraMove = command.cameraMove
+        } else {
+          delete nextShot.cameraMove
+        }
+        return nextShot
+      })
       change.updatedShotIds.push(target.id)
       break
     }
 
     case 'setShotIntent': {
       const target = findShot(doc, command.shotId)
-      if (!target) return fail(doc, sharedT('errors', 'validation.stage.shotMissing'))
+      if (!target) throw new StageCommandAbort(sharedT('errors', 'validation.stage.shotMissing'))
       if (command.intent.keys.length === 0) {
-        return fail(doc, sharedT('errors', 'validation.stage.intentNeedsKeyframe'))
+        throw new StageCommandAbort(sharedT('errors', 'validation.stage.intentNeedsKeyframe'))
       }
       for (let index = 0; index < command.intent.keys.length; index += 1) {
         const key = command.intent.keys[index]
@@ -755,31 +855,32 @@ export function applyStageCommand(
           key.timeMs < 0 ||
           key.timeMs > target.durationMs
         ) {
-          return fail(doc, sharedT('errors', 'validation.stage.intentKeyTimeExceedsShot'))
+          throw new StageCommandAbort(sharedT('errors', 'validation.stage.intentKeyTimeExceedsShot'))
         }
         if (index > 0 && key.timeMs <= command.intent.keys[index - 1].timeMs) {
-          return fail(doc, sharedT('errors', 'validation.stage.intentKeyTimeMustIncrease'))
+          throw new StageCommandAbort(sharedT('errors', 'validation.stage.intentKeyTimeMustIncrease'))
         }
       }
       const error = validateCameraTrack(command.track, target.durationMs)
-      if (error) return fail(doc, error)
-      next.shots = doc.shots.map((shot) =>
-        shot.id === target.id
-          ? {
-              ...shot,
-              intent: command.intent,
-              cameraTrack: sortByTime(command.track),
-              intentSolvedAt: command.solvedAt
-            }
-          : shot
-      )
+      if (error) throw new StageCommandAbort(error)
+      next.shots = doc.shots.map((shot) => {
+        if (shot.id !== target.id) return shot
+        const nextShot: StageShot = {
+          ...shot,
+          intent: command.intent,
+          cameraTrack: sortByTime(command.track),
+          intentSolvedAt: command.solvedAt
+        }
+        delete nextShot.cameraMove
+        return nextShot
+      })
       change.updatedShotIds.push(target.id)
       break
     }
 
     case 'clearShotIntent': {
       const target = findShot(doc, command.shotId)
-      if (!target) return fail(doc, sharedT('errors', 'validation.stage.shotMissing'))
+      if (!target) throw new StageCommandAbort(sharedT('errors', 'validation.stage.shotMissing'))
       next.shots = doc.shots.map((shot) => {
         if (shot.id !== target.id) return shot
         const cleared = { ...shot }
@@ -793,14 +894,14 @@ export function applyStageCommand(
 
     case 'setActionTrack': {
       const target = findShot(doc, command.shotId)
-      if (!target) return fail(doc, sharedT('errors', 'validation.stage.shotMissing'))
+      if (!target) throw new StageCommandAbort(sharedT('errors', 'validation.stage.shotMissing'))
       const objectIds = new Set(doc.objects.map((object) => object.id))
       const error = validateActionTrack(
         command.track,
         objectIds,
         target.durationMs
       )
-      if (error) return fail(doc, error)
+      if (error) throw new StageCommandAbort(error)
 
       const actionTracks = [...(target.actionTracks ?? [])]
       const index = actionTracks.findIndex(
@@ -824,25 +925,23 @@ export function applyStageCommand(
 
     case 'addPath': {
       const target = findShot(doc, command.shotId)
-      if (!target) return fail(doc, sharedT('errors', 'validation.stage.shotMissing'))
+      if (!target) throw new StageCommandAbort(sharedT('errors', 'validation.stage.shotMissing'))
       const objectIds = new Set(doc.objects.map((object) => object.id))
       const errors = validateStagePath(
         command.path,
         target.durationMs,
         objectIds
       )
-      if (errors.length > 0) return fail(doc, errors[0])
+      if (errors.length > 0) throw new StageCommandAbort(errors[0])
       const paths = target.paths ?? []
       if (paths.some((path) => path.id === command.path.id)) {
-        return fail(
-          doc,
-          sharedT('errors', 'validation.stage.pathExists', {
+        throw new StageCommandAbort(sharedT('errors', 'validation.stage.pathExists', {
             id: command.path.id
           })
         )
       }
       if (paths.length >= STAGE_LIMITS.maxPathsPerShot) {
-        return fail(doc, sharedT('errors', 'validation.stage.tooManyPaths'))
+        throw new StageCommandAbort(sharedT('errors', 'validation.stage.tooManyPaths'))
       }
       next.shots = doc.shots.map((shot) =>
         shot.id === target.id
@@ -855,13 +954,13 @@ export function applyStageCommand(
 
     case 'updatePath': {
       const target = findShot(doc, command.shotId)
-      if (!target) return fail(doc, sharedT('errors', 'validation.stage.shotMissing'))
+      if (!target) throw new StageCommandAbort(sharedT('errors', 'validation.stage.shotMissing'))
       const current = target.paths?.find((path) => path.id === command.pathId)
-      if (!current) return fail(doc, sharedT('errors', 'validation.stage.pathMissing'))
+      if (!current) throw new StageCommandAbort(sharedT('errors', 'validation.stage.pathMissing'))
       const merged: StagePath = { ...current, ...command.patch, id: current.id }
       const objectIds = new Set(doc.objects.map((object) => object.id))
       const errors = validateStagePath(merged, target.durationMs, objectIds)
-      if (errors.length > 0) return fail(doc, errors[0])
+      if (errors.length > 0) throw new StageCommandAbort(errors[0])
       next.shots = doc.shots.map((shot) =>
         shot.id === target.id
           ? {
@@ -878,9 +977,9 @@ export function applyStageCommand(
 
     case 'removePath': {
       const target = findShot(doc, command.shotId)
-      if (!target) return fail(doc, sharedT('errors', 'validation.stage.shotMissing'))
+      if (!target) throw new StageCommandAbort(sharedT('errors', 'validation.stage.shotMissing'))
       if (!target.paths?.some((path) => path.id === command.pathId)) {
-        return fail(doc, sharedT('errors', 'validation.stage.pathMissing'))
+        throw new StageCommandAbort(sharedT('errors', 'validation.stage.pathMissing'))
       }
       next.shots = doc.shots.map((shot) =>
         shot.id === target.id
@@ -898,9 +997,9 @@ export function applyStageCommand(
 
     case 'setPathVisible': {
       const target = findShot(doc, command.shotId)
-      if (!target) return fail(doc, sharedT('errors', 'validation.stage.shotMissing'))
+      if (!target) throw new StageCommandAbort(sharedT('errors', 'validation.stage.shotMissing'))
       if (!target.paths?.some((path) => path.id === command.pathId)) {
-        return fail(doc, sharedT('errors', 'validation.stage.pathMissing'))
+        throw new StageCommandAbort(sharedT('errors', 'validation.stage.pathMissing'))
       }
       next.shots = doc.shots.map((shot) =>
         shot.id === target.id
@@ -923,7 +1022,7 @@ export function applyStageCommand(
         command.cameraId !== null &&
         !findCamera(doc, command.cameraId)
       ) {
-        return fail(doc, sharedT('errors', 'validation.stage.cameraMissing'))
+        throw new StageCommandAbort(sharedT('errors', 'validation.stage.cameraMissing'))
       }
       next.activeCameraId = command.cameraId ?? undefined
       change.activeCameraChanged = true
@@ -932,14 +1031,14 @@ export function applyStageCommand(
 
     case 'setBackground': {
       if (!['color', 'panorama', 'model'].includes(command.background.kind)) {
-        return fail(doc, sharedT('errors', 'validation.stage.backgroundKindInvalid'))
+        throw new StageCommandAbort(sharedT('errors', 'validation.stage.backgroundKindInvalid'))
       }
       if (
         typeof command.background.value !== 'string' ||
         !command.background.value.trim() ||
         command.background.value.length > 2000
       ) {
-        return fail(doc, sharedT('errors', 'validation.stage.backgroundValueInvalid'))
+        throw new StageCommandAbort(sharedT('errors', 'validation.stage.backgroundValueInvalid'))
       }
       next.background = { ...command.background }
       change.backgroundChanged = true
@@ -983,11 +1082,9 @@ export function applyStageCommand(
 
       for (const camera of command.cameras) {
         const error = validateCamera(camera)
-        if (error) return fail(doc, error)
+        if (error) throw new StageCommandAbort(error)
         if (cameraIds.has(camera.id)) {
-          return fail(
-          doc,
-          sharedT('errors', 'validation.stage.cameraExists', {
+          throw new StageCommandAbort(sharedT('errors', 'validation.stage.cameraExists', {
             id: camera.id
           })
         )
@@ -1009,17 +1106,15 @@ export function applyStageCommand(
           }))
         }
         const error = validateShot(normalized, cameraIds, objectIds)
-        if (error) return fail(doc, error)
+        if (error) throw new StageCommandAbort(error)
         if (next.shots.some((item) => item.id === normalized.id)) {
-          return fail(
-            doc,
-            sharedT('errors', 'validation.stage.shotExists', {
+          throw new StageCommandAbort(sharedT('errors', 'validation.stage.shotExists', {
               id: normalized.id
             })
           )
         }
         if (next.shots.length >= STAGE_LIMITS.maxShots) {
-          return fail(doc, sharedT('errors', 'validation.stage.tooManyShots'))
+          throw new StageCommandAbort(sharedT('errors', 'validation.stage.tooManyShots'))
         }
         next.shots.push(normalized)
         change.createdShotIds.push(normalized.id)
@@ -1046,10 +1141,77 @@ export function applyStageCommand(
       break
     }
 
+    case 'addLight': {
+      const light = command.light
+      if (!isName(light.id) || !isName(light.name)) {
+        throw new StageCommandAbort(
+          sharedT('errors', 'validation.stage.lightInvalid')
+        )
+      }
+      if (doc.lights?.some((item) => item.id === light.id)) {
+        throw new StageCommandAbort(
+          sharedT('errors', 'validation.stage.lightExists', { id: light.id })
+        )
+      }
+      if ((doc.lights ?? []).length >= STAGE_LIMITS.maxLights) {
+        throw new StageCommandAbort(
+          sharedT('errors', 'validation.stage.tooManyLights')
+        )
+      }
+      const error = validateStageLight(light)
+      if (error) throw new StageCommandAbort(error)
+      next.lights = [
+        ...(doc.lights ?? []),
+        {
+          ...light,
+          position: [...light.position] as StageVec3,
+          ...(light.target
+            ? { target: [...light.target] as StageVec3 }
+            : {})
+        }
+      ]
+      change.lightsChanged = true
+      break
+    }
+
+    case 'updateLight': {
+      const current = doc.lights?.find((item) => item.id === command.lightId)
+      if (!current) {
+        throw new StageCommandAbort(
+          sharedT('errors', 'validation.stage.lightMissing')
+        )
+      }
+      const merged: StageLight = {
+        ...current,
+        ...command.patch,
+        id: current.id
+      }
+      const error = validateStageLight(merged)
+      if (error) throw new StageCommandAbort(error)
+      next.lights = (doc.lights ?? []).map((item) =>
+        item.id === current.id ? merged : item
+      )
+      change.lightsChanged = true
+      break
+    }
+
+    case 'removeLight': {
+      if (!doc.lights?.some((item) => item.id === command.lightId)) {
+        throw new StageCommandAbort(
+          sharedT('errors', 'validation.stage.lightMissing')
+        )
+      }
+      next.lights = (doc.lights ?? []).filter(
+        (item) => item.id !== command.lightId
+      )
+      change.lightsChanged = true
+      break
+    }
+
     case 'setProgram': {
       if (command.program) {
         const error = validateProgram(command.program, doc.shots)
-        if (error) return fail(doc, error)
+        if (error) throw new StageCommandAbort(error)
       }
       next.program = command.program
         ? {
@@ -1062,9 +1224,9 @@ export function applyStageCommand(
     }
 
     case 'captureFrame': {
-      if (!findCamera(doc, command.cameraId)) return fail(doc, sharedT('errors', 'validation.stage.cameraMissing'))
+      if (!findCamera(doc, command.cameraId)) throw new StageCommandAbort(sharedT('errors', 'validation.stage.cameraMissing'))
       if (command.shotId && !findShot(doc, command.shotId)) {
-        return fail(doc, sharedT('errors', 'validation.stage.shotMissing'))
+        throw new StageCommandAbort(sharedT('errors', 'validation.stage.shotMissing'))
       }
       effects.push({
         type: 'capture-frame',
@@ -1075,7 +1237,7 @@ export function applyStageCommand(
     }
 
     case 'renderPreview': {
-      if (!findShot(doc, command.shotId)) return fail(doc, sharedT('errors', 'validation.stage.shotMissing'))
+      if (!findShot(doc, command.shotId)) throw new StageCommandAbort(sharedT('errors', 'validation.stage.shotMissing'))
       effects.push({
         type: 'render-preview',
         shotId: command.shotId,
@@ -1088,16 +1250,19 @@ export function applyStageCommand(
 
     default: {
       const exhaustive: never = command
-      return fail(
-          doc,
-          sharedT('errors', 'validation.stage.unknownCommand', {
+      throw new StageCommandAbort(sharedT('errors', 'validation.stage.unknownCommand', {
             command: String(exhaustive)
           })
         )
     }
-  }
+      }
+    })
 
-  return { ok: true, doc: next, change, effects }
+    return { ok: true, doc: produced, change, effects }
+  } catch (error) {
+    if (error instanceof StageCommandAbort) return fail(doc, error.message)
+    throw error
+  }
 }
 
 /**
@@ -1142,27 +1307,66 @@ export function applyStageCommands(
   }
 }
 
+export const STAGE_HISTORY_LIMIT = 50
+export const STAGE_HISTORY_COALESCE_WINDOW_MS = 800
+
 export interface StageHistoryState {
   past: DirectorStageDoc[]
   future: DirectorStageDoc[]
+  /** 连续拖动合并：同一控件在窗口内只保留首次快照 */
+  coalesceKey?: string
+  coalesceAt?: number
 }
-
-export const STAGE_HISTORY_LIMIT = 50
 
 export function createStageHistory(): StageHistoryState {
   return { past: [], future: [] }
 }
 
-/** 在应用命令前调用：把当前文档压入历史，并清空重做栈 */
+/** 在应用命令前调用：把当前文档压入历史，并清空重做栈（文档不可变，直接存引用） */
 export function pushStageHistory(
   history: StageHistoryState,
   doc: DirectorStageDoc,
   limit = STAGE_HISTORY_LIMIT
 ): StageHistoryState {
-  const past = [...history.past, cloneStageDoc(doc)]
+  const past = [...history.past, doc]
   return {
     past: past.slice(Math.max(0, past.length - limit)),
     future: []
+  }
+}
+
+/**
+ * 连续输入合并历史：同一 coalesceKey 在窗口内不追加快照，
+ * 撤销一次回到手势开始前；切换控件/超时/非连续操作时恢复普通入栈。
+ */
+export function pushStageHistoryCoalesced(
+  history: StageHistoryState,
+  doc: DirectorStageDoc,
+  coalesceKey: string,
+  nowMs: number = Date.now(),
+  windowMs: number = STAGE_HISTORY_COALESCE_WINDOW_MS,
+  limit = STAGE_HISTORY_LIMIT
+): StageHistoryState {
+  const lastAt = history.coalesceAt ?? 0
+  const canMerge =
+    history.coalesceKey === coalesceKey &&
+    nowMs - lastAt <= windowMs &&
+    nowMs >= lastAt &&
+    history.past.length > 0
+  if (canMerge) {
+    return {
+      past: history.past,
+      future: [],
+      coalesceKey,
+      coalesceAt: nowMs
+    }
+  }
+  const past = [...history.past, doc]
+  return {
+    past: past.slice(Math.max(0, past.length - limit)),
+    future: [],
+    coalesceKey,
+    coalesceAt: nowMs
   }
 }
 
@@ -1173,10 +1377,10 @@ export function undoStageHistory(
   const previous = history.past[history.past.length - 1]
   if (!previous) return null
   return {
-    doc: cloneStageDoc(previous),
+    doc: previous,
     history: {
       past: history.past.slice(0, -1),
-      future: [cloneStageDoc(current), ...history.future]
+      future: [current, ...history.future]
     }
   }
 }
@@ -1188,9 +1392,9 @@ export function redoStageHistory(
   const next = history.future[0]
   if (!next) return null
   return {
-    doc: cloneStageDoc(next),
+    doc: next,
     history: {
-      past: [...history.past, cloneStageDoc(current)],
+      past: [...history.past, current],
       future: history.future.slice(1)
     }
   }

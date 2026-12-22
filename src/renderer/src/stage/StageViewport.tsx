@@ -1,25 +1,35 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { Line2 } from 'three/examples/jsm/lines/Line2.js'
 import { LineGeometry } from 'three/examples/jsm/lines/LineGeometry.js'
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js'
 import { TransformControls } from 'three/examples/jsm/controls/TransformControls.js'
-import type { StageCamera, StageShot, StageVec3 } from '@shared/stage-schema'
+import type {
+  DirectorStageDoc,
+  StageCamera,
+  StageObject,
+  StageShot
+} from '@shared/stage-schema'
+import { stageAspectRatio } from '@shared/stage-schema'
 import {
-  easingProgress,
+  sampleActionTrack,
   sampleCameraTrack
 } from '@shared/stage-timeline'
 import { buildProgramTimeline, programAt } from '@shared/stage-program'
 import { resolveStageLighting } from '@shared/stage-lighting'
 import { createStageWeather, type StageWeather } from './stage-weather'
-import { isStagePoseName } from '@shared/stage-motions'
 import { applyStageFigurePose } from './stage-figure'
 import {
   createStageObject,
   disposeObject3D as disposeObject
 } from './stage-scene'
 import { createStageGround, type StageGround } from './stage-ground'
+import {
+  createStageLightHelper,
+  createStageLightRig
+} from './stage-lights'
+import { createStageRenderScheduler } from './stageViewportLoop'
 import { useStageStore } from './stageStore'
 import {
   pathColor,
@@ -39,8 +49,16 @@ const st = i18n.getFixedT(null, 'stage') as unknown as (
   options?: Record<string, unknown>
 ) => string
 
-function mixVec(a: StageVec3, b: StageVec3, t: number): StageVec3 {
-  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
+/** 仅 transform/visible/name 变化时可原地更新，无需重建 three 对象 */
+function needsObjectRebuild(prev: StageObject, next: StageObject): boolean {
+  return (
+    prev.type !== next.type ||
+    prev.pose !== next.pose ||
+    prev.color !== next.color ||
+    prev.assetPath !== next.assetPath ||
+    prev.count !== next.count ||
+    prev.parentId !== next.parentId
+  )
 }
 
 function findUserData(
@@ -97,8 +115,7 @@ function createCameraMarker(
 
   // 视锥线框：远端矩形按 FOV 展开，直观表达朝向与视野
   const fov = THREE.MathUtils.clamp(camera.fov, 10, 120)
-  const aspect =
-    camera.aspect === '9:16' ? 9 / 16 : camera.aspect === '1:1' ? 1 : 16 / 9
+  const aspect = stageAspectRatio(camera.aspect)
   const far = Math.max(0.6, Math.min(distance, 2.4))
   const halfHeight = Math.tan(THREE.MathUtils.degToRad(fov / 2)) * far
   const halfWidth = halfHeight * aspect
@@ -162,6 +179,10 @@ export function StageViewport() {
   const selectedCameraId = useStageStore((state) => state.selectedCameraId)
   const selectedShotId = useStageStore((state) => state.selectedShotId)
   const selectedPathId = useStageStore((state) => state.selectedPathId)
+  const selectedShotPaths = useMemo(
+    () => doc?.shots.find((item) => item.id === selectedShotId)?.paths,
+    [doc, selectedShotId]
+  )
 
   const sceneRef = useRef<THREE.Scene | null>(null)
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null)
@@ -176,6 +197,8 @@ export function StageViewport() {
   const transformRef = useRef<TransformControls | null>(null)
   const transformHelperRef = useRef<THREE.Object3D | null>(null)
   const objectsGroupRef = useRef<THREE.Group | null>(null)
+  const lightsGroupRef = useRef<THREE.Group | null>(null)
+  const lightHelpersGroupRef = useRef<THREE.Group | null>(null)
   const groundRef = useRef<StageGround | null>(null)
   const cameraGroupRef = useRef<THREE.Group | null>(null)
   const selectionRef = useRef<THREE.BoxHelper | null>(null)
@@ -185,6 +208,17 @@ export function StageViewport() {
   const pathControlGroupRef = useRef<THREE.Group | null>(null)
   const pathMaterialsRef = useRef<LineMaterial[]>([])
   const warnedModelAssetsRef = useRef<Set<string>>(new Set())
+  const invalidateRef = useRef<(() => void) | null>(null)
+  const objectEntriesRef = useRef<
+    Map<string, { source: StageObject; group: THREE.Group }>
+  >(new Map())
+  const timelineCacheRef = useRef<{
+    doc: DirectorStageDoc | null
+    timeline: ReturnType<typeof buildProgramTimeline> | null
+  }>({ doc: null, timeline: null })
+  const lookTargetRef = useRef(new THREE.Vector3())
+  const weatherFocusRef = useRef(new THREE.Vector3())
+  const weatherKindRef = useRef<'rain' | 'snow' | null>(null)
   const pathDragRef = useRef<{
     pathId: string
     pointIndex: number
@@ -217,7 +251,6 @@ export function StageViewport() {
     const host = hostRef.current
     const renderer = rendererRef.current
     const director = directorCameraRef.current
-    const shot = shotCameraRef.current
     if (!host || !renderer || !director) return
 
     const width = host.clientWidth
@@ -232,10 +265,7 @@ export function StageViewport() {
     }
     director.aspect = aspect
     director.updateProjectionMatrix()
-    if (shot) {
-      shot.aspect = aspect
-      shot.updateProjectionMatrix()
-    }
+    invalidateRef.current?.()
   }
 
   useEffect(() => {
@@ -288,6 +318,7 @@ export function StageViewport() {
     const onTransformDragging = (event: unknown): void => {
       const dragging = Boolean((event as { value?: boolean }).value)
       controls.enabled = !dragging
+      invalidateRef.current?.()
       if (dragging) return
 
       const object = transform.object
@@ -325,8 +356,10 @@ export function StageViewport() {
 
     const onTransformChange = (): void => {
       selectionRef.current?.update()
+      invalidateRef.current?.()
     }
     transform.addEventListener('objectChange', onTransformChange)
+    transform.addEventListener('change', onTransformChange)
 
     const ambient = new THREE.AmbientLight(
       lighting.ambient.color,
@@ -364,9 +397,13 @@ export function StageViewport() {
 
     const objectsGroup = new THREE.Group()
     const cameraGroup = new THREE.Group()
-    scene.add(objectsGroup, cameraGroup)
+    const lightsGroup = new THREE.Group()
+    const lightHelpersGroup = new THREE.Group()
+    scene.add(objectsGroup, cameraGroup, lightsGroup, lightHelpersGroup)
     objectsGroupRef.current = objectsGroup
     cameraGroupRef.current = cameraGroup
+    lightsGroupRef.current = lightsGroup
+    lightHelpersGroupRef.current = lightHelpersGroup
 
     const pathsGroup = new THREE.Group()
     pathsGroup.name = 'stage-paths'
@@ -507,6 +544,7 @@ export function StageViewport() {
             y,
             targetDrag.object.position.z
           )
+          invalidateRef.current?.()
           return
         }
         pointer.x =
@@ -528,6 +566,7 @@ export function StageViewport() {
         if (!raycaster.ray.intersectPlane(targetPlane, targetHit)) return
         targetDrag.object.position.copy(targetHit)
         targetDrag.last = targetHit.clone()
+        invalidateRef.current?.()
         return
       }
       const drag = pathDragRef.current
@@ -542,6 +581,7 @@ export function StageViewport() {
           y,
           drag.object.position.z
         )
+        invalidateRef.current?.()
         return
       }
       pointer.x =
@@ -560,6 +600,7 @@ export function StageViewport() {
       if (!raycaster.ray.intersectPlane(plane, hit)) return
       drag.object.position.copy(hit)
       drag.last = hit.clone()
+      invalidateRef.current?.()
     }
 
     const onPointerUp = (event: PointerEvent): void => {
@@ -643,95 +684,159 @@ export function StageViewport() {
     observer.observe(host)
     updateSize()
 
-    renderer.setAnimationLoop(() => {
+    const getTimeline = (
+      current: DirectorStageDoc
+    ): ReturnType<typeof buildProgramTimeline> => {
+      if (
+        timelineCacheRef.current.doc !== current ||
+        !timelineCacheRef.current.timeline
+      ) {
+        timelineCacheRef.current = {
+          doc: current,
+          timeline: buildProgramTimeline(current)
+        }
+      }
+      return timelineCacheRef.current.timeline!
+    }
+
+    let lastPlaybackAt = 0
+    let scheduler: ReturnType<typeof createStageRenderScheduler> | null = null
+
+    /** 当前画面应使用的画幅：播放/机位视角按镜头或机位画幅，导演视角用容器比例 */
+    const viewAspectFor = (
+      state: ReturnType<typeof useStageStore.getState>,
+      activeShot?: StageShot
+    ): number | null => {
+      if (activeShot) return stageAspectRatio(activeShot.aspect)
+      if (state.viewMode !== 'camera' || !state.doc) return null
+      const cameraId =
+        state.selectedCameraId ??
+        state.doc.activeCameraId ??
+        state.doc.cameras[0]?.id
+      const source = state.doc.cameras.find((item) => item.id === cameraId)
+      if (!source) return null
+      const selectedShot = state.doc.shots.find(
+        (item) => item.id === state.selectedShotId && item.cameraId === source.id
+      )
+      return stageAspectRatio(source.aspect ?? selectedShot?.aspect)
+    }
+
+    /** 按目标画幅渲染：画幅与容器不一致时居中显示并加黑边（letterbox / pillarbox） */
+    const renderWithAspect = (
+      renderCamera: THREE.PerspectiveCamera,
+      aspect: number | null
+    ): void => {
+      const host = hostRef.current
+      if (!host) return
+      const width = host.clientWidth
+      const height = host.clientHeight
+      if (width === 0 || height === 0) return
+      const containerAspect = width / height
+      const targetAspect = aspect ?? containerAspect
+      renderer.setScissorTest(false)
+      renderer.setViewport(0, 0, width, height)
+      renderCamera.aspect = targetAspect
+      renderCamera.updateProjectionMatrix()
+      if (Math.abs(targetAspect - containerAspect) < 0.001) {
+        renderer.render(scene, renderCamera)
+        return
+      }
+      let viewWidth = width
+      let viewHeight = height
+      if (containerAspect > targetAspect) {
+        viewWidth = height * targetAspect
+      } else {
+        viewHeight = width / targetAspect
+      }
+      const viewX = (width - viewWidth) / 2
+      const viewY = (height - viewHeight) / 2
+      renderer.setClearColor(0x000000, 1)
+      renderer.clear()
+      renderer.setViewport(viewX, viewY, viewWidth, viewHeight)
+      renderer.setScissor(viewX, viewY, viewWidth, viewHeight)
+      renderer.setScissorTest(true)
+      renderer.render(scene, renderCamera)
+      renderer.setScissorTest(false)
+      renderer.setViewport(0, 0, width, height)
+    }
+
+    const renderFrame = (now: number): boolean => {
       const state = useStageStore.getState()
       let shot: StageShot | undefined
       let shotTimeMs = state.playbackMs
 
       if (state.playing) {
+        const delta =
+          lastPlaybackAt > 0
+            ? Math.min(100, Math.max(0, now - lastPlaybackAt))
+            : 0
+        lastPlaybackAt = now
         if (state.playbackScope === 'program' && state.doc) {
-          const timeline = buildProgramTimeline(state.doc)
-          const segment = programAt(timeline, state.programMs)
-          if (segment) {
-            shot = state.doc.shots.find((item) => item.id === segment.shotId)
-            shotTimeMs = Math.max(0, state.programMs - segment.startMs)
+          const timeline = getTimeline(state.doc)
+          if (timeline.durationMs <= 0) {
+            state.pause()
+          } else {
+            const next = state.programMs + delta
+            if (next >= timeline.durationMs) {
+              state.seekProgram(timeline.durationMs)
+              state.pause()
+            } else {
+              state.seekProgram(next)
+            }
+            const live = useStageStore.getState()
+            const segment = programAt(timeline, live.programMs)
+            if (segment) {
+              shot = live.doc?.shots.find((item) => item.id === segment.shotId)
+              shotTimeMs = Math.max(0, live.programMs - segment.startMs)
+            }
           }
         } else if (state.selectedShotId) {
-          shot = state.doc?.shots.find(
+          const currentShot = state.doc?.shots.find(
             (item) => item.id === state.selectedShotId
           )
-          shotTimeMs = state.playbackMs
+          if (!currentShot) {
+            state.pause()
+          } else {
+            const next = state.playbackMs + delta
+            if (next >= currentShot.durationMs) {
+              state.seek(currentShot.durationMs)
+              state.pause()
+            } else {
+              state.seek(next)
+            }
+            const live = useStageStore.getState()
+            shot = currentShot
+            shotTimeMs = live.playbackMs
+          }
+        } else {
+          state.pause()
         }
+      } else {
+        lastPlaybackAt = 0
       }
 
       if (shot && state.doc) {
-        const objectsGroup = objectsGroupRef.current
+        const entries = objectEntriesRef.current
         for (const object of state.doc.objects) {
-          const group = objectsGroup?.children.find(
-            (child) => child.userData.stageObjectId === object.id
-          )
-          if (group instanceof THREE.Group) {
+          const group = entries.get(object.id)?.group
+          if (group) {
             group.position.fromArray(object.transform.position)
             group.rotation.fromArray(object.transform.rotation)
           }
         }
-
         for (const track of shot.actionTracks ?? []) {
-          const group = objectsGroup?.children.find(
-            (child) => child.userData.stageObjectId === track.objectId
-          )
-          if (!(group instanceof THREE.Group)) continue
-          const keys = [...track.keys].sort((a, b) => a.timeMs - b.timeMs)
-          if (keys.length === 0) continue
-
-          let from = keys[0]
-          let to = keys[0]
-          if (shotTimeMs >= keys[keys.length - 1].timeMs) {
-            from = keys[keys.length - 1]
-            to = from
-          } else if (shotTimeMs > keys[0].timeMs) {
-            for (let index = 0; index < keys.length - 1; index += 1) {
-              if (
-                shotTimeMs >= keys[index].timeMs &&
-                shotTimeMs <= keys[index + 1].timeMs
-              ) {
-                from = keys[index]
-                to = keys[index + 1]
-                break
-              }
-            }
-          }
-
-          const span = to.timeMs - from.timeMs
-          const progress =
-            span <= 0
-              ? 1
-              : easingProgress(
-                  (shotTimeMs - from.timeMs) / span,
-                  from.easing
-                )
-          if (from.position && to.position) {
-            group.position.fromArray(mixVec(from.position, to.position, progress))
-          } else if (from.position) {
-            group.position.fromArray(from.position)
-          }
-          if (from.rotation && to.rotation) {
-            group.rotation.fromArray(mixVec(from.rotation, to.rotation, progress))
-          } else if (from.rotation) {
-            group.rotation.fromArray(from.rotation)
-          }
-
-          const poseKey = from.pose ? from : to.pose ? to : null
-          if (poseKey?.pose && isStagePoseName(poseKey.pose)) {
+          const group = entries.get(track.objectId)?.group
+          if (!group) continue
+          const sample = sampleActionTrack(track, shotTimeMs)
+          if (!sample) continue
+          if (sample.position) group.position.fromArray(sample.position)
+          if (sample.rotation) group.rotation.fromArray(sample.rotation)
+          if (sample.pose) {
             const figure = group.children.find(
               (child) => child.name === 'stageFigure'
             )
             if (figure instanceof THREE.Group) {
-              applyStageFigurePose(
-                figure,
-                poseKey.pose,
-                shotTimeMs - poseKey.timeMs
-              )
+              applyStageFigurePose(figure, sample.pose, sample.poseTimeMs)
             }
           }
         }
@@ -747,8 +852,12 @@ export function StageViewport() {
         const sample = sampleCameraTrack(shotSource, shot, shotTimeMs)
         shotCamera.position.fromArray(sample.position)
         shotCamera.fov = sample.fov
-        shotCamera.aspect = aspectRef.current
-        shotCamera.lookAt(new THREE.Vector3(...sample.target))
+        lookTargetRef.current.set(
+          sample.target[0],
+          sample.target[1],
+          sample.target[2]
+        )
+        shotCamera.lookAt(lookTargetRef.current)
         shotCamera.updateProjectionMatrix()
         activeCameraRef.current = shotCamera
         if (cameraGroupRef.current) cameraGroupRef.current.visible = false
@@ -761,15 +870,77 @@ export function StageViewport() {
       const camera = activeCameraRef.current
       if (camera) {
         groundRef.current?.setCameraPosition(camera.position)
-        weatherRef.current?.update(performance.now(), camera.position)
-        renderer.render(scene, camera)
+        let weatherFocus = controls.target
+        if (shot && shotSource) {
+          weatherFocus = lookTargetRef.current
+        } else if (camera === shotCameraRef.current) {
+          const live = useStageStore.getState()
+          const camId =
+            live.selectedCameraId ??
+            live.doc?.activeCameraId ??
+            live.doc?.cameras[0]?.id
+          const activeShotCamera = live.doc?.cameras.find(
+            (item) => item.id === camId
+          )
+          if (activeShotCamera) {
+            weatherFocusRef.current.set(
+              activeShotCamera.target[0],
+              activeShotCamera.target[1],
+              activeShotCamera.target[2]
+            )
+            weatherFocus = weatherFocusRef.current
+          }
+        }
+        weatherRef.current?.update(now, {
+          position: camera.position,
+          focus: weatherFocus,
+          distance: camera.position.distanceTo(weatherFocus)
+        })
+        renderWithAspect(camera, viewAspectFor(state, shot))
+      }
+
+      const live = useStageStore.getState()
+      const weatherActive = weatherRef.current !== null
+      scheduler?.setFrameInterval(live.playing ? 0 : 33)
+      return live.playing || weatherActive
+    }
+
+    scheduler = createStageRenderScheduler(renderFrame)
+    const invalidate = (): void => scheduler?.invalidate()
+    invalidateRef.current = invalidate
+
+    controls.addEventListener('change', invalidate)
+
+    const unsubscribe = useStageStore.subscribe((state, previous) => {
+      if (
+        state.doc !== previous.doc ||
+        state.selectedObjectId !== previous.selectedObjectId ||
+        state.selectedCameraId !== previous.selectedCameraId ||
+        state.selectedShotId !== previous.selectedShotId ||
+        state.selectedPathId !== previous.selectedPathId ||
+        state.selectedKeyframeIndex !== previous.selectedKeyframeIndex ||
+        state.viewMode !== previous.viewMode ||
+        state.transformMode !== previous.transformMode ||
+        state.drawMode !== previous.drawMode ||
+        state.playing !== previous.playing ||
+        state.playbackMs !== previous.playbackMs ||
+        state.programMs !== previous.programMs ||
+        state.playbackScope !== previous.playbackScope
+      ) {
+        invalidate()
       }
     })
+
+    invalidate()
 
     useStageStore.getState().registerCapture(() => {
       const camera = activeCameraRef.current
       if (!camera) return null
-      renderer.render(scene, camera)
+      const state = useStageStore.getState()
+      renderWithAspect(
+        camera,
+        camera === shotCameraRef.current ? viewAspectFor(state) : null
+      )
       return renderer.domElement.toDataURL('image/png')
     })
 
@@ -803,17 +974,69 @@ export function StageViewport() {
       }
     })
 
+    useStageStore.getState().registerFocus(() => {
+      const director = directorCameraRef.current
+      const controls = controlsRef.current
+      if (!director || !controls) return
+      const state = useStageStore.getState()
+      const target = state.selectedObjectId
+        ? objectEntriesRef.current.get(state.selectedObjectId)?.group
+        : undefined
+      if (target) {
+        const box = new THREE.Box3().setFromObject(target)
+        const center = box.getCenter(new THREE.Vector3())
+        const size = box.getSize(new THREE.Vector3())
+        const radius = Math.max(1, size.length() / 2)
+        const direction = director.position
+          .clone()
+          .sub(controls.target)
+          .normalize()
+        if (direction.lengthSq() < 0.0001) direction.set(1, 0.6, 1).normalize()
+        controls.target.copy(center)
+        director.position
+          .copy(center)
+          .add(direction.multiplyScalar(radius * 3.2))
+        controls.update()
+        invalidateRef.current?.()
+        return
+      }
+      const camera = state.doc?.cameras.find(
+        (item) => item.id === state.selectedCameraId
+      )
+      if (camera) {
+        const targetVec = new THREE.Vector3(...camera.target)
+        const posVec = new THREE.Vector3(...camera.position)
+        const dir = posVec.clone().sub(targetVec)
+        if (dir.lengthSq() < 0.0001) dir.set(0, 1, 5)
+        dir.normalize()
+        controls.target.copy(targetVec)
+        director.position
+          .copy(targetVec)
+          .add(
+            dir.multiplyScalar(Math.max(3, posVec.distanceTo(targetVec) * 1.6))
+          )
+        controls.update()
+        invalidateRef.current?.()
+      }
+    })
+
     return () => {
       useStageStore.getState().registerCapture(null)
       useStageStore.getState().registerViewCapture(null)
+      useStageStore.getState().registerFocus(null)
       observer.disconnect()
-      renderer.setAnimationLoop(null)
+      unsubscribe()
+      scheduler?.dispose()
+      scheduler = null
+      invalidateRef.current = null
+      controls.removeEventListener('change', invalidate)
       renderer.domElement.removeEventListener('pointerdown', onPointerDown)
       renderer.domElement.removeEventListener('pointermove', onPointerMove)
       renderer.domElement.removeEventListener('pointerup', onPointerUp)
       registerStagePathProjector(null)
       transform.removeEventListener('dragging-changed', onTransformDragging)
       transform.removeEventListener('objectChange', onTransformChange)
+      transform.removeEventListener('change', onTransformChange)
       transform.detach()
       transform.dispose()
       scene.remove(transformHelper)
@@ -822,6 +1045,13 @@ export function StageViewport() {
       groundRef.current = null
       disposeObject(objectsGroup)
       disposeObject(cameraGroup)
+      if (lightsGroupRef.current) disposeObject(lightsGroupRef.current)
+      if (lightHelpersGroupRef.current) disposeObject(lightHelpersGroupRef.current)
+      lightsGroupRef.current = null
+      lightHelpersGroupRef.current = null
+      objectEntriesRef.current.clear()
+      timelineCacheRef.current = { doc: null, timeline: null }
+      weatherKindRef.current = null
       renderer.dispose()
       renderer.domElement.remove()
       sceneRef.current = null
@@ -845,15 +1075,14 @@ export function StageViewport() {
     }
   }, [])
 
-  // 场景对象与机位重建
+  // 背景与全景图同步（仅在背景/光照变化时执行）
   useEffect(() => {
     const scene = sceneRef.current
-    const objectsGroup = objectsGroupRef.current
-    const cameraGroup = cameraGroupRef.current
-    if (!scene || !objectsGroup || !cameraGroup || !doc) return
+    if (!scene || !doc) return
 
     const lighting = resolveStageLighting(doc)
-    const isPanorama = doc.background.kind === 'panorama' && Boolean(doc.background.value.trim())
+    const isPanorama =
+      doc.background.kind === 'panorama' && Boolean(doc.background.value.trim())
     const background =
       doc.background.kind === 'color' && doc.background.value
         ? doc.background.value
@@ -882,6 +1111,7 @@ export function StageViewport() {
           texture.generateMipmaps = false
           material.map = texture
           material.needsUpdate = true
+          invalidateRef.current?.()
         },
         undefined,
         () => undefined
@@ -889,49 +1119,88 @@ export function StageViewport() {
       scene.add(mesh)
       panoramaRef.current = mesh
     }
+    invalidateRef.current?.()
+  }, [doc?.background, doc?.lighting])
 
-    disposeObject(objectsGroup)
-    objectsGroup.clear()
-    disposeObject(cameraGroup)
-    cameraGroup.clear()
+  // 独立灯光实体：实际光源 + 视口辅助可视化
+  useEffect(() => {
+    const lightsGroup = lightsGroupRef.current
+    const helpersGroup = lightHelpersGroupRef.current
+    if (!lightsGroup || !helpersGroup) return
+    disposeObject(lightsGroup)
+    lightsGroup.clear()
+    disposeObject(helpersGroup)
+    helpersGroup.clear()
+    for (const light of doc?.lights ?? []) {
+      const rig = createStageLightRig(light)
+      if (rig) lightsGroup.add(rig)
+      helpersGroup.add(createStageLightHelper(light))
+    }
+    invalidateRef.current?.()
+  }, [doc?.lights])
 
-    for (const object of doc.objects) {
-      objectsGroup.add(
-        createStageObject(object, {
-          renderer: rendererRef.current ?? undefined,
-          onError: (failedObject, error) => {
-            const key = failedObject.assetPath ?? failedObject.id
-            if (warnedModelAssetsRef.current.has(key)) return
-            warnedModelAssetsRef.current.add(key)
-            console.warn(
-              '[stage] glTF 加载失败，回退占位人形：',
-              failedObject.assetPath,
-              error
-            )
-            useUIStore
-              .getState()
-              .showToast(
-                st('window.errorModelLoadFallback', { name: failedObject.name }),
-                'error'
-              )
-          }
-        })
-      )
+  // 场景对象同步：未变对象复用，仅 transform/visible 变化就地更新
+  useEffect(() => {
+    const scene = sceneRef.current
+    const objectsGroup = objectsGroupRef.current
+    if (!scene || !objectsGroup || !doc) return
+
+    const entries = objectEntriesRef.current
+    const nextIds = new Set(doc.objects.map((object) => object.id))
+    for (const [id, entry] of [...entries]) {
+      if (!nextIds.has(id)) {
+        objectsGroup.remove(entry.group)
+        disposeObject(entry.group)
+        entries.delete(id)
+      }
     }
 
-    for (const camera of doc.cameras) {
-      cameraGroup.add(
-        createCameraMarker(
-          camera,
-          camera.id === (selectedCameraRef.current ?? doc.activeCameraId)
-        )
-      )
+    for (const object of doc.objects) {
+      const existing = entries.get(object.id)
+      if (existing && !needsObjectRebuild(existing.source, object)) {
+        existing.group.position.fromArray(object.transform.position)
+        existing.group.rotation.fromArray(object.transform.rotation)
+        existing.group.scale.fromArray(object.transform.scale)
+        existing.group.visible = object.visible !== false
+        existing.source = object
+        objectsGroup.add(existing.group)
+        continue
+      }
+      if (existing) {
+        objectsGroup.remove(existing.group)
+        disposeObject(existing.group)
+        entries.delete(object.id)
+      }
+      const group = createStageObject(object, {
+        renderer: rendererRef.current ?? undefined,
+        onError: (failedObject, error) => {
+          const key = failedObject.assetPath ?? failedObject.id
+          if (warnedModelAssetsRef.current.has(key)) return
+          warnedModelAssetsRef.current.add(key)
+          console.warn(
+            '[stage] glTF 加载失败，回退占位人形：',
+            failedObject.assetPath,
+            error
+          )
+          useUIStore
+            .getState()
+            .showToast(
+              st('window.errorModelLoadFallback', { name: failedObject.name }),
+              'error'
+            )
+        }
+      })
+      objectsGroup.add(group)
+      if (group instanceof THREE.Group) {
+        entries.set(object.id, { source: object, group })
+      }
     }
 
     updateSelectionHelper()
     syncTransformControls()
     syncShotCamera()
-  }, [doc])
+    invalidateRef.current?.()
+  }, [doc?.objects])
 
   const updateSelectionHelper = (): void => {
     const scene = sceneRef.current
@@ -947,15 +1216,14 @@ export function StageViewport() {
 
     const selectedId = useStageStore.getState().selectedObjectId
     if (!selectedId) return
-    const target = objectsGroup.children.find(
-      (child) => child.userData.stageObjectId === selectedId
-    )
+    const target = objectEntriesRef.current.get(selectedId)?.group
     if (!target) return
 
     const helper = new THREE.BoxHelper(target, SELECTED_COLOR)
     helper.visible = viewModeRef.current === 'director'
     scene.add(helper)
     selectionRef.current = helper
+    invalidateRef.current?.()
   }
 
   const syncTransformControls = (): void => {
@@ -973,9 +1241,7 @@ export function StageViewport() {
     }
 
     const objectTarget = state.selectedObjectId
-      ? objectsGroup.children.find(
-          (child) => child.userData.stageObjectId === state.selectedObjectId
-        )
+      ? objectEntriesRef.current.get(state.selectedObjectId)?.group
       : undefined
     const cameraTarget = state.selectedCameraId
       ? cameraGroup?.children.find(
@@ -1008,8 +1274,18 @@ export function StageViewport() {
 
     shot.position.fromArray(source.position)
     shot.fov = source.fov
-    shot.aspect = aspectRef.current
-    shot.lookAt(new THREE.Vector3(...source.target))
+    const live = useStageStore.getState()
+    const selectedShot = currentDoc.shots.find(
+      (item) =>
+        item.id === live.selectedShotId && item.cameraId === source.id
+    )
+    shot.aspect = stageAspectRatio(source.aspect ?? selectedShot?.aspect)
+    lookTargetRef.current.set(
+      source.target[0],
+      source.target[1],
+      source.target[2]
+    )
+    shot.lookAt(lookTargetRef.current)
     shot.updateProjectionMatrix()
   }
 
@@ -1017,11 +1293,13 @@ export function StageViewport() {
   useEffect(() => {
     updateSelectionHelper()
     syncTransformControls()
+    invalidateRef.current?.()
   }, [selectedObjectId, selectedCameraId])
 
   // 变换模式
   useEffect(() => {
     transformRef.current?.setMode(transformMode)
+    invalidateRef.current?.()
   }, [transformMode])
 
   // 播放开始时隐藏编辑辅助；停止后恢复当前视角
@@ -1052,6 +1330,7 @@ export function StageViewport() {
     if (cameraGroupRef.current) cameraGroupRef.current.visible = !cameraMode
     syncTransformControls()
     syncShotCamera()
+    invalidateRef.current?.()
   }, [playing])
 
   // 机位标记选中色与当前相机
@@ -1071,7 +1350,8 @@ export function StageViewport() {
       )
     }
     syncShotCamera()
-  }, [selectedCameraId, doc])
+    invalidateRef.current?.()
+  }, [selectedCameraId, doc?.cameras, doc?.activeCameraId])
 
   // 视角切换
   useEffect(() => {
@@ -1101,7 +1381,8 @@ export function StageViewport() {
     }
     syncTransformControls()
     syncShotCamera()
-  }, [viewMode, selectedCameraId, doc])
+    invalidateRef.current?.()
+  }, [viewMode, selectedCameraId, doc?.cameras, doc?.activeCameraId])
 
   useEffect(() => {
     if (!doc) return
@@ -1135,19 +1416,22 @@ export function StageViewport() {
     if (sceneRef.current && !panoramaRef.current) {
       sceneRef.current.background = new THREE.Color(lighting.background)
     }
-    if (sceneRef.current) {
+    const nextWeather = lighting.weather ?? null
+    if (sceneRef.current && weatherKindRef.current !== nextWeather) {
       if (weatherRef.current) {
         sceneRef.current.remove(weatherRef.current.object)
         weatherRef.current.dispose()
         weatherRef.current = null
       }
-      if (lighting.weather) {
-        const weather = createStageWeather(lighting.weather)
+      if (nextWeather) {
+        const weather = createStageWeather(nextWeather)
         weatherRef.current = weather
         sceneRef.current.add(weather.object)
       }
+      weatherKindRef.current = nextWeather
     }
-  }, [doc])
+    invalidateRef.current?.()
+  }, [doc?.lighting, doc?.background])
 
   const disposePathObject = (object: THREE.Object3D): void => {
     object.traverse((child) => {
@@ -1295,7 +1579,15 @@ export function StageViewport() {
 
   useEffect(() => {
     syncPaths()
-  }, [doc, selectedShotId, selectedPathId, selectedCameraId, viewMode, playing])
+    invalidateRef.current?.()
+  }, [
+    selectedShotPaths,
+    selectedPathId,
+    selectedCameraId,
+    viewMode,
+    playing,
+    doc?.cameras
+  ])
 
   return <div ref={hostRef} className="absolute inset-0" />
 }

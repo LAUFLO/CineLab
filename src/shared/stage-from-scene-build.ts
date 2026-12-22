@@ -3,7 +3,9 @@ import type { SceneFacing, SceneSizeClass } from './scene-draft'
 import {
   FALLBACK_OBJECT_PRESET,
   builtinObjectPresets,
-  findObjectPreset
+  findObjectPreset,
+  presetDisplayName,
+  stageObjectFromPreset
 } from './scene-object-presets'
 import type { StageCamera, StageObject, StageVec3 } from './stage-schema'
 
@@ -39,8 +41,8 @@ export function buildStageFromDraft(
   const warnings: string[] = []
 
   const objects: StageObject[] = result.draft.objects.map((item, index) => {
-    const preset =
-      findObjectPreset(presets, item.label) ?? FALLBACK_OBJECT_PRESET
+    const matchedPreset = findObjectPreset(presets, item.label)
+    const preset = matchedPreset ?? FALLBACK_OBJECT_PRESET
     const sizeScale = SIZE_SCALE[item.sizeClass] * globalScale
     const base: StageVec3 =
       preset.shape === 'human' || preset.shape === 'crowd'
@@ -53,21 +55,17 @@ export function buildStageFromDraft(
         : item.depthLayer === 'far'
           ? depth * 0.3 * globalScale
           : 0
-    return {
+    return stageObjectFromPreset(preset, {
       id: `object_${stamp}_${index}`,
-      type: preset.shape,
-      name: item.label,
-      transform: {
-        position: [x, 0, z],
-        rotation: [0, item.facing ? FACING_YAW[item.facing] : 0, 0],
-        scale: [
-          base[0] * sizeScale,
-          base[1] * sizeScale,
-          base[2] * sizeScale
-        ]
-      },
-      color: preset.color
-    }
+      name: matchedPreset ? presetDisplayName(matchedPreset) : item.label,
+      position: [x, 0, z],
+      rotation: [0, item.facing ? FACING_YAW[item.facing] : 0, 0],
+      scale: [
+        base[0] * sizeScale,
+        base[1] * sizeScale,
+        base[2] * sizeScale
+      ]
+    })
   })
 
   const room = result.draft.room

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Icon } from '../components/Icon'
+import { useUIStore } from '../stores/ui'
 import { useStageStore } from './stageStore'
 import {
   NativeSelect,
@@ -17,6 +18,8 @@ import type { ProgramSegment } from '@shared/stage-program'
 import {
   buildCameraMoveTrack,
   CAMERA_MOVE_PRESETS,
+  stageCameraMoveLabelKey,
+  stageCameraMovePreset,
   type CameraMovePreset
 } from '@shared/stage-camera-moves'
 import type {
@@ -69,6 +72,12 @@ export function StageTimeline() {
   const setShotDuration = useStageStore((state) => state.setShotDuration)
   const captureKeyframe = useStageStore((state) => state.captureKeyframe)
   const removeKeyframe = useStageStore((state) => state.removeKeyframe)
+  const captureActionKeyframe = useStageStore(
+    (state) => state.captureActionKeyframe
+  )
+  const updateActionKeyframe = useStageStore(
+    (state) => state.updateActionKeyframe
+  )
   const seek = useStageStore((state) => state.seek)
   const seekProgram = useStageStore((state) => state.seekProgram)
   const play = useStageStore((state) => state.play)
@@ -80,10 +89,14 @@ export function StageTimeline() {
   const [autoCoverageOpen, setAutoCoverageOpen] = useState(false)
   const [autoSubjects, setAutoSubjects] = useState<string[]>([])
   const [autoMenuPosition, setAutoMenuPosition] = useState({ x: 0, y: 0 })
+  const [moveMenuOpen, setMoveMenuOpen] = useState(false)
+  const [moveMenuPosition, setMoveMenuPosition] = useState({ x: 0, y: 0 })
 
   const shot = doc?.shots.find((item) => item.id === selectedShotId)
   const duration = shot?.durationMs ?? 5000
   const track = shot?.cameraTrack ?? []
+  const moveLabelKey = shot ? stageCameraMoveLabelKey(shot) : null
+  const currentMove = shot ? stageCameraMovePreset(shot) : null
   const timeline = useMemo(
     () =>
       doc
@@ -120,6 +133,47 @@ export function StageTimeline() {
     playbackScope === 'program' ? timeline.durationMs > 0 : !!shot
 
   const [dragIndex, setDragIndex] = useState<number | null>(null)
+  const [actionDrag, setActionDrag] = useState<{
+    objectId: string
+    index: number
+  } | null>(null)
+
+  const startActionDrag = (
+    event: React.PointerEvent,
+    objectId: string,
+    index: number,
+    keyTimeMs: number
+  ): void => {
+    event.stopPropagation()
+    const target = event.currentTarget as HTMLElement
+    const trackEl = target.parentElement
+    if (!trackEl || !shot) return
+    setActionDrag({ objectId, index })
+    seek(keyTimeMs)
+    const move = (moveEvent: PointerEvent): void => {
+      const rect = trackEl.getBoundingClientRect()
+      if (rect.width <= 0) return
+      const ratio = Math.min(
+        1,
+        Math.max(0, (moveEvent.clientX - rect.left) / rect.width)
+      )
+      const state = useStageStore.getState()
+      const currentShot = state.doc?.shots.find(
+        (item) => item.id === state.selectedShotId
+      )
+      if (!currentShot) return
+      state.updateActionKeyframe(objectId, index, {
+        timeMs: Math.round(ratio * currentShot.durationMs)
+      })
+    }
+    const up = (): void => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+      setActionDrag(null)
+    }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+  }
 
   const applyCameraMove = (presetId: string): void => {
     const state = useStageStore.getState()
@@ -131,13 +185,22 @@ export function StageTimeline() {
       ? doc.cameras.find((item) => item.id === shot.cameraId)
       : undefined
     if (!shot || !camera) return
-    state.applyCommands([
+    const applied = state.applyCommands([
       {
         type: 'setCameraTrack',
         shotId,
-        track: buildCameraMoveTrack(presetId as CameraMovePreset, camera, shot.durationMs)
-      }
+        track: buildCameraMoveTrack(presetId as CameraMovePreset, camera, shot.durationMs),
+        cameraMove: presetId as CameraMovePreset
+      },
+      ...(shot.intent
+        ? [{ type: 'clearShotIntent' as const, shotId }]
+        : [])
     ])
+    if (applied && shot.paths?.some((item) => item.kind === 'camera')) {
+      useUIStore
+        .getState()
+        .showToast(t('timeline.cameraMoveApplied'), 'info')
+    }
   }
 
   const startDrag = (
@@ -482,23 +545,50 @@ export function StageTimeline() {
           >
             {t('timeline.byDialogue')}
           </Button>
-          <NativeSelect
-            className="!min-w-[76px] !rounded-md !px-2 !text-[11px]"
-            value=""
-            disabled={!shot}
-            onChange={(event) => {
-              applyCameraMove(event.target.value)
-              event.target.value = ''
-            }}
-            title={t('timeline.cameraMoveTitle')}
-          >
-            <option value="">{t('timeline.cameraMovePreset')}</option>
-            {CAMERA_MOVE_PRESETS.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.label}
-              </option>
-            ))}
-          </NativeSelect>
+          <div className="relative">
+            <Button
+              type="button"
+              variant="secondary"
+              size="none"
+              className={TEXT_BUTTON_CLASS}
+              disabled={!shot}
+              title={t('timeline.cameraMoveTitle')}
+              onClick={(event) => {
+                const rect = event.currentTarget.getBoundingClientRect()
+                setMoveMenuPosition({
+                  x: rect.right - 112,
+                  y: rect.bottom + 6
+                })
+                setMoveMenuOpen((open) => !open)
+              }}
+            >
+              <Icon name="video" size={12} />
+              {moveLabelKey ? t(moveLabelKey) : t('timeline.cameraMove')}
+              <Icon name="chevron-down" size={10} />
+            </Button>
+            <Menu
+              open={moveMenuOpen}
+              onClose={() => setMoveMenuOpen(false)}
+              x={moveMenuPosition.x}
+              y={moveMenuPosition.y}
+              width={112}
+              placement="auto"
+              maxHeight={240}
+            >
+              {CAMERA_MOVE_PRESETS.map((item) => (
+                <MenuItem
+                  key={item.id}
+                  active={currentMove === item.id}
+                  onSelect={() => {
+                    applyCameraMove(item.id)
+                    setMoveMenuOpen(false)
+                  }}
+                >
+                  {t(item.labelKey)}
+                </MenuItem>
+              ))}
+            </Menu>
+          </div>
           <Button
             type="button"
             variant="secondary"
@@ -509,6 +599,18 @@ export function StageTimeline() {
           >
             <Icon name="pin" size={12} />
             {t('timeline.captureKeyframe')}
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            size="none"
+            className={TEXT_BUTTON_CLASS}
+            onClick={() => captureActionKeyframe()}
+            disabled={!shot || !selectedObjectId}
+            title={t('timeline.captureActionTitle')}
+          >
+            <Icon name="pin" size={12} />
+            {t('timeline.captureActionKeyframe')}
           </Button>
           <Button
             type="button"
@@ -786,6 +888,70 @@ export function StageTimeline() {
               />
             </div>
           )}
+
+          {playbackScope === 'shot' &&
+          shot &&
+          (shot.actionTracks?.length ?? 0) > 0 ? (
+            <div className="mt-1.5 flex flex-col gap-1">
+              {(shot.actionTracks ?? []).map((actionTrack) => {
+                const objectName =
+                  doc?.objects.find(
+                    (object) => object.id === actionTrack.objectId
+                  )?.name ?? actionTrack.objectId
+                return (
+                  <div
+                    key={actionTrack.objectId}
+                    className="relative h-[28px] overflow-hidden rounded-md border border-border bg-surface-raised"
+                  >
+                    <span className="pointer-events-none absolute top-1/2 left-1.5 max-w-[45%] -translate-y-1/2 overflow-hidden text-ellipsis whitespace-nowrap text-[9px] text-fg-subtle">
+                      {objectName}
+                    </span>
+                    {[...actionTrack.keys]
+                      .sort((a, b) => a.timeMs - b.timeMs)
+                      .map((key, index) => (
+                        <Button
+                          key={`${key.timeMs}-${index}`}
+                          type="button"
+                          variant="ghost"
+                          size="none"
+                          className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 !rounded-full border-2 border-surface p-0 shadow-[0_0_0_1px_var(--border-strong)] ${
+                            actionDrag?.objectId === actionTrack.objectId &&
+                            actionDrag.index === index
+                              ? '!bg-accent hover:!bg-accent'
+                              : 'bg-fg-subtle hover:!bg-fg'
+                          }`}
+                          style={{
+                            left: `${Math.min(100, (key.timeMs / duration) * 100)}%`,
+                            width: 12,
+                            height: 12
+                          }}
+                          title={`${objectName} · ${formatTime(key.timeMs)}${
+                            key.pose ? ` · ${key.pose}` : ''
+                          }`}
+                          onPointerDown={(event) =>
+                            startActionDrag(
+                              event,
+                              actionTrack.objectId,
+                              index,
+                              key.timeMs
+                            )
+                          }
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            if (actionDrag === null) {
+                              useStageStore
+                                .getState()
+                                .selectObject(actionTrack.objectId)
+                              seek(key.timeMs)
+                            }
+                          }}
+                        />
+                      ))}
+                  </div>
+                )
+              })}
+            </div>
+          ) : null}
 
           {!shot ? (
             <div className="pointer-events-none absolute top-[58%] left-1/2 -translate-x-1/2 -translate-y-1/2 text-[10px] whitespace-nowrap text-fg-subtle">

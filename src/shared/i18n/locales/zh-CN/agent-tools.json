@@ -110,6 +110,7 @@
     "objectNotFound": "找不到这个对象",
     "objectsRequired": "objects 不能为空",
     "openSceneFailed": "打开导演台场景失败",
+    "presetNotFound": "找不到道具预设：{{name}}",
     "previsConfirmAction": "允许并依次执行",
     "previsConfirmTitle": "确认预演操作（可取消）",
     "previsPlanIntro": "下面是一串自动操作，允许后会依次执行；点「取消」不会改动场景。",

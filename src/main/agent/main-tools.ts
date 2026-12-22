@@ -8,10 +8,12 @@ import {
   DEFAULT_PREVIEW_OPTIONS,
   STAGE_ASPECTS,
   STAGE_EASINGS,
+  STAGE_LIGHT_KINDS,
   STAGE_LIMITS,
   STAGE_OBJECT_TYPES,
   STAGE_POSE_PRESETS
 } from '@shared/stage-schema'
+import { builtinObjectPresets } from '@shared/scene-object-presets'
 import { listAllAssets } from '../library/store'
 import { listProviders } from '../settings/store'
 import { AGENT_CAPABILITIES } from './capabilities/registry'
@@ -260,6 +262,11 @@ export async function executeMainTool(
         posePresets: STAGE_POSE_PRESETS,
         easings: STAGE_EASINGS,
         aspects: STAGE_ASPECTS,
+        lightKinds: STAGE_LIGHT_KINDS,
+        propPresets: builtinObjectPresets().map((preset) => ({
+          name: preset.name,
+          label: preset.aliases[0] ?? preset.name
+        })),
         limits: STAGE_LIMITS,
         preview: DEFAULT_PREVIEW_OPTIONS
       }

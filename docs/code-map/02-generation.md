@@ -2,7 +2,7 @@
 
 日期：2026-11-30
 状态：现行
-适用版本：v0.8.1
+适用版本：v0.8.2
 最后核对：2026-12-22
 > 2026-12-21：剪辑室文案成片与生成编排同步——`pipelineBridge` 统一复用 `buildTimelineFromOutputs`，`script-film` 复用 `audio.tts` 生成结果，未改动模型供应商适配契约。
 > 2026-12-20：http-template 支持音频与 3D 模型——`start-generation.ts` 音频与 3D 分支允许 `adapter: "http-template"` 走通用模板执行器（任务级 `runId` 传入 `{{uuid}}` 保证重试一致；图像/音频/3D 分别以 `image/png`、`audio/mpeg`、`model/gltf-binary` 作为下载 MIME 兜底）；模板引擎新增 `{{uuid}}`、`{{provider.origin}}` 变量，`submit.headers` / `poll.headers` / `auth.headers` 运行时解析模板变量，`poll.resultBaseUrl` + `poll.resultAuth` 支持按 origin 拼接相对结果地址并携带模板认证头下载，结果下载解析 Content-Type / Content-Disposition / URL 扩展名并支持 `outputMime` 兜底；`models-config.ts` 的 `CAPABILITIES` 补充 `model3d.generate`，`capabilities.ts` 与 `HTTP_TEMPLATE_CONTRACT` 补充 `text-to-3d` / `image-to-3d` 模式，`inferModelInputs` / `inferModelModes` 支持 http-template 3D 推断；`ingest.ts` 补充 `audio/ogg` 等 MIME 与 3D 扩展名映射；新增错误文案 `provider.downloadResultFailed`、`provider.taskTimeout` 中英双语。测试：`http-template-dsl.test.ts`、`http-template-dispatch.test.ts`、`models-config.test.ts`、`capabilities.test.ts`、`model-inputs.test.ts`、`ingest.test.ts`。
@@ -183,7 +183,8 @@ Prompt Bar / 节点操作
 <!-- AUTO:files:start -->
 | 文件 | 行数 |
 |---|---|
-| `src/main/assets/ingest.ts` | 333 |
+| `src/main/assets/gltf-package.ts` | 79 |
+| `src/main/assets/ingest.ts` | 349 |
 | `src/main/auth/token-cache.ts` | 52 |
 | `src/main/catalog/service.ts` | 80 |
 | `src/main/engine/generation-error.ts` | 66 |
@@ -209,6 +210,7 @@ Prompt Bar / 节点操作
 | `src/main/media/concat.ts` | 306 |
 | `src/main/media/depth-tasks.ts` | 97 |
 | `src/main/media/depth.ts` | 261 |
+| `src/main/media/export-encoding.ts` | 302 |
 | `src/main/media/ffmpeg.ts` | 335 |
 | `src/main/media/frames.ts` | 85 |
 | `src/main/media/grid.ts` | 68 |
@@ -217,6 +219,7 @@ Prompt Bar / 节点操作
 | `src/main/media/process.ts` | 28 |
 | `src/main/media/proxy.ts` | 101 |
 | `src/main/media/range.ts` | 32 |
+| `src/main/media/render-workers.ts` | 82 |
 | `src/main/media/sound-library.ts` | 54 |
 | `src/main/media/stem-tasks.ts` | 204 |
 | `src/main/media/stems.ts` | 424 |
@@ -331,6 +334,7 @@ Prompt Bar / 节点操作
 <!-- AUTO:exports:start -->
 | 文件 | 导出 |
 |---|---|
+| `src/main/assets/gltf-package.ts` | `InlineGltfResult`、`inlineGltfResources` |
 | `src/main/assets/ingest.ts` | `IngestInput`、`ingestAsset`、`IngestFileInput`、`ingestAssetFile`、`saveModelThumbnail` |
 | `src/main/auth/token-cache.ts` | `TokenLoaderResult`、`getCachedToken`、`clearTokenCache` |
 | `src/main/catalog/service.ts` | `catalogOverridePath`、`broadcastCatalogChanged`、`loadCatalogOverride`、`startCatalogService` |
@@ -356,6 +360,7 @@ Prompt Bar / 节点操作
 | `src/main/media/concat.ts` | `ConcatResolution`、`ConcatQuality`、`ConcatOptions`、`concatVideoFiles`、`concatVideos` |
 | `src/main/media/depth-tasks.ts` | `startDepthTask`、`cancelDepthTask`、`cancelAllDepthTasks`、`listDepthTasks` |
 | `src/main/media/depth.ts` | `DepthCaptureOptions`、`captureDepth` |
+| `src/main/media/export-encoding.ts` | `ExportQuality`、`ExportEncodingSettings`、`EncodingPlan`、`resolveExportCrf`、`softwareEncoderArgs`、`hardwareEncoderArgs`、`frameWorkerCount`、`splitFrameRanges`、`canUseEncoder`、`hardwareCandidates`、`pickHardwareEncoder`、`resolveEncoding` |
 | `src/main/media/ffmpeg.ts` | `ffmpegBinary`、`ffprobeBinary`、`RunFfmpegOptions`、`runFfmpeg`、`runFfmpegCapture`、`runFfmpegBuffer`、`probeMedia` |
 | `src/main/media/frames.ts` | `extractFrame` |
 | `src/main/media/grid.ts` | `splitGrid` |
@@ -364,6 +369,7 @@ Prompt Bar / 节点操作
 | `src/main/media/process.ts` | `pythonBinary`、`killProcessTree` |
 | `src/main/media/proxy.ts` | `ensureProxy` |
 | `src/main/media/range.ts` | `ByteRange`、`parseByteRange` |
+| `src/main/media/render-workers.ts` | `WorkerChannel`、`RenderChannelKind`、`ensureRenderChannel`、`attachRenderWorker` |
 | `src/main/media/sound-library.ts` | `listSounds`、`importSound` |
 | `src/main/media/stem-tasks.ts` | `startStemTask`、`cancelStemTask`、`cancelAllStemTasks`、`hasActiveStemTasks` |
 | `src/main/media/stems.ts` | `StemOptions`、`disposeStemCache`、`separateStems` |

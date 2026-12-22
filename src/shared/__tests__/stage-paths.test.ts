@@ -198,6 +198,27 @@ describe('stage-paths', () => {
     ])
   })
 
+  it('mergeCameraTrack 保留手动帧并替换预设/语义/路径帧', () => {
+    const vec = (x: number): [number, number, number] => [x, 0, 0]
+    const aim: [number, number, number] = [0, 0, 1]
+    const existing = [
+      { timeMs: 0, position: vec(0), target: aim, fov: 50, source: 'preset' as const },
+      { timeMs: 500, position: vec(1), target: aim, fov: 50, source: 'intent' as const },
+      { timeMs: 1200, position: vec(2), target: aim, fov: 50, source: 'path' as const },
+      { timeMs: 2000, position: vec(3), target: aim, fov: 50, source: 'manual' as const },
+      { timeMs: 3000, position: vec(4), target: aim, fov: 50 }
+    ]
+    const generated = [
+      { timeMs: 0, position: vec(9), target: aim, fov: 50, source: 'path' as const },
+      { timeMs: 1000, position: vec(8), target: aim, fov: 50, source: 'path' as const }
+    ]
+    const merged = mergeCameraTrack(existing, generated, true)
+    expect(merged.map((key) => key.position[0])).toEqual([9, 8, 3, 4])
+    expect(
+      merged.some((key) => key.source === 'preset' || key.source === 'intent')
+    ).toBe(false)
+  })
+
   it('validateStagePath 拒绝非法路径', () => {
     expect(
       validateStagePath(makePath(), 1000, new Set())[0]

@@ -4,17 +4,22 @@ import type {
   StageCamera,
   StageShot
 } from '@shared/stage-schema'
-import { sampleCameraTrack } from '@shared/stage-timeline'
-import { buildProgramTimeline, programAt } from '@shared/stage-program'
+import { stageAspectRatio } from '@shared/stage-schema'
+import { sampleActionTrack, sampleCameraTrack } from '@shared/stage-timeline'
+import {
+  buildProgramTimeline,
+  formatTimecode,
+  programAt
+} from '@shared/stage-program'
 import { resolveStageLighting } from '@shared/stage-lighting'
 import { applyStageFigurePose } from './stage-figure'
-import { isStagePoseName } from '@shared/stage-motions'
 import {
   createStageObject,
   disposeObject3D,
   waitForStageModels
 } from './stage-scene'
 import { createStageGround, type StageGround } from './stage-ground'
+import { createStageLightRig } from './stage-lights'
 import { createStageWeather, type StageWeather } from './stage-weather'
 import { assetUrl } from '../lib/asset-url'
 
@@ -43,6 +48,26 @@ interface ProgramFrame {
   clean: string
 }
 
+interface StageRenderBridge {
+  writeFrame(buffer: ArrayBuffer): Promise<void>
+  reportProgress(frame: number): void
+}
+
+interface StageRangeLabel {
+  shotLabel?: string
+  caption?: string
+}
+
+interface StageRangeInput {
+  startFrame: number
+  endFrame: number
+  fps: number
+  mode: 'shot' | 'program'
+  shotId?: string
+  rangeStartMs?: number
+  labels?: Record<string, StageRangeLabel>
+}
+
 declare global {
   interface Window {
     __setStagePreview?: (input: StageRenderInput) => Promise<boolean>
@@ -54,13 +79,17 @@ declare global {
     ) => ProgramFrame
     __renderShotFrame?: (shotId: string, timeMs: number) => string
     __renderOverview?: (width: number, height: number) => string
+    __renderStageRange?: (input: StageRangeInput) => Promise<number>
+    stageRenderBridge?: StageRenderBridge
   }
 }
 
 let scene: THREE.Scene | null = null
 let renderer: THREE.WebGLRenderer | null = null
 let camera: THREE.PerspectiveCamera | null = null
+const renderTarget = new THREE.Vector3()
 let objectsGroup: THREE.Group | null = null
+let lightsGroup: THREE.Group | null = null
 let doc: DirectorStageDoc | null = null
 let shot: StageShot | null = null
 let ground: StageGround | null = null
@@ -69,12 +98,18 @@ let fps = 24
 let overlayCanvas: HTMLCanvasElement | null = null
 let panoramaMesh: THREE.Mesh | null = null
 let weather: StageWeather | null = null
+let renderWidth = 1280
+let renderHeight = 720
 
 function disposeCurrent(): void {
   if (weather) {
     scene?.remove(weather.object)
     weather.dispose()
     weather = null
+  }
+  if (lightsGroup) {
+    disposeObject3D(lightsGroup)
+    lightsGroup.clear()
   }
   if (!objectsGroup) return
   disposeObject3D(objectsGroup)
@@ -100,6 +135,10 @@ function buildScene(input: StageRenderInput): void {
     document.body.appendChild(renderer.domElement)
   }
   renderer.setSize(input.width, input.height, false)
+  renderWidth = input.width
+  renderHeight = input.height
+  renderer.setScissorTest(false)
+  renderer.setViewport(0, 0, renderWidth, renderHeight)
 
   if (!scene) {
     scene = new THREE.Scene()
@@ -205,6 +244,16 @@ function buildScene(input: StageRenderInput): void {
   for (const object of doc.objects) {
     objectsGroup.add(createStageObject(object, { renderer }))
   }
+  if (scene) {
+    if (!lightsGroup) {
+      lightsGroup = new THREE.Group()
+      scene.add(lightsGroup)
+    }
+    for (const light of doc.lights ?? []) {
+      const rig = createStageLightRig(light)
+      if (rig) lightsGroup.add(rig)
+    }
+  }
   objectsGroup.traverse((child) => {
     if (child instanceof THREE.Mesh) {
       child.castShadow = true
@@ -217,35 +266,41 @@ function buildScene(input: StageRenderInput): void {
   }
 }
 
-function applyActionPose(target: StageShot, timeMs: number): void {
-  if (!objectsGroup) return
-  for (const track of target.actionTracks ?? []) {
-    const group = objectsGroup.children.find(
-      (child) => child.userData.stageObjectId === track.objectId
-    )
-    if (!(group instanceof THREE.Group)) continue
-
-    const keys = [...track.keys].sort((a, b) => a.timeMs - b.timeMs)
-    let key = keys[0]
-    for (const candidate of keys) {
-      if (candidate.timeMs <= timeMs) key = candidate
+function resetObjectsToDoc(): Map<string, THREE.Group> {
+  const entries = new Map<string, THREE.Group>()
+  if (!objectsGroup || !doc) return entries
+  for (const child of objectsGroup.children) {
+    const id = child.userData.stageObjectId
+    if (typeof id === 'string' && child instanceof THREE.Group) {
+      entries.set(id, child)
     }
-    if (!key) continue
+  }
+  for (const object of doc.objects) {
+    const group = entries.get(object.id)
+    if (!group) continue
+    group.position.fromArray(object.transform.position)
+    group.rotation.fromArray(object.transform.rotation)
+  }
+  return entries
+}
 
-    if (key.pose && isStagePoseName(key.pose)) {
+function applyActionPose(target: StageShot, timeMs: number): void {
+  const entries = resetObjectsToDoc()
+  for (const track of target.actionTracks ?? []) {
+    const group = entries.get(track.objectId)
+    if (!group) continue
+    const sample = sampleActionTrack(track, timeMs)
+    if (!sample) continue
+    if (sample.position) group.position.fromArray(sample.position)
+    if (sample.rotation) group.rotation.fromArray(sample.rotation)
+    if (sample.pose) {
       const figure = group.children.find(
         (child) => child.name === 'stageFigure'
       )
       if (figure instanceof THREE.Group) {
-        applyStageFigurePose(
-          figure,
-          key.pose,
-          timeMs - (key.timeMs ?? 0)
-        )
+        applyStageFigurePose(figure, sample.pose, sample.poseTimeMs)
       }
     }
-    if (key.position) group.position.fromArray(key.position)
-    if (key.rotation) group.rotation.fromArray(key.rotation)
   }
 }
 
@@ -253,6 +308,39 @@ window.__setStagePreview = async (input: StageRenderInput): Promise<boolean> => 
   buildScene(input)
   await waitForStageModels()
   return true
+}
+
+/** 按画幅在输出画布内居中渲染；画幅与输出尺寸不一致时两侧/上下留黑 */
+function renderFitted(aspect: number): void {
+  if (!renderer || !scene || !camera) {
+    throw new Error('stage renderer not ready')
+  }
+  const width = renderWidth
+  const height = renderHeight
+  const outputAspect = width / height
+  renderer.setScissorTest(false)
+  renderer.setViewport(0, 0, width, height)
+  if (Math.abs(aspect - outputAspect) < 0.001) {
+    renderer.render(scene, camera)
+    return
+  }
+  let viewWidth = width
+  let viewHeight = height
+  if (outputAspect > aspect) {
+    viewWidth = height * aspect
+  } else {
+    viewHeight = width / aspect
+  }
+  const viewX = (width - viewWidth) / 2
+  const viewY = (height - viewHeight) / 2
+  renderer.setClearColor(0x000000, 1)
+  renderer.clear()
+  renderer.setViewport(viewX, viewY, viewWidth, viewHeight)
+  renderer.setScissor(viewX, viewY, viewWidth, viewHeight)
+  renderer.setScissorTest(true)
+  renderer.render(scene, camera)
+  renderer.setScissorTest(false)
+  renderer.setViewport(0, 0, width, height)
 }
 
 function renderShotFrame(
@@ -265,23 +353,32 @@ function renderShotFrame(
   }
   applyActionPose(target, timeMs)
   const sample = sampleCameraTrack(source, target, timeMs)
+  const aspect = stageAspectRatio(target.aspect)
   camera.position.fromArray(sample.position)
   camera.fov = sample.fov
-  camera.lookAt(new THREE.Vector3(...sample.target))
+  camera.aspect = aspect
+  renderTarget.set(sample.target[0], sample.target[1], sample.target[2])
+  camera.lookAt(renderTarget)
   camera.updateProjectionMatrix()
   ground?.setCameraPosition(camera.position)
-  weather?.update(timeMs, camera.position)
-  renderer.render(scene, camera)
+  weather?.update(timeMs, {
+    position: camera.position,
+    focus: renderTarget,
+    distance: camera.position.distanceTo(renderTarget)
+  })
+  renderFitted(aspect)
 }
 
 function renderBlack(): string {
   if (!renderer) throw new Error('stage renderer not ready')
+  renderer.setScissorTest(false)
+  renderer.setViewport(0, 0, renderWidth, renderHeight)
   renderer.setClearColor(0x000000, 1)
   renderer.clear()
   return renderer.domElement.toDataURL('image/jpeg', 0.92)
 }
 
-function renderOverlay(overlay: ProgramOverlay): string {
+function composeOverlay(overlay: ProgramOverlay): HTMLCanvasElement {
   if (!renderer) throw new Error('stage renderer not ready')
   const width = renderer.domElement.width
   const height = renderer.domElement.height
@@ -310,7 +407,78 @@ function renderOverlay(overlay: ProgramOverlay): string {
     context.fillText(overlay.caption, width / 2, height - 36 * unit)
   }
   context.shadowBlur = 0
-  return overlayCanvas.toDataURL('image/jpeg', 0.92)
+  return overlayCanvas
+}
+
+function renderOverlay(overlay: ProgramOverlay): string {
+  return composeOverlay(overlay).toDataURL('image/jpeg', 0.92)
+}
+
+function canvasToBlob(canvas: HTMLCanvasElement): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(
+      (blob) => (blob ? resolve(blob) : reject(new Error('渲染帧为空'))),
+      'image/jpeg',
+      0.92
+    )
+  })
+}
+
+window.__renderStageRange = async (input: StageRangeInput): Promise<number> => {
+  if (!doc || !renderer || !scene || !camera) {
+    throw new Error('stage renderer not ready')
+  }
+  const bridge = window.stageRenderBridge
+  if (!bridge) throw new Error('stage render bridge missing')
+  const rangeStart = input.rangeStartMs ?? 0
+  const count = Math.max(0, input.endFrame - input.startFrame)
+
+  if (input.mode === 'program') {
+    const timeline = programTimeline ?? buildProgramTimeline(doc)
+    for (let frame = input.startFrame; frame < input.endFrame; frame += 1) {
+      const timeMs = rangeStart + (frame * 1000) / input.fps
+      const segment = programAt(timeline, timeMs)
+      const target = segment
+        ? doc.shots.find((item) => item.id === segment.shotId)
+        : undefined
+      const source = target
+        ? doc.cameras.find((item) => item.id === target.cameraId)
+        : undefined
+      if (target && source && segment) {
+        renderShotFrame(source, target, timeMs - segment.startMs)
+        const label = input.labels?.[target.id]
+        const canvas = label
+          ? composeOverlay({
+              shotLabel: label.shotLabel,
+              timecode: formatTimecode(timeMs, input.fps),
+              caption: label.caption
+            })
+          : renderer.domElement
+        const blob = await canvasToBlob(canvas)
+        await bridge.writeFrame(await blob.arrayBuffer())
+      } else {
+        renderer.setClearColor(0x000000, 1)
+        renderer.clear()
+        const blob = await canvasToBlob(renderer.domElement)
+        await bridge.writeFrame(await blob.arrayBuffer())
+      }
+      bridge.reportProgress(frame - input.startFrame + 1)
+    }
+    return count
+  }
+
+  const target = doc.shots.find((item) => item.id === input.shotId)
+  if (!target) throw new Error('shot missing')
+  const source = doc.cameras.find((item) => item.id === target.cameraId)
+  if (!source) throw new Error('camera missing')
+  for (let frame = input.startFrame; frame < input.endFrame; frame += 1) {
+    const timeMs = rangeStart + (frame * 1000) / input.fps
+    renderShotFrame(source, target, timeMs)
+    const blob = await canvasToBlob(renderer.domElement)
+    await bridge.writeFrame(await blob.arrayBuffer())
+    bridge.reportProgress(frame - input.startFrame + 1)
+  }
+  return count
 }
 
 window.__renderStageFrame = (timeMs: number): string => {
@@ -385,7 +553,12 @@ window.__renderOverview = (width: number, height: number): string => {
   if (!renderer || !scene || !camera || !objectsGroup) {
     throw new Error('stage program not ready')
   }
+  resetObjectsToDoc()
   renderer.setSize(width, height, false)
+  renderWidth = width
+  renderHeight = height
+  renderer.setScissorTest(false)
+  renderer.setViewport(0, 0, width, height)
   camera.aspect = width / height
   camera.fov = 35
 

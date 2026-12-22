@@ -13,6 +13,7 @@ import type { SceneAnalyzeInput } from '@shared/scene-analyze'
 import { getCurrentProjectRoot } from '../project/manager'
 import { analyzeScene } from '../scene/analyze'
 import { ingestAsset, saveModelThumbnail } from '../assets/ingest'
+import { inlineGltfResources } from '../assets/gltf-package'
 
 export function registerSceneIpc(): void {
   handle(
@@ -140,6 +141,24 @@ export function registerSceneIpc(): void {
     if (picked.canceled || picked.filePaths.length === 0) return null
     const file = picked.filePaths[0]
     const ext = extname(file).toLowerCase()
+    if (ext === '.gltf') {
+      try {
+        const packaged = await inlineGltfResources(file)
+        if (packaged.missing.length > 0) {
+          console.warn('[scene] glTF 外部资源缺失，保留原引用：', packaged.missing)
+        }
+        return ingestAsset({
+          projectPath: root,
+          data: packaged.data,
+          kind: 'model',
+          mime: 'model/gltf+json',
+          model: '导入',
+          filename: file
+        })
+      } catch (error) {
+        console.warn('[scene] glTF 外部资源内嵌失败，按原文件导入：', error)
+      }
+    }
     const data = await readFile(file)
     return ingestAsset({
       projectPath: root,

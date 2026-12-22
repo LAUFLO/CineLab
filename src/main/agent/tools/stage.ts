@@ -3,7 +3,13 @@ import { AgentToolError } from './errors'
 import { assertSelectedNode } from './scope'
 
 import type { AgentToolDefinition } from '@shared/agent-tools'
-import { STAGE_EASINGS, STAGE_LIMITS, STAGE_OBJECT_TYPES } from '@shared/stage-schema'
+import {
+  STAGE_ASPECTS,
+  STAGE_EASINGS,
+  STAGE_LIGHT_KINDS,
+  STAGE_LIMITS,
+  STAGE_OBJECT_TYPES
+} from '@shared/stage-schema'
 
 
 const stageNodeIdParameter = {
@@ -69,7 +75,7 @@ export const STAGE_TOOLS: AgentToolDefinition[] = [
     id: 'stage.addObject',
     name: 'stage_add_object',
     description:
-      '向导演台场景添加人物、立方体、球体、平面或群众。坐标单位为米，y 轴向上；不传坐标时放在原点。',
+      '向导演台场景添加人物、立方体、球体、平面、群众，或按道具预设（如 desk、chair、tree、car）生成白模道具。坐标单位为米，y 轴向上；不传坐标时放在原点。type 与 preset 至少提供一个。',
     profiles: ['canvas', 'stage'],
     readOnly: false,
     scope: 'stage',
@@ -79,6 +85,11 @@ export const STAGE_TOOLS: AgentToolDefinition[] = [
       properties: {
         nodeId: stageNodeIdParameter,
         type: { type: 'string', enum: STAGE_OBJECT_TYPES },
+        preset: {
+          type: 'string',
+          description:
+            '白模道具预设名称或中文别名（如 desk、椅子、tree、路灯）；省略 type 时按预设生成'
+        },
         name: { type: 'string', description: '对象名称；省略时自动命名' },
         position: stageVec3Parameter,
         rotation: stageVec3Parameter,
@@ -90,7 +101,7 @@ export const STAGE_TOOLS: AgentToolDefinition[] = [
           description: '群众数量 1-100；仅 type=crowd 时使用'
         }
       },
-      required: ['nodeId', 'type'],
+      required: ['nodeId'],
       additionalProperties: false
     },
     replay: 'safe',
@@ -143,7 +154,7 @@ export const STAGE_TOOLS: AgentToolDefinition[] = [
         position: stageVec3Parameter,
         target: stageVec3Parameter,
         fov: { type: 'number', description: '视场角 10-120，默认 50' },
-        aspect: { type: 'string', enum: ['16:9', '9:16', '1:1'] }
+        aspect: { type: 'string', enum: STAGE_ASPECTS }
       },
       required: ['nodeId'],
       additionalProperties: false
@@ -172,7 +183,7 @@ export const STAGE_TOOLS: AgentToolDefinition[] = [
         position: stageVec3Parameter,
         target: stageVec3Parameter,
         fov: { type: 'number', description: '视场角 10-120；省略时不修改' },
-        aspect: { type: 'string', enum: ['16:9', '9:16', '1:1'] }
+        aspect: { type: 'string', enum: STAGE_ASPECTS }
       },
       required: ['nodeId', 'cameraId'],
       additionalProperties: false
@@ -202,7 +213,7 @@ export const STAGE_TOOLS: AgentToolDefinition[] = [
           type: 'number',
           description: '镜头时长毫秒，100-600000'
         },
-        aspect: { type: 'string', enum: ['16:9', '9:16', '1:1'] }
+        aspect: { type: 'string', enum: STAGE_ASPECTS }
       },
       required: ['nodeId', 'cameraId', 'durationMs', 'aspect'],
       additionalProperties: false
@@ -230,7 +241,7 @@ export const STAGE_TOOLS: AgentToolDefinition[] = [
         name: { type: 'string', description: '镜头名称' },
         cameraId: { type: 'string', description: '新的机位 ID' },
         durationMs: { type: 'number', description: '镜头时长毫秒' },
-        aspect: { type: 'string', enum: ['16:9', '9:16', '1:1'] }
+        aspect: { type: 'string', enum: STAGE_ASPECTS }
       },
       required: ['nodeId', 'shotId'],
       additionalProperties: false
@@ -780,6 +791,237 @@ export const STAGE_TOOLS: AgentToolDefinition[] = [
     requiresConfirm: true,
     mcp: { title: '截图到画布', category: '导演台' }
   },
+  {
+    id: 'stage.setProgram',
+    name: 'stage_set_program',
+    description:
+      '设置成片编排顺序与重叠：entries 按顺序播放；startMs 缺省接上一条，front 越大重叠时越优先。传空数组恢复按镜头顺序串行。',
+    profiles: ['canvas', 'stage'],
+    readOnly: false,
+    scope: 'stage',
+    modes: ['current', 'full-access'],
+    parameters: {
+      type: 'object',
+      properties: {
+        nodeId: stageNodeIdParameter,
+        entries: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              shotId: { type: 'string' },
+              startMs: { type: 'number' },
+              front: { type: 'number' }
+            },
+            required: ['shotId'],
+            additionalProperties: false
+          },
+          description: '成片条目列表；空数组恢复默认顺序'
+        }
+      },
+      required: ['nodeId', 'entries'],
+      additionalProperties: false
+    },
+    replay: 'safe',
+    mcp: { title: '成片编排', category: '导演台' }
+  },
+  {
+    id: 'stage.addPath',
+    name: 'stage_add_path',
+    description:
+      '为镜头添加手绘路径（camera 相机 / object 对象 / follow 跟随），点位单位米、时间为毫秒；可配合 stage_set_camera_track 或导演台路径面板生成轨迹。',
+    profiles: ['canvas', 'stage'],
+    readOnly: false,
+    scope: 'stage',
+    modes: ['current', 'full-access'],
+    parameters: {
+      type: 'object',
+      properties: {
+        nodeId: stageNodeIdParameter,
+        shotId: { type: 'string' },
+        path: {
+          type: 'object',
+          description:
+            '路径对象：{ kind, points: [{ position: [x,y,z] }], name?, objectId?, smooth?, height?, targetMode?, lookAhead?, faceTangent?, rotationOffset?, timeKeys?, color?, visible? }'
+        }
+      },
+      required: ['nodeId', 'shotId', 'path'],
+      additionalProperties: false
+    },
+    replay: 'safe',
+    mcp: { title: '添加路径', category: '导演台' }
+  },
+  {
+    id: 'stage.updatePath',
+    name: 'stage_update_path',
+    description:
+      '修改镜头路径（patch 合并）：名称、点位、平滑度、高度、时间关键帧、朝向、可见性等。',
+    profiles: ['canvas', 'stage'],
+    readOnly: false,
+    scope: 'stage',
+    modes: ['current', 'full-access'],
+    parameters: {
+      type: 'object',
+      properties: {
+        nodeId: stageNodeIdParameter,
+        shotId: { type: 'string' },
+        pathId: { type: 'string' },
+        patch: { type: 'object', description: '路径字段补丁，如 { points, smooth, height }' }
+      },
+      required: ['nodeId', 'shotId', 'pathId', 'patch'],
+      additionalProperties: false
+    },
+    replay: 'safe',
+    mcp: { title: '修改路径', category: '导演台' }
+  },
+  {
+    id: 'stage.removePath',
+    name: 'stage_remove_path',
+    description: '删除镜头中的指定路径。',
+    profiles: ['canvas', 'stage'],
+    readOnly: false,
+    scope: 'stage',
+    modes: ['current', 'full-access'],
+    parameters: {
+      type: 'object',
+      properties: {
+        nodeId: stageNodeIdParameter,
+        shotId: { type: 'string' },
+        pathId: { type: 'string' }
+      },
+      required: ['nodeId', 'shotId', 'pathId'],
+      additionalProperties: false
+    },
+    replay: 'unsafe',
+    mcp: {
+      title: '删除路径',
+      category: '导演台',
+      destructive: true
+    },
+    requiresConfirm: true
+  },
+  {
+    id: 'stage.setPathVisible',
+    name: 'stage_set_path_visible',
+    description: '显示或隐藏镜头中的路径。',
+    profiles: ['canvas', 'stage'],
+    readOnly: false,
+    scope: 'stage',
+    modes: ['current', 'full-access'],
+    parameters: {
+      type: 'object',
+      properties: {
+        nodeId: stageNodeIdParameter,
+        shotId: { type: 'string' },
+        pathId: { type: 'string' },
+        visible: { type: 'boolean' }
+      },
+      required: ['nodeId', 'shotId', 'pathId', 'visible'],
+      additionalProperties: false
+    },
+    replay: 'safe',
+    mcp: { title: '路径显隐', category: '导演台' }
+  },
+  {
+    id: 'stage.setLighting',
+    name: 'stage_set_lighting',
+    description:
+      '设置手调光照覆盖（ambient/hemi/sun/fill/fog/exposure/background/weather 等字段）；传 {} 恢复默认光照。不影响独立灯光实体。',
+    profiles: ['canvas', 'stage'],
+    readOnly: false,
+    scope: 'stage',
+    modes: ['current', 'full-access'],
+    parameters: {
+      type: 'object',
+      properties: {
+        nodeId: stageNodeIdParameter,
+        lighting: {
+          type: 'object',
+          description: '光照覆盖字段；传 {} 恢复默认光照',
+          additionalProperties: true
+        }
+      },
+      required: ['nodeId', 'lighting'],
+      additionalProperties: false
+    },
+    replay: 'safe',
+    mcp: { title: '设置光照', category: '导演台' }
+  },
+  {
+    id: 'stage.addLight',
+    name: 'stage_add_light',
+    description:
+      '添加独立灯光实体（point 点光 / spot 聚光 / directional 方向光），不影响全局光照预设。',
+    profiles: ['canvas', 'stage'],
+    readOnly: false,
+    scope: 'stage',
+    modes: ['current', 'full-access'],
+    parameters: {
+      type: 'object',
+      properties: {
+        nodeId: stageNodeIdParameter,
+        kind: { type: 'string', enum: STAGE_LIGHT_KINDS },
+        name: { type: 'string' },
+        color: { type: 'string', description: '十六进制颜色，例如 #ffd9a0' },
+        intensity: { type: 'number', description: '强度 0-100' },
+        position: stageVec3Parameter,
+        target: stageVec3Parameter,
+        range: { type: 'number', description: '照射范围 0-500' },
+        angle: { type: 'number', description: '聚光角度（弧度）' },
+        penumbra: { type: 'number', description: '聚光边缘柔化 0-1' }
+      },
+      required: ['nodeId', 'kind'],
+      additionalProperties: false
+    },
+    replay: 'safe',
+    mcp: { title: '添加灯光', category: '导演台' }
+  },
+  {
+    id: 'stage.updateLight',
+    name: 'stage_update_light',
+    description: '修改独立灯光实体（名称、类型、颜色、强度、位置、目标、范围、角度、可见性等）。',
+    profiles: ['canvas', 'stage'],
+    readOnly: false,
+    scope: 'stage',
+    modes: ['current', 'full-access'],
+    parameters: {
+      type: 'object',
+      properties: {
+        nodeId: stageNodeIdParameter,
+        lightId: { type: 'string' },
+        patch: { type: 'object', description: '灯光字段补丁', additionalProperties: true }
+      },
+      required: ['nodeId', 'lightId', 'patch'],
+      additionalProperties: false
+    },
+    replay: 'safe',
+    mcp: { title: '修改灯光', category: '导演台' }
+  },
+  {
+    id: 'stage.removeLight',
+    name: 'stage_remove_light',
+    description: '删除导演台中的独立灯光实体（不影响全局光照预设）。',
+    profiles: ['canvas', 'stage'],
+    readOnly: false,
+    scope: 'stage',
+    modes: ['current', 'full-access'],
+    parameters: {
+      type: 'object',
+      properties: {
+        nodeId: stageNodeIdParameter,
+        lightId: { type: 'string' }
+      },
+      required: ['nodeId', 'lightId'],
+      additionalProperties: false
+    },
+    replay: 'unsafe',
+    mcp: {
+      title: '删除灯光',
+      category: '导演台',
+      destructive: true
+    },
+    requiresConfirm: true
+  }
 ]
 
 function isStageVec3(value: unknown): boolean {
@@ -817,13 +1059,23 @@ export function validateStageToolArgs(
     assertSelectedNode(scope, nodeId)
 
     if (call.name === 'stage_add_object') {
+      const hasType =
+        typeof call.args.type === 'string' && Boolean(call.args.type.trim())
+      const hasPreset =
+        typeof call.args.preset === 'string' && Boolean(call.args.preset.trim())
+      if (!hasType && !hasPreset) {
+        throw new AgentToolError('invalid_params', 'type 或 preset 至少提供一个')
+      }
       if (
-        typeof call.args.type !== 'string' ||
+        hasType &&
         !STAGE_OBJECT_TYPES.includes(
           call.args.type as (typeof STAGE_OBJECT_TYPES)[number]
         )
       ) {
         throw new AgentToolError('invalid_params', '对象类型无效')
+      }
+      if (call.args.preset !== undefined && typeof call.args.preset !== 'string') {
+        throw new AgentToolError('invalid_params', 'preset 必须是字符串')
       }
       if (
         call.args.name !== undefined &&
@@ -903,7 +1155,7 @@ export function validateStageToolArgs(
       }
       if (
         call.args.aspect !== undefined &&
-        !['16:9', '9:16', '1:1'].includes(String(call.args.aspect))
+        !STAGE_ASPECTS.includes(call.args.aspect as (typeof STAGE_ASPECTS)[number])
       ) {
         throw new AgentToolError('invalid_params', 'aspect 无效')
       }
@@ -951,7 +1203,7 @@ export function validateStageToolArgs(
       }
       if (
         call.args.aspect !== undefined &&
-        !['16:9', '9:16', '1:1'].includes(String(call.args.aspect))
+        !STAGE_ASPECTS.includes(call.args.aspect as (typeof STAGE_ASPECTS)[number])
       ) {
         throw new AgentToolError('invalid_params', 'aspect 无效')
       }
@@ -975,7 +1227,7 @@ export function validateStageToolArgs(
           'durationMs 必须在 100-600000 之间'
         )
       }
-      if (!['16:9', '9:16', '1:1'].includes(String(call.args.aspect))) {
+      if (!STAGE_ASPECTS.includes(call.args.aspect as (typeof STAGE_ASPECTS)[number])) {
         throw new AgentToolError('invalid_params', 'aspect 无效')
       }
       if (
@@ -1031,7 +1283,7 @@ export function validateStageToolArgs(
       }
       if (
         call.args.aspect !== undefined &&
-        !['16:9', '9:16', '1:1'].includes(String(call.args.aspect))
+        !STAGE_ASPECTS.includes(call.args.aspect as (typeof STAGE_ASPECTS)[number])
       ) {
         throw new AgentToolError('invalid_params', 'aspect 无效')
       }
@@ -1426,6 +1678,95 @@ export function validateStageToolArgs(
       }
     }
 
+    if (call.name === 'stage_set_program') {
+      if (!Array.isArray(call.args.entries)) {
+        throw new AgentToolError('invalid_params', 'entries 必须是数组')
+      }
+      for (const entry of call.args.entries) {
+        if (
+          !entry ||
+          typeof entry !== 'object' ||
+          typeof (entry as Record<string, unknown>).shotId !== 'string'
+        ) {
+          throw new AgentToolError('invalid_params', 'entries 每项必须包含 shotId')
+        }
+      }
+    }
 
+    if (
+      call.name === 'stage_add_path' ||
+      call.name === 'stage_update_path' ||
+      call.name === 'stage_remove_path' ||
+      call.name === 'stage_set_path_visible'
+    ) {
+      if (typeof call.args.shotId !== 'string' || !call.args.shotId.trim()) {
+        throw new AgentToolError('invalid_params', 'shotId 必须是非空字符串')
+      }
+      if (call.name === 'stage_add_path') {
+        if (
+          !call.args.path ||
+          typeof call.args.path !== 'object' ||
+          Array.isArray(call.args.path)
+        ) {
+          throw new AgentToolError('invalid_params', 'path 必须是对象')
+        }
+      } else if (
+        typeof call.args.pathId !== 'string' ||
+        !call.args.pathId.trim()
+      ) {
+        throw new AgentToolError('invalid_params', 'pathId 必须是非空字符串')
+      }
+      if (
+        call.name === 'stage_update_path' &&
+        (!call.args.patch ||
+          typeof call.args.patch !== 'object' ||
+          Array.isArray(call.args.patch))
+      ) {
+        throw new AgentToolError('invalid_params', 'patch 必须是对象')
+      }
+      if (
+        call.name === 'stage_set_path_visible' &&
+        typeof call.args.visible !== 'boolean'
+      ) {
+        throw new AgentToolError('invalid_params', 'visible 必须是布尔值')
+      }
+    }
+
+    if (call.name === 'stage_set_lighting') {
+      if (
+        !call.args.lighting ||
+        typeof call.args.lighting !== 'object' ||
+        Array.isArray(call.args.lighting)
+      ) {
+        throw new AgentToolError('invalid_params', 'lighting 必须是对象')
+      }
+    }
+
+    if (call.name === 'stage_add_light') {
+      if (!(STAGE_LIGHT_KINDS as readonly string[]).includes(String(call.args.kind))) {
+        throw new AgentToolError('invalid_params', 'kind 无效')
+      }
+      assertStageVec3(call.args.position, 'position')
+      assertStageVec3(call.args.target, 'target')
+    }
+
+    if (call.name === 'stage_update_light') {
+      if (typeof call.args.lightId !== 'string' || !call.args.lightId.trim()) {
+        throw new AgentToolError('invalid_params', 'lightId 必须是非空字符串')
+      }
+      if (
+        !call.args.patch ||
+        typeof call.args.patch !== 'object' ||
+        Array.isArray(call.args.patch)
+      ) {
+        throw new AgentToolError('invalid_params', 'patch 必须是对象')
+      }
+    }
+
+    if (call.name === 'stage_remove_light') {
+      if (typeof call.args.lightId !== 'string' || !call.args.lightId.trim()) {
+        throw new AgentToolError('invalid_params', 'lightId 必须是非空字符串')
+      }
+    }
   }
 }

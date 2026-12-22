@@ -178,7 +178,8 @@ Prompt Bar / 节点操作
 <!-- AUTO:files:start -->
 | 文件 | 行数 |
 |---|---|
-| `src/main/assets/ingest.ts` | 333 |
+| `src/main/assets/gltf-package.ts` | 79 |
+| `src/main/assets/ingest.ts` | 349 |
 | `src/main/engine/generation-error.ts` | 66 |
 | `src/main/engine/queue.ts` | 100 |
 | `src/main/engine/start-generation.ts` | 1035 |
@@ -202,6 +203,7 @@ Prompt Bar / 节点操作
 | `src/main/media/concat.ts` | 306 |
 | `src/main/media/depth-tasks.ts` | 97 |
 | `src/main/media/depth.ts` | 261 |
+| `src/main/media/export-encoding.ts` | 302 |
 | `src/main/media/ffmpeg.ts` | 335 |
 | `src/main/media/frames.ts` | 85 |
 | `src/main/media/grid.ts` | 68 |
@@ -210,6 +212,7 @@ Prompt Bar / 节点操作
 | `src/main/media/process.ts` | 28 |
 | `src/main/media/proxy.ts` | 101 |
 | `src/main/media/range.ts` | 32 |
+| `src/main/media/render-workers.ts` | 82 |
 | `src/main/media/sound-library.ts` | 54 |
 | `src/main/media/stem-tasks.ts` | 204 |
 | `src/main/media/stems.ts` | 424 |
@@ -306,6 +309,7 @@ Prompt Bar / 节点操作
 <!-- AUTO:exports:start -->
 | 文件 | 导出 |
 |---|---|
+| `src/main/assets/gltf-package.ts` | `InlineGltfResult`、`inlineGltfResources` |
 | `src/main/assets/ingest.ts` | `IngestInput`、`ingestAsset`、`IngestFileInput`、`ingestAssetFile`、`saveModelThumbnail` |
 | `src/main/engine/generation-error.ts` | `toGenerationAppError` |
 | `src/main/engine/queue.ts` | `QueueJob`、`generationQueue` |
@@ -329,6 +333,7 @@ Prompt Bar / 节点操作
 | `src/main/media/concat.ts` | `ConcatResolution`、`ConcatQuality`、`ConcatOptions`、`concatVideoFiles`、`concatVideos` |
 | `src/main/media/depth-tasks.ts` | `startDepthTask`、`cancelDepthTask`、`cancelAllDepthTasks`、`listDepthTasks` |
 | `src/main/media/depth.ts` | `DepthCaptureOptions`、`captureDepth` |
+| `src/main/media/export-encoding.ts` | `ExportQuality`、`ExportEncodingSettings`、`EncodingPlan`、`resolveExportCrf`、`softwareEncoderArgs`、`hardwareEncoderArgs`、`frameWorkerCount`、`splitFrameRanges`、`canUseEncoder`、`hardwareCandidates`、`pickHardwareEncoder`、`resolveEncoding` |
 | `src/main/media/ffmpeg.ts` | `ffmpegBinary`、`ffprobeBinary`、`RunFfmpegOptions`、`runFfmpeg`、`runFfmpegCapture`、`runFfmpegBuffer`、`probeMedia` |
 | `src/main/media/frames.ts` | `extractFrame` |
 | `src/main/media/grid.ts` | `splitGrid` |
@@ -337,6 +342,7 @@ Prompt Bar / 节点操作
 | `src/main/media/process.ts` | `pythonBinary`、`killProcessTree` |
 | `src/main/media/proxy.ts` | `ensureProxy` |
 | `src/main/media/range.ts` | `ByteRange`、`parseByteRange` |
+| `src/main/media/render-workers.ts` | `WorkerChannel`、`RenderChannelKind`、`ensureRenderChannel`、`attachRenderWorker` |
 | `src/main/media/sound-library.ts` | `listSounds`、`importSound` |
 | `src/main/media/stem-tasks.ts` | `startStemTask`、`cancelStemTask`、`cancelAllStemTasks`、`hasActiveStemTasks` |
 | `src/main/media/stems.ts` | `StemOptions`、`disposeStemCache`、`separateStems` |

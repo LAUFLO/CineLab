@@ -69,8 +69,58 @@ const BUILTIN: SceneObjectPreset[] = [
   { name: 'plane', aliases: ['平面', '地面'], w: 2.0, d: 2.0, h: 0.02, color: '#9ca3af', shape: 'plane' }
 ]
 
+import { sharedLanguage } from './i18n'
+import type { StageObject, StageVec3 } from './stage-schema'
+import { createStageId } from './stage-schema'
+
 export function builtinObjectPresets(): SceneObjectPreset[] {
   return BUILTIN.map((item) => ({ ...item, aliases: [...item.aliases] }))
+}
+
+/** 界面显示名：中文取首个别名，英文用预设名（下划线转空格）；缺省按当前共享语言 */
+export function presetDisplayName(
+  preset: SceneObjectPreset,
+  locale: string = sharedLanguage()
+): string {
+  if (locale.toLowerCase().startsWith('zh')) {
+    return preset.aliases[0] ?? preset.name
+  }
+  return preset.name.replace(/_/g, ' ')
+}
+
+export interface StageObjectFromPresetOptions {
+  id?: string
+  position?: StageVec3
+  rotation?: StageVec3
+  scale?: StageVec3
+  name?: string
+}
+
+/** 按白模预设生成导演台对象（尺寸/落地/颜色与场景图→白膜保持一致） */
+export function stageObjectFromPreset(
+  preset: SceneObjectPreset,
+  options: StageObjectFromPresetOptions = {}
+): StageObject {
+  const base: StageVec3 =
+    preset.shape === 'human' || preset.shape === 'crowd'
+      ? [1, preset.h / 2, 1]
+      : [preset.w, preset.h, preset.d]
+  const scale = options.scale ?? base
+  return {
+    id: options.id ?? createStageId('object'),
+    type: preset.shape,
+    name: options.name ?? preset.name,
+    transform: {
+      position: options.position ? ([...options.position] as StageVec3) : [0, 0, 0],
+      rotation: options.rotation ? ([...options.rotation] as StageVec3) : [0, 0, 0],
+      scale: [...scale] as StageVec3
+    },
+    color: preset.color,
+    ...(preset.shape === 'human' || preset.shape === 'crowd'
+      ? { pose: 'stand' }
+      : {}),
+    ...(preset.shape === 'crowd' ? { count: 3 } : {})
+  }
 }
 
 export function findObjectPreset(

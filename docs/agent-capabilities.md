@@ -5,6 +5,7 @@
 适用版本：v0.8.1
 > 移动端同步：手机经隧道配对后可与桌面端完整对话（同一会话服务、同一历史记录），经既有通道工作，未新增 Agent 工具。
 最后核对：2026-12-21
+> 2026-12-21：导演台整体优化新增 9 个工具：`stage_set_program`（成片编排）、`stage_add_path` / `stage_update_path` / `stage_remove_path`（需确认）/ `stage_set_path_visible`（路径增改与显隐）、`stage_set_lighting`（手调光照）、`stage_add_light` / `stage_update_light` / `stage_remove_light`（需确认，独立灯光实体）；`stage_add_object` 支持 `preset` 白模道具预设；`stage_get` 摘要补充 program/paths/lighting/lights；`stage_capabilities` 补充 lightKinds 与 propPresets。当前注册 149 个工具，MCP 工具目录 156 个。
 > 2026-12-21：剪辑室整体优化新增 5 个工具：`timeline_add_track`、`timeline_update_track`、`timeline_remove_track`（需确认）、`timeline_music_sync`（需确认）、`timeline_script_film`（需确认，可能产生 TTS 费用）；`timeline_update_clip` 支持 `blend` / `crop`；`timeline_export` 支持 `quality` / `hardware` / `crf`；MCP 工具目录 147 个。
 > 2026-12-20：http-template 支持音频与 3D 模型（模板变量、鉴权相对地址下载、模型能力校验与模式推断、模型配置 Skill 2.4.0），未新增或修改 Agent 工具，注册数仍为 135。
 > 2026-12-20：移动端 PromptBar 布局、预览浮窗层级、PromptBar 输入框焦点样式与移动网络保存失败恢复，未新增或修改 Agent 工具，注册数仍为 135。
@@ -29,7 +30,7 @@
 > v0.7.0 同步：135 个工具注册数不变；服务端时间线渲染在无 drawtext 的 ffmpeg 上跳过水印降级（不影响 Agent 工具面）。
 > v0.7.2 同步：135 个工具注册数不变；项目权限管理走协作面板与管理端，未新增 Agent 工具。
 
-当前注册 140 个工具，覆盖画布、剪辑室、导演台、拉片、生成提案、资产库、提示词模板、风格、配色、动作姿势、素材处理、项目管理、技能和技能管理。动作姿势库新增 7 个 `pose_*` 工具；风格库官方数量已扩展到 75 个，画布上传写入项目资产；均复用既有风格/素材工具，不新增风格工具。供应商排查新增 `provider_inspect`、`provider_request_preview`、`provider_logs`、`provider_repair_request`、`provider_plugin_reload`。模型配置新增「协议与请求」编辑和预设差异自动推导；官方社群新增 Discord 入口。配色已开放 `palette_list`、`palette_search`、`palette_read`、`palette_apply`：前三个只读，`palette_apply` 只给图片/视频节点挂配色参数；生成时由主进程拼接纯文字色值约束，不发送色条参考图；MCP 默认待确认；配色库写工具 `palette_create/update/delete` 不开放，写操作只走 UI。
+当前注册 149 个工具，覆盖画布、剪辑室、导演台、拉片、生成提案、资产库、提示词模板、风格、配色、动作姿势、素材处理、项目管理、技能和技能管理。导演台新增成片编排、路径、光照与独立灯光工具，`stage_add_object` 支持道具预设。动作姿势库新增 7 个 `pose_*` 工具；风格库官方数量已扩展到 75 个，画布上传写入项目资产；均复用既有风格/素材工具，不新增风格工具。供应商排查新增 `provider_inspect`、`provider_request_preview`、`provider_logs`、`provider_repair_request`、`provider_plugin_reload`。模型配置新增「协议与请求」编辑和预设差异自动推导；官方社群新增 Discord 入口。配色已开放 `palette_list`、`palette_search`、`palette_read`、`palette_apply`：前三个只读，`palette_apply` 只给图片/视频节点挂配色参数；生成时由主进程拼接纯文字色值约束，不发送色条参考图；MCP 默认待确认；配色库写工具 `palette_create/update/delete` 不开放，写操作只走 UI。
 本文件记录已开放给 CineBot 的能力、参数校验、确认规则和回合撤销方式。
 所有写操作都走命令层；UI 和 Agent 共用执行器。
 
@@ -55,9 +56,9 @@
 
 `palette_apply` 只修改图片/视频节点的配色参数，不会立即生成或给已有结果调色；生成时使用纯文字色值约束；MCP 默认返回 `pending_confirmation`。
 
-### 导演台（24）
+### 导演台（33）
 
-`stage_get`、`stage_capabilities`、`stage_add_object`、`stage_add_objects`、`stage_transform_object`、`stage_add_camera`、`stage_transform_camera`、`stage_add_shot`、`stage_update_shot`、`stage_remove_shot`、`stage_set_camera_track`、`stage_set_background`、`stage_update_object`、`stage_export_preview`、`stage_set_active_camera`、`stage_remove_object`、`stage_set_shot_intent`、`stage_clear_shot_intent`、`stage_auto_coverage`、`stage_dialogue_coverage`、`stage_from_scene_image`、`stage_capture`、`stage_set_action_track`、`stage_previs_plan`
+`stage_get`、`stage_capabilities`、`stage_add_object`、`stage_add_objects`、`stage_transform_object`、`stage_add_camera`、`stage_transform_camera`、`stage_add_shot`、`stage_update_shot`、`stage_remove_shot`、`stage_set_camera_track`、`stage_set_background`、`stage_update_object`、`stage_export_preview`、`stage_set_active_camera`、`stage_remove_object`、`stage_set_shot_intent`、`stage_clear_shot_intent`、`stage_auto_coverage`、`stage_dialogue_coverage`、`stage_from_scene_image`、`stage_capture`、`stage_set_action_track`、`stage_previs_plan`、`stage_set_program`、`stage_add_path`、`stage_update_path`、`stage_remove_path`、`stage_set_path_visible`、`stage_set_lighting`、`stage_add_light`、`stage_update_light`、`stage_remove_light`
 
 ### 流水线（22）
 
@@ -139,6 +140,15 @@
 | `stage_from_scene_image` | `stage.fromSceneImage` | 否 | 是 | 场景历史（调用模型） |
 | `stage_set_action_track` | `stage.setActionTrack` | 否 | 否 | 场景历史 |
 | `stage_previs_plan` | `stage.previsPlan` | 否 | 否 | 无（仅确认批量计划） |
+| `stage_set_program` | `stage.setProgram` | 否 | 否 | 场景历史 |
+| `stage_add_path` | `stage.addPath` | 否 | 否 | 场景历史 |
+| `stage_update_path` | `stage.updatePath` | 否 | 否 | 场景历史 |
+| `stage_remove_path` | `stage.removePath` | 否 | 是 | 场景历史 |
+| `stage_set_path_visible` | `stage.setPathVisible` | 否 | 否 | 场景历史 |
+| `stage_set_lighting` | `stage.setLighting` | 否 | 否 | 场景历史 |
+| `stage_add_light` | `stage.addLight` | 否 | 否 | 场景历史 |
+| `stage_update_light` | `stage.updateLight` | 否 | 否 | 场景历史 |
+| `stage_remove_light` | `stage.removeLight` | 否 | 是 | 场景历史 |
 
 实现说明：
 
@@ -151,6 +161,9 @@
 - 导出参数：`shotId` 必填；`resolution` 为 `720p / 1080p`；`fps` 为 `24 / 30`。
 - 语义镜头通过 `solveStageShotIntent` 解算成 `cameraTrack`；支持单/双/群体构图，Agent 只写关系，不猜坐标。
 - 场景图通过 `scene:analyze` 调用用户配置的多模态文本模型，生成 objects/camera；图片会发送给该模型。
+- `stage_add_object` 支持 `preset`（白模道具预设名或中文别名，与 `type` 至少提供一个）。
+- 成片编排、路径、光照与独立灯光分别复用 `StageCommand.setProgram / addPath·updatePath·removePath·setPathVisible / setLighting / addLight·updateLight·removeLight`；光照预设不改动独立灯光实体。
+- `stage_capabilities` 返回 `lightKinds` 与 `propPresets`（预设名 + 中文标签）。
 
 ## 4. 拉片
 

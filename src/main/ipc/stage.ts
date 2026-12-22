@@ -125,9 +125,19 @@ export function registerStageIpc(): void {
       shotId: scope === 'shot' ? value.shotId : undefined,
       resolution: value.resolution === '1080p' ? '1080p' : '720p',
       fps: value.fps === 30 ? 30 : 24,
+      ...(typeof value.startMs === 'number' ? { startMs: value.startMs } : {}),
+      ...(typeof value.endMs === 'number' ? { endMs: value.endMs } : {}),
       ...(value.items ? { items: value.items } : {}),
       ...(value.frameDensity
         ? { frameDensity: value.frameDensity }
+        : {}),
+      ...(value.quality === 'high' ||
+      value.quality === 'balanced' ||
+      value.quality === 'compact'
+        ? { quality: value.quality }
+        : {}),
+      ...(typeof value.hardware === 'boolean'
+        ? { hardware: value.hardware }
         : {})
     }
 

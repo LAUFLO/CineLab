@@ -1,6 +1,7 @@
 import { nativeImage, type NativeImage } from 'electron'
 import { probeMedia } from '../media/ffmpeg'
 import { maybeEnqueueUpload } from '../team/asset-sync'
+import { inlineGltfResources } from './gltf-package'
 import { createHash, randomUUID } from 'node:crypto'
 import { createReadStream, promises as fs } from 'node:fs'
 import { basename, dirname, extname, join } from 'node:path'
@@ -211,6 +212,21 @@ export async function ingestAssetFile(
   input: IngestFileInput
 ): Promise<GeneratedAsset> {
   const ext = extname(input.sourcePath).toLowerCase()
+  if (ext === '.gltf') {
+    try {
+      const packaged = await inlineGltfResources(input.sourcePath)
+      return await ingestAsset({
+        projectPath: input.projectPath,
+        data: packaged.data,
+        kind: 'model',
+        mime: 'model/gltf+json',
+        model: input.model,
+        filename: input.sourcePath
+      })
+    } catch {
+      // 解析失败时按原文件入库
+    }
+  }
   const kind = KIND_BY_EXT[ext]
   const folder = kind ? FOLDER_BY_KIND[kind] : undefined
   if (!kind || !folder) throw new AppError('library.unsupportedAssetKind')

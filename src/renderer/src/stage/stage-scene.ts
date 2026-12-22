@@ -52,9 +52,13 @@ function loadStageModel(
     return
   }
   const task = new Promise<void>((resolve) => {
-    const gltfBundle = createRobustGltfLoader(options?.renderer)
+    const url = assetUrl(assetPath, 'project')
+    const queryIndex = url.indexOf('?')
+    const urlBase = queryIndex >= 0 ? url.slice(0, queryIndex) : url
+    const resourcePath = urlBase.slice(0, urlBase.lastIndexOf('/') + 1)
+    const gltfBundle = createRobustGltfLoader(options?.renderer, resourcePath)
     gltfBundle.loader.load(
-      assetUrl(assetPath, 'project'),
+      url,
       (gltf) => {
         gltfBundle.dispose()
         const model = gltf.scene

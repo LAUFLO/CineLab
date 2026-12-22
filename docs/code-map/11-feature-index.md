@@ -3,7 +3,14 @@
 日期：2026-12-14
 状态：现行
 适用版本：v0.8.1
-最后核对：2026-12-21
+最后核对：2026-12-22
+> 2026-12-22：导演台当前光照预设名称显示——顶栏光照按钮显示当前预设名（雨天/雪天/日戏等），菜单本地化并高亮当前项，`resolveStageLightingPreset` 由光照值反查预设。
+> 2026-12-22：导演台当前运镜名称显示——右侧「镜头」tab 一键运镜与时间线「运镜」按钮显示当前运镜名称（预设名/手绘路径/语义运镜/手动运镜/运镜预设），`StageShot.cameraMove` 持久化当前预设并在替换轨迹时清除，菜单当前预设高亮。
+> 2026-12-22：导演台路径面板「重新生成轨迹」快捷按钮——未选中路径时也直接显示在路径列表下方；补相机关键帧 `source` 校验回归测试。
+> 2026-12-21：导演台六种画幅与画幅切换修复——画幅扩展为 `16:9 / 9:16 / 4:3 / 3:4 / 21:9 / 1:1`；机位视角/播放按画幅居中加黑边、导演视角机位视锥按真实画幅；切换机位画幅同步绑定镜头 `shot.aspect` 与导出尺寸（720p 六种尺寸、1080p 等比）；导出混合画幅整片居中留黑；Agent 工具枚举同步；分镜 `2.39:1` 映射 `21:9`。
+> 2026-12-21：导演台 UI 优化——预设/基础对象创建名与类型标签跟随客户端语言（`sharedLanguage`、`addPresetObject`、`stage_add_object`、分镜/场景图导入）；灯光/检查器 label 不换行；左侧「对象/机位/镜头」tab 与右侧「属性/镜头/灯光」tab，选中自动切换且灯光 tab 不打断。
+> 2026-12-21：导演台手绘运镜保护与天气粒子覆盖——运镜预设/语义帧加 `source` 标记，路径重新生成自动替换预设/语义帧、保留手动帧；路径面板「重新生成轨迹」；套用预设 toast 提示可切回；雪/雨粒子盒随相机视距自适应（24–180m×18–80m）并围绕视线焦点，雪 1600 点/雨 1200 线。
+> 2026-12-21：导演台整体优化——视口按需渲染/对象复用/单一播放时钟、历史结构共享与连续操作合并、导出并行 worker/二进制帧/硬件编码回退/质量档与导出设置对话框（分辨率/帧率/质量/区间/items）、14 个 stage 快捷键与保存状态机、道具白模预设菜单、运镜方向修正、动作轨编辑 UI、独立灯光实体、场景图深度校准、分镜→StageDoc 多角色/道具/动作轨、glTF 外部资源内嵌、9 个新 Agent 工具（注册 149 / MCP 156）、顶栏与菜单拆分。
 > 2026-12-21：剪辑室整体优化（单一批次）——导出并行 worker/硬件编码/二进制帧通道/质量档，快速路径对默认空 V2 生效；预览播放头隔离与按容器分辨率绘制，裁剪/背景/逐词字幕高亮，WebAudio 预览淡入淡出与音量 0–4；Immer 历史结构共享与连续拖动合并；多选/框选/剪贴板、轨道管理、可编辑音量/淡入淡出/blend/crop/背景；字幕重叠截短、词级时间；文案成片、分镜组一键成片、音乐卡点；Agent 多轮时间线 diff；同节点多版本 references；保存状态机；新增 MCP/Agent 工具 5 个。
 > 2026-12-20：http-template 支持音频与 3D 模型——音频与 3D 分支均可经 `adapter: "http-template"` 自定义模板生成（图像/视频原有路径保持不变）；模板新增 `{{uuid}}`（任务级 `runId`，重试一致）、`{{provider.origin}}`、request headers 变量解析、`poll.resultBaseUrl` + `poll.resultAuth` 相对地址鉴权下载、Content-Type/Content-Disposition 文件名与 MIME 识别、`outputMime` 兜底；音频结果保存为 MP3/WAV/OGG，3D 结果保存为 GLB/OBJ/FBX/STL/USDZ；自定义模型校验补 `model3d.generate`，3D http-template 自动推断 `text-to-3d` / `image-to-3d`；`docs/models.md` 与模型配置 Skill 同步。
 > 2026-12-20：移动端 PromptBar、预览浮窗与网络恢复修复——PromptBar 底部选项区可横向滑动、发送/高级设置固定右侧，工具行移动端滑动增强并去掉重复展开按钮，输入框去除焦点蓝框；预览工具栏二级菜单挂载到预览遮罩内部避免被 `backdrop-filter` 遮住；移动 Web 网络请求失败转为 `mobileWeb.networkError` 本地化文案，自动保存网络失败静默退避重试；PromptBar 输入显式设定与镜像一致的字号/行高，修复 `@` 提及后光标错位。
@@ -137,7 +144,15 @@
 | 人物动作 | 13 关节、17 个动作 | `src/shared/stage-motions.ts`、`stage-figure.ts` | 已实现 |
 | 自动分镜 | 单/双/群、不越轴 | `src/shared/stage-auto-coverage.ts` | 已实现 |
 | 按对白分镜 | 解析台词、按句切镜 | `src/shared/stage-dialogue.ts` | 已实现 |
-| 场景图 → 白膜 | VLM + 校准（深度未接） | `src/main/scene/analyze.ts` | 部分实现 |
+| 场景图 → 白膜 | VLM + 校准（复用 depth 组件单帧深度校准，未安装/失败回退默认） | `src/main/scene/analyze.ts`、`src/main/scene/depth.ts` | 已实现（需 depth 组件） |
+| 道具白模预设 | 添加对象菜单搜索/预设（50+ 预设，`stageObjectFromPreset`）；`stage_add_object` 支持 `preset` | `src/shared/scene-object-presets.ts`、`StageWindow.tsx`、`stageBridge.ts` | 已实现 |
+| 动作轨编辑 | 时间线动作轨行（拖动/捕获）、检查器动作关键帧编辑、共享 `sampleActionTrack` | `StageTimeline.tsx`、`StageInspector.tsx`、`stageStore.ts` | 已实现 |
+| 独立灯光实体 | `StageLight`（point/spot/directional）、add/update/removeLight、视口/导出渲染、Inspector 区块、Agent 灯光工具 | `stage-schema.ts`、`stage-commands.ts`、`stage-lights.ts`、`StageInspector.tsx` | 已实现 |
+| 导出选项与性能 | 并行 worker/二进制帧/硬件编码回退/质量档；导出设置对话框（分辨率/帧率/质量/区间/items/密度） | `src/main/stage/export.ts`、`StageExportDialog.tsx`、`preload/stage-render.ts` | 已实现 |
+| 导演台快捷键/保存状态机 | 14 个 stage 快捷键；保存状态机与失败重试 | `shortcuts.ts`、`useStageShortcuts.ts`、`useStageAutosave.ts`、`SaveStatus.tsx` | 已实现 |
+| 视口按需渲染 | 静止零持续渲染、对象级复用、单一播放时钟、聚焦选中 | `stageViewportLoop.ts`、`StageViewport.tsx` | 已实现 |
+| glTF 外部资源 | 导入内嵌外部 buffer/图片；加载 resourcePath | `src/main/assets/gltf-package.ts`、`gltf-loader.ts` | 已实现 |
+| 分镜 → 导演台 | 场景主体占位、按角色多主体、关键词道具、动作 pose 轨、每镜机位、语义镜头 intent、相机轨迹求解、15 秒截断 | `src/shared/stage-from-shotplan.ts` | 已实现 |
 | 截图回画布 | `stage.capture` | `src/main/ipc/stage.ts` | 已实现 |
 | GLB 导入与渲染 | `scene:pick-model` + `ingestAsset(model)` + GLTFLoader（仅导入不导出） | `src/main/ipc/scene.ts`、`src/renderer/src/stage/stage-scene.ts` | 已实现 |
 | 预演导出命名 | 单镜用镜头名、整片用「<导演台名> · 成片」；不回画布成组，不生成结构 JSON/提示词节点 | `src/renderer/src/stage/preview-runner.ts`、`src/main/stage/export.ts` | 已实现 |

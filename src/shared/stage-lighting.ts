@@ -25,9 +25,22 @@ export interface StageLighting {
   weather?: 'rain' | 'snow'
 }
 
+export type StageLightingLabelKey =
+  | 'window.lightingDay'
+  | 'window.lightingNoon'
+  | 'window.lightingDusk'
+  | 'window.lightingNight'
+  | 'window.lightingOvercast'
+  | 'window.lightingRain'
+  | 'window.lightingSnow'
+  | 'window.lightingInteriorWarm'
+  | 'window.lightingInteriorCool'
+  | 'window.lightingNeon'
+
 export interface StageLightingPreset {
   id: string
   name: string
+  labelKey: StageLightingLabelKey
   lighting: StageLightingOverride
   timeOfDay?: StageTimeOfDay
   weather?: 'rain' | 'snow'
@@ -128,6 +141,7 @@ export const STAGE_LIGHTING_PRESETS: StageLightingPreset[] = [
   {
     id: 'day',
     name: '日戏',
+    labelKey: 'window.lightingDay',
     timeOfDay: 'day',
     lighting: {},
     note: '上午中性白光，环境补光'
@@ -135,6 +149,7 @@ export const STAGE_LIGHTING_PRESETS: StageLightingPreset[] = [
   {
     id: 'noon',
     name: '正午',
+    labelKey: 'window.lightingNoon',
     timeOfDay: 'day',
     lighting: { sun: { intensity: 2.8 }, exposure: 1.2 },
     note: '正午硬光，高对比'
@@ -142,6 +157,7 @@ export const STAGE_LIGHTING_PRESETS: StageLightingPreset[] = [
   {
     id: 'dusk',
     name: '黄昏',
+    labelKey: 'window.lightingDusk',
     timeOfDay: 'dusk',
     lighting: {},
     note: '18:10 夕阳暖光'
@@ -149,6 +165,7 @@ export const STAGE_LIGHTING_PRESETS: StageLightingPreset[] = [
   {
     id: 'night',
     name: '夜戏',
+    labelKey: 'window.lightingNight',
     timeOfDay: 'night',
     lighting: {},
     note: '冷蓝月光，暗而看得清'
@@ -156,6 +173,7 @@ export const STAGE_LIGHTING_PRESETS: StageLightingPreset[] = [
   {
     id: 'overcast',
     name: '阴天',
+    labelKey: 'window.lightingOvercast',
     timeOfDay: 'day',
     lighting: {
       ambient: { intensity: 0.95 },
@@ -167,6 +185,7 @@ export const STAGE_LIGHTING_PRESETS: StageLightingPreset[] = [
   {
     id: 'rain',
     name: '雨天',
+    labelKey: 'window.lightingRain',
     timeOfDay: 'day',
     weather: 'rain',
     lighting: {
@@ -179,6 +198,7 @@ export const STAGE_LIGHTING_PRESETS: StageLightingPreset[] = [
   {
     id: 'snow',
     name: '雪天',
+    labelKey: 'window.lightingSnow',
     timeOfDay: 'day',
     weather: 'snow',
     lighting: {
@@ -191,6 +211,7 @@ export const STAGE_LIGHTING_PRESETS: StageLightingPreset[] = [
   {
     id: 'interior-warm',
     name: '室内暖光',
+    labelKey: 'window.lightingInteriorWarm',
     timeOfDay: 'day',
     lighting: {
       ambient: { color: '#ffd9b0', intensity: 1 },
@@ -203,6 +224,7 @@ export const STAGE_LIGHTING_PRESETS: StageLightingPreset[] = [
   {
     id: 'interior-cool',
     name: '室内冷光',
+    labelKey: 'window.lightingInteriorCool',
     timeOfDay: 'day',
     lighting: {
       ambient: { color: '#cfe4ff', intensity: 0.95 },
@@ -215,6 +237,7 @@ export const STAGE_LIGHTING_PRESETS: StageLightingPreset[] = [
   {
     id: 'neon',
     name: '霓虹夜景',
+    labelKey: 'window.lightingNeon',
     timeOfDay: 'night',
     lighting: {
       ambient: { color: '#5a6cff', intensity: 0.7 },
@@ -224,6 +247,42 @@ export const STAGE_LIGHTING_PRESETS: StageLightingPreset[] = [
     note: '洋红/青双色，高饱和'
   }
 ]
+
+function deepEqual(a: unknown, b: unknown): boolean {
+  if (a === b) return true
+  if (typeof a !== typeof b) return false
+  if (Array.isArray(a) || Array.isArray(b)) {
+    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) {
+      return false
+    }
+    return a.every((item, index) => deepEqual(item, b[index]))
+  }
+  if (a && b && typeof a === 'object' && typeof b === 'object') {
+    const left = a as Record<string, unknown>
+    const right = b as Record<string, unknown>
+    const keys = Object.keys(left)
+    if (keys.length !== Object.keys(right).length) return false
+    return keys.every(
+      (key) =>
+        Object.prototype.hasOwnProperty.call(right, key) &&
+        deepEqual(left[key], right[key])
+    )
+  }
+  return false
+}
+
+/** 根据当前光照值反查匹配的光照预设；手调光照不匹配时返回 undefined */
+export function resolveStageLightingPreset(
+  doc: Pick<DirectorStageDoc, 'lighting'> | null | undefined
+): StageLightingPreset | undefined {
+  const current = resolveStageLighting(doc)
+  return STAGE_LIGHTING_PRESETS.find((preset) =>
+    deepEqual(
+      current,
+      resolveStageLighting(applyLightingPreset({ lighting: undefined }, preset.id))
+    )
+  )
+}
 
 export function applyLightingPreset(
   doc: Pick<DirectorStageDoc, 'lighting'>,

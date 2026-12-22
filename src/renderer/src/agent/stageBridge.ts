@@ -9,8 +9,12 @@ import type {
   StageBackground,
   StageCamera,
   StageEasing,
+  StageLight,
+  StageLightKind,
+  StageLightingOverride,
   StageObject,
   StageObjectType,
+  StagePath,
   StageShot,
   StageShotIntent,
   StageTransform,
@@ -19,6 +23,12 @@ import type {
 import { solveStageShotIntent } from '@shared/stage-shot-intent'
 import { buildAutoCoverage } from '@shared/stage-auto-coverage'
 import { buildDialogueCoverage, parseDialogue } from '@shared/stage-dialogue'
+import {
+  builtinObjectPresets,
+  findObjectPreset,
+  presetDisplayName,
+  stageObjectFromPreset
+} from '@shared/scene-object-presets'
 import { isStageNode, nodeSize, useCanvasStore } from '../stores/canvas'
 import { syncStageNodeSummary, useStageStore } from '../stage/stageStore'
 import { exportStagePreviewToCanvas } from '../stage/preview-runner'
@@ -173,6 +183,10 @@ function stageSummary(doc: DirectorStageDoc): Record<string, unknown> {
       ...(camera.aspect ? { aspect: camera.aspect } : {})
     })),
     background: doc.background,
+    program: doc.program ?? null,
+    lighting: doc.lighting ?? null,
+    lights: (doc.lights ?? []).map((light) => ({ ...light })),
+    lightCount: doc.lights?.length ?? 0,
     shots: doc.shots.map((shot) => ({
       id: shot.id,
       name: shot.name ?? null,
@@ -185,7 +199,15 @@ function stageSummary(doc: DirectorStageDoc): Record<string, unknown> {
       cameraKeyframeCount: shot.cameraTrack?.length ?? 0,
       actionTrackCount: shot.actionTracks?.length ?? 0,
       cameraTrack: shot.cameraTrack ?? [],
-      actionTracks: shot.actionTracks ?? []
+      actionTracks: shot.actionTracks ?? [],
+      paths: (shot.paths ?? []).map((path) => ({
+        id: path.id,
+        name: path.name,
+        kind: path.kind,
+        objectId: path.objectId ?? null,
+        pointCount: path.points.length,
+        visible: path.visible !== false
+      }))
     }))
   }
 }
@@ -289,34 +311,79 @@ export async function executeStageTool(
 
     stage_add_object: async (call) => {
       await ensureStageOpen(nodeId)
-      const type = String(call.args.type ?? '') as StageObjectType
+      const presetName =
+        typeof call.args.preset === 'string' ? call.args.preset.trim() : ''
       const { doc } = await readDoc(nodeId)
-      const countOfType = doc.objects.filter(
-        (object) => object.type === type
-      ).length
-      const name =
+      const requestedName =
         typeof call.args.name === 'string' && call.args.name.trim()
           ? call.args.name.trim()
-          : `${OBJECT_LABEL[type] ?? type} ${countOfType + 1}`
+          : ''
+      let object: StageObject
 
-      const object: StageObject = {
-        id: generateId('object'),
-        type,
-        name,
-        transform: {
+      if (presetName) {
+        const preset = findObjectPreset(builtinObjectPresets(), presetName)
+        if (!preset) {
+          return {
+            ok: false,
+            error: at('stage.presetNotFound', { name: presetName })
+          }
+        }
+        const baseName = presetDisplayName(preset, i18n.language)
+        const sameName = doc.objects.filter(
+          (item) =>
+            item.name === baseName ||
+            item.name === preset.name ||
+            item.name.startsWith(`${baseName} `)
+        ).length
+        const name =
+          requestedName ||
+          (sameName > 0 ? `${baseName} ${sameName + 1}` : baseName)
+        object = stageObjectFromPreset(preset, {
+          id: generateId('object'),
+          name,
           position: readVec(call.args.position, [0, 0, 0]),
           rotation: readVec(call.args.rotation, [0, 0, 0]),
-          scale: readVec(call.args.scale, [1, 1, 1])
-        },
-        ...(typeof call.args.pose === 'string' && call.args.pose.trim()
-          ? { pose: call.args.pose.trim() }
-          : {}),
-        ...(typeof call.args.color === 'string' && call.args.color.trim()
-          ? { color: call.args.color.trim() }
-          : {}),
-        ...(type === 'crowd' && typeof call.args.count === 'number'
-          ? { count: call.args.count }
-          : {})
+          ...(call.args.scale !== undefined
+            ? { scale: readVec(call.args.scale, [1, 1, 1]) }
+            : {})
+        })
+        if (typeof call.args.pose === 'string' && call.args.pose.trim()) {
+          object = { ...object, pose: call.args.pose.trim() }
+        }
+        if (typeof call.args.color === 'string' && call.args.color.trim()) {
+          object = { ...object, color: call.args.color.trim() }
+        }
+        if (typeof call.args.count === 'number') {
+          object = { ...object, count: call.args.count }
+        }
+      } else {
+        const type = String(call.args.type ?? '') as StageObjectType
+        const countOfType = doc.objects.filter(
+          (item) => item.type === type
+        ).length
+        const name =
+          requestedName ||
+          `${OBJECT_LABEL[type] ?? type} ${countOfType + 1}`
+
+        object = {
+          id: generateId('object'),
+          type,
+          name,
+          transform: {
+            position: readVec(call.args.position, [0, 0, 0]),
+            rotation: readVec(call.args.rotation, [0, 0, 0]),
+            scale: readVec(call.args.scale, [1, 1, 1])
+          },
+          ...(typeof call.args.pose === 'string' && call.args.pose.trim()
+            ? { pose: call.args.pose.trim() }
+            : {}),
+          ...(typeof call.args.color === 'string' && call.args.color.trim()
+            ? { color: call.args.color.trim() }
+            : {}),
+          ...(type === 'crowd' && typeof call.args.count === 'number'
+            ? { count: call.args.count }
+            : {})
+        }
       }
 
       const updated = await applyToStage(
@@ -404,6 +471,7 @@ export async function executeStageTool(
 
     stage_transform_camera: async (call) => {
       await ensureStageOpen(nodeId)
+      const { doc } = await readDoc(nodeId)
       const cameraId = String(call.args.cameraId ?? '')
       const patch: Partial<Omit<StageCamera, 'id'>> = {}
       if (typeof call.args.name === 'string') {
@@ -422,11 +490,19 @@ export async function executeStageTool(
         patch.aspect = call.args.aspect as StageAspect
       }
 
-      const updated = await applyToStage(
-        nodeId,
-        [{ type: 'updateCamera', cameraId, patch }],
-        call.turnId
-      )
+      const commands: StageCommand[] = [{ type: 'updateCamera', cameraId, patch }]
+      if (patch.aspect !== undefined) {
+        for (const shot of doc.shots) {
+          if (shot.cameraId === cameraId && shot.aspect !== patch.aspect) {
+            commands.push({
+              type: 'updateShot',
+              shotId: shot.id,
+              patch: { aspect: patch.aspect }
+            })
+          }
+        }
+      }
+      const updated = await applyToStage(nodeId, commands, call.turnId)
       const camera = updated.cameras.find((item) => item.id === cameraId)
       if (!camera) throw new Error(at('stage.cameraNotFound'))
       return {
@@ -954,6 +1030,275 @@ export async function executeStageTool(
           object:
             updated.objects.find((item) => item.id === objectId) ?? null
         },
+        change: stageChange()
+      }
+    },
+
+    stage_set_program: async (call) => {
+      await ensureStageOpen(nodeId)
+      const rawEntries = Array.isArray(call.args.entries)
+        ? call.args.entries
+        : []
+      const entries = rawEntries.map((entry) => {
+        const item = entry as Record<string, unknown>
+        return {
+          shotId: String(item.shotId ?? ''),
+          ...(typeof item.startMs === 'number'
+            ? { startMs: item.startMs }
+            : {}),
+          ...(typeof item.front === 'number' ? { front: item.front } : {})
+        }
+      })
+      const updated = await applyToStage(
+        nodeId,
+        [
+          {
+            type: 'setProgram',
+            program: entries.length > 0 ? { version: 1, entries } : undefined
+          }
+        ],
+        call.turnId
+      )
+      return {
+        ok: true,
+        result: {
+          program: updated.program ?? null,
+          entryCount: updated.program?.entries.length ?? 0
+        },
+        change: stageChange()
+      }
+    },
+
+    stage_add_path: async (call) => {
+      await ensureStageOpen(nodeId)
+      const shotId = String(call.args.shotId ?? '')
+      const raw = (call.args.path ?? {}) as Record<string, unknown>
+      const rawPoints = Array.isArray(raw.points) ? raw.points : []
+      const points = rawPoints.map((entry) => {
+        const point = entry as Record<string, unknown>
+        const position = point.position ?? point
+        return { position: readVec(position, [0, 0, 0]) }
+      })
+      const kind = String(raw.kind ?? 'camera') as StagePath['kind']
+      const path: StagePath = {
+        id:
+          typeof raw.id === 'string' && raw.id.trim()
+            ? raw.id.trim()
+            : generateId('path'),
+        name:
+          typeof raw.name === 'string' && raw.name.trim()
+            ? raw.name.trim()
+            : `路径 ${kind}`,
+        kind,
+        ...(typeof raw.objectId === 'string' ? { objectId: raw.objectId } : {}),
+        points,
+        visible: raw.visible !== false,
+        smooth: typeof raw.smooth === 'number' ? raw.smooth : 0.5,
+        height: typeof raw.height === 'number' ? raw.height : 0,
+        createdAt: new Date().toISOString(),
+        ...(raw.closed === true ? { closed: true } : {}),
+        ...(typeof raw.color === 'string' ? { color: raw.color } : {}),
+        ...(kind === 'camera'
+          ? {
+              targetMode: (typeof raw.targetMode === 'string'
+                ? raw.targetMode
+                : 'ahead') as StagePath['targetMode'],
+              lookAhead: typeof raw.lookAhead === 'number' ? raw.lookAhead : 2
+            }
+          : {}),
+        ...(kind === 'object'
+          ? {
+              faceTangent: raw.faceTangent !== false,
+              rotationOffset:
+                typeof raw.rotationOffset === 'number' ? raw.rotationOffset : 0
+            }
+          : {}),
+        ...(Array.isArray(raw.timeKeys)
+          ? { timeKeys: raw.timeKeys as StagePath['timeKeys'] }
+          : {})
+      }
+      const updated = await applyToStage(
+        nodeId,
+        [{ type: 'addPath', shotId, path }],
+        call.turnId
+      )
+      const saved = updated.shots
+        .find((shot) => shot.id === shotId)
+        ?.paths?.find((item) => item.id === path.id)
+      return {
+        ok: true,
+        result: { shotId, pathId: path.id, path: saved ?? path },
+        change: stageChange()
+      }
+    },
+
+    stage_update_path: async (call) => {
+      await ensureStageOpen(nodeId)
+      const shotId = String(call.args.shotId ?? '')
+      const pathId = String(call.args.pathId ?? '')
+      const patch = (call.args.patch ?? {}) as Partial<Omit<StagePath, 'id'>>
+      const updated = await applyToStage(
+        nodeId,
+        [{ type: 'updatePath', shotId, pathId, patch }],
+        call.turnId
+      )
+      const path = updated.shots
+        .find((shot) => shot.id === shotId)
+        ?.paths?.find((item) => item.id === pathId)
+      return {
+        ok: true,
+        result: { shotId, pathId, path: path ?? null },
+        change: stageChange()
+      }
+    },
+
+    stage_remove_path: async (call) => {
+      await ensureStageOpen(nodeId)
+      const shotId = String(call.args.shotId ?? '')
+      const pathId = String(call.args.pathId ?? '')
+      await applyToStage(
+        nodeId,
+        [{ type: 'removePath', shotId, pathId }],
+        call.turnId
+      )
+      return {
+        ok: true,
+        result: { shotId, pathId, removed: true },
+        change: stageChange()
+      }
+    },
+
+    stage_set_path_visible: async (call) => {
+      await ensureStageOpen(nodeId)
+      const shotId = String(call.args.shotId ?? '')
+      const pathId = String(call.args.pathId ?? '')
+      const visible = call.args.visible === true
+      await applyToStage(
+        nodeId,
+        [{ type: 'setPathVisible', shotId, pathId, visible }],
+        call.turnId
+      )
+      return {
+        ok: true,
+        result: { shotId, pathId, visible },
+        change: stageChange()
+      }
+    },
+
+    stage_set_lighting: async (call) => {
+      await ensureStageOpen(nodeId)
+      const raw = (call.args.lighting ?? {}) as Record<string, unknown>
+      const lighting: StageLightingOverride | undefined =
+        Object.keys(raw).length > 0
+          ? (raw as StageLightingOverride)
+          : undefined
+      const { doc } = await readDoc(nodeId)
+      if (!lighting && !doc.lighting) {
+        return {
+          ok: true,
+          result: { lighting: null },
+          change: stageChange()
+        }
+      }
+      const updated = await applyToStage(
+        nodeId,
+        [{ type: 'setLighting', lighting }],
+        call.turnId
+      )
+      return {
+        ok: true,
+        result: { lighting: updated.lighting ?? null },
+        change: stageChange()
+      }
+    },
+
+    stage_add_light: async (call) => {
+      await ensureStageOpen(nodeId)
+      const { doc } = await readDoc(nodeId)
+      const kind = String(call.args.kind ?? 'point') as StageLightKind
+      const index = (doc.lights?.length ?? 0) + 1
+      const light: StageLight = {
+        id: generateId('light'),
+        name:
+          typeof call.args.name === 'string' && call.args.name.trim()
+            ? call.args.name.trim()
+            : String(i18n.t('stage:titles.light', { index })),
+        kind,
+        color:
+          typeof call.args.color === 'string' && call.args.color.trim()
+            ? call.args.color.trim()
+            : '#ffffff',
+        intensity:
+          typeof call.args.intensity === 'number'
+            ? call.args.intensity
+            : kind === 'directional'
+              ? 2
+              : 3,
+        position: readVec(
+          call.args.position,
+          kind === 'directional' ? [4, 6, 3] : [2, 2.5, 2]
+        ),
+        ...(kind === 'point' ? {} : { target: readVec(call.args.target, [0, 1, 0]) }),
+        ...(typeof call.args.range === 'number'
+          ? { range: call.args.range }
+          : kind === 'point'
+            ? { range: 10 }
+            : {}),
+        ...(kind === 'spot'
+          ? {
+              angle:
+                typeof call.args.angle === 'number' ? call.args.angle : 0.5,
+              penumbra:
+                typeof call.args.penumbra === 'number'
+                  ? call.args.penumbra
+                  : 0.3
+            }
+          : {})
+      }
+      const updated = await applyToStage(
+        nodeId,
+        [{ type: 'addLight', light }],
+        call.turnId
+      )
+      return {
+        ok: true,
+        result: {
+          lightId: light.id,
+          light,
+          lightCount: updated.lights?.length ?? 0
+        },
+        change: stageChange()
+      }
+    },
+
+    stage_update_light: async (call) => {
+      await ensureStageOpen(nodeId)
+      const lightId = String(call.args.lightId ?? '')
+      const patch = (call.args.patch ?? {}) as Partial<Omit<StageLight, 'id'>>
+      const updated = await applyToStage(
+        nodeId,
+        [{ type: 'updateLight', lightId, patch }],
+        call.turnId
+      )
+      const light = updated.lights?.find((item) => item.id === lightId)
+      return {
+        ok: true,
+        result: { lightId, light: light ?? null },
+        change: stageChange()
+      }
+    },
+
+    stage_remove_light: async (call) => {
+      await ensureStageOpen(nodeId)
+      const lightId = String(call.args.lightId ?? '')
+      await applyToStage(
+        nodeId,
+        [{ type: 'removeLight', lightId }],
+        call.turnId
+      )
+      return {
+        ok: true,
+        result: { lightId, removed: true },
         change: stageChange()
       }
     },

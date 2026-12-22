@@ -8,14 +8,14 @@
 | 编号 | 模块 | 文件 | 行数 |
 |---|---|---|---|
 | 01 | [画布](./01-canvas.md) | 173 | 53160 |
-| 02 | [生成与模型](./02-generation.md) | 123 | 37063 |
-| 03 | [剪辑室](./03-clip-studio.md) | 64 | 16715 |
-| 04 | [导演台与白模预演](./04-director-stage.md) | 51 | 15632 |
+| 02 | [生成与模型](./02-generation.md) | 126 | 37542 |
+| 03 | [剪辑室](./03-clip-studio.md) | 64 | 16365 |
+| 04 | [导演台与白模预演](./04-director-stage.md) | 62 | 19644 |
 | 05 | [逐帧拉片](./05-film-study.md) | 17 | 6242 |
-| 06 | [CineBot 与 Agent](./06-agent.md) | 78 | 26149 |
-| 07 | [存储、IPC 与安全](./07-storage-ipc.md) | 181 | 47513 |
-| 10 | [UI 组件与面板](./10-ui.md) | 98 | 23976 |
-| 12 | [i18n](./12-i18n.md) | 7 | 519 |
+| 06 | [CineBot 与 Agent](./06-agent.md) | 78 | 26860 |
+| 07 | [存储、IPC 与安全](./07-storage-ipc.md) | 182 | 47561 |
+| 10 | [UI 组件与面板](./10-ui.md) | 99 | 24123 |
+| 12 | [i18n](./12-i18n.md) | 7 | 535 |
 
 > 只统计互斥归属的目录/文件；renderer 的节点组件统一归 01，其他模块在正文中引用。
 
@@ -162,6 +162,15 @@
 | `stage_set_action_track` | `stage.setActionTrack` |  |  |
 | `stage_previs_plan` | `stage.previsPlan` |  |  |
 | `stage_capture` | `stage.capture` | 是 |  |
+| `stage_set_program` | `stage.setProgram` |  |  |
+| `stage_add_path` | `stage.addPath` |  |  |
+| `stage_update_path` | `stage.updatePath` |  |  |
+| `stage_remove_path` | `stage.removePath` | 是 |  |
+| `stage_set_path_visible` | `stage.setPathVisible` |  |  |
+| `stage_set_lighting` | `stage.setLighting` |  |  |
+| `stage_add_light` | `stage.addLight` |  |  |
+| `stage_update_light` | `stage.updateLight` |  |  |
+| `stage_remove_light` | `stage.removeLight` | 是 |  |
 | `timeline_get` | `timeline.get` |  | 是 |
 | `timeline_set_video` | `timeline.setVideo` |  |  |
 | `timeline_select_clips` | `timeline.selectClips` |  | 是 |
@@ -267,6 +276,7 @@
 - `src/main/agent/pi/__tests__/session-lock.test.ts`
 - `src/main/agent/pi/__tests__/session.test.ts`
 - `src/main/agent/pi/__tests__/tools.test.ts`
+- `src/main/assets/__tests__/gltf-package.test.ts`
 - `src/main/assets/__tests__/ingest.test.ts`
 - `src/main/components/__tests__/downloader.test.ts`
 - `src/main/components/__tests__/manifest.test.ts`
@@ -391,6 +401,7 @@
 - `src/renderer/src/lib/__tests__/mentions.test.ts`
 - `src/renderer/src/panels/__tests__/collab-locate.test.ts`
 - `src/renderer/src/panels/__tests__/project-center-model.test.ts`
+- `src/renderer/src/stage/__tests__/optimization.test.ts`
 - `src/renderer/src/stage/__tests__/stage-model-objects.test.ts`
 - `src/renderer/src/stores/__tests__/arrange-error.test.ts`
 - `src/renderer/src/stores/__tests__/canvas-apply-latency.test.ts`
@@ -461,12 +472,15 @@
 - `src/shared/__tests__/provider-schema.test.ts`
 - `src/shared/__tests__/reference-inputs.test.ts`
 - `src/shared/__tests__/request-preview.test.ts`
+- `src/shared/__tests__/scene-depth.test.ts`
 - `src/shared/__tests__/scene-draft.test.ts`
 - `src/shared/__tests__/shortcuts.test.ts`
 - `src/shared/__tests__/skills.test.ts`
 - `src/shared/__tests__/stage-commands.test.ts`
 - `src/shared/__tests__/stage-from-scene-build.test.ts`
+- `src/shared/__tests__/stage-history.test.ts`
 - `src/shared/__tests__/stage-lighting.test.ts`
+- `src/shared/__tests__/stage-lights.test.ts`
 - `src/shared/__tests__/stage-paths.test.ts`
 - `src/shared/__tests__/stage-preview.test.ts`
 - `src/shared/__tests__/stage-previs-reference.test.ts`

@@ -4,6 +4,7 @@ import { modelInputs, type ModelDef } from '@shared/provider-schema'
 import type { SceneAnalyzeInput, SceneAnalyzeResult } from '@shared/scene-analyze'
 import { parseSceneDraft } from '@shared/scene-draft'
 import { calibrateScene } from '@shared/scene-calibrate'
+import { analyzeSceneDepth } from './depth'
 import { httpFetch } from '../providers/http'
 import { resolveMediaPath } from '../media/paths'
 import { listProviders, resolveProvider } from '../settings/store'
@@ -183,14 +184,24 @@ export async function analyzeScene(
   }
 
   const draft = parseSceneDraft(JSON.parse(stripJson(raw)) as unknown)
+  let depth = input.depth
+  if (!depth) {
+    const computed = await analyzeSceneDepth(imageFile)
+    if (computed) depth = computed
+  }
   const calibration = calibrateScene(
     draft,
-    input.depth ?? { width: 1280, height: 720 }
+    depth ?? { width: 1280, height: 720 }
+  )
+  const depthApplied = Boolean(
+    depth &&
+      (depth.horizonY !== undefined || depth.medianDepth !== undefined)
   )
 
   return {
     draft,
     calibration,
-    confidence: calibration.confidence
+    confidence: calibration.confidence,
+    depthApplied
   }
 }

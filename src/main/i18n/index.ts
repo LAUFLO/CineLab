@@ -3,6 +3,7 @@ import i18next, { type TFunction } from 'i18next'
 import {
   FALLBACK_LANGUAGE,
   resolveLanguage,
+  setSharedLanguage,
   setSharedTranslate,
   type LanguageCode,
   type LanguagePreference
@@ -50,6 +51,7 @@ export async function initMainI18n(
       params as Record<string, string | number> | undefined
     )
   )
+  setSharedLanguage(() => current)
 
   return current
 }

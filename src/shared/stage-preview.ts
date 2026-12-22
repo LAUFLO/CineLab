@@ -1,4 +1,4 @@
-import type { StageAspect, StageShot } from './stage-schema'
+import { stageAspectRatio, type StageAspect, type StageShot } from './stage-schema'
 
 export type StagePreviewResolution = '720p' | '1080p'
 
@@ -12,22 +12,20 @@ function even(value: number): number {
   return Math.max(2, Math.round(value / 2) * 2)
 }
 
+/**
+ * 按画幅计算导出尺寸：720p / 1080p 的短边固定为 720 / 1080，
+ * 长边按画幅比例计算并取偶数。
+ */
 export function stagePreviewSize(
   aspect: StageAspect,
   resolution: StagePreviewResolution
 ): StagePreviewSize {
-  if (aspect === '9:16') {
-    return resolution === '1080p'
-      ? { width: 1080, height: 1920 }
-      : { width: 720, height: 1280 }
+  const base = resolution === '1080p' ? 1080 : 720
+  const ratio = stageAspectRatio(aspect)
+  if (ratio >= 1) {
+    return { width: even(base * ratio), height: base }
   }
-  if (aspect === '1:1') {
-    const base = resolution === '1080p' ? 1080 : 720
-    return { width: base, height: base }
-  }
-  return resolution === '1080p'
-    ? { width: 1920, height: 1080 }
-    : { width: 1280, height: 720 }
+  return { width: base, height: even(base / ratio) }
 }
 
 export function stagePreviewFrameCount(

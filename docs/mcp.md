@@ -104,7 +104,7 @@ macOS:   ~/Library/Application Support/cinelab/mcp.json
 
 ## 6. 工具
 
-共 147 个工具，按类别如下。写工具直接执行，只读模式下全部拒绝。
+共 156 个工具，按类别如下。写工具直接执行，只读模式下全部拒绝。
 
 ### 6.1 适配器（8）
 
@@ -188,7 +188,7 @@ macOS:   ~/Library/Application Support/cinelab/mcp.json
 | `timeline_music_sync` | 音乐卡点：按节拍切分视频轨并可选转场/标记（需确认） | 否 |  |
 | `timeline_script_film` | 文案成片：拆句、可选 TTS 配音并组装时间线（需确认，可能产生 TTS 费用） | 否 |  |
 
-### 6.6 导演台（25）
+### 6.6 导演台（34）
 
 | 工具 | 作用 | 只读 | 危险 |
 |---|---|---|---|
@@ -217,6 +217,15 @@ macOS:   ~/Library/Application Support/cinelab/mcp.json
 | `stage_previs_plan` | 预演计划确认 | 否 |  |
 | `stage_capture` | 截图到画布 | 否 |  |
 | `stage_open` | 打开导演台（传 `nodeId` 打开已有，省略则创建） | 否 |  |
+| `stage_set_program` | 成片编排 | 否 |  |
+| `stage_add_path` | 添加路径 | 否 |  |
+| `stage_update_path` | 修改路径 | 否 |  |
+| `stage_remove_path` | 删除路径 | 否 | 是 |
+| `stage_set_path_visible` | 路径显隐 | 否 |  |
+| `stage_set_lighting` | 设置光照 | 否 |  |
+| `stage_add_light` | 添加灯光 | 否 |  |
+| `stage_update_light` | 修改灯光 | 否 |  |
+| `stage_remove_light` | 删除灯光 | 否 | 是 |
 
 ### 6.7 流水线（22）
 

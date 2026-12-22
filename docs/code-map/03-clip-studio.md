@@ -151,10 +151,10 @@ StudioWindow → TimelineApi.export
 |---|---|
 | `src/main/timeline/analysis.ts` | 260 |
 | `src/main/timeline/audio-mix.ts` | 205 |
-| `src/main/timeline/export-plan.ts` | 176 |
-| `src/main/timeline/export.ts` | 674 |
+| `src/main/timeline/export-plan.ts` | 23 |
+| `src/main/timeline/export.ts` | 550 |
 | `src/main/timeline/fast-path.ts` | 59 |
-| `src/main/timeline/render-workers.ts` | 76 |
+| `src/main/timeline/render-workers.ts` | 6 |
 | `src/main/timeline/storage.ts` | 92 |
 | `src/main/timeline/stream-copy.ts` | 144 |
 | `src/main/timeline/transcribe.ts` | 423 |
@@ -171,7 +171,7 @@ StudioWindow → TimelineApi.export
 | `src/renderer/src/studio/PreviewPane.tsx` | 105 |
 | `src/renderer/src/studio/PreviewStage.tsx` | 93 |
 | `src/renderer/src/studio/ScriptFilmDialog.tsx` | 233 |
-| `src/renderer/src/studio/StudioTopBar.tsx` | 76 |
+| `src/renderer/src/studio/StudioTopBar.tsx` | 73 |
 | `src/renderer/src/studio/StudioWindow.tsx` | 387 |
 | `src/renderer/src/studio/TimelineCanvas.tsx` | 116 |
 | `src/renderer/src/studio/TimelinePane.tsx` | 1787 |
@@ -220,10 +220,9 @@ StudioWindow → TimelineApi.export
 |---|---|
 | `src/main/timeline/analysis.ts` | `analyzeMedia` |
 | `src/main/timeline/audio-mix.ts` | `AudioInput`、`AudioFilterPlan`、`collectAudioInputs`、`buildAudioFilters` |
-| `src/main/timeline/export-plan.ts` | `sourceCodecMatches`、`resolveExportCrf`、`softwareEncoderArgs`、`hardwareEncoderArgs`、`frameWorkerCount`、`splitFrameRanges` |
+| `src/main/timeline/export-plan.ts` | `sourceCodecMatches` |
 | `src/main/timeline/export.ts` | `TimelineExportOptions`、`exportTimeline` |
 | `src/main/timeline/fast-path.ts` | `canUseSimpleConcat` |
-| `src/main/timeline/render-workers.ts` | `WorkerChannel`、`ensureRenderChannel`、`attachRenderWorker` |
 | `src/main/timeline/storage.ts` | `assertTimelineId`、`ensureTimelineDir`、`loadTimelineFile`、`saveTimelineFile`、`duplicateTimelineFile` |
 | `src/main/timeline/stream-copy.ts` | `tryExportStreamCopy` |
 | `src/main/timeline/transcribe.ts` | `mergeWhisperTokens`、`transcribeClip`、`transcribeTimeline`、`hasActiveTranscriptions`、`transcribeMediaFile`、`transcribe` |
@@ -240,7 +239,7 @@ StudioWindow → TimelineApi.export
 | `src/renderer/src/studio/PreviewPane.tsx` | `PreviewPane` |
 | `src/renderer/src/studio/PreviewStage.tsx` | `PreviewStage` |
 | `src/renderer/src/studio/ScriptFilmDialog.tsx` | `ScriptFilmDialog` |
-| `src/renderer/src/studio/StudioTopBar.tsx` | `SaveState`、`StudioTopBar` |
+| `src/renderer/src/studio/StudioTopBar.tsx` | `StudioTopBar` |
 | `src/renderer/src/studio/StudioWindow.tsx` | `StudioWindow` |
 | `src/renderer/src/studio/TimelineCanvas.tsx` | `TimelineCanvasProps`、`TimelineCanvas` |
 | `src/renderer/src/studio/TimelinePane.tsx` | `TimelinePane` |

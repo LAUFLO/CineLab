@@ -9,11 +9,12 @@ import type {
 import { STAGE_EASINGS } from '@shared/stage-schema'
 import { normalizeTimeKeys, pathColor } from '@shared/stage-paths'
 import { Button, Input, NativeSelect } from '../components/ui'
+import { useUIStore } from '../stores/ui'
 import { useStageStore } from './stageStore'
 
 const FIELD_CLASS = '!h-7 !rounded-md !text-[11px]'
 const FIELD_GROUP_CLASS = 'mt-2 flex flex-col gap-1'
-const FIELD_LABEL_CLASS = 'text-[11px] text-fg-subtle'
+const FIELD_LABEL_CLASS = 'whitespace-nowrap text-[11px] text-fg-subtle'
 const DANGER_BUTTON_CLASS =
   'mt-2.5 h-7 !rounded-md border border-[color-mix(in_srgb,var(--danger)_40%,var(--border))] bg-transparent text-[11px] !font-normal !text-danger hover:bg-[color-mix(in_srgb,var(--danger)_12%,transparent)] hover:!text-danger'
 const KIND_LABEL_KEYS = {
@@ -67,6 +68,7 @@ function NumberField({
 function PathEditor({ shot, path }: { shot: StageShot; path: StagePath }) {
   const { t } = useTranslation('stage')
   const updatePath = useStageStore((state) => state.updatePath)
+  const applyPathTrack = useStageStore((state) => state.applyPathTrack)
   const removePath = useStageStore((state) => state.removePath)
   const [curveDraft, setCurveDraft] = useState<StagePathTimeKey[] | null>(null)
   const [smoothDraft, setSmoothDraft] = useState(path.smooth ?? 0.5)
@@ -433,6 +435,28 @@ function PathEditor({ shot, path }: { shot: StageShot; path: StagePath }) {
         />
       </label>
 
+      {path.kind === 'camera' ? (
+        <div className="mt-2.5 flex flex-col gap-1">
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            className="w-full text-[11px] !font-normal"
+            onClick={() => {
+              const ok = applyPathTrack(shot.id, path.id)
+              if (ok) {
+                useUIStore.getState().showToast(t('path.applyTrackDone'))
+              }
+            }}
+          >
+            {t('path.applyTrack')}
+          </Button>
+          <p className="text-[10px] leading-relaxed text-fg-subtle">
+            {t('path.applyTrackHint')}
+          </p>
+        </div>
+      ) : null}
+
       <Button
         type="button"
         variant="ghost"
@@ -484,12 +508,17 @@ export function StagePathInspector() {
   const selectedPathId = useStageStore((state) => state.selectedPathId)
   const selectPath = useStageStore((state) => state.selectPath)
   const setPathVisible = useStageStore((state) => state.setPathVisible)
+  const applyPathTrack = useStageStore((state) => state.applyPathTrack)
 
   if (!doc || !shotId) return null
   const shot = doc.shots.find((item) => item.id === shotId)
   if (!shot) return null
   const paths = shot.paths ?? []
   const selected = paths.find((path) => path.id === selectedPathId)
+  const cameraPath = paths.find((path) => path.kind === 'camera')
+  // 未选中相机路径时也在路径列表下方直接露出「重新生成轨迹」，避免需要先点路径才看得到按钮
+  const quickCameraPath =
+    cameraPath && selected?.id !== cameraPath.id ? cameraPath : null
 
   return (
     <section className="mt-2 flex flex-col gap-1">
@@ -539,6 +568,28 @@ export function StagePathInspector() {
           ))}
         </div>
       )}
+
+      {quickCameraPath ? (
+        <div className="mt-1 flex flex-col gap-1 rounded-md border border-border bg-surface-hover p-2">
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            className="w-full text-[11px] !font-normal"
+            onClick={() => {
+              const ok = applyPathTrack(shot.id, quickCameraPath.id)
+              if (ok) {
+                useUIStore.getState().showToast(t('path.applyTrackDone'))
+              }
+            }}
+          >
+            {t('path.applyTrack')}
+          </Button>
+          <p className="text-[10px] leading-relaxed text-fg-subtle">
+            {t('path.applyTrackHint')}
+          </p>
+        </div>
+      ) : null}
 
       {selected ? <PathEditor shot={shot} path={selected} /> : null}
     </section>

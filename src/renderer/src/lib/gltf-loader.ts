@@ -13,8 +13,12 @@ export interface RobustGltfLoader {
  * 通用 glTF 加载器：支持 Meshopt / Draco 压缩网格与 KTX2(Basis) 贴图。
  * 传入 WebGLRenderer 时启用 KTX2 转码器（需渲染器探测格式支持）。
  */
-export function createRobustGltfLoader(renderer?: THREE.WebGLRenderer): RobustGltfLoader {
+export function createRobustGltfLoader(
+  renderer?: THREE.WebGLRenderer,
+  resourcePath?: string
+): RobustGltfLoader {
   const loader = new GLTFLoader()
+  if (resourcePath) loader.setResourcePath(resourcePath)
   loader.setMeshoptDecoder(MeshoptDecoder)
   const draco = new DRACOLoader()
   draco.setDecoderPath('./three/draco/')

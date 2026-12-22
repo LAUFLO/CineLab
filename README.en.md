@@ -114,7 +114,7 @@ Verify the installer against `SHA256SUMS.txt` on the release page. If update che
 
 - In-app **CineBot** currently ships with 135 built-in tools across canvas, Clip Studio, Director Stage, the script-to-cut pipeline, Film Study, generation, asset library, prompts, styles, skills and projects.
 - Generation proposals are submitted after confirmation; permission modes, turn undo, project-scoped sessions and a three-level skill directory are included, with skills imported from folders or ZIP files and enabled globally or per project.
-- Built-in **MCP** server (HTTP and stdio transports, local-only listening, Bearer token authentication) currently ships with 147 tools whose names match CineBot; writes execute directly, while read-only mode rejects every write tool.
+- Built-in **MCP** server (HTTP and stdio transports, local-only listening, Bearer token authentication) currently ships with 156 tools whose names match CineBot; writes execute directly, while read-only mode rejects every write tool.
 
 ### Mobile Web: QR pairing and portrait editing
 
@@ -184,7 +184,7 @@ Verify the installer against `SHA256SUMS.txt` on the release page. If update che
 - [Model configuration](docs/models.md): `models.json` format and provider setup
 - [UI specification](docs/ui-spec.md): layout, nodes, Prompt Bar and toolbars
 - [CineBot capabilities](docs/agent-capabilities.md): current 135 built-in tools, validation, confirmation rules and turn undo
-- [MCP](docs/mcp.md): HTTP / stdio, 147 tools, read-only mode and troubleshooting
+- [MCP](docs/mcp.md): HTTP / stdio, 156 tools, read-only mode and troubleshooting
 - [Team server](docs/team-server.md): self-hosted server capabilities, permissions, real-time sync and API notes
 - [Deployment SOP](docs/server-deployment-sop.md): deployment, backup/restore and uninstall steps for Windows / Linux / NAS (also downloadable from Settings)
 

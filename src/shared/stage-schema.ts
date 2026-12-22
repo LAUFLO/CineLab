@@ -4,7 +4,22 @@ import { sharedT } from './i18n'
 
 export type StageVec3 = [number, number, number]
 
-export type StageAspect = '16:9' | '9:16' | '1:1'
+export type StageAspect = '16:9' | '9:16' | '4:3' | '3:4' | '21:9' | '1:1'
+
+export type StageCameraMove =
+  | 'dolly-in'
+  | 'dolly-out'
+  | 'orbit'
+  | 'follow'
+  | 'crane'
+
+export const STAGE_CAMERA_MOVES: StageCameraMove[] = [
+  'dolly-in',
+  'dolly-out',
+  'orbit',
+  'follow',
+  'crane'
+]
 
 export type StageEasing = 'linear' | 'easeIn' | 'easeOut' | 'easeInOut'
 
@@ -60,8 +75,8 @@ export interface CameraKeyframe {
   target: StageVec3
   fov: number
   easing?: StageEasing
-  /** 关键帧来源：路径生成或手动捕获；缺省按 manual 解释。 */
-  source?: 'path' | 'manual'
+  /** 关键帧来源：路径生成 / 手动捕获 / 运镜预设 / 语义镜头；缺省按 manual 解释。 */
+  source?: 'path' | 'manual' | 'preset' | 'intent'
 }
 
 export const STAGE_PATH_KINDS = ['camera', 'object', 'follow'] as const
@@ -162,6 +177,8 @@ export interface StageShot {
   paths?: StagePath[]
   /** 关键帧插值模式；缺省按 'hermite' 解释。 */
   cameraSmoothing?: CameraTrackSmoothing
+  /** 当前运镜预设；手绘路径/手动关键帧/语义镜头生成轨迹时清除。 */
+  cameraMove?: StageCameraMove
   /** 语义镜头；存在时 cameraTrack 由求解器生成。 */
   intent?: StageShotIntent
   /** 求解器写入的时间戳。 */
@@ -206,6 +223,29 @@ export interface StageLightingOverride {
   fog?: { color?: string; near?: number; far?: number }
 }
 
+export type StageLightKind = 'point' | 'spot' | 'directional'
+
+export const STAGE_LIGHT_KINDS: StageLightKind[] = [
+  'point',
+  'spot',
+  'directional'
+]
+
+/** 独立灯光实体：位置/颜色/强度/范围/角度，与全局光照预设互不覆盖 */
+export interface StageLight {
+  id: string
+  name: string
+  kind: StageLightKind
+  color: string
+  intensity: number
+  position: StageVec3
+  target?: StageVec3
+  range?: number
+  angle?: number
+  penumbra?: number
+  visible?: boolean
+}
+
 export interface StageBackground {
   kind: StageBackgroundKind
   value: string
@@ -224,6 +264,8 @@ export interface DirectorStageDoc {
   program?: StageProgram
   /** 手调光照；缺省使用日戏基础光照。 */
   lighting?: StageLightingOverride
+  /** 独立灯光实体；光照预设不改动这些灯光。 */
+  lights?: StageLight[]
   updatedAt: string
 }
 
@@ -239,7 +281,27 @@ export const DEFAULT_PREVIEW_OPTIONS: PreviewOptions = {
   format: 'mp4'
 }
 
-export const STAGE_ASPECTS: StageAspect[] = ['16:9', '9:16', '1:1']
+export const STAGE_ASPECTS: StageAspect[] = [
+  '16:9',
+  '9:16',
+  '4:3',
+  '3:4',
+  '21:9',
+  '1:1'
+]
+export const STAGE_ASPECT_RATIOS: Record<StageAspect, number> = {
+  '16:9': 16 / 9,
+  '9:16': 9 / 16,
+  '4:3': 4 / 3,
+  '3:4': 3 / 4,
+  '21:9': 21 / 9,
+  '1:1': 1
+}
+
+/** 画幅对应的宽高比数值；缺省按 16:9 */
+export function stageAspectRatio(aspect?: StageAspect): number {
+  return STAGE_ASPECT_RATIOS[aspect ?? '16:9'] ?? 16 / 9
+}
 export const STAGE_EASINGS: StageEasing[] = [
   'linear',
   'easeIn',
@@ -278,6 +340,7 @@ export const STAGE_POSE_PRESETS = [
 export const STAGE_LIMITS = {
   maxObjects: 500,
   maxCameras: 24,
+  maxLights: 16,
   maxShots: 100,
   maxCameraTrackKeys: 100,
   maxActionTrackKeys: 500,
@@ -312,10 +375,6 @@ export function createStageDoc(
     shots: [],
     updatedAt: new Date().toISOString()
   }
-}
-
-export function cloneStageDoc(doc: DirectorStageDoc): DirectorStageDoc {
-  return structuredClone(doc)
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -628,6 +687,16 @@ function validateShot(
       sharedT('errors', 'validation.stage.invalid', { path: `${path}.aspect` })
     )
   }
+  if (
+    shot.cameraMove !== undefined &&
+    !STAGE_CAMERA_MOVES.includes(shot.cameraMove as StageCameraMove)
+  ) {
+    errors.push(
+      sharedT('errors', 'validation.stage.invalid', {
+        path: `${path}.cameraMove`
+      })
+    )
+  }
 
   if (shot.cameraTrack !== undefined) {
     if (!Array.isArray(shot.cameraTrack)) {
@@ -693,7 +762,9 @@ function validateShot(
         if (
           key.source !== undefined &&
           key.source !== 'path' &&
-          key.source !== 'manual'
+          key.source !== 'manual' &&
+          key.source !== 'preset' &&
+          key.source !== 'intent'
         ) {
           errors.push(
             sharedT('errors', 'validation.stage.invalid', {
@@ -1079,6 +1150,136 @@ export function validateStageDoc(value: unknown): string[] {
   })
 
   validateProgram(value.program, shotIds, errors)
+
+  if (value.lights !== undefined) {
+    if (!Array.isArray(value.lights)) {
+      errors.push(sharedT('errors', 'validation.stage.mustBeArray', { path: 'lights' }))
+    } else {
+      if (value.lights.length > STAGE_LIMITS.maxLights) {
+        errors.push(
+          sharedT('errors', 'validation.stage.invalid', { path: 'lights' })
+        )
+      }
+      const lightIds = new Set<string>()
+      value.lights.forEach((light, index) => {
+        const path = `lights[${index}]`
+        if (!isRecord(light)) {
+          errors.push(
+            sharedT('errors', 'validation.stage.mustBeObject', { path })
+          )
+          return
+        }
+        if (!isNonEmptyString(light.id, STAGE_LIMITS.maxNameLength)) {
+          errors.push(
+            sharedT('errors', 'validation.stage.invalid', {
+              path: `${path}.id`
+            })
+          )
+        } else if (lightIds.has(light.id)) {
+          errors.push(
+            sharedT('errors', 'validation.stage.duplicate', {
+              path: `${path}.id`
+            })
+          )
+        } else {
+          lightIds.add(light.id)
+        }
+        if (!isNonEmptyString(light.name, STAGE_LIMITS.maxNameLength)) {
+          errors.push(
+            sharedT('errors', 'validation.stage.invalid', {
+              path: `${path}.name`
+            })
+          )
+        }
+        if (!STAGE_LIGHT_KINDS.includes(light.kind as StageLightKind)) {
+          errors.push(
+            sharedT('errors', 'validation.stage.invalid', {
+              path: `${path}.kind`
+            })
+          )
+        }
+        if (
+          !isNonEmptyString(light.color, 40) ||
+          !/^#[0-9a-f]{6}$/i.test(light.color)
+        ) {
+          errors.push(
+            sharedT('errors', 'validation.stage.invalid', {
+              path: `${path}.color`
+            })
+          )
+        }
+        if (
+          !isFiniteNumber(light.intensity) ||
+          light.intensity < 0 ||
+          light.intensity > 100
+        ) {
+          errors.push(
+            sharedT('errors', 'validation.stage.invalid', {
+              path: `${path}.intensity`
+            })
+          )
+        }
+        if (!isVec3(light.position)) {
+          errors.push(
+            sharedT('errors', 'validation.stage.mustBeVec3', {
+              path: `${path}.position`
+            })
+          )
+        }
+        if (light.target !== undefined && !isVec3(light.target)) {
+          errors.push(
+            sharedT('errors', 'validation.stage.mustBeVec3', {
+              path: `${path}.target`
+            })
+          )
+        }
+        if (
+          light.range !== undefined &&
+          (!isFiniteNumber(light.range) || light.range < 0 || light.range > 500)
+        ) {
+          errors.push(
+            sharedT('errors', 'validation.stage.invalid', {
+              path: `${path}.range`
+            })
+          )
+        }
+        if (
+          light.angle !== undefined &&
+          (!isFiniteNumber(light.angle) ||
+            light.angle < 0.01 ||
+            light.angle > Math.PI / 2)
+        ) {
+          errors.push(
+            sharedT('errors', 'validation.stage.invalid', {
+              path: `${path}.angle`
+            })
+          )
+        }
+        if (
+          light.penumbra !== undefined &&
+          (!isFiniteNumber(light.penumbra) ||
+            light.penumbra < 0 ||
+            light.penumbra > 1)
+        ) {
+          errors.push(
+            sharedT('errors', 'validation.stage.invalid', {
+              path: `${path}.penumbra`
+            })
+          )
+        }
+        if (
+          light.visible !== undefined &&
+          typeof light.visible !== 'boolean'
+        ) {
+          errors.push(
+            sharedT('errors', 'validation.stage.invalid', {
+              path: `${path}.visible`
+            })
+          )
+        }
+      })
+    }
+  }
 
   return errors
 }

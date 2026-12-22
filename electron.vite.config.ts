@@ -68,7 +68,8 @@ export default defineConfig({
       rollupOptions: {
         input: {
           index: resolve('src/preload/index.ts'),
-          'timeline-render': resolve('src/preload/timeline-render.ts')
+          'timeline-render': resolve('src/preload/timeline-render.ts'),
+          'stage-render': resolve('src/preload/stage-render.ts')
         }
       }
     },

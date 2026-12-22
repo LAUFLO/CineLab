@@ -18,4 +18,6 @@ export interface SceneAnalyzeResult {
   draft: SceneDraft
   calibration: CalibratedScene
   confidence: 'high' | 'medium' | 'low'
+  /** 是否使用了深度组件校准（未安装/失败时为 false） */
+  depthApplied?: boolean
 }

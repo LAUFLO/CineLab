@@ -283,6 +283,102 @@ export const SHORTCUT_ACTIONS = [
     group: '导演台',
     scope: 'stage',
     defaultKeys: 'mod+shift+z'
+  },
+  {
+    id: 'stage.playToggle',
+    label: '播放 / 暂停',
+    labelKey: 'shortcut.actions.stagePlayToggle',
+    group: '导演台',
+    scope: 'stage',
+    defaultKeys: 'space'
+  },
+  {
+    id: 'stage.delete',
+    label: '删除选中对象 / 机位 / 镜头',
+    labelKey: 'shortcut.actions.stageDelete',
+    group: '导演台',
+    scope: 'stage',
+    defaultKeys: 'delete|backspace'
+  },
+  {
+    id: 'stage.transform.translate',
+    label: '移动工具',
+    labelKey: 'shortcut.actions.stageTransformTranslate',
+    group: '导演台',
+    scope: 'stage',
+    defaultKeys: 'w'
+  },
+  {
+    id: 'stage.transform.rotate',
+    label: '旋转工具',
+    labelKey: 'shortcut.actions.stageTransformRotate',
+    group: '导演台',
+    scope: 'stage',
+    defaultKeys: 'e'
+  },
+  {
+    id: 'stage.transform.scale',
+    label: '缩放工具',
+    labelKey: 'shortcut.actions.stageTransformScale',
+    group: '导演台',
+    scope: 'stage',
+    defaultKeys: 'r'
+  },
+  {
+    id: 'stage.view.toggle',
+    label: '切换导演 / 机位视角',
+    labelKey: 'shortcut.actions.stageViewToggle',
+    group: '导演台',
+    scope: 'stage',
+    defaultKeys: 'v'
+  },
+  {
+    id: 'stage.focus',
+    label: '聚焦选中项',
+    labelKey: 'shortcut.actions.stageFocus',
+    group: '导演台',
+    scope: 'stage',
+    defaultKeys: 'f'
+  },
+  {
+    id: 'stage.save',
+    label: '保存场景',
+    labelKey: 'shortcut.actions.stageSave',
+    group: '导演台',
+    scope: 'stage',
+    defaultKeys: 'mod+s'
+  },
+  {
+    id: 'stage.camera.prev',
+    label: '上一个机位',
+    labelKey: 'shortcut.actions.stageCameraPrev',
+    group: '导演台',
+    scope: 'stage',
+    defaultKeys: '['
+  },
+  {
+    id: 'stage.camera.next',
+    label: '下一个机位',
+    labelKey: 'shortcut.actions.stageCameraNext',
+    group: '导演台',
+    scope: 'stage',
+    defaultKeys: ']'
+  },
+  {
+    id: 'stage.shot.prev',
+    label: '上一个镜头',
+    labelKey: 'shortcut.actions.stageShotPrev',
+    group: '导演台',
+    scope: 'stage',
+    defaultKeys: ','
+  },
+  {
+    id: 'stage.shot.next',
+    label: '下一个镜头',
+    labelKey: 'shortcut.actions.stageShotNext',
+    group: '导演台',
+    scope: 'stage',
+    defaultKeys: '.'
   }
 ] as const satisfies readonly ShortcutActionDef[]
 
@@ -318,6 +414,7 @@ function isShortcutKey(key: string): boolean {
   return (
     /^[a-z0-9]$/.test(key) ||
     /^f([1-9]|1[0-2])$/.test(key) ||
+    ['[', ']', ',', '.'].includes(key) ||
     ['delete', 'backspace', 'space', 'home', 'end', 'pageup', 'pagedown'].includes(
       key
     )
@@ -381,6 +478,10 @@ function eventKey(event: ShortcutKeyEvent): string | null {
   if (code === 'End') return 'end'
   if (code === 'PageUp') return 'pageup'
   if (code === 'PageDown') return 'pagedown'
+  if (code === 'BracketLeft') return '['
+  if (code === 'BracketRight') return ']'
+  if (code === 'Comma') return ','
+  if (code === 'Period') return '.'
 
   const key = event.key.toLowerCase()
   if (/^[a-z0-9]$/.test(key)) return key

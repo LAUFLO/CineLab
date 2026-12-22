@@ -1,9 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
+  STAGE_ASPECTS,
+  STAGE_LIGHT_KINDS,
   STAGE_POSE_PRESETS,
   type StageAspect,
   type StageCamera,
+  type StageLight,
+  type StageLightKind,
   type StageObject,
   type StageVec3
 } from '@shared/stage-schema'
@@ -13,7 +17,7 @@ import { StagePathInspector } from './StagePathInspector'
 import { useStageStore } from './stageStore'
 import { Input, NativeSelect, Button } from '../components/ui'
 
-const TYPE_LABEL_KEYS = {
+export const TYPE_LABEL_KEYS = {
   human: 'inspector.typeHuman',
   box: 'inspector.typeBox',
   sphere: 'inspector.typeSphere',
@@ -22,11 +26,11 @@ const TYPE_LABEL_KEYS = {
   crowd: 'inspector.typeCrowd'
 } as const
 
-const ASPECTS: StageAspect[] = ['16:9', '9:16', '1:1']
+const ASPECTS: StageAspect[] = STAGE_ASPECTS
 
 const FIELD_CLASS = '!h-[26px] !rounded-md !px-1.5 !text-[10px] font-mono'
 const FIELD_LABEL_CLASS =
-  'flex items-baseline justify-between text-[11px] text-fg-subtle'
+  'flex items-baseline justify-between whitespace-nowrap text-[11px] text-fg-subtle'
 const FIELD_GROUP_CLASS = 'mt-2 flex flex-col gap-1'
 const DANGER_BUTTON_CLASS =
   'mt-2.5 h-7 !rounded-md border border-[color-mix(in_srgb,var(--danger)_40%,var(--border))] bg-transparent text-[11px] !font-normal !text-danger hover:bg-[color-mix(in_srgb,var(--danger)_12%,transparent)] hover:!text-danger'
@@ -399,24 +403,330 @@ function CameraInspector({ camera }: { camera: StageCamera }) {
   )
 }
 
+const LIGHT_KIND_KEYS = {
+  point: 'inspector.lightPoint',
+  spot: 'inspector.lightSpot',
+  directional: 'inspector.lightDirectional'
+} as const satisfies Record<StageLightKind, string>
+
+function ActionInspector({ objectId }: { objectId: string }) {
+  const { t } = useTranslation('stage')
+  const doc = useStageStore((state) => state.doc)
+  const selectedShotId = useStageStore((state) => state.selectedShotId)
+  const updateActionKeyframe = useStageStore(
+    (state) => state.updateActionKeyframe
+  )
+  const removeActionKeyframe = useStageStore(
+    (state) => state.removeActionKeyframe
+  )
+  const captureActionKeyframe = useStageStore(
+    (state) => state.captureActionKeyframe
+  )
+  const shot = doc?.shots.find((item) => item.id === selectedShotId)
+  const track = shot?.actionTracks?.find((item) => item.objectId === objectId)
+  if (!doc || !shot) return null
+  const keys = track?.keys ?? []
+
+  return (
+    <section className="flex flex-col gap-1.5">
+      <header className="flex items-center justify-between gap-2">
+        <span className="text-[10px] text-fg-subtle">
+          {t('inspector.actionTrack')}
+        </span>
+        <Button
+          type="button"
+          variant="secondary"
+          size="xs"
+          onClick={() => captureActionKeyframe()}
+        >
+          {t('inspector.captureAction')}
+        </Button>
+      </header>
+      {keys.length === 0 ? (
+        <p className="text-[10px] leading-relaxed text-fg-subtle">
+          {t('inspector.actionTrackEmpty')}
+        </p>
+      ) : null}
+      {keys.map((key, index) => (
+        <div
+          key={`${key.timeMs}-${index}`}
+          className="flex flex-col gap-1 rounded-md border border-border p-2"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <NumberField
+              label={t('inspector.actionTime')}
+              value={key.timeMs}
+              min={0}
+              max={shot.durationMs}
+              onCommit={(timeMs) =>
+                updateActionKeyframe(objectId, index, {
+                  timeMs: Math.round(timeMs)
+                })
+              }
+            />
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              onClick={() => removeActionKeyframe(objectId, index)}
+            >
+              {t('inspector.deleteKeyframe')}
+            </Button>
+          </div>
+          <label className={FIELD_GROUP_CLASS}>
+            <span className={FIELD_LABEL_CLASS}>{t('inspector.pose')}</span>
+            <NativeSelect
+              className={FIELD_CLASS}
+              value={key.pose ?? ''}
+              onChange={(event) =>
+                updateActionKeyframe(objectId, index, {
+                  pose: event.target.value || undefined
+                })
+              }
+            >
+              <option value="">{t('inspector.poseNone')}</option>
+              {STAGE_POSE_PRESETS.map((pose) => (
+                <option key={pose} value={pose}>
+                  {STAGE_MOTIONS[pose]?.name ?? pose}
+                </option>
+              ))}
+            </NativeSelect>
+          </label>
+          {key.position ? (
+            <Vec3Field
+              label={t('inspector.position')}
+              value={key.position}
+              onCommit={(position) =>
+                updateActionKeyframe(objectId, index, { position })
+              }
+            />
+          ) : null}
+          {key.rotation ? (
+            <Vec3Field
+              label={t('inspector.rotation')}
+              value={key.rotation}
+              scale={180 / Math.PI}
+              suffix="°"
+              onCommit={(rotation) =>
+                updateActionKeyframe(objectId, index, {
+                  rotation: rotation.map(
+                    (item) => (item * Math.PI) / 180
+                  ) as StageVec3
+                })
+              }
+            />
+          ) : null}
+        </div>
+      ))}
+    </section>
+  )
+}
+
+function LightInspector() {
+  const { t } = useTranslation('stage')
+  const doc = useStageStore((state) => state.doc)
+  const addLight = useStageStore((state) => state.addLight)
+  const updateLight = useStageStore((state) => state.updateLight)
+  const removeLight = useStageStore((state) => state.removeLight)
+  if (!doc) return null
+  const lights = doc.lights ?? []
+
+  return (
+    <section className="flex flex-col gap-1.5">
+      <header className="flex items-center justify-between gap-2">
+        <span className="text-[10px] text-fg-subtle">
+          {t('inspector.lights')}
+        </span>
+        <Button
+          type="button"
+          variant="secondary"
+          size="xs"
+          onClick={() => addLight('point')}
+        >
+          {t('inspector.addLight')}
+        </Button>
+      </header>
+      {lights.length === 0 ? (
+        <p className="text-[10px] leading-relaxed text-fg-subtle">
+          {t('inspector.lightsEmpty')}
+        </p>
+      ) : null}
+      {lights.map((light: StageLight) => (
+        <div
+          key={light.id}
+          className="flex flex-col gap-1 rounded-md border border-border p-2"
+        >
+          <div className="flex items-center gap-1.5">
+            <Input
+              size="sm"
+              className="min-w-0 flex-1 text-[11px]"
+              value={light.name}
+              onChange={(event) =>
+                updateLight(light.id, { name: event.target.value })
+              }
+            />
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              onClick={() => removeLight(light.id)}
+              title={t('inspector.deleteLight')}
+            >
+              {t('inspector.deleteLight')}
+            </Button>
+          </div>
+          <label className={FIELD_GROUP_CLASS}>
+            <span className={FIELD_LABEL_CLASS}>
+              {t('inspector.lightKind')}
+            </span>
+            <NativeSelect
+              className={FIELD_CLASS}
+              value={light.kind}
+              onChange={(event) =>
+                updateLight(light.id, {
+                  kind: event.target.value as StageLightKind
+                })
+              }
+            >
+              {STAGE_LIGHT_KINDS.map((kind) => (
+                <option key={kind} value={kind}>
+                  {t(LIGHT_KIND_KEYS[kind])}
+                </option>
+              ))}
+            </NativeSelect>
+          </label>
+          <Vec3Field
+            label={t('inspector.position')}
+            value={light.position}
+            onCommit={(position) => updateLight(light.id, { position })}
+          />
+          {light.kind !== 'point' ? (
+            <Vec3Field
+              label={t('inspector.target')}
+              value={light.target ?? [0, 0, 0]}
+              onCommit={(target) => updateLight(light.id, { target })}
+            />
+          ) : null}
+          <NumberField
+            label={t('inspector.intensity')}
+            value={light.intensity}
+            min={0}
+            max={100}
+            onCommit={(intensity) => updateLight(light.id, { intensity })}
+          />
+          {light.kind !== 'directional' ? (
+            <NumberField
+              label={t('inspector.lightRange')}
+              value={light.range ?? 0}
+              min={0}
+              max={500}
+              onCommit={(range) => updateLight(light.id, { range })}
+            />
+          ) : null}
+          {light.kind === 'spot' ? (
+            <NumberField
+              label={t('inspector.lightAngle')}
+              value={light.angle ?? 0.5}
+              min={0.05}
+              max={1.5}
+              onCommit={(angle) => updateLight(light.id, { angle })}
+            />
+          ) : null}
+          <label className="flex items-center justify-between gap-2 text-[11px] text-fg-muted">
+            <span className="shrink-0 whitespace-nowrap">
+              {t('inspector.lightColor')}
+            </span>
+            <Input
+              type="color"
+              className="!w-12 shrink-0 !rounded-md !p-0.5 cursor-pointer"
+              value={light.color}
+              onChange={(event) =>
+                updateLight(light.id, { color: event.target.value })
+              }
+            />
+          </label>
+          <label className="flex items-center justify-between gap-2 text-[11px] text-fg-muted">
+            <span className="shrink-0 whitespace-nowrap">
+              {t('inspector.visible')}
+            </span>
+            <Input
+              unstyled
+              type="checkbox"
+              checked={light.visible !== false}
+              onChange={(event) =>
+                updateLight(light.id, { visible: event.target.checked })
+              }
+            />
+          </label>
+        </div>
+      ))}
+    </section>
+  )
+}
+
+const RIGHT_TABS = [
+  { id: 'props', labelKey: 'inspector.tabProps' },
+  { id: 'shot', labelKey: 'inspector.tabShot' },
+  { id: 'lights', labelKey: 'inspector.tabLights' }
+] as const
+
+type RightTab = (typeof RIGHT_TABS)[number]['id']
+
 export function StageInspector() {
   const { t } = useTranslation('stage')
   const doc = useStageStore((state) => state.doc)
   const selectedObjectId = useStageStore((state) => state.selectedObjectId)
   const selectedCameraId = useStageStore((state) => state.selectedCameraId)
   const selectedShotId = useStageStore((state) => state.selectedShotId)
+  const [rightTab, setRightTab] = useState<RightTab>('props')
+  const prevSelectionRef = useRef<{
+    objectId: string | null
+    cameraId: string | null
+    shotId: string | null
+    stageId: string | null
+  }>({ objectId: null, cameraId: null, shotId: null, stageId: null })
+
+  useEffect(() => {
+    const stageId = doc?.stageId ?? null
+    const prev = prevSelectionRef.current
+    if (prev.stageId !== stageId) {
+      prevSelectionRef.current = {
+        objectId: selectedObjectId,
+        cameraId: selectedCameraId,
+        shotId: selectedShotId,
+        stageId
+      }
+      setRightTab(
+        selectedObjectId || selectedCameraId
+          ? 'props'
+          : selectedShotId
+            ? 'shot'
+            : 'props'
+      )
+      return
+    }
+    const objectChanged =
+      selectedObjectId !== prev.objectId && Boolean(selectedObjectId)
+    const cameraChanged =
+      selectedCameraId !== prev.cameraId && Boolean(selectedCameraId)
+    const shotChanged =
+      selectedShotId !== prev.shotId && Boolean(selectedShotId)
+    prevSelectionRef.current = {
+      objectId: selectedObjectId,
+      cameraId: selectedCameraId,
+      shotId: selectedShotId,
+      stageId
+    }
+    if (rightTab === 'lights') return
+    if (objectChanged || cameraChanged) setRightTab('props')
+    else if (shotChanged) setRightTab('shot')
+  }, [doc?.stageId, selectedObjectId, selectedCameraId, selectedShotId, rightTab])
 
   if (!doc) return null
 
   const object = doc.objects.find((item) => item.id === selectedObjectId)
   const camera = doc.cameras.find((item) => item.id === selectedCameraId)
-  const primary = object ? (
-    <ObjectInspector object={object} />
-  ) : camera ? (
-    <CameraInspector camera={camera} />
-  ) : selectedShotId ? (
-    <ShotInspector />
-  ) : (
+  const sceneSection = (
     <section className="flex flex-col gap-1">
       <header className="mb-1 flex flex-col gap-0.5 pb-1">
         <span className="text-[10px] text-fg-subtle">
@@ -432,10 +742,12 @@ export function StageInspector() {
       <Row label={t('inspector.background')} value={doc.background.kind} />
       {doc.background.kind === 'color' ? (
         <label className="mt-2 flex items-center justify-between gap-2 text-[11px] text-fg-subtle">
-          <span>{t('inspector.backgroundColor')}</span>
+          <span className="shrink-0 whitespace-nowrap">
+            {t('inspector.backgroundColor')}
+          </span>
           <Input
             type="color"
-            className="!h-6 !w-10 !p-0.5"
+            className="!h-6 !w-10 shrink-0 !p-0.5"
             value={doc.background.value || '#242428'}
             onChange={(event) =>
               useStageStore.getState().applyCommands([
@@ -463,9 +775,60 @@ export function StageInspector() {
   )
 
   return (
-    <div className="flex flex-col gap-3">
-      {primary}
-      {selectedShotId ? <StagePathInspector /> : null}
+    <div className="flex min-h-0 flex-1 flex-col gap-2">
+      <div
+        className="flex shrink-0 items-center gap-1 rounded-md border border-border bg-surface-hover p-1"
+        role="tablist"
+      >
+        {RIGHT_TABS.map((tab) => {
+          const active = rightTab === tab.id
+          return (
+            <Button
+              key={tab.id}
+              type="button"
+              variant="ghost"
+              size="xs"
+              role="tab"
+              aria-selected={active}
+              className={`min-w-0 flex-1 !justify-center !font-normal ${
+                active
+                  ? '!bg-[var(--ctl-selected-bg)] !font-semibold !text-accent'
+                  : '!text-fg-subtle'
+              }`}
+              onClick={() => setRightTab(tab.id)}
+            >
+              {t(tab.labelKey)}
+            </Button>
+          )
+        })}
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pr-0.5">
+        {rightTab === 'props' ? (
+          object ? (
+            <>
+              <ObjectInspector object={object} />
+              {selectedShotId ? <ActionInspector objectId={object.id} /> : null}
+            </>
+          ) : camera ? (
+            <CameraInspector camera={camera} />
+          ) : (
+            sceneSection
+          )
+        ) : null}
+        {rightTab === 'shot' ? (
+          selectedShotId ? (
+            <>
+              <ShotInspector />
+              <StagePathInspector />
+            </>
+          ) : (
+            <p className="rounded-card border border-border bg-surface-hover p-2 text-[10px] leading-relaxed text-fg-muted">
+              {t('inspector.selectShotFirst')}
+            </p>
+          )
+        ) : null}
+        {rightTab === 'lights' ? <LightInspector /> : null}
+      </div>
     </div>
   )
 }

@@ -7,24 +7,18 @@ import { availableParallelism } from 'node:os'
 import type { Writable } from 'node:stream'
 import type {
   TimelineExportProgress,
-  TimelineExportSettings,
-  TimelineVideoCodec
+  TimelineExportSettings
 } from '@shared/ipc-contract'
 import { AppError } from '@shared/errors'
 import { docDurationMs } from '@shared/timeline-layout'
 import type { TimelineClip, TimelineDoc } from '@shared/timeline-schema'
 import { ffmpegBinary, probeMedia, runFfmpeg } from '../media/ffmpeg'
+import { resolveEncoding, type EncodingPlan } from '../media/export-encoding'
 import { resolveMediaPath } from '../media/paths'
 import { buildAudioFilters, collectAudioInputs } from './audio-mix'
 import { canUseSimpleConcat } from './fast-path'
 import { tryExportStreamCopy } from './stream-copy'
-import {
-  frameWorkerCount,
-  hardwareEncoderArgs,
-  resolveExportCrf,
-  softwareEncoderArgs,
-  splitFrameRanges
-} from './export-plan'
+import { frameWorkerCount, splitFrameRanges } from './export-plan'
 import { attachRenderWorker, ensureRenderChannel } from './render-workers'
 
 export type { TimelineExportProgress }
@@ -35,124 +29,6 @@ export interface TimelineExportOptions {
 }
 
 const CANCELED = '已取消'
-
-interface EncodingPlan {
-  codec: TimelineVideoCodec
-  crf: number
-  hardware: boolean
-  hardwareName: string | null
-  args: string[]
-}
-
-let encoderListCache: Promise<Set<string>> | null = null
-const encoderTestCache = new Map<string, Promise<boolean>>()
-
-function captureFfmpeg(args: string[]): Promise<{ code: number; stdout: string; stderr: string }> {
-  return new Promise((resolve) => {
-    const child = spawn(ffmpegBinary(), args, {
-      windowsHide: true,
-      stdio: ['ignore', 'pipe', 'pipe']
-    })
-    let stdout = ''
-    let stderr = ''
-    const timer = setTimeout(() => child.kill('SIGKILL'), 15_000)
-    child.stdout?.setEncoding('utf8')
-    child.stdout?.on('data', (chunk: string) => {
-      stdout += chunk
-    })
-    child.stderr?.setEncoding('utf8')
-    child.stderr?.on('data', (chunk: string) => {
-      stderr += chunk
-    })
-    child.on('error', () => {
-      clearTimeout(timer)
-      resolve({ code: -1, stdout, stderr })
-    })
-    child.on('close', (code) => {
-      clearTimeout(timer)
-      resolve({ code: code ?? -1, stdout, stderr })
-    })
-  })
-}
-
-async function listAvailableEncoders(): Promise<Set<string>> {
-  if (!encoderListCache) {
-    encoderListCache = captureFfmpeg(['-hide_banner', '-encoders']).then(({ stdout }) => {
-      const names = new Set<string>()
-      for (const line of stdout.split(/\r?\n/)) {
-        const match = /^\s*V\S*\s+(\S+)/.exec(line)
-        if (match) names.add(match[1])
-      }
-      return names
-    })
-  }
-  return encoderListCache
-}
-
-function canUseEncoder(name: string): Promise<boolean> {
-  const cached = encoderTestCache.get(name)
-  if (cached) return cached
-  const task = (async (): Promise<boolean> => {
-    const available = await listAvailableEncoders()
-    if (!available.has(name)) return false
-    const result = await captureFfmpeg([
-      '-hide_banner',
-      '-loglevel',
-      'error',
-      '-f',
-      'lavfi',
-      '-i',
-      'color=c=black:s=256x144:r=10:d=0.2',
-      '-frames:v',
-      '2',
-      '-c:v',
-      name,
-      '-f',
-      'null',
-      '-'
-    ])
-    return result.code === 0
-  })()
-  encoderTestCache.set(name, task)
-  return task
-}
-
-function hardwareCandidates(codec: TimelineVideoCodec): string[] {
-  if (process.platform === 'darwin') {
-    return [`${codec}_videotoolbox`]
-  }
-  if (process.platform === 'win32') {
-    return [`${codec}_nvenc`, `${codec}_qsv`, `${codec}_amf`]
-  }
-  return [`${codec}_nvenc`, `${codec}_qsv`]
-}
-
-async function pickHardwareEncoder(
-  codec: TimelineVideoCodec,
-  settings?: TimelineExportSettings
-): Promise<string | null> {
-  if (settings?.hardware === false) return null
-  for (const candidate of hardwareCandidates(codec)) {
-    if (await canUseEncoder(candidate)) return candidate
-  }
-  return null
-}
-
-async function resolveEncoding(settings?: TimelineExportSettings): Promise<EncodingPlan> {
-  const codec: TimelineVideoCodec = settings?.codec ?? 'h264'
-  const crf = resolveExportCrf(codec, settings)
-  const hardwareName = await pickHardwareEncoder(codec, settings)
-  const args = hardwareName
-    ? hardwareEncoderArgs(codec, hardwareName, crf)
-    : softwareEncoderArgs(codec, crf)
-  return {
-    codec,
-    crf,
-    hardware: Boolean(hardwareName),
-    hardwareName,
-    args
-  }
-}
 
 function throwIfCanceled(signal?: AbortSignal): void {
   if (signal?.aborted) throw new Error(CANCELED)

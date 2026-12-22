@@ -114,7 +114,7 @@ CineLab 是一个本地优先的 AI 创作工作台。图片、视频、音频�
 
 - 应用内 **CineBot** 当前开放 135 项工具，覆盖画布、剪辑室、导演台、流水线、逐帧拉片、生成、资产库、提示词、风格、技能和项目。
 - 生成提案确认后才提交；支持权限模式、回合撤销、项目内会话和三级技能目录，可从文件夹或 ZIP 导入技能并按全局 / 项目启用。
-- 内置 **MCP** 服务（HTTP 与 stdio，仅监听本机，Bearer token 鉴权），当前开放 147 个工具，工具名与 CineBot 一致；写操作直接执行，只读模式开启后拒绝所有写工具。
+- 内置 **MCP** 服务（HTTP 与 stdio，仅监听本机，Bearer token 鉴权），当前开放 156 个工具，工具名与 CineBot 一致；写操作直接执行，只读模式开启后拒绝所有写工具。
 
 ### 移动端 Web：扫码配对与竖屏剪辑
 
@@ -184,7 +184,7 @@ CineLab 是一个本地优先的 AI 创作工作台。图片、视频、音频�
 - [模型配置](docs/models.md)：`models.json` 格式与 Provider 配置
 - [界面规格](docs/ui-spec.md)：布局尺寸、节点结构、Prompt Bar 和工具栏清单
 - [CineBot 能力清单](docs/agent-capabilities.md)：当前 135 项工具、参数校验、确认规则和回合撤销
-- [MCP](docs/mcp.md)：HTTP / stdio 配置、147 个工具、只读模式和排查
+- [MCP](docs/mcp.md)：HTTP / stdio 配置、156 个工具、只读模式和排查
 - [团队服务器](docs/team-server.md)：自部署服务端能力、权限、实时同步与 API 说明
 - [部署 SOP](docs/server-deployment-sop.md)：Windows / Linux / NAS 等平台部署、备份恢复与卸载步骤（设置页也可直接下载）
 

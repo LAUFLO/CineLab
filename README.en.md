@@ -47,7 +47,7 @@ CineLab is a local-first AI creation workspace. Generate images, video, audio, t
 - **One canvas for generation and sequencing**: nodes, connections, references, result nodes, groups, storyboard groups and version stacks stay on the canvas, with no moving files between tools. Providers, models, Base URLs, API keys, headers and parameters are all open to configure.
 - **From script to final cut**: script and shot-plan documents, scene and shot groups, 3D model generation, Director Stage previs, generation units and timeline assembly form one pipeline; the Clip Studio owns the final timeline and Film Study turns reference footage into reproducible shot lists.
 - **3D models and phone collaboration**: text-to-3D and image-to-3D, local glb / gltf / obj viewing and retexturing, viewport captures and six-view turntables go straight back to the canvas, and glTF models join Director Stage when connected; after QR pairing, phones reuse the full desktop renderer and a portrait Clip Studio exports final cuts and subtitles.
-- **Agents can take over**: CineBot currently ships with 140 built-in tools, and external agents use the same capabilities through MCP. Generation proposals are submitted after confirmation, with turn undo and a three-level skill directory.
+- **Agents can take over**: CineBot currently ships with 149 built-in tools, and external agents use the same capabilities through MCP. Generation proposals are submitted after confirmation, with turn undo and a three-level skill directory.
 - **Local-first, with optional team collaboration**: solo projects live in the `.cinelab` folder you choose; with a self-hosted CineLab Server, teammates see each other's cursors and edits live on the same canvas, with comments, permissions and edit leases, offline queue replay and a team asset library.
 
 ## Quick start
@@ -61,13 +61,13 @@ CineLab is a local-first AI creation workspace. Generate images, video, audio, t
 
 ## Download and installation
 
-Current version: **v0.8.1**. See [CHANGELOG.en.md](CHANGELOG.en.md) for the full change log.
+Current version: **v0.8.2**. See [CHANGELOG.en.md](CHANGELOG.en.md) for the full change log.
 
 | Platform | Recommended file | Requirements |
 |---|---|---|
-| Windows | `CineLab-0.8.1-x64.exe` | Windows 10 / 11 x64 |
-| macOS (Apple Silicon) | `CineLab-0.8.1-arm64.dmg` | macOS 13+, Apple Silicon |
-| macOS (Intel) | `CineLab-0.8.1-x64.dmg` | macOS 13+, Intel |
+| Windows | `CineLab-0.8.2-x64.exe` | Windows 10 / 11 x64 |
+| macOS (Apple Silicon) | `CineLab-0.8.2-arm64.dmg` | macOS 13+, Apple Silicon |
+| macOS (Intel) | `CineLab-0.8.2-x64.dmg` | macOS 13+, Intel |
 
 ### Windows
 
@@ -96,9 +96,9 @@ Verify the installer against `SHA256SUMS.txt` on the release page. If update che
 
 ![CineLab Clip Studio: live preview, multi-track timeline and inspector](docs/brand/readme/feature-clip-studio.png)
 
-- Multi-track timeline for video, audio, subtitles and images: trim, split, snapping, speed, volume, fades and transitions; canvas assets connect straight into the Clip Studio and exported versions write back to canvas nodes.
-- Automatic rough cut: remove silence, split by shot, beat markers and beat cuts; local Whisper subtitles with WebVTT export.
-- Live preview and inspector side by side; tracks support visibility, mute and lock protection.
+- Multi-track timeline for video, audio, subtitles and images: trim, split, snapping, speed, volume, fades and transitions; multi-select, box select and clipboard, track visibility, mute and lock; canvas assets connect straight into the Clip Studio and exported versions write back to canvas nodes.
+- Automatic rough cut: remove silence, split by shot, beat markers and beat cuts, script-to-film and music sync; local Whisper subtitles with word-level highlighting and WebVTT export.
+- Live preview and inspector side by side; clips support volume, fades, blend modes, crop and background editing; exports support quality presets, hardware encoding detection with fallback and parallel segmented rendering.
 
 ### Asset library: styles, poses and project assets
 
@@ -112,7 +112,7 @@ Verify the installer against `SHA256SUMS.txt` on the release page. If update che
 
 ![CineBot panel: reference canvas assets, confirm generation proposals before submitting](docs/brand/readme/feature-cinebot.png)
 
-- In-app **CineBot** currently ships with 135 built-in tools across canvas, Clip Studio, Director Stage, the script-to-cut pipeline, Film Study, generation, asset library, prompts, styles, skills and projects.
+- In-app **CineBot** currently ships with 149 built-in tools across canvas, Clip Studio, Director Stage, the script-to-cut pipeline, Film Study, generation, asset library, prompts, styles, skills and projects.
 - Generation proposals are submitted after confirmation; permission modes, turn undo, project-scoped sessions and a three-level skill directory are included, with skills imported from folders or ZIP files and enabled globally or per project.
 - Built-in **MCP** server (HTTP and stdio transports, local-only listening, Bearer token authentication) currently ships with 156 tools whose names match CineBot; writes execute directly, while read-only mode rejects every write tool.
 
@@ -148,7 +148,7 @@ Verify the installer against `SHA256SUMS.txt` on the release page. If update che
 - 3D model nodes: text-to-3D and image-to-3D (7 presets), local glb / gltf / obj viewing, retexture, multi-image references assigned by view, current-view captures / six-view turntables and Director Stage camera sync.
 - One plan runs script → shot plan → scene and shot groups → Director Stage previs → keyframe / video generation → timeline assembly; supports generation-unit merging, first/last-frame continuity, previs slice caching, resume after failure and plan cancellation.
 - Built-in screenwriting, directing and prompt-master skills enter the pipeline automatically by role when uploaded or imported.
-- Director Stage: three.js 3D scenes with mannequins, primitives, planes, crowd arrays and local glTF; multi-camera setups, camera keyframe moves, semantic shots and white-model previs export, with viewport screenshots becoming image nodes.
+- Director Stage: three.js 3D scenes with mannequins, primitives, planes, crowd arrays and local glTF; multi-camera setups, six aspect ratios (16:9 / 9:16 / 4:3 / 3:4 / 21:9 / 1:1), hand-drawn camera paths and one-click camera move presets, semantic shots, action tracks, independent lights, rain/snow particles and white-model previs export, with viewport screenshots becoming image nodes.
 - Film Study: automatic shot detection and first/middle/last frames; per-shot analysis of shot size, camera, movement, lighting, image, dialogue and prompt, with nine unified outputs (shot sheet, shot group, story insights, shot videos, scenes, style, full mix, vocals and background); supports VLM scene splitting, saving to the asset library and story-structure / emotion-curve / macro-analysis insights.
 
 **Models, assets and data**
@@ -183,7 +183,7 @@ Verify the installer against `SHA256SUMS.txt` on the release page. If update che
 - [Architecture](docs/architecture.md): main process, project format, provider interfaces and task system
 - [Model configuration](docs/models.md): `models.json` format and provider setup
 - [UI specification](docs/ui-spec.md): layout, nodes, Prompt Bar and toolbars
-- [CineBot capabilities](docs/agent-capabilities.md): current 135 built-in tools, validation, confirmation rules and turn undo
+- [CineBot capabilities](docs/agent-capabilities.md): current 149 built-in tools, validation, confirmation rules and turn undo
 - [MCP](docs/mcp.md): HTTP / stdio, 156 tools, read-only mode and troubleshooting
 - [Team server](docs/team-server.md): self-hosted server capabilities, permissions, real-time sync and API notes
 - [Deployment SOP](docs/server-deployment-sop.md): deployment, backup/restore and uninstall steps for Windows / Linux / NAS (also downloadable from Settings)

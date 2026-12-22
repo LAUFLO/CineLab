@@ -2,7 +2,7 @@
 
 日期：2026-11-30
 状态：现行
-适用版本：v0.8.1
+适用版本：v0.8.2
 最后核对：2026-12-22
 > 2026-12-21：剪辑室整体优化涉及画布侧联动——`StudioNodeView` / `StoryboardToolbar` 接入导出选项与分镜组一键成片，`canvas-schema` / `canvas-model` 支持同节点多版本 references（兼容旧字符串路径）。
 > 2026-12-20：画布参考选择修复——`PromptBar` 参考提示条按钮移除 `!text-inherit` / `!border-current` / 透明度覆盖，恢复 `secondary` 变体自带文字色（浅色深字 / 深色浅字）与边框底色，`返回节点`/`取消` 可见；移动端 picking 时空白画布 `pointerdown` 不再拦截并退出，放行给画布平移/缩放；`gestures.ts` 在 `body[data-picking]` 期间跳过节点长按、空白手势、双击预览、框选，`Canvas.handleDoubleClick` 跳过建节点菜单。真实移动 Web（`out/mobile-web` 经移动配对本地服务连接隔离客户端，Edge Chromium 390×844 触控上下文）验证：参考条按钮 `rgb(24,24,27)` 深字白底可见；空白滑动后画布 `transform` 从 `translate(-260px,-100px)` 变为 `translate(-120px,-20px)`，`body[data-picking]` 与参考条保持、`PromptBar` 保持隐藏、无菜单误弹；点击「取消」后 picking 退出且 PromptBar 恢复。

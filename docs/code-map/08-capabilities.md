@@ -2,7 +2,7 @@
 
 日期：2026-12-08
 状态：现行
-适用版本：v0.8.1
+适用版本：v0.8.2
 最后核对：2026-12-22
 > 2026-12-22：模型适配层优化——新增共享适配器注册表（`src/shared/adapter-registry.ts`）与运行时 handler 注册表（`src/main/providers/adapter-registry.ts`），统一校验白名单/能力/契约/分发并修复 `firefly-image` / `kling-image` / `pixverse-video` 显式配置被拒；新增声明式 provider `auth`/`discovery`/`probe`/`runtime` 与模型级 `runtime`（token 缓存刷新、Google 服务账号、OAuth2 换票、OpenAI/OpenRouter/LiteLLM/自定义发现、请求/首包超时与轮询重试覆盖）；模型目录数据外置到 `src/shared/catalog/*.json`（120 预设 / 41 模板 / 45 规则 / 32 契约）并支持本地覆盖与可选 `CINELAB_CATALOG_URL` 快照；模型配置 Skill 自动区改读 JSON/注册表并新增适配器表；清理模型名特判；新增 replay fixtures 与适配器覆盖门禁。证据：`src/shared/adapter-registry.ts`、`src/main/providers/adapter-registry.ts`、`src/shared/auth-strategy.ts`、`src/shared/discovery.ts`、`src/shared/runtime-policy.ts`、`src/main/catalog/service.ts`、`scripts/check-adapter-registry.mjs`、`src/shared/__tests__/model-catalog.test.ts`、`src/main/providers/__tests__/{auth,discovery,request-policy,replay,adapter-coverage}.test.ts`。
 > 2026-12-22：导演台显示当前光照预设名称——`STAGE_LIGHTING_PRESETS` 补 `labelKey` 中英词条（日戏/正午/黄昏/夜戏/阴天/雨天/雪天/室内暖光/室内冷光/霓虹夜景）；新增 `resolveStageLightingPreset(doc)` 按解析后的光照值反查匹配预设（默认日戏，手调光照不匹配返回 undefined）；顶栏 `StageLightingMenu` 按钮显示当前预设名（如「雨天」）替代通用「光照」，菜单项本地化且当前项高亮，tooltip 改为「当前光照：名称；点击切换其他光照预设」；`StageWindow` 移除本地 `lightingPreset` state，由 `doc.lighting` 实时推导（打开旧场景/撤销/Agent 改光照均同步）。证据：`.opencode/handover/evidence/2026-12-22-stage-lighting-preset-name.md`、`stage-lighting.test.ts`。

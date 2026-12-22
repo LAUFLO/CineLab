@@ -3,7 +3,7 @@
 日期：2026-11-30
 状态：现行
 适用版本：v0.8.1
-最后核对：2026-12-20
+最后核对：2026-12-22
 
 `models.json` 是 CineLab 唯一的模型供应商配置文件。设置页和手工编辑都直接修改这个文件，适合脚本或 Agent 批量新增模型，不用改代码。
 
@@ -66,6 +66,9 @@
 | `capability` | 无 preset 时必填 | `image.t2i` / `image.i2i` / `text.chat` / `video.t2v` / `audio.tts` / `audio.music` / `audio.scene` / `model3d.generate` |
 | `remoteModel` | 无 preset 时必填 | 请求里实际发送的模型 ID |
 | `inputs` | 否 | 模型实际可接收的输入：`text` / `image` / `video` / `audio`；省略时按能力、模型名和模板推断 |
+| `maxImages` | 否 | 参考图片数量上限；省略或 `0` 不本地限制，正整数时超出在发送前拦截 |
+| `maxAudios` | 否 | 参考音频数量上限；省略或 `0` 不本地限制，正整数时超出在发送前拦截 |
+| `maxVideos` | 否 | 参考视频数量上限；省略或 `0` 不本地限制，正整数时超出在发送前拦截 |
 | `operations` | 否 | 模型支持的视频操作：`shot-retake` / `extend` / `subject-remove` / `subject-modify` / `subject-replace`；`element-replace` 仅兼容旧配置；省略时按 http-template 变量推断 |
 | `adapter` | 否 | 覆盖 provider 的 adapter |
 | `template` | 否 | `http-template` 执行器的提交/轮询模板 |
@@ -170,7 +173,7 @@
 
 PromptBar 会把同一模型的全部参数合并成一个「生成设置」按钮，点击后按分组展示。分组名默认取参数名称，`ratio` 固定为「比例」；参数分组只由预设或 `models.json` / Agent 配置里的 `group` 决定，配置页不再提供分组编辑。`duration` 数字参数渲染为时长滑块。
 
-预设升级规则：引用 `preset` 的模型，`params` 以预设为底稿按 `key` 合并——用户改过的同名参数覆盖预设，预设新增的参数自动补上；`inputs` / `operations` 不会被自动改写。模型配置底部的「恢复预设默认值」可以一键恢复参数、输入、操作和请求扩展；「脱离预设」会清除 `preset` 引用、把来源改为手动，并保留当前参数与能力，保存为独立模型。
+预设升级规则：引用 `preset` 的模型，`params` 以预设为底稿按 `key` 合并——用户改过的同名参数覆盖预设，预设新增的参数自动补上；`inputs` / `operations` 不会被自动改写。模型配置页不展示预设差异，也不提供「恢复预设默认值」「脱离预设」按钮；页面保存时仍自动把改动写入 `profileOverrides`。
 
 ### params
 
@@ -265,17 +268,12 @@ PromptBar 会把同一模型的全部参数合并成一个「生成设置」按�
 - `params.remove` 删除参数；`params.disable` 保留定义但不在界面显示、不发送
 - `capability` / `inputs` / `modes` / `features` 整体替换
 - `output` 与推断出的输出契约做浅合并
-- `simulatePresetUpgrade` 用新预设 + 旧 override 预览升级结果，删除项不会回来
 
-模型配置页不再显示「能力与输出」摘要卡，也不再单独提供「编辑覆盖」按钮或 JSON 面板。顶部直接进入输入能力与能力模式，顺序为：输入能力 → 能力模式 → 生成参数。直接修改这些字段即可；保存时会自动与预设对比，只把差异写入 `profileOverrides`。未修改的字段继续跟随预设升级。
+模型配置页不再显示「能力与输出」摘要卡，也不展示「预设对照」、差异列表、「恢复预设默认值」或「脱离预设」，没有「高级：能力与参数」折叠层。打开即可完整编辑，顺序为：输入能力 → 能力模式 → 生成参数 → 保存。
 
-普通模型的参数行直接显示「字段名」，它对应最终发送路径；请求扩展、删除字段不再展示。只有 `http-template` 或带自定义 `template` 的模型保留「协议模板」入口。「恢复预设默认值」和「脱离预设」仍保留在预设对照区；内置预设的「高级：能力与参数」按需展开输入与模式，自定义模型仍保持完整编辑。
-
-引用 `preset` 的模型还会显示「预设对照」：
-
-- `diffPresetUpgrade` 把当前表单与预设默认值对比；
-- 展示参数新增/删除/变更，以及输入、模式、特性的差异；
-- 差异会随表单编辑实时更新；可直接「恢复预设」或「脱离预设」保留当前值。
+- 预设只是初始参数列表；可直接修改、删除任意参数，点「+ 添加参数」新增参数（显示名、接口字段名、类型、默认值、选项、范围）。
+- 普通模型的参数行直接显示「字段名」，它对应最终发送路径；请求扩展、删除字段等仅在 `http-template` 或带自定义 `template` 模型的「协议与请求」面板中编辑。
+- 保存时后台仍自动把当前编辑值与预设的差异写入 `profileOverrides`（未改字段继续跟随预设，删除的参数通过 `params.remove` 保持删除），页面不呈现这些差异概念。
 
 ### 旧配置迁移
 
@@ -587,7 +585,7 @@ TTS 参数中 `role: "voice"` 的字段在 PromptBar 里使用专用音色列表
 - `doubao-seedream-5-lite`：Seedream 5.0 Lite，1K / 1.5K，文生图/图生图。
 - `wan-2-5-t2v` / `wan-2-5-i2v`：Wan 2.5 文生/图生视频，T2V 固定 `size` 像素枚举，I2V `resolution` 跟随输入，5/10s。
 - `doubao-seedance-2-0`：Seedance 2.0，480P–4K，4–15s，支持参考图/视频。
-- `doubao-seedance-2-5-flash`：Seedance 2.5 Flash，480P/720P/1080P，4–12s，最多 4 张参考图。
+- `doubao-seedance-2-5-flash`：Seedance 2.5 Flash（官方 ID `doubao-seedance-2-5-flash-261115`），480P/720P，4–30s，最多 10 张参考图 / 5 个参考视频 / 5 段参考音频。
 - `kling-4-0-flash`：可灵 4.0 Flash，720P/1080P，3–15s。
 - `kling-v2-6`：可灵 2.6，3–15s，可开原生音频，首帧/首尾帧。
 - `kling-image-4-0`：可灵图像 4.0，2K/4K/8K，8 种比例，最多 10 张参考图。
@@ -955,7 +953,11 @@ TTS 参数中 `role: "voice"` 的字段在 PromptBar 里使用专用音色列表
 
 ## 与设置面板的关系
 
-设置页「模型与运行时 → 模型供应商配置」的模型卡片可以打开「模型配置」，修改输入能力、视频操作、生成参数、能力模式和请求字段。普通用户不需要直接编辑 `models.json`。
+设置页「模型与运行时 → 模型供应商配置」的模型卡片可以打开「模型配置」，修改输入能力、视频操作、生成参数、能力模式和请求字段，并可配置「参考数量上限（可选）」：参考图、参考音频、参考视频各一个数字输入，留空或 `0` 表示不本地限制（保持原行为，交给上游校验），填正整数时 Prompt Bar 发送前与主进程生成前都会拦截超量请求。普通用户不需要直接编辑 `models.json`。
+
+从「获取模型列表」或手动输入添加模型时，草稿模型会按与落盘加载相同的 `resolveModels` 规则补全预设的输入、模式、参数等，因此 Agnes 2.5 Flash 等带图生图能力的预设模型在保存前就会显示图片输入和图生图模式。配置弹窗打开时若模型只有 `preset` 且字段缺失，也会先用预设补齐。
+
+供应商 `type`（`openai-compat` / `kling`）不在编辑表单展示：从供应商预设新建时自动带入，自定义供应商默认 `openai-compat`，已有可灵配置的类型保持不变。
 
 保存模型时，官方内置模型会校验协议族契约（首帧/尾帧字段、角色名、支持模式）；契约不一致会阻止保存。用户自定义模型只记录警告，不阻塞保存。契约定义在 `src/shared/model-contracts.ts`，覆盖 8 个官方适配器。
 
@@ -965,6 +967,21 @@ TTS 参数中 `role: "voice"` 的字段在 PromptBar 里使用专用音色列表
 - Key/Secret 单独用 safeStorage 加密后保存在 `settings.json`
 - 不存在“应用内配置”和“JSON 配置”两个来源，也不会出现只读条目
 - 手工编辑 `models.json` 后会自动刷新，也可以点“重新加载”
+
+### 官方文档核对记录
+
+内置预设会按厂商官方文档核对并把文档 URL、核对日期、差异说明写入 `source`（`notes` 记录仍存在的限制）。
+
+已核对批次（2026-12-22）：
+
+- **Agnes**：`agnes-image-2.5-flash`（图文能力、`size` 1K-4K、`ratio` 8 档、`extra_body.image`、`extra_body.response_format`）；`agnes-video-2.5-flash` 补 `maxImages: 5`、`maxAudios: 3`（官方文档：size 固定 720P、seconds 4–12、图片最多 5 张、音频最多 3 段、不支持 videos）。
+- **火山方舟 Seedance**：`doubao-seedance-2-5` / `2-5-flash` / `2-6` / `2-6-flash` / `2-0`。修正 2.5 Flash 模型 ID 为 `doubao-seedance-2-5-flash-261115`、2.6 为 `doubao-seedance-2-6-261215`、2.6 Flash 为 `doubao-seedance-2-6-flash-261215`；补齐参考数量上限（2.5/2.6：图 30/视频 10/音频 10；2.5 Flash：10/5/5；2.0：图 9/视频 3/音频 3）；修正 2.6 分辨率去掉 480p、2.5 Flash 去掉 1080p 且 duration 上限 30；2.6 补 `ark-video` 协议与完整模式；适配器对 2.6 也发送 `omni_reference_task_type`。仍存在实现缺口：`volcengine-video` 适配器暂未实现参考音频输入，目录未声明 `audio` 输入。
+- **火山方舟 Seedream**：`doubao-seedream-5-5` / `doubao-seedream-5` / `doubao-seedream-5-flash` / `doubao-seedream-5-lite`。修正 `text_recognition` 默认值为官方默认 `false`；`doubao-seedream-5-lite` 模型 ID 修正为 `doubao-seedream-5-0-lite-260128`；`watermark` 本地默认 `false` 与官方默认 `true` 不同，属产品显式选择（避免默认加水印），已在 `source.notes` 记录。
+- **可灵 Kling**：`kling-4-0` 补 `4k` 分辨率与 4:3/3:4/21:9/adaptive 比例、`maxImages: 10`/`maxVideos: 5`；`kling-4-0-flash` 分辨率改为仅 `720p`、时长上限 20s、比例补齐、参考上限同上；`kling-4-5-preview` 时长范围 3–45s、比例补齐 4:3/3:4/21:9；`kling-image-4-0`/`kling-omni` 补官方文档来源说明。
+- **MiniMax**：`minimax-h3` 时长上限改为 15s、分辨率 768P/2K；`minimax-h3-highspeed` 与 `minimax-h3-lite` 分辨率改为 480P/768P、时长上限 15s；Lite 补齐首尾帧/多模态参考模式；补官方 API 文档来源说明。
+- **部分已核对（其余字段待继续）**：Gemini Nano Banana 3 补 `i2i` 模式和 `maxImages: 14`；Ideogram 4.6 `size` 补 `auto/source`；Recraft V4.1、Runway Gen-4.5/Turbo、FLUX 3/3.1、ElevenLabs TTS/SFX、Qwen-Image 3.0、混元 Hy-Image 3.5 Preview 模型 ID 已对照官方文档并写入 `source`。Qwen-Image 3.0 官方支持图生图，但本地 `dashscope-image` 模板目前仅实现 t2i；Ideogram 4.6/4.5 官方支持参考图但本地模板仅实现 t2i；这些仍是实现缺口，目录未虚构能力。
+- **Vidu / Firefly / xAI Grok / PixVerse**：`vidu-q4` 时长范围改为 3–16s，补 `maxImages: 15`/`maxAudios: 3`；`vidu-i2-5-solis`/`fos` 补 `maxImages: 10`；Firefly Image 5 确认官方端点与 `firefly_image`；Grok Imagine 1.5/2.0 模型 ID 与能力写入 `source`；PixVerse V7 已标注为“待真实接口核对”。
+- **暂未取得官方字段、保持原样并标记待核对**：Suno `chirp-v6`、Stability Audio/Image、Cartesia Sonic 3.6、Fish Audio S3 Pro、Krea 3、Pika 2.5/H3 Flex、Luma Ray 2/3.2、MAI-Image 2.6、百度 `musesteamer-air-image`、Bailian Kling Long Image、Tripo/Meshy/Hyper3D/Seed3D/Hitem3D 3D 参数、火山方舟音频/语音/音乐/3D 细分参数，以及 Seedance 2.6 Flash 未公布限制。
 
 ## 从旧版本迁移
 
@@ -977,16 +994,69 @@ TTS 参数中 `role: "voice"` 的字段在 PromptBar 里使用专用音色列表
 - 带 `preset` 的旧模型会把 `modes` / `inputs` / `operations` / `params` / `features` / `output` 迁移为 `profileOverrides`，写前备份 `models.json.bak`
 - 旧 preset ID 自动映射：`gpt-image-1` → `gpt-image-2-6`，`doubao-seedance` → `doubao-seedance-2-5`
 
+## 适配器注册表
+
+适配器元数据唯一来源是 `src/shared/adapter-registry.ts`（能力、媒体、特性、源视频声明），运行时执行分布在 `src/main/providers/adapter-registry.ts`。校验白名单、能力审计、模型配置 Skill 自动枚举和 `scripts/check-adapter-registry.mjs` 都由注册表派生；新增适配器时必须同时登记这两处并补充能力契约与测试。
+
+当前内置适配器共 32 个：`openai-compat`、`agnes-video`、`sora-video`、`minimax-video`、`minimax-legacy`、`kling-video`、`kling-image`、`firefly-image`、`volcengine-video`、`volcengine-3d`、`tripo-3d`、`meshy-3d`、`http-template`、`ark-audio`、`volcengine-tts`、`volcengine-music`、`gemini-image`、`veo-video`、`grok-image`、`grok-video`、`recraft-image`、`flux-image`、`flux-video`、`pixverse-video`、`gemini-omni`、`elevenlabs`、`gemini-tts`、`lyria`、`cartesia`、`fish-audio`、`stability-audio`、`suno-experimental`。
+
+`provider.auth` / `provider.discovery` / `provider.probe` / `provider.runtime` 与模型级 `runtime` 为可选字段；非法字段在校验时给出明确错误，不会静默覆盖。
+
+### auth（供应商级鉴权策略）
+
+缺省沿用旧行为（Bearer API Key 或适配器内置鉴权）。显式配置后，`openai-compat`、`http-template`、Google Gemini/Vertex 请求与模型发现/探针使用该策略：
+
+| type | 说明 | 关键字段 |
+|---|---|---|
+| `bearer` | Authorization: Bearer apiKey | — |
+| `header` | 自定义请求头 | `header`、`prefix` |
+| `query` | URL 查询参数 Key | `param`、`prefix` |
+| `hmac-sha256` | HMAC 签名头 | `header`、`timestampHeader`、`payload`、`encoding`、`secretField` |
+| `jwt-hs256` | HS256 JWT（Kling 风格） | `header`、`ttlSeconds`、`secretField` |
+| `token-exchange` | 先向 tokenUrl 换票 | `tokenUrl`、`body`、`resultPath`、`expiresPath`、`header`、`prefix` |
+| `oauth2-client-credentials` | OAuth2 客户端凭证 | `tokenUrl`、`scope`、`clientAuth` |
+| `oauth2-refresh-token` | OAuth2 刷新令牌 | `tokenUrl`、`scope`；refreshToken 存 secret 字段 |
+| `google-service-account` | Google 服务账号 JWT 换 token | `scope`、`tokenUrl`；服务账号 JSON 存 secret 字段 |
+
+动态令牌按 provider 与凭据指纹在内存缓存，过期前自动刷新；不落盘 access token。额外密钥字段（如 `clientSecret`、`refreshToken`、`serviceAccount`）由设置页加密保存到 `settings.json` 的 `providerKeys[id].encryptedSecrets`。
+
+### discovery / probe（模型发现与连接测试）
+
+`discovery.format` 支持 `openai` / `openrouter` / `litellm` / `custom`：
+
+- `path` 以 `/` 开头时相对 Base URL 的 origin 解析；其余相对 Base URL 追加；省略时使用旧行为 `{baseUrl}/models`。
+- `headers` / `query` 支持 `${ENV}` 插值；`resultPath` / `idPath` / `fields` 用于自定义响应结构。
+- OpenRouter 解析 `context_length`、输入/输出模态、最大输出、价格；LiteLLM 解析 `model_info` 的上下文/视觉能力。
+- 没有配置 `probe` 且不是 OpenAI 兼容类型的供应商，连接测试返回「跳过」而非误报失败；`probe` 支持 `method` / `path` / `headers` / `query` / `body` / `acceptStatus` / `successPath`。
+- 本地 sidecar（`protocol: "openai"`）在缺少 `models.json` 或模型为空时按 `manifest.discovery`（缺省 `{ "format": "openai" }`）自动发现模型，并按 `manifest.defaults` 生成能力声明。
+
+### runtime（运行策略）
+
+provider 级 `runtime` 与模型级 `runtime` 合并（模型覆盖供应商），支持：`timeoutMs`（1000–1800000）、`headerTimeoutMs`（500–1800000）、`pollIntervalMs`（200–60000）、`pollMaxAttempts`（1–10000）、`retryDelaysMs`（最多 5 项，每项 0–60000）、`maxRetries`（0–5）。覆盖优先级：provider/模型 runtime > 协议模板显式值 > 适配器默认值；未配置时继续使用全局请求超时与默认重试。模型级还可声明 headers（与供应商级 headers 合并，同名时模型级覆盖）。
+
+## 模型目录数据与覆盖
+
+模型预设、协议模板、模型规则与官方契约位于 `src/shared/catalog/`：
+
+- `model-presets.json`（120 个预设）
+- `protocol-templates.json`（41 个协议模板）
+- `model-rules.json`（45 条模型名规则，正则以 `{ source, flags }` 保存）
+- `model-contracts.json`（32 个官方契约）
+- `catalog-meta.json`（计数与 schemaVersion）
+
+运行时可选的本地覆盖文件为 `userData/model-catalog.json`，结构为 `{ schemaVersion: 1, presets?: [], protocolTemplates?: [], modelRules?: [], contracts?: {} }`：按 id / 正则键合并，校验失败时记录日志并回退内置目录。设置环境变量 `CINELAB_CATALOG_URL` 时启动后台拉取一次远端 JSON（10 秒超时，校验通过后写入覆盖文件并广播刷新），默认关闭。
+
 ## 校验
 
 ```bash
 corepack pnpm models:check
 ```
 
-也可以指定文件：
+也可以指定文件或直接校验示例：
 
 ```bash
 node scripts/models-check.mjs models.example.json
+node scripts/models-check.mjs --example
 ```
 
 校验内容包括 JSON 结构、必填字段、capability、inputs、adapter、参数类型和重复 ID。`preset` 是否存在由应用启动时再次校验，设置面板会显示错误。

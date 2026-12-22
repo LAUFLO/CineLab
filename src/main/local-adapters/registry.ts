@@ -15,6 +15,7 @@ import type {
   LocalAdapterStatusKind
 } from '@shared/local-adapter'
 import { httpFetch } from '../providers/http'
+import { discoverModels } from '../providers/discovery'
 import { buildLocalAdapter } from './build'
 import { LocalAdapterHost } from './host'
 import {
@@ -435,6 +436,39 @@ async function loadAdapter(dir: string): Promise<void> {
 
       const headers = data.provider.headers ?? data.manifest.headers
       const apiKeyEnv = data.provider.apiKeyEnv ?? data.manifest.apiKeyEnv
+      if (
+        (data.manifest.protocol ?? 'openai') === 'openai' &&
+        record.models.length === 0
+      ) {
+        const discovered = await discoverModels({
+          type: 'openai-compat',
+          baseUrl,
+          headers,
+          apiKey: apiKeyEnv ? process.env[apiKeyEnv] ?? '' : '',
+          discovery: data.manifest.discovery ?? { format: 'openai' }
+        })
+        if (discovered.ok && discovered.details && discovered.details.length > 0) {
+          const defaults = data.manifest.defaults ?? {}
+          record.models = discovered.details.map((item) => ({
+            id: item.id,
+            name: item.name ?? item.id,
+            capability: defaults.capability ?? 'image.t2i',
+            remoteModel: item.id,
+            inputs: defaults.inputs ?? ['text'],
+            ...(defaults.modes ? { modes: defaults.modes } : {}),
+            params: [],
+            adapter: 'openai-compat',
+            localAdapter: id,
+            source: {
+              kind: 'manual',
+              notes: `Sidecar 自动发现 ${id}`
+            }
+          }))
+          recordLog(id, `自动发现 ${record.models.length} 个模型`)
+        } else if (!discovered.ok) {
+          recordLog(id, `模型发现失败：${discovered.message}`)
+        }
+      }
 
       record.provider = {
         ...data.provider,

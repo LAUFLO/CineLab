@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ModelDef } from '@shared/provider-schema'
-import {
-  AGNES_VIDEO_CONTRACT,
-  KLING_VIDEO_CONTRACT
-} from '@shared/model-contracts'
+import { OFFICIAL_CONTRACTS } from '@shared/model-contracts'
 import { buildAgnesBody } from '../agnes'
 import { buildKlingBody } from '../kling'
 import type { LoadedRef } from '../media'
@@ -46,8 +43,8 @@ describe('golden request bodies', () => {
     )
 
     expect(body.mode).toBe('keyframe')
-    expect(body[AGNES_VIDEO_CONTRACT.fields.firstFrame!]).toBe('AAAA')
-    expect(body[AGNES_VIDEO_CONTRACT.fields.lastFrame!]).toBe('BBBB')
+    expect(body[OFFICIAL_CONTRACTS['agnes-video']!.fields.firstFrame!]).toBe('AAAA')
+    expect(body[OFFICIAL_CONTRACTS['agnes-video']!.fields.lastFrame!]).toBe('BBBB')
   })
 
   it('keeps Agnes reference images as data URLs', () => {
@@ -71,8 +68,8 @@ describe('golden request bodies', () => {
       [ref('CCCC', 'firstFrame'), ref('DDDD', 'lastFrame')]
     )
 
-    expect(body[KLING_VIDEO_CONTRACT.fields.firstFrame!]).toBe('CCCC')
-    expect(body[KLING_VIDEO_CONTRACT.fields.lastFrame!]).toBe('DDDD')
+    expect(body[OFFICIAL_CONTRACTS['kling-video']!.fields.firstFrame!]).toBe('CCCC')
+    expect(body[OFFICIAL_CONTRACTS['kling-video']!.fields.lastFrame!]).toBe('DDDD')
   })
 
   it('uses Kling 4.0 settings and keeps ratio out of the top level', () => {

@@ -5,6 +5,7 @@ import {
   DEFAULT_PREFERENCES,
   normalizePreferences
 } from '@shared/preferences'
+import { applyCatalogSnapshot } from '@shared/catalog/runtime'
 import App from './App'
 import { changeRendererLanguage, initRendererI18n } from './i18n'
 import './styles/tailwind.css'
@@ -87,6 +88,16 @@ async function bootstrap(): Promise<void> {
     startupLanguage = resolvedLanguage
   }
 
+  try {
+    const snapshot = await withStartupTimeout(
+      safeInvoke(() => window.api.catalog.get()),
+      () => null
+    )
+    if (snapshot) applyCatalogSnapshot(snapshot)
+  } catch {
+    // 目录读取失败时沿用打包内置目录
+  }
+
   await withStartupTimeout(
     initRendererI18n(startupLanguage).then(
       () => true,
@@ -101,6 +112,23 @@ async function bootstrap(): Promise<void> {
     })
   } catch {
     // 预加载不可用时仍允许挂载，由界面展示后续错误
+  }
+
+  try {
+    window.api.catalog.onChanged(() => {
+      void window.api.catalog
+        .get()
+        .then((snapshot) => {
+          if (!snapshot) return
+          applyCatalogSnapshot(snapshot)
+          void import('./stores/settings').then(({ useSettingsStore }) => {
+            void useSettingsStore.getState().load()
+          })
+        })
+        .catch(() => undefined)
+    })
+  } catch {
+    // 移动 Web 垫片没有 catalog 订阅时忽略
   }
 
   ReactDOM.createRoot(document.getElementById('root')!).render(

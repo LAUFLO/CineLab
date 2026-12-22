@@ -1,0 +1,426 @@
+[
+  {
+    "match": {
+      "source": "^minimax-h3-image",
+      "flags": "i"
+    },
+    "template": "minimax-image"
+  },
+  {
+    "match": {
+      "source": "^kling-image",
+      "flags": "i"
+    },
+    "template": "kling-image"
+  },
+  {
+    "match": {
+      "source": "^musesteamer-air-image",
+      "flags": "i"
+    },
+    "template": "baidu-image"
+  },
+  {
+    "match": {
+      "source": "^kling-v2-6",
+      "flags": "i"
+    },
+    "template": "kling-video"
+  },
+  {
+    "match": {
+      "source": "^ray-2",
+      "flags": "i"
+    },
+    "template": "luma-legacy-video"
+  },
+  {
+    "match": {
+      "source": "^gen4_turbo",
+      "flags": "i"
+    },
+    "template": "runway-video"
+  },
+  {
+    "match": {
+      "source": "^flux-3-image",
+      "flags": "i"
+    },
+    "template": "bfl-image"
+  },
+  {
+    "match": {
+      "source": "^hy-video",
+      "flags": "i"
+    },
+    "template": "hunyuan-video"
+  },
+  {
+    "match": {
+      "source": "^hy-image",
+      "flags": "i"
+    },
+    "template": "hunyuan-image"
+  },
+  {
+    "match": {
+      "source": "^sd3\\.5",
+      "flags": "i"
+    },
+    "template": "stability-image"
+  },
+  {
+    "match": {
+      "source": "^wan-?2\\.5",
+      "flags": "i"
+    },
+    "template": "wan25-video"
+  },
+  {
+    "match": {
+      "source": "^gemini-3(?:\\.1)?-.*image",
+      "flags": "i"
+    },
+    "template": "gemini-image"
+  },
+  {
+    "match": {
+      "source": "^gpt-image-2\\.5",
+      "flags": "i"
+    },
+    "template": "openai-image"
+  },
+  {
+    "match": {
+      "source": "^qwen-image-2",
+      "flags": "i"
+    },
+    "template": "dashscope-image"
+  },
+  {
+    "match": {
+      "source": "^cogview-",
+      "flags": "i"
+    },
+    "template": "zhipu-image"
+  },
+  {
+    "match": {
+      "source": "^doubao-seedance-2-5",
+      "flags": "i"
+    },
+    "template": "ark-video",
+    "overrides": {
+      "modes": [
+        {
+          "id": "reference"
+        }
+      ],
+      "params": {
+        "duration": {
+          "min": 4,
+          "max": 30,
+          "defaultValue": 5
+        }
+      }
+    }
+  },
+  {
+    "match": {
+      "source": "^doubao-seedance-2-0",
+      "flags": "i"
+    },
+    "template": "ark-video",
+    "overrides": {
+      "modes": [
+        {
+          "id": "reference"
+        }
+      ],
+      "params": {
+        "duration": {
+          "min": 4,
+          "max": 15,
+          "defaultValue": 5
+        }
+      }
+    }
+  },
+  {
+    "match": {
+      "source": "^doubao-seedream-5-5",
+      "flags": "i"
+    },
+    "template": "ark-image",
+    "overrides": {
+      "features": [
+        "layer",
+        "ocr",
+        "rgba"
+      ],
+      "modes": [
+        {
+          "id": "layer"
+        }
+      ],
+      "params": {
+        "layer_max_images": {
+          "max": 100,
+          "defaultValue": 30
+        },
+        "text_recognition": {
+          "defaultValue": false
+        }
+      }
+    }
+  },
+  {
+    "match": {
+      "source": "^doubao-seedream-5-0",
+      "flags": "i"
+    },
+    "template": "ark-image",
+    "overrides": {
+      "features": [
+        "layer",
+        "rgba"
+      ],
+      "params": {
+        "layer_max_images": {
+          "max": 16,
+          "defaultValue": 16
+        },
+        "text_recognition": {
+          "defaultValue": false
+        }
+      }
+    }
+  },
+  {
+    "match": {
+      "source": "^minimax-h3",
+      "flags": "i"
+    },
+    "template": "minimax-video"
+  },
+  {
+    "match": {
+      "source": "^viduq4",
+      "flags": "i"
+    },
+    "template": "vidu-video",
+    "overrides": {
+      "params": {
+        "duration": {
+          "max": 16
+        },
+        "resolution": {
+          "options": [
+            {
+              "value": "540p",
+              "label": "540P"
+            },
+            {
+              "value": "720p",
+              "label": "720P"
+            },
+            {
+              "value": "1080p",
+              "label": "1080P"
+            },
+            {
+              "value": "2K",
+              "label": "2K"
+            },
+            {
+              "value": "4K",
+              "label": "4K"
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "match": {
+      "source": "^kling-4",
+      "flags": "i"
+    },
+    "template": "kling-video",
+    "overrides": {
+      "params": {
+        "duration": {
+          "min": 3,
+          "max": 30,
+          "defaultValue": 5
+        }
+      }
+    }
+  },
+  {
+    "match": {
+      "source": "veo-3\\.1-fast",
+      "flags": "i"
+    },
+    "template": "veo-video",
+    "overrides": {
+      "removeModes": [
+        "reference"
+      ]
+    }
+  },
+  {
+    "match": {
+      "source": "veo-3\\.1",
+      "flags": "i"
+    },
+    "template": "veo-video"
+  },
+  {
+    "match": {
+      "source": "nano-banana-2",
+      "flags": "i"
+    },
+    "template": "gemini-image"
+  },
+  {
+    "match": {
+      "source": "wan-?3",
+      "flags": "i"
+    },
+    "template": "wan-video"
+  },
+  {
+    "match": {
+      "source": "qwen-image-3",
+      "flags": "i"
+    },
+    "template": "dashscope-image"
+  },
+  {
+    "match": {
+      "source": "gen-?4\\.5",
+      "flags": "i"
+    },
+    "template": "runway-video"
+  },
+  {
+    "match": {
+      "source": "runway-gen-4",
+      "flags": "i"
+    },
+    "template": "runway-video"
+  },
+  {
+    "match": {
+      "source": "^pika-2\\.5",
+      "flags": "i"
+    },
+    "template": "pika-video"
+  },
+  {
+    "match": {
+      "source": "ray-?3",
+      "flags": "i"
+    },
+    "template": "luma-video"
+  },
+  {
+    "match": {
+      "source": "flux-?2",
+      "flags": "i"
+    },
+    "template": "bfl-image"
+  },
+  {
+    "match": {
+      "source": "^ideogram-4-5",
+      "flags": "i"
+    },
+    "template": "ideogram-image-4-5"
+  },
+  {
+    "match": {
+      "source": "^ideogram-4$",
+      "flags": "i"
+    },
+    "template": "ideogram-image-4-0"
+  },
+  {
+    "match": {
+      "source": "^firefly_image",
+      "flags": "i"
+    },
+    "template": "firefly-image"
+  },
+  {
+    "match": {
+      "source": "^leonardo|^phoenix-",
+      "flags": "i"
+    },
+    "template": "leonardo-image"
+  },
+  {
+    "match": {
+      "source": "^recraftv4",
+      "flags": "i"
+    },
+    "template": "recraft-image"
+  },
+  {
+    "match": {
+      "source": "ideogram-4",
+      "flags": "i"
+    },
+    "template": "ideogram-image"
+  },
+  {
+    "match": {
+      "source": "recraft-v4",
+      "flags": "i"
+    },
+    "template": "recraft-image"
+  },
+  {
+    "match": {
+      "source": "cogvideox-3",
+      "flags": "i"
+    },
+    "template": "zhipu-video"
+  },
+  {
+    "match": {
+      "source": "glm-image",
+      "flags": "i"
+    },
+    "template": "zhipu-image-async"
+  },
+  {
+    "match": {
+      "source": "hunyuan-video",
+      "flags": "i"
+    },
+    "template": "hunyuan-video"
+  },
+  {
+    "match": {
+      "source": "hunyuan-image",
+      "flags": "i"
+    },
+    "template": "hunyuan-image"
+  },
+  {
+    "match": {
+      "source": "^moss-image",
+      "flags": "i"
+    },
+    "template": "moss-image"
+  },
+  {
+    "match": {
+      "source": "musesteamer|steam-engine|baidu",
+      "flags": "i"
+    },
+    "template": "baidu-video"
+  }
+]

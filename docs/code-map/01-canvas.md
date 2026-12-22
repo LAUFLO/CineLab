@@ -3,7 +3,7 @@
 日期：2026-11-30
 状态：现行
 适用版本：v0.8.1
-最后核对：2026-12-21
+最后核对：2026-12-22
 > 2026-12-21：剪辑室整体优化涉及画布侧联动——`StudioNodeView` / `StoryboardToolbar` 接入导出选项与分镜组一键成片，`canvas-schema` / `canvas-model` 支持同节点多版本 references（兼容旧字符串路径）。
 > 2026-12-20：画布参考选择修复——`PromptBar` 参考提示条按钮移除 `!text-inherit` / `!border-current` / 透明度覆盖，恢复 `secondary` 变体自带文字色（浅色深字 / 深色浅字）与边框底色，`返回节点`/`取消` 可见；移动端 picking 时空白画布 `pointerdown` 不再拦截并退出，放行给画布平移/缩放；`gestures.ts` 在 `body[data-picking]` 期间跳过节点长按、空白手势、双击预览、框选，`Canvas.handleDoubleClick` 跳过建节点菜单。真实移动 Web（`out/mobile-web` 经移动配对本地服务连接隔离客户端，Edge Chromium 390×844 触控上下文）验证：参考条按钮 `rgb(24,24,27)` 深字白底可见；空白滑动后画布 `transform` 从 `translate(-260px,-100px)` 变为 `translate(-120px,-20px)`，`body[data-picking]` 与参考条保持、`PromptBar` 保持隐藏、无菜单误弹；点击「取消」后 picking 退出且 PromptBar 恢复。
 
@@ -214,7 +214,7 @@ CineBot
 | `src/renderer/src/canvas/PoseForm.tsx` | 289 |
 | `src/renderer/src/canvas/PoseLibraryDialog.tsx` | 607 |
 | `src/renderer/src/canvas/PresetPromptDialog.tsx` | 343 |
-| `src/renderer/src/canvas/PromptBar.tsx` | 3593 |
+| `src/renderer/src/canvas/PromptBar.tsx` | 3594 |
 | `src/renderer/src/canvas/RemotePresenceOverlay.tsx` | 206 |
 | `src/renderer/src/canvas/StatusBar.tsx` | 93 |
 | `src/renderer/src/canvas/StoryboardToolbar.tsx` | 431 |
@@ -277,7 +277,7 @@ CineBot
 | `src/renderer/src/canvas/nodes/MaskEditorDialog.tsx` | 426 |
 | `src/renderer/src/canvas/nodes/Model3dNodeBody.tsx` | 114 |
 | `src/renderer/src/canvas/nodes/Model3dViewer.tsx` | 399 |
-| `src/renderer/src/canvas/nodes/ModelConfigDialog.tsx` | 1743 |
+| `src/renderer/src/canvas/nodes/ModelConfigDialog.tsx` | 1694 |
 | `src/renderer/src/canvas/nodes/NodeEditOverlayShell.tsx` | 274 |
 | `src/renderer/src/canvas/nodes/NodeErrorPanel.tsx` | 275 |
 | `src/renderer/src/canvas/nodes/NodeInlineEditorHost.tsx` | 515 |
@@ -304,8 +304,8 @@ CineBot
 | `src/renderer/src/canvas/nodes/layer-compose.ts` | 209 |
 | `src/renderer/src/canvas/nodes/layer-split-prompt.ts` | 142 |
 | `src/renderer/src/canvas/nodes/model-advanced-form.ts` | 58 |
-| `src/renderer/src/canvas/nodes/model-config-save.test.ts` | 100 |
-| `src/renderer/src/canvas/nodes/model-config-save.ts` | 64 |
+| `src/renderer/src/canvas/nodes/model-config-save.test.ts` | 115 |
+| `src/renderer/src/canvas/nodes/model-config-save.ts` | 73 |
 | `src/renderer/src/canvas/nodes/model-profile-form.test.ts` | 84 |
 | `src/renderer/src/canvas/nodes/model-profile-form.ts` | 134 |
 | `src/renderer/src/canvas/nodes/model3d-actions.ts` | 159 |
@@ -315,8 +315,6 @@ CineBot
 | `src/renderer/src/canvas/nodes/node-operation-runner.ts` | 1680 |
 | `src/renderer/src/canvas/nodes/node-operations.ts` | 934 |
 | `src/renderer/src/canvas/nodes/playbackBudget.ts` | 95 |
-| `src/renderer/src/canvas/nodes/preset-diff.test.ts` | 102 |
-| `src/renderer/src/canvas/nodes/preset-diff.ts` | 121 |
 | `src/renderer/src/canvas/nodes/reference-params.ts` | 45 |
 | `src/renderer/src/canvas/nodes/study-sheet.ts` | 306 |
 | `src/renderer/src/canvas/nodes/subject-edit-run.ts` | 120 |
@@ -485,7 +483,6 @@ CineBot
 | `src/renderer/src/canvas/nodes/node-operation-runner.ts` | `NodeOperationUiEffect`、`NodeOperationUiHost`、`NodeOperationRequest`、`NodeOperationResult`、`NodeOperationSummary`、`NodeOperationsSummary`、`listNodeOperations`、`startVideoMatting`、`executeNodeOperation` |
 | `src/renderer/src/canvas/nodes/node-operations.ts` | `OperationContext`、`OperationMenuItem`、`OperationRequirementType`、`OperationRequires`、`OperationSection`、`NodeOutputTarget`、`NodeOperation`、`OPERATION_SECTION_KEYS`、`NODE_OPERATIONS`、`buildOperationPrompt`、`operationsForKind`、`defaultPrimaryForKind` |
 | `src/renderer/src/canvas/nodes/playbackBudget.ts` | `acquireVideoPlayback`、`releaseVideoPlayback`、`acquireAudioPlayback`、`releaseAudioPlayback`、`pauseAllPlayback` |
-| `src/renderer/src/canvas/nodes/preset-diff.ts` | `PresetDiff`、`diffPresetUpgrade` |
 | `src/renderer/src/canvas/nodes/reference-params.ts` | `paramsForReference` |
 | `src/renderer/src/canvas/nodes/study-sheet.ts` | `studyClock`、`segmentDuration`、`STUDY_TABLE_HEADERS`、`StudyTableRow`、`buildStudyTableRows`、`buildStudyTableMarkdown`、`buildShotMarkdown`、`buildStyleMarkdown`、`ShotGroup`、`groupShotsByScene` |
 | `src/renderer/src/canvas/nodes/subject-edit-run.ts` | `SubjectEditMark`、`SubjectModelOption`、`RunSubjectEditInput`、`runSubjectEdit` |

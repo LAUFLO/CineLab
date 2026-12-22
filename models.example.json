@@ -51,8 +51,8 @@
       "apiKeyEnv": "ZHIPU_API_KEY",
       "models": [
         {
-          "id": "cogvideox-flash",
-          "preset": "zhipu-cogvideox-flash"
+          "id": "cogvideox-3",
+          "preset": "cogvideox-3"
         }
       ]
     },
@@ -82,15 +82,24 @@
           "name": "My Image V1",
           "capability": "image.t2i",
           "remoteModel": "my-image-v1",
-          "inputs": ["text", "image"],
+          "inputs": [
+            "text",
+            "image"
+          ],
           "params": [
             {
               "key": "size",
               "label": "尺寸",
               "type": "select",
               "options": [
-                { "value": "1024x1024", "label": "1024×1024" },
-                { "value": "1536x1024", "label": "1536×1024" }
+                {
+                  "value": "1024x1024",
+                  "label": "1024×1024"
+                },
+                {
+                  "value": "1536x1024",
+                  "label": "1536×1024"
+                }
               ],
               "defaultValue": "1024x1024"
             },
@@ -99,8 +108,14 @@
               "label": "比例",
               "type": "select",
               "options": [
-                { "value": "1:1", "label": "1:1" },
-                { "value": "16:9", "label": "16:9" }
+                {
+                  "value": "1:1",
+                  "label": "1:1"
+                },
+                {
+                  "value": "16:9",
+                  "label": "16:9"
+                }
               ],
               "defaultValue": "1:1"
             }

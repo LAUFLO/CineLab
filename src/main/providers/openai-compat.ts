@@ -12,17 +12,40 @@ import type {
 import { mergeHeaders } from './headers'
 import { sleep } from './retry'
 import { applyModelRequestBody, applyModelRequestForm } from './model-body'
+import { appendQueryParams, resolveProviderAuth } from './auth'
+import type { ProviderAuth } from '@shared/auth-strategy'
+import type { RuntimePolicy } from '@shared/runtime-policy'
 
 export interface ProviderRuntime {
   baseUrl: string
   apiKey: string
   secretKey?: string
   headers?: Record<string, string>
+  auth?: ProviderAuth
+  secrets?: Record<string, string>
+  runtime?: RuntimePolicy
 }
 
 export interface AdapterContext {
   signal: AbortSignal
   onProgress: (percent: number, message?: string) => void
+  runtime?: RuntimePolicy
+}
+
+async function providerAuthHeaders(
+  provider: ProviderRuntime
+): Promise<Record<string, string>> {
+  if (provider.auth) {
+    const resolved = await resolveProviderAuth(provider)
+    return resolved.headers
+  }
+  return provider.apiKey ? { Authorization: `Bearer ${provider.apiKey}` } : {}
+}
+
+async function authUrl(provider: ProviderRuntime, url: string): Promise<string> {
+  if (!provider.auth) return url
+  const resolved = await resolveProviderAuth(provider)
+  return appendQueryParams(url, resolved.query)
 }
 
 export interface ProviderOutput {
@@ -340,10 +363,7 @@ export async function generateImage(
   mask?: string
 ): Promise<ImageOutput[]> {
   const baseUrl = normalizeBaseUrl(provider.baseUrl)
-  const headers = mergeHeaders(
-    { Authorization: `Bearer ${provider.apiKey}` },
-    provider.headers
-  )
+  const headers = mergeHeaders(await providerAuthHeaders(provider), provider.headers)
   const isMoss = /moss/i.test(model.remoteModel)
   const isAgnes = /^agnes-image/i.test(model.remoteModel)
 
@@ -371,7 +391,7 @@ export async function generateImage(
 
     ctx.onProgress(5, refs.length > 0 ? '提交图生图请求' : '提交请求')
 
-    const response = await httpFetch(`${baseUrl}/images/generations`, {
+    const response = await httpFetch(await authUrl(provider, `${baseUrl}/images/generations`), {
       method: 'POST',
       headers: {
         ...headers,
@@ -423,7 +443,7 @@ export async function generateImage(
 
     ctx.onProgress(5, '提交图层拆分请求')
 
-    const response = await httpFetch(`${baseUrl}/images/generations`, {
+    const response = await httpFetch(await authUrl(provider, `${baseUrl}/images/generations`), {
       method: 'POST',
       headers: {
         ...headers,
@@ -455,7 +475,7 @@ export async function generateImage(
       )
     }
 
-    const response = await httpFetch(`${baseUrl}/images/edits`, {
+    const response = await httpFetch(await authUrl(provider, `${baseUrl}/images/edits`), {
       method: 'POST',
       headers,
       body: form,
@@ -510,7 +530,7 @@ export async function generateImage(
 
   ctx.onProgress(5, '提交请求')
 
-  const response = await httpFetch(`${baseUrl}/images/generations`, {
+  const response = await httpFetch(await authUrl(provider, `${baseUrl}/images/generations`), {
     method: 'POST',
     headers: {
       ...headers,
@@ -541,12 +561,14 @@ export async function generateSpeech(
 
   ctx.onProgress(10, '合成语音')
 
-  const response = await httpFetch(`${normalizeBaseUrl(provider.baseUrl)}/audio/speech`, {
+  const response = await httpFetch(
+    await authUrl(provider, `${normalizeBaseUrl(provider.baseUrl)}/audio/speech`),
+    {
     method: 'POST',
     headers: mergeHeaders(
       {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${provider.apiKey}`
+        ...(await providerAuthHeaders(provider))
       },
       provider.headers
     ),
@@ -604,12 +626,14 @@ export async function generateText(
 
   ctx.onProgress(10, '生成文本')
 
-  const response = await httpFetch(`${normalizeBaseUrl(provider.baseUrl)}/chat/completions`, {
+  const response = await httpFetch(
+    await authUrl(provider, `${normalizeBaseUrl(provider.baseUrl)}/chat/completions`),
+    {
     method: 'POST',
     headers: mergeHeaders(
       {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${provider.apiKey}`
+        ...(await providerAuthHeaders(provider))
       },
       provider.headers
     ),
@@ -717,7 +741,7 @@ export async function generateMusic(
   const baseUrl = normalizeBaseUrl(provider.baseUrl)
   const headers = mergeHeaders(
     {
-      Authorization: `Bearer ${provider.apiKey}`,
+      ...(await providerAuthHeaders(provider)),
       'Content-Type': 'application/json'
     },
     provider.headers
@@ -736,7 +760,7 @@ export async function generateMusic(
 
   ctx.onProgress(5, '提交音乐任务')
 
-  const response = await httpFetch(`${baseUrl}/audio/generations`, {
+  const response = await httpFetch(await authUrl(provider, `${baseUrl}/audio/generations`), {
     method: 'POST',
     headers,
     body: JSON.stringify(body),
@@ -781,15 +805,19 @@ export async function generateMusic(
 
   ctx.onProgress(10, '任务已创建，等待生成')
 
-  const maxAttempts = 120
+  const maxAttempts = ctx.runtime?.pollMaxAttempts ?? 120
+  const pollIntervalMs = ctx.runtime?.pollIntervalMs ?? 2000
   let consecutiveErrors = 0
 
   for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
-    await sleep(2000, ctx.signal)
+    await sleep(pollIntervalMs, ctx.signal)
 
     try {
       const poll = await httpFetch(
-        `${baseUrl}/audio/generations/${encodeURIComponent(taskId)}`,
+        await authUrl(
+          provider,
+          `${baseUrl}/audio/generations/${encodeURIComponent(taskId)}`
+        ),
         { headers, signal: ctx.signal }
       )
 

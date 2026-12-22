@@ -15,6 +15,10 @@ export interface ModelConfigValue {
   operations: VideoOperationId[]
   modes: ModelModeConfig[]
   features: ModelFeature[]
+  /** 0 或省略表示不做本地数量限制 */
+  maxImages?: number
+  maxAudios?: number
+  maxVideos?: number
   extraBody?: Record<string, unknown>
   omitBody?: string[]
   template?: HttpTemplate
@@ -40,6 +44,11 @@ export function applyModelConfigValue(
     ...patch
   } = value
   const next: ModelDef = { ...model, ...patch, modes }
+  for (const field of ['maxImages', 'maxAudios', 'maxVideos'] as const) {
+    const limit = value[field]
+    if (limit === undefined) delete next[field]
+    else next[field] = limit
+  }
   if (profileOverrides) next.profileOverrides = profileOverrides
   else delete next.profileOverrides
 

@@ -8,6 +8,8 @@ import type {
   ProviderOutput,
   ProviderRuntime
 } from './openai-compat'
+import { resolveProviderAuth } from './auth'
+import type { ProviderAuth } from '@shared/auth-strategy'
 
 const TOKEN_URL = 'https://ims-na1.adobelogin.com/ims/token/v3'
 const SCOPE =
@@ -17,49 +19,43 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
+const FIREFLY_TOKEN_AUTH: ProviderAuth = {
+  type: 'token-exchange',
+  tokenUrl: TOKEN_URL,
+  body: {
+    grant_type: 'client_credentials',
+    client_id: '{{provider.apiKey}}',
+    client_secret: '{{provider.secretKey}}',
+    scope: SCOPE
+  }
+}
+
 async function accessToken(
   provider: ProviderRuntime,
   ctx: AdapterContext
 ): Promise<string> {
-  if (!provider.secretKey) {
+  if (!provider.auth && !provider.secretKey) {
     throw new AppError(
       'provider.fireflySecretMissing',
       undefined,
       'Firefly 需要 Client Secret'
     )
   }
-  const form = new URLSearchParams({
-    grant_type: 'client_credentials',
-    client_id: provider.apiKey,
-    client_secret: provider.secretKey,
-    scope: SCOPE
-  })
-  const response = await httpFetch(TOKEN_URL, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/x-www-form-urlencoded'
-    },
-    body: form.toString(),
-    signal: ctx.signal
-  })
-  if (!response.ok) {
-    const detail = await response.text().catch(() => '')
-    throw new AppError(
-      'provider.fireflyAuthFailed',
-      { status: response.status, message: detail.slice(0, 300) },
-      `Firefly 鉴权失败 HTTP ${response.status}`
-    )
-  }
-  const json = (await response.json()) as unknown
-  const token = isRecord(json) ? json.access_token : undefined
-  if (typeof token !== 'string' || !token) {
+  const resolved = await resolveProviderAuth(
+    { ...provider, auth: provider.auth ?? FIREFLY_TOKEN_AUTH },
+    { signal: ctx.signal, url: TOKEN_URL }
+  )
+  const authorization = Object.entries(resolved.headers).find(
+    ([key]) => key.toLowerCase() === 'authorization'
+  )?.[1]
+  if (!authorization) {
     throw new AppError(
       'provider.fireflyAuthFailed',
       undefined,
       'Firefly 没有返回 access_token'
     )
   }
-  return token
+  return authorization.replace(/^Bearer\s+/i, '')
 }
 
 /** Firefly Image 5：先换 IMS token，再同步生成，最后下载 outputs[].image.url。 */

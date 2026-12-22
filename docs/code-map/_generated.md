@@ -7,14 +7,14 @@
 
 | 编号 | 模块 | 文件 | 行数 |
 |---|---|---|---|
-| 01 | [画布](./01-canvas.md) | 173 | 53160 |
-| 02 | [生成与模型](./02-generation.md) | 123 | 37063 |
+| 01 | [画布](./01-canvas.md) | 171 | 52913 |
+| 02 | [生成与模型](./02-generation.md) | 143 | 47968 |
 | 03 | [剪辑室](./03-clip-studio.md) | 64 | 16715 |
 | 04 | [导演台与白模预演](./04-director-stage.md) | 51 | 15632 |
 | 05 | [逐帧拉片](./05-film-study.md) | 17 | 6242 |
-| 06 | [CineBot 与 Agent](./06-agent.md) | 78 | 26149 |
-| 07 | [存储、IPC 与安全](./07-storage-ipc.md) | 181 | 47513 |
-| 10 | [UI 组件与面板](./10-ui.md) | 98 | 23976 |
+| 06 | [CineBot 与 Agent](./06-agent.md) | 78 | 25875 |
+| 07 | [存储、IPC 与安全](./07-storage-ipc.md) | 181 | 46587 |
+| 10 | [UI 组件与面板](./10-ui.md) | 100 | 24504 |
 | 12 | [i18n](./12-i18n.md) | 7 | 519 |
 
 > 只统计互斥归属的目录/文件；renderer 的节点组件统一归 01，其他模块在正文中引用。
@@ -26,6 +26,7 @@
 | `ProjectApi` | `bootstrap`、`create`、`open`、`saveCanvas`、`readCanvas`、`saveCanvasCopy`、`importAssets`、`recent`、`onCanvasChanged`、`readCover`、`coverCandidates`、`setCoverFromLocal`、`setCoverFromAsset`、`removeCover`、`pickCreate`、`pickOpen`、`reveal`、`rename`、`createCanvas`、`switchCanvas`、`renameCanvas`、`deleteCanvas`、`readAnnotations`、`writeAnnotations`、`onAnnotationsChanged`、`delete`、`close` |
 | `TeamApi` | `listServers`、`addServer`、`removeServer`、`testConnection`、`login`、`register`、`logout`、`session`、`listProjects`、`listUsers`、`listLibrary`、`uploadLibrary`、`listFolders`、`createFolder`、`renameFolder`、`deleteFolder`、`shareLibraryConfig`、`importLibraryConfig`、`shareProjectTemplate`、`createProjectFromTemplate`、`deleteLibrary`、`restoreLibrary`、`updateLibraryAsset`、`libraryFileUrl`、`listTeamPoses`、`saveTeamPose`、`deleteTeamPose`、`listTeamPoseCategories`、`saveTeamPoseCategory`、`renameTeamPoseCategory`、`deleteTeamPoseCategory`、`listTeamStyles`、`saveTeamStyle`、`deleteTeamStyle`、`listTeamTemplates`、`saveTeamTemplate`、`deleteTeamTemplate`、`listTeamPalettes`、`saveTeamPalette`、`deleteTeamPalette`、`listTeamWorkflows`、`createTeamWorkflow`、`updateTeamWorkflow`、`deleteTeamWorkflow`、`downloadTeamWorkflowPackage`、`saveTeamWorkflow`、`instantiateTeamWorkflow`、`shareTeamWorkflow`、`shareTeamPose`、`downloadLibraryAsset`、`exportLibraryAsset`、`getLease`、`acquireLease`、`renewLease`、`releaseLease`、`acquireGenerationLock`、`releaseGenerationLock`、`getTeam`、`setTeam`、`transferProject`、`saveCanvas`、`createProject`、`readProjectCover`、`coverCandidates`、`setProjectCoverFromLocal`、`setProjectCoverFromAsset`、`removeProjectCover`、`importProject`、`renameProject`、`deleteProject`、`exportProject`、`extractRemoteFrame`、`transcodeRemoteVideo`、`createMediaTask`、`getMediaTask`、`cancelMediaTask`、`downloadMediaTask`、`openProject`、`fetchSnapshot`、`createCanvas`、`renameCanvas`、`deleteCanvas`、`downloadDeploymentSop`、`revealDeploymentSop`、`listComments`、`addComment`、`resolveComment`、`deleteComment`、`updateComment`、`listNotifications`、`markNotificationsRead`、`listAudit`、`requestProjectAccess`、`listAccessRequests`、`resolveAccessRequest`、`sendPresence`、`sendOp`、`disconnectRealtime`、`onRealtime`、`retryAssetUploads`、`onAssetSyncState` |
 | `WorkflowApi` | `list`、`read`、`save`、`rename`、`delete`、`export`、`import`、`apply` |
+| `CatalogApi` | `get`、`onChanged` |
 | `SettingsApi` | `listProviders`、`saveProvider`、`deleteProvider`、`testConnection`、`fetchModels`、`modelsConfig`、`pendingModels`、`applyPendingModels`、`discardPendingModels`、`onModelsPending`、`openModelsFile`、`downloadModelSkill`、`copyText`、`getOperationBindings`、`saveOperationBindings`、`getPreferences`、`resolvedLanguage`、`savePreferences`、`resetPreferences`、`exportPreferences`、`importPreferences`、`chooseProjectDir`、`openDataDir`、`onModelsChanged`、`onLanguageChanged` |
 | `StorageApi` | `getCloud`、`saveCloud`、`clearCloud`、`testCloud`、`upload`、`getUploads`、`clearUploads` |
 | `GenerateApi` | `run`、`testModel`、`cancel`、`cancelAll`、`onEvent` |
@@ -320,9 +321,13 @@
 - `src/main/project/__tests__/manager.test.ts`
 - `src/main/project/__tests__/rename-project.test.ts`
 - `src/main/project/__tests__/save-canvas.test.ts`
+- `src/main/providers/__tests__/adapter-coverage.test.ts`
+- `src/main/providers/__tests__/adapter-handlers.test.ts`
 - `src/main/providers/__tests__/agnes.test.ts`
 - `src/main/providers/__tests__/audio-voice-ui.test.ts`
+- `src/main/providers/__tests__/auth.test.ts`
 - `src/main/providers/__tests__/cartesia-fish-stability.test.ts`
+- `src/main/providers/__tests__/discovery.test.ts`
 - `src/main/providers/__tests__/elevenlabs.test.ts`
 - `src/main/providers/__tests__/firefly.test.ts`
 - `src/main/providers/__tests__/golden-bodies.test.ts`
@@ -337,7 +342,9 @@
 - `src/main/providers/__tests__/model-body.test.ts`
 - `src/main/providers/__tests__/pixverse.test.ts`
 - `src/main/providers/__tests__/recraft-flux.test.ts`
+- `src/main/providers/__tests__/replay.test.ts`
 - `src/main/providers/__tests__/request-capture.test.ts`
+- `src/main/providers/__tests__/request-policy.test.ts`
 - `src/main/providers/__tests__/sora.test.ts`
 - `src/main/providers/__tests__/suno.test.ts`
 - `src/main/providers/__tests__/tripo.test.ts`
@@ -382,7 +389,6 @@
 - `src/renderer/src/canvas/nodes/__tests__/wysiwyg-markdown-editor.test.ts`
 - `src/renderer/src/canvas/nodes/model-config-save.test.ts`
 - `src/renderer/src/canvas/nodes/model-profile-form.test.ts`
-- `src/renderer/src/canvas/nodes/preset-diff.test.ts`
 - `src/renderer/src/canvas/portrait/portrait-texture.test.ts`
 - `src/renderer/src/canvas/promptbar/__tests__/asset-name.test.ts`
 - `src/renderer/src/components/ui/__tests__/layer-stack-hook.test.ts`
@@ -391,6 +397,7 @@
 - `src/renderer/src/lib/__tests__/mentions.test.ts`
 - `src/renderer/src/panels/__tests__/collab-locate.test.ts`
 - `src/renderer/src/panels/__tests__/project-center-model.test.ts`
+- `src/renderer/src/panels/model-draft.test.ts`
 - `src/renderer/src/stage/__tests__/stage-model-objects.test.ts`
 - `src/renderer/src/stores/__tests__/arrange-error.test.ts`
 - `src/renderer/src/stores/__tests__/canvas-apply-latency.test.ts`
@@ -424,6 +431,7 @@
 - `src/server/__tests__/transcribe.test.ts`
 - `src/server/__tests__/version.test.ts`
 - `src/server/__tests__/ws.test.ts`
+- `src/shared/__tests__/adapter-registry.test.ts`
 - `src/shared/__tests__/agent-proposal.test.ts`
 - `src/shared/__tests__/agent-tools.test.ts`
 - `src/shared/__tests__/audio-fx.test.ts`
@@ -436,6 +444,7 @@
 - `src/shared/__tests__/filters.test.ts`
 - `src/shared/__tests__/media.test.ts`
 - `src/shared/__tests__/model-3d.test.ts`
+- `src/shared/__tests__/model-catalog.test.ts`
 - `src/shared/__tests__/model-contracts.test.ts`
 - `src/shared/__tests__/model-inputs.test.ts`
 - `src/shared/__tests__/model-modes.test.ts`
@@ -458,6 +467,7 @@
 - `src/shared/__tests__/project-schema.test.ts`
 - `src/shared/__tests__/prompt-preset.test.ts`
 - `src/shared/__tests__/protocol-templates.test.ts`
+- `src/shared/__tests__/provider-config-fields.test.ts`
 - `src/shared/__tests__/provider-schema.test.ts`
 - `src/shared/__tests__/reference-inputs.test.ts`
 - `src/shared/__tests__/request-preview.test.ts`

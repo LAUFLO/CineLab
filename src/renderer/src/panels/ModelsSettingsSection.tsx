@@ -5,11 +5,19 @@ import {
   modelInputs,
   modelModeIds,
   modelOperations,
+  findModelPresetByRemoteModel,
   type ModelDef,
   type ModelFeature,
   type ProviderConfig,
   type ProviderInput
 } from '@shared/provider-schema'
+import { authNeedsSecret, type ProviderAuth } from '@shared/auth-strategy'
+import {
+  DISCOVERY_FORMATS,
+  type DiscoveredModel,
+  type ProviderDiscovery
+} from '@shared/discovery'
+import type { RuntimePolicy } from '@shared/runtime-policy'
 import { modelModeLabel } from '@shared/model-modes'
 import { effectiveCapabilities } from '@shared/capabilities'
 import { findProtocolTemplate } from '@shared/protocol-templates'
@@ -35,6 +43,7 @@ import { SettingsTabs } from './SettingsTabs'
 import { ModelConfigDialog } from '../canvas/nodes/ModelConfigDialog'
 import type { ModelConfigValue } from '../canvas/nodes/ModelConfigDialog'
 import { applyModelConfigValue } from '../canvas/nodes/model-config-save'
+import { resolveDraftModel } from './model-draft'
 import {
   Button,
   Dialog,
@@ -62,6 +71,10 @@ function emptyDraft(preset?: ProviderPreset): ProviderInput {
     baseUrl: preset?.baseUrl ?? 'https://api.openai.com/v1',
     headers: {},
     apiKey: '',
+    ...(preset?.auth ? { auth: preset.auth } : {}),
+    ...(preset?.discovery ? { discovery: preset.discovery } : {}),
+    ...(preset?.probe ? { probe: preset.probe } : {}),
+    ...(preset?.runtime ? { runtime: preset.runtime } : {}),
     models: []
   }
 }
@@ -74,6 +87,10 @@ function toDraft(provider: ProviderConfig): ProviderInput {
     baseUrl: provider.baseUrl,
     headers: provider.headers ?? {},
     apiKey: '',
+    ...(provider.auth ? { auth: provider.auth } : {}),
+    ...(provider.discovery ? { discovery: provider.discovery } : {}),
+    ...(provider.probe ? { probe: provider.probe } : {}),
+    ...(provider.runtime ? { runtime: provider.runtime } : {}),
     models: provider.models
   }
 }
@@ -139,7 +156,9 @@ export function ModelsSettingsSection() {
   const [advancedOpen, setAdvancedOpen] = useState(false)
   const advancedRef = useRef<HTMLButtonElement>(null)
   const [remoteModels, setRemoteModels] = useState<string[]>([])
+  const [remoteDetails, setRemoteDetails] = useState<DiscoveredModel[]>([])
   const [fetching, setFetching] = useState(false)
+  const [runtimeOpen, setRuntimeOpen] = useState(false)
   const [manualModel, setManualModel] = useState('')
   const [headerRows, setHeaderRows] = useState<
     Array<{ key: string; value: string }>
@@ -192,6 +211,7 @@ export function ModelsSettingsSection() {
 
   useEffect(() => {
     setRemoteModels([])
+    setRemoteDetails([])
   }, [draft?.id])
 
   const updateField = <K extends keyof ProviderInput>(
@@ -204,6 +224,8 @@ export function ModelsSettingsSection() {
   const openDraft = (next: ProviderInput | null): void => {
     setDraft(next)
     setRemoteModels([])
+    setRemoteDetails([])
+    setRuntimeOpen(false)
     setManualModel('')
     setHeaderRows(
       next
@@ -275,15 +297,39 @@ export function ModelsSettingsSection() {
     })
   }
 
+  const capabilityFromDetail = (
+    detail: DiscoveredModel | undefined
+  ): ModelDef['capability'] | undefined => {
+    if (!detail) return undefined
+    const output = detail.outputModalities ?? []
+    if (output.includes('video')) return 'video.t2v'
+    if (output.includes('audio')) return 'audio.tts'
+    if (output.includes('image')) return 'image.t2i'
+    if (output.includes('text')) return 'text.chat'
+    return undefined
+  }
+
   const addRemoteModel = (remoteModel: string): void => {
-    const model: ModelDef = {
-      id: remoteModelId(remoteModel),
-      name: remoteModel,
-      remoteModel,
-      capability: inferCapability(remoteModel),
-      params: []
-    }
-    addModel(model)
+    const preset = findModelPresetByRemoteModel(remoteModel)
+    const detail = remoteDetails.find((item) => item.id === remoteModel)
+    const model: ModelDef = preset
+      ? {
+          id: remoteModelId(remoteModel),
+          preset: preset.id,
+          name: preset.name,
+          remoteModel,
+          capability: preset.capability,
+          params: []
+        }
+      : {
+          id: remoteModelId(remoteModel),
+          name: detail?.name ?? remoteModel,
+          remoteModel,
+          capability:
+            capabilityFromDetail(detail) ?? inferCapability(remoteModel),
+          params: []
+        }
+    addModel(draft ? resolveDraftModel(draft, model) : model)
   }
 
   const addManualModel = (): void => {
@@ -316,12 +362,81 @@ export function ModelsSettingsSection() {
         secretKey: draft.secretKey
       })
       setRemoteModels(result.models)
+      setRemoteDetails(result.details ?? [])
       setMessage({ ok: result.ok, text: result.message })
     } catch (error) {
       setMessage({ ok: false, text: String(error) })
     } finally {
       setFetching(false)
     }
+  }
+
+  const setAuth = (type: string): void => {
+    if (type === 'default') {
+      updateField('auth', undefined)
+      return
+    }
+    const auth: ProviderAuth =
+      type === 'header'
+        ? { type: 'header', header: 'x-api-key', prefix: '' }
+        : type === 'query'
+          ? { type: 'query', param: 'key', prefix: '' }
+          : type === 'hmac-sha256'
+            ? {
+                type: 'hmac-sha256',
+                header: 'X-Signature',
+                timestampHeader: 'X-Timestamp',
+                payload: '{{method}}\n{{path}}\n{{timestamp}}\n{{body}}',
+                encoding: 'hex',
+                secretField: 'secretKey'
+              }
+            : type === 'jwt-hs256'
+              ? { type: 'jwt-hs256', ttlSeconds: 1800, secretField: 'secretKey' }
+              : type === 'token-exchange'
+                ? { type: 'token-exchange', tokenUrl: '', body: {} }
+                : type === 'oauth2-client-credentials'
+                  ? { type: 'oauth2-client-credentials', tokenUrl: '' }
+                  : type === 'oauth2-refresh-token'
+                    ? { type: 'oauth2-refresh-token', tokenUrl: '' }
+                    : type === 'google-service-account'
+                      ? { type: 'google-service-account', scope: '' }
+                      : { type: 'bearer' }
+    updateField('auth', auth)
+  }
+
+  const patchAuth = (patch: Record<string, unknown>): void => {
+    if (!draft?.auth) return
+    updateField('auth', { ...draft.auth, ...patch } as ProviderAuth)
+  }
+
+  const setDiscoveryFormat = (format: string): void => {
+    if (format === 'default') {
+      updateField('discovery', undefined)
+      return
+    }
+    updateField('discovery', {
+      ...(draft?.discovery ?? {}),
+      format: format as ProviderDiscovery['format']
+    })
+  }
+
+  const patchDiscovery = (patch: Partial<ProviderDiscovery>): void => {
+    if (!draft?.discovery) return
+    updateField('discovery', { ...draft.discovery, ...patch })
+  }
+
+  const patchRuntime = (patch: Partial<RuntimePolicy>): void => {
+    const next: RuntimePolicy = { ...(draft?.runtime ?? {}), ...patch }
+    for (const key of Object.keys(next) as Array<keyof RuntimePolicy>) {
+      if (next[key] === undefined) delete next[key]
+    }
+    updateField('runtime', Object.keys(next).length > 0 ? next : undefined)
+  }
+
+  const parseOptionalInt = (value: string): number | undefined => {
+    if (!value.trim()) return undefined
+    const num = Number(value)
+    return Number.isFinite(num) ? Math.floor(num) : undefined
   }
 
   const handleSave = async (): Promise<void> => {
@@ -502,22 +617,23 @@ export function ModelsSettingsSection() {
   if (draft) {
     return (
       <div className="flex flex-col">
-        <Button
-          type="button"
-          variant="ghost"
-          size="none"
-          className="sticky top-0 z-[8] -ml-2.5 mb-3.5 self-start rounded-md !bg-surface px-2.5 py-1.5 text-xs text-fg-muted shadow-[0_1px_0_var(--border)] hover:text-fg"
-          onClick={() => setDraft(null)}
-        >
-          {t('models.backToList')}
-        </Button>
-
-        <div className="-mt-1 mb-3 flex gap-3 text-[11px] text-fg-subtle">
-          <span className="text-link">{t('models.stepConnect')}</span>
-          <span className={draft.models.length > 0 ? 'text-link' : ''}>
-            {t('models.stepModels')}
-          </span>
-          <span>{t('models.stepSave')}</span>
+        <div className="sticky top-0 z-[8] -ml-2.5 mb-3.5 flex items-center gap-3 self-start">
+          <IconButton
+            label={t('models.backToList')}
+            shape="circle"
+            variant="secondary"
+            size="sm"
+            onClick={() => setDraft(null)}
+          >
+            <Icon name="chevron-left" size={16} />
+          </IconButton>
+          <div className="flex gap-3 text-[11px] text-fg-subtle">
+            <span className="text-link">{t('models.stepConnect')}</span>
+            <span className={draft.models.length > 0 ? 'text-link' : ''}>
+              {t('models.stepModels')}
+            </span>
+            <span>{t('models.stepSave')}</span>
+          </div>
         </div>
 
         <label className="mb-3.5 flex flex-col gap-1.5">
@@ -527,19 +643,6 @@ export function ModelsSettingsSection() {
             onChange={(event) => updateField('name', event.target.value)}
             placeholder={t('models.namePlaceholder')}
             className="!rounded-md border-border bg-surface-hover !px-2.5 !text-[13px] focus:border-border-strong"
-          />
-        </label>
-
-        <label className="mb-3.5 flex flex-col gap-1.5">
-          <span className="text-xs text-fg-muted">{t('models.type')}</span>
-          <Select
-            value={draft.type ?? 'openai-compat'}
-            options={[
-              { value: 'openai-compat', label: t('models.openaiCompat') },
-              { value: 'kling', label: t('models.kling') }
-            ]}
-            onChange={(next) => updateField('type', next)}
-            disabled={Boolean(draft.id)}
           />
         </label>
 
@@ -574,7 +677,153 @@ export function ModelsSettingsSection() {
           ) : null}
         </label>
 
-        {draft.type === 'kling' || draft.id === 'doubao-music' ? (
+        <label className="mb-3.5 flex flex-col gap-1.5">
+          <span className="text-xs text-fg-muted">{pt('modelEditor.authLabel')}</span>
+          <Select
+            value={draft.auth?.type ?? 'default'}
+            options={[
+              { value: 'default', label: pt('modelEditor.authDefault') },
+              { value: 'bearer', label: pt('modelEditor.authBearer') },
+              { value: 'header', label: pt('modelEditor.authHeader') },
+              { value: 'query', label: pt('modelEditor.authQuery') },
+              { value: 'hmac-sha256', label: pt('modelEditor.authHmac') },
+              { value: 'jwt-hs256', label: pt('modelEditor.authJwt') },
+              { value: 'token-exchange', label: pt('modelEditor.authTokenExchange') },
+              { value: 'oauth2-client-credentials', label: pt('modelEditor.authOAuth2Client') },
+              { value: 'oauth2-refresh-token', label: pt('modelEditor.authOAuth2Refresh') },
+              { value: 'google-service-account', label: pt('modelEditor.authGoogleServiceAccount') }
+            ]}
+            onChange={(next) => setAuth(next)}
+          />
+        </label>
+
+        {draft.auth?.type === 'header' ? (
+          <div className="mb-3.5 flex gap-2">
+            <Input
+              value={draft.auth.header}
+              placeholder={pt('modelEditor.authHeaderName')}
+              onChange={(event) => patchAuth({ header: event.target.value })}
+            />
+            <Input
+              value={draft.auth.prefix ?? ''}
+              placeholder={pt('modelEditor.authPrefix')}
+              onChange={(event) => patchAuth({ prefix: event.target.value })}
+            />
+          </div>
+        ) : null}
+        {draft.auth?.type === 'query' ? (
+          <div className="mb-3.5 flex gap-2">
+            <Input
+              value={draft.auth.param}
+              placeholder={pt('modelEditor.authParamName')}
+              onChange={(event) => patchAuth({ param: event.target.value })}
+            />
+            <Input
+              value={draft.auth.prefix ?? ''}
+              placeholder={pt('modelEditor.authPrefix')}
+              onChange={(event) => patchAuth({ prefix: event.target.value })}
+            />
+          </div>
+        ) : null}
+        {draft.auth?.type === 'hmac-sha256' ? (
+          <div className="mb-3.5 flex flex-col gap-2">
+            <Input
+              value={draft.auth.header ?? ''}
+              placeholder={pt('modelEditor.authHeaderName')}
+              onChange={(event) => patchAuth({ header: event.target.value })}
+            />
+            <Input
+              value={draft.auth.timestampHeader ?? ''}
+              placeholder={pt('modelEditor.authTimestampHeader')}
+              onChange={(event) => patchAuth({ timestampHeader: event.target.value })}
+            />
+            <Input
+              value={draft.auth.payload}
+              placeholder={pt('modelEditor.authPayload')}
+              onChange={(event) => patchAuth({ payload: event.target.value })}
+            />
+          </div>
+        ) : null}
+        {draft.auth?.type === 'jwt-hs256' ? (
+          <div className="mb-3.5">
+            <Input
+              value={String(draft.auth.ttlSeconds ?? 1800)}
+              placeholder="TTL (s)"
+              onChange={(event) =>
+                patchAuth({ ttlSeconds: parseOptionalInt(event.target.value) })
+              }
+            />
+          </div>
+        ) : null}
+        {draft.auth?.type === 'token-exchange' ? (
+          <div className="mb-3.5 flex flex-col gap-2">
+            <Input
+              value={draft.auth.tokenUrl}
+              placeholder={pt('modelEditor.authTokenUrl')}
+              onChange={(event) => patchAuth({ tokenUrl: event.target.value })}
+            />
+            <Input
+              value={JSON.stringify(draft.auth.body)}
+              placeholder={pt('modelEditor.authBodyJson')}
+              onChange={(event) => {
+                try {
+                  const parsed = JSON.parse(event.target.value) as unknown
+                  if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+                    patchAuth({ body: parsed as Record<string, unknown> })
+                  }
+                } catch {
+                  // 保留上一条合法 JSON
+                }
+              }}
+            />
+          </div>
+        ) : null}
+        {draft.auth?.type === 'oauth2-client-credentials' ? (
+          <div className="mb-3.5 flex flex-col gap-2">
+            <Input
+              value={draft.auth.tokenUrl}
+              placeholder={pt('modelEditor.authTokenUrl')}
+              onChange={(event) => patchAuth({ tokenUrl: event.target.value })}
+            />
+            <Input
+              value={draft.auth.scope ?? ''}
+              placeholder={pt('modelEditor.authScope')}
+              onChange={(event) => patchAuth({ scope: event.target.value })}
+            />
+          </div>
+        ) : null}
+        {draft.auth?.type === 'oauth2-refresh-token' ? (
+          <div className="mb-3.5 flex flex-col gap-2">
+            <Input
+              value={draft.auth.tokenUrl}
+              placeholder={pt('modelEditor.authTokenUrl')}
+              onChange={(event) => patchAuth({ tokenUrl: event.target.value })}
+            />
+            <Input
+              value={draft.auth.scope ?? ''}
+              placeholder={pt('modelEditor.authScope')}
+              onChange={(event) => patchAuth({ scope: event.target.value })}
+            />
+          </div>
+        ) : null}
+        {draft.auth?.type === 'google-service-account' ? (
+          <div className="mb-3.5 flex flex-col gap-2">
+            <Input
+              value={draft.auth.scope}
+              placeholder={pt('modelEditor.authScope')}
+              onChange={(event) => patchAuth({ scope: event.target.value })}
+            />
+            <Input
+              value={draft.auth.tokenUrl ?? ''}
+              placeholder={pt('modelEditor.authTokenUrl')}
+              onChange={(event) => patchAuth({ tokenUrl: event.target.value })}
+            />
+          </div>
+        ) : null}
+
+        {draft.type === 'kling' ||
+        draft.id === 'doubao-music' ||
+        authNeedsSecret(draft.auth) ? (
           <label className="mb-3.5 flex flex-col gap-1.5">
             <span className="text-xs text-fg-muted">
               {t('models.secretKeyLabel')}
@@ -589,10 +838,141 @@ export function ModelsSettingsSection() {
                   ? t('models.klingSecretPlaceholder')
                   : 'SK...'
               }
-              className="!rounded-md border-border bg-surface-hover !px-2.5 !text-[13px] focus:border-border-strong"
             />
           </label>
         ) : null}
+
+        <label className="mb-3.5 flex flex-col gap-1.5">
+          <span className="text-xs text-fg-muted">{pt('modelEditor.discoveryLabel')}</span>
+          <Select
+            value={draft.discovery?.format ?? 'default'}
+            options={[
+              { value: 'default', label: pt('modelEditor.discoveryDefault') },
+              ...DISCOVERY_FORMATS.map((format) => ({
+                value: format,
+                label:
+                  format === 'openai'
+                    ? pt('modelEditor.discoveryOpenAI')
+                    : format === 'openrouter'
+                      ? pt('modelEditor.discoveryOpenRouter')
+                      : format === 'litellm'
+                        ? pt('modelEditor.discoveryLiteLLM')
+                        : pt('modelEditor.discoveryCustom')
+              }))
+            ]}
+            onChange={(next) => setDiscoveryFormat(next)}
+          />
+        </label>
+        {draft.discovery ? (
+          <div className="mb-3.5 flex flex-col gap-2">
+            <Input
+              value={draft.discovery.path ?? ''}
+              placeholder={pt('modelEditor.discoveryPath')}
+              onChange={(event) => patchDiscovery({ path: event.target.value })}
+            />
+            {draft.discovery.format === 'custom' ? (
+              <>
+                <Input
+                  value={draft.discovery.resultPath ?? ''}
+                  placeholder={pt('modelEditor.discoveryResultPath')}
+                  onChange={(event) =>
+                    patchDiscovery({ resultPath: event.target.value })
+                  }
+                />
+                <Input
+                  value={draft.discovery.idPath ?? ''}
+                  placeholder={pt('modelEditor.discoveryIdPath')}
+                  onChange={(event) =>
+                    patchDiscovery({ idPath: event.target.value })
+                  }
+                />
+              </>
+            ) : null}
+          </div>
+        ) : null}
+
+        <div className="mb-3.5 flex flex-col gap-2">
+          <Button
+            type="button"
+            variant="secondary"
+            size="xs"
+            className="self-start"
+            onClick={() => setRuntimeOpen((open) => !open)}
+          >
+            {runtimeOpen ? pt('modelEditor.runtimeCollapse') : pt('modelEditor.runtimeExpand')}
+          </Button>
+          {runtimeOpen ? (
+            <div className="flex flex-col gap-2">
+              <Input
+                type="number"
+                value={String(draft.runtime?.timeoutMs ?? '')}
+                placeholder={pt('modelEditor.runtimeTimeout')}
+                onChange={(event) =>
+                  patchRuntime({ timeoutMs: parseOptionalInt(event.target.value) })
+                }
+              />
+              <Input
+                type="number"
+                value={String(draft.runtime?.headerTimeoutMs ?? '')}
+                placeholder={pt('modelEditor.runtimeHeaderTimeout')}
+                onChange={(event) =>
+                  patchRuntime({
+                    headerTimeoutMs: parseOptionalInt(event.target.value)
+                  })
+                }
+              />
+              <Input
+                type="number"
+                value={String(draft.runtime?.pollIntervalMs ?? '')}
+                placeholder={pt('modelEditor.runtimePollInterval')}
+                onChange={(event) =>
+                  patchRuntime({
+                    pollIntervalMs: parseOptionalInt(event.target.value)
+                  })
+                }
+              />
+              <Input
+                type="number"
+                value={String(draft.runtime?.pollMaxAttempts ?? '')}
+                placeholder={pt('modelEditor.runtimePollMaxAttempts')}
+                onChange={(event) =>
+                  patchRuntime({
+                    pollMaxAttempts: parseOptionalInt(event.target.value)
+                  })
+                }
+              />
+              <Input
+                value={(draft.runtime?.retryDelaysMs ?? []).join(',')}
+                placeholder={pt('modelEditor.runtimeRetryDelays')}
+                onChange={(event) => {
+                  const raw = event.target.value.trim()
+                  if (!raw) {
+                    patchRuntime({ retryDelaysMs: undefined })
+                    return
+                  }
+                  const values = raw
+                    .split(',')
+                    .map((item) => parseOptionalInt(item))
+                  if (values.every((item) => item !== undefined)) {
+                    patchRuntime({
+                      retryDelaysMs: values as number[]
+                    })
+                  }
+                }}
+              />
+              <Input
+                type="number"
+                value={String(draft.runtime?.maxRetries ?? '')}
+                placeholder={pt('modelEditor.runtimeMaxRetries')}
+                onChange={(event) =>
+                  patchRuntime({
+                    maxRetries: parseOptionalInt(event.target.value)
+                  })
+                }
+              />
+            </div>
+          ) : null}
+        </div>
 
         <div className="mb-3.5 flex flex-col gap-1.5">
           <div className="flex items-center justify-between gap-3">
@@ -793,6 +1173,11 @@ export function ModelsSettingsSection() {
                     onClick={() => addRemoteModel(remote)}
                   >
                     {remote}
+                    {remoteDetails.find((item) => item.id === remote)?.context
+                      ? ` · ${Math.round(
+                          (remoteDetails.find((item) => item.id === remote)?.context ?? 0) / 1000
+                        )}k`
+                      : ''}
                   </Button>
                 )
               })}

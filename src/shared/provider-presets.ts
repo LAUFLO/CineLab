@@ -4,6 +4,9 @@ import {
   type ProviderType
 } from './provider-schema'
 import { normalizeModelModes } from './model-modes'
+import type { ProviderAuth } from './auth-strategy'
+import type { ProviderDiscovery, ProviderProbe } from './discovery'
+import type { RuntimePolicy } from './runtime-policy'
 import {
   findProtocolTemplate,
   mergeModeConfigs
@@ -21,6 +24,14 @@ export interface ProviderPreset {
   keyHelpUrl?: string
   /** 推荐模型 ID，只在用户点击时添加，不自动填入 */
   recommendedModelIds: string[]
+  /** 新建供应商时预填的鉴权策略 */
+  auth?: ProviderAuth
+  /** 新建供应商时预填的模型发现配置 */
+  discovery?: ProviderDiscovery
+  /** 新建供应商时预填的连接探针 */
+  probe?: ProviderProbe
+  /** 新建供应商时预填的运行策略 */
+  runtime?: RuntimePolicy
 }
 
 const RECOMMENDED_MODELS: Record<string, string[]> = {
@@ -256,6 +267,7 @@ export const PROVIDER_PRESETS: ProviderPreset[] = [
     description: 'Nano Banana 2.1 图像 · Veo 3.1 视频（需要自定义协议）',
     type: 'openai-compat',
     baseUrl: 'https://generativelanguage.googleapis.com',
+    auth: { type: 'header', header: 'x-goog-api-key' },
     keyHelpUrl: 'https://aistudio.google.com/apikey',
     recommendedModelIds: RECOMMENDED_MODELS.gemini
   },

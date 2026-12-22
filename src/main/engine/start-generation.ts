@@ -18,39 +18,13 @@ import { applyVideoSegmentResult } from '../media/video-ops'
 import { buildGenerationPlan } from '../generation/plan'
 import { buildPalettePrompt } from '@shared/palette-prompt'
 import { normalizeParamKeys } from '@shared/param-path'
-import {
-  generateImage,
-  generateMusic,
-  generateSpeech,
-  generateText,
-  type AdapterContext,
-  type ProviderOutput,
-  type ProviderRuntime
-} from '../providers/openai-compat'
-import { generateVideoAgnes } from '../providers/agnes'
-import { generateVideoPixVerse } from '../providers/pixverse'
-import { generateImageGemini, generateMusicLyria, generateSpeechGemini, generateVideoGeminiOmni, generateVideoVeo } from '../providers/google'
-import { generateVideoHttpTemplate } from '../providers/http-template'
-import { generateVideoKling, generateImageKling } from '../providers/kling'
-import { generateVideoMinimax } from '../providers/minimax'
+import type { ProviderOutput } from '../providers/openai-compat'
+import { resolveAdapterHandler } from '../providers/adapter-registry'
 import { withRetry } from '../providers/retry'
-import { generateVideoSora } from '../providers/sora'
-import { generateVideoArk } from '../providers/volcengine'
-import { generate3dArk } from '../providers/volcengine-3d'
-import { generateTripo3d, retextureTripo3d } from '../providers/tripo'
-import { generateMeshy3d, retextureMeshy3d } from '../providers/meshy'
-import { generateImageGrok, generateVideoGrok } from '../providers/xai'
-import { generateImageRecraft } from '../providers/recraft'
-import { generateImageFlux, generateVideoFlux } from '../providers/flux'
-import { generateImageFirefly } from '../providers/firefly'
-import { generateAudioArk } from '../providers/volcengine-audio'
-import { generateMusicVolcengine } from '../providers/volcengine-music'
-import { generateSpeechSeedTts } from '../providers/volcengine-tts'
-import { generateAudioElevenLabs } from '../providers/elevenlabs'
-import { generateSpeechCartesia } from '../providers/cartesia'
-import { generateSpeechFish } from '../providers/fish-audio'
-import { generateMusicStability } from '../providers/stability-audio'
-import { generateMusicSuno } from '../providers/suno'
+import { runWithRequestPolicy } from '../providers/request-policy'
+import { adapterAcceptsSourceVideo } from '@shared/adapter-registry'
+import { inferAdapterForModel } from '@shared/adapter-inference'
+export { generateImageBatch, imageBatchCount } from '../providers/image-batch'
 import { toLoadedRef, type LoadedRef } from '../providers/media'
 import { generateWithLocalAdapter } from '../local-adapters/runtime'
 import type { RequestCaptureSink } from '../providers/request-capture'
@@ -63,76 +37,6 @@ import {
 } from '../storage/s3'
 
 export { resolveRequestMode } from '../generation/plan'
-
-/** 把用户选择的数量归一化为 1–4；非法值按 1 张处理。 */
-export function imageBatchCount(value: unknown): number {
-  const count = Number(value)
-  if (!Number.isFinite(count)) return 1
-  return Math.max(1, Math.min(4, Math.floor(count)))
-}
-
-/**
- * 某些图片供应商忽略 OpenAI 兼容的 n 参数（例如 agnes-image-2.5-flash），
- * 一次请求只返回一张。这里先按 n 请求一次；若返回不足，顺序补发单张请求，
- * 让「一次生成 N 张」对所有图片模型都生效。子请求共用同一个 signal。
- */
-export async function generateImageBatch(
-  model: Parameters<typeof generateImage>[0],
-  runtime: ProviderRuntime,
-  prompt: string,
-  params: Record<string, unknown>,
-  refs: LoadedRef[],
-  context: AdapterContext,
-  mask?: string
-): Promise<ProviderOutput[]> {
-  const total = imageBatchCount(params.n)
-  if (total <= 1) {
-    return generateImage(model, runtime, prompt, params, refs, context, mask)
-  }
-
-  const { signal, onProgress } = context
-  const outputs: ProviderOutput[] = []
-
-  const requestOnce = async (count: number): Promise<void> => {
-    if (signal.aborted) throw new AppError('common.cancelled')
-    const childContext: AdapterContext = {
-      signal,
-      onProgress: (percent, message) => {
-        const done = outputs.length
-        const scaled = ((done + percent / 100) / total) * 100
-        onProgress(
-          Math.min(100, Math.max(0, Math.round(scaled))),
-          `第 ${Math.min(done + 1, total)}/${total} 张${message ? ` · ${message}` : ''}`
-        )
-      }
-    }
-    const once = await generateImage(
-      model,
-      runtime,
-      prompt,
-      { ...params, n: count },
-      refs,
-      childContext,
-      mask
-    )
-    outputs.push(...once)
-  }
-
-  try {
-    await requestOnce(total)
-  } catch (error) {
-    if (signal.aborted || total <= 1) throw error
-    // 模型可能不接受 n 字段，降级为单张请求重来
-    outputs.length = 0
-    await requestOnce(1)
-  }
-
-  while (outputs.length < total && !signal.aborted) {
-    await requestOnce(1)
-  }
-  if (signal.aborted) throw new AppError('common.cancelled')
-  return outputs.slice(0, total)
-}
 
 const IMAGE_MIME: Record<string, string> = {
   '.png': 'image/png',
@@ -338,18 +242,14 @@ export async function startGeneration(
     model.capability === 'audio.tts' ||
     model.capability === 'audio.music' ||
     model.capability === 'audio.scene'
-  const isMusic = model.capability === 'audio.music'
   const isText = model.capability === 'text.chat'
   const isModel3d = model.capability === 'model3d.generate'
   const adapter =
     model.adapter ??
-    (/^agnes-video/i.test(model.remoteModel)
-      ? 'agnes-video'
-      : isModel3d
-        ? 'volcengine-3d'
-        : isVideo
-          ? 'volcengine-video'
-          : 'openai-compat')
+    inferAdapterForModel({
+      remoteModel: model.remoteModel,
+      capability: model.capability
+    })
 
   if (provider.authRequired !== false && !provider.apiKey) {
     throw new AppError('generation.providerApiKeyMissing')
@@ -408,6 +308,7 @@ export async function startGeneration(
         imageCount: imageRefs.length,
         audioCount: audioRefs.length,
         hasSourceVideo: Boolean(video),
+        videoCount: video ? 1 : 0,
         hasVideoOperation: Boolean(request.videoOptions?.operation),
         hasMask: Boolean(request.mask),
         hasKeyframe,
@@ -447,13 +348,24 @@ export async function startGeneration(
       const resolvedPrompt = built.prompt
       const resolvedParams = built.params
 
+      const runtimePolicy = model.runtime ?? provider.runtime
       const runtime = {
         baseUrl: provider.baseUrl,
         apiKey: provider.apiKey,
         secretKey: provider.secretKey,
-        headers: provider.headers
+        headers: {
+          ...(provider.headers ?? {}),
+          ...(model.headers ?? {})
+        },
+        ...(provider.auth ? { auth: provider.auth } : {}),
+        ...(provider.secrets ? { secrets: provider.secrets } : {}),
+        ...(runtimePolicy ? { runtime: runtimePolicy } : {})
       }
-      const context = { signal, onProgress }
+      const context = {
+        signal,
+        onProgress,
+        ...(runtimePolicy ? { runtime: runtimePolicy } : {})
+      }
       /** 本次任务持有引用的云端输入；重试时只登记一次 */
       let retainedKey: string | undefined
 
@@ -541,435 +453,48 @@ export async function startGeneration(
             request.mask
           )
         }
-        if (isVideo) {
-          if (
-            video &&
-            adapter !== 'http-template' &&
-            adapter !== 'volcengine-video' &&
-            adapter !== 'agnes-video' &&
-            adapter !== 'kling-video'
-          ) {
-            throw new AppError('generation.videoInputUnsupported')
-          }
-          if (adapter === 'agnes-video') {
-            return generateVideoAgnes(
-              model,
-              runtime,
-              resolvedPrompt,
-              resolvedParams,
-              refs,
-              context,
-              video
-            )
-          }
-          if (adapter === 'pixverse-video') {
-            return generateVideoPixVerse(
-              model,
-              runtime,
-              resolvedPrompt,
-              resolvedParams,
-              refs,
-              context
-            )
-          }
-          if (adapter === 'sora-video') {
-            return generateVideoSora(
-              model,
-              runtime,
-              resolvedPrompt,
-              resolvedParams,
-              refs,
-              context
-            )
-          }
-          if (adapter === 'veo-video') {
-            return generateVideoVeo(
-              model,
-              runtime,
-              resolvedPrompt,
-              resolvedParams,
-              refs,
-              context
-            )
-          }
-          if (adapter === 'gemini-omni') {
-            return generateVideoGeminiOmni(
-              model,
-              runtime,
-              resolvedPrompt,
-              resolvedParams,
-              refs,
-              context
-            )
-          }
-          if (adapter === 'grok-video') {
-            return generateVideoGrok(
-              model,
-              runtime,
-              resolvedPrompt,
-              resolvedParams,
-              refs,
-              context
-            )
-          }
-          if (adapter === 'flux-video') {
-            return generateVideoFlux(
-              model,
-              runtime,
-              resolvedPrompt,
-              resolvedParams,
-              refs,
-              context
-            )
-          }
-          if (adapter === 'http-template') {
-            return generateVideoHttpTemplate(
-              model,
-              runtime,
-              resolvedPrompt,
-              resolvedParams,
-              refs,
-              video,
-              request.videoOptions,
-              context,
-              request.mask,
-              { uuid: runId }
-            )
-          }
-          if (adapter === 'minimax-video' || adapter === 'minimax-legacy') {
-            return generateVideoMinimax(
-              model,
-              runtime,
-              resolvedPrompt,
-              resolvedParams,
-              refs,
-              context,
-              adapter === 'minimax-legacy'
-            )
-          }
-          if (adapter === 'kling-video') {
-            return generateVideoKling(
-              model,
-              runtime,
-              resolvedPrompt,
-              resolvedParams,
-              refs,
-              context,
-              video,
-              request.videoOptions
-            )
-          }
-          return generateVideoArk(
-            model,
-            runtime,
-            resolvedPrompt,
-            resolvedParams,
-            refs,
-            context,
-            video,
-            request.videoOptions
-          )
+        if (isVideo && video && !adapterAcceptsSourceVideo(adapter)) {
+          throw new AppError('generation.videoInputUnsupported')
         }
-
-        if (isModel3d) {
-          if (request.retexture) {
-            const modelPath = resolve(projectRoot, request.retexture.path)
-            if (adapter === 'tripo-3d') {
-              return retextureTripo3d(
-                model,
-                runtime,
-                resolvedPrompt,
-                resolvedParams,
-                modelPath,
-                context
-              )
-            }
-            if (adapter === 'meshy-3d') {
-              return retextureMeshy3d(
-                model,
-                runtime,
-                resolvedPrompt,
-                resolvedParams,
-                modelPath,
-                context
-              )
-            }
-            throw new AppError('generation.capabilityUnsupported')
-          }
-          if (adapter === 'tripo-3d') {
-            return generateTripo3d(
-              model,
-              runtime,
-              resolvedPrompt,
-              resolvedParams,
-              refs,
-              context
-            )
-          }
-          if (adapter === 'meshy-3d') {
-            return generateMeshy3d(
-              model,
-              runtime,
-              resolvedPrompt,
-              resolvedParams,
-              refs,
-              context
-            )
-          }
-          if (adapter === 'http-template') {
-            return generateVideoHttpTemplate(
-              model,
-              runtime,
-              resolvedPrompt,
-              resolvedParams,
-              refs,
-              undefined,
-              undefined,
-              context,
-              undefined,
-              { uuid: runId, defaultMime: 'model/gltf-binary' }
-            )
-          }
-          return generate3dArk(
-            model,
-            runtime,
-            resolvedPrompt,
-            resolvedParams,
-            refs,
-            context
-          )
+        if (
+          isModel3d &&
+          request.retexture &&
+          adapter !== 'tripo-3d' &&
+          adapter !== 'meshy-3d'
+        ) {
+          throw new AppError('generation.capabilityUnsupported')
         }
-
-        if (isAudio) {
-          if (adapter === 'http-template') {
-            return generateVideoHttpTemplate(
-              model,
-              runtime,
-              resolvedPrompt,
-              resolvedParams,
-              refs,
-              video,
-              undefined,
-              context,
-              undefined,
-              { uuid: runId, defaultMime: 'audio/mpeg' }
-            )
-          }
-          if (adapter === 'ark-audio') {
-            return generateAudioArk(
-              model,
-              runtime,
-              resolvedPrompt,
-              resolvedParams,
-              refs,
-              context,
-              video
-            )
-          }
-          if (adapter === 'volcengine-tts') {
-            return generateSpeechSeedTts(
-              model,
-              runtime,
-              resolvedPrompt,
-              resolvedParams,
-              context
-            )
-          }
-          if (adapter === 'volcengine-music') {
-            return generateMusicVolcengine(
-              model,
-              runtime,
-              resolvedPrompt,
-              resolvedParams,
-              context
-            )
-          }
-          if (adapter === 'elevenlabs') {
-            return generateAudioElevenLabs(
-              model,
-              runtime,
-              resolvedPrompt,
-              resolvedParams,
-              refs,
-              context,
-              video
-            )
-          }
-          if (adapter === 'gemini-tts') {
-            return generateSpeechGemini(
-              model,
-              runtime,
-              resolvedPrompt,
-              resolvedParams,
-              context
-            )
-          }
-          if (adapter === 'lyria') {
-            return generateMusicLyria(
-              model,
-              runtime,
-              resolvedPrompt,
-              resolvedParams,
-              context
-            )
-          }
-          if (adapter === 'cartesia') {
-            return generateSpeechCartesia(
-              model,
-              runtime,
-              resolvedPrompt,
-              resolvedParams,
-              context
-            )
-          }
-          if (adapter === 'fish-audio') {
-            return generateSpeechFish(
-              model,
-              runtime,
-              resolvedPrompt,
-              resolvedParams,
-              context
-            )
-          }
-          if (adapter === 'stability-audio') {
-            return generateMusicStability(
-              model,
-              runtime,
-              resolvedPrompt,
-              resolvedParams,
-              context
-            )
-          }
-          if (adapter === 'suno-experimental') {
-            return generateMusicSuno(
-              model,
-              runtime,
-              resolvedPrompt,
-              resolvedParams,
-              context
-            )
-          }
-          return isMusic
-            ? generateMusic(
-                model,
-                runtime,
-                resolvedPrompt,
-                resolvedParams,
-                context
-              )
-            : generateSpeech(
-                model,
-                runtime,
-                resolvedPrompt,
-                resolvedParams,
-                context
-              )
-        }
-
-        if (isText) {
-          return generateText(
-            model,
-            runtime,
-            resolvedPrompt,
-            resolvedParams,
-            refs,
-            context
-          )
-        }
-
-        if (adapter === 'http-template') {
-          return generateVideoHttpTemplate(
-            model,
-            runtime,
-            resolvedPrompt,
-            resolvedParams,
-            refs,
-            undefined,
-            undefined,
-            context,
-            request.mask,
-            { uuid: runId, defaultMime: 'image/png' }
-          )
-        }
-
-        if (adapter === 'kling-image') {
-          return generateImageKling(
-            model,
-            runtime,
-            resolvedPrompt,
-            resolvedParams,
-            refs,
-            context
-          )
-        }
-
-        if (adapter === 'gemini-image') {
-          return generateImageGemini(
-            model,
-            runtime,
-            resolvedPrompt,
-            resolvedParams,
-            refs,
-            context
-          )
-        }
-
-        if (adapter === 'grok-image') {
-          return generateImageGrok(
-            model,
-            runtime,
-            resolvedPrompt,
-            resolvedParams,
-            refs,
-            context
-          )
-        }
-
-        if (adapter === 'recraft-image') {
-          return generateImageRecraft(
-            model,
-            runtime,
-            resolvedPrompt,
-            resolvedParams,
-            context
-          )
-        }
-
-        if (adapter === 'flux-image') {
-          return generateImageFlux(
-            model,
-            runtime,
-            resolvedPrompt,
-            resolvedParams,
-            refs,
-            context
-          )
-        }
-
-        if (adapter === 'firefly-image') {
-          return generateImageFirefly(
-            model,
-            runtime,
-            resolvedPrompt,
-            resolvedParams,
-            context
-          )
-        }
-
-        return generateImageBatch(
+        const handler = resolveAdapterHandler(adapter)
+        if (!handler) throw new AppError('generation.adapterUnsupported')
+        return handler({
           model,
           runtime,
-          resolvedPrompt,
-          resolvedParams,
+          prompt: resolvedPrompt,
+          params: resolvedParams,
           refs,
+          video,
+          videoOptions: request.videoOptions,
+          mask: request.mask,
           context,
-          request.mask
-        )
+          runId,
+          capability: model.capability,
+          ...(isModel3d && request.retexture
+            ? { retexturePath: resolve(projectRoot, request.retexture.path) }
+            : {})
+        })
       }
 
       try {
+        const baseDelays = runtimePolicy?.retryDelaysMs ?? [3000, 9000]
+        const retryDelays =
+          runtimePolicy?.maxRetries === undefined
+            ? baseDelays
+            : Array.from(
+                { length: runtimePolicy.maxRetries },
+                (_, index) => baseDelays[Math.min(index, baseDelays.length - 1)] ?? 3000
+              )
         const outputs = await withRetry(
-          generate,
+          () => runWithRequestPolicy(runtimePolicy, generate),
           signal,
           (attempt, delay, error) => {
             const reason =
@@ -978,7 +503,8 @@ export async function startGeneration(
               0,
               `第 ${attempt} 次重试（${Math.round(delay / 1000)}s 后）：${reason}`
             )
-          }
+          },
+          retryDelays
         )
 
         const assets: GeneratedAsset[] = []

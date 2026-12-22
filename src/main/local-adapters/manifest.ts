@@ -1,8 +1,13 @@
 import { AppError } from '@shared/errors'
 import { promises as fs } from 'node:fs'
 import { join } from 'node:path'
-import type { ModelDef } from '@shared/provider-schema'
+import type { ModelDef, Capability, MediaInput } from '@shared/provider-schema'
+import type { ModelModeId } from '@shared/model-modes'
 import type { HttpTemplate } from '@shared/http-template'
+import {
+  parseProviderDiscovery,
+  type ProviderDiscovery
+} from '@shared/discovery'
 
 export type LocalAdapterType = 'config' | 'template' | 'code' | 'sidecar'
 
@@ -27,6 +32,14 @@ export interface LocalAdapterManifest {
   headers?: Record<string, string>
   apiKeyEnv?: string
   health?: SidecarHealthConfig
+  /** sidecar 模型发现配置；缺省按 { format: 'openai' } */
+  discovery?: ProviderDiscovery
+  /** 自动发现模型时的默认能力声明 */
+  defaults?: {
+    capability?: Capability
+    modes?: ModelModeId[]
+    inputs?: MediaInput[]
+  }
 }
 
 export interface LocalAdapterProviderConfig {
@@ -164,6 +177,47 @@ export function parseManifest(raw: unknown): LocalAdapterManifest {
     asString(item.entry) ??
     (type === 'sidecar' ? undefined : DEFAULT_ENTRY[type])
 
+  const discoveryErrors: string[] = []
+  const discovery = parseProviderDiscovery(
+    item.discovery,
+    'manifest.discovery',
+    discoveryErrors
+  )
+  if (discoveryErrors.length > 0) {
+    throw new AppError(
+      'provider.manifestDiscoveryInvalid',
+      { message: discoveryErrors[0] },
+      discoveryErrors[0]
+    )
+  }
+
+  const defaultsRaw =
+    item.defaults && typeof item.defaults === 'object' && !Array.isArray(item.defaults)
+      ? (item.defaults as Record<string, unknown>)
+      : undefined
+  const defaults =
+    defaultsRaw && typeof defaultsRaw === 'object'
+      ? {
+          ...(asString(defaultsRaw.capability)
+            ? { capability: asString(defaultsRaw.capability) as Capability }
+            : {}),
+          ...(Array.isArray(defaultsRaw.modes)
+            ? {
+                modes: defaultsRaw.modes.filter(
+                  (entry): entry is ModelModeId => typeof entry === 'string'
+                )
+              }
+            : {}),
+          ...(Array.isArray(defaultsRaw.inputs)
+            ? {
+                inputs: defaultsRaw.inputs.filter(
+                  (entry): entry is MediaInput => typeof entry === 'string'
+                )
+              }
+            : {})
+        }
+      : undefined
+
   return {
     id,
     version,
@@ -180,6 +234,8 @@ export function parseManifest(raw: unknown): LocalAdapterManifest {
       : {}),
     ...(asString(item.apiKeyEnv) ? { apiKeyEnv: asString(item.apiKeyEnv) } : {}),
     ...(health ? { health } : {}),
+    ...(discovery ? { discovery } : {}),
+    ...(defaults && Object.keys(defaults).length > 0 ? { defaults } : {}),
     ...(tests && tests.length > 0 ? { tests } : {})
   }
 }
@@ -326,12 +382,40 @@ export function parseModelsFile(
 export async function readLocalAdapter(dir: string): Promise<LocalAdapterData> {
   const manifest = parseManifest(await readJson(join(dir, 'manifest.json')))
   const modelsFile = join(dir, manifest.models ?? 'models.json')
-  const parsed = parseModelsFile(
-    await readJson(modelsFile),
-    manifest.id,
-    manifest.type,
-    manifest.protocol ?? 'openai'
-  )
+  let parsed: ReturnType<typeof parseModelsFile>
+  const canDiscover =
+    manifest.type === 'sidecar' && (manifest.protocol ?? 'openai') === 'openai'
+  let modelsRaw: unknown
+  let missingModels = false
+  try {
+    modelsRaw = await readJson(modelsFile)
+  } catch (error) {
+    if (!canDiscover) throw error
+    missingModels = true
+  }
+  if (missingModels) {
+    parsed = parseModelsFile(
+      {
+        provider: {
+          name: manifest.id,
+          baseUrl: manifest.baseUrl,
+          headers: manifest.headers,
+          apiKeyEnv: manifest.apiKeyEnv
+        },
+        models: []
+      },
+      manifest.id,
+      manifest.type,
+      manifest.protocol ?? 'openai'
+    )
+  } else {
+    parsed = parseModelsFile(
+      modelsRaw,
+      manifest.id,
+      manifest.type,
+      manifest.protocol ?? 'openai'
+    )
+  }
 
   if (
     (manifest.type === 'template' ||

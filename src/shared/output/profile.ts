@@ -106,17 +106,6 @@ export function applyProfileOverrides(
 }
 
 /**
- * 模拟预设升级：把现有 override 应用到新预设，验证用户改动保留、新增字段补齐。
- * 不写入磁盘，只用于测试与配置页预览。
- */
-export function simulatePresetUpgrade(
-  preset: ModelDef,
-  override: ModelProfileOverride | undefined
-): ModelDef {
-  return applyProfileOverrides(preset, override)
-}
-
-/**
  * 把一条新补丁合并进已有覆盖。
  *
  * 用于「应用建议」和 Agent 增量修改：数组型覆盖由补丁整体替换，

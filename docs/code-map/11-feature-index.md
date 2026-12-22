@@ -75,6 +75,12 @@
 | 关键词 | 已有实现 | 入口 | 状态 |
 |---|---|---|---|
 | 模型供应商 | OpenAI 兼容、Kling、MiniMax、Sora、火山（含 Seedance 2.5/2.6）、Agnes、PixVerse、HTTP 模板（预设已核对至 2026-12-16 发布批次） | `src/main/providers/` | 已实现 |
+| 适配器注册表与门禁 | 32 个内置适配器统一元数据/契约/运行时 handler；修复 firefly-image / kling-image / pixverse-video 校验；`check:adapter-registry` | `src/shared/adapter-registry.ts`、`src/main/providers/adapter-registry.ts`、`scripts/check-adapter-registry.mjs`、`src/shared/__tests__/adapter-registry.test.ts` | 已实现 |
+| 声明式鉴权与 token 生命周期 | provider auth：bearer/header/query/hmac-sha256/jwt-hs256/token-exchange/oauth2-client-credentials/oauth2-refresh-token/google-service-account；内存 token 缓存与单飞刷新；`settings.json` 加密多密钥 | `src/shared/auth-strategy.ts`、`src/main/providers/auth.ts`、`src/main/auth/token-cache.ts`、`src/main/settings/store.ts` | 已实现 |
+| 声明式模型发现与连接探针 | OpenAI/OpenRouter/LiteLLM/custom 格式、路径/查询/header 鉴权、元数据（上下文/模态/最大输出/价格）；probe/skipped 语义；sidecar 模型自动发现 | `src/shared/discovery.ts`、`src/main/providers/discovery.ts`、`src/main/local-adapters/manifest.ts`、`registry.ts` | 已实现 |
+| 运行策略（超时/轮询/重试） | provider/模型 runtime 合并；timeoutMs/headerTimeoutMs/pollIntervalMs/pollMaxAttempts/retryDelaysMs/maxRetries；请求上下文覆盖全局超时 | `src/shared/runtime-policy.ts`、`src/main/providers/request-policy.ts`、`http.ts`、`start-generation.ts` | 已实现 |
+| 模型目录 JSON 外置与覆盖 | 120 预设/41 协议模板/45 规则/32 契约外置 JSON；`userData/model-catalog.json` 覆盖与可选 `CINELAB_CATALOG_URL` 快照；Skill/文档从数据生成 | `src/shared/catalog/*.json`、`src/shared/catalog/hydrate.ts`、`runtime.ts`、`src/main/catalog/service.ts`、`scripts/check-model-skill.mjs` | 已实现 |
+| 回放式契约测试 | replay fixtures（openai-compat/http-template/firefly）+ 适配器测试覆盖门禁（coverage.json） | `src/main/providers/__tests__/fixtures/`、`replay.test.ts`、`adapter-coverage.test.ts`、`helpers/replay.ts` | 已实现 |
 | 生成模式 | 11 种归一化模式（含 text-to-3d / image-to-3d） | `src/shared/model-modes.ts` | 已实现 |
 | 3D 模型生成（文生/图生） | Seed3D 2.0、Hyper3D Gen2、Hitem3D 2.0、Tripo H3.5/H3.1、Meshy 7.5/6 Lite，共 7 个预设；输入预检、Hitem3D 自动转存公网图 | `src/main/providers/volcengine-3d.ts`、`tripo.ts`、`meshy.ts`、`src/shared/provider-schema.ts` | 已实现 |
 | 3D 多视图图生3D | 多张图片节点连入，PromptBar 槽位左上角标显示/切换视角（`SlotViewRole` 标准菜单，按 front/back/left/right/top/bottom 分配，写 `model3dRefViews` 并校验；单张或非多视图模型不显示）；Hitem3D `multi_images_bit`、Tripo `multiview-to-model`、Meshy `multi-image-to-3d` | `src/renderer/src/canvas/PromptBar.tsx`、`promptbar/SlotViewRole.tsx`、`model3d-roles.ts`、`volcengine-3d.ts`、`tripo.ts`、`meshy.ts` | 已实现 |

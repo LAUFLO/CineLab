@@ -4,7 +4,8 @@
 状态：现行
 适用版本：v0.8.1
 > 移动端同步：手机经隧道配对后可与桌面端完整对话（同一会话服务、同一历史记录），经既有通道工作，未新增 Agent 工具。
-最后核对：2026-12-21
+最后核对：2026-12-22
+> 2026-12-22：模型适配层重构、模型目录外置与模型配置简化（含参考数量上限）；未新增或修改 Agent 工具，MCP 工具目录保持 147 个。
 > 2026-12-21：剪辑室整体优化新增 5 个工具：`timeline_add_track`、`timeline_update_track`、`timeline_remove_track`（需确认）、`timeline_music_sync`（需确认）、`timeline_script_film`（需确认，可能产生 TTS 费用）；`timeline_update_clip` 支持 `blend` / `crop`；`timeline_export` 支持 `quality` / `hardware` / `crf`；MCP 工具目录 147 个。
 > 2026-12-20：http-template 支持音频与 3D 模型（模板变量、鉴权相对地址下载、模型能力校验与模式推断、模型配置 Skill 2.4.0），未新增或修改 Agent 工具，注册数仍为 135。
 > 2026-12-20：移动端 PromptBar 布局、预览浮窗层级、PromptBar 输入框焦点样式与移动网络保存失败恢复，未新增或修改 Agent 工具，注册数仍为 135。

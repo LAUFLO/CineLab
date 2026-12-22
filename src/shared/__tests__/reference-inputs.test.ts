@@ -287,3 +287,79 @@ describe('keyframe structure', () => {
     ).toContain('不能混入其他参考图')
   })
 })
+
+describe('reference count limits', () => {
+  const imageModel = (maxImages?: number) =>
+    model({
+      capability: 'image.t2i',
+      inputs: ['text', 'image'],
+      modes: ['t2i', 'i2i'],
+      adapter: 'openai-compat',
+      ...(maxImages !== undefined ? { maxImages } : {})
+    })
+
+  it('does not limit images when unset or 0', () => {
+    expect(
+      referenceInputErrors(
+        context({ isVideo: false, imageCount: 9, model: imageModel() })
+      )
+    ).toEqual([])
+    expect(
+      referenceInputErrors(
+        context({ isVideo: false, imageCount: 9, model: imageModel(0) })
+      )
+    ).toEqual([])
+  })
+
+  it('allows images up to maxImages and rejects above', () => {
+    expect(
+      referenceInputErrors(
+        context({ isVideo: false, imageCount: 2, model: imageModel(2) })
+      )
+    ).toEqual([])
+    expect(
+      referenceInputErrors(
+        context({ isVideo: false, imageCount: 3, model: imageModel(2) })
+      )
+    ).toEqual(['该模型最多支持 2 张参考图片，当前 3 张'])
+  })
+
+  it('enforces maxAudios only when configured', () => {
+    expect(referenceInputErrors(context({ audioCount: 3 }))).toEqual([])
+    expect(
+      referenceInputErrors(
+        context({
+          audioCount: 3,
+          model: model({ maxAudios: 2 })
+        })
+      )
+    ).toEqual(['该模型最多支持 2 段参考音频，当前 3 段'])
+  })
+
+  it('enforces maxVideos only when configured', () => {
+    const videoModel = model({
+      inputs: ['text', 'image', 'video'],
+      maxVideos: 1
+    })
+    expect(
+      referenceInputErrors(
+        context({
+          hasSourceVideo: true,
+          videoCount: 2,
+          mode: 'reference',
+          model: videoModel
+        })
+      )
+    ).toEqual(['该模型最多支持 1 个参考视频，当前 2 个'])
+    expect(
+      referenceInputErrors(
+        context({
+          hasSourceVideo: true,
+          videoCount: 1,
+          mode: 'reference',
+          model: videoModel
+        })
+      )
+    ).toEqual([])
+  })
+})

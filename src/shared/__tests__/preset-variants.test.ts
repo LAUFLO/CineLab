@@ -16,7 +16,7 @@ function preset(id: string): ModelDef {
 describe('P1 preset variants', () => {
   it('adds Seedream 5.0 Lite with a 1K/1.5K contract', () => {
     const model = preset('doubao-seedream-5-lite')
-    expect(model.remoteModel).toBe('doubao-seedream-5-0-lite-260915')
+    expect(model.remoteModel).toBe('doubao-seedream-5-0-lite-260128')
     expect(modelModeIds(model)).toEqual(['t2i', 'i2i'])
     const plan = resolveGenerationPlan({
       model,
@@ -40,7 +40,7 @@ describe('P1 preset variants', () => {
     })
     expect(
       'resolutions' in contract ? contract.resolutions : []
-    ).toEqual(['480p', '720p', '1080p'])
+    ).toEqual(['480p', '720p'])
   })
 
   it('adds Kling 4.0 Flash and MiniMax H3 variants', () => {
@@ -56,7 +56,9 @@ describe('P1 preset variants', () => {
     expect(preset('minimax-h3-lite').remoteModel).toBe('MiniMax-H3-Lite')
     expect(modelModeIds(preset('minimax-h3-lite'))).toEqual([
       't2v',
-      'first-frame'
+      'first-frame',
+      'first-last',
+      'reference'
     ])
   })
 

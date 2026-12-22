@@ -3,7 +3,7 @@
 日期：2026-11-30
 状态：现行
 适用版本：v0.8.1
-最后核对：2026-12-21
+最后核对：2026-12-22
 > 2026-12-21：Agent 新增 5 个剪辑室时间线工具并补齐多轮时间线 diff 展示、校验与 MCP 元数据；MCP 工具总数更新为 147。
 
 ## 这个模块负责什么
@@ -238,7 +238,7 @@ AgentPanel
 | `src/shared/agent-proposal.ts` | 140 |
 | `src/shared/agent-tools.ts` | 76 |
 | `src/shared/agent.ts` | 273 |
-| `src/shared/capabilities.ts` | 488 |
+| `src/shared/capabilities.ts` | 214 |
 | `src/shared/mcp-command.ts` | 14 |
 | `src/shared/pipeline-retry.test.ts` | 161 |
 | `src/shared/pipeline-retry.ts` | 69 |
@@ -318,7 +318,7 @@ AgentPanel
 | `src/shared/agent-proposal.ts` | `PROPOSAL_TTL_MS`、`proposalExpiresAt`、`isProposalExpired`、`NormalizedParams`、`normalizeGenerationParams`、`proposalCount`、`proposalStatusLabel` |
 | `src/shared/agent-tools.ts` | `AgentToolScope`、`McpToolCategory`、`AgentToolMcpMeta`、`AgentToolDefinition`、`filterAgentTools` |
 | `src/shared/agent.ts` | `AgentProfileId`、`AgentPermissionMode`、`AgentScope`、`AgentAttachment`、`AgentReference`、`AgentChatRequest`、`AgentModelInfo`、`AgentGenerationModels`、`AgentSessionInfo`、`AgentUsage`、`AgentProposalStatus`、`AgentProposal`、`AgentProposalDraft`、`AgentToolCall`、`AgentToolResult`、`AgentTurnChange`、`AgentTurnStatus`、`AgentTurn`、`AgentEvent`、`AgentSessionMessage`、`AgentSessionSnapshot`、`AgentToolCallRequest`、`AgentToolResultInput`、`AgentConfirmInput` …（共 26 个） |
-| `src/shared/capabilities.ts` | `ModelInputFeature`、`ModelOutputFeature`、`AdapterCapability`、`CapabilityGapKind`、`CapabilityGap`、`EffectiveCapabilities`、`ADAPTER_CAPABILITIES`、`resolveAdapter`、`contractFor`、`normalizeFeatureSets`、`effectiveCapabilities` |
+| `src/shared/capabilities.ts` | `CapabilityGapKind`、`CapabilityGap`、`EffectiveCapabilities`、`resolveAdapter`、`contractFor`、`normalizeFeatureSets`、`effectiveCapabilities` |
 | `src/shared/mcp-command.ts` | `McpWriteCommand`、`McpWriteResult` |
 | `src/shared/pipeline-retry.ts` | `PipelineNodeMetaSource`、`existingPipelineChangeIds`、`allPipelineChangeIds`、`PipelinePlanNodeSourceList`、`changesForRetry` |
 | `src/shared/pipeline-skills.ts` | `ResolvedPipelineSkill`、`resolvePipelineSkills` |

@@ -2,7 +2,7 @@ import { AppError } from '@shared/errors'
 import { httpFetch } from './http'
 import { applyModelRequestBody } from './model-body'
 import type { ModelDef } from '@shared/provider-schema'
-import { klingAuthorization } from './kling-auth'
+import { klingAuthorization } from './auth'
 import { mergeHeaders } from './headers'
 import type {
   AdapterContext,
@@ -219,8 +219,8 @@ export async function generateVideoKlingOmni(
 
   ctx.onProgress(10, '任务已创建，等待生成')
 
-  for (let attempt = 0; attempt < 180; attempt += 1) {
-    await sleep(3000, ctx.signal)
+  for (let attempt = 0; attempt < (ctx.runtime?.pollMaxAttempts ?? 180); attempt += 1) {
+    await sleep(ctx.runtime?.pollIntervalMs ?? 3000, ctx.signal)
 
     const response = await httpFetch(
       `${baseUrl}/v1/videos/omni-video/${encodeURIComponent(taskId)}`,
@@ -344,8 +344,8 @@ export async function generateVideoKling(
 
   ctx.onProgress(10, '任务已创建，等待生成')
 
-  for (let attempt = 0; attempt < 180; attempt += 1) {
-    await sleep(3000, ctx.signal)
+  for (let attempt = 0; attempt < (ctx.runtime?.pollMaxAttempts ?? 180); attempt += 1) {
+    await sleep(ctx.runtime?.pollIntervalMs ?? 3000, ctx.signal)
 
     const response = await httpFetch(
       `${baseUrl}/v1/videos/${path}/${encodeURIComponent(taskId)}`,
@@ -516,8 +516,8 @@ export async function generateImageKling(
 
   ctx.onProgress(10, '任务已创建，等待生成')
 
-  for (let attempt = 0; attempt < 120; attempt += 1) {
-    await sleep(3000, ctx.signal)
+  for (let attempt = 0; attempt < (ctx.runtime?.pollMaxAttempts ?? 120); attempt += 1) {
+    await sleep(ctx.runtime?.pollIntervalMs ?? 3000, ctx.signal)
 
     const response = await httpFetch(
       `${baseUrl}/tasks?task_ids=${encodeURIComponent(taskId)}`,

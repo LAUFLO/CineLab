@@ -20,6 +20,7 @@ import { reportCapabilityGaps } from './settings/capability-report'
 import { getPreferences, getPreferencesSync } from './settings/preferences'
 import { applyRuntimePreferences } from './settings/apply'
 import { startModelsWatcher, stopModelsWatcher } from './settings/models-watch'
+import { startCatalogService } from './catalog/service'
 import {
   startLocalAdapterRegistry,
   stopLocalAdapterRegistry
@@ -192,6 +193,13 @@ if (!hasLock) {
         .catch((error) => {
           diagLog(`cloud uploads cleanup failed ${String(error)}`)
         })
+
+      try {
+        await startCatalogService()
+        diagLog('catalog ready')
+      } catch (error) {
+        log.warn('catalog service failed to start', error)
+      }
 
       startModelsWatcher()
       void startLocalAdapterRegistry()

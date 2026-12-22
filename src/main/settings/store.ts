@@ -12,6 +12,8 @@ import type {
   ProviderInput,
   ProviderType
 } from '@shared/provider-schema'
+import type { ProviderAuth } from '@shared/auth-strategy'
+import type { RuntimePolicy } from '@shared/runtime-policy'
 import type { ModelsFileProvider } from '@shared/models-file'
 import { effectiveCapabilities } from '@shared/capabilities'
 import { isOfficialModel } from '@shared/model-contracts'
@@ -19,9 +21,10 @@ import {
   isVideoOperation,
   type OperationBindings
 } from '@shared/operation-schema'
-import { klingAuthorization } from '../providers/kling-auth'
-import { mergeHeaders } from '../providers/headers'
-import { httpFetch } from '../providers/http'
+import {
+  discoverModels,
+  testProviderConnection
+} from '../providers/discovery'
 import { log } from '../logger'
 import {
   declarativeProviderRuntime,
@@ -41,10 +44,12 @@ import {
   upsertModelsProvider
 } from './models-config'
 import { migrateModelsToProfileOverrides } from './model-migration'
+import { clearTokenCache } from '../auth/token-cache'
 
 interface ProviderKeyEntry {
   encryptedKey?: string
   encryptedSecret?: string
+  encryptedSecrets?: Record<string, string>
 }
 
 type ProviderKeys = Record<string, ProviderKeyEntry>
@@ -92,10 +97,19 @@ function readProviderKeys(value: unknown): ProviderKeys {
       typeof entry.encryptedSecret === 'string'
         ? entry.encryptedSecret
         : undefined
-    if (encryptedKey || encryptedSecret) {
+    let encryptedSecrets: Record<string, string> | undefined
+    if (isRecord(entry.encryptedSecrets)) {
+      const next: Record<string, string> = {}
+      for (const [key, value] of Object.entries(entry.encryptedSecrets)) {
+        if (typeof value === 'string' && value) next[key] = value
+      }
+      if (Object.keys(next).length > 0) encryptedSecrets = next
+    }
+    if (encryptedKey || encryptedSecret || encryptedSecrets) {
       result[id] = {
         ...(encryptedKey ? { encryptedKey } : {}),
-        ...(encryptedSecret ? { encryptedSecret } : {})
+        ...(encryptedSecret ? { encryptedSecret } : {}),
+        ...(encryptedSecrets ? { encryptedSecrets } : {})
       }
     }
   }
@@ -291,6 +305,9 @@ export interface ResolvedProvider {
   headers?: Record<string, string>
   apiKey: string
   secretKey: string
+  auth?: ProviderAuth
+  secrets?: Record<string, string>
+  runtime?: RuntimePolicy
   models: ModelDef[]
   /** false 表示本地适配器 / sidecar，不要求 API Key */
   authRequired?: boolean
@@ -353,11 +370,19 @@ export async function resolveProvider(
   const envKey = provider.apiKeyEnv
     ? process.env[provider.apiKeyEnv]
     : undefined
+  const secrets: Record<string, string> = {}
+  for (const [key, value] of Object.entries(stored?.encryptedSecrets ?? {})) {
+    const decrypted = decryptKey(value)
+    if (decrypted) secrets[key] = decrypted
+  }
 
   return {
     type: provider.type ?? 'openai-compat',
     baseUrl: provider.baseUrl,
     ...(provider.headers ? { headers: provider.headers } : {}),
+    ...(provider.auth ? { auth: provider.auth } : {}),
+    ...(Object.keys(secrets).length > 0 ? { secrets } : {}),
+    ...(provider.runtime ? { runtime: provider.runtime } : {}),
     apiKey: stored?.encryptedKey
       ? decryptKey(stored.encryptedKey)
       : envKey || '',
@@ -431,6 +456,22 @@ export async function saveProvider(
     } else {
       delete provider.headers
     }
+    if (Object.prototype.hasOwnProperty.call(input, 'auth')) {
+      if (input.auth) provider.auth = input.auth
+      else delete provider.auth
+    }
+    if (Object.prototype.hasOwnProperty.call(input, 'discovery')) {
+      if (input.discovery) provider.discovery = input.discovery
+      else delete provider.discovery
+    }
+    if (Object.prototype.hasOwnProperty.call(input, 'probe')) {
+      if (input.probe) provider.probe = input.probe
+      else delete provider.probe
+    }
+    if (Object.prototype.hasOwnProperty.call(input, 'runtime')) {
+      if (input.runtime) provider.runtime = input.runtime
+      else delete provider.runtime
+    }
 
     await saveModelsConfig(upsertModelsProvider(config.providers, provider))
 
@@ -444,8 +485,18 @@ export async function saveProvider(
     if (input.secretKey && input.secretKey.trim()) {
       entry.encryptedSecret = encryptKey(input.secretKey.trim())
     }
+    if (input.secrets !== undefined) {
+      const next: Record<string, string> = { ...(entry.encryptedSecrets ?? {}) }
+      for (const [key, value] of Object.entries(input.secrets)) {
+        if (typeof value === 'string' && value.trim()) {
+          next[key] = encryptKey(value.trim())
+        }
+      }
+      if (Object.keys(next).length > 0) entry.encryptedSecrets = next
+      else delete entry.encryptedSecrets
+    }
 
-    if (entry.encryptedKey || entry.encryptedSecret) {
+    if (entry.encryptedKey || entry.encryptedSecret || entry.encryptedSecrets) {
       providerKeys[id] = entry
     } else {
       delete providerKeys[id]
@@ -456,6 +507,7 @@ export async function saveProvider(
       providerKeys,
       operationBindings: raw.operationBindings
     })
+    clearTokenCache()
     return toModelsProvider(provider, entry)
   })
 }
@@ -479,6 +531,7 @@ export async function deleteProvider(id: string): Promise<void> {
       providerKeys,
       operationBindings: raw.operationBindings
     })
+    clearTokenCache()
   })
 }
 
@@ -503,119 +556,77 @@ export async function saveOperationBindings(
   })
 }
 
-function connectionErrorMessage(error: unknown): string {
-  if (error instanceof Error) {
-    const cause = (error as Error & { cause?: { code?: string } }).cause
-    const code = cause?.code
-    if (code === 'ENOTFOUND') return '域名解析失败，请检查 Base URL'
-    if (code === 'ECONNREFUSED') return '连接被拒绝，请检查 Base URL 和端口'
-    if (code === 'ECONNRESET') return '连接被重置，请稍后重试'
-    if (code === 'ETIMEDOUT') return '连接超时，请检查网络或代理'
-    if (error.name === 'AbortError') return '连接超时，请检查 Base URL 或网络'
-    return error.message
+async function resolveConnectionInput(input: ConnectionTestInput): Promise<{
+  provider: ModelsFileProvider | undefined
+  type: ProviderType
+  headers?: Record<string, string>
+  apiKey: string
+  secretKey: string
+  secrets: Record<string, string>
+  baseUrl: string
+  auth?: ConnectionTestInput['auth']
+  discovery?: ConnectionTestInput['discovery']
+  probe?: ConnectionTestInput['probe']
+}> {
+  const [config, raw] = await Promise.all([loadModelsConfig(), readRawSettings()])
+  const provider = input.id
+    ? config.providers.find((item) => item.id === input.id)
+    : undefined
+  const stored = input.id ? raw.providerKeys[input.id] : undefined
+  const envKey = provider?.apiKeyEnv ? process.env[provider.apiKeyEnv] : undefined
+  const secrets: Record<string, string> = {}
+  for (const [key, value] of Object.entries(stored?.encryptedSecrets ?? {})) {
+    const decrypted = decryptKey(value)
+    if (decrypted) secrets[key] = decrypted
   }
-  return String(error)
-}
-
-function httpErrorMessage(status: number, text: string): string {
-  if (status === 401 || status === 403) {
-    return `API Key 无效或没有权限（HTTP ${status}）`
+  for (const [key, value] of Object.entries(input.secrets ?? {})) {
+    if (typeof value === 'string' && value.trim()) secrets[key] = value.trim()
   }
-  if (status === 404) {
-    return '接口不存在（HTTP 404），请检查 Base URL 是否包含正确的版本路径'
+  return {
+    provider,
+    type: input.type ?? provider?.type ?? 'openai-compat',
+    headers: input.headers ?? provider?.headers,
+    apiKey:
+      input.apiKey?.trim() ||
+      (stored?.encryptedKey ? decryptKey(stored.encryptedKey) : '') ||
+      envKey ||
+      '',
+    secretKey:
+      input.secretKey?.trim() ||
+      (stored?.encryptedSecret ? decryptKey(stored.encryptedSecret) : ''),
+    secrets,
+    baseUrl: (input.baseUrl || provider?.baseUrl || '').trim().replace(/\/+$/, ''),
+    auth: input.auth ?? provider?.auth,
+    discovery: input.discovery ?? provider?.discovery,
+    probe: input.probe ?? provider?.probe
   }
-  if (status >= 500) {
-    return `服务端错误（HTTP ${status}），请稍后重试`
-  }
-  const detail = text.trim().slice(0, 200)
-  return detail ? `HTTP ${status}: ${detail}` : `HTTP ${status}`
 }
 
 export async function testConnection(
   input: ConnectionTestInput
 ): Promise<ConnectionTestResult> {
   try {
-    const [config, raw] = await Promise.all([
-      loadModelsConfig(),
-      readRawSettings()
-    ])
-    const provider = input.id
-      ? config.providers.find((item) => item.id === input.id)
-      : undefined
-    const stored = input.id ? raw.providerKeys[input.id] : undefined
-    const envKey = provider?.apiKeyEnv
-      ? process.env[provider.apiKeyEnv]
-      : undefined
-
-    const type = input.type ?? provider?.type ?? 'openai-compat'
-    const customHeaders = input.headers ?? provider?.headers
-    const apiKey =
-      input.apiKey?.trim() ||
-      (stored?.encryptedKey ? decryptKey(stored.encryptedKey) : '') ||
-      envKey ||
-      ''
-    const secretKey =
-      input.secretKey?.trim() ||
-      (stored?.encryptedSecret ? decryptKey(stored.encryptedSecret) : '')
-    const baseUrl = (input.baseUrl || provider?.baseUrl || '')
-      .trim()
-      .replace(/\/+$/, '')
-
-    if (!baseUrl) return { ok: false, message: 'Base URL 不能为空' }
-    if (!apiKey) return { ok: false, message: 'API Key 不能为空' }
-
-    const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(), 15000)
-
-    if (type === 'kling') {
-      const response = await httpFetch(`${baseUrl}/v1/videos/text2video/0`, {
-        headers: mergeHeaders(
-          { Authorization: klingAuthorization(apiKey, secretKey) },
-          customHeaders
-        ),
-        signal: controller.signal
-      })
-      clearTimeout(timer)
-
-      if (response.status === 401 || response.status === 403) {
-        const text = await response.text().catch(() => '')
-        return {
-          ok: false,
-          message: httpErrorMessage(response.status, text)
-        }
-      }
-
-      return { ok: true, message: '连接成功（鉴权通过）' }
+    const resolved = await resolveConnectionInput(input)
+    if (!resolved.baseUrl) return { ok: false, message: 'Base URL 不能为空' }
+    if (!resolved.apiKey && !resolved.auth) {
+      return { ok: false, message: 'API Key 不能为空' }
     }
-
-    const response = await httpFetch(`${baseUrl}/models`, {
-      headers: mergeHeaders(
-        { Authorization: `Bearer ${apiKey}` },
-        customHeaders
-      ),
-      signal: controller.signal
-    })
-    clearTimeout(timer)
-
-    if (!response.ok) {
-      const text = await response.text().catch(() => '')
-      return {
-        ok: false,
-        message: httpErrorMessage(response.status, text)
-      }
-    }
-
-    const json = (await response.json().catch(() => null)) as {
-      data?: unknown[]
-    } | null
-    const count = Array.isArray(json?.data) ? json.data.length : 0
-
-    return {
-      ok: true,
-      message: count > 0 ? `连接成功，发现 ${count} 个模型` : '连接成功'
-    }
+    return await testProviderConnection(
+      {
+        type: resolved.type,
+        baseUrl: resolved.baseUrl,
+        headers: resolved.headers,
+        apiKey: resolved.apiKey,
+        secretKey: resolved.secretKey,
+        secrets: resolved.secrets,
+        auth: resolved.auth,
+        discovery: resolved.discovery,
+        probe: resolved.probe
+      },
+      resolved.provider?.adapter
+    )
   } catch (error) {
-    return { ok: false, message: connectionErrorMessage(error) }
+    return { ok: false, message: error instanceof Error ? error.message : String(error) }
   }
 }
 
@@ -623,84 +634,30 @@ export async function fetchModels(
   input: ConnectionTestInput
 ): Promise<FetchModelsResult> {
   try {
-    const [config, raw] = await Promise.all([
-      loadModelsConfig(),
-      readRawSettings()
-    ])
-    const provider = input.id
-      ? config.providers.find((item) => item.id === input.id)
-      : undefined
-    const stored = input.id ? raw.providerKeys[input.id] : undefined
-    const envKey = provider?.apiKeyEnv
-      ? process.env[provider.apiKeyEnv]
-      : undefined
-
-    const type = input.type ?? provider?.type ?? 'openai-compat'
-    const customHeaders = input.headers ?? provider?.headers
-    if (type === 'kling') {
+    const resolved = await resolveConnectionInput(input)
+    if (resolved.type === 'kling') {
       return {
         ok: false,
         message: '可灵暂不支持通过接口获取模型列表',
         models: []
       }
     }
-
-    const apiKey =
-      input.apiKey?.trim() ||
-      (stored?.encryptedKey ? decryptKey(stored.encryptedKey) : '') ||
-      envKey ||
-      ''
-    const baseUrl = (input.baseUrl || provider?.baseUrl || '')
-      .trim()
-      .replace(/\/+$/, '')
-
-    if (!baseUrl) return { ok: false, message: 'Base URL 不能为空', models: [] }
-    if (!apiKey) return { ok: false, message: 'API Key 不能为空', models: [] }
-
-    const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(), 20000)
-    const response = await httpFetch(`${baseUrl}/models`, {
-      headers: mergeHeaders(
-        { Authorization: `Bearer ${apiKey}` },
-        customHeaders
-      ),
-      signal: controller.signal
+    return await discoverModels({
+      type: resolved.type,
+      baseUrl: resolved.baseUrl,
+      headers: resolved.headers,
+      apiKey: resolved.apiKey,
+      secretKey: resolved.secretKey,
+      secrets: resolved.secrets,
+      auth: resolved.auth,
+      discovery: resolved.discovery,
+      probe: resolved.probe
     })
-    clearTimeout(timer)
-
-    if (!response.ok) {
-      const text = await response.text().catch(() => '')
-      return {
-        ok: false,
-        message: httpErrorMessage(response.status, text),
-        models: []
-      }
-    }
-
-    const payload = (await response.json().catch(() => null)) as unknown
-    const list = Array.isArray(payload)
-      ? payload
-      : Array.isArray((payload as { data?: unknown[] } | null)?.data)
-        ? (payload as { data: unknown[] }).data
-        : []
-
-    const models = list
-      .map((item) => {
-        if (typeof item === 'string') return item
-        const id = (item as { id?: unknown } | null)?.id
-        return typeof id === 'string' ? id : ''
-      })
-      .filter((id): id is string => id.length > 0)
-
-    return {
-      ok: true,
-      message:
-        models.length > 0
-          ? `找到 ${models.length} 个模型`
-          : '连接成功，但接口没有返回模型',
-      models
-    }
   } catch (error) {
-    return { ok: false, message: connectionErrorMessage(error), models: [] }
+    return {
+      ok: false,
+      message: error instanceof Error ? error.message : String(error),
+      models: []
+    }
   }
 }

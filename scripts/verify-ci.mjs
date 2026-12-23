@@ -5,6 +5,7 @@ const steps = [
   ['typecheck', ['typecheck']],
   ['test', ['test']],
   ['check:encryption', ['check:encryption']],
+  ['check:sensitive-paths', ['check:sensitive-paths']],
   ['check:docs', ['check:docs']],
   ['check:doc-sync', ['check:doc-sync']],
   ['check:dead-code', ['check:dead-code', '--strict']],

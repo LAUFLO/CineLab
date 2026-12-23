@@ -5,7 +5,7 @@ import { Icon } from '../../components/Icon'
 import { TOOLBAR_MAX_PRIMARY, useToolbarStore } from '../../stores/toolbar'
 import { useUIStore } from '../../stores/ui'
 import { defaultPrimaryForKind, operationsForKind } from './node-operations'
-import { Button, IconButton, useLayerStackZ } from '../../components/ui'
+import { Button, IconButton, Switch, useLayerStackZ } from '../../components/ui'
 import i18n from '../../i18n'
 
 const nt = i18n.getFixedT(null, 'node-operations') as unknown as (
@@ -115,24 +115,12 @@ export function ToolbarSettings() {
                       : t('toolbar.pending')}
                   </span>
                 </div>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="none"
-                  className={`relative h-3 w-[22px] shrink-0 !rounded-pill p-0 ${
-                    isPinned
-                      ? '!bg-switch-on hover:!bg-switch-on'
-                      : '!bg-border-strong hover:!bg-border-strong'
-                  }`}
-                  aria-pressed={isPinned}
-                  onClick={() => handleToggle(op.id)}
-                >
-                  <span
-                    className={`absolute top-0.5 left-0.5 h-2 w-2 rounded-pill bg-surface transition-transform ${
-                      isPinned ? 'translate-x-2.5' : ''
-                    }`}
-                  />
-                </Button>
+                <Switch
+                  size="sm"
+                  checked={isPinned}
+                  onChange={() => handleToggle(op.id)}
+                  label={op.labelKey ? nt(op.labelKey) : op.label}
+                />
               </div>
             )
           })}

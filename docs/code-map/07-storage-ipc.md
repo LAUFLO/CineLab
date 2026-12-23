@@ -2,8 +2,9 @@
 
 日期：2026-11-30
 状态：现行
-适用版本：v0.8.2
-最后核对：2026-12-22
+适用版本：v0.8.3
+最后核对：2026-12-23
+> 2026-12-23：移动 Web `api-shim` 补齐非约定命名通道别名（media 人声/深度/视觉任务 6 项、timeline 取消导出/转写、stage 取消导出、storage 上传统计、library 迁移取消、team 实时/封面/远端媒体 7 项），补 `generate.onEvent`→`generation:event` 与 `catalog` 命名空间；修正去动词前缀回退的首字母 kebab；`check-mobile-rpc` 增加 `api-shim` 解析一致性门禁（逐项模拟 preload invoke/send/event 解析并比对真实通道）。
 > 2026-12-21：新增 `timeline-render` 专用 preload 与二进制帧通道；`server/http.ts` 兼容 Windows 透明加密文件 stat 与 `.tmp` rename EXDEV 回退；导出拼接清单改用 `.ffconcat` 规避透明加密阻断 ffmpeg。
 > 2026-12-19：移动端配对会话有效期改为按设备独立设置：新增 `mobile:set-device-session-ttl` 通道与 `setDeviceSessionTtl`，`mobile:create-pairing-code` 支持可选 TTL 参数；`team:download-library-asset`、`team:download-team-workflow-package`、`team:save-team-workflow` 恢复 RPC 直通，团队导出/下载通道在远端事件下写临时文件并返回一次性 `/api/download/<token>` 地址；移动服务新增 `/api/upload/asset`、`/api/upload/library`、`/api/scene/model-thumb` 二进制上传端点。
 跨端画布同步：`project:save-canvas` 成功后向窗口发送 `project:canvas-changed`（含 path/canvasId/hash/at/sourceDeviceId），事件转发覆盖所有已配对会话；渲染端 `applyRemoteCanvas` 在非脏、非保存中且非本端刚保存时重载，抑制窗口内不自动保存，避免回环。
@@ -116,7 +117,7 @@ Renderer
 
 ## 当前状态
 
-移动端改为**完整渲染端复用**：`src/mobile-web` 加载桌面渲染端，`window.api` 垫片经隧道走 `/rpc` 直通主进程通道注册表（全量放行，用户已确认）；事件经 `webContents.send` 包装全量转发；媒体走 `/api/media/{scope}/{path}`，上传走 `/api/upload/{project,temp}`；旧轻量 UI 已删除。覆盖门禁 `check:mobile-rpc`。团队服务器本体保持独立部署不变。
+移动端改为**完整渲染端复用**：`src/mobile-web` 加载桌面渲染端，`window.api` 垫片经隧道走 `/rpc` 直通主进程通道注册表（全量放行，用户已确认）；事件经 `webContents.send` 包装全量转发；媒体走 `/api/media/{scope}/{path}`，上传走 `/api/upload/{project,temp}`；旧轻量 UI 已删除。覆盖门禁 `check:mobile-rpc`（同时校验 `api-shim` 对 preload 全量方法的通道解析一致性）。团队服务器本体保持独立部署不变。
 | 能力 | 状态 | 证据 |
 |---|---|---|
 | 项目打开/保存/最近/封面/模板 | 已实现 | `project/manager.ts`、`manager.test.ts` |
@@ -247,7 +248,7 @@ Renderer
 | `src/main/mobile/rpc-registry.ts` | 36 |
 | `src/main/mobile/rpc.ts` | 135 |
 | `src/main/mobile/runtime.ts` | 249 |
-| `src/main/mobile/server.ts` | 702 |
+| `src/main/mobile/server.ts` | 704 |
 | `src/main/mobile/tunnel.ts` | 204 |
 | `src/main/mobile/uploads.ts` | 139 |
 | `src/main/pipeline/__tests__/storage.test.ts` | 58 |
@@ -284,7 +285,7 @@ Renderer
 | `src/main/workflows/build.ts` | 363 |
 | `src/main/workflows/instantiate.ts` | 200 |
 | `src/main/workflows/thumbnail.ts` | 137 |
-| `src/mobile-web/api-shim.ts` | 845 |
+| `src/mobile-web/api-shim.ts` | 894 |
 | `src/mobile-web/bootstrap.ts` | 19 |
 | `src/mobile-web/chrome.ts` | 21 |
 | `src/mobile-web/env.d.ts` | 6 |
@@ -344,7 +345,7 @@ Renderer
 | `src/shared/mobile-schema.ts` | 43 |
 | `src/shared/models-file.ts` | 91 |
 | `src/shared/preferences.ts` | 422 |
-| `src/shared/project-schema.ts` | 592 |
+| `src/shared/project-schema.ts` | 600 |
 | `src/shared/project-templates.ts` | 33 |
 | `src/shared/team-schema.ts` | 490 |
 | `src/shared/team-version.ts` | 48 |

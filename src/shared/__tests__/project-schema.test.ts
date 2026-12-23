@@ -108,6 +108,40 @@ describe('canvasDataSchema', () => {
     })
   })
 
+  it('保留剪辑室节点的新旧引用格式（字符串/数组）', () => {
+    const input = {
+      ...canvas(),
+      nodes: [
+        {
+          id: 'studio-1',
+          type: 'studio' as const,
+          position: { x: 0, y: 0 },
+          data: {
+            kind: 'studio' as const,
+            title: '剪辑室',
+            status: 'idle' as const,
+            timelineId: 'timeline-1',
+            templates: [],
+            references: {
+              oldNode: 'output-1',
+              multiNode: ['output-2', 'output-3']
+            }
+          }
+        }
+      ]
+    }
+
+    const parsed = canvasDataSchema.parse(input)
+    expect(parsed.nodes[0]).toMatchObject({
+      data: {
+        references: {
+          oldNode: 'output-1',
+          multiNode: ['output-2', 'output-3']
+        }
+      }
+    })
+  })
+
   it('保留场组和导演台的流水线元数据', () => {
     const input = {
       ...canvas(),

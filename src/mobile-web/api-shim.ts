@@ -28,14 +28,33 @@ const INVOKE_ALIASES: Record<string, string> = {
   'project.setCoverFromAsset': 'project:cover-set-asset',
   'project.removeCover': 'project:cover-remove',
   'settings.getOperationBindings': 'settings:operation-bindings',
-  'settings.saveOperationBindings': 'settings:save-operation-bindings'
+  'settings.saveOperationBindings': 'settings:save-operation-bindings',
+  'media.startStemTask': 'media:stem-start',
+  'media.cancelStemTask': 'media:stem-cancel',
+  'media.startDepthCapture': 'media:depth-capture-start',
+  'media.cancelDepthCapture': 'media:depth-capture-cancel',
+  'media.startVisionTask': 'media:vision-start',
+  'media.cancelVisionTask': 'media:vision-cancel',
+  'timeline.cancelExport': 'timeline:export-cancel',
+  'timeline.cancelTranscribe': 'timeline:transcribe-cancel',
+  'stage.cancelExport': 'stage:export-cancel',
+  'storage.getUploads': 'storage:cloud-uploads',
+  'library.cancelMigrate': 'library:migrate-cancel',
+  'team.sendPresence': 'team:realtime-presence',
+  'team.sendOp': 'team:realtime-op',
+  'team.disconnectRealtime': 'team:realtime-disconnect',
+  'team.setProjectCoverFromLocal': 'team:set-project-cover-local',
+  'team.setProjectCoverFromAsset': 'team:set-project-cover-asset',
+  'team.extractRemoteFrame': 'team:extract-frame',
+  'team.transcodeRemoteVideo': 'team:transcode-video'
 }
 
 const EVENT_ALIASES: Record<string, string> = {
   'media.onStemTaskEvent': 'stem-task:event',
   'media.onDepthCaptureEvent': 'depth-task:event',
   'media.onVisionTaskEvent': 'vision-task:event',
-  'timeline.onTimelineChanged': 'timeline:changed'
+  'timeline.onTimelineChanged': 'timeline:changed',
+  'generate.onEvent': 'generation:event'
 }
 
 const SEND_METHODS: Record<string, string> = {
@@ -109,7 +128,8 @@ async function resolveInvokeChannel(ns: string, method: string): Promise<string>
     ''
   )
   if (stripped && stripped !== method) {
-    const alt = `${prefixed(ns)}:${kebab(stripped)}`
+    const normalized = stripped.charAt(0).toLowerCase() + stripped.slice(1)
+    const alt = `${prefixed(ns)}:${kebab(normalized)}`
     if (list.has(alt)) return alt
   }
   // 同命名空间内按后缀唯一匹配
@@ -614,6 +634,34 @@ const ADAPTERS: Record<string, AnyFn> = {
     const uploaded = (await uploadFile('/api/upload/temp', file)) as { path?: string } | null
     return uploaded?.path ?? null
   },
+  'timeline.importSubtitles': async () => {
+    const [file] = await pickFiles('.srt,.vtt', false)
+    if (!file) return null
+    const uploaded = (await uploadFile('/api/upload/temp', file)) as {
+      path?: string
+    } | null
+    if (!uploaded?.path) return null
+    const result = (await rpcInvoke('timeline', 'importSubtitles', [
+      uploaded.path
+    ])) as Record<string, unknown> | null
+    if (!result || typeof result !== 'object') return result
+    return { ...result, name: file.name }
+  },
+  'timeline.exportVtt': async (doc: unknown) => {
+    const relPath = (await rpcInvoke('timeline', 'exportVtt', [doc])) as string
+    const name = String(relPath ?? '').split('/').pop() || 'subtitles.vtt'
+    const result = (await downloadAsset(relPath, name, 'project')) as {
+      ok?: boolean
+      error?: string
+    } | null
+    if (!result?.ok) {
+      throw new RpcError({
+        code: 'mobile.downloadFailed',
+        message: result?.error || tm('downloadFailed', { status: 0 })
+      })
+    }
+    return relPath
+  },
   'library.pickImageDataUrl': async () => {
     const [file] = await pickFiles('image/*', false)
     if (!file) return null
@@ -803,6 +851,7 @@ function makeNamespace(ns: string): Record<string, AnyFn> {
 
 const API_NAMESPACES = [
   'app',
+  'catalog',
   'project',
   'team',
   'workflow',

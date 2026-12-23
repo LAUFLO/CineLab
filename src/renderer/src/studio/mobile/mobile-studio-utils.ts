@@ -1,10 +1,13 @@
 import type { TimelineClip, TimelineDoc, TimelineTrack, TimelineTrackKind } from '@shared/timeline-schema'
 import { mainTrackId } from '@shared/timeline-schema'
-import type { PoolAsset } from '../assets'
+import type { TimelineCommand } from '@shared/timeline-commands'
+import { assetToClip, type PoolAsset } from '../assets'
 
 /** 移动端时间线轨道行高与行间距（与 MobileStudioTimeline 的布局常量一致） */
 export const TRACK_LANE_HEIGHT = 44
 export const TRACK_GAP = 4
+export const TRACK_LANE_PADDING = 4
+export type MobileAssetPlacement = 'append' | 'playhead'
 
 /** 画幅比选项（与桌面 StudioTopBar 保持一致） */
 export const RATIO_OPTIONS = [
@@ -93,6 +96,66 @@ export function trackEndMs(doc: TimelineDoc, trackId: string): number {
   return doc.clips
     .filter((clip) => clip.trackId === trackId)
     .reduce((max, clip) => Math.max(max, clip.startMs + clip.durationMs), 0)
+}
+
+export interface MarqueeRect {
+  left: number
+  top: number
+  right: number
+  bottom: number
+}
+
+/** 框选命中：返回矩形与片段区域相交的片段 id（与桌面端框选语义一致） */
+export function computeMarqueeSelection(
+  doc: TimelineDoc,
+  rect: MarqueeRect,
+  pxPerMs: number,
+  layout: { laneHeight?: number; laneGap?: number; lanePadding?: number } = {}
+): string[] {
+  if (pxPerMs <= 0) return []
+  const laneHeight = layout.laneHeight ?? TRACK_LANE_HEIGHT
+  const laneGap = layout.laneGap ?? TRACK_GAP
+  const lanePadding = layout.lanePadding ?? TRACK_LANE_PADDING
+  const left = Math.min(rect.left, rect.right)
+  const right = Math.max(rect.left, rect.right)
+  const top = Math.min(rect.top, rect.bottom)
+  const bottom = Math.max(rect.top, rect.bottom)
+  const hits: string[] = []
+  doc.tracks.forEach((track, index) => {
+    const trackTop = lanePadding + index * (laneHeight + laneGap)
+    const trackBottom = trackTop + laneHeight
+    if (trackBottom < top || trackTop > bottom) return
+    for (const clip of doc.clips) {
+      if (clip.trackId !== track.id) continue
+      const clipLeft = clip.startMs * pxPerMs
+      const clipRight = (clip.startMs + clip.durationMs) * pxPerMs
+      if (clipRight >= left && clipLeft <= right) hits.push(clip.id)
+    }
+  })
+  return hits
+}
+
+/** 构建素材添加命令：追加到轨道末尾，或按播放头插入（与桌面端拖放插入一致） */
+export function buildMobileAssetAdd(
+  doc: TimelineDoc,
+  asset: PoolAsset,
+  trackId: string,
+  placement: MobileAssetPlacement,
+  playheadMs: number
+): TimelineCommand {
+  if (placement === 'playhead') {
+    return {
+      op: 'addClipsInSequence',
+      clips: [assetToClip(asset, trackId, 0)],
+      trackId,
+      atMs: Math.max(0, playheadMs),
+      mode: 'insert'
+    }
+  }
+  return {
+    op: 'addClip',
+    clip: assetToClip(asset, trackId, trackEndMs(doc, trackId))
+  }
 }
 
 /** 新建字幕片段的默认样式（与桌面新建字幕一致，不依赖主题 token，导出到成片为白字黑边） */

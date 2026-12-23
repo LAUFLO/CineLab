@@ -226,7 +226,22 @@
     "duplicateClips": "原地复制",
     "selectAllClips": "全选",
     "deleteClips": "删除所选",
-    "deletedClips": "已删除所选片段"
+    "deletedClips": "已删除所选片段",
+    "addPosition": "添加位置",
+    "appendToEnd": "轨道末尾",
+    "insertAtPlayhead": "播放头",
+    "insertedAtPlayhead": "已插入到 {{track}} 播放头",
+    "trackLocked": "轨道已锁定，请先解锁",
+    "magnetHint": "开启后裁剪片段首尾会联动后续片段",
+    "rippleDeleteClips": "波纹删除",
+    "rippleDeletedClips": "已波纹删除所选片段",
+    "freezeFrame": "定格帧",
+    "installComponentsAndRun": "安装并继续",
+    "installingComponents": "安装字幕组件 {{percent}}%",
+    "componentsReady": "字幕组件安装完成，继续生成字幕",
+    "componentsInstallFailed": "字幕组件安装失败",
+    "multiSelectHint": "点选片段或拖拽空白区域框选",
+    "cancelExport": "取消导出"
   },
   "preview": {
     "audioHint": "预览与导出均已混音",
@@ -333,6 +348,9 @@
     "qualityHigh": "高（画质优先）",
     "qualityBalanced": "均衡",
     "qualityCompact": "小体积",
+    "qualityHighShort": "高画质",
+    "qualityBalancedShort": "均衡",
+    "qualityCompactShort": "小体积",
     "hardware": "硬件加速"
   },
   "musicSync": {

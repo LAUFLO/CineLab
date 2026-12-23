@@ -2,9 +2,9 @@
 
 日期：2026-12-10
 状态：现行
-适用版本：v0.8.2
+适用版本：v0.8.3
 服务端版本：v0.1.0（Team API v1）
-最后核对：2026-12-22
+最后核对：2026-12-23
 适用对象：Linux、Windows、macOS、Synology、QNAP、TrueNAS、Unraid、裸机 Node 22
 
 > 本文是面向执行者的部署手册。你可以自己按步骤执行，也可以把本文交给支持本地文件和命令执行的 AI Agent（Codex、Claude Code、WorkBuddy、豆包工作等）执行。

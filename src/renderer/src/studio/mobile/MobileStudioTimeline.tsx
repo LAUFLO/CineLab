@@ -28,8 +28,10 @@ import { useTimelineStore } from '../../stores/timeline'
 import { ClipMedia } from '../ClipMedia'
 import {
   ADD_BUTTON_ACTIVE_CLASS,
+  computeMarqueeSelection,
   TRACK_GAP,
   TRACK_LANE_HEIGHT,
+  TRACK_LANE_PADDING,
   TRACK_LETTER,
   TRACK_TONE,
   clipToneClass
@@ -51,9 +53,22 @@ interface DragState {
   startX: number
   startMs: number
   durationMs: number
-  ripple: boolean
   startScrollLeft: number
   group: GroupDragItem[]
+}
+
+interface MarqueeState {
+  startX: number
+  startY: number
+  x: number
+  y: number
+}
+
+interface PendingMarquee {
+  pointerId: number
+  startX: number
+  startY: number
+  moved: boolean
 }
 
 interface PreviewState {
@@ -156,6 +171,8 @@ export const MobileStudioTimeline = forwardRef<
   const [drag, setDrag] = useState<DragState | null>(null)
   const [preview, setPreview] = useState<PreviewState | null>(null)
   const previewRef = useRef<PreviewState | null>(null)
+  const [marquee, setMarquee] = useState<MarqueeState | null>(null)
+  const marqueeRef = useRef<PendingMarquee | null>(null)
   const [groupPreview, setGroupPreview] = useState<GroupDragItem[] | null>(null)
   const groupPreviewRef = useRef<GroupDragItem[] | null>(null)
   const anchorRef = useRef<{ ms: number; x: number } | null>(null)
@@ -189,6 +206,7 @@ export const MobileStudioTimeline = forwardRef<
       if (pending && pending.timer) window.clearTimeout(pending.timer)
       pendingClipRef.current = null
       pendingSeekRef.current = null
+      marqueeRef.current = null
       if (autoScrollRef.current !== null) {
         cancelAnimationFrame(autoScrollRef.current)
         autoScrollRef.current = null
@@ -346,8 +364,7 @@ export const MobileStudioTimeline = forwardRef<
   const beginDrag = (
     clip: TimelineClip,
     mode: DragMode,
-    clientX: number,
-    ripple: boolean
+    clientX: number
   ): void => {
     if (isClipLocked(clip)) return
     const element = scrollRef.current
@@ -370,7 +387,6 @@ export const MobileStudioTimeline = forwardRef<
       startX: clientX,
       startMs: clip.startMs,
       durationMs: clip.durationMs,
-      ripple,
       startScrollLeft: element?.scrollLeft ?? 0,
       group
     })
@@ -386,7 +402,7 @@ export const MobileStudioTimeline = forwardRef<
     clearPendingClipPress()
     select([clip.id])
     if (isClipLocked(clip)) return
-    beginDrag(clip, mode, event.clientX, event.altKey || event.shiftKey)
+    beginDrag(clip, mode, event.clientX)
   }
 
   const handleClipPointerDown = (
@@ -409,7 +425,7 @@ export const MobileStudioTimeline = forwardRef<
           pendingClipRef.current = null
           const store = useTimelineStore.getState()
           if (!store.selectedIds.includes(clip.id)) store.select([clip.id])
-          beginDrag(clip, 'move', pending.startX, false)
+          beginDrag(clip, 'move', pending.startX)
         }, LONG_PRESS_MS)
       } else {
         el.setPointerCapture(pointerId)
@@ -481,7 +497,7 @@ export const MobileStudioTimeline = forwardRef<
         pendingClipRef.current = null
         select([clip.id])
         onSelectClip()
-        beginDrag(clip, 'move', pending.startX, false)
+        beginDrag(clip, 'move', pending.startX)
       }, LONG_PRESS_MS)
       pendingClipRef.current = {
         pointerId,
@@ -498,7 +514,7 @@ export const MobileStudioTimeline = forwardRef<
     event.stopPropagation()
     event.preventDefault()
     selectClip(clip)
-    beginDrag(clip, 'move', event.clientX, event.altKey)
+    beginDrag(clip, 'move', event.clientX)
   }
 
   const handleClipPointerMove = (
@@ -516,7 +532,7 @@ export const MobileStudioTimeline = forwardRef<
       if (!store.selectedIds.includes(pending.clip.id)) {
         store.select([pending.clip.id])
       }
-      beginDrag(pending.clip, 'move', pending.startX, false)
+      beginDrag(pending.clip, 'move', pending.startX)
       return
     }
     if (distance > MOVE_CANCEL_PX) {
@@ -610,6 +626,85 @@ export const MobileStudioTimeline = forwardRef<
     if (pending && pending.pointerId === event.pointerId) {
       pendingSeekRef.current = null
     }
+  }
+
+  const updateMarqueeSelection = (
+    startX: number,
+    startY: number,
+    x: number,
+    y: number
+  ): void => {
+    const currentDoc = useTimelineStore.getState().doc
+    if (!currentDoc) return
+    const hits = computeMarqueeSelection(
+      currentDoc,
+      { left: startX, top: startY, right: x, bottom: y },
+      pxPerMs,
+      { lanePadding: TRACK_LANE_PADDING }
+    )
+    useTimelineStore.getState().select(hits)
+  }
+
+  const handleMarqueePointerDown = (
+    event: ReactPointerEvent<HTMLDivElement>
+  ): void => {
+    if (event.button !== 0 && event.pointerType !== 'touch') return
+    const element = lanesRef.current
+    if (!element) return
+    event.preventDefault()
+    event.stopPropagation()
+    const rect = element.getBoundingClientRect()
+    const startX = event.clientX - rect.left
+    const startY = event.clientY - rect.top
+    const state = useTimelineStore.getState()
+    if (state.playing) pause()
+    marqueeRef.current = {
+      pointerId: event.pointerId,
+      startX,
+      startY,
+      moved: false
+    }
+    element.setPointerCapture(event.pointerId)
+    setMarquee({ startX, startY, x: startX, y: startY })
+  }
+
+  const handleMarqueePointerMove = (
+    event: ReactPointerEvent<HTMLDivElement>
+  ): void => {
+    const pending = marqueeRef.current
+    const element = lanesRef.current
+    if (!pending || pending.pointerId !== event.pointerId || !element) return
+    const rect = element.getBoundingClientRect()
+    const x = event.clientX - rect.left
+    const y = event.clientY - rect.top
+    if (
+      !pending.moved &&
+      Math.hypot(x - pending.startX, y - pending.startY) > 4
+    ) {
+      pending.moved = true
+    }
+    if (!pending.moved) return
+    setMarquee({ startX: pending.startX, startY: pending.startY, x, y })
+    updateMarqueeSelection(pending.startX, pending.startY, x, y)
+  }
+
+  const handleMarqueePointerUp = (
+    event: ReactPointerEvent<HTMLDivElement>
+  ): void => {
+    const pending = marqueeRef.current
+    if (!pending || pending.pointerId !== event.pointerId) return
+    marqueeRef.current = null
+    const element = lanesRef.current
+    if (element?.hasPointerCapture(event.pointerId)) {
+      element.releasePointerCapture(event.pointerId)
+    }
+    setMarquee(null)
+    if (!pending.moved) useTimelineStore.getState().select([])
+  }
+
+  const handleMarqueePointerCancel = (): void => {
+    marqueeRef.current = null
+    setMarquee(null)
   }
 
   useEffect(() => {
@@ -746,7 +841,7 @@ export const MobileStudioTimeline = forwardRef<
               clipId: drag.clipId,
               edge: 'start',
               deltaMs: delta,
-              ripple: drag.ripple
+              ripple: useTimelineStore.getState().magnet
             })
           }
         } else if (drag.mode === 'trim-end') {
@@ -757,7 +852,7 @@ export const MobileStudioTimeline = forwardRef<
               clipId: drag.clipId,
               edge: 'end',
               deltaMs: delta,
-              ripple: drag.ripple
+              ripple: useTimelineStore.getState().magnet
             })
           }
         }
@@ -909,10 +1004,35 @@ export const MobileStudioTimeline = forwardRef<
               <div
                 ref={lanesRef}
                 className="relative flex flex-col gap-1 py-1"
-                onPointerDown={(event) => handleSeekPointerDown(event, true)}
-                onPointerMove={handleSeekPointerMove}
-                onPointerUp={handleSeekPointerUp}
-                onPointerCancel={handleSeekPointerCancel}
+                style={{ touchAction: multiSelect ? 'none' : undefined }}
+                onPointerDown={(event) => {
+                  if (multiSelect) {
+                    handleMarqueePointerDown(event)
+                    return
+                  }
+                  handleSeekPointerDown(event, true)
+                }}
+                onPointerMove={(event) => {
+                  if (multiSelect) {
+                    handleMarqueePointerMove(event)
+                    return
+                  }
+                  handleSeekPointerMove(event)
+                }}
+                onPointerUp={(event) => {
+                  if (multiSelect) {
+                    handleMarqueePointerUp(event)
+                    return
+                  }
+                  handleSeekPointerUp(event)
+                }}
+                onPointerCancel={(event) => {
+                  if (multiSelect) {
+                    handleMarqueePointerCancel()
+                    return
+                  }
+                  handleSeekPointerCancel(event)
+                }}
               >
                 {doc.tracks.map((track, trackIndex) => {
                   const dimmed =
@@ -1050,6 +1170,17 @@ export const MobileStudioTimeline = forwardRef<
                     </div>
                   )
                 })}
+                {marquee ? (
+                  <div
+                    className="pointer-events-none absolute z-[6] rounded-md border border-border-selected bg-accent/10"
+                    style={{
+                      left: Math.min(marquee.startX, marquee.x),
+                      top: Math.min(marquee.startY, marquee.y),
+                      width: Math.abs(marquee.x - marquee.startX),
+                      height: Math.abs(marquee.y - marquee.startY)
+                    }}
+                  />
+                ) : null}
               </div>
 
               <MobilePlayhead pxPerMs={pxPerMs} scrollRef={scrollRef} />

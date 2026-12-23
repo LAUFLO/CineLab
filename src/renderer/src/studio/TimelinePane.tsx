@@ -34,6 +34,7 @@ import { useSettingsStore } from '../stores/settings'
 import { useUIStore } from '../stores/ui'
 import { assetToClip, type PoolAsset } from './assets'
 import { ClipMedia } from './ClipMedia'
+import { freezeFrameAtPlayhead } from './freeze-frame'
 
 const KIND_LETTER: Record<TimelineTrack['kind'], string> = {
   video: 'V',
@@ -592,82 +593,6 @@ export function TimelinePane() {
     }
   }
 
-  const freezingRef = useRef(false)
-
-  const freezeFrame = async (): Promise<void> => {
-    if (freezingRef.current) return
-    const state = useTimelineStore.getState()
-    const doc = state.doc
-    if (!doc) return
-    const playhead = state.playheadMs
-    const trackById = new Map(doc.tracks.map((track) => [track.id, track]))
-    const candidates = doc.clips.filter(
-      (clip) =>
-        clip.startMs < playhead &&
-        clipEnd(clip) > playhead &&
-        trackById.get(clip.trackId)?.locked !== true &&
-        (clip.kind === 'video' || clip.kind === 'image') &&
-        clip.media
-    )
-    const source =
-      candidates.find((clip) => state.selectedIds.includes(clip.id)) ??
-      candidates[0]
-    if (!source?.media) {
-      showToast(t('timeline.freezeMovePlayhead'), 'error')
-      return
-    }
-    if (source.media.scope === 'global') {
-      showToast(t('timeline.freezeProjectOnly'), 'error')
-      return
-    }
-
-    const atMs = Math.min(
-      clipEnd(source) - 1,
-      Math.max(source.startMs + 1, playhead)
-    )
-
-    freezingRef.current = true
-    try {
-      let media = source.media
-      if (source.kind === 'video') {
-        const seconds =
-          (source.sourceStartMs + (atMs - source.startMs) * source.speed) / 1000
-        const result = await window.api.media.extractFrame({
-          path: source.media.path,
-          mode: 'current',
-          time: seconds
-        })
-        media = {
-          path: result.asset.path,
-          kind: 'image',
-          scope: 'project'
-        }
-      }
-
-      const clip = createClip({
-        trackId: source.trackId,
-        kind: 'image',
-        name: t('titles.freezeFrame'),
-        startMs: atMs,
-        durationMs: 2000,
-        media
-      })
-      dispatch({
-        op: 'addClipsInSequence',
-        clips: [clip],
-        trackId: source.trackId,
-        atMs,
-        mode: 'insert'
-      })
-      state.select([clip.id])
-      showToast(t('timeline.freezeInserted'))
-    } catch (error) {
-      showToast(error instanceof Error ? error.message : String(error), 'error')
-    } finally {
-      freezingRef.current = false
-    }
-  }
-
   const beginDrag = (
     event: ReactPointerEvent<HTMLElement>,
     clip: TimelineClip,
@@ -1077,7 +1002,7 @@ export function TimelinePane() {
 
       if (shortcutMatches(event, 'timeline.freeze')) {
         event.preventDefault()
-        void freezeFrame()
+        void freezeFrameAtPlayhead()
         return
       }
 

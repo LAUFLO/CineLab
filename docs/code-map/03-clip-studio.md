@@ -3,7 +3,9 @@
 日期：2026-12-10
 状态：现行
 适用版本：v0.8.2
-最后核对：2026-12-22
+最后核对：2026-12-23
+
+> 2026-12-23：移动端剪辑室功能补齐——手机端字幕导入经 `api-shim` 适配为浏览器选文件→`/api/upload/temp`→`timeline:import-subtitles(path)`，VTT 导出在主进程落盘后通过 `/api/media/project/...` 下载到手机；移动工具面板补齐轨道显示/隐藏、静音、锁定开关（`setTrackFlag`）与锁定轨添加校验；`magnet` 接入移动端裁剪 `ripple`，新增「波纹删除」；定格帧抽取为共享 `studio/freeze-frame.ts`（桌面快捷键与移动端共用）；新增按播放头删除左侧/右侧（批量 `trimClip`，支持磁性联动）；多选模式支持空白区域框选（`computeMarqueeSelection`，纯函数单测）；素材面板新增「轨道末尾 / 播放头」添加位置切换（`buildMobileAssetAdd`，播放头使用 `addClipsInSequence` insert）；自动字幕缺组件时确认后经 `components.install` 远程触发桌面安装、显示百分比并在安装完成后自动继续转写；导出中按钮改为显示「取消导出」。证据：`src/renderer/src/studio/freeze-frame.ts`、`src/renderer/src/studio/mobile/{MobileStudioTimeline,MobileStudioPanel,MobileStudioToolsPanel,MobileStudioLayout,useMobileTimelineTools,mobile-studio-utils}.tsx`、`src/mobile-web/api-shim.ts`、`scripts/check-mobile-rpc.mjs`、`src/renderer/src/studio/mobile/__tests__/mobile-studio-utils.test.ts`。
 
 > 2026-12-22：导出编码与渲染 worker 抽取为共享模块（`src/main/media/export-encoding.ts`、`src/main/media/render-workers.ts`），剪辑室与导演台导出共用并行分段渲染、二进制帧通道与硬件编码探测/回退；保存状态改用共享 `components/SaveStatus.tsx`，`StudioTopBar` 移除本地 `SaveState` 类型。
 > 2026-12-21：剪辑室整体优化（单一批次）——导出：快速路径改为只看非空视频轨（默认 V2 为空不再阻止），补齐背景/滤镜/关键帧/audioFx/轨道显隐/目标编码校验；完整导出拆分为并行隐藏窗口渲染 worker（上限 4，硬件编码上限 2）+ 二进制 preload 帧通道 + 独立音频混音 + 分段 concat，硬件编码自动探测失败回退软件；导出新增质量档（high/balanced/compact）与硬件加速开关，CRF 统一。预览：播放头订阅隔离到叶组件，预览画布按容器×DPR 自适应分辨率；渲染器增加 timeline 索引缓存与背景/裁剪/逐词高亮绘制，`muted` 改为仅静音音频不隐藏画面；音频预览改 WebAudio GainNode（音量 0–4、淡入淡出、关键帧、懒加载 lookahead）；缩略图改单帧共享缓存去重、代理加并发队列。编辑：Immer 结构共享替代全量 structuredClone，连续控件拖动合并历史；多选/框选/多选拖动/复制剪切粘贴/原地复制/全选；轨道添加/重命名/删除；Inspector 可编辑音量/淡入淡出/静音/blend/裁剪/背景；字幕重叠截短、自动字幕保留词级时间与逐词高亮样式；文案成片（TTS 节点组 + 字幕/音频/已连线素材循环）；分镜组一键成片；音乐卡点；Agent 多轮时间线 diff 展示；新增轨道/音乐卡点/文案成片/导出选项 Agent 与 MCP 工具（147 个）；保存状态机与错误重试、引用分析 memo、同节点多版本 references。验证：`typecheck`、新增 21 个单测、`check:ui`（0 新增）、`check:agent-coverage`、`check:i18n` 通过；`test` 除 4 个与本机临时目录 EXDEV 相关的既有 server http 用例外其余全通过。
@@ -122,6 +124,10 @@ StudioWindow → TimelineApi.export
 | 移动端素材/属性面板 | 已实现 | `src/renderer/src/studio/mobile/MobileStudioPanel.tsx`、`InspectorPane.tsx`（`embedded`；素材横向拖动/Shift+滚轮/渐隐、min-h 160px 完整可见） |
 | 移动端导出 | 已实现 | `src/renderer/src/studio/mobile/useMobileStudioExport.ts`（成片导出进度/取消/成片回写、VTT 字幕） |
 | 移动端预览与画幅比例 | 已实现 | `MobileStudioLayout.tsx`（surface 卡片内比例盒居中缩放、空态虚线比例框）、`renderer.ts`（`ensureVideo` 用 `getAttribute('src')` 比较，修复移动 Web 预览黑屏） |
+| 移动端字幕导入/导出闭环 | 已实现 | `api-shim.ts`（`timeline.importSubtitles` 选文件上传/`timeline.exportVtt` 下载到手机）、`server.ts`（`.vtt/.srt` MIME） |
+| 移动端轨道 controls / 磁性波纹 / 定格帧 / 按播放头裁剪 | 已实现 | `MobileStudioToolsPanel.tsx`、`useMobileTimelineTools.ts`、`MobileStudioTimeline.tsx`、`freeze-frame.ts`、`TimelinePane.tsx`（共用） |
+| 移动端框选多选 / 播放头插入素材 | 已实现 | `MobileStudioTimeline.tsx`（marquee）、`MobileStudioPanel.tsx`（添加位置切换）、`mobile-studio-utils.ts`（`computeMarqueeSelection`、`buildMobileAssetAdd`）、`mobile-studio-utils.test.ts` |
+| 移动端自动字幕组件远程安装续跑 | 已实现 | `useMobileTimelineTools.ts`（确认→`components.install`→`components.onEvent` 进度→自动转写） |
 
 ## 已知限制
 
@@ -165,7 +171,7 @@ StudioWindow → TimelineApi.export
 | `src/renderer/src/studio/BackgroundPicker.tsx` | 174 |
 | `src/renderer/src/studio/BezierEditor.tsx` | 122 |
 | `src/renderer/src/studio/ClipMedia.tsx` | 87 |
-| `src/renderer/src/studio/ExportOptions.tsx` | 70 |
+| `src/renderer/src/studio/ExportOptions.tsx` | 109 |
 | `src/renderer/src/studio/InspectorPane.tsx` | 1922 |
 | `src/renderer/src/studio/MaterialPool.tsx` | 365 |
 | `src/renderer/src/studio/MusicBeatSyncDialog.tsx` | 236 |
@@ -175,17 +181,18 @@ StudioWindow → TimelineApi.export
 | `src/renderer/src/studio/StudioTopBar.tsx` | 73 |
 | `src/renderer/src/studio/StudioWindow.tsx` | 387 |
 | `src/renderer/src/studio/TimelineCanvas.tsx` | 116 |
-| `src/renderer/src/studio/TimelinePane.tsx` | 1787 |
+| `src/renderer/src/studio/TimelinePane.tsx` | 1712 |
 | `src/renderer/src/studio/assets.ts` | 102 |
 | `src/renderer/src/studio/audio-schedule.ts` | 62 |
 | `src/renderer/src/studio/docCache.ts` | 28 |
+| `src/renderer/src/studio/freeze-frame.ts` | 93 |
 | `src/renderer/src/studio/mobile/MobileStudioLayout.tsx` | 565 |
-| `src/renderer/src/studio/mobile/MobileStudioPanel.tsx` | 652 |
-| `src/renderer/src/studio/mobile/MobileStudioTimeline.tsx` | 1063 |
-| `src/renderer/src/studio/mobile/MobileStudioToolsPanel.tsx` | 287 |
-| `src/renderer/src/studio/mobile/mobile-studio-utils.ts` | 114 |
+| `src/renderer/src/studio/mobile/MobileStudioPanel.tsx` | 717 |
+| `src/renderer/src/studio/mobile/MobileStudioTimeline.tsx` | 1194 |
+| `src/renderer/src/studio/mobile/MobileStudioToolsPanel.tsx` | 375 |
+| `src/renderer/src/studio/mobile/mobile-studio-utils.ts` | 177 |
 | `src/renderer/src/studio/mobile/useMobileStudioExport.ts` | 19 |
-| `src/renderer/src/studio/mobile/useMobileTimelineTools.ts` | 347 |
+| `src/renderer/src/studio/mobile/useMobileTimelineTools.ts` | 541 |
 | `src/renderer/src/studio/nodes.ts` | 420 |
 | `src/renderer/src/studio/persist.ts` | 76 |
 | `src/renderer/src/studio/references.ts` | 125 |
@@ -247,11 +254,12 @@ StudioWindow → TimelineApi.export
 | `src/renderer/src/studio/assets.ts` | `PoolAsset`、`poolFromNodes`、`poolFromLibrary`、`assetToClip`、`formatDuration` |
 | `src/renderer/src/studio/audio-schedule.ts` | `AUDIO_LOOKAHEAD_MS`、`AudioScheduleItem`、`buildAudioSchedule`、`timelineGainAt`、`sourceSecondsAt` |
 | `src/renderer/src/studio/docCache.ts` | `getCachedTimeline`、`setCachedTimeline`、`invalidateTimelineCache` |
+| `src/renderer/src/studio/freeze-frame.ts` | `freezeFrameAtPlayhead` |
 | `src/renderer/src/studio/mobile/MobileStudioLayout.tsx` | `MobileStudioLayout` |
 | `src/renderer/src/studio/mobile/MobileStudioPanel.tsx` | `MobileStudioPanelProps`、`MobileStudioPanel` |
 | `src/renderer/src/studio/mobile/MobileStudioTimeline.tsx` | `MobileStudioTimelineProps`、`MobileStudioTimelineHandle`、`MobileStudioTimeline` |
 | `src/renderer/src/studio/mobile/MobileStudioToolsPanel.tsx` | `MobileStudioToolsPanel` |
-| `src/renderer/src/studio/mobile/mobile-studio-utils.ts` | `TRACK_LANE_HEIGHT`、`TRACK_GAP`、`RATIO_OPTIONS`、`TRACK_LETTER`、`TrackTone`、`TRACK_TONE`、`ADD_BUTTON_ACTIVE_CLASS`、`clipToneClass`、`trackKindOfAssetCompatible`、`resolveAssetTrack`、`trackEndMs`、`subtitleTextStyle` |
+| `src/renderer/src/studio/mobile/mobile-studio-utils.ts` | `TRACK_LANE_HEIGHT`、`TRACK_GAP`、`TRACK_LANE_PADDING`、`MobileAssetPlacement`、`RATIO_OPTIONS`、`TRACK_LETTER`、`TrackTone`、`TRACK_TONE`、`ADD_BUTTON_ACTIVE_CLASS`、`clipToneClass`、`trackKindOfAssetCompatible`、`resolveAssetTrack`、`trackEndMs`、`MarqueeRect`、`computeMarqueeSelection`、`buildMobileAssetAdd`、`subtitleTextStyle` |
 | `src/renderer/src/studio/mobile/useMobileStudioExport.ts` | `useMobileStudioExport` |
 | `src/renderer/src/studio/mobile/useMobileTimelineTools.ts` | `MobileTimelineToolsOptions`、`useMobileTimelineTools`、`MobileTimelineToolsState` |
 | `src/renderer/src/studio/nodes.ts` | `createStudioAt`、`createStudioAtViewportCenter`、`createStudioFromNode`、`createStudioFromNodes`、`uploadAssetsToStudio`、`uploadToStudio`、`syncStudioAfterSave`、`AssembleTimelineOutput`、`buildTimelineFromOutputs`、`assembleStudioFromNodes` |

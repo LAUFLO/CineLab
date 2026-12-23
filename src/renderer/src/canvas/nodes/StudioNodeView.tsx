@@ -50,7 +50,7 @@ const CARD_BORDER_CLASS = 'border border-border group-hover:border-border-strong
 const CARD_SELECTED_BORDER_CLASS = 'border-[1.5px] border-border-selected'
 
 const BTN_CLASS =
-  '!h-7 gap-[5px] !rounded-md !border !border-border !bg-surface !px-2.5 !text-[11.5px] !font-normal !text-fg whitespace-nowrap hover:!bg-surface-hover hover:!text-fg'
+  'shrink-0 !border !border-border !bg-surface !font-normal !text-fg whitespace-nowrap hover:!bg-surface-hover hover:!text-fg'
 
 export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
   const { t } = useTranslation('canvas')
@@ -569,11 +569,11 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
             ) : null}
           </div>
 
-          <div className="nodrag nopan flex items-center gap-1.5 px-2.5 pb-2.5">
+          <div className="nodrag nopan flex min-w-0 items-center gap-1 px-3 pb-2.5">
             <Button
               type="button"
               variant="ghost"
-              size="none"
+              size="xs"
               className={BTN_CLASS}
               title={t('studioNode.openStudio')}
               onClick={open}
@@ -584,27 +584,27 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
             <Button
               type="button"
               variant="ghost"
-              size="none"
+              size="xs"
               className={BTN_CLASS}
               title={t('studioNode.exportSubtitleVtt')}
               onClick={() => void exportSubtitles()}
             >
               VTT
             </Button>
-            <ExportOptions disabled={busy} />
+            <ExportOptions disabled={busy} compact />
             <Button
               type="button"
               variant="primary"
               size="sm"
-              className="ml-auto !rounded-md !border-0 !px-2.5 !text-[11.5px] !font-semibold disabled:!cursor-not-allowed disabled:!opacity-40"
+              className="ml-auto shrink-0 whitespace-nowrap !rounded-md !border-0 !px-2 !text-[11px] !font-semibold disabled:!cursor-not-allowed disabled:!opacity-40"
               onClick={() => void exportFilm()}
               disabled={filmStatus === 'empty' || filmStatus === 'missing'}
             >
               {busy
-              ? t('studioNode.cancelExport')
-              : current
-                ? t('studioNode.reExport')
-                : t('studioNode.exportFilm')}
+                ? t('studioNode.cancelExport')
+                : current
+                  ? t('studioNode.reExport')
+                  : t('studioNode.exportFilm')}
             </Button>
           </div>
         </div>

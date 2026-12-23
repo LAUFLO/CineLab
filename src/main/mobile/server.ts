@@ -44,7 +44,9 @@ const MIME_TYPES: Record<string, string> = {
   '.glb': 'model/gltf-binary',
   '.gltf': 'model/gltf+json',
   '.bin': 'application/octet-stream',
-  '.obj': 'text/plain; charset=utf-8'
+  '.obj': 'text/plain; charset=utf-8',
+  '.vtt': 'text/vtt; charset=utf-8',
+  '.srt': 'text/plain; charset=utf-8'
 }
 const COMPRESSIBLE_EXTS = new Set([
   '.html',

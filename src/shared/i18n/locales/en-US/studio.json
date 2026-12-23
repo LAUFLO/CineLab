@@ -226,7 +226,22 @@
     "duplicateClips": "Duplicate",
     "selectAllClips": "Select all",
     "deleteClips": "Delete selected",
-    "deletedClips": "Selected clips deleted"
+    "deletedClips": "Selected clips deleted",
+    "addPosition": "Add position",
+    "appendToEnd": "Track end",
+    "insertAtPlayhead": "Playhead",
+    "insertedAtPlayhead": "Inserted at playhead on {{track}}",
+    "trackLocked": "Track is locked. Unlock it first.",
+    "magnetHint": "When enabled, trimming clip edges ripple-shifts following clips",
+    "rippleDeleteClips": "Ripple delete",
+    "rippleDeletedClips": "Selected clips ripple-deleted",
+    "freezeFrame": "Freeze frame",
+    "installComponentsAndRun": "Install and continue",
+    "installingComponents": "Installing subtitle components {{percent}}%",
+    "componentsReady": "Subtitle components installed. Continuing transcription.",
+    "componentsInstallFailed": "Failed to install subtitle components",
+    "multiSelectHint": "Tap clips or drag on empty area to box-select",
+    "cancelExport": "Cancel export"
   },
   "preview": {
     "audioHint": "Audio is mixed in both preview and export",
@@ -333,6 +348,9 @@
     "qualityHigh": "High (quality)",
     "qualityBalanced": "Balanced",
     "qualityCompact": "Compact",
+    "qualityHighShort": "High",
+    "qualityBalancedShort": "Balanced",
+    "qualityCompactShort": "Compact",
     "hardware": "Hardware"
   },
   "musicSync": {

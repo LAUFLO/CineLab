@@ -6,12 +6,18 @@ import {
 } from '@shared/timeline-schema'
 import {
   RATIO_OPTIONS,
+  TRACK_GAP,
+  TRACK_LANE_HEIGHT,
+  TRACK_LANE_PADDING,
   TRACK_LETTER,
+  buildMobileAssetAdd,
+  computeMarqueeSelection,
   resolveAssetTrack,
   subtitleTextStyle,
   trackEndMs,
   trackKindOfAssetCompatible
 } from '../mobile-studio-utils'
+import type { PoolAsset } from '../../assets'
 
 describe('mobile studio utils', () => {
   it('maps track kinds to letters and asset compatibility', () => {
@@ -90,5 +96,82 @@ describe('mobile studio utils', () => {
       width: 1920,
       height: 1080
     })
+  })
+
+  it('computes marquee selection by track lane and time range', () => {
+    const doc = createTimeline({ id: 'tl1', name: 'mobile' })
+    const mainId = mainTrackId(doc)!
+    const first = createClip({
+      trackId: mainId,
+      kind: 'video',
+      startMs: 0,
+      durationMs: 4000
+    })
+    const second = createClip({
+      trackId: mainId,
+      kind: 'video',
+      startMs: 5000,
+      durationMs: 2500
+    })
+    const withClips = { ...doc, clips: [first, second] }
+    const pxPerMs = 0.01
+    const mainIndex = doc.tracks.findIndex((track) => track.id === mainId)
+    const mainTop = TRACK_LANE_PADDING + mainIndex * (TRACK_LANE_HEIGHT + TRACK_GAP)
+    expect(
+      computeMarqueeSelection(
+        withClips,
+        { left: 0, top: mainTop, right: 45, bottom: mainTop + 40 },
+        pxPerMs
+      )
+    ).toEqual([first.id])
+    expect(
+      computeMarqueeSelection(
+        withClips,
+        { left: 48, top: mainTop, right: 80, bottom: mainTop + 40 },
+        pxPerMs
+      )
+    ).toEqual([second.id])
+    // 首条字幕轨没有片段，框到该轨道返回空
+    expect(
+      computeMarqueeSelection(
+        withClips,
+        { left: 0, top: TRACK_LANE_PADDING, right: 100, bottom: TRACK_LANE_PADDING + 30 },
+        pxPerMs
+      )
+    ).toEqual([])
+  })
+
+  it('builds asset add commands for append and playhead insert', () => {
+    const doc = createTimeline({ id: 'tl1', name: 'mobile' })
+    const mainId = mainTrackId(doc)!
+    const existing = createClip({
+      trackId: mainId,
+      kind: 'video',
+      startMs: 0,
+      durationMs: 4000
+    })
+    const withClips = { ...doc, clips: [existing] }
+    const asset: PoolAsset = {
+      id: 'asset-1',
+      name: 'clip.mp4',
+      kind: 'video',
+      durationMs: 2500,
+      path: 'assets/clip.mp4',
+      scope: 'project'
+    }
+    const append = buildMobileAssetAdd(withClips, asset, mainId, 'append', 1500)
+    expect(append.op).toBe('addClip')
+    if (append.op === 'addClip') {
+      expect(append.clip.trackId).toBe(mainId)
+      expect(append.clip.startMs).toBe(4000)
+    }
+    const insert = buildMobileAssetAdd(withClips, asset, mainId, 'playhead', 1500)
+    expect(insert.op).toBe('addClipsInSequence')
+    if (insert.op === 'addClipsInSequence') {
+      expect(insert.trackId).toBe(mainId)
+      expect(insert.atMs).toBe(1500)
+      expect(insert.mode).toBe('insert')
+      expect(insert.clips[0]?.kind).toBe('video')
+    }
   })
 })

@@ -462,12 +462,12 @@ export function MobileStudioLayout({
               disabled={!doc}
               onClick={() => void exportFilm()}
             >
-              <Icon name="upload" size={14} />
+              <Icon name={exportBusy ? 'close' : 'upload'} size={14} />
               <span>
                 {exportBusy
                   ? exportProgress > 0
-                    ? `${t('mobile.exporting')} ${exportProgress}%`
-                    : t('mobile.exporting')
+                    ? `${t('mobile.cancelExport')} ${exportProgress}%`
+                    : t('mobile.cancelExport')
                   : t('mobile.export')}
               </span>
             </Button>

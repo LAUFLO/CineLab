@@ -343,7 +343,15 @@ export const studioNodeSchema = z.object({
     filmNodeId: z.string().max(120).optional(),
     clipCount: z.number().int().min(0).optional(),
     durationMs: z.number().min(0).optional(),
-    references: z.record(z.string().max(120), z.string().max(120)).optional(),
+    references: z
+      .record(
+        z.string().max(120),
+        z.union([
+          z.string().max(120),
+          z.array(z.string().max(120)).max(100)
+        ])
+      )
+      .optional(),
     filmStatus: z
       .enum(['pending', 'rendering', 'ready', 'stale', 'empty', 'missing'])
       .optional(),

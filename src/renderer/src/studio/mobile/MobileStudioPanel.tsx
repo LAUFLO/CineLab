@@ -19,7 +19,6 @@ import { useStudioStore, type StudioTab } from '../../stores/studio'
 import { useTimelineStore } from '../../stores/timeline'
 import { useUIStore } from '../../stores/ui'
 import {
-  assetToClip,
   formatDuration,
   poolFromLibrary,
   poolFromNodes,
@@ -28,11 +27,12 @@ import {
 import { InspectorPane } from '../InspectorPane'
 import { uploadToStudio } from '../nodes'
 import {
+  buildMobileAssetAdd,
   TRACK_LETTER,
   TRACK_TONE,
   resolveAssetTrack,
-  trackEndMs,
-  trackKindOfAssetCompatible
+  trackKindOfAssetCompatible,
+  type MobileAssetPlacement
 } from './mobile-studio-utils'
 
 const TABS = [
@@ -126,6 +126,7 @@ export function MobileStudioPanel({
   const [sounds, setSounds] = useState<SoundAsset[]>([])
   const [importingSound, setImportingSound] = useState<string | null>(null)
   const [uploading, setUploading] = useState(false)
+  const [placement, setPlacement] = useState<MobileAssetPlacement>('append')
   const listRef = useRef<HTMLDivElement>(null)
   const listDragRef = useRef<{
     pointerId: number
@@ -260,11 +261,30 @@ export function MobileStudioPanel({
       showToast(t('mobile.noTargetTrack'), 'error')
       return
     }
-    const end = trackEndMs(currentDoc, track.id)
-    const clip = assetToClip(asset, track.id, end)
-    dispatch({ op: 'addClip', clip })
-    useTimelineStore.getState().select([clip.id])
-    showToast(t('mobile.addedToTrack', { track: track.name }))
+    if (track.locked) {
+      showToast(t('mobile.trackLocked'), 'error')
+      return
+    }
+    const command = buildMobileAssetAdd(
+      currentDoc,
+      asset,
+      track.id,
+      placement,
+      useTimelineStore.getState().playheadMs
+    )
+    const addedId =
+      command.op === 'addClip'
+        ? command.clip.id
+        : command.op === 'addClipsInSequence'
+          ? command.clips[0]?.id
+          : undefined
+    dispatch(command)
+    if (addedId) useTimelineStore.getState().select([addedId])
+    showToast(
+      placement === 'playhead'
+        ? t('mobile.insertedAtPlayhead', { track: track.name })
+        : t('mobile.addedToTrack', { track: track.name })
+    )
   }
 
   const addSound = async (sound: SoundAsset): Promise<void> => {
@@ -282,9 +302,11 @@ export function MobileStudioPanel({
       if (!track) {
         track = createTrack('audio', t('mobile.soundTrackName'))
         state.dispatch({ op: 'addTrack', track })
+      } else if (track.locked) {
+        showToast(t('mobile.trackLocked'), 'error')
+        return
       }
       const latestDoc = useTimelineStore.getState().doc ?? current
-      const end = trackEndMs(latestDoc, track.id)
       const asset: PoolAsset = {
         id: `sfx:${sound.id}`,
         name: imported.name,
@@ -293,9 +315,21 @@ export function MobileStudioPanel({
         path: imported.path,
         scope: 'project'
       }
-      const clip = assetToClip(asset, track.id, end)
-      state.dispatch({ op: 'addClip', clip })
-      state.select([clip.id])
+      const command = buildMobileAssetAdd(
+        latestDoc,
+        asset,
+        track.id,
+        placement,
+        useTimelineStore.getState().playheadMs
+      )
+      const addedId =
+        command.op === 'addClip'
+          ? command.clip.id
+          : command.op === 'addClipsInSequence'
+            ? command.clips[0]?.id
+            : undefined
+      state.dispatch(command)
+      if (addedId) state.select([addedId])
       showToast(t('material.soundAdded', { name: sound.name }))
     } catch (error) {
       showToast(error instanceof Error ? error.message : String(error), 'error')
@@ -639,6 +673,37 @@ export function MobileStudioPanel({
               </Button>
             ))}
           </div>
+          {tab !== 'upload' ? (
+            <div className="flex shrink-0 items-center gap-1.5 px-2 pb-1.5">
+              <span className="shrink-0 whitespace-nowrap text-[10px] font-medium text-fg-subtle">
+                {t('mobile.addPosition')}
+              </span>
+              <div className="flex min-w-0 flex-1 items-center gap-1 rounded-md bg-surface-hover p-0.5">
+                {(
+                  [
+                    ['append', 'mobile.appendToEnd'],
+                    ['playhead', 'mobile.insertAtPlayhead']
+                  ] as const
+                ).map(([value, labelKey]) => (
+                  <Button
+                    key={value}
+                    type="button"
+                    variant="ghost"
+                    size="xs"
+                    className={`min-w-0 flex-1 !justify-center !px-1.5 !text-[10px] !font-normal ${
+                      placement === value
+                        ? '!bg-[var(--ctl-selected-bg)] !font-semibold !text-accent'
+                        : '!text-fg-subtle'
+                    }`}
+                    aria-pressed={placement === value}
+                    onClick={() => setPlacement(value)}
+                  >
+                    <span className="truncate">{t(labelKey)}</span>
+                  </Button>
+                ))}
+              </div>
+            </div>
+          ) : null}
           {renderAssetsBody()}
         </>
       ) : (

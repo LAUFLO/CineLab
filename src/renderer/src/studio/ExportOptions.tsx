@@ -12,10 +12,35 @@ export interface ExportOptionsProps {
   compact?: boolean
 }
 
-const QUALITY_OPTIONS: { value: TimelineExportQuality; labelKey: 'export.qualityHigh' | 'export.qualityBalanced' | 'export.qualityCompact' }[] = [
-  { value: 'high', labelKey: 'export.qualityHigh' },
-  { value: 'balanced', labelKey: 'export.qualityBalanced' },
-  { value: 'compact', labelKey: 'export.qualityCompact' }
+type QualityOptionKey =
+  | 'export.qualityHigh'
+  | 'export.qualityBalanced'
+  | 'export.qualityCompact'
+type QualityOptionShortKey =
+  | 'export.qualityHighShort'
+  | 'export.qualityBalancedShort'
+  | 'export.qualityCompactShort'
+
+const QUALITY_OPTIONS: {
+  value: TimelineExportQuality
+  labelKey: QualityOptionKey
+  shortKey: QualityOptionShortKey
+}[] = [
+  {
+    value: 'high',
+    labelKey: 'export.qualityHigh',
+    shortKey: 'export.qualityHighShort'
+  },
+  {
+    value: 'balanced',
+    labelKey: 'export.qualityBalanced',
+    shortKey: 'export.qualityBalancedShort'
+  },
+  {
+    value: 'compact',
+    labelKey: 'export.qualityCompact',
+    shortKey: 'export.qualityCompactShort'
+  }
 ]
 
 const CODEC_OPTIONS: { value: TimelineVideoCodec; label: string }[] = [
@@ -24,7 +49,10 @@ const CODEC_OPTIONS: { value: TimelineVideoCodec; label: string }[] = [
   { value: 'av1', label: 'AV1' }
 ]
 
-export function ExportOptions({ disabled = false }: ExportOptionsProps) {
+export function ExportOptions({
+  disabled = false,
+  compact = false
+}: ExportOptionsProps) {
   const { t } = useTranslation('studio')
   const codec = useStudioStore((state) => state.exportCodec)
   const quality = useStudioStore((state) => state.exportQuality)
@@ -32,11 +60,18 @@ export function ExportOptions({ disabled = false }: ExportOptionsProps) {
   const setCodec = useStudioStore((state) => state.setExportCodec)
   const setQuality = useStudioStore((state) => state.setExportQuality)
   const setHardware = useStudioStore((state) => state.setExportHardware)
+  const selectClass = compact
+    ? 'nodrag nopan !w-auto !min-w-0 !flex-none !gap-1 !rounded-md !bg-surface !px-1.5 !text-[11px]'
+    : 'nodrag nopan !w-auto !min-w-0 !flex-none !rounded-md !bg-surface !px-2 !text-[11.5px]'
 
   return (
-    <div className="flex min-w-0 items-center gap-1.5">
+    <div
+      className={`flex min-w-0 items-center ${
+        compact ? 'flex-nowrap gap-1' : 'flex-wrap gap-1.5'
+      }`}
+    >
       <Select
-        className="nodrag nopan !w-auto !min-w-0 !flex-none !rounded-md !bg-surface !px-2 !text-[11.5px]"
+        className={selectClass}
         title={t('export.codec')}
         value={codec}
         disabled={disabled}
@@ -44,17 +79,21 @@ export function ExportOptions({ disabled = false }: ExportOptionsProps) {
         onChange={(value) => setCodec(value as TimelineVideoCodec)}
       />
       <Select
-        className="nodrag nopan !w-auto !min-w-0 !flex-none !rounded-md !bg-surface !px-2 !text-[11.5px]"
+        className={selectClass}
         title={t('export.quality')}
         value={quality}
         disabled={disabled}
         options={QUALITY_OPTIONS.map((item) => ({
           value: item.value,
-          label: t(item.labelKey)
+          label: t(compact ? item.shortKey : item.labelKey)
         }))}
         onChange={(value) => setQuality(value as TimelineExportQuality)}
       />
-      <label className="nodrag nopan inline-flex shrink-0 items-center gap-1 text-[11px] text-fg-muted">
+      <label
+        className={`nodrag nopan inline-flex shrink-0 items-center whitespace-nowrap text-fg-muted ${
+          compact ? 'gap-0.5 text-[10.5px]' : 'gap-1 text-[11px]'
+        }`}
+      >
         <Input
           type="checkbox"
           className="!h-[13px] !w-[13px] !rounded-none !border-0 !bg-transparent !p-0 accent-pick-bar"

@@ -6,6 +6,31 @@ and versions follow Semantic Versioning.
 > English entries are maintained alongside `CHANGELOG.md`. They may be rephrased,
 > but none may be omitted. Historical versions before 0.5.8 are kept in the Chinese file only.
 
+## [0.8.3] - 2026-12-23
+
+### Added
+
+- Mobile Clip Studio subtitle loop: pick local SRT / VTT files directly on the phone to import subtitles, and VTT exports download to the phone; when auto-subtitle components are missing, confirm to start installing them on the desktop, watch progress and continue transcription automatically when ready.
+- Mobile Clip Studio touch editing parity: track visibility / mute / lock with locked-track add protection; magnetic ripple trim and ripple delete, freeze frame, trim left / right at the playhead; box select in multi-select mode; add assets at track end or at the playhead.
+- Mobile Clip Studio export feedback: while exporting, the button clearly shows "Cancel export" with progress so one tap cancels the running export.
+
+### Changed
+
+- Clip Studio node footer is now a compact single-row layout: export settings use short quality labels (High / Balanced / Compact) with tighter spacing, keeping Studio, VTT, codec, quality, hardware acceleration and Export film on one line without wrapping or overflowing.
+- Clip Studio node footer Studio and VTT buttons now use the standard small Button size; footer buttons, selects and the export button share a 32px height on mobile Web (28px on desktop).
+
+### Fixed
+
+- Fixed "channel not found" errors for stem separation, depth capture and vision tasks on mobile Web, and restored generation progress event subscription, cancel export / auto-subtitle transcription, catalog hot updates and team / storage RPC mappings.
+- Fixed saving a canvas with multi-version studio references failing validation on mobile Clip Studio (raw `data.references` array error overlay); both legacy string and array reference formats are accepted.
+- Fixed the white thumb of switches in the Custom Toolbar dialog not being vertically centered because of button border height.
+- Fixed inconsistent Clip Studio node footer button heights on mobile (28px / 32px mix), wrapped Export film text and squeezed hardware acceleration label.
+
+### Engineering
+
+- `check-mobile-rpc` now validates `api-shim` resolution against all 403 preload API methods, fixes the verb-prefix fallback and adds the missing `catalog` namespace.
+- Added pure-function unit tests for mobile Clip Studio marquee selection and asset add commands, plus schema tests for studio node references; synced docs and code maps.
+
 ## [0.8.2] - 2026-12-22
 
 ### Added

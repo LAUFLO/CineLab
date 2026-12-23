@@ -2,9 +2,9 @@
 
 日期：2026-12-19
 状态：现行
-适用版本：v0.8.2
+适用版本：v0.8.3
 > 移动端同步：手机经隧道配对后可与桌面端完整对话（同一会话服务、同一历史记录），经既有通道工作，未新增 Agent 工具。
-最后核对：2026-12-22
+最后核对：2026-12-23
 > 2026-12-22：模型适配层重构、模型目录外置与模型配置简化（含参考数量上限）；未新增或修改 Agent 工具，当前注册 149 个工具，MCP 工具目录 156 个。
 > 2026-12-21：导演台整体优化新增 9 个工具：`stage_set_program`（成片编排）、`stage_add_path` / `stage_update_path` / `stage_remove_path`（需确认）/ `stage_set_path_visible`（路径增改与显隐）、`stage_set_lighting`（手调光照）、`stage_add_light` / `stage_update_light` / `stage_remove_light`（需确认，独立灯光实体）；`stage_add_object` 支持 `preset` 白模道具预设；`stage_get` 摘要补充 program/paths/lighting/lights；`stage_capabilities` 补充 lightKinds 与 propPresets。当前注册 149 个工具，MCP 工具目录 156 个。
 > 2026-12-21：剪辑室整体优化新增 5 个工具：`timeline_add_track`、`timeline_update_track`、`timeline_remove_track`（需确认）、`timeline_music_sync`（需确认）、`timeline_script_film`（需确认，可能产生 TTS 费用）；`timeline_update_clip` 支持 `blend` / `crop`；`timeline_export` 支持 `quality` / `hardware` / `crf`；MCP 工具目录 147 个。

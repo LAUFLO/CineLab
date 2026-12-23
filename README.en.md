@@ -61,13 +61,13 @@ CineLab is a local-first AI creation workspace. Generate images, video, audio, t
 
 ## Download and installation
 
-Current version: **v0.8.2**. See [CHANGELOG.en.md](CHANGELOG.en.md) for the full change log.
+Current version: **v0.8.3**. See [CHANGELOG.en.md](CHANGELOG.en.md) for the full change log.
 
 | Platform | Recommended file | Requirements |
 |---|---|---|
-| Windows | `CineLab-0.8.2-x64.exe` | Windows 10 / 11 x64 |
-| macOS (Apple Silicon) | `CineLab-0.8.2-arm64.dmg` | macOS 13+, Apple Silicon |
-| macOS (Intel) | `CineLab-0.8.2-x64.dmg` | macOS 13+, Intel |
+| Windows | `CineLab-0.8.3-x64.exe` | Windows 10 / 11 x64 |
+| macOS (Apple Silicon) | `CineLab-0.8.3-arm64.dmg` | macOS 13+, Apple Silicon |
+| macOS (Intel) | `CineLab-0.8.3-x64.dmg` | macOS 13+, Intel |
 
 ### Windows
 
@@ -124,7 +124,7 @@ Verify the installer against `SHA256SUMS.txt` on the release page. If update che
 
 - Pair by QR code over a tunnel to reach CineLab on your machine (custom relay / reverse-proxy addresses are supported and validated); set 7-day / 30-day / permanent expiry per device, with confirmation before revoking one.
 - Phones reuse the full desktop renderer: the same project, CineBot session and history; browse and pan the canvas, upload local assets, start generation and open the asset library, with canvas edits syncing both ways in real time.
-- Portrait Clip Studio: preview player, multi-track touch timeline (select, cut, split at playhead, long-press drag, snapping and magnetism, zoom, undo/redo), subtitles (auto and imported), asset and inspector panels, aspect-ratio switching; exports final cuts (H.264 / HEVC / AV1) and VTT subtitles.
+- Portrait Clip Studio: preview player, multi-track touch timeline (select, cut, split at playhead, trim, box select, long-press drag, snapping and magnetism, ripple trim / delete, freeze frame, trim at playhead, zoom, undo/redo), track visibility / mute / lock, subtitles (auto, import from phone, confirm to install missing components and continue), add assets at track end or playhead, asset and inspector panels, aspect-ratio switching; exports final cuts (H.264 / HEVC / AV1) and downloads VTT subtitles.
 
 ### More capabilities
 

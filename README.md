@@ -61,13 +61,13 @@ CineLab 是一个本地优先的 AI 创作工作台。图片、视频、音频�
 
 ## 下载与安装
 
-当前版本 **v0.8.2**，完整变更见 [CHANGELOG.md](CHANGELOG.md)。
+当前版本 **v0.8.3**，完整变更见 [CHANGELOG.md](CHANGELOG.md)。
 
 | 平台 | 推荐文件 | 系统要求 |
 |---|---|---|
-| Windows | `CineLab-0.8.2-x64.exe` | Windows 10 / 11 x64 |
-| macOS (Apple Silicon) | `CineLab-0.8.2-arm64.dmg` | macOS 13+，Apple Silicon |
-| macOS (Intel) | `CineLab-0.8.2-x64.dmg` | macOS 13+，Intel |
+| Windows | `CineLab-0.8.3-x64.exe` | Windows 10 / 11 x64 |
+| macOS (Apple Silicon) | `CineLab-0.8.3-arm64.dmg` | macOS 13+，Apple Silicon |
+| macOS (Intel) | `CineLab-0.8.3-x64.dmg` | macOS 13+，Intel |
 
 ### Windows
 
@@ -124,7 +124,7 @@ CineLab 是一个本地优先的 AI 创作工作台。图片、视频、音频�
 
 - 扫码配对即用：经隧道连接本机 CineLab（支持自定义中继 / 反向代理地址并校验连通），每台设备可单独设置 7 天 / 30 天 / 永久有效期，撤销前二次确认。
 - 手机复用完整桌面渲染端：与桌面共享同一项目、CineBot 会话与历史记录；浏览和拖动画布、上传本地素材、发起生成、查看资产库，画布改动与桌面双向实时同步。
-- 竖屏剪辑室：预览播放条、多轨触控时间线（选择、切刀、播放头分割、长按拖动、吸附与磁性、缩放、撤销重做）、字幕（自动字幕与导入字幕）、素材与属性面板、画幅比切换；支持导出成片（H.264 / HEVC / AV1）与 VTT 字幕。
+- 竖屏剪辑室：预览播放条、多轨触控时间线（选择、切刀、播放头分割、裁剪、框选多选、长按拖动、吸附与磁性、波纹裁剪/删除、定格帧、按播放头裁剪、缩放、撤销重做）、轨道显示/隐藏与静音/锁定、字幕（自动字幕、手机导入字幕、缺少组件时确认安装并继续）、素材按轨道末尾/播放头添加、素材与属性面板、画幅比切换；支持导出成片（H.264 / HEVC / AV1）与 VTT 字幕下载。
 
 ### 更多能力
 

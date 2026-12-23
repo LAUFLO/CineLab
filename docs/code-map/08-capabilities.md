@@ -2,7 +2,7 @@
 
 日期：2026-12-08
 状态：现行
-适用版本：v0.8.2
+适用版本：v0.8.3
 最后核对：2026-12-23
 > 2026-12-23：自定义工具栏开关居中与剪辑室节点按钮高度统一——`ToolbarSettings` 原手写开关用 `Button` 加绝对定位滑块，受 `border` 占用内容盒影响导致白色滑块偏下；改用共享 `Switch size="sm"` 组件（flex 居中），实测轨道高 12 / 滑块 8、上下间距均 2px、`centerYDelta=0`。`StudioNodeView` 底栏「剪辑室/VTT」改用 `Button size="xs"`（去掉 `!h-7`），与 `size="sm"` 导出按钮、`ExportOptions` Select 在移动 Web 统一 32px（桌面 28px）；移动模拟实测底栏所有按钮高度一致（33.6px 屏幕缩放后），不再出现 28/32 混用。证据：`ToolbarSettings.tsx`、`StudioNodeView.tsx`、`.opencode/handover/evidence/2026-12-23-switch-mobile-buttons.md`。
 > 2026-12-23：移动端剪辑室保存画布报错修复——`studioNodeSchema.data.references` 兼容字符串与字符串数组（`Record<string, string | string[]>`，与 `StudioNodeData` / `referencesFromDoc` 一致），修复移动端保存含多版本引用的剪辑室时 `project:save-canvas` 校验失败（`invalid_union` / `expected string, received array`）；新增 `project-schema.test.ts` 用例覆盖旧字符串与新数组格式；隔离实例主进程实测含数组引用的画布保存成功并正确落盘。

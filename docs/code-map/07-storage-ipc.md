@@ -2,7 +2,7 @@
 
 日期：2026-11-30
 状态：现行
-适用版本：v0.8.2
+适用版本：v0.8.3
 最后核对：2026-12-23
 > 2026-12-23：移动 Web `api-shim` 补齐非约定命名通道别名（media 人声/深度/视觉任务 6 项、timeline 取消导出/转写、stage 取消导出、storage 上传统计、library 迁移取消、team 实时/封面/远端媒体 7 项），补 `generate.onEvent`→`generation:event` 与 `catalog` 命名空间；修正去动词前缀回退的首字母 kebab；`check-mobile-rpc` 增加 `api-shim` 解析一致性门禁（逐项模拟 preload invoke/send/event 解析并比对真实通道）。
 > 2026-12-21：新增 `timeline-render` 专用 preload 与二进制帧通道；`server/http.ts` 兼容 Windows 透明加密文件 stat 与 `.tmp` rename EXDEV 回退；导出拼接清单改用 `.ffconcat` 规避透明加密阻断 ffmpeg。

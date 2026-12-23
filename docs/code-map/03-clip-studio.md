@@ -2,7 +2,7 @@
 
 日期：2026-12-10
 状态：现行
-适用版本：v0.8.2
+适用版本：v0.8.3
 最后核对：2026-12-23
 
 > 2026-12-23：移动端剪辑室功能补齐——手机端字幕导入经 `api-shim` 适配为浏览器选文件→`/api/upload/temp`→`timeline:import-subtitles(path)`，VTT 导出在主进程落盘后通过 `/api/media/project/...` 下载到手机；移动工具面板补齐轨道显示/隐藏、静音、锁定开关（`setTrackFlag`）与锁定轨添加校验；`magnet` 接入移动端裁剪 `ripple`，新增「波纹删除」；定格帧抽取为共享 `studio/freeze-frame.ts`（桌面快捷键与移动端共用）；新增按播放头删除左侧/右侧（批量 `trimClip`，支持磁性联动）；多选模式支持空白区域框选（`computeMarqueeSelection`，纯函数单测）；素材面板新增「轨道末尾 / 播放头」添加位置切换（`buildMobileAssetAdd`，播放头使用 `addClipsInSequence` insert）；自动字幕缺组件时确认后经 `components.install` 远程触发桌面安装、显示百分比并在安装完成后自动继续转写；导出中按钮改为显示「取消导出」。证据：`src/renderer/src/studio/freeze-frame.ts`、`src/renderer/src/studio/mobile/{MobileStudioTimeline,MobileStudioPanel,MobileStudioToolsPanel,MobileStudioLayout,useMobileTimelineTools,mobile-studio-utils}.tsx`、`src/mobile-web/api-shim.ts`、`scripts/check-mobile-rpc.mjs`、`src/renderer/src/studio/mobile/__tests__/mobile-studio-utils.test.ts`。

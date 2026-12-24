@@ -61,13 +61,13 @@ CineLab is a local-first AI creation workspace. Generate images, video, audio, t
 
 ## Download and installation
 
-Current version: **v0.8.3**. See [CHANGELOG.en.md](CHANGELOG.en.md) for the full change log.
+Current version: **v0.8.4**. See [CHANGELOG.en.md](CHANGELOG.en.md) for the full change log.
 
 | Platform | Recommended file | Requirements |
 |---|---|---|
-| Windows | `CineLab-0.8.3-x64.exe` | Windows 10 / 11 x64 |
-| macOS (Apple Silicon) | `CineLab-0.8.3-arm64.dmg` | macOS 13+, Apple Silicon |
-| macOS (Intel) | `CineLab-0.8.3-x64.dmg` | macOS 13+, Intel |
+| Windows | `CineLab-0.8.4-x64.exe` | Windows 10 / 11 x64 |
+| macOS (Apple Silicon) | `CineLab-0.8.4-arm64.dmg` | macOS 13+, Apple Silicon |
+| macOS (Intel) | `CineLab-0.8.4-x64.dmg` | macOS 13+, Intel |
 
 ### Windows
 
@@ -96,7 +96,7 @@ Verify the installer against `SHA256SUMS.txt` on the release page. If update che
 
 ![CineLab Clip Studio: live preview, multi-track timeline and inspector](docs/brand/readme/feature-clip-studio.png)
 
-- Multi-track timeline for video, audio, subtitles and images: trim, split, snapping, speed, volume, fades and transitions; multi-select, box select and clipboard, track visibility, mute and lock; canvas assets connect straight into the Clip Studio and exported versions write back to canvas nodes.
+- Multi-track timeline for video, audio, subtitles and images: trim, split, snapping, speed, volume, fades and transitions; multi-select, box select and clipboard, track visibility, mute and lock; canvas assets connect straight into the Clip Studio. Exports appear as a regular video node to the right of the Clip Studio with a visible connection; each export adds a version while keeping older versions, and you can drag a connection to an existing video node to designate it as the film node.
 - Automatic rough cut: remove silence, split by shot, beat markers and beat cuts, script-to-film and music sync; local Whisper subtitles with word-level highlighting and WebVTT export.
 - Live preview and inspector side by side; clips support volume, fades, blend modes, crop and background editing; exports support quality presets, hardware encoding detection with fallback and parallel segmented rendering.
 

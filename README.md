@@ -61,13 +61,13 @@ CineLab 是一个本地优先的 AI 创作工作台。图片、视频、音频�
 
 ## 下载与安装
 
-当前版本 **v0.8.3**，完整变更见 [CHANGELOG.md](CHANGELOG.md)。
+当前版本 **v0.8.4**，完整变更见 [CHANGELOG.md](CHANGELOG.md)。
 
 | 平台 | 推荐文件 | 系统要求 |
 |---|---|---|
-| Windows | `CineLab-0.8.3-x64.exe` | Windows 10 / 11 x64 |
-| macOS (Apple Silicon) | `CineLab-0.8.3-arm64.dmg` | macOS 13+，Apple Silicon |
-| macOS (Intel) | `CineLab-0.8.3-x64.dmg` | macOS 13+，Intel |
+| Windows | `CineLab-0.8.4-x64.exe` | Windows 10 / 11 x64 |
+| macOS (Apple Silicon) | `CineLab-0.8.4-arm64.dmg` | macOS 13+，Apple Silicon |
+| macOS (Intel) | `CineLab-0.8.4-x64.dmg` | macOS 13+，Intel |
 
 ### Windows
 
@@ -96,7 +96,7 @@ CineLab 是一个本地优先的 AI 创作工作台。图片、视频、音频�
 
 ![CineLab 剪辑室：实时预览、多轨时间线与属性面板](docs/brand/readme/feature-clip-studio.png)
 
-- 视频、音频、字幕、图片多轨时间线：裁剪、切分、吸附、变速、音量、淡入淡出与转场；多选、框选与剪贴板，轨道显示/隐藏、静音与锁定；画布素材可直接连线进入剪辑室，导出版本可回写画布节点。
+- 视频、音频、字幕、图片多轨时间线：裁剪、切分、吸附、变速、音量、淡入淡出与转场；多选、框选与剪贴板，轨道显示/隐藏、静音与锁定；画布素材可直接连线进入剪辑室。导出的成片以普通视频节点出现在剪辑室右侧并自动连线，每次导出追加版本且旧版本保留，也可拖线把已有视频节点指定为成片节点。
 - 自动粗剪：删静音、按镜头切分、节拍标记与节拍切分、文案成片与音乐卡点；本地 Whisper 字幕（逐词高亮），可导出 WebVTT。
 - 实时预览与属性面板同屏；片段支持音量、淡入淡出、混合模式、裁剪与背景编辑；导出支持质量档、硬件编码探测与失败回退、并行分段渲染。
 

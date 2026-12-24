@@ -1,6 +1,18 @@
 import { NODE_META, TITLE_HEIGHT } from '@shared/canvas-schema'
 import { layoutCanvasGraph } from '@shared/canvas-layout'
-import { externalWrite, isGroupNode, nodeSize, HISTORY_LIMIT, cloneSnapshot, remapNodeReferences, remapEdges, childrenOf, type CanvasNode } from '../../canvas-model'
+import {
+  externalWrite,
+  isGroupNode,
+  isStudioNode,
+  nodeSize,
+  HISTORY_LIMIT,
+  cloneSnapshot,
+  remapNodeReferences,
+  remapEdges,
+  childrenOf,
+  type CanvasNode
+} from '../../canvas-model'
+import { isStudioFilmEdge, isStudioFilmNode } from '../../studio-film'
 import { useUIStore } from '../../ui'
 import i18n from '../../../i18n'
 
@@ -111,12 +123,49 @@ function performRemoveNodesByIds(
 
   get().pushHistory()
 
+  // 删除剪辑室时保留成片视频节点（清关联变成普通视频）；删除成片节点时清空剪辑室关联
+  const nextNodes = get()
+    .nodes.filter((node) => !ids.has(node.id))
+    .map((node) => {
+      if (isStudioFilmNode(node) && node.data.studioNodeId && ids.has(node.data.studioNodeId)) {
+        const { studioNodeId: _drop, ...rest } = node.data
+        return { ...node, data: rest } as CanvasNode
+      }
+      if (
+        isStudioNode(node) &&
+        node.data.filmNodeId &&
+        ids.has(node.data.filmNodeId)
+      ) {
+        return {
+          ...node,
+          data: {
+            ...node.data,
+            filmNodeId: undefined,
+            filmStatus:
+              (node.data.clipCount ?? 0) > 0
+                ? ('pending' as const)
+                : ('empty' as const),
+            upstreamAck: undefined
+          }
+        } as CanvasNode
+      }
+      return node
+    })
+
   set({
-    nodes: get().nodes.filter((node) => !ids.has(node.id)),
+    nodes: nextNodes,
     edges: get().edges.filter(
       (edge) => !ids.has(edge.source) && !ids.has(edge.target)
     )
   })
+
+  for (const parentId of new Set(
+    nextNodes
+      .map((node) => node.parentId)
+      .filter((id): id is string => Boolean(id))
+  )) {
+    get().syncGroupBounds(parentId)
+  }
 
   return ids.size
 }
@@ -385,11 +434,29 @@ copySelection: () => {
         selected.push(child)
       }
     }
+    // 成片节点不随所属剪辑室一起复制
+    const selectedStudioIds = new Set(
+      selected.filter(isStudioNode).map((node) => node.id)
+    )
+    if (selectedStudioIds.size > 0) {
+      for (let index = selected.length - 1; index >= 0; index -= 1) {
+        const node = selected[index]
+        if (
+          isStudioFilmNode(node) &&
+          node.data.studioNodeId &&
+          selectedStudioIds.has(node.data.studioNodeId)
+        ) {
+          selected.splice(index, 1)
+          ids.delete(node.id)
+        }
+      }
+    }
 
     const edges = get().edges.filter(
-      (edge) => ids.has(edge.source) && ids.has(edge.target)
+      (edge) => !isStudioFilmEdge(edge) && ids.has(edge.source) && ids.has(edge.target)
     )
     const boundaryEdges = get().edges.filter((edge) => {
+      if (isStudioFilmEdge(edge)) return false
       const sourceInside = ids.has(edge.source)
       const targetInside = ids.has(edge.target)
       return sourceInside !== targetInside
@@ -450,7 +517,19 @@ pasteNodes: (position, studioTimelines, stageDocs) => {
       if (clone.type === 'studio') {
         clone.data.timelineId = studioTimelines?.get(node.id) as string
         clone.data.filmNodeId = undefined
+        delete clone.data.outputs
+        delete clone.data.selectedOutputId
+        clone.data.filmStatus =
+          (clone.data.clipCount ?? 0) > 0 ? 'pending' : 'empty'
         clone.data.title = `${clone.data.title} 副本`
+      }
+      if (isStudioFilmNode(clone)) {
+        const { studioNodeId: _drop, ...rest } = clone.data
+        clone.data = {
+          ...rest,
+          assetOnly: undefined,
+          title: `${clone.data.title} 副本`
+        } as typeof clone.data
       }
 
       if (clone.type === 'stage') {
@@ -479,7 +558,9 @@ pasteNodes: (position, studioTimelines, stageDocs) => {
       ...pastedNodes.map((node) => node.id)
     ])
     const pastedEdges = remapEdges(
-      [...clipboard.edges, ...(clipboard.boundaryEdges ?? [])],
+      [...clipboard.edges, ...(clipboard.boundaryEdges ?? [])].filter(
+        (edge) => !isStudioFilmEdge(edge)
+      ),
       idMap,
       liveIds,
       stamp
@@ -517,18 +598,35 @@ duplicateSelection: (studioTimelines, stageDocs) => {
       }
     }
 
-    const expanded = allNodes.filter(
+    let expanded = allNodes.filter(
       (node) =>
         ids.has(node.id) &&
         node.type !== 'film' &&
         (node.type !== 'studio' || studioTimelines?.has(node.id)) &&
         (node.type !== 'stage' || stageDocs?.has(node.id))
     )
+    const selectedStudioIds = new Set(
+      expanded.filter(isStudioNode).map((node) => node.id)
+    )
+    if (selectedStudioIds.size > 0) {
+      expanded = expanded.filter(
+        (node) =>
+          !(
+            isStudioFilmNode(node) &&
+            node.data.studioNodeId &&
+            selectedStudioIds.has(node.data.studioNodeId)
+          )
+      )
+    }
     const expandedIds = new Set(expanded.map((node) => node.id))
     const internalEdges = get().edges.filter(
-      (edge) => expandedIds.has(edge.source) && expandedIds.has(edge.target)
+      (edge) =>
+        !isStudioFilmEdge(edge) &&
+        expandedIds.has(edge.source) &&
+        expandedIds.has(edge.target)
     )
     const boundaryEdges = get().edges.filter((edge) => {
+      if (isStudioFilmEdge(edge)) return false
       const sourceInside = expandedIds.has(edge.source)
       const targetInside = expandedIds.has(edge.target)
       return sourceInside !== targetInside
@@ -556,7 +654,19 @@ duplicateSelection: (studioTimelines, stageDocs) => {
       if (clone.type === 'studio') {
         clone.data.timelineId = studioTimelines?.get(node.id) as string
         clone.data.filmNodeId = undefined
+        delete clone.data.outputs
+        delete clone.data.selectedOutputId
+        clone.data.filmStatus =
+          (clone.data.clipCount ?? 0) > 0 ? 'pending' : 'empty'
         clone.data.title = `${clone.data.title} 副本`
+      }
+      if (isStudioFilmNode(clone)) {
+        const { studioNodeId: _drop, ...rest } = clone.data
+        clone.data = {
+          ...rest,
+          assetOnly: undefined,
+          title: `${clone.data.title} 副本`
+        } as typeof clone.data
       }
 
       if (clone.type === 'stage') {

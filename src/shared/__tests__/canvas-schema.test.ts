@@ -7,7 +7,7 @@ import {
   TITLE_HEIGHT,
   mediaFrameNodeSize
 } from '../canvas-schema'
-import { groupColorSchema } from '../project-schema'
+import { canvasNodeSchema, groupColorSchema } from '../project-schema'
 
 describe('node metadata', () => {
   it('keeps the agreed default node sizes', () => {
@@ -61,5 +61,55 @@ describe('group color schema', () => {
       expect(groupColorSchema.safeParse(legacy).success).toBe(true)
     }
     expect(groupColorSchema.safeParse('other').success).toBe(false)
+  })
+})
+
+describe('studio film node schema', () => {
+  const outputs = (count: number): Array<Record<string, unknown>> =>
+    Array.from({ length: count }, (_, index) => ({
+      id: `v${index + 1}`,
+      path: `exports/v${index + 1}.mp4`,
+      scope: 'project',
+      kind: 'video',
+      createdAt: '2026-12-24T00:00:00.000Z',
+      model: '剪辑室'
+    }))
+
+  it('accepts linked studio film video nodes with more than 20 versions', () => {
+    const parsed = canvasNodeSchema.safeParse({
+      id: 'video_film',
+      type: 'cine',
+      position: { x: 600, y: 100 },
+      data: {
+        kind: 'video',
+        title: '剪辑室 1 · 成片',
+        status: 'done',
+        assetOnly: true,
+        studioNodeId: 'studio_1',
+        outputs: outputs(25),
+        selectedOutputId: 'v25',
+        templates: []
+      }
+    })
+    expect(parsed.success).toBe(true)
+  })
+
+  it('keeps legacy studio outputs readable for migration', () => {
+    const parsed = canvasNodeSchema.safeParse({
+      id: 'studio_1',
+      type: 'studio',
+      position: { x: 100, y: 100 },
+      data: {
+        kind: 'studio',
+        title: '剪辑室 1',
+        status: 'done',
+        timelineId: 'timeline_1',
+        filmStatus: 'ready',
+        outputs: outputs(2),
+        selectedOutputId: 'v2',
+        templates: []
+      }
+    })
+    expect(parsed.success).toBe(true)
   })
 })

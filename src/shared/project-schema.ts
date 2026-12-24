@@ -284,13 +284,14 @@ export const cineNodeSchema = z.object({
       })
       .optional(),
     outputUrl: z.string().max(2000).optional(),
-    outputs: z.array(outputRefSchema).max(100).optional(),
+    outputs: z.array(outputRefSchema).max(1000).optional(),
     selectedOutputId: z.string().max(120).optional(),
     progress: z.number().min(0).max(100).optional(),
     error: z.string().max(2000).optional(),
     errorDetail: z.string().max(2000).optional(),
     templates: z.array(z.string().max(100)).max(20),
     assetOnly: z.boolean().optional(),
+    studioNodeId: z.string().max(120).optional(),
     localTask: z
       .object({
         kind: z.enum(['vision', 'stem', 'depth']),

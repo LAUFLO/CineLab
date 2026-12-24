@@ -7,14 +7,14 @@
 
 | 编号 | 模块 | 文件 | 行数 |
 |---|---|---|---|
-| 01 | [画布](./01-canvas.md) | 171 | 52901 |
+| 01 | [画布](./01-canvas.md) | 172 | 53447 |
 | 02 | [生成与模型](./02-generation.md) | 146 | 48447 |
-| 03 | [剪辑室](./03-clip-studio.md) | 65 | 16963 |
+| 03 | [剪辑室](./03-clip-studio.md) | 65 | 16971 |
 | 04 | [导演台与白模预演](./04-director-stage.md) | 62 | 19644 |
 | 05 | [逐帧拉片](./05-film-study.md) | 17 | 6242 |
-| 06 | [CineBot 与 Agent](./06-agent.md) | 78 | 26586 |
-| 07 | [存储、IPC 与安全](./07-storage-ipc.md) | 182 | 46694 |
-| 10 | [UI 组件与面板](./10-ui.md) | 101 | 24651 |
+| 06 | [CineBot 与 Agent](./06-agent.md) | 78 | 26592 |
+| 07 | [存储、IPC 与安全](./07-storage-ipc.md) | 182 | 46695 |
+| 10 | [UI 组件与面板](./10-ui.md) | 101 | 24640 |
 | 12 | [i18n](./12-i18n.md) | 7 | 535 |
 
 > 只统计互斥归属的目录/文件；renderer 的节点组件统一归 01，其他模块在正文中引用。
@@ -419,6 +419,7 @@
 - `src/renderer/src/stores/__tests__/offline-queue-storage.test.ts`
 - `src/renderer/src/stores/__tests__/offline-queue.test.ts`
 - `src/renderer/src/stores/__tests__/presence-dedupe.test.ts`
+- `src/renderer/src/stores/__tests__/studio-film.test.ts`
 - `src/renderer/src/stores/__tests__/text-defer.test.ts`
 - `src/renderer/src/stores/team/__tests__/access.test.ts`
 - `src/renderer/src/studio/__tests__/optimization.test.ts`

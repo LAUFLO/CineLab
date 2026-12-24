@@ -1,10 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { createPortal } from 'react-dom'
 import { Handle, Position, type NodeProps } from '@xyflow/react'
 import { docDurationMs, formatTimecode } from '@shared/timeline-layout'
 import type { TimelineDoc } from '@shared/timeline-schema'
-import { assetUrl } from '../../lib/asset-url'
 import { Icon } from '../../components/Icon'
 
 import {
@@ -12,10 +10,10 @@ import {
   useCanvasStore,
   type StudioNode
 } from '../../stores/canvas'
+import { getStudioFilmNode } from '../../stores/studio-film'
 import { useStudioStore } from '../../stores/studio'
 import { useTimelineStore } from '../../stores/timeline'
 import { useUIStore } from '../../stores/ui'
-import { VideoPlayer } from './VideoPlayer'
 import { TimelineCanvas } from '../../studio/TimelineCanvas'
 import { useTimelineAudio } from '../../studio/useTimelineAudio'
 import {
@@ -29,7 +27,7 @@ import {
   invalidateTimelineCache,
   setCachedTimeline
 } from '../../studio/docCache'
-import { Input, Button, IconButton, useLayerStackZ } from '../../components/ui'
+import { Input, Button } from '../../components/ui'
 import { ExportOptions } from '../../studio/ExportOptions'
 import { useTimelineExport } from '../../studio/useTimelineExport'
 
@@ -56,25 +54,29 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
   const { t } = useTranslation('canvas')
   const [editingTitle, setEditingTitle] = useState(false)
   const [titleDraft, setTitleDraft] = useState(data.title)
-  const [previewOpen, setPreviewOpen] = useState(false)
-  const previewZ = useLayerStackZ(previewOpen)
   const patchStudioNode = useCanvasStore((state) => state.patchStudioNode)
-  const removeEdges = useCanvasStore((state) => state.removeEdges)
   const setStudioFilmStatus = useCanvasStore(
     (state) => state.setStudioFilmStatus
   )
-  const applyStudioOutput = useCanvasStore((state) => state.applyStudioOutput)
+  const filmNode = useCanvasStore((state) => {
+    const studio = state.nodes.find(
+      (node): node is StudioNode => node.id === id && isStudioNode(node)
+    )
+    return studio ? getStudioFilmNode(state.nodes, studio) : null
+  })
   const openStudio = useStudioStore((state) => state.openStudio)
   const showToast = useUIStore((state) => state.showToast)
 
-  const outputs = data.outputs ?? []
-  const selectedIndex = outputs.findIndex(
-    (item) => item.id === data.selectedOutputId
+  const filmOutputs = filmNode?.data.outputs ?? []
+  const filmSelectedIndex = Math.max(
+    0,
+    filmOutputs.findIndex(
+      (item) => item.id === filmNode?.data.selectedOutputId
+    )
   )
-  const currentIndex = selectedIndex >= 0 ? selectedIndex : 0
-  const current = outputs[currentIndex] ?? null
-  const filmStatus = data.filmStatus ?? (current ? 'ready' : 'pending')
-  const assetSrc = current ? assetUrl(current.path, current.scope) : null
+  const filmCurrent = filmOutputs[filmSelectedIndex] ?? filmOutputs[0] ?? null
+  const hasFilm = filmOutputs.length > 0
+  const filmStatus = data.filmStatus ?? (hasFilm ? 'ready' : 'pending')
   const clipCount = data.clipCount ?? 0
   const [previewDoc, setPreviewDoc] = useState<TimelineDoc | null>(null)
   const previewRatio = previewDoc
@@ -82,7 +84,6 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
     : 16 / 9
   const [previewPlaying, setPreviewPlaying] = useState(false)
   const [previewTimeMs, setPreviewTimeMs] = useState(0)
-  const [previewTab, setPreviewTab] = useState<'live' | 'exported'>('live')
   const previewTimeMsRef = useRef(previewTimeMs)
   previewTimeMsRef.current = previewTimeMs
   const studioOpen = useStudioStore((state) => state.open)
@@ -179,45 +180,24 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
     return () => releaseVideoPlayback(playbackId)
   }, [previewPlaying, id])
 
-  // 打开大预览时暂停节点小窗播放
-  useEffect(() => {
-    if (previewOpen) setPreviewPlaying(false)
-  }, [previewOpen])
-
-  // 关闭大预览或切到版本时释放出声名额
-  useEffect(() => {
-    if (previewOpen && previewTab !== 'live') {
-      releaseAudioPlayback('studio-preview')
-    }
-  }, [previewOpen, previewTab])
-
-  // 节点小窗/大预览播放时占用唯一出声名额，避免多个节点同时出声
+  // 节点小窗播放时占用唯一出声名额，避免多个节点同时出声
   useEffect(() => {
     if (!previewPlaying) return
     acquireAudioPlayback('studio-preview', () => setPreviewPlaying(false))
     return () => releaseAudioPlayback('studio-preview')
   }, [previewPlaying])
 
-  // 节点小窗与大预览共用同一套时间线音频；大预览切到导出页签时静音
+  // 节点小窗使用时间线音频
   useTimelineAudio(
     previewDoc,
-    previewPlaying && (!previewOpen || previewTab === 'live'),
+    previewPlaying,
     () => previewTimeMsRef.current
   )
 
   const durationMs =
     data.durationMs && data.durationMs > 0
       ? data.durationMs
-      : Math.round((current?.duration ?? 0) * 1000)
-
-  useEffect(() => {
-    if (!previewOpen) return
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') setPreviewOpen(false)
-    }
-    document.addEventListener('keydown', onKeyDown)
-    return () => document.removeEventListener('keydown', onKeyDown)
-  }, [previewOpen])
+      : Math.round((filmCurrent?.duration ?? 0) * 1000)
 
   const submitTitle = (): void => {
     const next = titleDraft.trim()
@@ -228,53 +208,6 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
   const open = (event?: React.MouseEvent): void => {
     event?.stopPropagation()
     openStudio(id)
-  }
-
-  const shiftVersion = (delta: number): void => {
-    const next = outputs[currentIndex + delta]
-    if (next) patchStudioNode(id, { selectedOutputId: next.id })
-  }
-
-  const deleteVersion = async (event: React.MouseEvent): Promise<void> => {
-    event.stopPropagation()
-    if (!current) return
-    if (!window.confirm(t('studioNode.deleteVersionConfirm'))) {
-      return
-    }
-
-    const output = current
-    const remaining = outputs.filter((item) => item.id !== output.id)
-    const nextSelected = remaining[0]
-
-    const state = useCanvasStore.getState()
-    const stillReferenced = state.nodes.some((node) => {
-      if (node.id === id) return false
-      const nodeOutputs = (node.data as { outputs?: { path: string }[] }).outputs
-      return nodeOutputs?.some((item) => item.path === output.path) ?? false
-    })
-
-    patchStudioNode(id, {
-      outputs: remaining,
-      selectedOutputId: nextSelected?.id,
-      filmStatus: remaining.length > 0 ? 'ready' : 'pending'
-    })
-
-    if (remaining.length === 0) {
-      const edges = state.edges.filter((edge) => edge.source === id)
-      if (edges.length > 0) {
-        removeEdges(edges.map((edge) => edge.id))
-      }
-    }
-
-    if (!stillReferenced) {
-      await window.api.export.deleteFile(output.path).catch(() => undefined)
-    }
-
-    showToast(
-      stillReferenced
-        ? t('studioNode.deletedVersionReferenced')
-        : t('studioNode.deletedVersion')
-    )
   }
 
   const loadStudioDoc = async (): Promise<{
@@ -299,7 +232,7 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
         openDoc ?? (await window.api.timeline.load(studio.data.timelineId))
       return { studio, doc }
     } catch (error) {
-      setStudioFilmStatus(id, current ? 'stale' : 'pending')
+      setStudioFilmStatus(id, hasFilm ? 'stale' : 'pending')
       showToast(error instanceof Error ? error.message : String(error), 'error')
       return null
     }
@@ -413,51 +346,6 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
                 >
                   {previewPlaying ? '❚❚' : '▶'}
                 </Button>
-                {assetSrc ? (
-                  <IconButton
-                    label={t('studioNode.viewVersion')}
-                    size="sm"
-                    shape="circle"
-                    variant="ghost"
-                    className="nodrag nopan absolute right-2 top-2 !border !border-border !bg-surface/80 !text-fg-muted hover:!bg-surface hover:!text-fg"
-                    onClick={(event) => {
-                      event.stopPropagation()
-                      setPreviewOpen(true)
-                    }}
-                  >
-                    <Icon name="film" size={14} />
-                  </IconButton>
-                ) : null}
-              </>
-            ) : assetSrc ? (
-              <>
-                <div className="relative h-full w-full overflow-hidden bg-media-bg">
-                  <video
-                    key={current?.id}
-                    src={assetSrc}
-                    className="h-full w-full object-contain"
-                    muted
-                    playsInline
-                    preload="auto"
-                    onLoadedMetadata={(event) => {
-                      const video = event.currentTarget
-                      video.currentTime = Math.min(0.1, video.duration || 0)
-                    }}
-                  />
-                </div>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="none"
-                  className="nodrag nopan absolute top-1/2 left-1/2 !h-11 !w-11 -translate-x-1/2 -translate-y-1/2 !rounded-full !border !border-[var(--media-border-strong)] !bg-[var(--media-chip-bg)] !text-[15px] !text-media-text hover:!bg-[var(--media-chip-hover)] hover:!text-media-text"
-                  title={t('studioNode.playFilm')}
-                  onClick={(event) => {
-                    event.stopPropagation()
-                    setPreviewOpen(true)
-                  }}
-                >
-                  ▶
-                </Button>
               </>
             ) : (
               <div
@@ -506,67 +394,18 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
             <span className="flex min-w-0 items-center gap-1.5 overflow-hidden truncate whitespace-nowrap">
               {clipCount > 0
                 ? t('studioNode.clipCount', { count: clipCount })
-                : current
+                : hasFilm
                   ? t('studioNode.exportVersion')
                   : t('studioNode.noClips')}
               <span className="text-fg-subtle opacity-70">·</span>
               {formatTimecode(durationMs)}
-              {current ? (
+              {filmCurrent ? (
                 <>
                   <span className="text-fg-subtle opacity-70">·</span>
-                  {current.width ?? '—'}×{current.height ?? '—'}
+                  {filmCurrent.width ?? '—'}×{filmCurrent.height ?? '—'}
                 </>
               ) : null}
             </span>
-
-            {outputs.length > 1 ? (
-              <span className="nodrag nopan inline-flex shrink-0 items-center gap-0.5">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="none"
-                  className="!h-[18px] !w-[18px] !rounded-pill !text-[11px] !text-inherit enabled:hover:!bg-[var(--media-hover)] disabled:!cursor-default disabled:!opacity-35"
-                  title={t('studioNode.earlierVersions')}
-                  disabled={currentIndex >= outputs.length - 1}
-                  onClick={(event) => {
-                    event.stopPropagation()
-                    shiftVersion(1)
-                  }}
-                >
-                  ‹
-                </Button>
-                <span className="px-0.5 tabular-nums">
-                  {outputs.length - currentIndex}/{outputs.length}
-                </span>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="none"
-                  className="!h-[18px] !w-[18px] !rounded-pill !text-[11px] !text-inherit enabled:hover:!bg-[var(--media-hover)] disabled:!cursor-default disabled:!opacity-35"
-                  title={t('studioNode.laterVersions')}
-                  disabled={currentIndex <= 0}
-                  onClick={(event) => {
-                    event.stopPropagation()
-                    shiftVersion(-1)
-                  }}
-                >
-                  ›
-                </Button>
-              </span>
-            ) : null}
-
-            {current ? (
-              <Button
-                type="button"
-                variant="ghost"
-                size="none"
-                className="!h-[18px] !w-[18px] !rounded-pill !text-[11px] !text-inherit enabled:hover:!bg-[var(--media-hover)]"
-                title={t('studioNode.deleteVersion')}
-                onClick={(event) => void deleteVersion(event)}
-              >
-                <Icon name="trash" size={10} />
-              </Button>
-            ) : null}
           </div>
 
           <div className="nodrag nopan flex min-w-0 items-center gap-1 px-3 pb-2.5">
@@ -602,7 +441,7 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
             >
               {busy
                 ? t('studioNode.cancelExport')
-                : current
+                : hasFilm
                   ? t('studioNode.reExport')
                   : t('studioNode.exportFilm')}
             </Button>
@@ -628,91 +467,6 @@ export function StudioNodeView({ id, data, selected }: NodeProps<StudioNode>) {
         </Handle>
       </div>
 
-      {previewOpen && (current || (previewDoc && previewDoc.clips.length > 0))
-        ? createPortal(
-            <div
-              className="cm-mobile-media-overlay fixed inset-0 flex items-center justify-center bg-overlay p-12"
-              style={{ zIndex: previewZ }}
-              onPointerDown={() => setPreviewOpen(false)}
-            >
-              <div
-                className="relative flex aspect-video max-h-[calc(100vh-96px)] w-[min(1280px,calc(100vw-96px))] items-center justify-center overflow-hidden rounded-card bg-media-bg shadow-float"
-                onPointerDown={(event) => event.stopPropagation()}
-              >
-                <div className="nodrag nopan absolute top-3 left-3 z-10 flex gap-1 rounded-pill bg-[var(--media-chip-bg)] p-1 backdrop-blur">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className={`!rounded-pill !px-3 !text-[11.5px] ${ previewTab === 'live' ? '!bg-[var(--media-hover)] !text-media-text' : '!text-media-text/70' }`}
-                    onClick={() => setPreviewTab('live')}
-                    disabled={!previewDoc || previewDoc.clips.length === 0}
-                  >
-                    {t('studioNode.livePreviewLabel')}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className={`!rounded-pill !px-3 !text-[11.5px] ${ previewTab === 'exported' ? '!bg-[var(--media-hover)] !text-media-text' : '!text-media-text/70' }`}
-                    onClick={() => setPreviewTab('exported')}
-                    disabled={!current}
-                  >
-                    {t('studioNode.versionLabel')}
-                  </Button>
-                </div>
-
-                {previewTab === 'live' && previewDoc && previewDoc.clips.length > 0 ? (
-                  <>
-                    <TimelineCanvas
-                      doc={previewDoc}
-                      timeMs={previewTimeMs}
-                      playing={previewPlaying}
-                      renderScale={0.5}
-                      className="block max-h-full max-w-full"
-                    />
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="none"
-                      className="nodrag nopan absolute bottom-6 left-1/2 !h-11 !w-11 -translate-x-1/2 !rounded-full !border !border-[var(--media-border-strong)] !bg-[var(--media-chip-bg)] !text-[15px] !text-media-text hover:!bg-[var(--media-chip-hover)] hover:!text-media-text"
-                      title={previewPlaying ? t('studioNode.pausePreview') : t('studioNode.playPreview')}
-                      onClick={() => {
-                        if (previewPlaying) {
-                          releaseAudioPlayback('studio-preview')
-                          setPreviewPlaying(false)
-                        } else {
-                          acquireAudioPlayback('studio-preview', () =>
-                            setPreviewPlaying(false)
-                          )
-                          setPreviewTimeMs(0)
-                          setPreviewPlaying(true)
-                        }
-                      }}
-                    >
-                      {previewPlaying ? '❚❚' : '▶'}
-                    </Button>
-                  </>
-                ) : previewTab === 'live' ? (
-                  <div className="flex h-full w-full items-center justify-center text-[12px] text-media-text/60">
-                    {t('studioNode.timelineEmptyTitle')}
-                  </div>
-                ) : current ? (
-                  <VideoPlayer
-                    src={assetUrl(current.path, current.scope)}
-                    path={current.path}
-                    fps={current.fps}
-                  />
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center text-[12px] text-media-text/60">
-                    {t('studioNode.noVersions')}
-                  </div>
-                )}
-              </div>
-            </div>,
-            document.body
-          )
-        : null}
     </>
   )
 }

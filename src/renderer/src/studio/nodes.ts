@@ -20,6 +20,7 @@ import {
   type CanvasNode
 } from '../stores/canvas'
 import { useLibraryStore } from '../stores/library'
+import { studioFilmHasOutput } from '../stores/studio-film'
 import { referencesFromDoc } from './references'
 
 /** 在画布坐标创建剪辑室节点 */
@@ -260,7 +261,7 @@ export function syncStudioAfterSave(
   if (!refreshed || !isStudioNode(refreshed)) return
   const studioData = refreshed.data
   const current = studioData.filmStatus
-  const hasOutput = (studioData.outputs?.length ?? 0) > 0
+  const hasOutput = studioFilmHasOutput(state.nodes, refreshed)
 
   if (clipCount === 0) {
     // 时间线清空但已有成片时保留成片，只标记待更新

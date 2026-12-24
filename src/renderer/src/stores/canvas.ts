@@ -94,8 +94,11 @@ export interface CanvasStore {
   patchStageNode: (nodeId: string, patch: Partial<StageNodeData>) => void
   patchVideoOpNode: (nodeId: string, patch: Partial<VideoOpNodeData>) => void
   setStudioFilmStatus: (studioNodeId: string, filmStatus: FilmStatus) => void
-  applyStudioOutput: (studioNodeId: string, output: OutputRef) => void
-  detachStudioOutput: (studioNodeId: string) => string | null
+  applyStudioFilmOutput: (
+    studioNodeId: string,
+    output: OutputRef,
+    options?: { upstreamAck?: string; title?: string; filmNodeId?: string }
+  ) => { filmNodeId: string; created: boolean } | null
   addAssetNodes: (
     kind: NodeKind,
     origin: XYPosition,

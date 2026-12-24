@@ -348,9 +348,7 @@ function buildSections(node: CanvasNode, ctx: MenuContext): MenuSection[] {
   const studio = isStudioNode(node) ? node : null
   const videoOp = node.type === 'video-op' ? node : null
 
-  const hasOutput =
-    (cine?.data.outputs?.length ?? 0) > 0 ||
-    (studio?.data.outputs?.length ?? 0) > 0
+  const hasOutput = (cine?.data.outputs?.length ?? 0) > 0
 
   const common: MenuAction[] = []
   if (cine) {
@@ -476,33 +474,12 @@ function buildSections(node: CanvasNode, ctx: MenuContext): MenuSection[] {
   }
 
   if (studio) {
-    const outputs = studio.data.outputs ?? []
-    const output =
-      outputs.find((item) => item.id === studio.data.selectedOutputId) ??
-      outputs[0]
-
     sections.push({
       title: ct('contextMenu.studio'),
       actions: [
         {
           label: ct('contextMenu.enterStudio'),
           run: () => ctx.openStudio(node.id)
-        },
-        {
-          label: ct('contextMenu.saveAsFilm'),
-          disabled: !output,
-          run: () => {
-            if (!output) return
-            void window.api.export
-              .asset(output.path, studio.data.title)
-              .then((result) => {
-                if (result.ok) {
-                  ctx.showToast(ct('contextMenu.exported', { path: result.path ?? '' }))
-                } else if (!result.canceled) {
-                  ctx.showToast(result.error ?? ct('contextMenu.exportFailed'), 'error')
-                }
-              })
-          }
         }
       ]
     })

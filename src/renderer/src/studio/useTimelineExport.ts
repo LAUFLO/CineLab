@@ -5,6 +5,7 @@ import { docDurationMs } from '@shared/timeline-layout'
 import type { TimelineDoc } from '@shared/timeline-schema'
 import { pauseAllPlayback } from '../canvas/nodes/playbackBudget'
 import { isStudioNode, useCanvasStore } from '../stores/canvas'
+import { studioFilmHasOutput } from '../stores/studio-film'
 import { useStudioStore } from '../stores/studio'
 import { useTimelineStore } from '../stores/timeline'
 import { useUIStore } from '../stores/ui'
@@ -49,7 +50,10 @@ export function useTimelineExport({
       showToast(t('studioNode.nodeNotFound'), 'error')
       return
     }
-    const hasOutput = (studio.data.outputs?.length ?? 0) > 0
+    const hasOutput = studioFilmHasOutput(
+      useCanvasStore.getState().nodes,
+      studio
+    )
     const fallbackStatus = hasOutput ? 'stale' : 'pending'
 
     const currentStatus = studio.data.filmStatus ?? 'pending'
@@ -143,14 +147,17 @@ export function useTimelineExport({
       }
 
       const latestState = useCanvasStore.getState()
-      latestState.applyStudioOutput(id, output)
-      latestState.patchStudioNode(id, {
+      const filmResult = latestState.applyStudioFilmOutput(id, output, {
         upstreamAck: upstreamSignature(
           referencesFromDoc(doc),
           latestState.nodes
         )
       })
-      showToast(t('studioNode.exportedFilm', { path: result.path }))
+      showToast(
+        filmResult?.created
+          ? t('studioNode.exportedFilmCreated', { path: result.path })
+          : t('studioNode.exportedFilm', { path: result.path })
+      )
     } catch (error) {
       useCanvasStore.getState().setStudioFilmStatus(id, fallbackStatus)
       showToast(error instanceof Error ? error.message : String(error), 'error')

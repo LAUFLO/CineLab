@@ -2,7 +2,7 @@
 
 日期：2026-12-10
 状态：现行
-适用版本：v0.8.3
+适用版本：v0.8.4
 服务端版本：v0.1.0（Team API v1）
 最后核对：2026-12-23
 适用对象：Linux、Windows、macOS、Synology、QNAP、TrueNAS、Unraid、裸机 Node 22

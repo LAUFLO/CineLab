@@ -2,7 +2,7 @@
 
 日期：2026-11-30
 状态：现行
-适用版本：v0.8.3
+适用版本：v0.8.4
 最后核对：2026-12-23
 > 2026-12-21：Agent 新增 5 个剪辑室时间线工具并补齐多轮时间线 diff 展示、校验与 MCP 元数据；MCP 工具总数更新为 147。
 
@@ -232,7 +232,7 @@ AgentPanel
 | `src/renderer/src/agent/pipelineBridge.ts` | 2434 |
 | `src/renderer/src/agent/projectBridge.ts` | 87 |
 | `src/renderer/src/agent/stageBridge.ts` | 1422 |
-| `src/renderer/src/agent/timelineBridge.ts` | 1267 |
+| `src/renderer/src/agent/timelineBridge.ts` | 1273 |
 | `src/renderer/src/mcp/commandBridge.ts` | 185 |
 | `src/shared/agent-commands.ts` | 40 |
 | `src/shared/agent-proposal.ts` | 140 |

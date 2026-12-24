@@ -12,7 +12,8 @@ import {
 } from '@shared/canvas-schema'
 import { buildShotMarkdown, groupShotsByScene } from '../../../canvas/nodes/study-sheet'
 import { sharedT } from '@shared/i18n'
-import { isGroupNode, isStudioNode, selectedNodeOutput, nextId, findFreeOrigin, absolutePosition, nodeSize, type CineNode, type GroupNode, type CineEdge } from '../../canvas-model'
+import { isGroupNode, isStudioNode, selectedNodeOutput, nextId, findFreeOrigin, nodeSize, type CineNode, type GroupNode, type CineEdge } from '../../canvas-model'
+import { applyStudioFilmOutputToNodes } from '../../studio-film'
 import { resolveLayerGroup, attachTransform } from '../../../canvas/nodes/layer-compose'
 
 import type { StateCreator } from 'zustand'
@@ -24,7 +25,7 @@ const ft = i18n.getFixedT(null, 'common') as unknown as (
   options?: Record<string, unknown>
 ) => string
 
-type AssetsSlice = Pick<CanvasStore, 'setStudioFilmStatus' | 'applyStudioOutput' | 'detachStudioOutput' | 'addAssetNodes' | 'addShotNodes' | 'addPendingNodes' | 'detachLayer' | 'attachLayer' | 'restoreDetachedLayer'>
+type AssetsSlice = Pick<CanvasStore, 'setStudioFilmStatus' | 'applyStudioFilmOutput' | 'addAssetNodes' | 'addShotNodes' | 'addPendingNodes' | 'detachLayer' | 'attachLayer' | 'restoreDetachedLayer'>
 
 export const createAssetsSlice: StateCreator<
   CanvasStore,
@@ -48,75 +49,26 @@ setStudioFilmStatus: (studioNodeId, filmStatus) => {
       )
     })
   },
-applyStudioOutput: (studioNodeId, output) => {
-    get().pushHistory()
-
-    set({
-      nodes: get().nodes.map((node) => {
-        if (node.id !== studioNodeId || !isStudioNode(node)) return node
-        const outputs = [output, ...(node.data.outputs ?? [])].slice(0, 20)
-        return {
-          ...node,
-          data: {
-            ...node.data,
-            outputs,
-            selectedOutputId: output.id,
-            filmStatus: 'ready',
-            status: 'done'
-          }
-        }
-      })
-    })
-  },
-detachStudioOutput: (studioNodeId) => {
+applyStudioFilmOutput: (studioNodeId, output, options) => {
     const state = get()
-    const studio = state.nodes.find((node) => node.id === studioNodeId)
-    if (!studio || !isStudioNode(studio)) return null
-
-    const output = selectedNodeOutput(studio)
-    if (!output) return null
+    const studio = state.nodes.find(
+      (node) => node.id === studioNodeId && isStudioNode(node)
+    )
+    const result = applyStudioFilmOutputToNodes(
+      state.nodes,
+      state.edges,
+      studioNodeId,
+      output,
+      options
+    )
+    if (!result) return null
 
     state.pushHistory()
-
-    const id = nextId('video')
-    const size = mediaFrameNodeSize(
-      output.width,
-      output.height,
-      mediaFramePixels('standard')
-    )
-    const node: CineNode = {
-      id,
-      type: 'cine',
-      position: absolutePosition(studio, state.nodes),
-      selected: true,
-      data: {
-        kind: 'video',
-        title: sharedT(
-          'canvas',
-          'titles.film',
-          { name: studio.data.title },
-          `${studio.data.title} · 成片`
-        ),
-        status: 'done',
-        mediaFrame: 'standard',
-        outputs: studio.data.outputs ?? [],
-        selectedOutputId: output.id,
-        templates: NODE_META.video.templates
-      },
-      style: {
-        width: size.width,
-        height: size.height
-      }
+    set({ nodes: result.nodes, edges: result.edges })
+    if (studio?.parentId) {
+      get().syncGroupBounds(studio.parentId)
     }
-
-    set({
-      nodes: [
-        ...get().nodes.map((entry) => ({ ...entry, selected: false })),
-        node
-      ]
-    })
-
-    return id
+    return { filmNodeId: result.filmNodeId, created: result.created }
   },
 addAssetNodes: (
     kind,

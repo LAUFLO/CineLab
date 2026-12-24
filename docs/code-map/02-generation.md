@@ -3,7 +3,7 @@
 日期：2026-11-30
 状态：现行
 适用版本：v0.8.4
-最后核对：2026-12-23
+最后核对：2026-12-24
 > 2026-12-21：剪辑室文案成片与生成编排同步——`pipelineBridge` 统一复用 `buildTimelineFromOutputs`，`script-film` 复用 `audio.tts` 生成结果，未改动模型供应商适配契约。
 > 2026-12-20：http-template 支持音频与 3D 模型——`start-generation.ts` 音频与 3D 分支允许 `adapter: "http-template"` 走通用模板执行器（任务级 `runId` 传入 `{{uuid}}` 保证重试一致；图像/音频/3D 分别以 `image/png`、`audio/mpeg`、`model/gltf-binary` 作为下载 MIME 兜底）；模板引擎新增 `{{uuid}}`、`{{provider.origin}}` 变量，`submit.headers` / `poll.headers` / `auth.headers` 运行时解析模板变量，`poll.resultBaseUrl` + `poll.resultAuth` 支持按 origin 拼接相对结果地址并携带模板认证头下载，结果下载解析 Content-Type / Content-Disposition / URL 扩展名并支持 `outputMime` 兜底；`models-config.ts` 的 `CAPABILITIES` 补充 `model3d.generate`，`capabilities.ts` 与 `HTTP_TEMPLATE_CONTRACT` 补充 `text-to-3d` / `image-to-3d` 模式，`inferModelInputs` / `inferModelModes` 支持 http-template 3D 推断；`ingest.ts` 补充 `audio/ogg` 等 MIME 与 3D 扩展名映射；新增错误文案 `provider.downloadResultFailed`、`provider.taskTimeout` 中英双语。测试：`http-template-dsl.test.ts`、`http-template-dispatch.test.ts`、`models-config.test.ts`、`capabilities.test.ts`、`model-inputs.test.ts`、`ingest.test.ts`。
 > 2026-12-19：生成资产入库缩略图最大宽度由 512px 调整为 320px（输出 `assets/thumb/<hash>.png`），降低缩略图体积；同步 `01-canvas` 图片缩略图说明。

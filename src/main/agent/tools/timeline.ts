@@ -467,7 +467,7 @@ export const TIMELINE_TOOLS: AgentToolDefinition[] = [
     id: 'timeline.export',
     name: 'timeline_export',
     description:
-      '把当前时间线渲染导出为视频文件。任务可能耗时较长，执行前需要用户确认；导出完成后会尽量写回画布上的成片节点。',
+      '把当前时间线渲染导出为视频文件。任务可能耗时较长，执行前需要用户确认；导出完成后会向画布上关联的成片视频节点追加新版本。',
     profiles: ['clip'],
     readOnly: false,
     scope: 'timeline',

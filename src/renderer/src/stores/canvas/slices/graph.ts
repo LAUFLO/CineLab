@@ -30,7 +30,6 @@ import {
   isGroupNode,
   isStudioNode,
   isStageNode,
-  isFilmNode,
   isVideoOpNode,
   nodeSize,
   nextId,
@@ -38,11 +37,16 @@ import {
   type CineNode,
   type StudioNode,
   type StageNode,
-  type FilmNode,
   type VideoOpNode,
   type CanvasNode,
   type CineEdge
 } from '../../canvas-model'
+import {
+  bindStudioFilmTarget,
+  migrateStudioFilmNodes,
+  unlinkStudioFilmByEdges
+} from '../../studio-film'
+import { useUIStore } from '../../ui'
 
 import type { StateCreator } from 'zustand'
 import type { CanvasStore } from '../../canvas'
@@ -125,104 +129,11 @@ export const createGraphSlice: StateCreator<CanvasStore, [], [], GraphSlice> = (
   loadCanvas: (nodes, edges, viewport) => {
     const groupIds = new Set<string>()
 
-    // ===== 旧项目迁移：独立成片节点合并回剪辑室节点 =====
-    const filmToStudio = new Map<string, string>()
-    for (const node of nodes) {
-      if (!isFilmNode(node)) continue
-      const studioId = node.data.studioNodeId
-      if (!studioId) continue
-      const studio = nodes.find(
-        (entry) => entry.id === studioId && isStudioNode(entry)
-      )
-      if (!studio || !isStudioNode(studio)) continue
-      filmToStudio.set(node.id, studioId)
-    }
-
-    const mergedNodes = nodes
-      .map((node): CanvasNode | null => {
-        if (isFilmNode(node)) {
-          const studioId = filmToStudio.get(node.id)
-          if (studioId) return null
-
-          // 找不到剪辑室的孤儿成片：降级为普通视频素材，避免数据丢失
-          const outputs = node.data.outputs ?? []
-          return {
-            id: node.id,
-            type: 'cine',
-            parentId: node.parentId,
-            position: node.position,
-            selected: node.selected,
-            zIndex: node.zIndex,
-            measured: node.measured,
-            data: {
-              kind: 'video',
-              title: node.data.title,
-              status: outputs.length > 0 ? 'done' : 'idle',
-              outputs,
-              selectedOutputId: node.data.selectedOutputId,
-              templates: NODE_META.video.templates
-            },
-            style: node.style
-          }
-        }
-
-        if (!isStudioNode(node)) return node
-
-        const film = nodes.find(
-          (entry): entry is FilmNode =>
-            isFilmNode(entry) && filmToStudio.get(entry.id) === node.id
-        )
-        if (!film) {
-          const outputs = node.data.outputs ?? []
-          const filmStatus =
-            node.data.filmStatus === 'rendering'
-              ? outputs.length > 0
-                ? 'ready'
-                : 'pending'
-              : (node.data.filmStatus ??
-                (outputs.length > 0 ? 'ready' : 'pending'))
-          return {
-            ...node,
-            data: {
-              ...node.data,
-              filmStatus
-            }
-          }
-        }
-
-        const outputs = film.data.outputs ?? []
-        const filmStatus =
-          film.data.filmStatus === 'rendering'
-            ? outputs.length > 0
-              ? 'ready'
-              : 'pending'
-            : (film.data.filmStatus ??
-              (outputs.length > 0 ? 'ready' : 'pending'))
-
-        return {
-          ...node,
-          data: {
-            ...node.data,
-            filmNodeId: undefined,
-            filmStatus,
-            outputs,
-            selectedOutputId: film.data.selectedOutputId,
-            upstreamAck: film.data.upstreamAck
-          }
-        }
-      })
-      .filter((node): node is CanvasNode => node !== null)
-
-    const mergedEdges = edges
-      .filter((edge) => {
-        const studioId = filmToStudio.get(edge.target)
-        return !(studioId && edge.source === studioId)
-      })
-      .map((edge) => {
-        const studioId = filmToStudio.get(edge.source)
-        return studioId ? { ...edge, source: studioId } : edge
-      })
-      .filter((edge) => edge.source !== edge.target)
+    // ===== 旧项目迁移：成片迁移到关联成片视频节点（旧 film 节点转换 / studio.outputs 搬家） =====
+    const filmMigration = migrateStudioFilmNodes(nodes, edges)
+    for (const groupId of filmMigration.groupIds) groupIds.add(groupId)
+    const mergedNodes = filmMigration.nodes
+    const mergedEdges = filmMigration.edges
 
     const migrated = mergedNodes.map((node) => {
       if (isGroupNode(node)) return node
@@ -398,9 +309,10 @@ export const createGraphSlice: StateCreator<CanvasStore, [], [], GraphSlice> = (
 
     const removedEdges = get().edges.filter((edge) => removedIds.has(edge.id))
     const edges = changes.applyTo(get().edges)
+    const cleanedNodes = clearEdgeReferences(get().nodes, edges, removedEdges)
     set({
       edges,
-      nodes: clearEdgeReferences(get().nodes, edges, removedEdges)
+      nodes: unlinkStudioFilmByEdges(cleanedNodes, removedEdges)
     })
   },
   removeEdges: (edgeIds, turnId) => {
@@ -415,9 +327,10 @@ export const createGraphSlice: StateCreator<CanvasStore, [], [], GraphSlice> = (
     }
 
     const edges = get().edges.filter((edge) => !ids.has(edge.id))
+    const cleanedNodes = clearEdgeReferences(get().nodes, edges, removedEdges)
     set({
       edges,
-      nodes: clearEdgeReferences(get().nodes, edges, removedEdges)
+      nodes: unlinkStudioFilmByEdges(cleanedNodes, removedEdges)
     })
 
     return removedEdges.length
@@ -425,6 +338,42 @@ export const createGraphSlice: StateCreator<CanvasStore, [], [], GraphSlice> = (
   onConnect: (connection) => {
     if (!connection.source || !connection.target) return
     if (connection.source === connection.target) return
+
+    const sourceNode = get().nodes.find(
+      (node) => node.id === connection.source
+    )
+    if (sourceNode && isStudioNode(sourceNode)) {
+      const result = bindStudioFilmTarget(
+        get().nodes,
+        get().edges,
+        sourceNode.id,
+        connection.target
+      )
+      if (!result) return
+      if (!result.ok) {
+        useUIStore
+          .getState()
+          .showToast(
+            sharedT(
+              'canvas',
+              result.reason === 'ownedByOtherStudio'
+                ? 'studioNode.connectFilmOwned'
+                : 'studioNode.connectFilmInvalidTarget',
+              undefined,
+              result.reason === 'ownedByOtherStudio'
+                ? '该视频节点已关联其他剪辑室'
+                : '只能连接到视频节点'
+            ),
+            'error'
+          )
+        return
+      }
+      get().pushHistory()
+      set({ nodes: result.nodes, edges: result.edges })
+      if (sourceNode.parentId) get().syncGroupBounds(sourceNode.parentId)
+      pulseNodeCard(connection.target)
+      return
+    }
 
     const exists = get().edges.some(
       (edge) =>
@@ -514,7 +463,6 @@ export const createGraphSlice: StateCreator<CanvasStore, [], [], GraphSlice> = (
         status: 'idle',
         timelineId: nextId('timeline'),
         filmStatus: 'pending',
-        outputs: [],
         templates: []
       },
       style: { width: meta.width, height: meta.height + TITLE_HEIGHT }

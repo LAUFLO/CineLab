@@ -38,7 +38,7 @@ import {
   InputGroupSeparator,
   useLayerStackZ
 } from '../../components/ui'
-import { isGroupNode, useCanvasStore } from '../../stores/canvas'
+import { useCanvasStore } from '../../stores/canvas'
 import { isMobileWeb } from '../../lib/mobile-web'
 import { fitNodeToMedia, probeMediaSize } from '../../canvas/media-size'
 import { useLibraryStore } from '../../stores/library'
@@ -171,14 +171,7 @@ function syncCanvasAssetPath(oldPath: string, nextPath: string): void {
   const store = useCanvasStore.getState()
 
   for (const node of store.nodes) {
-    if (isGroupNode(node)) continue
-    if (
-      node.type !== 'cine' &&
-      node.type !== 'film' &&
-      node.type !== 'studio'
-    ) {
-      continue
-    }
+    if (node.type !== 'cine') continue
     const outputs = node.data.outputs
     if (!outputs) continue
 
@@ -190,11 +183,7 @@ function syncCanvasAssetPath(oldPath: string, nextPath: string): void {
     })
 
     if (!changed) continue
-    if (node.type === 'cine')
-      store.patchNodeData(node.id, { outputs: nextOutputs })
-    else if (node.type === 'studio') {
-      store.patchStudioNode(node.id, { outputs: nextOutputs })
-    }
+    store.patchNodeData(node.id, { outputs: nextOutputs })
   }
 }
 

@@ -1203,6 +1203,7 @@ export async function executeTimelineTool(
 
         let studioNodeId: string | undefined
         let outputId: string | undefined
+        let filmNodeId: string | undefined
         const canvasState = useCanvasStore.getState()
         const studioNode = call.scope.studioNodeId
           ? canvasState.nodes.find(
@@ -1224,15 +1225,19 @@ export async function executeTimelineTool(
             fps: doc.video.fps,
             hasAudio: await docHasAudio(doc)
           }
-          canvasState.applyStudioOutput(studioNode.id, output)
-          canvasState.patchStudioNode(studioNode.id, {
-            upstreamAck: upstreamSignature(
-              referencesFromDoc(doc),
-              useCanvasStore.getState().nodes
-            )
-          })
+          const filmResult = canvasState.applyStudioFilmOutput(
+            studioNode.id,
+            output,
+            {
+              upstreamAck: upstreamSignature(
+                referencesFromDoc(doc),
+                useCanvasStore.getState().nodes
+              )
+            }
+          )
           studioNodeId = studioNode.id
           outputId = output.id
+          filmNodeId = filmResult?.filmNodeId
         }
 
         return {
@@ -1240,6 +1245,7 @@ export async function executeTimelineTool(
           result: {
             path: result.path,
             studioNodeId: studioNodeId ?? null,
+            filmNodeId: filmNodeId ?? null,
             outputId: outputId ?? null,
             durationMs: Math.round(docDurationMs(doc)),
             width: doc.video.width,

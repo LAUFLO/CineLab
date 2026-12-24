@@ -2,8 +2,9 @@
 
 日期：2026-12-08
 状态：现行
-适用版本：v0.8.3
-最后核对：2026-12-23
+适用版本：v0.8.4
+最后核对：2026-12-24
+> 2026-12-24：剪辑室成片节点简化与可见连线——剪辑室节点只保留时间线实时预览、导出控制与 `filmStatus/upstreamAck`，恢复右侧 source handle；首次导出在右侧创建普通成片视频节点（`cine/video` + `studioNodeId` + `assetOnly`）并生成 `studio→film` 可见关系边（`data.relation='studio-film'`），之后每次导出追加版本并选中最新，旧版本不截断（schema 上限 1000）且全部保留，关系边唯一；成片节点彻底回归普通视频节点（移除定制徽标/返回入口/删除版本/右键入口）；删除剪辑室保留成片并移除边，删除关系边即解除关联，复制不复制成片与边；支持从剪辑室右侧 `+` 拖动绑定已有视频节点（非视频/已被占用拒绝并 toast）；旧项目迁移保留/补齐/升级关系边且幂等；Agent `timeline_export` 写回成片节点与边并返回 `filmNodeId`。真实验证：桌面 Electron 导出/2 版本/版本切换/删除关系边解绑/重导出补边/旧 `studio.outputs` 与旧 `film` 节点迁移；移动 Web 390×844 导出/2 版本/切换/关系边可见。验证：`src/renderer/src/stores/__tests__/studio-film.test.ts`、`src/shared/__tests__/canvas-schema.test.ts`、`src/renderer/src/agent/__tests__/timelineBridge.test.ts`、全量测试、`typecheck`、`check:ui`、`check:docs`、`build`、`build:mobile-web`；证据：`.opencode/handover/evidence/2026-12-24-studio-film-visible-edge.md`、`.opencode/plans/studio-film-visible-edge-simplify-plan.md`。
 > 2026-12-23：自定义工具栏开关居中与剪辑室节点按钮高度统一——`ToolbarSettings` 原手写开关用 `Button` 加绝对定位滑块，受 `border` 占用内容盒影响导致白色滑块偏下；改用共享 `Switch size="sm"` 组件（flex 居中），实测轨道高 12 / 滑块 8、上下间距均 2px、`centerYDelta=0`。`StudioNodeView` 底栏「剪辑室/VTT」改用 `Button size="xs"`（去掉 `!h-7`），与 `size="sm"` 导出按钮、`ExportOptions` Select 在移动 Web 统一 32px（桌面 28px）；移动模拟实测底栏所有按钮高度一致（33.6px 屏幕缩放后），不再出现 28/32 混用。证据：`ToolbarSettings.tsx`、`StudioNodeView.tsx`、`.opencode/handover/evidence/2026-12-23-switch-mobile-buttons.md`。
 > 2026-12-23：移动端剪辑室保存画布报错修复——`studioNodeSchema.data.references` 兼容字符串与字符串数组（`Record<string, string | string[]>`，与 `StudioNodeData` / `referencesFromDoc` 一致），修复移动端保存含多版本引用的剪辑室时 `project:save-canvas` 校验失败（`invalid_union` / `expected string, received array`）；新增 `project-schema.test.ts` 用例覆盖旧字符串与新数组格式；隔离实例主进程实测含数组引用的画布保存成功并正确落盘。
 > 2026-12-23：剪辑室节点底栏单行紧凑布局——`StudioNodeView` 底栏保持单行：导出设置（H.264 / 短画质标签 / 硬件加速）+ 剪辑室 / VTT / 导出成片，按钮加 `shrink-0 whitespace-nowrap`，内边距 `px-3 pb-2.5` 与摘要行对齐；`ExportOptions` 新增 `compact` 模式（短画质标签 `高画质/均衡/小体积` 与 `High/Balanced/Compact`、紧凑间距与内边距），中英文实测均单行不折行、不溢出节点；证据：`.opencode/handover/evidence/2026-12-23-studio-node-footer-layout.md`。

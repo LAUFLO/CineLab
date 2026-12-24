@@ -6,6 +6,23 @@ and versions follow Semantic Versioning.
 > English entries are maintained alongside `CHANGELOG.md`. They may be rephrased,
 > but none may be omitted. Historical versions before 0.5.8 are kept in the Chinese file only.
 
+## [0.8.4] - 2026-12-24
+
+### Added
+
+- Exported films in Clip Studio are now regular video nodes: exports appear to the right of the Clip Studio with a visible connection; the first export creates the node automatically, later exports append versions while keeping older versions, and the film node supports all standard video-node capabilities (version switching, preview/playback, download, asset library and downstream connections).
+- Drag from the Clip Studio right `+` to an existing video node on the canvas to designate it as the studio's film node; connecting to non-video nodes or nodes already owned by another Clip Studio is rejected with a toast.
+- Loading older projects automatically migrates existing film data and adds the visible connection between Clip Studio and its film node (compatible with legacy studio-embedded outputs and legacy film nodes); repeated loads do not duplicate nodes or connections.
+
+### Changed
+
+- Clip Studio nodes now keep only live preview and export controls; film preview and version switch/delete UI are removed. Film nodes are regular video nodes again, without custom badges, back-to-studio buttons or delete-version buttons.
+- Deleting a Clip Studio keeps its film node and removes the connection; deleting the film node or connection unbinds them and the next export recreates them; copying/duplicating a Clip Studio does not copy the film node or connection.
+
+### Engineering
+
+- Added unit tests for film node migration, relation-edge sync, manual bind/reject, unbind and copy exclusion; Agent timeline export writes back both film node and connection and returns `filmNodeId`; updated docs, code maps and real desktop/mobile Web regressions.
+
 ## [0.8.3] - 2026-12-23
 
 ### Added

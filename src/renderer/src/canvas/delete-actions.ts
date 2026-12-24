@@ -68,7 +68,8 @@ function removeStudioTimelines(nodes: CanvasNode[]): void {
 
 /**
  * 统一删除入口：
- * - 剪辑室有成片：二选（取消 / 一起删除 / 保留成片为视频节点）
+ * - 剪辑室：时间线文件清理，关联成片视频节点自动保留（清关联变成普通视频）
+ * - 成片节点：清空所属剪辑室关联
  * - 分组：组及子节点一起删除
  */
 export function requestDeleteSelection(): void {
@@ -77,43 +78,10 @@ export function requestDeleteSelection(): void {
   if (target.ids.size === 0) return
 
   const studios = target.nodes.filter(isStudioNode)
-  const withOutputs = studios.filter(
-    (studio) => (studio.data.outputs?.length ?? 0) > 0
-  )
   const hasStudio = studios.length > 0
 
   const requestConfirm = useUIStore.getState().requestConfirm
   const showToast = useUIStore.getState().showToast
-
-  if (withOutputs.length > 0) {
-    requestConfirm({
-      title: cm('deleteActions.studioTitle'),
-      message: cm('deleteActions.studioMessage', { count: studios.length }),
-      confirmLabel: cm('deleteActions.keepOutput'),
-      onConfirm: () => {
-        const current = useCanvasStore.getState()
-        const next = collectDeleteTarget(current.nodes)
-
-        for (const studio of withOutputs) {
-          current.detachStudioOutput(studio.id)
-        }
-
-        current.removeNodesByIds([...next.ids])
-        removeStudioTimelines(next.nodes)
-        showToast(cm('deleteActions.studioDeleted', { count: next.ids.size }))
-      },
-      secondaryLabel: cm('deleteActions.deleteTogether'),
-      secondaryDanger: true,
-      onSecondary: () => {
-        const current = useCanvasStore.getState()
-        const next = collectDeleteTarget(current.nodes)
-        current.removeNodesByIds([...next.ids])
-        removeStudioTimelines(next.nodes)
-        showToast(cm('deleteActions.deleted', { count: next.ids.size }))
-      }
-    })
-    return
-  }
 
   const groupHint = target.nodes.some(isGroupNode)
     ? cm('deleteActions.groupHint')

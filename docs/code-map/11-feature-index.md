@@ -2,8 +2,9 @@
 
 日期：2026-12-14
 状态：现行
-适用版本：v0.8.3
-最后核对：2026-12-23
+适用版本：v0.8.4
+最后核对：2026-12-24
+> 2026-12-24：剪辑室成片节点简化与可见连线——剪辑室节点仅保留实时预览/导出/状态并恢复右侧输出 `+`；首次导出在右侧创建普通视频节点并连可见关系边（`data.relation='studio-film'`），后续导出追加版本不截断且边唯一；成片节点移除定制徽标/返回/删除版本入口，回归普通视频节点；删除关系边解绑、复制不复制成片与边；支持右侧 `+` 手动绑定视频节点；旧 `studio.outputs`、旧 `film`、上一版无连线项目加载迁移并按需补齐关系边。入口：`src/renderer/src/stores/studio-film.ts`、`src/renderer/src/stores/canvas/slices/{assets,graph,history}.ts`、`src/renderer/src/canvas/nodes/{StudioNodeView,CineNodeView}.tsx`、`src/renderer/src/studio/useTimelineExport.ts`。
 > 2026-12-22：导演台当前光照预设名称显示——顶栏光照按钮显示当前预设名（雨天/雪天/日戏等），菜单本地化并高亮当前项，`resolveStageLightingPreset` 由光照值反查预设。
 > 2026-12-22：导演台当前运镜名称显示——右侧「镜头」tab 一键运镜与时间线「运镜」按钮显示当前运镜名称（预设名/手绘路径/语义运镜/手动运镜/运镜预设），`StageShot.cameraMove` 持久化当前预设并在替换轨迹时清除，菜单当前预设高亮。
 > 2026-12-22：导演台路径面板「重新生成轨迹」快捷按钮——未选中路径时也直接显示在路径列表下方；补相机关键帧 `source` 校验回归测试。
@@ -130,7 +131,7 @@
 | 自动字幕模型 | 默认 Whisper large-v3-turbo q5_0（574 MB），替换原 base（148 MB）；老用户识别旧版并提示更新，安装后清理旧权重 | `src/main/components/manifest.ts`、`src/main/components/installer.ts`、`src/main/components/service.ts`、`src/main/timeline/transcribe.ts` | 已实现（待真实转写验收） |
 | 音频 | 音量/淡入淡出/变速/音效 | `src/shared/audio-fx.ts`、`src/main/timeline/audio-mix.ts` | 已实现 |
 | 轨道显示/静音/锁定 | 轨道头按钮换为 `eye/eye-off`（隐藏轨道预览跳过+片段降透明）、音频轨 `volume/volume-mute`（`muted` 生效于预览与导出）、`lock/unlock`（锁定轨 UI 禁拖动/裁剪/切刀/拖入且命令层 `updateClip/setClipSpeed/setClipTransform/detachAudio/addClipsInSequence` 校验 locked）；顶栏移除素材池/检查器切换按钮，左右面板固定显示 | `TimelinePane.tsx`、`timeline-commands.ts`、`Icon.tsx`、`StudioTopBar.tsx`、`StudioWindow.tsx`、`stores/studio.ts`、`studio/persist.ts`、`MobileStudioTimeline.tsx` | 已实现 |
-| 成片导出 | fast-path、stream-copy、滤镜 | `src/main/timeline/export.ts` | 已实现 |
+| 成片导出 | 独立成片视频节点 + 可见关系边：首次导出在剪辑室右侧创建普通视频节点（`cine/video` + `studioNodeId` + `assetOnly`）并连 `studio→film` 边（`data.relation='studio-film'`），后续导出向同一节点追加版本并选中最新，旧版本不截断且全部保留；剪辑室保留实时预览与右侧输出 `+`；删除关系边/成片节点解除关联，删除剪辑室保留成片并移除边；支持右侧 `+` 拖动绑定已有视频节点（非视频/已被占用拒绝）；旧项目加载迁移补齐/升级关系边且幂等 | `src/renderer/src/stores/studio-film.ts`、`src/renderer/src/studio/useTimelineExport.ts`、`src/renderer/src/canvas/nodes/StudioNodeView.tsx`、`src/renderer/src/canvas/NodeContextMenu.tsx`、`src/renderer/src/stores/canvas/slices/{graph,history,assets}.ts` | 已实现（成片节点即普通视频节点，无定制徽标/删除版本入口） |
 | 转录、静音、节拍 | 时间线分析 | `src/main/timeline/transcribe.ts`、`analysis.ts` | 已实现 |
 | 移动端剪辑室 | 竖屏布局（顶栏/预览+播放条/时间线/工作面板/底部 dock 素材·属性·工具·导出）；左侧固定列按轨道类型着色「＋」添加按钮（横滑与纵滚同步不动）；右侧横滑/纵滚标尺/轨道/片段/播放头/标记（奇偶底色交替无横线、触控点选/裁剪把手/长按拖动/切刀分割/纵向多轨）；dock「工具」上方锚定分组面板（选择/切割/分割/撤销/重做/字幕/自动字幕/导入字幕/吸附/磁性/缩放）；素材四来源点击添加到目标轨道（主轨/音频轨兜底，横向支持鼠标拖动/Shift+滚轮/渐隐遮罩）；属性嵌入 `InspectorPane`（展开/收起）；导出成片（进度/取消/成片回写）与 VTT；画幅比/导出编码；适配 `--app-top`/`--app-height` 与安全区；导演台仍移动端拦截 | `src/renderer/src/studio/mobile/MobileStudioLayout.tsx`、`MobileStudioTimeline.tsx`、`MobileStudioPanel.tsx`、`MobileStudioToolsPanel.tsx`、`useMobileTimelineTools.ts`、`useMobileStudioExport.ts`、`mobile-studio-utils.ts`、`StudioWindow.tsx`、`InspectorPane.tsx`、`stores/studio.ts` | 已实现 |
 

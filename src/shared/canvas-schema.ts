@@ -215,6 +215,8 @@ export interface CineNodeData extends Record<string, unknown> {
   templates: string[]
   /** 纯素材节点：由上传创建，不显示提示词输入框 */
   assetOnly?: boolean
+  /** 若本视频节点是某剪辑室的关联成片节点：所属剪辑室节点 id */
+  studioNodeId?: string
   /** 3D 模型节点生成来源：text=提示词、image=参考图、file=本地上传 */
   model3dSource?: 'text' | 'image' | 'file'
   /** 图生3D 来源快照：项目内相对路径，断开连线后仍可重生成 */
@@ -239,14 +241,16 @@ export interface StudioNodeData extends Record<string, unknown> {
   title: string
   status: NodeStatus
   timelineId: string
-  /** @deprecated 成片已合并进剪辑室节点，仅用于读取旧项目 */
+  /** 关联的成片视频节点 id（1:1，首次导出创建，不参与素材连线语义） */
   filmNodeId?: string
   clipCount?: number
   durationMs?: number
   /** 时间线里引用的画布节点 → outputId（新数据为数组，兼容旧字符串） */
   references?: Record<string, string | string[]>
   filmStatus?: FilmStatus
+  /** @deprecated 旧项目成片版本字段，仅加载迁移读取；新导出写入关联成片视频节点 */
   outputs?: OutputRef[]
+  /** @deprecated 旧项目选中成片版本字段 */
   selectedOutputId?: string
   /** 上次导出时的上游输出签名，避免同一版本反复标 stale */
   upstreamAck?: string

@@ -2,8 +2,10 @@
 
 日期：2026-12-10
 状态：现行
-适用版本：v0.8.3
-最后核对：2026-12-23
+适用版本：v0.8.4
+最后核对：2026-12-24
+
+> 2026-12-24：成片节点简化与可见连线——`useTimelineExport` 导出成功后 `applyStudioFilmOutput`：首次在剪辑室右侧创建普通成片视频节点（`cine/video`，`assetOnly`，`studioNodeId`）并生成 `studio→film` 关系边（`data.relation='studio-film'`），后续每次导出向同一节点 `outputs` 头部追加版本并选中最新，旧版本全部保留，关系边唯一；剪辑室节点只显示实时预览与导出控制并恢复右侧 source handle；成片节点完全回归普通视频节点（移除定制徽标/返回入口/删除版本/右键入口）。删除剪辑室保留成片并移除边，删除关系边即解除关联，复制/副本不复制成片与边；支持从剪辑室右侧 `+` 拖动绑定已有视频节点（非视频/已被占用拒绝并 toast）。Agent `timeline_export` 同步写回成片节点与边并返回 `filmNodeId`（保留 `studioNodeId/outputId` 兼容）。证据：`src/renderer/src/studio/useTimelineExport.ts`、`src/renderer/src/agent/timelineBridge.ts`、`src/renderer/src/stores/studio-film.ts`、`src/renderer/src/stores/canvas/slices/graph.ts`、`src/renderer/src/stores/canvas/slices/history.ts`、`.opencode/handover/evidence/2026-12-24-studio-film-visible-edge.md`、`.opencode/plans/studio-film-visible-edge-simplify-plan.md`。
 
 > 2026-12-23：移动端剪辑室功能补齐——手机端字幕导入经 `api-shim` 适配为浏览器选文件→`/api/upload/temp`→`timeline:import-subtitles(path)`，VTT 导出在主进程落盘后通过 `/api/media/project/...` 下载到手机；移动工具面板补齐轨道显示/隐藏、静音、锁定开关（`setTrackFlag`）与锁定轨添加校验；`magnet` 接入移动端裁剪 `ripple`，新增「波纹删除」；定格帧抽取为共享 `studio/freeze-frame.ts`（桌面快捷键与移动端共用）；新增按播放头删除左侧/右侧（批量 `trimClip`，支持磁性联动）；多选模式支持空白区域框选（`computeMarqueeSelection`，纯函数单测）；素材面板新增「轨道末尾 / 播放头」添加位置切换（`buildMobileAssetAdd`，播放头使用 `addClipsInSequence` insert）；自动字幕缺组件时确认后经 `components.install` 远程触发桌面安装、显示百分比并在安装完成后自动继续转写；导出中按钮改为显示「取消导出」。证据：`src/renderer/src/studio/freeze-frame.ts`、`src/renderer/src/studio/mobile/{MobileStudioTimeline,MobileStudioPanel,MobileStudioToolsPanel,MobileStudioLayout,useMobileTimelineTools,mobile-studio-utils}.tsx`、`src/mobile-web/api-shim.ts`、`scripts/check-mobile-rpc.mjs`、`src/renderer/src/studio/mobile/__tests__/mobile-studio-utils.test.ts`。
 
@@ -98,7 +100,8 @@ StudioWindow → TimelineApi.export
   → main/timeline/export.ts
   → fast-path / stream-copy / 滤镜管线
   → ffmpeg → exports/*.mp4
-  → 画布成片节点
+  → 关联成片视频节点（新版本追加到 outputs，选中最新；旧版本保留）
+  → 剪辑室→成片节点可见关系边（data.relation='studio-film'）
 ```
 
 ## 当前状态
@@ -110,7 +113,7 @@ StudioWindow → TimelineApi.export
 | 转场/吸附/布局 | 已实现 | `timeline-transition.test.ts`、`timeline-snap.test.ts` |
 | 字幕导入/导出 | 已实现 | `subtitles.test.ts`、`vtt.ts` |
 | 音频处理 | 已实现 | `audio-fx.test.ts`、`audio-mix.ts` |
-| 成片导出 | 已实现 | `main/timeline/export.ts` |
+| 成片导出 | 已实现 | `main/timeline/export.ts`；`useTimelineExport` / `applyStudioFilmOutput` 写回右侧普通成片视频节点并生成/保持唯一可见关系边（版本栈不截断，旧版本全部保留，旧项目加载迁移补边） |
 | 转录/分析 | 已实现 | `transcribe.ts`、`analysis.ts` |
 | 自动字幕模型 | 已实现 | 默认 Whisper large-v3-turbo q5_0（574 MB）；老用户识别旧 base 并提示更新，安装后清理旧权重 | `transcribe.ts`、`src/main/components/manifest.ts`、`service.ts`、`installer.ts` |
 | 全屏窗口拖动 | 已实现 | `StudioWindow` 顶部 40px `WindowDragStrip`，内容区 no-drag |
@@ -132,7 +135,7 @@ StudioWindow → TimelineApi.export
 ## 已知限制
 
 - 时间线与导演台镜头是两套模型，联动时先确认字段映射。
-- 导出依赖 ffmpeg 与项目 `exports` 目录；长片导出耗时。
+- 导出依赖 ffmpeg 与项目 `exports` 目录；长片导出耗时。成片视频节点为普通视频节点，无专属版本删除入口，旧版本与文件全部保留，长期导出需留意 `exports/` 磁盘占用。
 - `MAX_CLIPS = 5000`、`MAX_TRACKS = 50`；超大工程要拆分。
 - 转录依赖组件运行时与 Whisper large-v3-turbo 模型，未安装时不可用；模型约 574 MB。
 - 字幕烧录字体按平台选择：Windows 用 `Microsoft YaHei`，macOS 用 `PingFang SC`。
@@ -193,7 +196,7 @@ StudioWindow → TimelineApi.export
 | `src/renderer/src/studio/mobile/mobile-studio-utils.ts` | 177 |
 | `src/renderer/src/studio/mobile/useMobileStudioExport.ts` | 19 |
 | `src/renderer/src/studio/mobile/useMobileTimelineTools.ts` | 541 |
-| `src/renderer/src/studio/nodes.ts` | 420 |
+| `src/renderer/src/studio/nodes.ts` | 421 |
 | `src/renderer/src/studio/persist.ts` | 76 |
 | `src/renderer/src/studio/references.ts` | 125 |
 | `src/renderer/src/studio/renderer.ts` | 697 |
@@ -202,7 +205,7 @@ StudioWindow → TimelineApi.export
 | `src/renderer/src/studio/timeline-plan-runner.ts` | 39 |
 | `src/renderer/src/studio/timeline-render.ts` | 48 |
 | `src/renderer/src/studio/useTimelineAudio.ts` | 187 |
-| `src/renderer/src/studio/useTimelineExport.ts` | 190 |
+| `src/renderer/src/studio/useTimelineExport.ts` | 197 |
 | `src/shared/audio-fx.ts` | 55 |
 | `src/shared/script-film.ts` | 208 |
 | `src/shared/sound-schema.ts` | 24 |

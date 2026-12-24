@@ -2,8 +2,9 @@
 
 日期：2026-11-30
 状态：现行
-适用版本：v0.8.3
-最后核对：2026-12-23
+适用版本：v0.8.4
+最后核对：2026-12-24
+> 2026-12-24：剪辑室成片独立为版本化视频节点——`StudioNodeView` 只保留时间线实时预览与导出控制，移除成片视频/导出版本 UI 与右侧输出 `+`；首次导出在剪辑室右侧创建关联普通视频节点，之后每次导出向该节点 `outputs` 追加版本并选中最新（不截断旧版本）。新增 `stores/studio-film.ts` 与 `applyStudioFilmOutput` / `deleteStudioFilmVersion`；`CineNodeData.studioNodeId` 与 `StudioNodeData.filmNodeId` 双向关联，剪辑室旧 `outputs/selectedOutputId` 仅作兼容读取并在加载时迁移；`migrateStudioFilmNodes` 处理旧 `studio.outputs` 搬迁、旧 `film` 节点转换、下游连线重定向、孤儿/悬空关联清理且幂等。删除剪辑室自动保留成片节点与连线移除，复制剪辑室不复制成片与关系边。成片节点回归普通视频节点（移除「剪辑室成片」徽标、返回剪辑室、定制版本删除与右键入口）；剪辑室恢复右侧输出 handle，导出首次自动创建并生成带 `data.relation='studio-film'` 的可见关系边（后续复用、不重复），旧 `studio→film` 边保留升级为关系边，旧项目与上一版无连线项目加载时自动补边且幂等；删除成片节点/关系边会清空剪辑室关联并回落状态；用户可从剪辑室右侧 `+` 拖动绑定普通视频节点（非视频/已被其他剪辑室占用拒绝并 toast）。关系边不参与素材输入解析，成片节点保持 `assetOnly`。证据：`src/renderer/src/stores/studio-film.ts`（`STUDIO_FILM_EDGE_RELATION`、`ensureStudioFilmEdge`、`bindStudioFilmTarget`、`unlinkStudioFilmByEdges`）、`src/renderer/src/stores/canvas/slices/graph.ts`、`src/renderer/src/stores/canvas/slices/history.ts`、`src/renderer/src/stores/__tests__/studio-film.test.ts`、`src/shared/__tests__/canvas-schema.test.ts`、`.opencode/handover/evidence/2026-12-24-studio-film-video-node.md`、`.opencode/plans/studio-film-visible-edge-simplify-plan.md`。
 > 2026-12-21：剪辑室整体优化涉及画布侧联动——`StudioNodeView` / `StoryboardToolbar` 接入导出选项与分镜组一键成片，`canvas-schema` / `canvas-model` 支持同节点多版本 references（兼容旧字符串路径）。
 > 2026-12-20：画布参考选择修复——`PromptBar` 参考提示条按钮移除 `!text-inherit` / `!border-current` / 透明度覆盖，恢复 `secondary` 变体自带文字色（浅色深字 / 深色浅字）与边框底色，`返回节点`/`取消` 可见；移动端 picking 时空白画布 `pointerdown` 不再拦截并退出，放行给画布平移/缩放；`gestures.ts` 在 `body[data-picking]` 期间跳过节点长按、空白手势、双击预览、框选，`Canvas.handleDoubleClick` 跳过建节点菜单。真实移动 Web（`out/mobile-web` 经移动配对本地服务连接隔离客户端，Edge Chromium 390×844 触控上下文）验证：参考条按钮 `rgb(24,24,27)` 深字白底可见；空白滑动后画布 `transform` 从 `translate(-260px,-100px)` 变为 `translate(-120px,-20px)`，`body[data-picking]` 与参考条保持、`PromptBar` 保持隐藏、无菜单误弹；点击「取消」后 picking 退出且 PromptBar 恢复。
 
@@ -31,7 +32,7 @@
 
 ### 媒体节点 `CineNodeData`
 
-关键字段：`kind`、`title`、`status`（idle/queued/running/done/error）、`text`、`doc`、`prompt`、`inputMode`、`style`、`poseRefs`、`outputs: OutputRef[]`、`selectedOutputId`、`progress`、`error`、`errorDetail`、`templates`、`assetOnly`、`mediaFrame`。`prompt`、`inputMode`、`style`、`poseRefs` 按节点保存；`style` 是 Prompt Bar 选择的风格快照，只影响生成提示词拼接，新建节点不继承；`poseRefs` 保存动作姿势引用快照，生成时作为参考图并移除提示词中的 @ 标记。`assetOnly` 表示素材/派生结果节点，隐藏 PromptBar，只保留 NodeToolbar；`mediaFrame` 为 `standard`（400 内容框）或 `compact`（240 内容框）。3D 模型节点（`kind: 'model3d'`）同样复用 `CineNodeData`，额外记录 `model3dSource`（text/image/file）、`model3dSourcePath` 与 `model3dSourceNodeId`（图生来源快照，断线后仍可重生成）、`model3dView`（相机姿态记忆：`path`/`position`/`target`，路径不匹配时回自动取景）、`model3dCaptureBg`（`surface`/`transparent`/`white` 截图背景）、`model3dRefViews`（多视图参考图路径 → 视角角色 `front/back/left/right/top/bottom`）。
+关键字段：`kind`、`title`、`status`（idle/queued/running/done/error）、`text`、`doc`、`prompt`、`inputMode`、`style`、`poseRefs`、`outputs: OutputRef[]`、`selectedOutputId`、`progress`、`error`、`errorDetail`、`templates`、`assetOnly`、`mediaFrame`。`prompt`、`inputMode`、`style`、`poseRefs` 按节点保存；`style` 是 Prompt Bar 选择的风格快照，只影响生成提示词拼接，新建节点不继承；`poseRefs` 保存动作姿势引用快照，生成时作为参考图并移除提示词中的 @ 标记。`assetOnly` 表示素材/派生结果节点，隐藏 PromptBar，只保留 NodeToolbar；`mediaFrame` 为 `standard`（400 内容框）或 `compact`（240 内容框）。成片视频节点同样是 `kind: 'video'`，额外用 `studioNodeId` 关联所属剪辑室（`assetOnly: true`，版本栈可超过 20 个不截断，支持来源徽标、返回剪辑室与删除版本）。3D 模型节点（`kind: 'model3d'`）同样复用 `CineNodeData`，额外记录 `model3dSource`（text/image/file）、`model3dSourcePath` 与 `model3dSourceNodeId`（图生来源快照，断线后仍可重生成）、`model3dView`（相机姿态记忆：`path`/`position`/`target`，路径不匹配时回自动取景）、`model3dCaptureBg`（`surface`/`transparent`/`white` 截图背景）、`model3dRefViews`（多视图参考图路径 → 视角角色 `front/back/left/right/top/bottom`）。
 
 图片/视频节点统一用 `mediaFrameNodeSize`：单节点 400×225 内容框，分组/批量 240×135 内容框；节点尺寸 = 媒体显示尺寸 + 2px 外描边 + 标题栏 28px，显示尺寸保留 2 位小数，生成完成后按输出真实宽高校准，保证边框内沿贴合画面。21:9 对应约 400×171。旧项目在 `loadCanvas` 中按分组、拉片/剪辑室来源和旧宽度推断档位并归一化；选中态用外环高亮，不挤占媒体区域。
 
@@ -55,8 +56,8 @@
 
 | 节点 | 数据要点 |
 |---|---|
-| 剪辑室 `StudioNodeData` | `timelineId`、`references`（画布节点 → outputId）、`upstreamAck`、`filmStatus` |
-| 成片 `FilmNodeData` | `studioNodeId`、`filmStatus`、`upstreamAck` |
+| 剪辑室 `StudioNodeData` | `timelineId`、`filmNodeId`（1:1 关联成片视频节点，与可见关系边同步）、`references`（画布节点 → outputId）、`upstreamAck`、`filmStatus`；旧 `outputs/selectedOutputId` 仅加载迁移读取 |
+| 成片视频节点 `CineNode`（`kind: 'video'`） | `studioNodeId` 内部关联剪辑室、`assetOnly`、`outputs` 为成片版本栈（不截断）、`selectedOutputId`；外观/能力等同普通视频节点；剪辑室右侧 `+` 连到它的边带 `data.relation='studio-film'`；旧 `FilmNodeData` 仅加载迁移读取 |
 | 导演台 `StageNodeData` | `stageId`、`activeCameraId`、`objectCount/cameraCount/shotCount` |
 | 视频操作 `VideoOpNodeData` | `operation`、`sourceNodeId`、`resultNodeId`、`range`（仅片段重拍）、`modelKey`；旧元素替换节点会在加载时移除，结果节点保留 |
 | 分组 `GroupNodeData` | `color`、`mode`（normal/storyboard）、`ratio`、`gridCols/gridRows`、`showIndex` |
@@ -100,7 +101,7 @@ Store 切片：`viewport`、`graph`、`assets`、`groups`、`history`；`HISTORY
 
 ## 连线与引用
 
-- 左侧 `+` 只作为 target 接收连线，右侧 `+` 才发起下游生成（AGENTS.md 硬性约定）。
+- 左侧 `+` 只作为 target 接收连线，右侧 `+` 才发起下游生成（AGENTS.md 硬性约定）；剪辑室右侧 `+` 专门用于连接/绑定成片视频节点（目标只能是普通视频节点，已有其它剪辑室归属拒绝），删除关系边即解除绑定。
 - 删除连线后，`clearEdgeReferences` 清理下游节点的 `sourceNodeId/sourcePath/sourceScope/sourceName`，且只在该上游没有任何剩余连线时清理。
 - 分组使用 `childrenOf`、`absolutePosition`、`remapNodeReferences`、`remapEdges` 处理子节点坐标与引用。
 - 分组颜色菜单为 5×2 圆形色点，当前色带选中环，不使用横向滚动条；色板为蓝、青、蓝绿、粉、棕、黄、橙、红、紫、灰。旧项目的绿/黄绿仍按原色显示。
@@ -208,7 +209,7 @@ CineBot
 | `src/renderer/src/canvas/MentionPicker.tsx` | 105 |
 | `src/renderer/src/canvas/ModelAdvancedOverrides.tsx` | 245 |
 | `src/renderer/src/canvas/MultiSelectBar.tsx` | 480 |
-| `src/renderer/src/canvas/NodeContextMenu.tsx` | 593 |
+| `src/renderer/src/canvas/NodeContextMenu.tsx` | 570 |
 | `src/renderer/src/canvas/PaletteLibraryDialog.tsx` | 908 |
 | `src/renderer/src/canvas/PaletteRing.tsx` | 123 |
 | `src/renderer/src/canvas/PoseForm.tsx` | 289 |
@@ -227,7 +228,7 @@ CineBot
 | `src/renderer/src/canvas/annotation-model.ts` | 287 |
 | `src/renderer/src/canvas/annotation-style.ts` | 3 |
 | `src/renderer/src/canvas/context-actions.ts` | 327 |
-| `src/renderer/src/canvas/delete-actions.ts` | 145 |
+| `src/renderer/src/canvas/delete-actions.ts` | 113 |
 | `src/renderer/src/canvas/edges/ConnectionLine.tsx` | 46 |
 | `src/renderer/src/canvas/edges/FlowEdge.tsx` | 84 |
 | `src/renderer/src/canvas/emotion/EmotionHeadPreview.tsx` | 241 |
@@ -286,7 +287,7 @@ CineBot
 | `src/renderer/src/canvas/nodes/ShotplanLocatorDialog.tsx` | 55 |
 | `src/renderer/src/canvas/nodes/SphereDialog.tsx` | 414 |
 | `src/renderer/src/canvas/nodes/StageNodeView.tsx` | 124 |
-| `src/renderer/src/canvas/nodes/StudioNodeView.tsx` | 719 |
+| `src/renderer/src/canvas/nodes/StudioNodeView.tsx` | 473 |
 | `src/renderer/src/canvas/nodes/StudyNodeCard.tsx` | 671 |
 | `src/renderer/src/canvas/nodes/SubjectEditOverlay.tsx` | 935 |
 | `src/renderer/src/canvas/nodes/SubtitleDialog.tsx` | 176 |
@@ -337,21 +338,22 @@ CineBot
 | `src/renderer/src/canvas/useAnnotations.ts` | 52 |
 | `src/renderer/src/stores/annotations.ts` | 341 |
 | `src/renderer/src/stores/canvas-model.ts` | 335 |
-| `src/renderer/src/stores/canvas.ts` | 222 |
-| `src/renderer/src/stores/canvas/slices/assets.ts` | 905 |
-| `src/renderer/src/stores/canvas/slices/graph.ts` | 952 |
+| `src/renderer/src/stores/canvas.ts` | 225 |
+| `src/renderer/src/stores/canvas/slices/assets.ts` | 857 |
+| `src/renderer/src/stores/canvas/slices/graph.ts` | 900 |
 | `src/renderer/src/stores/canvas/slices/groups.ts` | 860 |
-| `src/renderer/src/stores/canvas/slices/history.ts` | 647 |
+| `src/renderer/src/stores/canvas/slices/history.ts` | 757 |
 | `src/renderer/src/stores/canvas/slices/viewport.ts` | 27 |
 | `src/renderer/src/stores/edge-references.ts` | 94 |
 | `src/renderer/src/stores/mobile-canvas.ts` | 19 |
+| `src/renderer/src/stores/studio-film.ts` | 830 |
 | `src/renderer/src/stores/toolbar.ts` | 70 |
 | `src/shared/annotation-schema.ts` | 100 |
 | `src/shared/canvas-commands.doc.test.ts` | 246 |
 | `src/shared/canvas-commands.ts` | 433 |
 | `src/shared/canvas-layout.ts` | 748 |
 | `src/shared/canvas-merge.ts` | 385 |
-| `src/shared/canvas-schema.ts` | 528 |
+| `src/shared/canvas-schema.ts` | 532 |
 | `src/shared/components.ts` | 62 |
 | `src/shared/image-edit-prompt.test.ts` | 105 |
 | `src/shared/image-edit-prompt.ts` | 195 |
@@ -512,6 +514,7 @@ CineBot
 | `src/renderer/src/stores/canvas/slices/viewport.ts` | `createViewportSlice` |
 | `src/renderer/src/stores/edge-references.ts` | `clearEdgeReferences` |
 | `src/renderer/src/stores/mobile-canvas.ts` | `MobileCanvasSheet`、`useMobileCanvasStore` |
+| `src/renderer/src/stores/studio-film.ts` | `StudioFilmOutputOptions`、`STUDIO_FILM_EDGE_RELATION`、`isStudioFilmEdge`、`isStudioFilmNode`、`getStudioFilmNode`、`studioFilmOutputs`、`studioFilmHasOutput`、`getStudioFilmEdge`、`ensureStudioFilmEdge`、`unlinkStudioFilmByEdges`、`BindStudioFilmResult`、`bindStudioFilmTarget`、`studioFilmDefaultTitle`、`findStudioFilmPosition`、`buildStudioFilmNode`、`appendStudioFilmVersion`、`ApplyStudioFilmResult`、`applyStudioFilmOutputToNodes`、`normalizeStudioFilmStatus`、`StudioFilmMigrationResult`、`migrateStudioFilmNodes` |
 | `src/renderer/src/stores/toolbar.ts` | `PinnedMap`、`useToolbarStore`、`TOOLBAR_MAX_PRIMARY` |
 | `src/shared/annotation-schema.ts` | `annotationRegionSchema`、`AnnotationRegion`、`AnnotationAnchorType`、`canvasAnnotationSchema`、`CanvasAnnotation`、`localAnnotationsFileSchema`、`LocalAnnotationsFile`、`AnnotationsChangedPayload`、`ANNOTATION_MAX_BODY`、`LOCAL_ANNOTATION_AUTHOR_ID`、`normalizeAnnotationRegion`、`normalizeNodeIds`、`normalizeMentions`、`normalizeAnnotationAnchorType` |
 | `src/shared/canvas-commands.ts` | `CanvasCommandNode`、`CanvasCommandEdge`、`CanvasCommand`、`CanvasCommandChange`、`CanvasCommandState`、`CanvasCommandResult`、`emptyCanvasChange`、`applyCanvasCommand`、`applyCanvasBatch` |

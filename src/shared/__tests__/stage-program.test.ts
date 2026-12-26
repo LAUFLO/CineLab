@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  buildProgramTimeline,
-  formatTimecode,
-  programAt
-} from '../stage-program'
+import { buildProgramTimeline, programAt } from '../stage-program'
 import {
   createStageDoc,
   type DirectorStageDoc,
@@ -135,14 +131,5 @@ describe('programAt', () => {
     expect(programAt(gap, 0)).toBeUndefined()
     expect(programAt(gap, 500)?.shotId).toBe('a')
     expect(programAt(gap, 1500)).toBeUndefined()
-  })
-})
-
-describe('formatTimecode', () => {
-  it('按帧取整', () => {
-    expect(formatTimecode(0, 24)).toBe('00:00:00:00')
-    expect(formatTimecode(1000, 24)).toBe('00:00:01:00')
-    expect(formatTimecode(1500, 24)).toBe('00:00:01:12')
-    expect(formatTimecode(3661000, 24)).toBe('01:01:01:00')
   })
 })

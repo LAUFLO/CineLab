@@ -81,6 +81,50 @@
     "intensity": "强度",
     "visible": "可见"
   },
+  "mobile": {
+    "actionTrack": "动作轨",
+    "actions": "操作",
+    "back": "返回画布",
+    "backToStart": "回到开头",
+    "boundShots": "该机位的镜头",
+    "cameraMovePresets": "运镜预设",
+    "cameraTrack": "相机关键帧",
+    "cancelExport": "取消导出",
+    "collapse": "收起面板",
+    "current": "当前",
+    "currentMove": "当前：{{name}}",
+    "currentShot": "当前镜头",
+    "deleteSelection": "删除选中",
+    "dockCameras": "机位",
+    "dockLabel": "导演台工作面板",
+    "dockObjects": "对象",
+    "dockProps": "属性",
+    "dockShots": "镜头",
+    "dockTools": "工具",
+    "dragMode": "拖动模式",
+    "expand": "展开面板",
+    "export": "导出",
+    "focus": "聚焦选中",
+    "generate": "场景图 → 白模",
+    "keyframes": "关键帧",
+    "more": "更多",
+    "multiSelect": "多选",
+    "newShot": "新镜头",
+    "nextCamera": "下一个机位",
+    "nextShot": "下一个镜头",
+    "prevCamera": "上一个机位",
+    "prevShot": "上一个镜头",
+    "programOrder": "成片顺序",
+    "redo": "重做",
+    "save": "保存",
+    "shotTrack": "镜头轨",
+    "shotTrackHint": "长按拖动重排 · 两侧把手调时长 · 点刻度跳转",
+    "smartCoverage": "智能分镜",
+    "timelineHint": "点选镜头 · 拖动关键帧改时间 · 点轨跳转",
+    "undo": "撤销",
+    "verticalDrag": "垂直拖动（调高度）",
+    "verticalDragHint": "开启后，在视口拖动路径控制点或机位注视点将改变高度（替代桌面 Alt 拖动）。"
+  },
   "modelSync": {
     "modelFallback": "3D 模型",
     "onlyGlb": "仅 GLB / glTF 模型可加入导演台"
@@ -120,9 +164,6 @@
   "preview": {
     "errorNoStageNode": "找不到导演台节点",
     "errorSelectShot": "请先选择一个镜头"
-  },
-  "render": {
-    "shotLabel": "第{{number}}镜 / {{total}}"
   },
   "scene": {
     "errorApplyFailed": "场景生成结果无法写入导演台",

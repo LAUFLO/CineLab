@@ -41,7 +41,6 @@ import {
 } from '../media/export-encoding'
 import { attachRenderWorker, ensureRenderChannel } from '../media/render-workers'
 import { loadStageFile } from './storage'
-import { translate } from '../i18n'
 
 const CANCELED = '导出已取消'
 
@@ -131,7 +130,6 @@ interface RenderSegmentOptions {
   startFrame: number
   endFrame: number
   rangeStartMs: number
-  labels?: Record<string, { shotLabel?: string; caption?: string }>
   outputPath: string
   args: string[]
   signal?: AbortSignal
@@ -200,8 +198,7 @@ async function renderStageSegment(options: RenderSegmentOptions): Promise<void> 
           fps: options.fps,
           mode: options.mode,
           ...(options.shotId ? { shotId: options.shotId } : {}),
-          rangeStartMs: options.rangeStartMs,
-          ...(options.labels ? { labels: options.labels } : {})
+          rangeStartMs: options.rangeStartMs
         })})`
       )
     } finally {
@@ -238,7 +235,6 @@ interface ProgramVideoOptions {
   fps: number
   totalFrames: number
   rangeStartMs: number
-  labels: Record<string, { shotLabel?: string; caption?: string }>
   output: string
   tempDir: string
   encoding: EncodingPlan
@@ -285,7 +281,6 @@ async function renderProgramVideo(options: ProgramVideoOptions): Promise<void> {
           startFrame: range.startFrame,
           endFrame: range.endFrame,
           rangeStartMs: options.rangeStartMs,
-          labels: options.labels,
           outputPath: join(options.tempDir, `segment-${index}.mp4`),
           args: options.encoding.args,
           signal: localAbort.signal,
@@ -535,16 +530,6 @@ export async function exportStageProgram(
 
   const shotOrder = buildShotOrder(timeline, doc)
   const orderById = new Map(shotOrder.map((item) => [item.shotId, item]))
-  const labels: Record<string, { shotLabel?: string; caption?: string }> = {}
-  for (const order of shotOrder) {
-    labels[order.shotId] = {
-      shotLabel: translate('stage', 'render.shotLabel', {
-        number: order.index,
-        total: shotOrder.length
-      }),
-      ...(order.shot.caption ? { caption: order.shot.caption } : {})
-    }
-  }
 
   ensureRenderChannel('stage')
   const encoding = await resolveEncoding({
@@ -571,7 +556,6 @@ export async function exportStageProgram(
         fps,
         totalFrames: total,
         rangeStartMs: rangeStart,
-        labels,
         output,
         tempDir: join(dir, '.segments'),
         encoding,
@@ -596,7 +580,6 @@ export async function exportStageProgram(
         fps,
         totalFrames: total,
         rangeStartMs: rangeStart,
-        labels,
         output,
         tempDir: join(dir, '.segments'),
         encoding: software,

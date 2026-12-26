@@ -51,8 +51,6 @@ import {
   type StageHistoryState
 } from '@shared/stage-commands'
 import { isStageNode, useCanvasStore } from '../stores/canvas'
-import { isMobileWeb, mobileWebText } from '../lib/mobile-web'
-import { useUIStore } from '../stores/ui'
 import i18n from '../i18n'
 import { setActiveStageNode } from './stage-active'
 
@@ -110,6 +108,8 @@ interface StageState {
   selectedKeyframeIndex: number | null
   selectedPathId: string | null
   drawMode: StageDrawMode
+  /** 移动端视口拖动控制点/注视点时的模式：true 改高度（替代桌面 Alt 键），false 水平面移动 */
+  pathDragHeightMode: boolean
   viewMode: StageViewMode
   transformMode: StageTransformMode
   playing: boolean
@@ -145,6 +145,7 @@ interface StageState {
   selectShot: (shotId: string | null) => void
   selectPath: (pathId: string | null) => void
   setDrawMode: (mode: StageDrawMode) => void
+  setPathDragHeightMode: (value: boolean) => void
   addPath: (draft: StagePathDraft) => string | null
   updatePath: (
     shotId: string,
@@ -324,6 +325,7 @@ export const useStageStore = create<StageState>((set, get) => ({
   selectedKeyframeIndex: null,
   selectedPathId: null,
   drawMode: 'off',
+  pathDragHeightMode: false,
   viewMode: 'director',
   transformMode: 'translate',
   playing: false,
@@ -342,11 +344,6 @@ export const useStageStore = create<StageState>((set, get) => ({
   focusHandler: null,
 
   openStage: async (nodeId) => {
-    // 导演台是重工作区，移动端暂不开放
-    if (isMobileWeb()) {
-      useUIStore.getState().showToast(mobileWebText('stageDesktopOnly'))
-      return
-    }
     const node = useCanvasStore
       .getState()
       .nodes.find((item) => item.id === nodeId)
@@ -641,6 +638,8 @@ export const useStageStore = create<StageState>((set, get) => ({
         : { viewMode: 'director' as const, selectedPathId: null })
     })
   },
+
+  setPathDragHeightMode: (value) => set({ pathDragHeightMode: value }),
 
   addPath: (draft) => {
     const { doc, selectedShotId } = get()

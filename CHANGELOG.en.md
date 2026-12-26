@@ -6,6 +6,28 @@ and versions follow Semantic Versioning.
 > English entries are maintained alongside `CHANGELOG.md`. They may be rephrased,
 > but none may be omitted. Historical versions before 0.5.8 are kept in the Chinese file only.
 
+## [0.8.5] - 2026-12-26
+
+### Added
+
+- Full mobile Director Stage: after pairing through Mobile Web, the portrait Director Stage reuses the desktop 3D renderer with top-bar menus (import reference images / models / panoramas, draw paths, scene-to-blockout, export, screenshot, undo / redo / save), objects / cameras / shots / properties / tools panels, touch shot track (tap, long-press reorder, handle trim, ruler seek), camera and action keyframe dragging, auto and dialogue coverage, one-click camera move presets, six aspect ratios and CineBot.
+- Screenshot-to-canvas now follows the selected aspect ratio: outputs clean PNGs with a 720p short side (16:9 / 9:16 / 4:3 / 3:4 / 21:9 / 1:1) from both director and camera views, and adds the capture directly as an image node.
+- Clean previs export for films and shots: exports no longer burn shot numbers, timecode or dialogue captions into the frame; dialogue stays in the shot sheet and shot-plan script.
+
+### Changed
+
+- Mobile Director Stage UI now uses the global glass overlays and grouped cards: top view / lighting / aspect buttons match the top bar; playback and transform controls move below the 3D viewport so the preview stays unobstructed; transform segments and the focus button share a 32px height; camera-move presets merge into one horizontally scrolling 5-item card with the current preset shown, and the shots panel is split into shot selector, camera moves, smart coverage and current-shot cards.
+- Reworked mobile Director Stage icons: added line icons for camera, screenshot, wrench, sliders, camera moves, paths, keyframes and save, replacing mismatched icons across the dock, tools panel, camera-move presets, hand-drawn paths, save, export and keyframes.
+
+### Fixed
+
+- Fixed Director Stage screenshots outputting at the viewport container ratio with letterboxing instead of the selected aspect ratio; director-view captures now follow the selected camera's aspect ratio as well.
+- Fixed film and per-shot previs exports burning shot numbers, timecode and dialogue captions into the frame.
+
+### Engineering
+
+- Extracted shared mobile Director Stage layout, panels, tools, export, drawing and list-action modules with unit tests (`stage-list-actions`, `mobile-stage-utils`, `stage-preview`, `stage-program`, etc.); removed the `composeOverlay` / `labels` / `formatTimecode` burn-in pipeline from exports; synced code maps and UI specification docs.
+
 ## [0.8.4] - 2026-12-24
 
 ### Added

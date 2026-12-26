@@ -1,50 +1,14 @@
 import { useEffect } from 'react'
 import { shortcutMatches } from '../shortcuts/useShortcut'
+import {
+  cycleCamera,
+  cycleShot,
+  removeCurrentSelection
+} from './stage-list-actions'
 import { useStageStore } from './stageStore'
 
 const INTERACTIVE_SELECTOR =
   'input, textarea, select, button, [role="button"], [role="menuitem"], [contenteditable="true"]'
-
-function removeCurrentSelection(): boolean {
-  const state = useStageStore.getState()
-  if (state.selectedObjectId) return state.removeSelectedObject()
-  if (state.selectedCameraId) return state.removeSelectedCamera()
-  if (state.selectedPathId && state.selectedShotId) {
-    return state.removePath(state.selectedShotId, state.selectedPathId)
-  }
-  if (state.selectedKeyframeIndex !== null) {
-    return state.removeKeyframe(state.selectedKeyframeIndex)
-  }
-  if (state.selectedShotId) return state.removeSelectedShot()
-  return false
-}
-
-function cycleCamera(direction: 1 | -1): void {
-  const state = useStageStore.getState()
-  const cameras = state.doc?.cameras ?? []
-  if (cameras.length === 0) return
-  const currentId =
-    state.selectedCameraId ?? state.doc?.activeCameraId ?? cameras[0]?.id
-  const index = Math.max(
-    0,
-    cameras.findIndex((camera) => camera.id === currentId)
-  )
-  const next =
-    cameras[(index + direction + cameras.length) % cameras.length]
-  if (next) state.selectCamera(next.id)
-}
-
-function cycleShot(direction: 1 | -1): void {
-  const state = useStageStore.getState()
-  const shots = state.doc?.shots ?? []
-  if (shots.length === 0) return
-  const index = Math.max(
-    0,
-    shots.findIndex((shot) => shot.id === state.selectedShotId)
-  )
-  const next = shots[(index + direction + shots.length) % shots.length]
-  if (next) state.selectShot(next.id)
-}
 
 /** 导演台快捷键：播放/变换/视角/聚焦/保存/删除/切机位与镜头 */
 export function useStageShortcuts(open: boolean, closeStage: () => void): void {

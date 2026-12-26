@@ -10,13 +10,17 @@ import { STAGE_EASINGS } from '@shared/stage-schema'
 import { normalizeTimeKeys, pathColor } from '@shared/stage-paths'
 import { Button, Input, NativeSelect } from '../components/ui'
 import { useUIStore } from '../stores/ui'
+import { useStageEmbedded } from './stageEmbedded'
 import { useStageStore } from './stageStore'
 
 const FIELD_CLASS = '!h-7 !rounded-md !text-[11px]'
+const EMBEDDED_FIELD_CLASS = '!rounded-md !px-2 !text-xs'
 const FIELD_GROUP_CLASS = 'mt-2 flex flex-col gap-1'
 const FIELD_LABEL_CLASS = 'whitespace-nowrap text-[11px] text-fg-subtle'
 const DANGER_BUTTON_CLASS =
   'mt-2.5 h-7 !rounded-md border border-[color-mix(in_srgb,var(--danger)_40%,var(--border))] bg-transparent text-[11px] !font-normal !text-danger hover:bg-[color-mix(in_srgb,var(--danger)_12%,transparent)] hover:!text-danger'
+const EMBEDDED_DANGER_BUTTON_CLASS =
+  'mt-2.5 !rounded-md border border-[color-mix(in_srgb,var(--danger)_40%,var(--border))] bg-transparent text-xs !font-normal !text-danger hover:bg-[color-mix(in_srgb,var(--danger)_12%,transparent)] hover:!text-danger'
 const KIND_LABEL_KEYS = {
   camera: 'path.kindCamera',
   object: 'path.kindObject',
@@ -37,6 +41,7 @@ function NumberField({
   suffix?: string
 }) {
   const [draft, setDraft] = useState(String(value))
+  const embedded = useStageEmbedded()
   useEffect(() => {
     setDraft(String(value))
   }, [value])
@@ -47,7 +52,7 @@ function NumberField({
         {suffix ? <small className="ml-1 text-fg-subtle">{suffix}</small> : null}
       </span>
       <Input
-        className={FIELD_CLASS}
+        className={embedded ? EMBEDDED_FIELD_CLASS : FIELD_CLASS}
         inputMode="decimal"
         step={step}
         value={draft}
@@ -67,6 +72,7 @@ function NumberField({
 
 function PathEditor({ shot, path }: { shot: StageShot; path: StagePath }) {
   const { t } = useTranslation('stage')
+  const embedded = useStageEmbedded()
   const updatePath = useStageStore((state) => state.updatePath)
   const applyPathTrack = useStageStore((state) => state.applyPathTrack)
   const removePath = useStageStore((state) => state.removePath)
@@ -240,7 +246,7 @@ function PathEditor({ shot, path }: { shot: StageShot; path: StagePath }) {
           <label className={FIELD_GROUP_CLASS}>
             <span className={FIELD_LABEL_CLASS}>{t('path.cameraTarget')}</span>
             <NativeSelect
-              className={FIELD_CLASS}
+              className={embedded ? EMBEDDED_FIELD_CLASS : FIELD_CLASS}
               value={path.targetMode ?? 'ahead'}
               onChange={(event) =>
                 updatePath(shot.id, path.id, {
@@ -460,8 +466,10 @@ function PathEditor({ shot, path }: { shot: StageShot; path: StagePath }) {
       <Button
         type="button"
         variant="ghost"
-        size="none"
-        className={DANGER_BUTTON_CLASS}
+        size={embedded ? 'sm' : 'none'}
+        className={
+          embedded ? EMBEDDED_DANGER_BUTTON_CLASS : DANGER_BUTTON_CLASS
+        }
         onClick={() => removePath(shot.id, path.id)}
       >
         {t('path.delete')}
@@ -480,12 +488,13 @@ function TextField({
   onCommit: (value: string) => void
 }) {
   const [draft, setDraft] = useState(value)
+  const embedded = useStageEmbedded()
   useEffect(() => setDraft(value), [value])
   return (
     <label className={FIELD_GROUP_CLASS}>
       <span className={FIELD_LABEL_CLASS}>{label}</span>
       <Input
-        className={FIELD_CLASS}
+        className={embedded ? EMBEDDED_FIELD_CLASS : FIELD_CLASS}
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
         onBlur={() => {

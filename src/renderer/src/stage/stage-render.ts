@@ -6,11 +6,7 @@ import type {
 } from '@shared/stage-schema'
 import { stageAspectRatio } from '@shared/stage-schema'
 import { sampleActionTrack, sampleCameraTrack } from '@shared/stage-timeline'
-import {
-  buildProgramTimeline,
-  formatTimecode,
-  programAt
-} from '@shared/stage-program'
+import { buildProgramTimeline, programAt } from '@shared/stage-program'
 import { resolveStageLighting } from '@shared/stage-lighting'
 import { applyStageFigurePose } from './stage-figure'
 import {
@@ -37,25 +33,9 @@ interface StageProgramInput {
   fps: number
 }
 
-interface ProgramOverlay {
-  shotLabel?: string
-  timecode?: string
-  caption?: string
-}
-
-interface ProgramFrame {
-  frame: string
-  clean: string
-}
-
 interface StageRenderBridge {
   writeFrame(buffer: ArrayBuffer): Promise<void>
   reportProgress(frame: number): void
-}
-
-interface StageRangeLabel {
-  shotLabel?: string
-  caption?: string
 }
 
 interface StageRangeInput {
@@ -65,7 +45,6 @@ interface StageRangeInput {
   mode: 'shot' | 'program'
   shotId?: string
   rangeStartMs?: number
-  labels?: Record<string, StageRangeLabel>
 }
 
 declare global {
@@ -73,10 +52,6 @@ declare global {
     __setStagePreview?: (input: StageRenderInput) => Promise<boolean>
     __renderStageFrame?: (timeMs: number) => string
     __setStageProgram?: (input: StageProgramInput) => Promise<boolean>
-    __renderProgramFrame?: (
-      globalTimeMs: number,
-      overlay?: ProgramOverlay
-    ) => ProgramFrame
     __renderShotFrame?: (shotId: string, timeMs: number) => string
     __renderOverview?: (width: number, height: number) => string
     __renderStageRange?: (input: StageRangeInput) => Promise<number>
@@ -94,8 +69,6 @@ let doc: DirectorStageDoc | null = null
 let shot: StageShot | null = null
 let ground: StageGround | null = null
 let programTimeline: ReturnType<typeof buildProgramTimeline> | null = null
-let fps = 24
-let overlayCanvas: HTMLCanvasElement | null = null
 let panoramaMesh: THREE.Mesh | null = null
 let weather: StageWeather | null = null
 let renderWidth = 1280
@@ -369,51 +342,6 @@ function renderShotFrame(
   renderFitted(aspect)
 }
 
-function renderBlack(): string {
-  if (!renderer) throw new Error('stage renderer not ready')
-  renderer.setScissorTest(false)
-  renderer.setViewport(0, 0, renderWidth, renderHeight)
-  renderer.setClearColor(0x000000, 1)
-  renderer.clear()
-  return renderer.domElement.toDataURL('image/jpeg', 0.92)
-}
-
-function composeOverlay(overlay: ProgramOverlay): HTMLCanvasElement {
-  if (!renderer) throw new Error('stage renderer not ready')
-  const width = renderer.domElement.width
-  const height = renderer.domElement.height
-  if (!overlayCanvas) overlayCanvas = document.createElement('canvas')
-  overlayCanvas.width = width
-  overlayCanvas.height = height
-  const context = overlayCanvas.getContext('2d')
-  if (!context) throw new Error('overlay canvas missing')
-  context.drawImage(renderer.domElement, 0, 0, width, height)
-
-  const unit = Math.min(width, height) / 720
-  context.shadowColor = 'rgba(0,0,0,0.85)'
-  context.shadowBlur = 4 * unit
-  context.fillStyle = '#fff'
-  context.textBaseline = 'top'
-  context.font = `600 ${Math.round(22 * unit)}px system-ui, "Microsoft YaHei", sans-serif`
-  context.textAlign = 'left'
-  context.fillText(overlay.shotLabel ?? '', 24 * unit, 20 * unit)
-  context.textAlign = 'right'
-  context.fillText(overlay.timecode ?? '', width - 24 * unit, 20 * unit)
-
-  if (overlay.caption) {
-    context.textAlign = 'center'
-    context.textBaseline = 'bottom'
-    context.font = `500 ${Math.round(30 * unit)}px system-ui, "Microsoft YaHei", sans-serif`
-    context.fillText(overlay.caption, width / 2, height - 36 * unit)
-  }
-  context.shadowBlur = 0
-  return overlayCanvas
-}
-
-function renderOverlay(overlay: ProgramOverlay): string {
-  return composeOverlay(overlay).toDataURL('image/jpeg', 0.92)
-}
-
 function canvasToBlob(canvas: HTMLCanvasElement): Promise<Blob> {
   return new Promise((resolve, reject) => {
     canvas.toBlob(
@@ -446,15 +374,8 @@ window.__renderStageRange = async (input: StageRangeInput): Promise<number> => {
         : undefined
       if (target && source && segment) {
         renderShotFrame(source, target, timeMs - segment.startMs)
-        const label = input.labels?.[target.id]
-        const canvas = label
-          ? composeOverlay({
-              shotLabel: label.shotLabel,
-              timecode: formatTimecode(timeMs, input.fps),
-              caption: label.caption
-            })
-          : renderer.domElement
-        const blob = await canvasToBlob(canvas)
+        // 成片导出默认干净画面：不烧录镜号/时间码/台词字幕
+        const blob = await canvasToBlob(renderer.domElement)
         await bridge.writeFrame(await blob.arrayBuffer())
       } else {
         renderer.setClearColor(0x000000, 1)
@@ -505,36 +426,7 @@ window.__setStageProgram = async (
   doc = input.doc
   shot = null
   programTimeline = buildProgramTimeline(input.doc)
-  fps = input.fps === 30 ? 30 : 24
-  void fps
   return true
-}
-
-window.__renderProgramFrame = (
-  globalTimeMs: number,
-  overlay?: ProgramOverlay
-): ProgramFrame => {
-  if (!doc || !renderer || !programTimeline) {
-    throw new Error('stage program not ready')
-  }
-  const segment = programAt(programTimeline, globalTimeMs)
-  if (!segment) {
-    const black = renderBlack()
-    return { frame: black, clean: black }
-  }
-
-  const target = doc.shots.find((item) => item.id === segment.shotId)
-  const source = target
-    ? doc.cameras.find((camera) => camera.id === target.cameraId)
-    : undefined
-  if (!target || !source) throw new Error('camera missing')
-
-  renderShotFrame(source, target, globalTimeMs - segment.startMs)
-  const clean = renderer.domElement.toDataURL('image/jpeg', 0.92)
-  return {
-    frame: overlay ? renderOverlay(overlay) : clean,
-    clean
-  }
 }
 
 window.__renderShotFrame = (shotId: string, timeMs: number): string => {

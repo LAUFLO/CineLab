@@ -81,6 +81,50 @@
     "intensity": "Intensity",
     "visible": "Visible"
   },
+  "mobile": {
+    "actionTrack": "Action tracks",
+    "actions": "Actions",
+    "back": "Back to canvas",
+    "backToStart": "Back to start",
+    "boundShots": "Shots on this camera",
+    "cameraMovePresets": "Camera moves",
+    "cameraTrack": "Camera keyframes",
+    "cancelExport": "Cancel export",
+    "collapse": "Collapse panel",
+    "current": "Current",
+    "currentMove": "Current: {{name}}",
+    "currentShot": "Current shot",
+    "deleteSelection": "Delete selection",
+    "dockCameras": "Cameras",
+    "dockLabel": "Stage panels",
+    "dockObjects": "Objects",
+    "dockProps": "Properties",
+    "dockShots": "Shots",
+    "dockTools": "Tools",
+    "dragMode": "Drag mode",
+    "expand": "Expand panel",
+    "export": "Export",
+    "focus": "Focus selection",
+    "generate": "Scene image → blockout",
+    "keyframes": "Keyframes",
+    "more": "More",
+    "multiSelect": "Multi-select",
+    "newShot": "New shot",
+    "nextCamera": "Next camera",
+    "nextShot": "Next shot",
+    "prevCamera": "Previous camera",
+    "prevShot": "Previous shot",
+    "programOrder": "Program order",
+    "redo": "Redo",
+    "save": "Save",
+    "shotTrack": "Shot track",
+    "shotTrackHint": "Long-press to reorder · drag handles to trim · tap ruler to seek",
+    "smartCoverage": "Smart shot list",
+    "timelineHint": "Tap a shot · drag keyframes to retime · tap the track to seek",
+    "undo": "Undo",
+    "verticalDrag": "Vertical drag (height)",
+    "verticalDragHint": "When on, dragging path control points or camera target handles in the viewport changes height (replaces desktop Alt-drag)."
+  },
   "modelSync": {
     "modelFallback": "3D Model",
     "onlyGlb": "Only GLB / glTF models can be added to the Director Stage"
@@ -120,9 +164,6 @@
   "preview": {
     "errorNoStageNode": "Director Stage node not found",
     "errorSelectShot": "Select a shot first"
-  },
-  "render": {
-    "shotLabel": "Shot {{number}} / {{total}}"
   },
   "scene": {
     "errorApplyFailed": "The scene result could not be written to the Director Stage",

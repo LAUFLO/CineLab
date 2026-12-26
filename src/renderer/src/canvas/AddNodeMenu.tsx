@@ -50,11 +50,10 @@ export function AddNodeMenu() {
   const kinds = NODE_KINDS.filter((kind) =>
     t(NODE_META[kind].labelKey).includes(query)
   )
-  // 导演台/剪辑室是重工作区，移动端暂不提供入口
+  // 导演台/剪辑室：移动端已适配，不再隐藏入口
   const stageMatches =
-    !isMobileWeb() &&
-    (!query.trim() ||
-      t('addNode.kindStage').toLowerCase().includes(query.trim().toLowerCase()))
+    !query.trim() ||
+    t('addNode.kindStage').toLowerCase().includes(query.trim().toLowerCase())
 
   const addStage = async (): Promise<void> => {
     if (creatingStage || menu.source) return

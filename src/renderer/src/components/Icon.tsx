@@ -80,6 +80,22 @@ export type IconName =
   | 'orbit'
   | 'texture'
   | 'camera-plus'
+  | 'camera'
+  | 'screenshot'
+  | 'wrench'
+  | 'sliders'
+  | 'zoom-in'
+  | 'zoom-out'
+  | 'follow-cam'
+  | 'arrow-up-down'
+  | 'arrows-move'
+  | 'scale'
+  | 'keyframe'
+  | 'save'
+  | 'arrow-down'
+  | 'camera-path'
+  | 'object-path'
+  | 'follow-path'
 const paths: Record<IconName, ReactNode> = {
   logo: (
     <>
@@ -477,6 +493,100 @@ const paths: Record<IconName, ReactNode> = {
       <rect x="3.5" y="10" width="12.5" height="8.5" rx="2" />
       <path d="m16 13.2 4.8-2.5v7.6L16 15.8z" />
       <path d="M8 3.5v5M5.5 6h5" />
+    </>
+  ),
+  camera: (
+    <>
+      <rect x="3.5" y="7" width="12.5" height="10" rx="2" />
+      <path d="m16 10.5 4.5-2.5v8L16 13.5z" />
+    </>
+  ),
+  screenshot: (
+    <>
+      <path d="M4 8.5V5.5A1.5 1.5 0 0 1 5.5 4h3M14.5 4h3A1.5 1.5 0 0 1 19 5.5v3M19 15.5v3a1.5 1.5 0 0 1-1.5 1.5h-3M9.5 20h-4A1.5 1.5 0 0 1 4 18.5v-3" />
+      <circle cx="12" cy="12" r="3.2" />
+    </>
+  ),
+  wrench: (
+    <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+  ),
+  sliders: (
+    <>
+      <path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1" />
+      <circle cx="15" cy="7" r="2" />
+      <circle cx="9" cy="12" r="2" />
+      <circle cx="17" cy="17" r="2" />
+    </>
+  ),
+  'zoom-in': (
+    <>
+      <circle cx="10.5" cy="10.5" r="6.5" />
+      <path d="m15.5 15.5 4.5 4.5M10.5 8v5M8 10.5h5" />
+    </>
+  ),
+  'zoom-out': (
+    <>
+      <circle cx="10.5" cy="10.5" r="6.5" />
+      <path d="m15.5 15.5 4.5 4.5M8 10.5h5" />
+    </>
+  ),
+  'follow-cam': (
+    <>
+      <rect x="3" y="5" width="10" height="7.5" rx="2" />
+      <path d="m13 8 4-2.2v6.4L13 10z" />
+      <path d="M5 19h14M16.5 16.5 19 19l-2.5 2.5" />
+    </>
+  ),
+  'arrow-up-down': (
+    <>
+      <path d="M12 4v16" />
+      <path d="m8 8 4-4 4 4M8 16l4 4 4-4" />
+    </>
+  ),
+  'arrows-move': (
+    <>
+      <path d="M12 3v18M3 12h18" />
+      <path d="m9 6 3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3" />
+    </>
+  ),
+  scale: (
+    <>
+      <path d="M5 9V5h4M15 5h4v4M19 15v4h-4M9 19H5v-4" />
+      <path d="M9 15 15 9M10.5 9H15v4.5" />
+    </>
+  ),
+  keyframe: (
+    <>
+      <path d="m12 4 7 8-7 8-7-8z" />
+      <circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none" />
+    </>
+  ),
+  save: (
+    <>
+      <path d="M5 4h11l3 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" />
+      <path d="M7 4v5h8V4M7 20v-6h10v6" />
+    </>
+  ),
+  'arrow-down': <path d="M12 5v14M6 13l6 6 6-6" />,
+  'camera-path': (
+    <>
+      <path d="M3.5 20c4.5 0 3.5-9 8-9.5" />
+      <rect x="11.5" y="5" width="9" height="8" rx="2" />
+      <circle cx="16" cy="9" r="2.2" />
+    </>
+  ),
+  'object-path': (
+    <>
+      <path d="M3.5 20c4.5 0 3.5-8 7.5-9" />
+      <path d="m15 6 5 2.7v5.6L15 17l-5-2.7V8.7z" />
+      <path d="m10 8.7 5 2.7 5-2.7M15 11.4V17" />
+    </>
+  ),
+  'follow-path': (
+    <>
+      <path d="M3.5 20c4.5 0 3.5-9 8-9.5" />
+      <circle cx="16.5" cy="7.5" r="2.8" />
+      <path d="M11.5 16.5c0-3 2.2-5.2 5-5.2s5 2.2 5 5.2" />
     </>
   )
 }

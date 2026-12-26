@@ -5,13 +5,15 @@ import { Line2 } from 'three/examples/jsm/lines/Line2.js'
 import { LineGeometry } from 'three/examples/jsm/lines/LineGeometry.js'
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js'
 import { TransformControls } from 'three/examples/jsm/controls/TransformControls.js'
-import type {
-  DirectorStageDoc,
-  StageCamera,
-  StageObject,
-  StageShot
+import {
+  stageAspectRatio,
+  type DirectorStageDoc,
+  type StageAspect,
+  type StageCamera,
+  type StageObject,
+  type StageShot
 } from '@shared/stage-schema'
-import { stageAspectRatio } from '@shared/stage-schema'
+import { resolveStageCaptureAspect, stageCaptureSize } from '@shared/stage-preview'
 import {
   sampleActionTrack,
   sampleCameraTrack
@@ -39,6 +41,7 @@ import {
 } from '@shared/stage-paths'
 import { registerStagePathProjector } from './stage-path-bridge'
 import { assetUrl } from '../lib/asset-url'
+import { isMobileWeb } from '../lib/mobile-web'
 import i18n from '../i18n'
 import { useUIStore } from '../stores/ui'
 
@@ -170,6 +173,7 @@ function createCameraMarker(
 }
 
 export function StageViewport() {
+  const mobile = isMobileWeb()
   const hostRef = useRef<HTMLDivElement>(null)
   const doc = useStageStore((state) => state.doc)
   const viewMode = useStageStore((state) => state.viewMode)
@@ -288,12 +292,13 @@ export function StageViewport() {
     shotCameraRef.current = shot
 
     const renderer = new THREE.WebGLRenderer({
-      antialias: true,
+      antialias: !mobile,
       preserveDrawingBuffer: true
     })
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, mobile ? 1.5 : 2))
     renderer.outputColorSpace = THREE.SRGBColorSpace
-    renderer.domElement.className = 'block h-full w-full'
+    renderer.domElement.className = 'block h-full w-full touch-none'
+    renderer.domElement.style.touchAction = 'none'
     host.appendChild(renderer.domElement)
     rendererRef.current = renderer
 
@@ -304,11 +309,13 @@ export function StageViewport() {
     controls.minDistance = 1.5
     controls.maxDistance = 80
     controls.maxPolarAngle = Math.PI / 2 - 0.03
+    // 触控：单指旋转视角、双指缩放与平移（三.js OrbitControls 默认触摸手势显式固定）
+    controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN }
     controlsRef.current = controls
 
     const transform = new TransformControls(director, renderer.domElement)
     transform.setMode('translate')
-    transform.setSize(0.75)
+    transform.setSize(mobile ? 1.15 : 0.75)
     const transformHelper = transform.getHelper()
     transformHelper.visible = false
     scene.add(transformHelper)
@@ -414,6 +421,9 @@ export function StageViewport() {
     const pointer = new THREE.Vector2()
     let downX = 0
     let downY = 0
+    const activePointers = new Set<number>()
+    let multiTouch = false
+    const clickThreshold = mobile ? 10 : 5
 
     registerStagePathProjector((clientX, clientY, planeY) => {
       const camera = activeCameraRef.current
@@ -477,7 +487,12 @@ export function StageViewport() {
     const onPointerDown = (event: PointerEvent): void => {
       downX = event.clientX
       downY = event.clientY
+      activePointers.add(event.pointerId)
+      if (activePointers.size > 1) multiTouch = true
       if (event.button !== 0) return
+      const heightMode = mobile
+        ? useStageStore.getState().pathDragHeightMode
+        : event.altKey
       const control = pathPointAt(event)
       if (control) {
         const camera = activeCameraRef.current ?? director
@@ -491,7 +506,7 @@ export function StageViewport() {
           pathId: control.pathId,
           pointIndex: control.pointIndex,
           planeY: control.object.position.y,
-          mode: event.altKey ? 'height' : 'plane',
+          mode: heightMode ? 'height' : 'plane',
           startY: control.object.position.y,
           startClientY: event.clientY,
           worldPerPixel,
@@ -520,7 +535,7 @@ export function StageViewport() {
         cameraTargetDragRef.current = {
           cameraId: targetHandle.cameraId,
           planeY: targetHandle.object.position.y,
-          mode: event.altKey ? 'height' : 'plane',
+          mode: heightMode ? 'height' : 'plane',
           startY: targetHandle.object.position.y,
           startClientY: event.clientY,
           worldPerPixel,
@@ -604,6 +619,9 @@ export function StageViewport() {
     }
 
     const onPointerUp = (event: PointerEvent): void => {
+      activePointers.delete(event.pointerId)
+      const wasMulti = multiTouch || activePointers.size > 0
+      if (activePointers.size === 0) multiTouch = false
       const drag = pathDragRef.current
       if (drag) {
         pathDragRef.current = null
@@ -643,8 +661,9 @@ export function StageViewport() {
         }
         return
       }
-      if (Math.abs(event.clientX - downX) > 5) return
-      if (Math.abs(event.clientY - downY) > 5) return
+      if (wasMulti) return
+      if (Math.abs(event.clientX - downX) > clickThreshold) return
+      if (Math.abs(event.clientY - downY) > clickThreshold) return
       if (viewModeRef.current === 'camera') return
       if (
         (transformRef.current as unknown as { dragging?: boolean } | null)
@@ -676,9 +695,15 @@ export function StageViewport() {
       useStageStore.getState().selectObject(null)
     }
 
+    const onPointerCancel = (event: PointerEvent): void => {
+      activePointers.delete(event.pointerId)
+      if (activePointers.size === 0) multiTouch = false
+    }
+
     renderer.domElement.addEventListener('pointerdown', onPointerDown)
     renderer.domElement.addEventListener('pointermove', onPointerMove)
     renderer.domElement.addEventListener('pointerup', onPointerUp)
+    renderer.domElement.addEventListener('pointercancel', onPointerCancel)
 
     const observer = new ResizeObserver(updateSize)
     observer.observe(host)
@@ -758,6 +783,47 @@ export function StageViewport() {
       renderer.render(scene, renderCamera)
       renderer.setScissorTest(false)
       renderer.setViewport(0, 0, width, height)
+    }
+
+    /**
+     * 截图到画布：按目标画幅的 720p 尺寸临时重设绘制缓冲渲染（无黑边），
+     * 取图后同步恢复原像素比/视口尺寸并重绘当前帧，避免可见画布闪烁。
+     */
+    const captureAtAspect = (
+      targetCamera: THREE.PerspectiveCamera,
+      aspectKey: StageAspect
+    ): string => {
+      const size = stageCaptureSize(aspectKey)
+      const prevAspect = targetCamera.aspect
+      const prevPixelRatio = renderer.getPixelRatio()
+      try {
+        renderer.setScissorTest(false)
+        renderer.setPixelRatio(1)
+        renderer.setSize(size.width, size.height, false)
+        renderer.setViewport(0, 0, size.width, size.height)
+        for (const material of pathMaterialsRef.current) {
+          material.resolution.set(size.width, size.height)
+        }
+        targetCamera.aspect = stageAspectRatio(aspectKey)
+        targetCamera.updateProjectionMatrix()
+        renderer.render(scene, targetCamera)
+        return renderer.domElement.toDataURL('image/png')
+      } finally {
+        targetCamera.aspect = prevAspect
+        targetCamera.updateProjectionMatrix()
+        renderer.setPixelRatio(prevPixelRatio)
+        updateSize()
+        const liveState = useStageStore.getState()
+        const liveCamera = activeCameraRef.current
+        if (liveCamera) {
+          renderWithAspect(
+            liveCamera,
+            liveCamera === shotCameraRef.current
+              ? viewAspectFor(liveState)
+              : null
+          )
+        }
+      }
     }
 
     const renderFrame = (now: number): boolean => {
@@ -937,6 +1003,12 @@ export function StageViewport() {
       const camera = activeCameraRef.current
       if (!camera) return null
       const state = useStageStore.getState()
+      const aspect = resolveStageCaptureAspect(
+        state.doc,
+        state.selectedCameraId,
+        state.selectedShotId
+      )
+      if (aspect) return captureAtAspect(camera, aspect)
       renderWithAspect(
         camera,
         camera === shotCameraRef.current ? viewAspectFor(state) : null
@@ -1033,6 +1105,7 @@ export function StageViewport() {
       renderer.domElement.removeEventListener('pointerdown', onPointerDown)
       renderer.domElement.removeEventListener('pointermove', onPointerMove)
       renderer.domElement.removeEventListener('pointerup', onPointerUp)
+      renderer.domElement.removeEventListener('pointercancel', onPointerCancel)
       registerStagePathProjector(null)
       transform.removeEventListener('dragging-changed', onTransformDragging)
       transform.removeEventListener('objectChange', onTransformChange)
@@ -1512,7 +1585,7 @@ export function StageViewport() {
             }
           })
           const sphere = new THREE.Mesh(
-            new THREE.SphereGeometry(0.07, 10, 8),
+            new THREE.SphereGeometry(mobile ? 0.14 : 0.07, 10, 8),
             new THREE.MeshBasicMaterial({
               color: material.color,
               depthTest: false,
@@ -1536,7 +1609,7 @@ export function StageViewport() {
             ]
         for (const key of timeKeys) {
           const node = new THREE.Mesh(
-            new THREE.OctahedronGeometry(0.06),
+            new THREE.OctahedronGeometry(mobile ? 0.1 : 0.06),
             new THREE.MeshBasicMaterial({
               color: '#fbbf24',
               depthTest: false,
@@ -1558,7 +1631,7 @@ export function StageViewport() {
     )
     if (selectedCamera && state.viewMode === 'director') {
       const handle = new THREE.Mesh(
-        new THREE.SphereGeometry(0.09, 12, 10),
+        new THREE.SphereGeometry(mobile ? 0.18 : 0.09, 12, 10),
         new THREE.MeshBasicMaterial({
           color: SELECTED_COLOR,
           depthTest: false,

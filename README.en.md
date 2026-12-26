@@ -46,7 +46,7 @@ CineLab is a local-first AI creation workspace. Generate images, video, audio, t
 
 - **One canvas for generation and sequencing**: nodes, connections, references, result nodes, groups, storyboard groups and version stacks stay on the canvas, with no moving files between tools. Providers, models, Base URLs, API keys, headers and parameters are all open to configure.
 - **From script to final cut**: script and shot-plan documents, scene and shot groups, 3D model generation, Director Stage previs, generation units and timeline assembly form one pipeline; the Clip Studio owns the final timeline and Film Study turns reference footage into reproducible shot lists.
-- **3D models and phone collaboration**: text-to-3D and image-to-3D, local glb / gltf / obj viewing and retexturing, viewport captures and six-view turntables go straight back to the canvas, and glTF models join Director Stage when connected; after QR pairing, phones reuse the full desktop renderer and a portrait Clip Studio exports final cuts and subtitles.
+- **3D models and phone collaboration**: text-to-3D and image-to-3D, local glb / gltf / obj viewing and retexturing, viewport captures and six-view turntables go straight back to the canvas, and glTF models join Director Stage when connected; after QR pairing, phones reuse the full desktop renderer, with a portrait Director Stage and Clip Studio for touch editing, previs export and subtitles.
 - **Agents can take over**: CineBot currently ships with 149 built-in tools, and external agents use the same capabilities through MCP. Generation proposals are submitted after confirmation, with turn undo and a three-level skill directory.
 - **Local-first, with optional team collaboration**: solo projects live in the `.cinelab` folder you choose; with a self-hosted CineLab Server, teammates see each other's cursors and edits live on the same canvas, with comments, permissions and edit leases, offline queue replay and a team asset library.
 
@@ -61,13 +61,13 @@ CineLab is a local-first AI creation workspace. Generate images, video, audio, t
 
 ## Download and installation
 
-Current version: **v0.8.4**. See [CHANGELOG.en.md](CHANGELOG.en.md) for the full change log.
+Current version: **v0.8.5**. See [CHANGELOG.en.md](CHANGELOG.en.md) for the full change log.
 
 | Platform | Recommended file | Requirements |
 |---|---|---|
-| Windows | `CineLab-0.8.4-x64.exe` | Windows 10 / 11 x64 |
-| macOS (Apple Silicon) | `CineLab-0.8.4-arm64.dmg` | macOS 13+, Apple Silicon |
-| macOS (Intel) | `CineLab-0.8.4-x64.dmg` | macOS 13+, Intel |
+| Windows | `CineLab-0.8.5-x64.exe` | Windows 10 / 11 x64 |
+| macOS (Apple Silicon) | `CineLab-0.8.5-arm64.dmg` | macOS 13+, Apple Silicon |
+| macOS (Intel) | `CineLab-0.8.5-x64.dmg` | macOS 13+, Intel |
 
 ### Windows
 
@@ -116,14 +116,16 @@ Verify the installer against `SHA256SUMS.txt` on the release page. If update che
 - Generation proposals are submitted after confirmation; permission modes, turn undo, project-scoped sessions and a three-level skill directory are included, with skills imported from folders or ZIP files and enabled globally or per project.
 - Built-in **MCP** server (HTTP and stdio transports, local-only listening, Bearer token authentication) currently ships with 156 tools whose names match CineBot; writes execute directly, while read-only mode rejects every write tool.
 
-### Mobile Web: QR pairing and portrait editing
+### Mobile Web: QR pairing, portrait Director Stage and editing
 
 <p align="center">
   <img src="docs/brand/readme/feature-mobile-studio.png" alt="CineLab Mobile Web Clip Studio: preview player, four-track timeline and asset panel" width="340">
+  <img src="docs/brand/readme/feature-mobile-stage.png" alt="CineLab Mobile Web Director Stage: 3D viewport, shot track and panel" width="340">
 </p>
 
 - Pair by QR code over a tunnel to reach CineLab on your machine (custom relay / reverse-proxy addresses are supported and validated); set 7-day / 30-day / permanent expiry per device, with confirmation before revoking one.
 - Phones reuse the full desktop renderer: the same project, CineBot session and history; browse and pan the canvas, upload local assets, start generation and open the asset library, with canvas edits syncing both ways in real time.
+- Portrait Director Stage: reuses the desktop 3D renderer so you can open and operate the Director Stage on your phone — top-bar menus (import reference images / models / panoramas, draw paths, scene-to-blockout, export, screenshot, undo / redo / save), objects / cameras / shots / properties / tools panels, touch shot track (long-press reorder, handle trim, ruler seek), camera and action keyframe dragging, auto and dialogue coverage, one-click camera move presets, six aspect ratios, previs export and screenshot-to-canvas (PNG in the selected aspect ratio).
 - Portrait Clip Studio: preview player, multi-track touch timeline (select, cut, split at playhead, trim, box select, long-press drag, snapping and magnetism, ripple trim / delete, freeze frame, trim at playhead, zoom, undo/redo), track visibility / mute / lock, subtitles (auto, import from phone, confirm to install missing components and continue), add assets at track end or playhead, asset and inspector panels, aspect-ratio switching; exports final cuts (H.264 / HEVC / AV1) and downloads VTT subtitles.
 
 ### More capabilities

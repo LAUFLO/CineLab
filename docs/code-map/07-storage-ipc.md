@@ -2,8 +2,8 @@
 
 日期：2026-11-30
 状态：现行
-适用版本：v0.8.4
-最后核对：2026-12-24
+适用版本：v0.8.5
+最后核对：2026-12-26
 > 2026-12-23：移动 Web `api-shim` 补齐非约定命名通道别名（media 人声/深度/视觉任务 6 项、timeline 取消导出/转写、stage 取消导出、storage 上传统计、library 迁移取消、team 实时/封面/远端媒体 7 项），补 `generate.onEvent`→`generation:event` 与 `catalog` 命名空间；修正去动词前缀回退的首字母 kebab；`check-mobile-rpc` 增加 `api-shim` 解析一致性门禁（逐项模拟 preload invoke/send/event 解析并比对真实通道）。
 > 2026-12-21：新增 `timeline-render` 专用 preload 与二进制帧通道；`server/http.ts` 兼容 Windows 透明加密文件 stat 与 `.tmp` rename EXDEV 回退；导出拼接清单改用 `.ffconcat` 规避透明加密阻断 ffmpeg。
 > 2026-12-19：移动端配对会话有效期改为按设备独立设置：新增 `mobile:set-device-session-ttl` 通道与 `setDeviceSessionTtl`，`mobile:create-pairing-code` 支持可选 TTL 参数；`team:download-library-asset`、`team:download-team-workflow-package`、`team:save-team-workflow` 恢复 RPC 直通，团队导出/下载通道在远端事件下写临时文件并返回一次性 `/api/download/<token>` 地址；移动服务新增 `/api/upload/asset`、`/api/upload/library`、`/api/scene/model-thumb` 二进制上传端点。

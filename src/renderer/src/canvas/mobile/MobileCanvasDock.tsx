@@ -15,6 +15,7 @@ import { useAnnotationStore } from '../../stores/annotations'
 import { useMobileCanvasStore } from '../../stores/mobile-canvas'
 import { usePreferencesStore } from '../../stores/preferences'
 import { useUIStore } from '../../stores/ui'
+import { useStageStore } from '../../stage/stageStore'
 import { isMobileWeb } from '../../lib/mobile-web'
 import { duplicateSelectionDeep } from '../context-actions'
 import { requestDeleteSelection } from '../delete-actions'
@@ -222,6 +223,17 @@ export function MobileCanvasDock() {
   )
   const nodeActions: DockAction[] = selectedNode
     ? [
+        ...(selectedNode.type === 'stage'
+          ? [
+              {
+                id: 'stage',
+                icon: 'frame' as const,
+                label: tm('mobileWeb.openStage'),
+                onClick: () =>
+                  void useStageStore.getState().openStage(selectedNode.id)
+              }
+            ]
+          : []),
         {
           id: 'edit',
           icon: 'edit',

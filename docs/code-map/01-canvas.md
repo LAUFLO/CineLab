@@ -2,8 +2,8 @@
 
 日期：2026-11-30
 状态：现行
-适用版本：v0.8.4
-最后核对：2026-12-24
+适用版本：v0.8.5
+最后核对：2026-12-26
 > 2026-12-24：剪辑室成片独立为版本化视频节点——`StudioNodeView` 只保留时间线实时预览与导出控制，移除成片视频/导出版本 UI 与右侧输出 `+`；首次导出在剪辑室右侧创建关联普通视频节点，之后每次导出向该节点 `outputs` 追加版本并选中最新（不截断旧版本）。新增 `stores/studio-film.ts` 与 `applyStudioFilmOutput` / `deleteStudioFilmVersion`；`CineNodeData.studioNodeId` 与 `StudioNodeData.filmNodeId` 双向关联，剪辑室旧 `outputs/selectedOutputId` 仅作兼容读取并在加载时迁移；`migrateStudioFilmNodes` 处理旧 `studio.outputs` 搬迁、旧 `film` 节点转换、下游连线重定向、孤儿/悬空关联清理且幂等。删除剪辑室自动保留成片节点与连线移除，复制剪辑室不复制成片与关系边。成片节点回归普通视频节点（移除「剪辑室成片」徽标、返回剪辑室、定制版本删除与右键入口）；剪辑室恢复右侧输出 handle，导出首次自动创建并生成带 `data.relation='studio-film'` 的可见关系边（后续复用、不重复），旧 `studio→film` 边保留升级为关系边，旧项目与上一版无连线项目加载时自动补边且幂等；删除成片节点/关系边会清空剪辑室关联并回落状态；用户可从剪辑室右侧 `+` 拖动绑定普通视频节点（非视频/已被其他剪辑室占用拒绝并 toast）。关系边不参与素材输入解析，成片节点保持 `assetOnly`。证据：`src/renderer/src/stores/studio-film.ts`（`STUDIO_FILM_EDGE_RELATION`、`ensureStudioFilmEdge`、`bindStudioFilmTarget`、`unlinkStudioFilmByEdges`）、`src/renderer/src/stores/canvas/slices/graph.ts`、`src/renderer/src/stores/canvas/slices/history.ts`、`src/renderer/src/stores/__tests__/studio-film.test.ts`、`src/shared/__tests__/canvas-schema.test.ts`、`.opencode/handover/evidence/2026-12-24-studio-film-video-node.md`、`.opencode/plans/studio-film-visible-edge-simplify-plan.md`。
 > 2026-12-21：剪辑室整体优化涉及画布侧联动——`StudioNodeView` / `StoryboardToolbar` 接入导出选项与分镜组一键成片，`canvas-schema` / `canvas-model` 支持同节点多版本 references（兼容旧字符串路径）。
 > 2026-12-20：画布参考选择修复——`PromptBar` 参考提示条按钮移除 `!text-inherit` / `!border-current` / 透明度覆盖，恢复 `secondary` 变体自带文字色（浅色深字 / 深色浅字）与边框底色，`返回节点`/`取消` 可见；移动端 picking 时空白画布 `pointerdown` 不再拦截并退出，放行给画布平移/缩放；`gestures.ts` 在 `body[data-picking]` 期间跳过节点长按、空白手势、双击预览、框选，`Canvas.handleDoubleClick` 跳过建节点菜单。真实移动 Web（`out/mobile-web` 经移动配对本地服务连接隔离客户端，Edge Chromium 390×844 触控上下文）验证：参考条按钮 `rgb(24,24,27)` 深字白底可见；空白滑动后画布 `transform` 从 `translate(-260px,-100px)` 变为 `translate(-120px,-20px)`，`body[data-picking]` 与参考条保持、`PromptBar` 保持隐藏、无菜单误弹；点击「取消」后 picking 退出且 PromptBar 恢复。
@@ -194,7 +194,7 @@ CineBot
 <!-- AUTO:files:start -->
 | 文件 | 行数 |
 |---|---|
-| `src/renderer/src/canvas/AddNodeMenu.tsx` | 270 |
+| `src/renderer/src/canvas/AddNodeMenu.tsx` | 269 |
 | `src/renderer/src/canvas/AlignmentGuides.tsx` | 33 |
 | `src/renderer/src/canvas/AnnotationComposer.tsx` | 260 |
 | `src/renderer/src/canvas/AnnotationDetailDialog.tsx` | 636 |
@@ -242,7 +242,7 @@ CineBot
 | `src/renderer/src/canvas/emotion/face-detector.worker.ts` | 86 |
 | `src/renderer/src/canvas/media-size.ts` | 83 |
 | `src/renderer/src/canvas/mobile/MobileAgentButton.tsx` | 34 |
-| `src/renderer/src/canvas/mobile/MobileCanvasDock.tsx` | 507 |
+| `src/renderer/src/canvas/mobile/MobileCanvasDock.tsx` | 519 |
 | `src/renderer/src/canvas/mobile/MobileNodeToolsBar.tsx` | 289 |
 | `src/renderer/src/canvas/node-motion.test.ts` | 29 |
 | `src/renderer/src/canvas/node-motion.ts` | 72 |

@@ -1,14 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { createPortal } from 'react-dom'
-import type { StageVec3 } from '@shared/stage-schema'
 import { Icon } from '../components/Icon'
-import { isStageNode, nodeSize, useCanvasStore } from '../stores/canvas'
-import { useSettingsStore } from '../stores/settings'
-import { selectedNodeOutput } from '../stores/canvas-model'
-import { generateStageFromScene } from './stage-from-scene'
-import { assetUrl } from '../lib/asset-url'
-import { useUIStore } from '../stores/ui'
 import { StageInspector, TYPE_LABEL_KEYS } from './StageInspector'
 import { StageTopBar } from './StageTopBar'
 import {
@@ -22,31 +15,21 @@ import { StageViewport } from './StageViewport'
 import { useStageAutosave } from './useStageAutosave'
 import { useStageShortcuts } from './useStageShortcuts'
 import { useStageModelEdgeSync } from './stage-model-edge-sync'
-import { buildProgramTimeline } from '@shared/stage-program'
 import { useStageStore } from './stageStore'
-import { projectStagePathPoint } from './stage-path-bridge'
-import { exportStagePreviewToCanvas } from './preview-runner'
-import {
-  StageExportDialog,
-  type StageExportSettings
-} from './StageExportDialog'
-import {
-  Button,
-  Dialog,
-  Input,
-  LAYER,
-  WindowDragStrip
-} from '../components/ui'
+import { Button, Input, LAYER, WindowDragStrip } from '../components/ui'
 import {
   builtinObjectPresets,
   presetDisplayName
 } from '@shared/scene-object-presets'
-import type { AssetScope } from '@shared/asset-schema'
-import {
-  applyLightingPreset,
-  resolveStageLightingPreset
-} from '@shared/stage-lighting'
-import { modelInputs } from '@shared/provider-schema'
+import { resolveStageLightingPreset } from '@shared/stage-lighting'
+import { isMobileWeb } from '../lib/mobile-web'
+import { MobileStageLayout } from './mobile/MobileStageLayout'
+import { StageDrawOverlay } from './StageDrawOverlay'
+import { StageExportOverlays, StagePrivacyDialog } from './StageDialogs'
+import { applyLightingPresetId } from './stage-list-actions'
+import { useStageCanvasBridge } from './useStageCanvasBridge'
+import { useStageDraw } from './useStageDraw'
+import { useStageExport } from './useStageExport'
 
 const PRESET_LIST = builtinObjectPresets().filter(
   (preset) =>
@@ -136,52 +119,18 @@ export function StageWindow() {
     stageId: string | null
   }>({ objectId: null, cameraId: null, shotId: null, stageId: null })
 
-  const [capturing, setCapturing] = useState(false)
-  const exporting = useStageStore((state) => state.exporting)
-  const [exportProgress, setExportProgress] = useState(0)
-  const [exportConfirmOpen, setExportConfirmOpen] = useState(false)
-  const [exportDialogOpen, setExportDialogOpen] = useState(false)
-  const [pendingExport, setPendingExport] = useState<StageExportSettings | null>(
-    null
-  )
   const [addObjectOpen, setAddObjectOpen] = useState(false)
   const lightingPreset = resolveStageLightingPreset(doc)?.id ?? ''
-  const [generatingScene, setGeneratingScene] = useState(false)
-  const [importing, setImporting] = useState(false)
-  const [privacyOpen, setPrivacyOpen] = useState(false)
-  const [sceneModelKey, setSceneModelKey] = useState('')
-  const [guideDismissed, setGuideDismissed] = useState(
-    () => window.localStorage.getItem('cinelab.stage.guide.v1') === '1'
-  )
-  const providers = useSettingsStore((state) => state.providers)
-  const sceneModelOptions = useMemo(() => {
-    const options: Array<{ value: string; label: string }> = []
-    for (const provider of providers) {
-      if (!provider.hasKey) continue
-      for (const model of provider.models) {
-        if (model.capability !== 'text.chat') continue
-        if (!modelInputs(model).includes('image')) continue
-        options.push({
-          value: `${provider.id}/${model.id}`,
-          label: `${provider.name} · ${model.name}`
-        })
-      }
-    }
-    return options
-  }, [providers])
   const [selectedForGroup, setSelectedForGroup] = useState<string[]>([])
-  const drawMode = useStageStore((state) => state.drawMode)
-  const setDrawMode = useStageStore((state) => state.setDrawMode)
-  const addPath = useStageStore((state) => state.addPath)
-  const [drawPoints, setDrawPoints] = useState<Array<{ x: number; y: number }>>([])
-  const drawingRef = useRef(false)
-  const drawRectRef = useRef<DOMRect | null>(null)
   const objectPanelRef = useRef<HTMLDivElement>(null)
 
   // 自动保存：500ms 防抖 + 状态机（由 stageStore.saveNow 维护）
   useStageAutosave(open, doc, dirty)
   // 快捷键：播放/变换/视角/聚焦/保存/删除/切机位与镜头
   useStageShortcuts(open, closeStage)
+  const exportController = useStageExport()
+  const bridge = useStageCanvasBridge()
+  const draw = useStageDraw()
 
   // 左侧 tab 跟随选中联动；切换场景时重置为对象 tab
   useEffect(() => {
@@ -251,242 +200,36 @@ export function StageWindow() {
     }
   }, [open, addObjectOpen])
 
-  useEffect(() => {
-    return window.api.stage.onExportProgress((progress) => {
-      const current = useStageStore.getState()
-      if (current.doc?.stageId !== progress.stageId) return
-      setExportProgress(
-        progress.total > 0 ? progress.frame / progress.total : 0
-      )
-    })
-  }, [])
-
-  const drawPlaneY = useMemo(() => {
-    const object = doc?.objects.find((item) => item.id === selectedObjectId)
-    if (object) return object.transform.position[1]
-    const cameraId =
-      selectedCameraId ?? doc?.activeCameraId ?? doc?.cameras[0]?.id
-    const camera = doc?.cameras.find((item) => item.id === cameraId)
-    if (!camera) return 0
-    const targetY = camera.target[1]
-    return Math.abs(camera.position[1] - targetY) < 0.2 ? 0 : targetY
-  }, [doc, selectedObjectId, selectedCameraId])
-
-  useEffect(() => {
-    if (drawMode === 'off') return
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key !== 'Escape') return
-      event.preventDefault()
-      if (drawingRef.current) {
-        drawingRef.current = false
-        setDrawPoints([])
-        return
-      }
-      setDrawMode('off')
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [drawMode, setDrawMode])
-
   if (!open) return null
+
+  if (isMobileWeb()) {
+    return createPortal(
+      <div
+        data-window="stage"
+        className="fixed inset-x-0 flex flex-col overflow-hidden bg-canvas [-webkit-app-region:no-drag]"
+        style={{
+          top: 'var(--app-top, 0px)',
+          height: 'var(--app-height, 100dvh)',
+          zIndex: LAYER.workbenchWindow
+        }}
+        role="dialog"
+        aria-label={t('window.title')}
+        data-scope="stage"
+      >
+        <MobileStageLayout
+          bridge={bridge}
+          exportController={exportController}
+          draw={draw}
+        />
+      </div>,
+      document.body
+    )
+  }
 
   const activeCameraId = selectedCameraId ?? doc?.activeCameraId ?? null
   const activeCamera = doc?.cameras.find(
     (camera) => camera.id === activeCameraId
   )
-
-  const exportDurationMs = (settings: StageExportSettings): number => {
-    const state = useStageStore.getState()
-    if (!state.doc) return 0
-    const total =
-      settings.scope === 'program'
-        ? buildProgramTimeline(state.doc).durationMs
-        : (state.doc.shots.find((item) => item.id === state.selectedShotId)
-            ?.durationMs ?? 0)
-    if (!settings.useRange) return total
-    const start = Math.max(
-      0,
-      Math.min(settings.rangeStartSec * 1000, total)
-    )
-    const endSec =
-      settings.rangeEndSec > 0 ? settings.rangeEndSec : total / 1000
-    const end = Math.max(start, Math.min(endSec * 1000, total))
-    return end - start
-  }
-
-  const openExportDialog = (): void => {
-    if (exporting) return
-    const state = useStageStore.getState()
-    if (!state.doc) {
-      useStageStore.setState({ error: t('window.errorOpenScene') })
-      return
-    }
-    setExportDialogOpen(true)
-  }
-
-  const handleExportRequest = (settings: StageExportSettings): void => {
-    setExportDialogOpen(false)
-    const seconds = exportDurationMs(settings) / 1000
-    if (seconds > 1800) {
-      useStageStore.setState({
-        error: t('window.errorTooLong')
-      })
-      return
-    }
-    if (seconds > 300) {
-      setPendingExport(settings)
-      setExportConfirmOpen(true)
-      return
-    }
-    void doExport(settings)
-  }
-
-  const doExport = async (settings: StageExportSettings): Promise<void> => {
-    if (exporting) return
-    const state = useStageStore.getState()
-    if (!state.doc || !state.nodeId) {
-      useStageStore.setState({ error: t('window.errorOpenScene') })
-      return
-    }
-    const scope = settings.scope
-    if (scope === 'shot' && !state.selectedShotId) {
-      useStageStore.setState({ error: t('window.errorNoShot') })
-      return
-    }
-    if (
-      scope === 'program' &&
-      buildProgramTimeline(state.doc).durationMs <= 0
-    ) {
-      useStageStore.setState({ error: t('window.errorNoProgramShots') })
-      return
-    }
-
-    const stageNode = useCanvasStore
-      .getState()
-      .nodes.find((node) => node.id === state.nodeId)
-    if (!stageNode || !isStageNode(stageNode)) return
-
-    const shot =
-      scope === 'shot'
-        ? state.doc.shots.find((item) => item.id === state.selectedShotId)
-        : undefined
-    const shotName = shot
-      ? shot.name?.trim() || `镜头 ${state.doc.shots.indexOf(shot) + 1}`
-      : undefined
-    const startMs = settings.useRange
-      ? Math.round(settings.rangeStartSec * 1000)
-      : undefined
-    const endMs =
-      settings.useRange && settings.rangeEndSec > 0
-        ? Math.round(settings.rangeEndSec * 1000)
-        : undefined
-    const withExtras = scope === 'program' && !settings.useRange
-
-    useStageStore.getState().setExporting(true)
-    setExportProgress(0)
-    useUIStore
-      .getState()
-      .showToast(t('window.exportingToast'))
-    try {
-      const result = await exportStagePreviewToCanvas({
-        stageNodeId: stageNode.id,
-        stageId: state.doc.stageId,
-        scope,
-        ...(scope === 'shot'
-          ? { shotId: state.selectedShotId ?? undefined }
-          : {}),
-        ...(shotName ? { shotName } : {}),
-        stageName: state.doc.name,
-        resolution: settings.resolution,
-        fps: settings.fps,
-        quality: settings.quality,
-        hardware: settings.hardware,
-        ...(withExtras
-          ? {
-              items: settings.items,
-              frameDensity: settings.frameDensity
-            }
-          : {}),
-        ...(startMs !== undefined ? { startMs } : {}),
-        ...(endMs !== undefined ? { endMs } : {})
-      })
-
-      const firstNodeId = result.nodeIds[0]
-      const message =
-        result.nodeIds.length > 0
-          ? scope === 'program'
-            ? t('window.exportProgramDone')
-            : t('window.exportShotDone')
-          : t('window.exportDone')
-      useUIStore.getState().showToast(
-        message,
-        'info',
-        firstNodeId
-          ? {
-              label: t('window.viewNode'),
-              onClick: () => {
-                const canvas = useCanvasStore.getState()
-                canvas.clearSelection()
-                canvas.onNodesChange([
-                  { id: firstNodeId, type: 'select', selected: true }
-                ])
-                useUIStore.getState().requestFitView()
-              }
-            }
-          : undefined
-      )
-    } catch (exportError) {
-      const message =
-        exportError instanceof Error
-          ? exportError.message
-          : t('window.exportFailed')
-      // 主进程取消导出时抛出中文「导出已取消」，按原文匹配，不做翻译
-      if (message.includes('取消')) {
-        useUIStore.getState().showToast(t('window.exportCanceled'))
-      } else {
-        useStageStore.setState({ error: message })
-      }
-    } finally {
-      useStageStore.getState().setExporting(false)
-    }
-  }
-
-  const stageReferenceImage = (): ReturnType<typeof selectedNodeOutput> => {
-    if (!nodeId) return null
-    const canvas = useCanvasStore.getState()
-    for (const edge of canvas.edges) {
-      if (edge.target !== nodeId) continue
-      const source = canvas.nodes.find((item) => item.id === edge.source)
-      const output = source ? selectedNodeOutput(source) : null
-      if (output?.kind === 'image') return output
-    }
-    return null
-  }
-
-  const panoramaCandidates = (): Array<{ id: string; label: string; url: string }> => {
-    const canvas = useCanvasStore.getState()
-    const list: Array<{ id: string; label: string; url: string }> = []
-    for (const node of canvas.nodes) {
-      if (node.type !== 'cine' && node.type !== 'film' && node.type !== 'studio') continue
-      const output = selectedNodeOutput(node)
-      if (!output || output.kind !== 'image') continue
-      if (node.data.kind !== 'image') continue
-      list.push({
-        id: node.id,
-        label: node.data.title || t('window.panoramaImage'),
-        url: assetUrl(output.path, output.scope)
-      })
-    }
-    return list
-  }
-
-  const handlePanoramaBackground = (url: string): void => {
-    const state = useStageStore.getState()
-    if (!state.doc) return
-    state.applyCommands([
-      { type: 'setBackground', background: { kind: 'panorama', value: url } }
-    ])
-  }
 
   const handleGroupSelected = (): void => {
     const chosen = selectedForGroup
@@ -514,242 +257,6 @@ export function StageWindow() {
         ? ids.filter((id) => id !== objectId)
         : [...ids, objectId]
     )
-  }
-
-  const drawHint =
-    drawMode === 'camera'
-      ? t('window.drawHintCamera')
-      : drawMode === 'object'
-        ? t('window.drawHintObject', {
-            name:
-              doc?.objects.find((item) => item.id === selectedObjectId)?.name ??
-              t('window.objectFallback')
-          })
-        : drawMode === 'follow'
-          ? t('window.drawHintFollow')
-          : ''
-
-  const cancelDraw = (): void => {
-    drawingRef.current = false
-    setDrawPoints([])
-  }
-
-  const finishDraw = (): void => {
-    const rect = drawRectRef.current
-    const points = drawPoints
-    drawingRef.current = false
-    drawRectRef.current = null
-    setDrawPoints([])
-    if (drawMode === 'off' || !rect || points.length < 2) return
-    const projected = points
-      .map((point) =>
-        projectStagePathPoint(
-          rect.left + point.x,
-          rect.top + point.y,
-          drawPlaneY
-        )
-      )
-      .filter((point): point is StageVec3 => Boolean(point))
-    if (projected.length < 2) return
-    const cameraId =
-      selectedCameraId ?? doc?.activeCameraId ?? doc?.cameras[0]?.id
-    const camera = doc?.cameras.find((item) => item.id === cameraId)
-    addPath({
-      kind: drawMode,
-      ...(selectedObjectId ? { objectId: selectedObjectId } : {}),
-      ...(drawMode === 'camera' && camera
-        ? { height: camera.position[1] - drawPlaneY }
-        : {}),
-      points: projected
-    })
-  }
-
-  const handleLightingPreset = (presetId: string): void => {
-    const state = useStageStore.getState()
-    if (!state.doc) return
-    const next = applyLightingPreset(state.doc, presetId)
-    state.applyCommands([{ type: 'setLighting', lighting: next.lighting }])
-  }
-
-  const runGenerateFromScene = async (
-    asset?: { path: string; scope?: AssetScope }
-  ): Promise<void> => {
-    const output = asset ?? stageReferenceImage()
-    if (!output) return
-    setGeneratingScene(true)
-    try {
-      const generated = await generateStageFromScene({
-        imagePath: output.path,
-        imageScope: output.scope,
-        modelKey: sceneModelKey || undefined
-      })
-      if (generated.warnings?.length) {
-        useStageStore.setState({ error: generated.warnings.join('；') })
-      }
-    } catch (error) {
-      useStageStore.setState({
-        error: error instanceof Error ? error.message : String(error)
-      })
-    } finally {
-      setGeneratingScene(false)
-    }
-  }
-
-  const guideVisible = Boolean(
-    !loading &&
-      doc &&
-      !guideDismissed &&
-      doc.objects.length === 0 &&
-      doc.cameras.length === 0 &&
-      doc.shots.length === 0
-  )
-  const dismissGuide = (): void => {
-    setGuideDismissed(true)
-    window.localStorage.setItem('cinelab.stage.guide.v1', '1')
-  }
-
-  const handleGenerateFromScene = (): void => {
-    if (
-      window.localStorage.getItem('cinelab.scenePrivacyAcknowledged') !== '1'
-    ) {
-      setPrivacyOpen(true)
-      return
-    }
-    void runGenerateFromScene()
-  }
-
-  const handleImportReference = async (): Promise<void> => {
-    if (!doc || importing || generatingScene) return
-    const state = useStageStore.getState()
-    if (!state.nodeId) return
-    const canvas = useCanvasStore.getState()
-    const stageNode = canvas.nodes.find((node) => node.id === state.nodeId)
-    if (!stageNode || !isStageNode(stageNode)) {
-      useStageStore.setState({ error: t('window.errorNoStageNode') })
-      return
-    }
-
-    setImporting(true)
-    try {
-      const asset = await window.api.scene.pickImage()
-      if (!asset) return
-
-      const size = nodeSize(stageNode)
-      const ids = canvas.addAssetNodes(
-        'image',
-        {
-          x: stageNode.position.x - Math.max(320, size.width + 80),
-          y: stageNode.position.y
-        },
-        [asset],
-        '参考图',
-        undefined,
-        undefined,
-        true
-      )
-      const imageId = ids[0]
-      if (!imageId) throw new Error(t('window.errorReferenceNode'))
-
-      useCanvasStore.getState().onConnect({
-        source: imageId,
-        target: stageNode.id
-      })
-
-      const latest = useCanvasStore.getState()
-      const oldImageEdges = latest.edges.filter((edge) => {
-        if (edge.target !== stageNode.id || edge.source === imageId) return false
-        const source = latest.nodes.find((node) => node.id === edge.source)
-        return source ? selectedNodeOutput(source)?.kind === 'image' : false
-      })
-      if (oldImageEdges.length > 0) {
-        latest.removeEdges(oldImageEdges.map((edge) => edge.id))
-      }
-
-      useUIStore
-        .getState()
-        .showToast(t('window.importReferenceDone'))
-    } catch (error) {
-      useStageStore.setState({
-        error: error instanceof Error ? error.message : String(error)
-      })
-    } finally {
-      setImporting(false)
-    }
-  }
-
-  const handleImportModel = async (): Promise<void> => {
-    if (!doc || importing || generatingScene) return
-    setImporting(true)
-    try {
-      const asset = await window.api.scene.pickModel()
-      if (!asset) return
-      addObject('gltf', asset.path)
-    } catch (error) {
-      useStageStore.setState({
-        error: error instanceof Error ? error.message : String(error)
-      })
-    } finally {
-      setImporting(false)
-    }
-  }
-
-  const handleCapture = async (): Promise<void> => {
-    if (capturing) return
-    const dataUrl = capture()
-    if (!dataUrl) {
-      useStageStore.setState({ error: t('window.errorCaptureViewport') })
-      return
-    }
-
-    const state = useStageStore.getState()
-    if (!state.doc || !state.nodeId) return
-    const canvas = useCanvasStore.getState()
-    const stageNode = canvas.nodes.find((node) => node.id === state.nodeId)
-    if (!stageNode || !isStageNode(stageNode)) return
-
-    setCapturing(true)
-    try {
-      const asset = await window.api.stage.capture({
-        stageId: state.doc.stageId,
-        dataUrl
-      })
-      const size = nodeSize(stageNode)
-      const ids = canvas.addAssetNodes(
-        'image',
-        {
-          x: stageNode.position.x + size.width + 80,
-          y: stageNode.position.y
-        },
-        [asset],
-        '导演台截图',
-        stageNode.id,
-        undefined,
-        true
-      )
-      useUIStore
-        .getState()
-        .showToast(
-          ids.length > 0 ? t('window.captureAdded') : t('window.captureSaved')
-        )
-    } catch (captureError) {
-      useStageStore.setState({
-        error:
-          captureError instanceof Error
-            ? captureError.message
-            : t('window.captureFailed')
-      })
-    } finally {
-      setCapturing(false)
-    }
-  }
-
-  const handleExportAction = (): void => {
-    if (exporting) {
-      const stageId = doc?.stageId
-      if (stageId) void window.api.stage.cancelExport(stageId)
-      return
-    }
-    openExportDialog()
   }
 
   const saveLabels = {
@@ -782,25 +289,25 @@ export function StageWindow() {
           onSetPlaybackScope={setPlaybackScope}
           activeCamera={activeCamera}
           lightingPreset={lightingPreset}
-          onLightingPreset={handleLightingPreset}
-          importing={importing}
-          generatingScene={generatingScene}
-          onImportReference={() => void handleImportReference()}
-          onImportModel={() => void handleImportModel()}
-          drawMode={drawMode}
-          onSetDrawMode={setDrawMode}
-          canGenerate={Boolean(stageReferenceImage())}
-          onGenerate={handleGenerateFromScene}
-          sceneModelKey={sceneModelKey}
-          onSceneModelKey={setSceneModelKey}
-          sceneModelOptions={sceneModelOptions}
-          exporting={exporting}
-          exportProgress={exportProgress}
-          onExportAction={handleExportAction}
-          capturing={capturing}
-          onCapture={() => void handleCapture()}
-          panoramaCandidates={panoramaCandidates()}
-          onPanoramaSelect={handlePanoramaBackground}
+          onLightingPreset={applyLightingPresetId}
+          importing={bridge.importing}
+          generatingScene={bridge.generatingScene}
+          onImportReference={() => void bridge.handleImportReference()}
+          onImportModel={() => void bridge.handleImportModel()}
+          drawMode={draw.drawMode}
+          onSetDrawMode={draw.setDrawMode}
+          canGenerate={Boolean(bridge.stageReferenceImage())}
+          onGenerate={bridge.handleGenerateFromScene}
+          sceneModelKey={bridge.sceneModelKey}
+          onSceneModelKey={bridge.setSceneModelKey}
+          sceneModelOptions={bridge.sceneModelOptions}
+          exporting={exportController.exporting}
+          exportProgress={exportController.exportProgress}
+          onExportAction={exportController.handleExportAction}
+          capturing={bridge.capturing}
+          onCapture={() => void bridge.handleCapture()}
+          panoramaCandidates={bridge.panoramaCandidates()}
+          onPanoramaSelect={bridge.handlePanoramaBackground}
         />
 
         <aside className="flex min-h-0 flex-col gap-1.5 overflow-hidden rounded-card border border-border bg-surface p-2 [grid-area:left] max-[720px]:hidden">
@@ -1094,72 +601,7 @@ export function StageWindow() {
 
         <main className="relative min-h-0 min-w-0 overflow-hidden rounded-card border border-border bg-media-bg [grid-area:viewport]">
           <StageViewport />
-          {drawMode !== 'off' ? (
-            <div
-              className="absolute inset-0 z-[3] cursor-crosshair"
-              onPointerDown={(event) => {
-                if (event.button !== 0) return
-                const rect = event.currentTarget.getBoundingClientRect()
-                drawRectRef.current = rect
-                drawingRef.current = true
-                setDrawPoints([
-                  {
-                    x: event.clientX - rect.left,
-                    y: event.clientY - rect.top
-                  }
-                ])
-                event.currentTarget.setPointerCapture(event.pointerId)
-              }}
-              onPointerMove={(event) => {
-                if (!drawingRef.current) return
-                const rect = event.currentTarget.getBoundingClientRect()
-                const next = {
-                  x: event.clientX - rect.left,
-                  y: event.clientY - rect.top
-                }
-                setDrawPoints((current) => {
-                  const previous = current[current.length - 1]
-                  if (
-                    previous &&
-                    Math.hypot(next.x - previous.x, next.y - previous.y) < 4
-                  ) {
-                    return current
-                  }
-                  return [...current, next]
-                })
-              }}
-              onPointerUp={() => finishDraw()}
-              onPointerCancel={cancelDraw}
-              onContextMenu={(event) => {
-                event.preventDefault()
-                cancelDraw()
-              }}
-            >
-              {drawPoints.length > 1 ? (
-                <svg className="pointer-events-none absolute inset-0 h-full w-full">
-                  <polyline
-                    points={drawPoints
-                      .map((point) => `${point.x},${point.y}`)
-                      .join(' ')}
-                    fill="none"
-                    stroke={
-                      drawMode === 'camera'
-                        ? '#60a5fa'
-                        : drawMode === 'object'
-                          ? '#4ade80'
-                          : '#f59e0b'
-                    }
-                    strokeWidth={2}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              ) : null}
-              <div className="pointer-events-none absolute top-2 left-1/2 -translate-x-1/2 rounded-md bg-[var(--media-scrim)] px-2 py-1 text-[10px] text-media-text/80">
-                {drawHint}
-              </div>
-            </div>
-          ) : null}
+          <StageDrawOverlay draw={draw} />
           {viewMode === 'director' && (selectedObjectId || selectedCameraId) ? (
             <div
               className="absolute top-2.5 left-1/2 flex -translate-x-1/2 overflow-hidden rounded-md border border-border bg-[color-mix(in_srgb,var(--surface)_92%,transparent)] shadow-float"
@@ -1196,12 +638,12 @@ export function StageWindow() {
               {t('window.loadingScene')}
             </div>
           ) : null}
-          {guideVisible ? (
+          {bridge.guideVisible ? (
             <StageBeginnerGuide
-              canGenerateFromScene={Boolean(stageReferenceImage())}
-              onImportReference={() => void handleImportReference()}
-              onGenerateFromScene={() => handleGenerateFromScene()}
-              onDone={dismissGuide}
+              canGenerateFromScene={Boolean(bridge.stageReferenceImage())}
+              onImportReference={() => void bridge.handleImportReference()}
+              onGenerateFromScene={() => bridge.handleGenerateFromScene()}
+              onDone={bridge.dismissGuide}
             />
           ) : !loading && doc && doc.objects.length === 0 ? (
             <div className="pointer-events-none absolute bottom-4 left-1/2 max-w-[320px] -translate-x-1/2 rounded-card border border-border bg-[color-mix(in_srgb,var(--surface)_88%,transparent)] px-3.5 py-2.5 text-center text-xs leading-relaxed text-fg-muted">
@@ -1237,92 +679,8 @@ export function StageWindow() {
           </div>
         ) : null}
       </div>
-      <Dialog
-        open={privacyOpen}
-        onClose={() => setPrivacyOpen(false)}
-        title={t('window.privacyTitle')}
-        size="sm"
-        footer={
-          <div className="flex items-center justify-end gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => setPrivacyOpen(false)}
-            >
-              {t('window.cancel')}
-            </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => {
-                window.localStorage.setItem(
-                  'cinelab.scenePrivacyAcknowledged',
-                  '1'
-                )
-                setPrivacyOpen(false)
-                void runGenerateFromScene()
-              }}
-            >
-              {t('window.continue')}
-            </Button>
-          </div>
-        }
-      >
-        <p className="text-xs leading-relaxed text-fg-muted">
-          {t('window.privacyBody')}
-        </p>
-      </Dialog>
-      <Dialog
-        open={exportConfirmOpen}
-        onClose={() => setExportConfirmOpen(false)}
-        title={t('window.exportLongTitle')}
-        size="sm"
-        footer={
-          <div className="flex items-center justify-end gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => setExportConfirmOpen(false)}
-            >
-              {t('window.cancel')}
-            </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => {
-                setExportConfirmOpen(false)
-                const settings = pendingExport
-                setPendingExport(null)
-                if (settings) void doExport(settings)
-              }}
-            >
-              {t('window.continueExport')}
-            </Button>
-          </div>
-        }
-      >
-        <p className="text-xs leading-relaxed text-fg-muted">
-          {t('window.exportLongBody')}
-        </p>
-      </Dialog>
-      <StageExportDialog
-        open={exportDialogOpen}
-        onClose={() => setExportDialogOpen(false)}
-        defaultScope={playbackScope}
-        shotAvailable={Boolean(selectedShotId)}
-        programAvailable={Boolean(
-          doc && buildProgramTimeline(doc).durationMs > 0
-        )}
-        maxDurationSec={
-          doc
-            ? playbackScope === 'program'
-              ? buildProgramTimeline(doc).durationMs / 1000
-              : (doc.shots.find((item) => item.id === selectedShotId)
-                  ?.durationMs ?? 0) / 1000
-            : 0
-        }
-        onExport={handleExportRequest}
-      />
+      <StagePrivacyDialog bridge={bridge} />
+      <StageExportOverlays controller={exportController} />
     </div>,
     document.body
   )

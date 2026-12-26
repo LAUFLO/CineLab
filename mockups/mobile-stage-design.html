@@ -1,0 +1,870 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CineLab · 移动端导演台 UI 设计稿</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background-color: #f0f1f4;
+    background-image: radial-gradient(rgba(24,24,27,.06) 1px, transparent 1px);
+    background-size: 16px 16px;
+    color: #18181b;
+    font-family: 'Inter', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .board { width: 1728px; margin: 0 auto; padding: 32px 38px 40px; }
+  .board-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 20px; }
+  .eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #4867f7; }
+  h1 { margin: 6px 0 7px; font-size: 23px; font-weight: 720; letter-spacing: -.02em; }
+  .sub { margin: 0; font-size: 12px; color: #6b6b73; line-height: 1.6; }
+  .head-tags { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  .head-tag { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 999px; background: #fff; border: 1px solid rgba(24,24,27,.09); box-shadow: 0 1px 2px rgba(24,24,27,.04); font-size: 10.5px; font-weight: 550; color: #52525b; white-space: nowrap; }
+  .screens { display: flex; gap: 26px; align-items: flex-start; }
+  .screen-col { width: 392px; flex: none; }
+  .phone { width: 392px; height: 846px; border-radius: 46px; padding: 9px; background: #17181b; box-shadow: 0 24px 56px rgba(20,20,30,.22), inset 0 0 0 1px rgba(255,255,255,.08); }
+  .caption { margin-top: 14px; padding: 0 4px; }
+  .caption h3 { margin: 0 0 5px; display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 660; color: #18181b; }
+  .cap-no { display: inline-flex; align-items: center; justify-content: center; height: 18px; padding: 0 6px; border-radius: 6px; background: rgba(72,103,247,.1); color: #4867f7; font-size: 9.5px; font-weight: 700; letter-spacing: .03em; }
+  .caption p { margin: 0; font-size: 11px; line-height: 1.65; color: #6b6b73; }
+  .caption p em { font-style: normal; color: #4867f7; font-weight: 600; }
+
+  /* ============================================================
+   * 手机屏幕（内部所有颜色来自变量，浅色默认 / .t-dark 覆盖）
+   * ============================================================ */
+  .screen {
+    --canvas-bg: #f4f4f6;
+    --surface: #ffffff;
+    --surface-raised: #ffffff;
+    --surface-hover: #f4f4f5;
+    --border: rgba(24,24,27,.09);
+    --border-strong: rgba(24,24,27,.16);
+    --divider: rgba(24,24,27,.08);
+    --text-1: #18181b;
+    --text-2: #6b6b73;
+    --text-3: #9d9da6;
+    --accent: #4867f7;
+    --accent-text: #ffffff;
+    --success: #16a34a;
+    --danger: #d92d36;
+    --ctl-primary-bg: #4867f7;
+    --ctl-primary-border: #3f5ae4;
+    --ctl-primary-shadow: inset 0 1px 0 rgba(255,255,255,.26), 0 1px 2px rgba(35,55,180,.32), 0 3px 10px rgba(72,103,247,.2);
+    --ctl-secondary-bg: #ffffff;
+    --ctl-secondary-border: rgba(24,24,27,.13);
+    --ctl-secondary-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 1px 2px rgba(24,24,27,.06);
+    --ctl-ghost-hover: rgba(24,24,27,.055);
+    --ctl-glass: rgba(255,255,255,.84);
+    --ctl-selected-bg: color-mix(in srgb, var(--accent) 10%, transparent);
+    --ctl-selected-border: color-mix(in srgb, var(--accent) 34%, transparent);
+    --ctl-input-bg: #f5f5f7;
+    --ctl-input-border: rgba(24,24,27,.08);
+    --ctl-ring-color: rgba(72,103,247,.2);
+    --shadow-card: 0 1px 2px rgba(24,24,27,.04), 0 2px 8px rgba(24,24,27,.04);
+    --dot: rgba(0,0,0,.055);
+    --pick-bar: #18181b;
+
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: 37px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    background-color: var(--canvas-bg);
+    background-image: radial-gradient(var(--dot) 1px, transparent 1px);
+    background-size: 16px 16px;
+    color: var(--text-1);
+    font-size: 11px;
+    line-height: 1.2;
+  }
+  .screen.t-dark {
+    --canvas-bg: #0a0a0a;
+    --surface: #161618;
+    --surface-raised: #1c1c1e;
+    --surface-hover: #232325;
+    --border: rgba(255,255,255,.08);
+    --border-strong: rgba(255,255,255,.16);
+    --divider: rgba(255,255,255,.1);
+    --text-1: #e8e8ea;
+    --text-2: #8b8b90;
+    --text-3: #64646b;
+    --accent: #6a83ff;
+    --accent-text: #ffffff;
+    --success: #4ade80;
+    --danger: #ff6b6f;
+    --ctl-primary-bg: #4a68f8;
+    --ctl-primary-border: rgba(138,159,255,.55);
+    --ctl-primary-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 1px 2px rgba(0,0,0,.45), 0 4px 14px rgba(72,103,247,.26);
+    --ctl-secondary-bg: #252529;
+    --ctl-secondary-border: rgba(255,255,255,.11);
+    --ctl-secondary-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 1px 2px rgba(0,0,0,.35);
+    --ctl-ghost-hover: rgba(255,255,255,.07);
+    --ctl-glass: rgba(28,28,30,.84);
+    --ctl-selected-bg: color-mix(in srgb, var(--accent) 18%, transparent);
+    --ctl-selected-border: color-mix(in srgb, var(--accent) 45%, transparent);
+    --ctl-input-bg: #141416;
+    --ctl-input-border: rgba(255,255,255,.08);
+    --ctl-ring-color: rgba(72,103,247,.32);
+    --shadow-card: inset 0 1px 0 rgba(255,255,255,.03), 0 1px 2px rgba(0,0,0,.3);
+    --dot: rgba(255,255,255,.055);
+    --pick-bar: #e8e8ea;
+  }
+  .spacer { flex: 1; min-width: 0; }
+  .ic { flex: none; display: block; }
+
+  /* ---------- 状态栏 ---------- */
+  .status { height: 34px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 10px 24px 0; font-size: 11px; font-weight: 650; position: relative; z-index: 2; }
+  .status-right { display: inline-flex; align-items: center; gap: 5px; }
+  .sig-bars { display: inline-flex; align-items: flex-end; gap: 1.5px; height: 9px; }
+  .sig-bars b { display: block; width: 2.5px; border-radius: .5px; background: var(--text-1); }
+  .sig-bars b:nth-child(1) { height: 3px; }
+  .sig-bars b:nth-child(2) { height: 5px; }
+  .sig-bars b:nth-child(3) { height: 7px; }
+  .sig-bars b:nth-child(4) { height: 9px; opacity: .35; }
+  .bat { position: relative; display: inline-block; width: 20px; height: 10px; border: 1.2px solid var(--text-1); border-radius: 3px; }
+  .bat::after { content: ''; position: absolute; right: -3px; top: 2.5px; width: 1.6px; height: 4px; border-radius: 0 1px 1px 0; background: var(--text-1); opacity: .55; }
+  .bat b { position: absolute; inset: 1.4px 5px 1.4px 1.4px; border-radius: 1.4px; background: var(--text-1); }
+
+  /* ---------- 顶栏 ---------- */
+  .top-row { flex: none; display: flex; align-items: center; gap: 8px; height: 40px; margin: 2px 10px 0; position: relative; z-index: 2; }
+  .glass-round { flex: none; width: 36px; height: 36px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; background: var(--ctl-glass); border: 1px solid var(--ctl-secondary-border); box-shadow: var(--ctl-secondary-shadow); color: var(--text-1); cursor: pointer; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); padding: 0; }
+  .glass-round svg { width: 16px; height: 16px; }
+  .title-pill { flex: 1; min-width: 0; height: 38px; display: flex; align-items: center; gap: 6px; padding: 0 10px 0 11px; border-radius: 12px; background: var(--ctl-glass); border: 1px solid var(--ctl-secondary-border); box-shadow: var(--ctl-secondary-shadow); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+  .title-icon { color: var(--text-2); }
+  .title-icon svg { width: 14px; height: 14px; }
+  .title-text { font-size: 12.5px; font-weight: 640; color: var(--text-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -.01em; }
+  .saved { display: inline-flex; align-items: center; gap: 4px; font-size: 9.5px; color: var(--text-3); white-space: nowrap; flex: none; }
+  .saved i { width: 5px; height: 5px; border-radius: 999px; background: var(--success); display: block; }
+
+  /* ---------- 3D 视口卡片 ---------- */
+  .viewport { flex: none; position: relative; margin: 8px 10px 0; border-radius: 12px; overflow: hidden; background: #10121c; box-shadow: 0 2px 10px rgba(10,10,25,.14); }
+  .viewport--lg { height: 236px; }
+  .viewport--md { height: 222px; }
+  .viewport--sm { height: 164px; }
+  .viewport svg.scene { display: block; width: 100%; height: 100%; }
+  .vp-chip { position: absolute; top: 8px; left: 8px; display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 6px 0 8px; border-radius: 8px; background: rgba(14,15,24,.58); border: 1px solid rgba(255,255,255,.16); color: #fff; font-size: 9.5px; font-weight: 600; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+  .vp-chip svg { width: 10px; height: 10px; opacity: .82; }
+  .vp-chip--right { left: auto; right: 8px; }
+  .vp-chip--accent { background: rgba(38,54,140,.66); border-color: rgba(132,152,255,.5); color: #dbe3ff; }
+  .vp-chip--dot::before { content: ''; width: 5px; height: 5px; border-radius: 999px; background: #ff6b6b; box-shadow: 0 0 0 2px rgba(255,107,107,.25); }
+  .vp-chip--mode { top: auto; bottom: 8px; left: 8px; }
+  .vp-player { position: absolute; left: 8px; right: 8px; bottom: 8px; height: 36px; border-radius: 10px; background: rgba(12,13,22,.6); border: 1px solid rgba(255,255,255,.14); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); display: flex; align-items: center; gap: 4px; padding: 0 7px; color: #fff; }
+  .vp-btn { flex: none; width: 26px; height: 26px; border-radius: 999px; border: 0; background: transparent; color: rgba(255,255,255,.86); display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+  .vp-btn svg { width: 14px; height: 14px; }
+  .vp-play { flex: none; width: 28px; height: 28px; border-radius: 999px; border: 1px solid var(--ctl-primary-border); background: var(--ctl-primary-bg); color: #fff; box-shadow: var(--ctl-primary-shadow); display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+  .vp-play svg { width: 13px; height: 13px; margin-left: 1px; }
+  .vp-tc { margin-left: 3px; font-size: 10.5px; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .vp-tc span { color: rgba(255,255,255,.52); font-weight: 500; }
+  .vp-name { margin-left: auto; height: 20px; padding: 0 7px; display: inline-flex; align-items: center; border-radius: 6px; background: rgba(74,104,248,.34); border: 1px solid rgba(132,152,255,.5); color: #dbe3ff; font-size: 9px; font-weight: 620; white-space: nowrap; }
+  .vp-badge { position: absolute; top: 8px; right: 44px; display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 8px; background: rgba(14,15,24,.58); border: 1px solid rgba(255,255,255,.16); color: rgba(255,255,255,.86); font-size: 9px; font-weight: 600; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+  .viewfinder { position: absolute; inset: 14px; pointer-events: none; }
+  .viewfinder i { position: absolute; width: 16px; height: 16px; border: 2px solid rgba(255,255,255,.72); }
+  .viewfinder i.tl { top: 0; left: 0; border-right: 0; border-bottom: 0; border-radius: 4px 0 0 0; }
+  .viewfinder i.tr { top: 0; right: 0; border-left: 0; border-bottom: 0; border-radius: 0 4px 0 0; }
+  .viewfinder i.bl { bottom: 0; left: 0; border-right: 0; border-top: 0; border-radius: 0 0 0 4px; }
+  .viewfinder i.br { bottom: 0; right: 0; border-left: 0; border-top: 0; border-radius: 0 0 4px 0; }
+  .viewfinder::after { content: ''; position: absolute; left: 50%; top: 50%; width: 18px; height: 18px; transform: translate(-50%, -50%); opacity: .55;
+    background:
+      linear-gradient(rgba(255,255,255,.75), rgba(255,255,255,.75)) center / 1px 100% no-repeat,
+      linear-gradient(rgba(255,255,255,.75), rgba(255,255,255,.75)) center / 100% 1px no-repeat; }
+
+  /* ---------- 工作面板 ---------- */
+  .panel { flex: 1 1 auto; min-height: 0; margin: 8px 10px 0; border-radius: 12px; background: var(--surface-raised); border: 1px solid var(--border); box-shadow: var(--shadow-card); overflow: hidden; display: flex; flex-direction: column; position: relative; z-index: 1; }
+  .panel-head { flex: none; height: 30px; display: flex; align-items: center; gap: 6px; padding: 0 8px 0 9px; }
+  .grip { width: 18px; height: 4px; border-radius: 999px; background: var(--border-strong); opacity: .8; flex: none; margin-right: 1px; }
+  .panel-title { flex: none; font-size: 11px; font-weight: 660; color: var(--text-1); white-space: nowrap; }
+  .count-chip { flex: none; display: inline-flex; align-items: center; height: 18px; padding: 0 7px; border-radius: 999px; background: var(--surface-hover); color: var(--text-2); font-size: 8.5px; font-weight: 550; white-space: nowrap; }
+  .mini-icon-btn { flex: none; width: 26px; height: 26px; border-radius: 7px; border: 0; background: transparent; color: var(--text-3); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
+  .mini-icon-btn svg { width: 14px; height: 14px; }
+
+  .tabs { flex: none; display: flex; gap: 3px; margin: 0 8px 4px; padding: 3px; border-radius: 9px; background: var(--surface-hover); }
+  .tab { flex: 1; min-width: 0; height: 26px; padding: 0 4px; border-radius: 7px; border: 1px solid transparent; background: transparent; color: var(--text-2); font-family: inherit; font-size: 10px; font-weight: 550; display: inline-flex; align-items: center; justify-content: center; gap: 4px; white-space: nowrap; cursor: pointer; }
+  .tab b { font-weight: 500; font-size: 8.5px; opacity: .72; }
+  .tab.is-active { background: var(--ctl-selected-bg); border-color: var(--ctl-selected-border); color: var(--accent); font-weight: 640; }
+
+  .seg-row { flex: none; height: 28px; display: flex; align-items: center; gap: 4px; padding: 0 8px; overflow-x: auto; scrollbar-width: none; }
+  .seg-row::-webkit-scrollbar { display: none; }
+  .seg { flex: none; height: 24px; padding: 0 9px; border-radius: 7px; display: inline-flex; align-items: center; gap: 4px; border: 1px solid transparent; background: transparent; color: var(--text-2); font-family: inherit; font-size: 10px; font-weight: 540; white-space: nowrap; cursor: pointer; }
+  .seg svg { width: 11px; height: 11px; }
+  .seg.is-active { background: var(--ctl-selected-bg); border-color: var(--ctl-selected-border); color: var(--accent); font-weight: 640; }
+
+  .list { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 2px 8px 6px; display: flex; flex-direction: column; gap: 3px; scrollbar-width: none; }
+  .list::-webkit-scrollbar { display: none; }
+  .row { flex: none; display: flex; align-items: center; gap: 7px; height: 38px; padding: 0 8px; border-radius: 8px; border: 1px solid transparent; background: transparent; color: var(--text-1); font-family: inherit; font-size: 10.5px; font-weight: 560; text-align: left; cursor: pointer; }
+  .row .ico { flex: none; width: 22px; height: 22px; border-radius: 6px; background: var(--surface-hover); display: inline-flex; align-items: center; justify-content: center; color: var(--text-2); }
+  .row .ico svg { width: 13px; height: 13px; }
+  .row .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row .meta { margin-left: auto; flex: none; font-size: 8.5px; color: var(--text-3); font-weight: 500; white-space: nowrap; }
+  .row.is-selected { background: var(--ctl-selected-bg); border-color: var(--ctl-selected-border); color: var(--accent); }
+  .row.is-selected .ico { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
+  .row.is-selected .meta { color: var(--accent); }
+  .row .dot { width: 5px; height: 5px; border-radius: 999px; background: var(--success); flex: none; }
+  .row .tag { flex: none; height: 16px; padding: 0 5px; display: inline-flex; align-items: center; border-radius: 5px; background: var(--surface-hover); color: var(--text-3); font-size: 8px; font-weight: 600; }
+  .row.is-selected .tag { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
+  .add-row { flex: none; height: 34px; margin-top: 2px; border-radius: 8px; border: 1px dashed var(--border-strong); background: transparent; color: var(--text-2); font-family: inherit; font-size: 10px; font-weight: 560; display: flex; align-items: center; justify-content: center; gap: 5px; cursor: pointer; }
+  .add-row svg { width: 12px; height: 12px; }
+  .chips-row { flex: none; display: flex; gap: 4px; padding: 4px 8px 0; overflow-x: auto; scrollbar-width: none; }
+  .chips-row::-webkit-scrollbar { display: none; }
+  .chips-lbl { flex: none; font-size: 9px; color: var(--text-3); display: inline-flex; align-items: center; padding-right: 2px; white-space: nowrap; }
+  .chip-btn { flex: none; height: 26px; padding: 0 9px; border-radius: 7px; background: var(--surface-hover); border: 1px solid var(--border); color: var(--text-2); font-family: inherit; font-size: 9.5px; font-weight: 560; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; cursor: pointer; }
+  .chip-btn svg { width: 10px; height: 10px; }
+  .chip-btn.is-active { background: var(--ctl-selected-bg); border-color: var(--ctl-selected-border); color: var(--accent); font-weight: 640; }
+  .panel-hint { flex: none; padding: 5px 10px 0; display: flex; align-items: center; gap: 4px; font-size: 8.5px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .panel-hint svg { width: 10px; height: 10px; }
+
+  /* ---------- 时间线面板 ---------- */
+  .timeline-card { flex: 1 1 auto; min-height: 0; margin: 8px 10px 0; border-radius: 12px; background: var(--surface-raised); border: 1px solid var(--border); box-shadow: var(--shadow-card); overflow: hidden; display: flex; flex-direction: column; position: relative; z-index: 1; }
+  .tl-tools { flex: none; height: 36px; display: flex; align-items: center; gap: 2px; padding: 0 6px; overflow-x: auto; scrollbar-width: none; }
+  .tl-tools::-webkit-scrollbar { display: none; }
+  .tool-btn { flex: none; height: 28px; padding: 0 6px; border: 0; border-radius: 7px; background: transparent; color: var(--text-2); display: inline-flex; align-items: center; gap: 5px; font-family: inherit; font-size: 10px; font-weight: 540; line-height: 1; white-space: nowrap; cursor: pointer; }
+  .tool-btn svg { width: 13px; height: 13px; }
+  .tool-btn--icon { width: 28px; padding: 0; justify-content: center; }
+  .tool-btn.is-active { background: var(--ctl-selected-bg); color: var(--accent); font-weight: 620; }
+  .tool-btn.is-dim { opacity: .42; }
+  .tool-sep { flex: none; width: 1px; height: 14px; margin: 0 3px; background: var(--divider); }
+  .tl-scroll { flex: 1 1 auto; min-height: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; padding: 0 8px 8px; }
+  .tl-scroll::-webkit-scrollbar { display: none; }
+  .tl-content { position: relative; width: 700px; }
+  .ruler { position: relative; height: 20px; }
+  .tick { position: absolute; top: 0; height: 100%; display: flex; align-items: center; padding-left: 3px; border-left: 1px solid var(--divider); font-size: 8px; font-weight: 500; color: var(--text-3); font-variant-numeric: tabular-nums; }
+  .lane { position: relative; height: 62px; border-radius: 10px; background: color-mix(in srgb, var(--text-1) 3.5%, transparent); }
+  .lane + .lane { margin-top: 5px; }
+  .lane--keys { height: 48px; }
+  .key { position: absolute; width: 10px; height: 10px; border-radius: 2px; transform: rotate(45deg); background: var(--accent); border: 1.5px solid var(--surface-raised); }
+  .key.is-dim { background: color-mix(in srgb, var(--accent) 46%, var(--surface-raised)); }
+  .keyline { position: absolute; height: 0; border-top: 1.5px dashed color-mix(in srgb, var(--accent) 42%, transparent); }
+  .lane-cap { position: absolute; left: 6px; top: 4px; font-size: 7.5px; font-weight: 700; letter-spacing: .04em; color: var(--text-3); z-index: 1; }
+  .clip { position: absolute; top: 4px; height: 54px; border-radius: 9px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
+  .clip .bar { position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: color-mix(in srgb, var(--accent) 55%, transparent); }
+  .clip-name { position: absolute; left: 10px; top: 6px; font-size: 9.5px; font-weight: 650; color: var(--text-1); white-space: nowrap; }
+  .clip-meta { position: absolute; left: 10px; bottom: 6px; font-size: 8px; font-weight: 500; color: var(--text-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .clip-dur { position: absolute; right: 6px; bottom: 5px; font-size: 8px; font-weight: 600; color: var(--text-2); font-variant-numeric: tabular-nums; }
+  .clip .mini-strip { position: absolute; right: 6px; top: 6px; display: flex; gap: 2px; }
+  .clip .mini-strip i { width: 12px; height: 10px; border-radius: 3px; background: color-mix(in srgb, var(--accent) 24%, transparent); display: block; }
+  .clip.is-selected { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 24%, transparent); z-index: 2; }
+  .clip.is-selected .bar { background: var(--accent); }
+  .trim { position: absolute; top: 0; bottom: 0; width: 12px; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--accent) 20%, var(--surface)); }
+  .trim::after { content: ''; width: 2px; height: 14px; border-radius: 999px; background: var(--accent); }
+  .trim--l { left: 0; border-radius: 8px 0 0 8px; }
+  .trim--r { right: 0; border-radius: 0 8px 8px 0; }
+  .clip.is-selected .clip-name { left: 18px; }
+  .clip.is-selected .clip-meta { left: 18px; }
+  .clip.is-selected .clip-dur { right: 18px; }
+  .playhead { position: absolute; top: 0; bottom: 0; width: 1.5px; background: var(--pick-bar); z-index: 6; pointer-events: none; }
+  .playhead::before { content: ''; position: absolute; top: 0; left: 50%; transform: translateX(-50%); border-left: 4.5px solid transparent; border-right: 4.5px solid transparent; border-top: 7px solid var(--pick-bar); }
+  .detail { flex: none; padding: 8px 10px 0; display: flex; flex-direction: column; gap: 6px; }
+  .detail-head { display: flex; align-items: center; gap: 6px; }
+  .detail-chips { display: flex; gap: 4px; overflow: hidden; }
+  .detail-actions { display: flex; gap: 6px; }
+  .detail-actions .btn-sec, .detail-actions .btn-danger { height: 30px; font-size: 9.5px; }
+  .lib-row { flex: none; display: flex; align-items: center; gap: 5px; padding: 8px 10px 0; overflow-x: auto; scrollbar-width: none; }
+  .lib-row::-webkit-scrollbar { display: none; }
+  .lib-chip { flex: none; height: 28px; padding: 0 8px; border-radius: 8px; border: 1px dashed var(--border-strong); color: var(--text-2); font-size: 9px; font-weight: 560; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+  .lib-chip svg { width: 10px; height: 10px; }
+  .tl-hint { flex: none; display: flex; align-items: center; gap: 4px; padding: 8px 10px 9px; font-size: 8.5px; color: var(--text-3); white-space: nowrap; }
+  .tl-hint svg { width: 10px; height: 10px; }
+
+  /* ---------- 属性检查器 ---------- */
+  .fields { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 2px 8px 8px; display: flex; flex-direction: column; gap: 7px; scrollbar-width: none; }
+  .fields::-webkit-scrollbar { display: none; }
+  .field-lbl { font-size: 8.5px; color: var(--text-3); line-height: 1.1; padding-left: 1px; }
+  .field-row { display: flex; align-items: center; gap: 6px; }
+  .field-row .field-lbl { flex: none; width: 34px; padding: 0; }
+  .num { flex: 1; min-width: 0; height: 32px; border-radius: 8px; background: var(--ctl-input-bg); border: 1px solid var(--ctl-input-border); display: flex; align-items: center; justify-content: space-between; gap: 3px; padding: 0 8px; font-size: 10.5px; font-weight: 560; color: var(--text-1); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; }
+  .num b { flex: none; font-size: 8.5px; font-weight: 700; }
+  .num b.x { color: #f07070; }
+  .num b.y { color: #57c978; }
+  .num b.z { color: #6f9dff; }
+  .text-input { flex: 1; min-width: 0; height: 32px; border-radius: 8px; background: var(--ctl-input-bg); border: 1px solid var(--ctl-input-border); display: flex; align-items: center; gap: 4px; padding: 0 8px; font-size: 10.5px; font-weight: 560; color: var(--text-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .text-input svg { width: 10px; height: 10px; color: var(--text-3); margin-left: auto; flex: none; }
+  .swatches { display: flex; align-items: center; gap: 5px; flex: 1; }
+  .swatch { width: 22px; height: 22px; border-radius: 7px; border: 1px solid var(--border-strong); flex: none; }
+  .swatch.is-active { box-shadow: 0 0 0 2px var(--surface-raised), 0 0 0 4px var(--accent); }
+  .action-row { display: flex; gap: 6px; padding-top: 4px; }
+  .btn-sec, .btn-danger { flex: 1; height: 32px; border-radius: 8px; font-family: inherit; font-size: 10.5px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 5px; cursor: pointer; }
+  .btn-sec { background: var(--ctl-secondary-bg); border: 1px solid var(--ctl-secondary-border); box-shadow: var(--ctl-secondary-shadow); color: var(--text-1); }
+  .btn-danger { background: color-mix(in srgb, var(--danger) 10%, transparent); border: 1px solid color-mix(in srgb, var(--danger) 38%, transparent); color: var(--danger); }
+  .btn-sec svg, .btn-danger svg { width: 12px; height: 12px; }
+
+  /* ---------- 底部 dock ---------- */
+  .dock-row { flex: none; margin-top: 8px; height: 44px; padding: 0 10px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .dock { height: 44px; padding: 4px 5px; border-radius: 14px; display: flex; align-items: center; gap: 1px; background: var(--ctl-glass); border: 1px solid var(--ctl-secondary-border); box-shadow: var(--ctl-secondary-shadow), 0 10px 24px rgba(15,15,25,.12); -webkit-backdrop-filter: blur(14px) saturate(1.05); backdrop-filter: blur(14px) saturate(1.05); }
+  .dock-btn { flex: none; height: 34px; min-width: 42px; padding: 0 5px; border-radius: 8px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5px; border: 0; background: transparent; color: var(--text-1); font-family: inherit; font-size: 8.5px; font-weight: 540; line-height: 1.05; cursor: pointer; white-space: nowrap; }
+  .dock-btn svg { width: 14px; height: 14px; }
+  .dock-btn.is-active { background: var(--ctl-selected-bg); color: var(--accent); }
+  .dock-sep { flex: none; width: 1px; height: 18px; background: var(--divider); margin: 0 2px; }
+  .dock-primary { flex: none; height: 32px; padding: 0 9px 0 7px; border-radius: 8px; display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--ctl-primary-border); background: var(--ctl-primary-bg); color: #fff; box-shadow: var(--ctl-primary-shadow); font-family: inherit; font-size: 10px; font-weight: 630; line-height: 1; white-space: nowrap; cursor: pointer; }
+  .dock-primary svg { width: 12px; height: 12px; }
+  .orb { flex: none; position: relative; width: 40px; height: 40px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; background: var(--surface-raised); border: 1px solid var(--ctl-secondary-border); box-shadow: var(--ctl-secondary-shadow), 0 6px 16px rgba(24,24,27,.12); cursor: pointer; padding: 0; }
+  .orb::before { content: ''; position: absolute; inset: 3px; border-radius: 999px; background: linear-gradient(140deg, #e4e1ff 0%, #cfd6ff 42%, #bfe7ff 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,.7); }
+  .orb-face { position: relative; width: 20px; height: 13px; border-radius: 999px; background: #67c6f2; border: 1.5px solid #2a3147; display: inline-flex; align-items: center; justify-content: center; gap: 3px; }
+  .orb-face i { display: block; width: 4px; height: 2px; border-radius: 2px; background: #2a3147; }
+
+  .home-indicator { flex: none; height: 16px; display: flex; align-items: center; justify-content: center; }
+  .home-indicator i { display: block; width: 118px; height: 4px; border-radius: 999px; background: color-mix(in srgb, var(--text-1) 26%, transparent); }
+</style>
+</head>
+<body>
+<div class="board">
+  <header class="board-head">
+    <div>
+      <div class="eyebrow">CineLab · Mobile Stage</div>
+      <h1>移动端导演台 · 竖屏方案 A（静态稿）</h1>
+      <p class="sub">3D 视口为主 → 底部 dock 切换「对象 / 机位 / 镜头 / 属性 / 工具」面板 → 时间线与导出。复用剪辑室移动端的壳层与交互模式，桌面端布局不变。</p>
+    </div>
+    <div class="head-tags">
+      <span class="head-tag">浅色 / 深色双主题</span>
+      <span class="head-tag">视口触控：单指旋转 · 双指缩放平移</span>
+      <span class="head-tag">无键盘全流程可编辑</span>
+    </div>
+  </header>
+  <div class="screens" id="screens"></div>
+</div>
+
+<script>
+  const ICONS = {
+    back: '<path d="M15 5 8 12l7 7"/>',
+    more: '<circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    minus: '<path d="M5 12h14"/>',
+    chevUp: '<path d="m6 15 6-6 6 6"/>',
+    chevDown: '<path d="m6 9 6 6-6 6"/>',
+    play: '<path d="M8.5 5.5v13l11-6.5Z" fill="currentColor" stroke="none"/>',
+    stepBack: '<path d="M6 5v14"/><path d="M19 5 8 12l11 7Z" fill="currentColor" stroke="none"/>',
+    volume: '<path d="M4 9.5v5h3.5l4.5 3.8V5.7L7.5 9.5Z"/><path d="M15.5 9a4.4 4.4 0 0 1 0 6"/>',
+    film: '<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M8 5v14M16 5v14M3.5 9.5H8M3.5 14.5H8M16 9.5h4.5M16 14.5h4.5"/>',
+    cube: '<path d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3Z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/>',
+    camera: '<rect x="3" y="8" width="10" height="8" rx="2"/><path d="m13 11 7-3.5v9L13 13Z"/>',
+    clapper: '<rect x="4" y="10" width="16" height="9" rx="2"/><path d="m4 10 1.6-4.5 14 3.2-.9 2.3Z"/><path d="m8.2 4.3-1.3 3.6M12.6 5.6l-1.3 3.6M17 6.9l-1.3 3.6"/>',
+    sliders: '<path d="M4 7h8M17 7h3M4 17h3M12 17h8"/><circle cx="14.5" cy="7" r="2.2"/><circle cx="9.5" cy="17" r="2.2"/>',
+    tools: '<path d="M14.5 6.5a4 4 0 0 0-5.2 4.9L4 16.7V20h3.3l5.3-5.3a4 4 0 0 0 4.9-5.2l-2.6 2.6-2.2-2.2 2.6-2.6-.8-.8Z"/>',
+    exportIcon: '<path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 20h14"/>',
+    sparkles: '<path d="m11 4 1.6 4.6L17 10.2l-4.4 1.6L11 16.4l-1.6-4.6L5 10.2l4.4-1.6Z"/><path d="m18 15 .8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8Z"/>',
+    undo: '<path d="M8 5 4 9l4 4"/><path d="M4 9h9a6 6 0 0 1 0 12h-3"/>',
+    redo: '<path d="m16 5 4 4-4 4"/><path d="M20 9h-9a6 6 0 0 0 0 12h3"/>',
+    link: '<path d="M10 14a4 4 0 0 0 5.6 0l3-3A4 4 0 0 0 13 5.4l-1.5 1.5"/><path d="M14 10a4 4 0 0 0-5.6 0l-3 3A4 4 0 0 0 11 18.6l1.5-1.5"/>',
+    sun: '<circle cx="12" cy="12" r="3.5"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/>',
+    copy: '<rect x="8" y="8" width="11" height="11" rx="2"/><path d="M5 15V6a1 1 0 0 1 1-1h9"/>',
+    trash: '<path d="M5 7h14M9 7V5h6v2M7 7l1 12h8l1-12"/>',
+    search: '<circle cx="11" cy="11" r="6"/><path d="m15.5 15.5 4 4"/>',
+    person: '<circle cx="12" cy="8" r="3.2"/><path d="M5.5 20c.6-4 3-6 6.5-6s5.9 2 6.5 6"/>',
+    cubeSm: '<path d="M12 4 5 8v8l7 4 7-4V8l-7-4Z"/><path d="M5 8l7 4 7-4M12 12v8"/>',
+    eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.6"/>',
+    hand: '<path d="M8 12V5.5a1.5 1.5 0 0 1 3 0V11M11 11V4.5a1.5 1.5 0 0 1 3 0V11M14 11V5.5a1.5 1.5 0 0 1 3 0V12M17 12V8a1.5 1.5 0 0 1 3 0v7c0 4-2.6 6-6.5 6-3.6 0-5.4-1.6-7-4.6L5 13.8c-.7-1.4.9-2.7 2.2-1.4L8 13.6"/>'
+  };
+  function icon(name, size = 14) {
+    return `<svg class="ic" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
+  }
+
+  /* ---------- 3D 白模场景：导演视角（354×236） ---------- */
+  const WHITE = { top: '#e6e9f2', left: '#b9c0d2', right: '#8f97ad', dark: '#5a6078', line: 'rgba(255,255,255,.075)' };
+  function box(x, y, w, h, depth, fill) {
+    // 等距盒子：顶面 + 左面 + 右面（x,y 为顶面左上方）
+    const dx = depth * 0.62, dy = depth * 0.42;
+    const top = `${x},${y} ${x + w},${y} ${x + w + dx},${y - dy} ${x + dx},${y - dy}`;
+    const left = `${x},${y} ${x + w},${y} ${x + w},${y + h} ${x},${y + h}`;
+    const right = `${x + w},${y} ${x + w + dx},${y - dy} ${x + w + dx},${y + h - dy} ${x + w},${y + h}`;
+    const topFace = `${x},${y - dy} ${x + dx},${y - dy * 2} ${x + w + dx},${y - dy * 2} ${x + w},${y - dy}`;
+    return `<polygon points="${topFace}" fill="${fill ? '#ffffff' : WHITE.top}" opacity=".96"/>
+      <polygon points="${left}" fill="${fill || WHITE.left}"/>
+      <polygon points="${right}" fill="${fill || WHITE.right}"/>`;
+  }
+  function person(x, y, s = 1, highlight = false) {
+    const col = highlight ? '#8ea4ff' : '#d7dce9';
+    const colDim = highlight ? '#5f79e8' : '#aab2c7';
+    const colDark = highlight ? '#4359b8' : '#7f879e';
+    return `<g transform="translate(${x} ${y}) scale(${s})">
+      <ellipse cx="0" cy="2" rx="13" ry="4" fill="#05060c" opacity=".45"/>
+      <path d="M-8 0 C-8 -14 -5 -22 0 -22 C5 -22 8 -14 8 0Z" fill="${col}"/>
+      <path d="M0 -22 C5 -22 8 -14 8 0 L2 0 C3 -12 2 -18 0 -22Z" fill="${colDim}"/>
+      <circle cx="0" cy="-29" r="7.4" fill="${col}"/>
+      <path d="M0 -36.4 A7.4 7.4 0 0 1 7.4 -29 L0 -29Z" fill="${colDark}"/>
+      <rect x="-10" y="-18" width="3.6" height="13" rx="1.8" fill="${colDim}"/>
+      <rect x="6.4" y="-18" width="3.6" height="13" rx="1.8" fill="${colDark}"/>
+    </g>`;
+  }
+  function directorScene(uid, opts = {}) {
+    const sel = opts.selected !== false;
+    return `<svg class="scene" viewBox="0 0 354 236" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="${uid}bg" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#1c2236"/><stop offset=".55" stop-color="#141827"/><stop offset="1" stop-color="#0c0e17"/>
+        </linearGradient>
+        <radialGradient id="${uid}glow" cx=".5" cy=".38" r=".62">
+          <stop offset="0" stop-color="#7f96ff" stop-opacity=".22"/><stop offset="1" stop-color="#7f96ff" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="${uid}floor" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#242a40"/><stop offset="1" stop-color="#12151f"/>
+        </linearGradient>
+      </defs>
+      <rect width="354" height="236" fill="url(#${uid}bg)"/>
+      <rect width="354" height="236" fill="url(#${uid}glow)"/>
+      <!-- 地面与透视网格 -->
+      <path d="M-20 236 L62 118 H292 L374 236Z" fill="url(#${uid}floor)"/>
+      <g stroke="${WHITE.line}" stroke-width="1">
+        <path d="M22 190 H332"/><path d="M44 164 H310"/><path d="M58 140 H296"/>
+        <path d="M82 118 L4 236"/><path d="M128 118 L84 236"/><path d="M176 118 L176 236"/><path d="M226 118 L268 236"/><path d="M272 118 L348 236"/>
+      </g>
+      <!-- 远处路灯 -->
+      <g opacity=".9">
+        <rect x="84" y="84" width="4" height="62" rx="2" fill="#8d95ad"/>
+        <ellipse cx="86" cy="83" rx="10" ry="4.5" fill="#d9deec"/>
+        <circle cx="86" cy="83" r="18" fill="#cfd8ff" opacity=".12"/>
+      </g>
+      <!-- 树（球体 + 柱） -->
+      <g>
+        <rect x="300" y="142" width="6" height="36" rx="3" fill="#8d95ad"/>
+        <circle cx="303" cy="128" r="18" fill="#c3cadb"/>
+        <circle cx="303" cy="128" r="18" fill="#8d95ad" opacity=".35" clip-path="inset(0 0 0 50%)"/>
+        <circle cx="297" cy="122" r="6" fill="#e6e9f2" opacity=".8"/>
+      </g>
+      <!-- 桌子（盒子） -->
+      ${box(126, 140, 66, 26, 24, null)}
+      <!-- 右侧小箱 -->
+      ${box(250, 160, 26, 20, 16, null)}
+      <!-- 两个人形 -->
+      ${person(150, 176, 1.05, false)}
+      ${person(186, 180, 1.12, sel)}
+      ${sel ? `
+      <!-- 选中对象的 3D 包围框 + 控制点 -->
+      <g stroke="#7d93ff" stroke-width="1.1" fill="none">
+        <rect x="168" y="132" width="36" height="58" rx="2" stroke-dasharray="3 2.4"/>
+        <path d="M168 190 L160 198 H196 L204 190" stroke-dasharray="3 2.4" opacity=".65"/>
+      </g>
+      <g fill="#9fb0ff" stroke="#1c2236" stroke-width=".8">
+        <rect x="166.4" y="130.4" width="4.2" height="4.2" rx="1"/>
+        <rect x="201.4" y="130.4" width="4.2" height="4.2" rx="1"/>
+        <rect x="166.4" y="187.8" width="4.2" height="4.2" rx="1"/>
+        <rect x="201.4" y="187.8" width="4.2" height="4.2" rx="1"/>
+      </g>
+      <!-- 三轴 gizmo 提示 -->
+      <g transform="translate(186 196)" stroke-width="1.6" fill="none" stroke-linecap="round">
+        <path d="M0 0 V-18" stroke="#57c978"/><path d="M0 0 L15 8" stroke="#f07070"/><path d="M0 0 L15 -8" stroke="#6f9dff"/>
+      </g>` : ''}
+      <!-- 机位 A（当前，蓝色高亮）+ 视锥 -->
+      <g transform="translate(268 118)">
+        <g opacity=".16" fill="#6f86ff">
+          <path d="M-6 2 L-74 36 L-12 58 Z"/>
+        </g>
+        <g stroke="#7d93ff" stroke-width=".9" stroke-dasharray="3 3" opacity=".7" fill="none">
+          <path d="M-6 2 L-74 36"/><path d="M-6 2 L-12 58"/>
+        </g>
+        <rect x="-11" y="-4" width="20" height="13" rx="3" fill="#e6e9f2"/>
+        <rect x="9" y="0" width="6" height="5" rx="1.5" fill="#8ea4ff"/>
+        <path d="M-3 9 V24" stroke="#c3cadb" stroke-width="2.4"/>
+        <path d="M-10 27 H4" stroke="#c3cadb" stroke-width="2.4" stroke-linecap="round"/>
+        <circle cx="-1" cy="2" r="2.4" fill="#4867f7"/>
+      </g>
+      <!-- 机位 B（未选中） -->
+      <g transform="translate(74 148)" opacity=".72">
+        <g stroke="#aeb6cc" stroke-width=".8" stroke-dasharray="3 3" opacity=".5" fill="none">
+          <path d="M6 0 L42 34"/><path d="M6 0 L34 48"/>
+        </g>
+        <rect x="-9" y="-4" width="18" height="12" rx="3" fill="#b9c0d2"/>
+        <rect x="9" y="0" width="5" height="5" rx="1.5" fill="#8d95ad"/>
+        <path d="M-2 8 V22" stroke="#aeb6cc" stroke-width="2.2"/>
+        <path d="M-8 25 H4" stroke="#aeb6cc" stroke-width="2.2" stroke-linecap="round"/>
+      </g>
+      <!-- 底部渐隐 -->
+      <rect y="196" width="354" height="40" fill="url(#${uid}bg)" opacity=".55"/>
+    </svg>`;
+  }
+
+  /* ---------- 3D 白模场景：机位视角（近景人物） ---------- */
+  function cameraScene(uid) {
+    return `<svg class="scene" viewBox="0 0 354 208" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="${uid}bg" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#2a3149"/><stop offset=".52" stop-color="#1b2033"/><stop offset="1" stop-color="#0d1019"/>
+        </linearGradient>
+        <radialGradient id="${uid}spot" cx=".42" cy=".34" r=".6">
+          <stop offset="0" stop-color="#8fa3ff" stop-opacity=".26"/><stop offset="1" stop-color="#8fa3ff" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <rect width="354" height="208" fill="url(#${uid}bg)"/>
+      <rect width="354" height="208" fill="url(#${uid}spot)"/>
+      <!-- 背景网格墙 -->
+      <g stroke="rgba(255,255,255,.05)" stroke-width="1">
+        <path d="M0 58 H354"/><path d="M0 96 H354"/><path d="M0 134 H354"/><path d="M0 172 H354"/>
+        <path d="M62 30 V208"/><path d="M124 30 V208"/><path d="M186 30 V208"/><path d="M248 30 V208"/><path d="M310 30 V208"/>
+      </g>
+      <!-- 远处桌子与路灯 -->
+      <g opacity=".55">
+        <rect x="252" y="120" width="56" height="20" rx="3" fill="#8d95ad"/>
+        <rect x="258" y="140" width="5" height="20" fill="#6c7389"/>
+        <rect x="297" y="140" width="5" height="20" fill="#6c7389"/>
+      </g>
+      <rect x="56" y="44" width="4" height="120" rx="2" fill="#6c7389" opacity=".7"/>
+      <ellipse cx="58" cy="43" rx="11" ry="4.5" fill="#c3cadb" opacity=".7"/>
+      <!-- 近景白模人物（头像 + 肩部） -->
+      <g transform="translate(176 188) scale(.82)">
+        <ellipse cx="0" cy="4" rx="74" ry="12" fill="#05060c" opacity=".5"/>
+        <path d="M-62 26 C-60 -14 -42 -42 0 -42 C42 -42 60 -14 62 26Z" fill="#c9d0e0"/>
+        <path d="M0 -42 C42 -42 60 -14 62 26 L26 26 C30 -8 22 -30 0 -42Z" fill="#9da5bb"/>
+        <rect x="-13" y="-58" width="26" height="22" rx="10" fill="#d9deec"/>
+        <circle cx="0" cy="-86" r="38" fill="#e2e6f1"/>
+        <path d="M0 -124 A38 38 0 0 1 38 -86 L0 -86Z" fill="#b6bdd0"/>
+        <path d="M-18 -96 C-12 -106 0 -108 8 -104" stroke="#ffffff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".55"/>
+      </g>
+      <!-- 左侧前景路人剪影 -->
+      <g transform="translate(58 190) scale(.56)" opacity=".82">
+        <ellipse cx="0" cy="4" rx="46" ry="9" fill="#05060c" opacity=".4"/>
+        <path d="M-40 18 C-38 -12 -24 -32 0 -32 C24 -32 38 -12 40 18Z" fill="#7f879e"/>
+        <circle cx="0" cy="-56" r="25" fill="#8d95ad"/>
+      </g>
+      <rect width="354" height="208" fill="#000" opacity=".12"/>
+    </svg>`;
+  }
+
+  /* ---------- 顶栏 / 状态栏 ---------- */
+  function chromeTop() {
+    return `
+      <div class="status">
+        <span>9:41</span>
+        <span class="status-right"><i class="sig-bars"><b></b><b></b><b></b><b></b></i><i class="bat"><b></b></i></span>
+      </div>
+      <div class="top-row">
+        <button class="glass-round" title="返回画布" aria-label="返回画布">${icon('back', 16)}</button>
+        <div class="title-pill">
+          <span class="title-icon">${icon('clapper', 14)}</span>
+          <span class="title-text">咖啡馆 · 雨夜</span>
+          <span class="spacer"></span>
+          <span class="saved"><i></i>已保存</span>
+        </div>
+        <button class="glass-round" title="更多（视角 / 光照 / 导入 / 导出设置）" aria-label="更多">${icon('more', 16)}</button>
+      </div>`;
+  }
+
+  /* ---------- 底部 dock ---------- */
+  function renderDock(active) {
+    const item = (key, label, iconName) =>
+      `<button class="dock-btn${active === key ? ' is-active' : ''}">${icon(iconName, 14)}<span>${label}</span></button>`;
+    return `<div class="dock-row">
+      <div class="dock">
+        ${item('objects', '对象', 'cube')}
+        ${item('cameras', '机位', 'camera')}
+        ${item('shots', '镜头', 'clapper')}
+        ${item('props', '属性', 'sliders')}
+        ${item('tools', '工具', 'tools')}
+        <span class="dock-sep"></span>
+        <button class="dock-primary">${icon('exportIcon', 12)}<span>导出</span></button>
+      </div>
+      <button class="orb" title="CineBot" aria-label="CineBot"><span class="orb-face"><i></i><i></i></span></button>
+    </div>`;
+  }
+
+  /* ---------- 视口：带播放条（导演视角） ---------- */
+  function viewportDirector(uid, sizeCls, chips) {
+    return `<div class="viewport ${sizeCls}">
+      ${directorScene(uid)}
+      <span class="vp-chip">${icon('eye', 10)}导演视角${icon('chevDown', 10)}</span>
+      <span class="vp-chip vp-chip--right">${icon('sun', 10)}雨天${icon('chevDown', 10)}</span>
+      <div class="vp-player">
+        <button class="vp-btn" title="回到开头">${icon('stepBack', 14)}</button>
+        <button class="vp-play" title="播放">${icon('play', 13)}</button>
+        <span class="vp-tc">00:03:08 <span>/ 00:14:06</span></span>
+        <span class="vp-name">${chips || '镜头 02 · 机位 B'}</span>
+        <button class="vp-btn" title="静音">${icon('volume', 14)}</button>
+      </div>
+    </div>`;
+  }
+
+  /* ---------- 视口：机位视角 ---------- */
+  function viewportCamera(uid) {
+    return `<div class="viewport viewport--md">
+      ${cameraScene(uid)}
+      <div class="viewfinder"><i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i></div>
+      <span class="vp-chip vp-chip--accent">${icon('camera', 10)}机位 A · 35°${icon('chevDown', 10)}</span>
+      <span class="vp-chip vp-chip--right">16:9${icon('chevDown', 10)}</span>
+      <span class="vp-chip vp-chip--dot" style="top: auto; left: 8px; bottom: 8px;">镜头 02 · 3.2s</span>
+      <span class="vp-badge" style="right: 8px; bottom: 8px; top: auto;">机位视角</span>
+    </div>`;
+  }
+
+  /* ---------- 屏 1：对象面板 ---------- */
+  function sceneObjects(uid) {
+    const item = (name, type, iconName, selected) => `<div class="row${selected ? ' is-selected' : ''}">
+      <span class="ico">${icon(iconName, 13)}</span>
+      <span class="name">${name}</span>
+      <span class="meta">${type}</span>
+    </div>`;
+    return `
+      ${viewportDirector(uid, 'viewport--lg', '镜头 02 · 机位 B')}
+      <section class="panel">
+        <div class="panel-head">
+          <span class="grip"></span>
+          <span class="panel-title">场景</span>
+          <span class="count-chip">对象 6 · 机位 3 · 镜头 4</span>
+          <span class="spacer"></span>
+          <button class="mini-icon-btn" title="搜索对象">${icon('search', 14)}</button>
+        </div>
+        <div class="tabs">
+          <button class="tab is-active">对象 <b>6</b></button>
+          <button class="tab">机位 <b>3</b></button>
+          <button class="tab">镜头 <b>4</b></button>
+        </div>
+        <div class="list">
+          ${item('人物 · 主角', '人物', 'person', true)}
+          ${item('人物 · 配角', '人物', 'person', false)}
+          ${item('人物 · 路人', '人物', 'person', false)}
+          ${item('桌子', '盒子', 'cubeSm', false)}
+          ${item('路灯', '盒子', 'cubeSm', false)}
+          ${item('树', '球体', 'cubeSm', false)}
+          <div class="add-row">${icon('plus', 12)}添加对象 / 道具预设</div>
+        </div>
+        <div class="panel-hint">${icon('hand', 10)}<span>轻点选择 · 单指旋转 · 双指缩放 / 平移 · 拖动三轴手柄</span></div>
+      </section>
+      ${renderDock('objects')}`;
+  }
+
+  /* ---------- 屏 2：机位与镜头面板 ---------- */
+  function sceneCameras(uid) {
+    return `
+      ${viewportCamera(uid)}
+      <section class="panel">
+        <div class="panel-head">
+          <span class="grip"></span>
+          <span class="panel-title">机位与镜头</span>
+          <span class="count-chip">机位 3 · 镜头 4</span>
+          <span class="spacer"></span>
+          <button class="mini-icon-btn" title="展开">${icon('chevUp', 14)}</button>
+        </div>
+        <div class="tabs">
+          <button class="tab">对象 <b>6</b></button>
+          <button class="tab is-active">机位 <b>3</b></button>
+          <button class="tab">镜头 <b>4</b></button>
+        </div>
+        <div class="list">
+          <div class="row is-selected">
+            <span class="ico">${icon('camera', 13)}</span>
+            <span class="name">机位 A · 35°</span>
+            <span class="dot"></span><span class="tag">当前</span>
+          </div>
+          <div class="row">
+            <span class="ico">${icon('camera', 13)}</span>
+            <span class="name">机位 B · 50°</span>
+            <span class="meta">绑定镜头 02</span>
+          </div>
+          <div class="row">
+            <span class="ico">${icon('camera', 13)}</span>
+            <span class="name">机位 C · 28°</span>
+            <span class="meta">绑定镜头 03</span>
+          </div>
+          <div class="add-row">${icon('plus', 12)}添加机位（当前视角）</div>
+          <div class="chips-row" style="padding-left: 0; padding-right: 0; padding-top: 6px;">
+            <span class="chips-lbl">机位 A</span>
+            <span class="chip-btn">FOV 35°</span>
+            <span class="chip-btn">16:9</span>
+            <span class="chip-btn">高度 1.6m</span>
+            <span class="chip-btn">焦距 28mm</span>
+          </div>
+          <div class="chips-row" style="padding-left: 0; padding-right: 0; padding-top: 6px;">
+            <span class="chips-lbl">该机位的镜头</span>
+            <button class="chip-btn is-active">${icon('clapper', 10)}镜头 02 · 5.0s</button>
+            <button class="chip-btn">${icon('clapper', 10)}镜头 04 · 4.0s</button>
+            <button class="chip-btn">${icon('plus', 10)}新镜头</button>
+          </div>
+          <div class="chips-row" style="padding-left: 0; padding-right: 0; padding-top: 6px;">
+            <span class="chips-lbl">一键运镜</span>
+            <button class="chip-btn is-active">${icon('link', 10)}推近</button>
+            <button class="chip-btn">拉远</button>
+            <button class="chip-btn">环绕</button>
+            <button class="chip-btn">跟拍</button>
+            <button class="chip-btn">升降</button>
+          </div>
+        </div>
+      </section>
+      ${renderDock('cameras')}`;
+  }
+
+  /* ---------- 屏 3：时间线面板 ---------- */
+  function sceneTimeline(uid) {
+    const clips = [
+      { name: '镜头 01', meta: '机位 B · 3.2s', left: 0, width: 108 },
+      { name: '镜头 02', meta: '机位 A · 5.0s', left: 110, width: 148, sel: true },
+      { name: '镜头 03', meta: '机位 C · 2.4s', left: 260, width: 82 },
+      { name: '镜头 04', meta: '机位 B · 4.0s', left: 344, width: 124 }
+    ];
+    let ticks = '';
+    for (let s = 0; s <= 14; s += 2) {
+      ticks += `<span class="tick" style="left:${s * 46}px">00:${String(s).padStart(2, '0')}</span>`;
+    }
+    const clipHtml = clips.map((c) => `<div class="clip${c.sel ? ' is-selected' : ''}" style="left:${c.left}px;width:${c.width}px">
+      ${c.sel ? '<span class="trim trim--l"></span><span class="trim trim--r"></span>' : '<span class="bar"></span>'}
+      <span class="clip-name">${c.name}</span>
+      <span class="clip-meta">${c.meta}</span>
+      ${c.sel ? '' : '<span class="mini-strip"><i></i><i></i></span>'}
+      <span class="clip-dur">${c.meta.split('· ')[1]}</span>
+    </div>`).join('');
+    return `
+      ${viewportDirector(uid, 'viewport--sm', '镜头 02')}
+      <section class="timeline-card">
+        <div class="tl-tools">
+          <button class="tool-btn is-active">${icon('film', 13)}成片</button>
+          <button class="tool-btn">单镜</button>
+          <span class="tool-sep"></span>
+          <button class="tool-btn">${icon('play', 13)}播放</button>
+          <button class="tool-btn">${icon('link', 13)}运镜 · 推近${icon('chevDown', 10)}</button>
+          <button class="tool-btn">${icon('sparkles', 13)}自动分镜</button>
+          <button class="tool-btn">${icon('clapper', 13)}对白分镜</button>
+          <span class="tool-sep"></span>
+          <button class="tool-btn tool-btn--icon">${icon('undo', 14)}</button>
+          <button class="tool-btn tool-btn--icon is-dim">${icon('redo', 14)}</button>
+        </div>
+        <div class="tl-scroll">
+          <div class="tl-content">
+            <div class="ruler">${ticks}</div>
+            <div class="lane">
+              <span class="lane-cap">成片镜头</span>
+              ${clipHtml}
+            </div>
+            <div class="lane lane--keys">
+              <span class="lane-cap">机位 / 关键帧</span>
+              <span class="keyline" style="left:120px;width:128px;top:24px;"></span>
+              <span class="key" style="left:118px;top:20px;"></span>
+              <span class="key" style="left:176px;top:20px;"></span>
+              <span class="key is-dim" style="left:210px;top:20px;"></span>
+              <span class="key" style="left:238px;top:20px;"></span>
+            </div>
+            <div class="playhead" style="left:232px"></div>
+          </div>
+        </div>
+        <div class="detail">
+          <div class="detail-head">
+            <span class="grip"></span>
+            <span class="panel-title">当前镜头</span>
+            <span class="count-chip">镜头 02</span>
+            <span class="spacer"></span>
+            <button class="mini-icon-btn" title="展开镜头检查器">${icon('chevUp', 14)}</button>
+          </div>
+          <div class="detail-chips">
+            <span class="chip-btn">${icon('camera', 10)}机位 A · 35°</span>
+            <span class="chip-btn">时长 5.0s</span>
+            <span class="chip-btn">16:9</span>
+            <span class="chip-btn is-active">${icon('link', 10)}运镜 · 推近</span>
+          </div>
+          <div class="detail-actions">
+            <button class="btn-sec">${icon('sparkles', 12)}捕获关键帧</button>
+            <button class="btn-sec">${icon('copy', 12)}复制</button>
+            <button class="btn-danger">${icon('trash', 12)}删除</button>
+          </div>
+        </div>
+        <div class="lib-row">
+          <span class="chips-lbl">镜头库</span>
+          <span class="lib-chip">${icon('plus', 10)}镜头 05 · 3.0s</span>
+          <span class="lib-chip">${icon('plus', 10)}镜头 06 · 2.6s</span>
+          <span class="lib-chip">${icon('plus', 10)}添加镜头</span>
+        </div>
+        <div class="tl-hint">${icon('hand', 10)}<span>点选镜头 · 长按拖动排序 · 把手调时长 · 上滑看检查器</span></div>
+      </section>
+      ${renderDock('shots')}`;
+  }
+
+  /* ---------- 屏 4：属性检查器（深色） ---------- */
+  function sceneProps(uid) {
+    const vecRow = (label, vals) => `<div class="field-row">
+      <span class="field-lbl">${label}</span>
+      <div class="num"><b class="x">X</b>${vals[0]}</div>
+      <div class="num"><b class="y">Y</b>${vals[1]}</div>
+      <div class="num"><b class="z">Z</b>${vals[2]}</div>
+    </div>`;
+    return `
+      <div class="viewport viewport--md">
+        ${directorScene(uid)}
+        <span class="vp-chip">${icon('eye', 10)}导演视角${icon('chevDown', 10)}</span>
+        <span class="vp-chip vp-chip--right">${icon('sun', 10)}雨天${icon('chevDown', 10)}</span>
+        <span class="vp-chip vp-chip--mode">${icon('cubeSm', 10)}人物 · 主角</span>
+        <span class="vp-badge" style="right: 8px; bottom: 8px; top: auto;">缩放 1.12×</span>
+      </div>
+      <section class="panel">
+        <div class="panel-head">
+          <span class="grip"></span>
+          <span class="panel-title">属性</span>
+          <span class="count-chip">人物 · 主角</span>
+          <span class="spacer"></span>
+          <button class="mini-icon-btn" title="展开全部属性">${icon('chevUp', 14)}</button>
+        </div>
+        <div class="seg-row" style="padding-top: 2px;">
+          <button class="seg is-active">属性</button>
+          <button class="seg">镜头</button>
+          <button class="seg">灯光</button>
+          <button class="seg">动作</button>
+        </div>
+        <div class="fields">
+          <div class="field-row">
+            <span class="field-lbl">名称</span>
+            <div class="text-input">人物 · 主角${icon('chevDown', 10)}</div>
+          </div>
+          ${vecRow('位置', ['1.20', '0.00', '0.40'])}
+          ${vecRow('旋转', ['0°', '24°', '0°'])}
+          ${vecRow('缩放', ['1.00', '1.00', '1.00'])}
+          <div class="field-row">
+            <span class="field-lbl">颜色</span>
+            <div class="swatches">
+              <span class="swatch is-active" style="background:#e2e6f1"></span>
+              <span class="swatch" style="background:#9fb0ff"></span>
+              <span class="swatch" style="background:#f0c987"></span>
+              <span class="swatch" style="background:#9ad6b0"></span>
+              <span class="swatch" style="background:#e59a9a"></span>
+            </div>
+          </div>
+          <div class="field-row">
+            <span class="field-lbl">姿势</span>
+            <div class="text-input" style="flex: 1;">站立 · 待机${icon('chevDown', 10)}</div>
+            <div class="text-input" style="flex: 1;">朝向 · 前${icon('chevDown', 10)}</div>
+          </div>
+          <div class="action-row">
+            <button class="btn-sec">${icon('copy', 12)}复制</button>
+            <button class="btn-sec" style="flex: .72;">${icon('link', 12)}聚焦</button>
+            <button class="btn-danger">${icon('trash', 12)}删除</button>
+          </div>
+        </div>
+        <div class="panel-hint">${icon('chevUp', 10)}<span>上拉展开完整检查器：对象 / 镜头 / 灯光 / 动作轨 / 路径</span></div>
+      </section>
+      ${renderDock('props')}`;
+  }
+
+  const SCENES = [
+    {
+      theme: 'light', build: sceneObjects,
+      title: '主界面 · 对象面板（浅色）',
+      desc: '顶栏 + <em>3D 视口卡片</em>（视角 / 光照 chip，底部播放条与当前镜头）+ 底部工作面板「对象 / 机位 / 镜头」tab + dock。视口支持单指点选、单指旋转、双指缩放平移；选中对象显示蓝色包围框与三轴手柄。'
+    },
+    {
+      theme: 'light', build: sceneCameras,
+      title: '机位与镜头（机位视角）',
+      desc: '点视口左上 chip 切换到<em>机位视角</em>：四角取景框、当前机位 chip、画幅切换；机位列表下方直接列出该机位的镜头与一键运镜胶囊（当前运镜高亮），自动分镜 / 按对白分镜收进时间线工具行。'
+    },
+    {
+      theme: 'light', build: sceneTimeline,
+      title: '时间线面板 · 工具',
+      desc: 'dock 切到「镜头」后展开<em>成片镜头时间线</em>：横滑标尺与片段、点选、两侧把手调时长、长按拖动排序；下方机位 / 关键帧轨与「当前镜头」详情卡（机位、时长、画幅、运镜、捕获关键帧）；镜头库 chips 一键加入成片；上方提供运镜、自动分镜、按对白分镜与撤销重做。'
+    },
+    {
+      theme: 'dark', build: sceneProps,
+      title: '属性检查器（深色）',
+      desc: '选中对象后 dock 切「属性」，嵌入桌面 <em>StageInspector</em>：位置 / 旋转 / 缩放三轴数值输入（32px）、颜色、姿势，以及复制 / 聚焦 / 删除；上拉展开完整检查器（对象 / 镜头 / 灯光 / 动作轨 / 路径）。'
+    }
+  ];
+
+  const root = document.getElementById('screens');
+  root.innerHTML = SCENES.map((cfg, i) => {
+    const uid = `s${i}-`;
+    return `<div class="screen-col">
+      <div class="phone"><div class="screen${cfg.theme === 'dark' ? ' t-dark' : ''}">
+        ${chromeTop()}
+        ${cfg.build(uid)}
+        <div class="home-indicator"><i></i></div>
+      </div></div>
+      <div class="caption">
+        <h3><span class="cap-no">${String(i + 1).padStart(2, '0')}</span>${cfg.title}</h3>
+        <p>${cfg.desc}</p>
+      </div>
+    </div>`;
+  }).join('');
+</script>
+</body>
+</html>

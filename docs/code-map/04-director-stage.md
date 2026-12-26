@@ -3,7 +3,12 @@
 日期：2026-11-30
 状态：现行
 适用版本：v0.6.1
-最后核对：2026-12-22
+最后核对：2026-12-26
+
+> 2026-12-26：移动端导演台视口控制区移出画面——将 `MobileStageViewport` 从"控件叠在 3D 视口内"改为上下结构：上方画布区 `relative overflow-hidden bg-media-bg`（高 `clamp(190px, 28dvh, 270px)`）仅保留顶部视角/天气/画幅玻璃 chip、绘制提示、加载/空场景提示；下方 `bg-surface p-2` 控制区放变换分段控件（`bg-surface-hover` 轨内「移动/旋转/缩放」+ 聚焦 `IconButton` 同轨 32px，仅导演视角有选中对象/机位时显示，修复行内高度不一致）与播放行（回到开头/播放/时间/单镜·整片切换/当前镜头，恢复 `secondary` scope 按钮），画布内不再有播放条与变换条遮挡，机位视角/无选中时卡片自动缩短。移动 Web 392×846 实拍验证：画布区完整无遮挡、相机视角仅显示播放行、整片切换/播放正常、浅/深主题跟随；证据：`.opencode/handover/evidence/mobile-web-stage-ui-{viewport,camera-view,dark}.png`、`.opencode/handover/evidence/2026-12-26-mobile-stage-ui-polish.md`。
+> 2026-12-26：移动端导演台 UI 细节优化（4 张截图）——（1）视口顶部视角/天气/画幅 chip 改用全局玻璃 `Button secondary size=sm` + `!bg-[var(--ctl-glass)]`（与顶栏返回/更多一致），变换条/播放条/手绘提示条统一 `STAGE_OVERLAY_PANEL_CLASS`（`--ctl-glass` + `--ctl-secondary-border` + `--shadow-float` + `rounded-card`），移除 `STAGE_VP_GLASS_CLASS`/`VP_ICON_BTN_CLASS`、`--media-scrim` 覆盖、`h-11` 与竖向分隔线，控件 32px、顶部第二行 chip 间距 8px；（2）新增共享 `MobileStageCameraMovePresets` 分组卡片（标题+当前预设、5 个预设单行横滑不换行、选中/禁用/无镜头提示），机位面板与镜头面板共用；（3）镜头面板重排为镜头选择行（prev/next/添加/删除 IconButton）+ 运镜预设卡片 + 智能分镜卡片（两列自动分镜/按对白）+ 当前镜头卡片（时长、关键帧两列捕获 + 删除关键帧 + 0 帧提示）+ 成片顺序（上下移箭头统一 `arrow-up`/`arrow-down`）；（4）`Icon.tsx` 新增 16 个语义图标（`camera`/`screenshot`/`wrench`/`sliders`/`zoom-in`/`zoom-out`/`follow-cam`/`arrow-up-down`/`arrows-move`/`scale`/`keyframe`/`save`/`arrow-down`/`camera-path`/`object-path`/`follow-path`），dock 工具 `rotate`→`wrench`、属性 `settings`→`sliders`、机位/机位视角/截图 `camera-plus`→`camera`/`screenshot`、运镜 5 项 `link`→独立图标、路径 3 项 `edit`→路径图标、移动 `move`→`arrows-move`、垂直拖动→`arrow-up-down`、保存 `check`→`save`、关键帧 `pin`→`keyframe`/`pose`、整片 `film`→`layers`、导出 `upload`→`download`；（5）i18n 新增 `mobile.cameraMovePresets`/`currentMove`/`keyframes`/`prevShot`/`nextShot`/`smartCoverage`。验证：移动 Web 392×846 浅/深主题实拍（顶部 chip 32px、预设行 `cw=sw=334` 无截断、点击推近 `aria-pressed=true` 且显示「当前：推近」、自动分镜展开/按对白弹窗正常、dock 与工具面板图标更新、`window.__errs=[]`）；`check:ui` 无新增违规；单测 `mobile-stage-utils.test.ts` 校验 dock 与运镜图标映射。证据：`src/renderer/src/stage/mobile/MobileStageCameraMovePresets.tsx`、`src/renderer/src/components/Icon.tsx`、`src/renderer/src/stage/mobile/mobile-stage-utils.ts`、`src/renderer/src/stage/mobile/{MobileStageViewport,MobileStagePanel,MobileStageTimeline,MobileStageToolsPanel,MobileStageTopBar,MobileStageLayout}.tsx`、`.opencode/handover/evidence/2026-12-26-mobile-stage-ui-polish.md`。
+> 2026-12-26：导演台截图画幅与成片干净画面修复——（1）截图到画布按选中机位画幅输出：`stage-preview.ts` 新增 `resolveStageCaptureAspect`（选中机位 → 激活机位 → 首机位，画幅回退绑定镜头 `shot.aspect` → 16:9）与 `stageCaptureSize`（720p 短边：16:9→1280×720、9:16→720×1280、4:3→960×720、3:4→720×960、21:9→1680×720、1:1→720×720）；`StageViewport` 截图改为 `captureAtAspect` 临时重设绘制缓冲/视口与机位 aspect 渲染后取 PNG，并恢复像素比/容器尺寸/当前帧；导演视角截图同样跟随选中机位画幅，机位视角沿用 `viewAspectFor`；桌面/移动/Agent 共用 `registerCapture`。（2）整片/每镜预演默认干净画面：`stage-render.ts` 移除 `composeOverlay`/`renderOverlay`、`ProgramOverlay`/`StageRangeLabel` 与 `__renderProgramFrame`，渲染区间直接输出无叠加帧；`main/stage/export.ts` 移除 `labels` 组装与传递（删除 `render.shotLabel` 计数文案中英），`stage-program.ts` 移除仅用于烧录的 `formatTimecode`；台词仍写入并保留在 `shot.caption` 供分镜表/分镜脚本。验证：`stage-preview.test.ts`/`stage-program.test.ts` 单测、隔离实例截图资产实测 21:9=1680×720、9:16=720×1280、导演视角=1680×720；整片导出抽帧对比旧导出无镜号/时间码/字幕烧录。证据：`src/shared/stage-preview.ts`、`src/shared/__tests__/stage-preview.test.ts`、`src/renderer/src/stage/StageViewport.tsx`、`src/renderer/src/stage/stage-render.ts`、`src/main/stage/export.ts`、`.opencode/handover/evidence/2026-12-26-stage-capture-export-fix.md`。
+> 2026-12-25：移动端导演台全量适配——解除 `stageStore.openStage` 的移动端拦截与 `mobileWeb.stageDesktopOnly` 提示，恢复 AddNodeMenu 添加导演台、StageNodeView 打开按钮与移动画布节点 dock「打开导演台」；`StageWindow` 在 `isMobileWeb()` 渲染 `stage/mobile/MobileStageLayout`（顶栏 + 3D 视口卡片 + 底部工作面板 + `.cm-mobile-dock` + MobileAgentButton）：顶栏更多菜单（导入参考图/模型/全景背景、路径绘制、场景图→白模 + 视觉模型、导出设置/截图、撤销/重做/保存）；视口卡片（导演/机位视角切换、光照预设、六画幅切换、播放条[回到开头/播放/单镜·整片/时间码/当前镜头]、变换工具条 + 聚焦、手绘覆盖层提示与取消、加载/空场景/新手向导）；面板（对象：搜索添加基础对象/道具预设、多选打组；机位：增删选切/参数摘要/绑定镜头/一键运镜；镜头：镜头条、时长、成片条目上下移/移出/镜头库、**镜头轨 `MobileStageShotTrack`（标尺/空白点跳、片段点选、长按 380ms 拖动重排、两侧把手拖动调时长并单次提交 setShotDuration、短滑横滚与 28px/s 最小比例横向滚动）**、相机关键帧 + 动作轨触控拖动、捕获/删除关键帧、自动分镜[主体多选]/按对白分镜 Dialog；属性：嵌入 `StageInspector`(embedded)；工具：变换/视角/聚焦/播放范围/撤销重做/保存/删除/手绘路径/垂直拖动开关）；导出/隐私/长导出确认复用 `useStageExport`/`StageExportOverlays`/`StagePrivacyDialog`；`StageViewport` 移动性能档（`antialias:false`、像素比≤1.5、`touch-action:none`、多指点击抑制、点击阈值 10px、gizmo/控制点/注视点热区放大、`pathDragHeightMode` 垂直拖动替代 Alt）；`StageInspector`/`StagePathInspector` 增加 embedded 32px 控件适配（`stageEmbedded.ts`），`StageBeginnerGuide` 宽度响应式；共享逻辑抽取 `useStageExport`/`useStageCanvasBridge`/`useStageDraw`/`StageDrawOverlay`/`StageDialogs`/`stage-list-actions` 供桌面与移动共用。证据：`src/renderer/src/stage/mobile/*`、`src/renderer/src/stage/{useStageExport,useStageCanvasBridge,useStageDraw,stage-list-actions,stageEmbedded}.ts`、`StageWindow.tsx`、`StageViewport.tsx`、`StageInspector.tsx`、`StageDialogs.tsx`、`stage-list-actions.test.ts`、`mobile-stage-utils.test.ts`、`mockups/mobile-stage-design.{html,png}`、`.opencode/handover/evidence/2026-12-25-mobile-stage.md`。
 
 ## 这个模块负责什么
 
@@ -36,6 +41,7 @@
 | 预演导出 | `src/main/stage/export.ts`、`src/renderer/src/stage/stage-render.ts` |
 | 无限网格地面 | `src/renderer/src/stage/stage-ground.ts` |
 | 导演台 UI | `src/renderer/src/stage/StageWindow.tsx`、`StageViewport.tsx` |
+| 移动端导演台 | `src/renderer/src/stage/mobile/`、`StageWindow.tsx`、`StageViewport.tsx`、`stageStore.ts` |
 | 手绘路径/运镜 | `src/renderer/src/stage/StageWindow.tsx`、`StageViewport.tsx`、`StagePathInspector.tsx`、`src/shared/stage-paths.ts` |
 | Agent 工具 | `src/main/agent/tools/stage.ts` |
 
@@ -75,7 +81,7 @@ stageStore.playbackScope = 'shot' | 'program'
 StageWindow → stage.exportPreview({ scope: 'program', items })
   → main/stage/export.ts exportStageProgram
   → 隐藏 BrowserWindow + stage-render.html
-  → 整片视频（不再附带结构 JSON/提示词）
+  → 整片视频（干净画面，不烧录镜号/时间码/字幕；不再附带结构 JSON/提示词）
   → ingestAsset → 画布节点（不自动成组）
 
 单镜导出：
@@ -170,7 +176,9 @@ StageWindow → scene.analyze
 | 天气粒子自适应覆盖 | 已实现 | `stage-weather.ts` 粒子盒范围按相机到焦点距离自适应（extent 24–180m / height 18–80m），中心取视线焦点；雪 1600 点/雨 1200 线；视口与导出共用（`StageViewport`/`stage-render` 传 focus/distance） |
 | 对象名与类型跟随客户端语言 | 已实现 | `shared/i18n` 新增 `setSharedLanguage`/`sharedLanguage`（main/renderer 注册）；`presetDisplayName` 默认当前语言；`addPresetObject`、`stage_add_object`、`stage-from-shotplan`、`stage-from-scene-build` 按当前语言命名（重名编号含旧英文名）；`addObject` 基础对象默认名走 `window.object*`；左侧列表类型标签用 `inspector.type*`；已存在的旧对象不自动改名 |
 | 左右面板 tab 化与标签不换行 | 已实现 | 左侧「对象/机位/镜头」tab（`StageWindow`）与右侧「属性/镜头/灯光」tab（`StageInspector`），`role="tablist"`/`aria-selected`，选中联动（在灯光 tab 时不强制跳转）；灯光与检查器 label 加 `whitespace-nowrap`、颜色输入固定宽度 |
-| 六种画幅与画幅联动 | 已实现 | `StageAspect`/`STAGE_ASPECTS` 扩展为 `16:9/9:16/4:3/3:4/21:9/1:1` + `stageAspectRatio`；机位画幅变更同步绑定镜头 `shot.aspect`（`stageStore.updateCamera`、Agent `stage_transform_camera`）；`StageViewport` 机位视角/播放按目标画幅居中黑边渲染、导演视角机位视锥按真实画幅；`stage-render` 导出按镜头画幅（整片混合画幅居中留黑）；`stage-preview` 按短边 720/1080 计算偶数尺寸；Agent 枚举/校验用 `STAGE_ASPECTS`；分镜 `2.39:1` → `21:9` |
+| 六种画幅与画幅联动 | 已实现 | `StageAspect`/`STAGE_ASPECTS` 扩展为 `16:9/9:16/4:3/3:4/21:9/1:1` + `stageAspectRatio`；机位画幅变更同步绑定镜头 `shot.aspect`（`stageStore.updateCamera`、Agent `stage_transform_camera`）；`StageViewport` 机位视角/播放按目标画幅居中黑边渲染、导演视角机位视锥按真实画幅；`stage-render` 导出按镜头画幅（整片混合画幅居中留黑）；`stage-preview` 按短边 720/1080 计算偶数尺寸；截图到画布按选中机位画幅以 720p 短边输出无黑边 PNG（`resolveStageCaptureAspect`/`stageCaptureSize`，导演视角也跟随选中机位画幅，`StageViewport.captureAtAspect` 临时重设缓冲渲染后恢复）；Agent 枚举/校验用 `STAGE_ASPECTS`；分镜 `2.39:1` → `21:9` |
+| 成片导出干净画面 | 已实现 | 整片/每镜预演不烧录镜号/时间码/台词字幕（移除 `composeOverlay`/`renderOverlay`/`labels`/`formatTimecode` 与 `render.shotLabel` 文案）；台词仍写入 `shot.caption` 供分镜表/分镜脚本；`__renderProgramFrame` 一并移除，`__renderStageRange` 直接输出干净帧 |
+| 移动端导演台（全量适配） | 已实现 | `src/renderer/src/stage/mobile/`（`MobileStageLayout`/`MobileStageTopBar`/`MobileStageViewport`/`MobileStagePanel`/`MobileStageTimeline`/`MobileStageShotTrack`/`MobileStageToolsPanel`/`mobile-stage-utils`）、`StageWindow.tsx` 移动分支、`StageDialogs.tsx`、`useStageExport.ts`、`useStageCanvasBridge.ts`、`useStageDraw.ts`、`stage-list-actions.ts`、`stage-list-actions.test.ts`、`mobile-stage-utils.test.ts`；真实移动 Web 验收：镜头轨长按重排/把手调时长/标尺点跳、导出完成与取消、`stage:capture` 截图回画布、CineBot 层级（940>900）、单指旋转与双指缩放触控 |
 
 ## 已知限制
 
@@ -184,13 +192,12 @@ StageWindow → scene.analyze
 - 对象名在创建时按当时客户端语言写入 `name`，之后切换界面语言不会自动改写已有对象名；旧版本创建的对象保留原英文名（可手动重命名）。
 - 整片导出画布尺寸取第一条镜头的画幅，其余不同画幅的镜头在画布内居中留黑（不拉伸）。
 - 成片最多 200 条 entry，单镜 15 秒。
-- 移动端导演台仍拦截（本次不含移动端）。
 
 ## 下一步
 
 整片/每镜预演、重叠优先级、光照预设与人物动作、独立灯光、道具预设、深度校准、导出选项与性能优化已实施（见 [08 能力清单](08-capabilities.md)）。后续可选项：
 
-1. 移动端导演台只读预览或完整编辑（按需）；
+1. 移动端导演台真机体验打磨与手势/性能回归（全量适配已落地）；
 2. glTF 场景导出与外部资源打包（按需，当前只导入）；
 3. 四视图/EDL（按需）；
 4. 影视资产库（不做，保持盒子白模定位）。
@@ -202,18 +209,29 @@ StageWindow → scene.analyze
 |---|---|
 | `src/main/scene/analyze.ts` | 208 |
 | `src/main/scene/depth.ts` | 167 |
-| `src/main/stage/export.ts` | 945 |
+| `src/main/stage/export.ts` | 928 |
 | `src/main/stage/storage.ts` | 159 |
 | `src/renderer/src/stage/ShotInspector.tsx` | 414 |
 | `src/renderer/src/stage/StageBeginnerGuide.tsx` | 249 |
+| `src/renderer/src/stage/StageDialogs.tsx` | 109 |
+| `src/renderer/src/stage/StageDrawOverlay.tsx` | 49 |
 | `src/renderer/src/stage/StageExportDialog.tsx` | 361 |
-| `src/renderer/src/stage/StageInspector.tsx` | 835 |
+| `src/renderer/src/stage/StageInspector.tsx` | 856 |
 | `src/renderer/src/stage/StageMenus.tsx` | 444 |
-| `src/renderer/src/stage/StagePathInspector.tsx` | 598 |
+| `src/renderer/src/stage/StagePathInspector.tsx` | 607 |
 | `src/renderer/src/stage/StageTimeline.tsx` | 999 |
 | `src/renderer/src/stage/StageTopBar.tsx` | 210 |
-| `src/renderer/src/stage/StageViewport.tsx` | 1594 |
-| `src/renderer/src/stage/StageWindow.tsx` | 1330 |
+| `src/renderer/src/stage/StageViewport.tsx` | 1667 |
+| `src/renderer/src/stage/StageWindow.tsx` | 688 |
+| `src/renderer/src/stage/mobile/MobileStageCameraMovePresets.tsx` | 82 |
+| `src/renderer/src/stage/mobile/MobileStageLayout.tsx` | 137 |
+| `src/renderer/src/stage/mobile/MobileStagePanel.tsx` | 876 |
+| `src/renderer/src/stage/mobile/MobileStageShotTrack.tsx` | 530 |
+| `src/renderer/src/stage/mobile/MobileStageTimeline.tsx` | 529 |
+| `src/renderer/src/stage/mobile/MobileStageToolsPanel.tsx` | 250 |
+| `src/renderer/src/stage/mobile/MobileStageTopBar.tsx` | 392 |
+| `src/renderer/src/stage/mobile/MobileStageViewport.tsx` | 439 |
+| `src/renderer/src/stage/mobile/mobile-stage-utils.ts` | 118 |
 | `src/renderer/src/stage/preview-runner.ts` | 212 |
 | `src/renderer/src/stage/previs-cache.ts` | 84 |
 | `src/renderer/src/stage/stage-active.ts` | 10 |
@@ -221,19 +239,24 @@ StageWindow → scene.analyze
 | `src/renderer/src/stage/stage-from-scene.ts` | 64 |
 | `src/renderer/src/stage/stage-ground.ts` | 88 |
 | `src/renderer/src/stage/stage-lights.ts` | 83 |
+| `src/renderer/src/stage/stage-list-actions.ts` | 130 |
 | `src/renderer/src/stage/stage-model-edge-sync.ts` | 95 |
 | `src/renderer/src/stage/stage-model-objects.ts` | 77 |
 | `src/renderer/src/stage/stage-path-bridge.ts` | 24 |
-| `src/renderer/src/stage/stage-render.ts` | 586 |
+| `src/renderer/src/stage/stage-render.ts` | 478 |
 | `src/renderer/src/stage/stage-scene.ts` | 167 |
 | `src/renderer/src/stage/stage-weather.ts` | 156 |
+| `src/renderer/src/stage/stageEmbedded.ts` | 9 |
 | `src/renderer/src/stage/stageExportSettings.ts` | 104 |
-| `src/renderer/src/stage/stageStore.ts` | 1488 |
+| `src/renderer/src/stage/stageStore.ts` | 1487 |
 | `src/renderer/src/stage/stageStyles.ts` | 20 |
 | `src/renderer/src/stage/stageViewportLoop.ts` | 73 |
 | `src/renderer/src/stage/useAnchoredMenu.ts` | 47 |
 | `src/renderer/src/stage/useStageAutosave.ts` | 21 |
-| `src/renderer/src/stage/useStageShortcuts.ts` | 146 |
+| `src/renderer/src/stage/useStageCanvasBridge.ts` | 330 |
+| `src/renderer/src/stage/useStageDraw.ts` | 165 |
+| `src/renderer/src/stage/useStageExport.ts` | 240 |
+| `src/renderer/src/stage/useStageShortcuts.ts` | 110 |
 | `src/shared/pipeline-layout.test.ts` | 208 |
 | `src/shared/pipeline-layout.ts` | 178 |
 | `src/shared/pipeline-schema.ts` | 111 |
@@ -255,9 +278,9 @@ StageWindow → scene.analyze
 | `src/shared/stage-lighting.ts` | 301 |
 | `src/shared/stage-motions.ts` | 434 |
 | `src/shared/stage-paths.ts` | 486 |
-| `src/shared/stage-preview.ts` | 47 |
+| `src/shared/stage-preview.ts` | 85 |
 | `src/shared/stage-previs-reference.ts` | 14 |
-| `src/shared/stage-program.ts` | 92 |
+| `src/shared/stage-program.ts` | 80 |
 | `src/shared/stage-schema.ts` | 1286 |
 | `src/shared/stage-shot-intent.ts` | 452 |
 | `src/shared/stage-shot-list.ts` | 187 |
@@ -273,6 +296,8 @@ StageWindow → scene.analyze
 | `src/main/stage/storage.ts` | `assertStageId`、`stageDirectory`、`ensureStageDir`、`createStageFile`、`loadStageFile`、`saveStageFile`、`duplicateStageFile`、`deleteStageFile` |
 | `src/renderer/src/stage/ShotInspector.tsx` | `ShotInspector` |
 | `src/renderer/src/stage/StageBeginnerGuide.tsx` | `StageBeginnerGuide` |
+| `src/renderer/src/stage/StageDialogs.tsx` | `StageExportOverlays`、`StagePrivacyDialog` |
+| `src/renderer/src/stage/StageDrawOverlay.tsx` | `StageDrawOverlay` |
 | `src/renderer/src/stage/StageExportDialog.tsx` | `StageExportDialogProps`、`StageExportDialog` |
 | `src/renderer/src/stage/StageInspector.tsx` | `TYPE_LABEL_KEYS`、`StageInspector` |
 | `src/renderer/src/stage/StageMenus.tsx` | `StageLightingMenu`、`StageImportMenu`、`StagePathMenu`、`StageGenerateMenu`、`StageOutputMenu`、`StagePanoramaMenu` |
@@ -281,6 +306,15 @@ StageWindow → scene.analyze
 | `src/renderer/src/stage/StageTopBar.tsx` | `StageTopBarProps`、`StageTopBar` |
 | `src/renderer/src/stage/StageViewport.tsx` | `StageViewport` |
 | `src/renderer/src/stage/StageWindow.tsx` | `StageWindow` |
+| `src/renderer/src/stage/mobile/MobileStageCameraMovePresets.tsx` | `MobileStageCameraMovePresets` |
+| `src/renderer/src/stage/mobile/MobileStageLayout.tsx` | `MobileStageLayout` |
+| `src/renderer/src/stage/mobile/MobileStagePanel.tsx` | `MobileStagePanel` |
+| `src/renderer/src/stage/mobile/MobileStageShotTrack.tsx` | `MobileStageShotTrack` |
+| `src/renderer/src/stage/mobile/MobileStageTimeline.tsx` | `MobileStageTimeline` |
+| `src/renderer/src/stage/mobile/MobileStageToolsPanel.tsx` | `MobileStageToolsPanel` |
+| `src/renderer/src/stage/mobile/MobileStageTopBar.tsx` | `MobileStageTopBar` |
+| `src/renderer/src/stage/mobile/MobileStageViewport.tsx` | `MobileStageViewport` |
+| `src/renderer/src/stage/mobile/mobile-stage-utils.ts` | `MobileStagePanelId`、`MobileStageDockItem`、`MOBILE_STAGE_DOCK`、`CAMERA_MOVE_PRESET_ICONS`、`MOBILE_STAGE_TABS`、`MOBILE_STAGE_OBJECT_OPTIONS`、`MOBILE_STAGE_PRESET_LIST`、`MOBILE_STAGE_TRANSFORM_OPTIONS`、`STAGE_GLASS_CLASS`、`STAGE_OVERLAY_PANEL_CLASS`、`formatStageTime`、`stageProgramEntries`、`reorderStageEntries`、`clampStageShotDuration` |
 | `src/renderer/src/stage/preview-runner.ts` | `StagePreviewExportResult`、`exportStagePreviewToCanvas` |
 | `src/renderer/src/stage/previs-cache.ts` | `PrevisSliceRange`、`PrevisCacheEntry`、`stageDocHash`、`shotHash`、`getPrevisCache`、`setPrevisCache` |
 | `src/renderer/src/stage/stage-active.ts` | `setActiveStageNode`、`activeStageNodeId` |
@@ -288,17 +322,22 @@ StageWindow → scene.analyze
 | `src/renderer/src/stage/stage-from-scene.ts` | `GenerateStageFromSceneInput`、`GenerateStageFromSceneResult`、`generateStageFromScene` |
 | `src/renderer/src/stage/stage-ground.ts` | `StageGround`、`createStageGround` |
 | `src/renderer/src/stage/stage-lights.ts` | `createStageLightRig`、`createStageLightHelper` |
+| `src/renderer/src/stage/stage-list-actions.ts` | `removeCurrentSelection`、`cycleCamera`、`cycleShot`、`groupSelectedObjects`、`applyCameraMovePreset`、`applyLightingPresetId`、`addShotToProgram` |
 | `src/renderer/src/stage/stage-model-edge-sync.ts` | `useStageModelEdgeSync` |
 | `src/renderer/src/stage/stage-model-objects.ts` | `StageModelObjectInput`、`isStageGltfPath`、`buildStageModelObject`、`stageModelObjectCommands` |
 | `src/renderer/src/stage/stage-path-bridge.ts` | `StagePathProjector`、`registerStagePathProjector`、`projectStagePathPoint` |
 | `src/renderer/src/stage/stage-scene.ts` | `StageObjectLoadOptions`、`waitForStageModels`、`createStageObject`、`disposeObject3D` |
 | `src/renderer/src/stage/stage-weather.ts` | `StageWeatherKind`、`StageWeatherView`、`StageWeather`、`weatherBounds`、`createStageWeather` |
+| `src/renderer/src/stage/stageEmbedded.ts` | `StageEmbeddedContext`、`useStageEmbedded` |
 | `src/renderer/src/stage/stageExportSettings.ts` | `StageExportSettings`、`STAGE_EXPORT_STORAGE_KEY`、`DEFAULT_STAGE_EXPORT_SETTINGS`、`clampNumber`、`normalizeStageExportSettings`、`loadStageExportSettings`、`saveStageExportSettings` |
 | `src/renderer/src/stage/stageStore.ts` | `StagePlaybackScope`、`StageViewMode`、`StageTransformMode`、`StageDrawMode`、`StageSaveState`、`StagePathDraft`、`StageViewCapture`、`StageCommandApplyOptions`、`syncStageNodeSummary`、`useStageStore` |
 | `src/renderer/src/stage/stageStyles.ts` | `ICON_BUTTON_CLASS`、`TEXT_BUTTON_CLASS`、`MINI_BUTTON_CLASS`、`LIST_ITEM_CLASS`、`VIEW_SWITCH_CLASS`、`STAGE_MENU_ITEM_CLASS`、`TRANSFORM_TOOL_CLASS` |
 | `src/renderer/src/stage/stageViewportLoop.ts` | `StageRenderScheduler`、`createStageRenderScheduler` |
 | `src/renderer/src/stage/useAnchoredMenu.ts` | `AnchoredMenuPosition`、`AnchoredMenuController`、`useAnchoredMenu` |
 | `src/renderer/src/stage/useStageAutosave.ts` | `useStageAutosave` |
+| `src/renderer/src/stage/useStageCanvasBridge.ts` | `StageCanvasBridge`、`useStageCanvasBridge` |
+| `src/renderer/src/stage/useStageDraw.ts` | `StageDrawOverlayProps`、`StageDrawController`、`useStageDraw` |
+| `src/renderer/src/stage/useStageExport.ts` | `StageExportController`、`useStageExport` |
 | `src/renderer/src/stage/useStageShortcuts.ts` | `useStageShortcuts` |
 | `src/shared/pipeline-layout.ts` | `PipelinePoint`、`PipelineSize`、`PipelineRect`、`PipelineShotSlot`、`PipelineLayoutUnit`、`PipelineSceneLayout`、`PipelineLayout`、`PipelineLayoutOptions`、`buildPipelineLayout` |
 | `src/shared/pipeline-schema.ts` | `PipelineStage`、`PipelineChangeAction`、`PipelineRisk`、`PipelineChange`、`PipelineWarning`、`PipelineInputs`、`PipelinePlan`、`PipelineDocSnapshot`、`PipelineStateSnapshot`、`isPipelinePlan` |
@@ -317,9 +356,9 @@ StageWindow → scene.analyze
 | `src/shared/stage-lighting.ts` | `StageTimeOfDay`、`StageLighting`、`StageLightingLabelKey`、`StageLightingPreset`、`resolveStageLighting`、`STAGE_LIGHTING_PRESETS`、`resolveStageLightingPreset`、`applyLightingPreset` |
 | `src/shared/stage-motions.ts` | `STAGE_BONES`、`StageBone`、`StagePoseName`、`BoneRotation`、`MotionFrame`、`StageMotion`、`STAGE_MOTIONS`、`sampleStageMotion`、`isStagePoseName` |
 | `src/shared/stage-paths.ts` | `smoothPath`、`pathLength`、`positionAtT`、`tangentAtT`、`pathPointsWithHeight`、`smoothPathPoints`、`normalizeTimeKeys`、`atForTime`、`simplifyPathPoints`、`CameraTrackFromPathArgs`、`cameraTrackFromPath`、`mergeCameraTrack`、`ActionTrackFromPathArgs`、`actionTrackFromPath`、`mergeActionTrack`、`poseOnlyActionTrack`、`scalePathTimes`、`pathColor` |
-| `src/shared/stage-preview.ts` | `StagePreviewResolution`、`StagePreviewSize`、`stagePreviewSize`、`stagePreviewFrameCount`、`previewSizeForShot` |
+| `src/shared/stage-preview.ts` | `StagePreviewResolution`、`StagePreviewSize`、`stagePreviewSize`、`stagePreviewFrameCount`、`previewSizeForShot`、`STAGE_CAPTURE_RESOLUTION`、`stageCaptureSize`、`resolveStageCaptureAspect` |
 | `src/shared/stage-previs-reference.ts` | `STAGE_PREVIS_REFERENCE_PROMPT` |
-| `src/shared/stage-program.ts` | `ProgramSegment`、`ProgramTimeline`、`buildProgramTimeline`、`programAt`、`formatTimecode` |
+| `src/shared/stage-program.ts` | `ProgramSegment`、`ProgramTimeline`、`buildProgramTimeline`、`programAt` |
 | `src/shared/stage-schema.ts` | `StageVec3`、`StageAspect`、`StageCameraMove`、`STAGE_CAMERA_MOVES`、`StageEasing`、`CameraTrackSmoothing`、`StageObjectType`、`StageBackgroundKind`、`StageTransform`、`StageObject`、`StageCamera`、`CameraKeyframe`、`STAGE_PATH_KINDS`、`StagePathKind`、`STAGE_PATH_TARGET_MODES`、`StagePathTargetMode`、`StagePathPoint`、`StagePathTimeKey`、`StagePath`、`ActionKeyframe`、`ActionTrack`、`StageCameraRelation`、`StageCameraDistance`、`StageCameraHeight` …（共 50 个） |
 | `src/shared/stage-shot-intent.ts` | `StageShotSolveResult`、`solveStageShotIntent` |
 | `src/shared/stage-shot-list.ts` | `StageShotRow`、`buildShotList`、`shotListToCsv`、`shotListToMarkdown` |

@@ -77,15 +77,3 @@ export function programAt(
   }
   return current
 }
-
-export function formatTimecode(ms: number, fps: number): string {
-  const safeFps = Number.isFinite(fps) && fps > 0 ? Math.round(fps) : 24
-  const totalFrames = Math.max(0, Math.round((ms / 1000) * safeFps))
-  const frames = totalFrames % safeFps
-  const totalSeconds = Math.floor(totalFrames / safeFps)
-  const seconds = totalSeconds % 60
-  const minutes = Math.floor(totalSeconds / 60) % 60
-  const hours = Math.floor(totalSeconds / 3600)
-  const pad = (value: number): string => String(value).padStart(2, '0')
-  return `${pad(hours)}:${pad(minutes)}:${pad(seconds)}:${pad(frames)}`
-}

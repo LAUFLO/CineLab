@@ -14,6 +14,7 @@ import {
 import { STAGE_MOTIONS } from '@shared/stage-motions'
 import { ShotInspector } from './ShotInspector'
 import { StagePathInspector } from './StagePathInspector'
+import { StageEmbeddedContext, useStageEmbedded } from './stageEmbedded'
 import { useStageStore } from './stageStore'
 import { Input, NativeSelect, Button } from '../components/ui'
 
@@ -27,8 +28,11 @@ export const TYPE_LABEL_KEYS = {
 } as const
 
 const ASPECTS: StageAspect[] = STAGE_ASPECTS
+const EmbeddedProvider = StageEmbeddedContext.Provider
 
 const FIELD_CLASS = '!h-[26px] !rounded-md !px-1.5 !text-[10px] font-mono'
+/** 移动端嵌入：不写死高度（交给 Input 组件 32px 移动高度），字号与内边距更易触控 */
+const EMBEDDED_FIELD_CLASS = '!rounded-md !px-2 !text-xs font-mono'
 const FIELD_LABEL_CLASS =
   'flex items-baseline justify-between whitespace-nowrap text-[11px] text-fg-subtle'
 const FIELD_GROUP_CLASS = 'mt-2 flex flex-col gap-1'
@@ -69,6 +73,7 @@ function Vec3Field({
   const [draft, setDraft] = useState(() =>
     value.map((item) => format(item, scale))
   )
+  const embedded = useStageEmbedded()
 
   useEffect(() => {
     setDraft(value.map((item) => format(item, scale)))
@@ -99,7 +104,7 @@ function Vec3Field({
         {draft.map((item, index) => (
           <Input
             key={index}
-            className={FIELD_CLASS}
+            className={embedded ? EMBEDDED_FIELD_CLASS : FIELD_CLASS}
             value={item}
             inputMode="decimal"
             onChange={(event) => {
@@ -132,6 +137,7 @@ function NumberField({
   onCommit: (value: number) => void
 }) {
   const [draft, setDraft] = useState(String(value))
+  const embedded = useStageEmbedded()
 
   useEffect(() => {
     setDraft(String(value))
@@ -155,7 +161,7 @@ function NumberField({
         </small>
       </span>
       <Input
-        className={FIELD_CLASS}
+        className={embedded ? EMBEDDED_FIELD_CLASS : FIELD_CLASS}
         value={draft}
         inputMode="decimal"
         onChange={(event) => setDraft(event.target.value)}
@@ -178,6 +184,7 @@ function TextField({
   onCommit: (value: string) => void
 }) {
   const [draft, setDraft] = useState(value)
+  const embedded = useStageEmbedded()
 
   useEffect(() => {
     setDraft(value)
@@ -187,7 +194,7 @@ function TextField({
     <label className={FIELD_GROUP_CLASS}>
       <span className={FIELD_LABEL_CLASS}>{label}</span>
       <Input
-        className={FIELD_CLASS}
+        className={embedded ? EMBEDDED_FIELD_CLASS : FIELD_CLASS}
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
         onBlur={(event) => {
@@ -205,6 +212,7 @@ function TextField({
 
 function ObjectInspector({ object }: { object: StageObject }) {
   const { t } = useTranslation('stage')
+  const embedded = useStageEmbedded()
   const updateObject = useStageStore((state) => state.updateObject)
   const removeSelectedObject = useStageStore(
     (state) => state.removeSelectedObject
@@ -267,7 +275,7 @@ function ObjectInspector({ object }: { object: StageObject }) {
       <label className={FIELD_GROUP_CLASS}>
         <span className={FIELD_LABEL_CLASS}>{t('inspector.pose')}</span>
         <NativeSelect
-          className={FIELD_CLASS}
+          className={embedded ? EMBEDDED_FIELD_CLASS : FIELD_CLASS}
           value={object.pose ?? 'stand'}
           onChange={(event) =>
             updateObject(object.id, { pose: event.target.value })
@@ -322,6 +330,7 @@ function ObjectInspector({ object }: { object: StageObject }) {
 
 function CameraInspector({ camera }: { camera: StageCamera }) {
   const { t } = useTranslation('stage')
+  const embedded = useStageEmbedded()
   const updateCamera = useStageStore((state) => state.updateCamera)
   const removeSelectedCamera = useStageStore(
     (state) => state.removeSelectedCamera
@@ -365,7 +374,7 @@ function CameraInspector({ camera }: { camera: StageCamera }) {
       <label className={FIELD_GROUP_CLASS}>
         <span className={FIELD_LABEL_CLASS}>{t('inspector.aspect')}</span>
         <NativeSelect
-          className={FIELD_CLASS}
+          className={embedded ? EMBEDDED_FIELD_CLASS : FIELD_CLASS}
           value={camera.aspect ?? '16:9'}
           onChange={(event) =>
             updateCamera(camera.id, {
@@ -411,6 +420,7 @@ const LIGHT_KIND_KEYS = {
 
 function ActionInspector({ objectId }: { objectId: string }) {
   const { t } = useTranslation('stage')
+  const embedded = useStageEmbedded()
   const doc = useStageStore((state) => state.doc)
   const selectedShotId = useStageStore((state) => state.selectedShotId)
   const updateActionKeyframe = useStageStore(
@@ -476,7 +486,7 @@ function ActionInspector({ objectId }: { objectId: string }) {
           <label className={FIELD_GROUP_CLASS}>
             <span className={FIELD_LABEL_CLASS}>{t('inspector.pose')}</span>
             <NativeSelect
-              className={FIELD_CLASS}
+              className={embedded ? EMBEDDED_FIELD_CLASS : FIELD_CLASS}
               value={key.pose ?? ''}
               onChange={(event) =>
                 updateActionKeyframe(objectId, index, {
@@ -524,6 +534,7 @@ function ActionInspector({ objectId }: { objectId: string }) {
 
 function LightInspector() {
   const { t } = useTranslation('stage')
+  const embedded = useStageEmbedded()
   const doc = useStageStore((state) => state.doc)
   const addLight = useStageStore((state) => state.addLight)
   const updateLight = useStageStore((state) => state.updateLight)
@@ -580,7 +591,7 @@ function LightInspector() {
               {t('inspector.lightKind')}
             </span>
             <NativeSelect
-              className={FIELD_CLASS}
+              className={embedded ? EMBEDDED_FIELD_CLASS : FIELD_CLASS}
               value={light.kind}
               onChange={(event) =>
                 updateLight(light.id, {
@@ -672,7 +683,11 @@ const RIGHT_TABS = [
 
 type RightTab = (typeof RIGHT_TABS)[number]['id']
 
-export function StageInspector() {
+export function StageInspector({
+  embedded = false
+}: {
+  embedded?: boolean
+} = {}) {
   const { t } = useTranslation('stage')
   const doc = useStageStore((state) => state.doc)
   const selectedObjectId = useStageStore((state) => state.selectedObjectId)
@@ -747,7 +762,7 @@ export function StageInspector() {
           </span>
           <Input
             type="color"
-            className="!h-6 !w-10 shrink-0 !p-0.5"
+            className={`${embedded ? '!h-8 !w-12' : '!h-6 !w-10'} shrink-0 !p-0.5`}
             value={doc.background.value || '#242428'}
             onChange={(event) =>
               useStageStore.getState().applyCommands([
@@ -775,11 +790,16 @@ export function StageInspector() {
   )
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-2">
+    <EmbeddedProvider value={embedded}>
       <div
-        className="flex shrink-0 items-center gap-1 rounded-md border border-border bg-surface-hover p-1"
-        role="tablist"
+        className={`flex min-h-0 flex-1 flex-col ${
+          embedded ? 'gap-2.5' : 'gap-2'
+        }`}
       >
+        <div
+          className="flex shrink-0 items-center gap-1 rounded-md border border-border bg-surface-hover p-1"
+          role="tablist"
+        >
         {RIGHT_TABS.map((tab) => {
           const active = rightTab === tab.id
           return (
@@ -828,7 +848,8 @@ export function StageInspector() {
           )
         ) : null}
         {rightTab === 'lights' ? <LightInspector /> : null}
+        </div>
       </div>
-    </div>
+    </EmbeddedProvider>
   )
 }
